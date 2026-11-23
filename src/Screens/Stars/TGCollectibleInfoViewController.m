@@ -1,31 +1,28 @@
 #import "TGCollectibleInfoViewController.h"
-#import "TGCollectibleInfoDataSource.h"
-#import "TGCollectibleInfoScreen.h"
+#import "TGCollectibleInfoScreenBridge.h"
+#import "TDLib.h"
 
 @interface TGCollectibleInfoViewController ()
-@property (nonatomic, strong) TGCollectibleInfoDataSource *source;
+
+@property (nonatomic, strong) TGCollectibleInfoScreenBridge *infoBridge;
+
 @end
 
 @implementation TGCollectibleInfoViewController
 
 - (instancetype)initWithUsername:(NSString *)username {
-	return [self initWithCollectibleType:@{@"username" : username ?: @""}
-								   title:[@"@" stringByAppendingString:username ?: @""]];
+	return [self initWithCollectibleType:[[TDCollectibleItemTypeUsername alloc] initWithUsername:username]
+								   title:[@"@" stringByAppendingString:username]];
 }
 
-- (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title {
-	TGCollectibleInfoDataSource *source = [[TGCollectibleInfoDataSource alloc] initWithCollectibleType:type title:title];
-	self = [super initWithBuilder:^{ return TGCollectibleInfoScreenBuild(source); } style:TGCollectibleInfoScreenStyle()];
+- (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title {
+	TGCollectibleInfoScreenBridge *bridge = [[TGCollectibleInfoScreenBridge alloc] initWithCollectibleType:type title:title];
+	self = [super initWithBridge:bridge];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		self.infoBridge = bridge;
+		bridge.controller = self;
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self.source load];
 }
 
 @end

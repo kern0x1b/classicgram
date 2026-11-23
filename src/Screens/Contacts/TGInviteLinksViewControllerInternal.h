@@ -35,6 +35,7 @@ extern const NSInteger kInviteRequestPageLimit;
 - (void)stepFinishedWithFailure:(BOOL)failure;
 - (NSArray<TDChatInviteLink *> *)secondaryLinksFrom:(NSArray<TDChatInviteLink *> *)links;
 - (UIView *)sheetHostView;
+- (void)refreshModels;
 @end
 
 @interface TGInviteLinksViewController (Loading)

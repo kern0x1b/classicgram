@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
@@ -9,9 +10,13 @@
 #import "TGPopupMenu.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+ChatManagement.h"
+#import "TGChatService.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
 #import "TGSendAsPremiumGuard.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (Drafts)
 
@@ -24,15 +29,15 @@
 	[self fetchAndApplyDraftIfComposerEmpty];
 }
 
-- (void)chatDraftChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self fetchAndApplyDraftIfComposerEmpty];
 }
 
 - (void)fetchAndApplyDraftIfComposerEmpty {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] draftForChat:self.chatId
+	[TGMessageService draftForChat:self.chatId
 							  thread:self.threadId
 				 directMessagesTopic:self.directMessagesTopicId
 						  savedTopic:self.savedTopicId
@@ -66,14 +71,14 @@
 						 }];
 }
 
-- (void)flushDraftOnAppState:(NSNotification *)note {
+- (void)flushDraftOnAppState {
 	[self saveDraft];
 }
 
 - (void)saveDraft {
 	if (self.editingId != 0)
 		return;
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSArray *customEmojiEntities = [self customEmojiEntitiesForOriginalText:text sentAsText:text];
 	NSArray *mentionEntities = [self mentionNameEntitiesForOriginalText:text sentAsText:text];
 	NSMutableArray *entities = [NSMutableArray array];
@@ -81,7 +86,7 @@
 		[entities addObjectsFromArray:customEmojiEntities];
 	if (mentionEntities.count > 0)
 		[entities addObjectsFromArray:mentionEntities];
-	[[TGClient shared] setDraftText:text
+	[TGMessageService setDraftText:text
 						   entities:entities
 							replyTo:self.replyToId
 						  quoteText:self.replyQuoteText
@@ -116,14 +121,14 @@
 		[titles addObject:timer];
 	}
 	if ([self allowsMessageEffects])
-		[titles addObject:(self.pendingEffectId
-								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji ?: @"")
+		[titles addObject:(self.pendingEffectId && self.pendingEffectEmoji.length
+								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji)
 								  : TGStr_Chat_MessageEffectPlaceholder())];
 	if (self.availableSenders.count > 1)
 		[titles addObject:TGStr_Conversation_SendMessageAs()];
-	if (![[TGClient shared] isSecretChat:self.chatId])
+	if (![TGContactsService isSecretChat:self.chatId])
 		[titles addObject:TGStr_Chat_TextTools()];
-	if (hasText && self.directMessagesTopicId == 0 && ![[TGClient shared] isSecretChat:self.chatId]) {
+	if (hasText && self.directMessagesTopicId == 0 && ![TGContactsService isSecretChat:self.chatId]) {
 		[titles addObject:(reminders ? TGStr_Conversation_SetReminder_Title() : TGStr_Conversation_SendMessage_ScheduleMessage())];
 		if (!self.group && !reminders && !self.chatIsWithBot)
 			[titles addObject:TGStr_Conversation_SendMessage_SendWhenOnline()];
@@ -240,25 +245,24 @@
 }
 
 - (BOOL)isRemindersChat {
-	return (self.chatId == [[TGClient shared] savedMessagesChatId]);
+	return (self.chatId == [TGSettingsService savedMessagesChatId]);
 }
 
 - (BOOL)allowsViewOnceMedia {
 	return !self.group && ![self isRemindersChat] &&
-		![[TGClient shared] isSecretChat:self.chatId];
+		![TGContactsService isSecretChat:self.chatId];
 }
 
 - (void)loadAvailableSenders {
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error && senders.count > 1)
 			strongSelf.availableSenders = senders;
 	}];
-	[client currentMessageSenderForChat:self.chatId completion:^(int64_t senderId, BOOL isChat, TDError *error) {
+	[TGChatService currentSenderForChatId:self.chatId completion:^(int64_t senderId, BOOL isChat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -268,13 +272,13 @@
 	}];
 }
 
-- (void)chatMessageSenderChanged:(NSNotification *)note {
+- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload {
 	if (!self.group || !self.chatId)
 		return;
-	if (![note.object isEqual:@(self.chatId)])
+	if (payload.chatId != self.chatId)
 		return;
-	self.currentSenderId = [note.userInfo[TGChatMessageSenderIdKey] longLongValue];
-	self.currentSenderIsChat = [note.userInfo[TGChatMessageSenderIsChatKey] boolValue];
+	self.currentSenderId = payload.senderId;
+	self.currentSenderIsChat = payload.isChat;
 	[self refreshSendAsPlaceholder];
 }
 
@@ -299,7 +303,7 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -323,7 +327,7 @@
 }
 
 - (void)presentSendAsPickerForSenders:(NSArray *)senders {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:TGStr_Conversation_SendMessageAs()
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -336,7 +340,7 @@
 		NSString *displayTitle = title;
 		if (current)
 			displayTitle = TGStr_Chat_Current(title);
-		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount]))
+		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount]))
 			displayTitle = TGStr_Chat_RequiresPremiumSuffix(title);
 		[sheet addButtonWithTitle:displayTitle];
 	}
@@ -353,15 +357,14 @@
 	BOOL isChat = [sender[@"isChat"] boolValue];
 	if (senderId == self.currentSenderId && isChat == self.currentSenderIsChat)
 		return;
-	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount])) {
+	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount])) {
 		[self showAlertTitle:@""
 					  message:TGStr_Chat_SendAsNeedsPremium()];
 		return;
 	}
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setMessageSenderId:senderId isChat:isChat forChat:chatId completion:^(TDError *error) {
+	[TGChatService setSendAsSenderId:senderId isChat:isChat forChatId:chatId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -370,7 +373,7 @@
 							  text:TGStr_Chat_CouldNotChangeSender()
 						   seconds:2
 						  onCommit:nil];
-			[[TGClient shared] currentMessageSenderForChat:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
+			[TGChatService currentSenderForChatId:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf || currentError)
 					return;

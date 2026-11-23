@@ -1,5 +1,7 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
+#import "TGClient+ChatState.h"
 #import "TDLib.h"
 #import "TDRegistry.h"
 #import "TGClient+Private.h"
@@ -28,7 +30,6 @@
 #import "TGClient+DirectMessages.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
-#import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
@@ -36,9 +37,6 @@
 #import "TGRemoteImageView.h"
 #import "AppDelegate.h"
 #import <UIKit/UIKit.h>
-
-NSString *const TGChatProtectedContentDidChangeNotification =
-	@"TGChatProtectedContentDidChangeNotification";
 
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
 	if ([scope isEqualToString:@"groups"])
@@ -72,10 +70,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		return;
 	self.scopeMuteForByScope[scope] = muteFor;
 	[self rebuildChats];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGScopeNotificationSettingsDidChangeNotification
-					  object:self
-					userInfo:@{@"scope" : scope}];
+	[TGScopeNotificationSettingsDidChange postObject:self scope:scope];
 }
 
 - (void)loadNotificationScopeDefaults {
@@ -90,8 +85,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	}
 }
 
-- (void)applyScopeNotificationSettingsUpdate:(NSDictionary *)update {
-	TDUpdateScopeNotificationSettings *typed = [TDUpdateScopeNotificationSettings objectWithJSON:update];
+- (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)typed {
 	[self storeScopeDefaultMuteFor:@(typed.notificationSettings.muteFor) forScope:TGScopeNameOf(typed.scope)];
 }
 
@@ -108,19 +102,9 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 }
 
 - (void)setLanguage:(NSString *)packId {
-	[self send:@{
-		@"@type" : @"setOption",
-		@"name" : @"language_pack_id",
-		@"value" : @{@"@type" : @"optionValueString", @"value" : packId ?: @"en"},
-	}];
-}
-
-- (void)chatWithUsername:(NSString *)username
-			  completion:(void (^)(int64_t, NSString *))completion {
-	[self tdSearchPublicChatWithUsername:username ?: @"" completion:^(TDChat *chat, TDError *error) {
-		if (completion)
-			completion(chat.identifier, chat.title);
-	}];
+	if (!packId.length)
+		return;
+	[self tdSetOptionWithName:@"language_pack_id" value:[[TDOptionValueString alloc] initWithValue:packId] completion:nil];
 }
 
 - (void)setChat:(int64_t)chatId muted:(BOOL)muted {
@@ -169,14 +153,6 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		if (completion)
 			completion(fileId);
 	}];
-}
-
-- (void)userInfo:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *u) {
-			if (completion)
-				completion([u[@"@type"] isEqualToString:@"user"] ? u : nil);
-		}];
 }
 
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
@@ -253,16 +229,63 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		TGClient *strongSelf = weakSelf;
 		if (strongSelf && u) {
 			[strongSelf capUserRegistriesIfNeeded];
-			NSDictionary *wire = u.rawJSON;
-			NSString *name = TGUserDisplayName(wire);
+			NSString *name = TGUserDisplayName(u.rawJSON);
 			if (name.length)
 				strongSelf.usersById[@(userId)] = name;
 			strongSelf.userRecordsById[@(userId)] = u;
-			[strongSelf cacheProfilePhoto:wire];
+			[strongSelf cacheProfilePhoto:u];
 		}
 		if (completion)
 			completion();
 	}];
+}
+
+static const NSInteger TGUserNameLookupFailureLimit = 3;
+static const NSUInteger TGUserNameLookupFailuresCapacity = 2000;
+
+- (void)ensureUserNameForChatList:(int64_t)userId {
+	NSNumber *key = @(userId);
+	if (!userId || self.userNameLookupStates[key])
+		return;
+	if ([self.userNameLookupFailures[key] integerValue] > TGUserNameLookupFailureLimit) {
+		self.userNameLookupStates[key] = @(TGUserNameLookupUnresolved);
+		return;
+	}
+	self.userNameLookupStates[key] = @(TGUserNameLookupPending);
+	__weak typeof(self) weakSelf = self;
+	[self ensureUserName:userId completion:^{
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		TGUserNameLookupState previous = [strongSelf.userNameLookupStates[key] integerValue];
+		if ([strongSelf nameForUserId:userId].length) {
+			strongSelf.userNameLookupStates[key] = @(TGUserNameLookupResolved);
+			if (previous != TGUserNameLookupResolved)
+				[strongSelf rebuildChats];
+			return;
+		}
+		if (strongSelf.userNameLookupFailures.count >= TGUserNameLookupFailuresCapacity)
+			[strongSelf.userNameLookupFailures removeAllObjects];
+		NSInteger failures = [strongSelf.userNameLookupFailures[key] integerValue] + 1;
+		strongSelf.userNameLookupFailures[key] = @(failures);
+		strongSelf.userNameLookupStates[key] = @(TGUserNameLookupUnresolved);
+		if (failures <= TGUserNameLookupFailureLimit)
+			[strongSelf scheduleUserNameRetry:userId afterFailures:failures];
+	}];
+}
+
+- (void)scheduleUserNameRetry:(int64_t)userId afterFailures:(NSInteger)failures {
+	NSNumber *key = @(userId);
+	__weak typeof(self) weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(self.userNameRetryDelay * NSEC_PER_SEC)),
+		dispatch_get_main_queue(), ^{
+			TGClient *strongSelf = weakSelf;
+			if (!strongSelf || [strongSelf.userNameLookupFailures[key] integerValue] != failures ||
+				[strongSelf.userNameLookupStates[key] integerValue] != TGUserNameLookupUnresolved)
+				return;
+			[strongSelf.userNameLookupStates removeObjectForKey:key];
+			[strongSelf ensureUserNameForChatList:userId];
+		});
 }
 
 - (long long)lastReadOutgoingMessageInChat:(int64_t)chatId {
@@ -306,9 +329,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		if (row && lastRead != 0 && row.lastReadOutboxMessageId != lastRead) {
 			strongSelf.chatsById[@(chatId)] = [row withLastReadOutboxMessageId:lastRead];
 			[strongSelf rebuildChats];
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatReadOutboxDidChangeNotification
-							  object:@(chatId)];
+			[TGChatReadOutboxDidChange postObject:@(chatId) chatId:chatId];
 		}
 		if (completion)
 			completion(lastRead);

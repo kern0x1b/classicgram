@@ -2,8 +2,6 @@
 #import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactRowData.h"
-#import "TGContactActionData.h"
-#import "TGTableRow.h"
 #import "TGChatViewController.h"
 #import "TGContactsService.h"
 #import "TGIcons.h"
@@ -14,48 +12,13 @@
 
 @implementation TGContactsViewController (Rows)
 
-- (NSArray *)contactRowsForUsers:(NSArray *)users {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:users.count];
-	for (TDUser *u in users)
-		[rows addObject:[self contactRowForUser:u]];
-	return rows;
-}
-
-- (TGTableRow *)contactRowForUser:(TDUser *)u {
-	NSString *identifier = [NSString stringWithFormat:@"user.%lld", u.identifier];
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
-													  height:kContactRowHeight
-														data:[self contactRowDataForUser:u]];
-	__weak typeof(self) weakSelf = self;
-	row.action = ^{
-		[weakSelf openContactUser:u];
-	};
-	row.displayAction = ^{
-		[weakSelf loadBadgesForUser:u];
-		[weakSelf requestPhotoForUser:u];
-	};
-	row.endDisplayAction = ^{
-		[weakSelf releasePhotoForUser:u];
-	};
-	if (!self.pickerMode) {
-		row.longPressAction = ^{
-			[weakSelf showActionsForUser:u];
-		};
-		row.removeAction = ^{
-			[weakSelf deleteContact:u];
-		};
-		row.removeTitle = TGStr_Common_Delete();
-	}
-	return row;
-}
-
 - (TGContactRowData *)contactRowDataForUser:(TDUser *)u {
 	TGContactRowData *data = [[TGContactRowData alloc] init];
 	data.user = u;
 	data.userId = u.identifier;
 	NSNumber *userId = @(u.identifier);
-	NSString *first = u.firstName ?: @"";
-	NSString *last = u.lastName ?: @"";
+	NSString *first = u.firstName;
+	NSString *last = u.lastName;
 
 	NSString *primary = self.displayFirstNameFirst ? first : last;
 	NSString *secondary = self.displayFirstNameFirst ? last : first;
@@ -70,11 +33,11 @@
 
 	TGPeerBadges *badges = [self cachedBadgesForUserId:userId];
 	BOOL flagged = badges.isScam || badges.isFake;
-	NSString *phone = u.phoneNumber ?: @"";
+	NSString *phone = u.phoneNumber;
 	TGUserPresence *presence = [TGUserPresence presenceForStatus:u.status];
 	NSString *subtitle = self.pickerMode
 		? (phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"")
-		: (presence.text ?: @"");
+		: (presence.text);
 	data.subtitleOnline = presence.isOnline && !self.pickerMode;
 	data.subtitleFlagged = flagged && !self.pickerMode;
 	if (data.subtitleFlagged) {
@@ -88,8 +51,8 @@
 	data.verified = badges.isVerified;
 	data.closeFriend = !self.pickerMode && [self isCloseFriend:u];
 	if (badges.isPremium) {
-		TGEmojiBadge *emojiStatus = [self cachedEmojiStatusForUserId:userId];
-		UIImage *statusImage = emojiStatus ? [self cachedEmojiStatusImageForIcon:emojiStatus] : nil;
+		TDSticker *emojiStatus = [self cachedEmojiStatusStickerForUserId:userId];
+		UIImage *statusImage = emojiStatus ? [self cachedEmojiStatusImageForSticker:emojiStatus] : nil;
 		data.premiumImage = statusImage ?: TGContactsScaledImage(@"tgpremiumicon.png", kContactBadgeSide);
 	}
 
@@ -112,47 +75,6 @@
 	if (avatar)
 		[self.initialsAvatars setObject:avatar forKey:key];
 	return avatar;
-}
-
-- (TGTableRow *)actionRowForIdentifier:(NSString *)identifier {
-	NSString *title = nil;
-	NSString *icon = nil;
-	CGPoint origin = CGPointMake(13, 12);
-	if ([identifier isEqualToString:TGContactActionInvite]) {
-		title = TGStr_Contacts_InviteFriends();
-		icon = @"ListIconInvite";
-	} else if ([identifier isEqualToString:TGContactActionNewGroup]) {
-		title = TGStr_Compose_NewGroup();
-		icon = @"ListIconFriends";
-		origin = CGPointMake(10, 12);
-	} else if ([identifier isEqualToString:TGContactActionNewChannel]) {
-		title = TGStr_Compose_NewChannel();
-		icon = @"ListIconFriends";
-		origin = CGPointMake(10, 12);
-	} else {
-		title = TGStr_Contacts_QrCode_MyCode();
-		icon = @"ListIconInvite";
-	}
-	TGContactActionData *data = [TGContactActionData dataWithTitle:title iconName:icon iconOrigin:origin];
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:[@"action." stringByAppendingString:identifier]
-													  height:kContactActionRowHeight
-														data:data];
-	__weak typeof(self) weakSelf = self;
-	row.action = ^{
-		[weakSelf runActionForIdentifier:identifier];
-	};
-	return row;
-}
-
-- (void)runActionForIdentifier:(NSString *)identifier {
-	if ([identifier isEqualToString:TGContactActionInvite])
-		[self inviteFriendsTapped];
-	else if ([identifier isEqualToString:TGContactActionNewGroup])
-		[self newGroupTapped];
-	else if ([identifier isEqualToString:TGContactActionNewChannel])
-		[self newChannelTapped];
-	else
-		[self contactLinkTapped];
 }
 
 - (void)openContactUser:(TDUser *)u {

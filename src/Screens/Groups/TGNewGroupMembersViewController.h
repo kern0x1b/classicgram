@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGNewGroupMembersController.h"
 
-@interface TGNewGroupMembersViewController : TGTableScreenController
+@interface TGNewGroupMembersViewController : TGNewGroupMembersController
 
 @property (nonatomic, strong) NSArray *contacts;
 @property (nonatomic, strong) NSMutableArray *selected;

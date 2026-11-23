@@ -2,6 +2,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import "TGMessage.h"
 
+@class TGLinkPreviewPresentation;
 @class TGRichTextLayout;
 
 typedef struct {
@@ -67,7 +68,7 @@ static inline TGMessageFingerprint TGMessageFingerprintWithContextGeneration(
 @property (nonatomic, readonly) int64_t commentLastMessageId;
 @property (nonatomic, readonly, copy) NSArray *commentReplierIds;
 @property (nonatomic, readonly) BOOL hasCommentThread;
-@property (nonatomic, readonly, strong) NSDictionary *linkPreview;
+@property (nonatomic, readonly, strong) TGLinkPreviewPresentation *linkPreview;
 @property (nonatomic, readonly) CGSize linkPreviewImageSize;
 @property (nonatomic, readonly) CGSize richCoverImageSize;
 @property (nonatomic, readonly) CGSize pictureSize;
@@ -135,7 +136,7 @@ static inline TGMessageFingerprint TGMessageFingerprintWithContextGeneration(
 			 commentLastMessageId:(int64_t)commentLastMessageId
 				commentReplierIds:(NSArray *)commentReplierIds
 				 hasCommentThread:(BOOL)hasCommentThread
-					  linkPreview:(NSDictionary *)linkPreview
+					  linkPreview:(TGLinkPreviewPresentation *)linkPreview
 			 linkPreviewImageSize:(CGSize)linkPreviewImageSize
 			   richCoverImageSize:(CGSize)richCoverImageSize
 					  pictureSize:(CGSize)pictureSize

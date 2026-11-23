@@ -1,0 +1,5 @@
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792501000,"member_id":{"@type":"messageSenderUser","user_id":1000003},"status":{"@type":"chatMemberStatusCreator","is_anonymous":false,"is_member":true},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792502000,"member_id":{"@type":"messageSenderUser","user_id":1000001},"status":{"@type":"chatMemberStatusMember","member_until_date":0},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792503000,"member_id":{"@type":"messageSenderUser","user_id":1000007},"status":{"@type":"chatMemberStatusMember","member_until_date":0},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792504000,"member_id":{"@type":"messageSenderUser","user_id":1000008},"status":{"@type":"chatMemberStatusMember","member_until_date":0},"tag":""}
+{"@type":"chatMember","inviter_user_id":0,"joined_chat_date":1792505000,"member_id":{"@type":"messageSenderUser","user_id":1000009},"status":{"@type":"chatMemberStatusMember","member_until_date":0},"tag":""}

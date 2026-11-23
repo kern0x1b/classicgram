@@ -3,8 +3,10 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SecretChats.h"
+#import "TDReportOption.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -15,6 +17,9 @@
 #import "TGVideoCaptureViewController.h"
 #import "TGStarsViewController.h"
 #import "AppDelegate.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Attachments)
 
@@ -141,7 +146,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[titles addObject:TGStr_Attachment_Gift()];
 	[titles addObject:TGStr_Common_More()];
 
-	UIActionSheet *bareSheet = [UIActionSheet alloc];
+	TGActionSheet *bareSheet = [TGActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
 										   delegate:self
 								  cancelButtonTitle:nil
@@ -224,25 +229,23 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 
 	NSInteger side = (NSInteger)MIN(dimensions.width, dimensions.height);
-	if (side <= 0)
-		side = 240;
 
 	NSDictionary *sendOptions = [self sendOptionsDictionary];
-	[[TGClient shared] sendChatAction:@"uploadingVideoNote" toChat:self.chatId thread:self.threadId];
-	[[TGClient shared] sendVideoNoteAtPath:path
-									toChat:self.chatId
-									thread:self.threadId
-					   directMessagesTopic:self.directMessagesTopicId
-								savedTopic:self.savedTopicId
-								   replyTo:self.replyToId
-								  duration:(NSInteger)duration
-									  side:side
-								   options:sendOptions];
+	[TGMessageService sendChatAction:@"uploadingVideoNote" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendVideoNoteAtPath:path
+								   toChat:self.chatId
+								   thread:self.threadId
+					  directMessagesTopic:self.directMessagesTopicId
+								  replyTo:self.replyToId
+								 duration:(NSInteger)duration
+									 side:side
+								  options:sendOptions
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
 
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
-			[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 			[self reload];
 		});
 }
@@ -272,6 +275,9 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 
+	NSString *chosen = [sheet buttonTitleAtIndex:index];
+	if (!chosen)
+		return;
 	if (sheet.tag == kTextLinksSheetTag) {
 		if (index >= 0 && index < (NSInteger)self.tappedLinkTargets.count)
 			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index]];
@@ -279,15 +285,15 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kPeerMenuSheetTag) {
-		[self runPeerMenuOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runPeerMenuOption:chosen];
 		return;
 	}
 	if (sheet.tag == kHeldLinkSheetTag) {
-		[self runHeldLinkOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runHeldLinkOption:chosen];
 		return;
 	}
 	if (sheet.tag == kFailedMessageSheetTag) {
-		[self runFailedMessageOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runFailedMessageOption:chosen];
 		return;
 	}
 	if (sheet.tag == kForwardSheetTag) {
@@ -295,7 +301,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kPinOptionsSheetTag) {
-		[self runPinOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runPinOption:chosen];
 		return;
 	}
 	if (sheet.tag == kChecklistDeleteTaskSheetTag) {
@@ -303,12 +309,12 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kChecklistTaskMenuSheetTag) {
-		[self runChecklistTaskMenuOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runChecklistTaskMenuOption:chosen];
 		return;
 	}
 	if (sheet.tag == kActionBarBlockSheetTag) {
 		if (index != sheet.cancelButtonIndex)
-			[self runActionBarBlockOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+			[self runActionBarBlockOption:chosen];
 		return;
 	}
 	if (sheet.tag == kEffectPickerSheetTag) {
@@ -326,21 +332,21 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 	if (sheet.tag == kSuggestPostTimingSheetTag) {
 		if (index != sheet.cancelButtonIndex)
-			[self runSuggestPostTimingOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+			[self runSuggestPostTimingOption:chosen];
 		return;
 	}
 	if (sheet.tag == kReportSheetTag) {
 		if (index < (NSInteger)self.reportOptions.count)
 			[self reportMessages:self.reportMessageIds
-						 optionId:self.reportOptions[index][@"id"]];
+						 optionId:((TDReportOption *)self.reportOptions[index]).identifier];
 		return;
 	}
 	if (sheet.tag == kAttachMoreSheetTag) {
-		[self runAttachMore:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runAttachMore:chosen];
 		return;
 	}
 	if (sheet.tag == kBotMenuSheetTag) {
-		[self runBotMenu:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runBotMenu:chosen];
 		return;
 	}
 	if (sheet.tag == kBotButtonsSheetTag) {
@@ -353,7 +359,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kLocationSheetTag) {
-		[self runLocationOption:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runLocationOption:chosen];
 		return;
 	}
 	if (sheet.tag == kTextToolsSheetTag) {
@@ -366,7 +372,6 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	}
 	if (sheet.tag == kPinnedSheetTag) {
 		if (index != sheet.cancelButtonIndex) {
-			NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 			if ([chosen isEqualToString:TGStr_Chat_PinnedListPreview_ShowAllMessages()])
 				[self showAllPinnedMessages];
 			else
@@ -375,7 +380,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kSelectionMoreSheetTag) {
-		[self runSelectionMore:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runSelectionMore:chosen];
 		return;
 	}
 	if (sheet.tag == kLinkSheetTag) {
@@ -390,7 +395,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	}
 	if (sheet.tag == kModerationSheetTag) {
-		[self runModerationAction:([sheet buttonTitleAtIndex:index] ?: @"")];
+		[self runModerationAction:chosen];
 		return;
 	}
 	if (sheet.tag == kModerationConfirmSheetTag) {
@@ -403,14 +408,12 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (sheet.tag == kSelectionDeleteSheetTag) {
 		if (index == sheet.cancelButtonIndex)
 			return;
-		NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 		[self deleteSelectedForEveryone:[chosen isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
 		return;
 	}
 	if (sheet.tag != kAttachSheetTag)
 		return;
 
-	NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
 	if ([chosen isEqualToString:TGStr_Common_TakePhoto()])
 		[self takePhoto];
 	else if ([chosen isEqualToString:TGStr_Attachment_Pasteboard()])
@@ -446,7 +449,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		stars.giftPresetChatId = self.chatId;
 	else {
 		int64_t userId = self.chatId;
-		int64_t secretUserId = [[TGClient shared] secretChatUserIdForChat:self.chatId];
+		int64_t secretUserId = [TGChatService secretChatUserIdForChat:self.chatId];
 		if (secretUserId != 0)
 			userId = secretUserId;
 		stars.giftPresetUserId = userId;
@@ -466,17 +469,17 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[titles addObject:TGStr_Message_Animation()];
 	if (canSendPolls)
 		[titles addObject:TGStr_AttachmentMenu_Poll()];
-	BOOL canUseQuickReplies = [[TGClient shared] isPremiumAccount]
+	BOOL canUseQuickReplies = [TGSettingsService isPremiumAccount]
 		&& !self.group
 		&& !self.chatIsWithBot
 		&& ![self isRemindersChat]
-		&& ![[TGClient shared] isSecretChat:self.chatId];
+		&& ![TGContactsService isSecretChat:self.chatId];
 	if (canUseQuickReplies)
 		[titles addObject:TGStr_Premium_Business_Replies_Title()];
 	if (self.chatIsWithBot || self.groupBotCommandGroups.count)
 		[titles addObject:TGStr_Attachment_Bot()];
 
-	UIActionSheet *bareSheet = [UIActionSheet alloc];
+	TGActionSheet *bareSheet = [TGActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
 										   delegate:self
 								  cancelButtonTitle:nil

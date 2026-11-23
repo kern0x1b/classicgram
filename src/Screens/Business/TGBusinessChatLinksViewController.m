@@ -1,6 +1,5 @@
 #import "TGBusinessChatLinksViewController.h"
-#import "TGChatLinksDataSource.h"
-#import "TGChatLinksScreen.h"
+#import "TGChatLinksContent.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -14,45 +13,47 @@
 
 static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
-@interface TGBusinessChatLinksViewController ()
-@property (nonatomic, strong) TGChatLinksDataSource *source;
+@interface TGBusinessChatLinkRow : NSObject <TGChatLinksItem>
+
+@property (nonatomic, copy) NSString *linkId;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, copy) NSString *subtitle;
+
+@end
+
+@implementation TGBusinessChatLinkRow
+
+@end
+
+@interface TGBusinessChatLinksViewController () <TGChatLinksBridge>
+
+@property (nonatomic, strong) NSArray<TDBusinessChatLink *> *links;
+@property (nonatomic, assign) BOOL linksLoaded;
+@property (nonatomic, assign) BOOL linksLoadFailed;
+@property (nonatomic, assign) NSInteger linkLimit;
+
 @end
 
 @implementation TGBusinessChatLinksViewController
 
 - (instancetype)init {
-	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
-	source.links = @[];
-	source.linkLimit = kBusinessChatLinkDefaultLimit;
-	self = [super initWithBuilder:^{ return TGChatLinksScreenBuild(source); } style:TGChatLinksScreenStyle()];
-	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onCreate = ^{
-			[weakSelf pushEditorForLink:nil];
-		};
-		source.onLimitReached = ^{
-			[weakSelf showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
-		};
-		source.onLinkTapped = ^(NSInteger index) {
-			[weakSelf showActionsForLinkAtIndex:index];
-		};
-		source.onDelete = ^(TDBusinessChatLink *link) {
-			[weakSelf deleteLink:link.link];
-		};
-	}
+	self = [super init];
+	if (!self)
+		return nil;
+	self.bridge = self;
+	self.links = @[];
+	self.linkLimit = kBusinessChatLinkDefaultLimit;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self reload];
 
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessChatLinkCountMaxWithCompletion:^(NSInteger maxCount, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (strongSelf && error == nil && maxCount > 0)
-			strongSelf.source.linkLimit = maxCount;
+			strongSelf.linkLimit = maxCount;
 	}];
 }
 
@@ -61,23 +62,85 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (void)reload {
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessChatLinksWithCompletion:^(NSArray<TDBusinessChatLink *> *links, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
+		TGBusinessChatLinksViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = error != nil;
-		strongSelf.source.links = links ? links : @[];
-		[strongSelf refreshScreen];
+		strongSelf.linksLoaded = YES;
+		strongSelf.linksLoadFailed = error != nil;
+		strongSelf.links = links ? links : @[];
+		completion(error != nil ? [NSError errorWithDomain:@"TGBusinessChatLinksViewController" code:0 userInfo:nil] : nil);
+	}];
+}
+
+- (TGChatLinksContent *)content {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (TDBusinessChatLink *link in self.links)
+		[rows addObject:[self rowForLink:link]];
+	TGChatLinksContent *content = [[TGChatLinksContent alloc] init];
+	content.isLoading = !self.linksLoaded;
+	content.loadFailed = self.linksLoadFailed;
+	content.linkRows = rows;
+	return content;
+}
+
+- (TGBusinessChatLinkRow *)rowForLink:(TDBusinessChatLink *)link {
+	NSString *address = link.link;
+	NSString *title = link.title;
+	NSString *text = link.text.text;
+	NSInteger views = link.viewCount;
+	NSString *clicksText = views == 0
+		? TGStr_Business_Links_ItemNoClicks()
+		: TGStr_Business_Links_ItemClickCount(views);
+	TGBusinessChatLinkRow *row = [[TGBusinessChatLinkRow alloc] init];
+	row.linkId = address;
+	row.title = title.length ? title : address;
+	row.subtitle = [NSString stringWithFormat:@"%@ · %@", text.length ? text : address, clicksText];
+	return row;
+}
+
+- (void)createLink {
+	if (self.links.count >= (NSUInteger)self.linkLimit) {
+		[self showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
+		return;
+	}
+	[self pushEditorForLink:nil];
+}
+
+- (void)selectItem:(id<TGChatLinksItem>)item {
+	NSUInteger index = [self.links indexOfObjectPassingTest:^BOOL(TDBusinessChatLink *link, NSUInteger idx, BOOL *stop) {
+		return [link.link isEqualToString:item.linkId];
+	}];
+	if (index == NSNotFound)
+		return;
+	[self showActionsForLinkAtIndex:(NSInteger)index];
+}
+
+- (void)deleteLinkAt:(NSInteger)value {
+	if (value < 0 || (NSUInteger)value >= self.links.count)
+		return;
+	NSMutableArray *remaining = [self.links mutableCopy];
+	TDBusinessChatLink *link = remaining[(NSUInteger)value];
+	[remaining removeObjectAtIndex:(NSUInteger)value];
+	self.links = remaining;
+	[self deleteLink:link.link];
+}
+
+- (void)reload {
+	__weak typeof(self) weakSelf = self;
+	[self loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
 	}];
 }
 
 - (void)showActionsForLinkAtIndex:(NSInteger)index {
-	if (index < 0 || index >= (NSInteger)self.source.links.count)
+	if (index < 0 || index >= (NSInteger)self.links.count)
 		return;
-	TDBusinessChatLink *link = self.source.links[(NSUInteger)index];
+	TDBusinessChatLink *link = self.links[(NSUInteger)index];
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_CopyLink() action:@"copy"]];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];

@@ -1,6 +1,14 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 
+TDInputFile *TGInputFileWithId(long long fileId) {
+	return [[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId];
+}
+
+TDStickerType *TGStickerTypeRegular(void) {
+	return [[TDStickerTypeRegular alloc] init];
+}
+
 TDNewSticker *TGStickerNewStickerObject(NSString *path, NSString *emoji) {
 	return [[TDNewSticker alloc] initWithSticker:[[TDInputFileLocal alloc] initWithPath:path]
 										  format:[[TDStickerFormatWebp alloc] init]
@@ -48,6 +56,34 @@ NSString *TGStickerThumbnailUniqueId(TDThumbnail *thumbnail) {
 	return thumbnail.file.remote.uniqueId ?: @"";
 }
 
+static BOOL TGStickerPictureIsThumbnail(TDSticker *sticker) {
+	return TGStickerIsAnimated(sticker) || TGStickerIsVideo(sticker);
+}
+
+int64_t TGStickerPreviewFileId(TDSticker *sticker) {
+	return TGStickerPictureIsThumbnail(sticker) ? TGStickerThumbId(sticker) : TGStickerFileId(sticker);
+}
+
+NSString *TGStickerPreviewUniqueId(TDSticker *sticker) {
+	return TGStickerPictureIsThumbnail(sticker) ? TGStickerThumbUniqueId(sticker) : TGStickerUniqueId(sticker);
+}
+
+NSArray<TDSticker *> *TGStickersInCustomEmojiIdOrder(NSArray<TDSticker *> *stickers, NSArray<NSNumber *> *customEmojiIds) {
+	NSMutableDictionary<NSNumber *, TDSticker *> *byId = [NSMutableDictionary dictionary];
+	for (TDSticker *sticker in stickers) {
+		int64_t customEmojiId = TGStickerCustomEmojiId(sticker);
+		if (customEmojiId != 0)
+			byId[@(customEmojiId)] = sticker;
+	}
+	NSMutableArray<TDSticker *> *ordered = [NSMutableArray array];
+	for (NSNumber *customEmojiId in customEmojiIds) {
+		TDSticker *sticker = byId[customEmojiId];
+		if (sticker != nil)
+			[ordered addObject:sticker];
+	}
+	return ordered;
+}
+
 NSArray<NSArray<TDVectorPathCommand *> *> *TGStickerOutlinePaths(TDOutline *outline) {
 	NSMutableArray *paths = [NSMutableArray array];
 	for (TDClosedVectorPath *path in outline.paths) {
@@ -87,7 +123,7 @@ NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords) {
 	for (TDEmojiKeyword *entry in keywords.emojiKeywords) {
 		if (!entry.emoji.length)
 			continue;
-		[out addObject:@{@"emoji" : entry.emoji, @"keyword" : entry.keyword}];
+		[out addObject:entry];
 	}
 	return out;
 }

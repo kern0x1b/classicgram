@@ -1,0 +1,285 @@
+{
+  "common": {
+    "style": "style",
+    "when": "bool"
+  },
+  "kinds": {
+    "Screen": {
+      "children": "elements",
+      "required": ["title"],
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number"}
+    },
+    "Section": {
+      "children": "elements",
+      "props": {
+        "id": "string",
+        "editingHeaderGap": "number",
+        "header": "text",
+        "footer": "text",
+        "richFooter": "binding",
+        "footerPositive": "bool",
+        "onFooterLink": "event:link",
+        "status": "status",
+        "untitledHeader": "number",
+        "untitledFooter": "number",
+        "headerSlot": "object",
+        "hasMore": "bool",
+        "onLoadMore": "event:none",
+        "removeTitle": "text",
+        "onRemove": "event:number",
+        "onReorder": "event:move"
+      }
+    },
+    "SearchBar": {
+      "children": "none",
+      "required": ["onChangeText"],
+      "props": {"placeholder": "text", "onChangeText": "event:string", "onSubmit": "event:none", "status": "text"}
+    },
+    "Segmented": {
+      "children": "none",
+      "required": ["items", "selected", "onChange", "placement", "style", "touch"],
+      "props": {
+        "items": "binding",
+        "selected": "number",
+        "onChange": "event:number",
+        "placement": "enum:top|header|bar",
+        "style": "enum:buttonGroup|scopePlates|pillTabs",
+        "touch": "enum:up|down",
+        "background": "enum:plate|list|scope",
+        "inset": "number",
+        "shownAbove": "number",
+        "edge": "enum:top|bottom",
+        "divided": "bool"
+      }
+    },
+    "Bar": {
+      "children": "elements",
+      "required": ["height"],
+      "props": {"height": "number"}
+    },
+    "Chips": {
+      "children": "none",
+      "required": ["items", "onChange"],
+      "props": {
+        "items": "binding",
+        "selected": "number",
+        "onChange": "event:number"
+      }
+    },
+    "Button": {
+      "children": "none",
+      "required": ["title", "onPress"],
+      "props": {
+        "title": "text",
+        "selected": "bool",
+        "onPress": "event:none",
+        "sheet": "sheet"
+      }
+    },
+    "AvatarPicker": {
+      "children": "elements",
+      "required": ["image", "onPick", "sources"],
+      "props": {
+        "image": "binding",
+        "onPick": "event:image",
+        "sources": "object",
+        "placeholder": "enum:profile|generic",
+        "addCaption": "text",
+        "photoCaption": "text",
+        "height": "number"
+      }
+    },
+    "ProfileHeader": {
+      "children": "none",
+      "required": ["variant", "title"],
+      "props": {
+        "variant": "headerVariant",
+        "userId": "number",
+        "chatId": "number",
+        "chat": "bool",
+        "title": "text",
+        "badge": "text",
+        "badgeTone": "badgeTone",
+        "badgeImage": "binding",
+        "badgeAnimation": "binding",
+        "detail": "text",
+        "status": "text",
+        "statusDate": "number",
+        "height": "number",
+        "ring": "bool",
+        "onAvatarPress": "event:none",
+        "onPhotoOpen": "event:none",
+        "onStatusPress": "event:none"
+      }
+    },
+    "PhotoViewer": {
+      "children": "none",
+      "required": ["photos"],
+      "props": {
+        "photos": "list",
+        "index": "number",
+        "onPageChange": "event:number",
+        "onLongPress": "event:point",
+        "onPhotoRequest": "event:number"
+
+      }
+    },
+    "View": {
+      "children": "elements",
+      "props": {}
+    },
+    "ScrollView": {
+      "children": "elements",
+      "props": {}
+    },
+    "Text": {
+      "children": "text",
+      "props": {"numberOfLines": "number"}
+    },
+    "Cell": {
+      "children": "none",
+      "required": ["title"],
+      "props": {
+        "id": "string",
+        "image": "binding",
+        "title": "text",
+        "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
+        "detailStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
+        "detailLines": "number",
+        "titleLines": "number",
+        "subtitle": "text",
+        "detail": "text",
+        "userId": "number",
+        "chatId": "number",
+        "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
+        "current": "number",
+        "options": "objects",
+        "onChoose": "event:number",
+        "disclosed": "bool",
+        "value": "bool",
+        "destructive": "bool",
+        "enabled": "bool",
+        "busy": "bool",
+        "onPress": "event:none",
+        "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "trailing": "text",
+        "detailTone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none",
+        "onAccessoryPress": "event:none",
+        "onLongPress": "event:none",
+        "onValueChange": "event:bool",
+        "badge": "number",
+        "copy": "bool",
+        "sheetTitle": "text",
+        "onDismiss": "event:none"
+      }
+    },
+    "Checkmark": {
+      "children": "none",
+      "props": {"checked": "bool"}
+    },
+    "TextInput": {
+      "children": "none",
+      "props": {
+        "id": "string",
+        "value": "text",
+        "placeholder": "text",
+        "maxLength": "number",
+        "multiline": "bool",
+        "fill": "bool",
+        "returns": "enum:next|done",
+        "onChangeText": "event:string",
+        "secure": "bool",
+        "numeric": "bool",
+        "email": "bool",
+        "exact": "bool",
+        "disabled": "bool",
+        "focus": "bool",
+        "onSubmit": "event:none",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none",
+        "marked": "bool",
+        "onMark": "event:none",
+        "title": "text",
+        "titleColumn": "bool",
+        "prefill": "text",
+        "onFocus": "event:none",
+        "onPress": "event:none",
+        "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",
+        "removeControl": "bool",
+        "sanitize": "enum:username|phone",
+        "prefix": "text",
+        "debounce": "number",
+        "onDebounce": "event:none"
+      }
+    },
+    "Switch": {
+      "children": "none",
+      "props": {"value": "bool", "onValueChange": "event:bool"}
+    },
+    "Pressable": {
+      "children": "elements",
+      "props": {"disabled": "bool", "onPress": "event:none", "onLongPress": "event:none"}
+    },
+    "SectionList": {
+      "children": "template",
+      "required": ["data", "sectionExtractor"],
+      "props": {"data": "list", "keyExtractor": "string", "sectionExtractor": "string", "headerSlot": "object", "hasMore": "bool", "onLoadMore": "event:none"}
+    },
+    "FlatList": {
+      "children": "template",
+      "required": ["data"],
+      "props": {"data": "list", "keyExtractor": "string"}
+    },
+    "Map": {
+      "children": "none",
+      "props": {
+        "height": "number",
+        "latitude": "number",
+        "longitude": "number",
+        "onPress": "event:none"
+      }
+    },
+    "Component": {
+      "children": "none",
+      "required": ["data", "height"],
+      "props": {
+        "id": "string",
+        "data": "object",
+        "height": "number",
+        "enabled": "bool",
+        "onPress": "event:none",
+        "onLongPress": "event:none",
+        "onDisplay": "event:none",
+        "onEndDisplay": "event:none",
+        "onChange": "event:none",
+        "removeTitle": "text",
+        "removable": "bool",
+        "onRemove": "event:none"
+      }
+    },
+    "ActivityIndicator": {
+      "children": "none",
+      "props": {"animating": "bool"}
+    },
+    "StatusBar": {
+      "children": "none",
+      "props": {"barStyle": "enum:default|light-content|dark-content"}
+    },
+    "Image": {
+      "children": "none",
+      "props": {"source": "string"}
+    }
+  },
+  "unsupported": {
+    "KeyboardAvoidingView": "no iOS 6 equivalent; a plugin may inset the content instead",
+    "Animated": "unsupported in v1 except opacity and transform",
+    "BlurView": "UIVisualEffectView is iOS 8",
+    "Haptics": "UIFeedbackGenerator is iOS 10",
+    "SVG": "no iOS 6 equivalent; the path prop of a plugin covers the shapes used here",
+    "Modal": "overlays are unsupported; only a full-screen modal exists on iOS 6"
+  }
+}

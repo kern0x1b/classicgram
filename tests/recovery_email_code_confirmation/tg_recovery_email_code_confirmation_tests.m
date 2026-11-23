@@ -1,4 +1,5 @@
 #import "tg_recovery_email_code_confirmation_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Settings/TGRecoveryEmailCodeConfirmation.h"
 #import "TDLib.h"
 
@@ -25,7 +26,7 @@ TGTestOutcome TGRecoveryEmailCodeConfirmationTestEmptyPatternIsConfirmed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDPasswordState *state = [[TDPasswordState alloc] initWithJSON:@{
-		@"recovery_email_address_code_info" : @{@"@type" : @"emailAddressAuthenticationCodeInfo", @"email_address_pattern" : @""},
+		@"recovery_email_address_code_info" : TDFixtureJSON(@"emailAddressAuthenticationCodeInfo", @{ @"email_address_pattern" : @""}),
 	}];
 	TGTestExpectTrue(&outcome, TGRecoveryEmailCodeWasConfirmed(state),
 		"an empty email_address_pattern is the typed reading of a null recovery_email_address_code_info, meaning confirmed");
@@ -37,7 +38,7 @@ TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonEmptyPatternIsNotConfirmed(v
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDPasswordState *state = [[TDPasswordState alloc] initWithJSON:@{
-		@"recovery_email_address_code_info" : @{@"@type" : @"emailAddressAuthenticationCodeInfo", @"email_address_pattern" : @"jo***@example.com"},
+		@"recovery_email_address_code_info" : TDFixtureJSON(@"emailAddressAuthenticationCodeInfo", @{ @"email_address_pattern" : @"jo***@example.com"}),
 	}];
 	TGTestExpectTrue(&outcome, !TGRecoveryEmailCodeWasConfirmed(state),
 		"a still-populated email_address_pattern means TDLib's PasswordState.recovery_email_address_code_info is still non-null, "

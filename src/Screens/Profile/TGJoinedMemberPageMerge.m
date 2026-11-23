@@ -4,7 +4,7 @@
 NSArray<TDChatInviteLinkMember *> *TGJoinedMembersWithPageAppended(NSArray<TDChatInviteLinkMember *> *existing, NSArray<TDChatInviteLinkMember *> *page) {
 	if (!page.count)
 		return nil;
-	NSArray *kept = existing ?: @[];
+	NSArray *kept = existing;
 
 	NSMutableSet *known = [NSMutableSet set];
 	for (TDChatInviteLinkMember *member in kept)
@@ -19,5 +19,5 @@ NSArray<TDChatInviteLinkMember *> *TGJoinedMembersWithPageAppended(NSArray<TDCha
 	}
 	if (!fresh.count)
 		return nil;
-	return [kept arrayByAddingObjectsFromArray:fresh];
+	return kept ? [kept arrayByAddingObjectsFromArray:fresh] : fresh;
 }

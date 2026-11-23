@@ -6,13 +6,18 @@
 #import "TGProfileButtonsCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGChatService.h"
+#import "TGPrivacyService.h"
+#import "TGSnackbar.h"
+#import "TGFriendlyError.h"
 #import "TGContactsService.h"
+#import "TGSecretChatService.h"
 #import "TGClient.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+SecretChats.h"
@@ -38,6 +43,7 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGSettingsService.h"
 
 @implementation TGProfileViewController (Actions)
 
@@ -222,9 +228,9 @@
 	form.peerUserId = self.userId;
 	form.prefillFirstName = self.firstName.length
 		? self.firstName
-		: (TGProfileText(self.name) ?: @"");
-	form.prefillLastName = self.lastName ?: @"";
-	form.prefillPhone = self.phoneNumber ?: @"";
+		: (TGProfileText(self.name));
+	form.prefillLastName = self.lastName;
+	form.prefillPhone = self.phoneNumber;
 	form.editingExistingContact = editing;
 	form.offersShareException = !editing;
 	__weak typeof(self) weakSelf = self;
@@ -245,8 +251,8 @@
 }
 
 - (void)confirmShareMyPhoneNumber {
-	NSString *name = TGProfileText(self.name) ?: @"";
-	UIAlertView *confirm = [UIAlertView alloc];
+	NSString *name = TGProfileText(self.name);
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 							 message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(name)
 							delegate:self
@@ -310,7 +316,7 @@
 		return;
 	}
 	NSString *message = TGStr_LeaveGroup_Text(name);
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
 							 message:message
 							delegate:self
@@ -350,7 +356,7 @@
 		int64_t targetChatId = [[chatIds firstObject] longLongValue];
 		NSString *phone = weakSelf.phoneNumber;
 		if (!phone.length) {
-			UIAlertView *alert = [UIAlertView alloc];
+			TGAlertView *alert = [TGAlertView alloc];
 			alert = [alert initWithTitle:TGStr_Profile_ShareContactButton()
 								 message:TGStr_Contacts_CannotShareWithoutPhoneNumber()
 								delegate:nil
@@ -402,13 +408,13 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGSecretChatService secretChatForChatId:self.chatId completion:^(TDSecretChat *secret, TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *state = error == nil ? info[@"state"] : nil;
-		if (![state isEqualToString:@"ready"]) {
-			[[[UIAlertView alloc] initWithTitle:nil
+		BOOL ready = error == nil && secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
+		if (!ready) {
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_CannotChangeTimerNow()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -457,12 +463,12 @@
 - (void)confirmClearHistory {
 	BOOL isPrivate = self.chatId && [TGProfileService isChatPrivate:self.chatId];
 	BOOL isSecret = self.chatId && [TGContactsService isSecretChat:self.chatId];
-	int64_t savedMessagesChatId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedMessagesChatId = [TGSettingsService savedMessagesChatId];
 	BOOL isSelfChat = self.chatId && savedMessagesChatId && self.chatId == savedMessagesChatId;
 	BOOL offersRevokeChoice = isPrivate && !self.isBot && !isSelfChat;
 
 	if (offersRevokeChoice) {
-		NSString *name = TGProfileText(self.name) ?: @"";
+		NSString *name = TGProfileText(self.name);
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:TGStr_PeerInfo_ClearConfirmationUser(name)
@@ -481,7 +487,7 @@
 	NSString *message = isSecret
 		? TGStr_PeerInfo_ClearConfirmationSecret()
 		: TGStr_PeerInfo_ClearConfirmationGroup();
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
 							 message:message
 							delegate:self
@@ -500,7 +506,7 @@
 }
 
 - (void)confirmBlockUser {
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:TGStr_UserInfo_BlockConfirmationTitle(name)
@@ -515,8 +521,8 @@
 }
 
 - (void)confirmUnblockUser {
-	NSString *name = TGProfileText(self.name) ?: @"";
-	UIAlertView *confirm = [UIAlertView alloc];
+	NSString *name = TGProfileText(self.name);
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:nil
 							 message:TGStr_UserInfo_UnblockConfirmation(name)
 							delegate:self
@@ -528,7 +534,7 @@
 
 - (void)applyBlockedState:(BOOL)blocked {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:self.userId blocked:blocked completion:^(TDError *error) {
+	[TGPrivacyService setUser:self.userId blocked:blocked completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -546,24 +552,28 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService contactFlagsForUser:self.userId
-								completion:^(NSDictionary *flags, TDError *error) {
-									if (![flags isKindOfClass:[NSDictionary class]])
-										return;
-									BOOL contact = TGProfileBool(flags[@"isContact"]) || TGProfileBool(flags[@"isMutualContact"]);
-									NSString *note = nil;
-									if (TGProfileBool(flags[@"isCloseFriend"]))
-										note = TGStr_Profile_ContactCloseFriend();
-									else if (TGProfileBool(flags[@"isMutualContact"]))
-										note = TGStr_Profile_ContactMutualContact();
-									else if (TGProfileBool(flags[@"isSupport"]))
-										note = TGStr_Profile_ContactTelegramSupport();
-									weakSelf.contact = contact;
-									weakSelf.contactRelation = note;
-									weakSelf.isBot = TGProfileBool(flags[@"isBot"]);
-									weakSelf.restrictionReason = TGProfileText(flags[@"restrictionReason"]) ?: @"";
-									[weakSelf rebuildDetailRows];
-								}];
+	[TGContactsService userWithUserId:self.userId completion:^(TDUser *user, TDError *error) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			return;
+		}
+		BOOL contact = user.isContact || user.isMutualContact;
+		NSString *note = nil;
+		if (user.isCloseFriend)
+			note = TGStr_Profile_ContactCloseFriend();
+		else if (user.isMutualContact)
+			note = TGStr_Profile_ContactMutualContact();
+		else if (user.isSupport)
+			note = TGStr_Profile_ContactTelegramSupport();
+		strongSelf.contact = contact;
+		strongSelf.contactRelation = note;
+		strongSelf.isBot = user.type.kind == TDUserTypeKindUserTypeBot;
+		strongSelf.restrictionReason = user.restrictionInfo.restrictionReason;
+		[strongSelf rebuildDetailRows];
+	}];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
@@ -766,12 +776,12 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
+	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -788,7 +798,7 @@
 
 - (void)runInviteLinkAction:(NSString *)pressed {
 	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
-		[UIPasteboard generalPasteboard].string = self.primaryInviteLink ?: @"";
+		[UIPasteboard generalPasteboard].string = self.primaryInviteLink;
 		[self showToast:TGStr_InviteLink_InviteLinkCopiedText()];
 		return;
 	}
@@ -812,6 +822,7 @@
 	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
 							completion:^(TDError *error) {
 								if (!error) {
+									weakSelf.slowModeDelayKnown = YES;
 									weakSelf.slowModeDelay = seconds;
 									[weakSelf loadManagement];
 								}
@@ -854,7 +865,7 @@
 	}
 	if (alert.tag == 91 && self.chatId) {
 		NSString *description = [self textFromAlert:alert];
-		[self saveChatDescription:(description ?: @"")];
+		[self saveChatDescription:(description)];
 		return;
 	}
 	if (alert.tag == 79) {
@@ -937,8 +948,7 @@
 	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.name = title;
-			weakSelf.nameLabel.text = title;
-			[weakSelf layoutNameBadge];
+			[weakSelf refreshScreen];
 			[weakSelf loadManagement];
 		}
 		[weakSelf showToast:(!error ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];

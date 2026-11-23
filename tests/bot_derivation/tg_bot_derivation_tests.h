@@ -3,12 +3,12 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGBotDerivationTestBotInfo(void);
+TGTestOutcome TGBotDerivationTestCommands(void);
 TGTestOutcome TGBotDerivationTestAdminRights(void);
-TGTestOutcome TGBotDerivationTestStartLinkInfo(void);
+TGTestOutcome TGBotDerivationTestStartLink(void);
 TGTestOutcome TGBotDerivationTestInlineResults(void);
-TGTestOutcome TGBotDerivationTestVerification(void);
+TGTestOutcome TGBotDerivationTestVerificationTargets(void);
 TGTestOutcome TGBotDerivationTestUserSummary(void);
-TGTestOutcome TGBotDerivationTestCallbackAnswer(void);
+TGTestOutcome TGBotDerivationTestFailures(void);
 
 #endif

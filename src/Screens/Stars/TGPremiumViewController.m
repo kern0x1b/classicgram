@@ -1,23 +1,27 @@
 #import "TGPremiumViewController.h"
-#import "TGPremiumScreen.h"
+#import "TGNotificationCatalog.h"
+#import "TGPremiumOverviewListBridge.h"
+#import "TGPremiumRow.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
 #import "TGSnackbar.h"
+#import "TGPremiumGiftCode.h"
 #import "TGPremiumListViewController.h"
 #import "TGDateUtils.h"
-#import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGHexColour.h"
-#import "TGClient+Files.h"
 #import "TGClient+Premium.h"
+#import "TGFileDownloadService.h"
+#import "TGPremiumService.h"
 #import "TGClient+Network.h"
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 static const CGFloat kPremiumHeaderHeight = 86.0f;
 
@@ -27,9 +31,10 @@ NSString *TGPremiumDateText(id value) {
 	return [TGDateUtils stringForFullDate:(int)[value doubleValue]];
 }
 
-@interface TGPremiumViewController () <TGPremiumScreenSource>
-@property (nonatomic, strong) NSDictionary *subscription;
-@property (nonatomic, strong) NSDictionary *options;
+@interface TGPremiumViewController () <TGPremiumOverviewListHandler>
+@property (nonatomic, strong) TDPremiumState *premiumState;
+@property (nonatomic, strong) TDOptionValueInteger *uploadLimit;
+@property (nonatomic, strong) TDOptionValueInteger *starCount;
 @property (nonatomic, strong) NSArray *limits;
 @property (nonatomic, strong) NSArray *features;
 @property (nonatomic, strong) NSArray *slots;
@@ -44,16 +49,18 @@ NSString *TGPremiumDateText(id value) {
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) UIImageView *headerBadgeView;
 @property (nonatomic, assign) BOOL stickerShown;
+@property (nonatomic, strong) TGPremiumOverviewListBridge *list;
 @end
 
 @implementation TGPremiumViewController
 
 - (instancetype)init {
-	__block __weak TGPremiumViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPremiumScreenBuild(source); } style:TGPremiumScreenStyle()];
+	TGPremiumOverviewListBridge *list = [[TGPremiumOverviewListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	_limits = @[];
 	_features = @[];
 	_slots = @[];
@@ -65,6 +72,21 @@ NSString *TGPremiumDateText(id value) {
 	[super viewDidLoad];
 	[self buildHeader];
 	[self load];
+}
+
+- (void)refreshScreen {
+	self.list.accountRowsModels = [self accountModels];
+	self.list.limitRowsModels = [self limitModels];
+	self.list.featureRowsModels = [self featureModels];
+	self.list.boostRowsModels = [self boostModels];
+	self.list.giftCodeRowsModels = [self giftCodeModels];
+	[super refreshScreen];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"accountRows": [self accountModels], @"limitRows": [self limitModels],
+		@"featureRows": [self featureModels], @"boostRows": [self boostModels],
+		@"giftCodeRows": [self giftCodeModels]}, nil);
 }
 
 - (void)dealloc {
@@ -118,14 +140,12 @@ NSString *TGPremiumDateText(id value) {
 	if (!self.headerStatusLabel)
 		return;
 
-	BOOL active = [[TGClient shared] isPremiumAccount];
+	BOOL active = [TGSettingsService isPremiumAccount];
 	NSString *line = nil;
 
-	if (self.subscription) {
-		active = [self.subscription[@"active"] boolValue];
-		NSString *expires = self.subscription[@"expiresText"];
-		if ([expires isKindOfClass:[NSString class]] && expires.length)
-			line = expires;
+	if (self.premiumState) {
+		if (active)
+			line = TGStr_Stars_Subscription_Active();
 	} else if (!self.subscriptionLoaded) {
 		line = TGStr_Premium_StatusChecking();
 	}
@@ -144,34 +164,35 @@ NSString *TGPremiumDateText(id value) {
 - (void)load {
 	__weak typeof(self) weakSelf = self;
 
-	[[TGClient shared] premiumSubscriptionWithCompletion:^(NSDictionary *info, TDError *error) {
+	[TGPremiumService premiumStateWithCompletion:^(TDPremiumState *state, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.subscription = info;
+		weakSelf.premiumState = error == nil ? state : nil;
 		weakSelf.subscriptionLoaded = YES;
 		[weakSelf refreshHeader];
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumOptionsWithCompletion:^(NSDictionary *options, TDError *error) {
+	[TGPremiumService premiumUploadLimitAndStarCountWithCompletion:^(TDOptionValueInteger *uploadLimit, TDOptionValueInteger *starCount, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.options = options;
+		weakSelf.uploadLimit = uploadLimit;
+		weakSelf.starCount = starCount;
 		weakSelf.optionsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumLimitsWithCompletion:^(NSArray *limits, TDError *error) {
+	[TGPremiumService premiumLimitsWithCompletion:^(NSArray<TDPremiumLimit *> *limits, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.limits = limits ? limits : @[];
+		weakSelf.limits = error == nil ? limits : @[];
 		[weakSelf refreshScreen];
 	}];
 
-	[[TGClient shared] premiumFeaturesWithCompletion:^(NSArray *features, TDError *error) {
+	[TGPremiumService premiumFeaturesWithCompletion:^(NSArray<TDPremiumFeature *> *features, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.features = features ? features : @[];
+		weakSelf.features = error == nil ? features : @[];
 		[weakSelf refreshScreen];
 	}];
 
@@ -180,10 +201,10 @@ NSString *TGPremiumDateText(id value) {
 
 	[self loadTranscriptionTrial];
 
-	[[TGClient shared] availableBoostSlotsWithCompletion:^(NSArray *slots, TDError *error) {
+	[TGPremiumService availableBoostSlotsWithCompletion:^(TDChatBoostSlots *result, TDError *error) {
 		if (error != nil)
 			[weakSelf showLoadFailure:error];
-		weakSelf.slots = slots ? slots : @[];
+		weakSelf.slots = error == nil ? result.slots : @[];
 		weakSelf.slotsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
@@ -198,15 +219,15 @@ NSString *TGPremiumDateText(id value) {
 
 - (void)loadHeaderSticker {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] premiumInfoStickerForMonths:0 completion:^(NSDictionary *sticker, TDError *error) {
+	[TGPremiumService premiumInfoStickerWithMonthCount:0 completion:^(TDSticker *sticker, TDError *error) {
 		if (error != nil)
 			return;
-		long long fileId = [sticker[@"thumbnailFileId"] longLongValue];
+		long long fileId = sticker.thumbnail.file.identifier;
 		if (fileId <= 0)
-			fileId = [sticker[@"fileId"] longLongValue];
+			fileId = sticker.sticker.identifier;
 		if (fileId <= 0)
 			return;
-		[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 			if (!path.length || !weakSelf)
 				return;
 			CGFloat badgePixels = weakSelf.headerBadgeView.bounds.size.height * [UIScreen mainScreen].scale;
@@ -238,17 +259,13 @@ NSString *TGPremiumDateText(id value) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	self.trialObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSpeechRecognitionTrialDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applyTranscriptionTrialState];
-					[strongSelf refreshScreen];
-				}];
+	self.trialObserverToken = [TGSpeechRecognitionTrialDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applyTranscriptionTrialState];
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)applyTranscriptionTrialState {
@@ -264,7 +281,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (NSString *)transcriptionTrialText {
-	if ([[TGClient shared] isPremiumAccount] || [self.options[@"isPremium"] boolValue])
+	if ([TGSettingsService isPremiumAccount])
 		return TGStr_PeerInfo_Gifts_Unlimited();
 
 	NSInteger left = self.trialRemaining < 0 ? 0 : self.trialRemaining;
@@ -291,11 +308,12 @@ NSString *TGPremiumDateText(id value) {
 
 #pragma mark - rows
 
-- (NSArray *)loadingRows {
-	return @[ [TGTableRow valueRowWithIdentifier:@"loading"
-										   title:TGStr_Channel_NotificationLoading()
-										  detail:@""
-										copyable:NO] ];
+- (TGPremiumRow *)loadingModel {
+	TGPremiumRow *row = [[TGPremiumRow alloc] init];
+	row.title = TGStr_Channel_NotificationLoading();
+	row.detail = @"";
+	row.isLoading = YES;
+	return row;
 }
 
 - (NSString *)formattedNumber:(NSNumber *)value {
@@ -328,133 +346,129 @@ NSString *TGPremiumDateText(id value) {
 	return TGPremiumFeatureSupported(TGPremiumFeatureTag(feature));
 }
 
-- (NSArray *)accountRows {
+- (TGPremiumRow *)plainValueModelWithTitle:(NSString *)title detail:(NSString *)detail {
+	TGPremiumRow *row = [[TGPremiumRow alloc] init];
+	row.title = title;
+	row.detail = detail;
+	row.isPlainValue = YES;
+	return row;
+}
+
+- (TGPremiumRow *)actionValueModelWithTitle:(NSString *)title detail:(NSString *)detail payload:(id)payload {
+	TGPremiumRow *row = [[TGPremiumRow alloc] init];
+	row.title = title;
+	row.detail = detail;
+	row.isActionValue = YES;
+	row.payload = payload;
+	return row;
+}
+
+- (NSArray *)accountModels {
 	if (!self.optionsLoaded)
-		return [self loadingRows];
-	NSString *state = [self.options[@"isPremium"] boolValue]
+		return @[[self loadingModel]];
+	NSString *state = [TGSettingsService isPremiumAccount]
 		? TGStr_Stars_Subscription_Active()
 		: TGStr_PrivacySettings_PasscodeOff();
 	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.premium"
-												 title:TGStr_Premium_Premium()
-												detail:state
-											  copyable:NO]];
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.speed"
-												 title:TGStr_Premium_FasterSpeed()
-												detail:state
-											  copyable:NO]];
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.upload"
-												 title:TGStr_Premium_UploadSize()
-												detail:[self formattedSize:[self.options[@"maxUploadFileSize"] longLongValue]]
-											  copyable:NO]];
-	[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.stars"
-												 title:TGStr_PeerInfo_BotBalance_Stars()
-												detail:[self formattedNumber:self.options[@"starCount"]]
-											  copyable:NO]];
+	[rows addObject:[self plainValueModelWithTitle:TGStr_Premium_Premium() detail:state]];
+	[rows addObject:[self plainValueModelWithTitle:TGStr_Premium_FasterSpeed() detail:state]];
+	[rows addObject:[self plainValueModelWithTitle:TGStr_Premium_UploadSize()
+		detail:self.uploadLimit ? [self formattedSize:self.uploadLimit.value] : @"-"]];
+	[rows addObject:[self plainValueModelWithTitle:TGStr_PeerInfo_BotBalance_Stars()
+		detail:[self formattedNumber:self.starCount ? @(self.starCount.value) : nil]]];
 	if ([self showsTranscriptionRow])
-		[rows addObject:[TGTableRow valueRowWithIdentifier:@"account.transcription"
-													 title:TGStr_Premium_VoiceToText()
-													detail:[self transcriptionTrialText]
-												  copyable:NO]];
+		[rows addObject:[self plainValueModelWithTitle:TGStr_Premium_VoiceToText() detail:[self transcriptionTrialText]]];
 	return rows;
 }
 
-- (NSArray *)limitRows {
+- (NSArray *)limitModels {
 	if (!self.limits.count)
-		return [self loadingRows];
-	__weak typeof(self) weakSelf = self;
+		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.limits enumerateObjectsUsingBlock:^(TDPremiumLimit *limit, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"limit.%lu", (unsigned long)index];
+	for (TDPremiumLimit *limit in self.limits) {
 		NSString *tag = TGPremiumLimitTag(limit);
 		NSString *title = TGPremiumLimitTitle(tag);
 		NSString *name = title.length ? title : tag;
 		NSString *comparison = [NSString stringWithFormat:@"%@ → %@",
-			[weakSelf formattedNumber:@(limit.defaultValue)],
-			[weakSelf formattedNumber:@(limit.premiumValue)]];
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
-													   title:name ?: @""
-													  detail:comparison
-													copyable:NO];
-		row.action = ^{ [weakSelf showLimitDetail:limit]; };
-		[rows addObject:row];
-	}];
+			[self formattedNumber:@(limit.defaultValue)],
+			[self formattedNumber:@(limit.premiumValue)]];
+		[rows addObject:[self actionValueModelWithTitle:name detail:comparison payload:limit]];
+	}
 	return rows;
 }
 
-- (NSArray *)featureRows {
+- (NSArray *)featureModels {
 	if (!self.features.count)
-		return [self loadingRows];
-	__weak typeof(self) weakSelf = self;
+		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.features enumerateObjectsUsingBlock:^(TDPremiumFeature *feature, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"feature.%lu", (unsigned long)index];
+	for (TDPremiumFeature *feature in self.features) {
 		NSString *tag = TGPremiumFeatureTag(feature);
 		NSString *title = TGPremiumFeatureTitle(tag);
 		NSString *name = title.length ? title : tag;
-		if (![weakSelf featureIsSupported:feature]) {
-			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-															  title:name ?: @""
-														   subtitle:TGStr_Premium_NotAvailableInThisClient()
-															 action:nil];
-			row.disabled = YES;
+		if (![self featureIsSupported:feature]) {
+			TGPremiumRow *row = [[TGPremiumRow alloc] init];
+			row.title = name;
+			row.detail = TGStr_Premium_NotAvailableInThisClient();
+			row.isDisabledSubtitle = YES;
 			[rows addObject:row];
-			return;
+			continue;
 		}
-		NSString *subtitle = TGPremiumFeatureSubtitle(tag);
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
-														title:name ?: @""
-													 subtitle:subtitle
-													   action:^{ [weakSelf openFeature:feature]; }]];
-	}];
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"feature.business"
-													  title:TGStr_Premium_Business()
-													 detail:@""
-													 action:^{
-		[weakSelf pushListWithMode:TGPremiumListBusiness title:TGStr_Premium_Business()];
-	}]];
+		TGPremiumRow *row = [[TGPremiumRow alloc] init];
+		row.title = name;
+		row.detail = TGPremiumFeatureSubtitle(tag);
+		row.isActionSubtitle = YES;
+		row.payload = feature;
+		[rows addObject:row];
+	}
+	TGPremiumRow *business = [[TGPremiumRow alloc] init];
+	business.title = TGStr_Premium_Business();
+	business.detail = @"";
+	business.isDisclosure = YES;
+	business.action = @"business";
+	[rows addObject:business];
 	return rows;
 }
 
-- (NSArray *)boostRows {
+- (NSArray *)boostModels {
 	if (!self.slotsLoaded)
-		return [self loadingRows];
+		return @[[self loadingModel]];
 	NSInteger free = 0;
-	for (NSDictionary *slot in self.slots) {
-		if ([slot isKindOfClass:[NSDictionary class]] && [slot[@"free"] boolValue])
+	for (TDChatBoostSlot *slot in self.slots) {
+		if (slot.currentlyBoostedChatId == 0)
 			free++;
 	}
 	NSString *slotText = self.slots.count
 		? TGStr_Premium_FreeOfTotal([@(free) stringValue], [@(self.slots.count) stringValue])
 		: TGStr_GroupInfo_SharedMediaNone();
-	__weak typeof(self) weakSelf = self;
-	return @[
-		[TGTableRow disclosureRowWithIdentifier:@"boost.slots"
-										  title:TGStr_Premium_BoostSlots()
-										 detail:slotText
-										 action:^{ [weakSelf pushListWithMode:TGPremiumListBoostLevels title:TGStr_Premium_BoostLevels()]; }],
-		[TGTableRow disclosureRowWithIdentifier:@"boost.levels"
-										  title:TGStr_Premium_WhatBoostsUnlock()
-										 detail:@""
-										 action:^{ [weakSelf pushListWithMode:TGPremiumListBoostLevels title:TGStr_Premium_BoostLevels()]; }],
-		[TGTableRow disclosureRowWithIdentifier:@"boost.giveaways"
-										  title:TGStr_Premium_GiveawaysIEntered()
-										 detail:@""
-										 action:^{ [weakSelf pushListWithMode:TGPremiumListGiveaways title:TGStr_Premium_Giveaways()]; }],
+	NSArray *specs = @[
+		@{@"title": TGStr_Premium_BoostSlots(), @"detail": slotText, @"mode": @(TGPremiumListBoostLevels)},
+		@{@"title": TGStr_Premium_WhatBoostsUnlock(), @"detail": @"", @"mode": @(TGPremiumListBoostLevels)},
+		@{@"title": TGStr_Premium_GiveawaysIEntered(), @"detail": @"", @"mode": @(TGPremiumListGiveaways)},
 	];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:specs.count];
+	for (NSDictionary *spec in specs) {
+		TGPremiumRow *row = [[TGPremiumRow alloc] init];
+		row.title = spec[@"title"];
+		row.detail = spec[@"detail"];
+		row.isDisclosure = YES;
+		row.payload = spec[@"mode"];
+		[rows addObject:row];
+	}
+	return rows;
 }
 
-- (NSArray *)giftCodeRows {
-	__weak typeof(self) weakSelf = self;
-	return @[ [TGTableRow disclosureRowWithIdentifier:@"gift_code"
-												title:TGStr_Premium_GiftCodes()
-											   detail:@""
-											   action:^{ [weakSelf pushListWithMode:TGPremiumListGiftCodes title:TGStr_Premium_GiftCodes()]; }] ];
+- (NSArray *)giftCodeModels {
+	TGPremiumRow *row = [[TGPremiumRow alloc] init];
+	row.title = TGStr_Premium_GiftCodes();
+	row.detail = @"";
+	row.isDisclosure = YES;
+	row.payload = @(TGPremiumListGiftCodes);
+	return @[row];
 }
 
 - (NSString *)accountFooter {
-	NSString *terms = self.subscription[@"text"];
-	return [terms isKindOfClass:[NSString class]] && terms.length ? terms : nil;
+	NSString *terms = self.premiumState.state.text;
+	return terms.length ? terms : nil;
 }
 
 - (NSString *)featuresFooter {
@@ -468,9 +482,17 @@ NSString *TGPremiumDateText(id value) {
 #pragma mark - actions
 
 - (void)openFeature:(TDPremiumFeature *)feature {
+	__weak typeof(self) weakSelf = self;
+	[TGPremiumService viewPremiumFeatureWithFeature:feature completion:^(__unused TDOk *ok, TDError *error) {
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf || error == nil)
+			return;
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+					   seconds:2
+					  onCommit:nil];
+	}];
 	NSString *tag = TGPremiumFeatureTag(feature);
-	if (tag.length)
-		[[TGClient shared] viewPremiumFeature:tag];
 	NSString *subtitle = TGPremiumFeatureSubtitle(tag);
 	if (!subtitle.length)
 		return;
@@ -481,6 +503,31 @@ NSString *TGPremiumDateText(id value) {
 				   okButtonTitle:nil
 				 completionBlock:nil];
 	[alert show];
+}
+
+- (void)selectAccountRowsModel:(TGPremiumRow *)model {
+}
+
+- (void)selectLimitRowsModel:(TGPremiumRow *)model {
+	[self showLimitDetail:model.payload];
+}
+
+- (void)selectFeatureRowsModel:(TGPremiumRow *)model {
+	if ([model.action isEqualToString:@"business"]) {
+		[self pushListWithMode:TGPremiumListBusiness title:TGStr_Premium_Business()];
+		return;
+	}
+	[self openFeature:model.payload];
+}
+
+- (void)selectBoostRowsModel:(TGPremiumRow *)model {
+	NSInteger mode = [model.payload integerValue];
+	NSString *title = mode == TGPremiumListGiveaways ? TGStr_Premium_Giveaways() : TGStr_Premium_BoostLevels();
+	[self pushListWithMode:mode title:title];
+}
+
+- (void)selectGiftCodeRowsModel:(TGPremiumRow *)model {
+	[self pushListWithMode:TGPremiumListGiftCodes title:TGStr_Premium_GiftCodes()];
 }
 
 - (void)pushListWithMode:(NSInteger)mode title:(NSString *)title {
@@ -498,8 +545,8 @@ NSString *TGPremiumDateText(id value) {
 		title = type;
 	if (!type.length)
 		return;
-	BOOL premium = [[TGClient shared] isPremiumAccount];
-	[[TGClient shared] premiumLimit:type completion:^(TDPremiumLimit *fresh, TDError *error) {
+	BOOL premium = [TGSettingsService isPremiumAccount];
+	[TGPremiumService premiumLimitWithLimitType:limit.type completion:^(TDPremiumLimit *fresh, TDError *error) {
 		TDPremiumLimit *shown = error == nil ? fresh : limit;
 		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)shown.defaultValue, (int)shown.premiumValue, (int)(premium ? shown.premiumValue : shown.defaultValue));
 		TGAlertView *alert = [TGAlertView alloc];
@@ -514,73 +561,9 @@ NSString *TGPremiumDateText(id value) {
 
 - (void)checkCode:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info, TDError *error) {
-		if (error != nil) {
-			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGStr_GiftLink_Title()
-								 message:TGStr_Login_InvalidCodeError()
-					   cancelButtonTitle:TGStr_Common_OK()
-						   okButtonTitle:nil
-						 completionBlock:nil];
-			[alert show];
-			return;
-		}
-		NSMutableString *message = [NSMutableString string];
-		NSInteger months = [info[@"months"] integerValue];
-		NSInteger days = [info[@"days"] integerValue];
-		if (months > 0)
-			[message appendFormat:@"%@\n", TGStr_Premium_MonthsOfPremium(months)];
-		else if (days > 0)
-			[message appendFormat:@"%@\n", TGStr_Premium_DaysOfPremium(days)];
-		if ([info[@"fromGiveaway"] boolValue])
-			[message appendFormat:@"%@\n", TGStr_Premium_FromAGiveaway()];
-		NSString *created = TGPremiumDateText(info[@"creationDate"]);
-		if (created.length)
-			[message appendFormat:@"%@\n", TGStr_Premium_CreatedDate(created)];
-
-		if ([info[@"used"] boolValue]) {
-			NSString *usedDate = TGPremiumDateText(info[@"useDate"]);
-			[message appendString:usedDate.length
-				? TGStr_GiftLink_UsedFooter(usedDate)
-				: TGStr_Premium_AlreadyUsed()];
-			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGStr_GiftLink_Title()
-								 message:message
-					   cancelButtonTitle:TGStr_Common_OK()
-						   okButtonTitle:nil
-						 completionBlock:nil];
-			[alert show];
-			return;
-		}
-
-		[message appendString:TGStr_GiftLink_NotUsedFooter()];
-		void (^applied)(TDError *) = ^(TDError *error) {
-			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Premium_TheCodeCouldNotBeRedeemed());
-			NSString *resultTitle = TGStr_GiftLink_Title();
-			NSString *resultText = error == nil ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
-			TGAlertView *result = [TGAlertView alloc];
-			result = [result initWithTitle:resultTitle
-								   message:resultText
-						 cancelButtonTitle:TGStr_Common_OK()
-							 okButtonTitle:nil
-						   completionBlock:nil];
-			[result show];
-			if (error == nil)
-				[weakSelf reloadTapped];
-		};
-		void (^redeem)(bool) = ^(bool okPressed) {
-			if (!okPressed)
-				return;
-			[[TGClient shared] applyGiftCode:code completion:applied];
-		};
-		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGStr_GiftLink_Title()
-							 message:message
-				   cancelButtonTitle:TGStr_Common_Close()
-					   okButtonTitle:TGStr_GiftLink_UseLink()
-					 completionBlock:redeem];
-		[alert show];
-	}];
+	TGPremiumPresentGiftCode(code, ^{
+		[weakSelf reloadTapped];
+	});
 }
 
 @end

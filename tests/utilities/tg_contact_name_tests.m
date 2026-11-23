@@ -1,11 +1,13 @@
 #import "tg_contact_name_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGContactName.h"
 #import "TDUser.h"
+#import "TGStrings.h"
 #import <Foundation/Foundation.h>
 
 static TDUser *TGContactNameTestUser(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"user",
-		@"id" : @1} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"user", @{
+		@"id" : @1}) mutableCopy];
 	[json addEntriesFromDictionary:fields];
 	return [TDUser objectWithJSON:json];
 }
@@ -56,14 +58,14 @@ TGTestOutcome TGContactNameTestBlankNameFallsThroughToUsername(void) {
 	TDUser *u = TGContactNameTestUser(@{
 		@"first_name" : @"",
 		@"last_name" : @"",
-		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"alice" ]},
+		@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[ @"alice" ]}),
 	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"@alice"],
 			"a blank first and last name must fall through to the @username");
 
 	TDUser *withoutNameKeys = TGContactNameTestUser(@{
-		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"bob" ]},
+		@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[ @"bob" ]}),
 	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(withoutNameKeys) isEqualToString:@"@bob"],
@@ -76,7 +78,7 @@ TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDUser *u = TGContactNameTestUser(@{
-		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[]},
+		@"usernames" : TDFixtureJSON(@"usernames", @{ @"active_usernames" : @[]}),
 		@"phone_number" : @"+15551234567",
 	});
 
@@ -86,13 +88,13 @@ TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void) {
 	return outcome;
 }
 
-TGTestOutcome TGContactNameTestEverythingMissingReturnsEmptyString(void) {
+TGTestOutcome TGContactNameTestEverythingMissingReturnsUnknownName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDUser *u = TGContactNameTestUser(@{});
 
-	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@""],
-		"a user with no name, username or phone must fall through to an empty string");
+	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:TGStr_Contacts_UnknownName()],
+		"a user with no name, username or phone must fall through to the declared unknown name");
 
 	return outcome;
 }

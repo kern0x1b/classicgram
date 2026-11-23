@@ -1,0 +1,11 @@
+{"@type":"updateOption","name":"version","value":{"@type":"optionValueString","value":"demo"}}
+{"@type":"updateOption","name":"my_id","value":{"@type":"optionValueInteger","value":"1000001"}}
+{"@type":"updateOption","name":"language_pack_id","value":{"@type":"optionValueString","value":""}}
+{"@type":"updateOption","name":"animation_search_bot_username","value":{"@type":"optionValueString","value":""}}
+{"@type":"updateOption","name":"poll_answer_count_max","value":{"@type":"optionValueInteger","value":"10"}}
+{"@type":"updateOption","name":"message_text_length_max","value":{"@type":"optionValueInteger","value":"4096"}}
+{"@type":"updateOption","name":"caption_length_max","value":{"@type":"optionValueInteger","value":"1024"}}
+{"@type":"updateOption","name":"premium_expiration_date","value":{"@type":"optionValueInteger","value":"0"}}
+{"@type":"updateOption","name":"is_premium","value":{"@type":"optionValueBoolean","value":false}}
+{"@type":"updateOption","name":"ignore_sensitive_content_restrictions","value":{"@type":"optionValueBoolean","value":false}}
+{"@type":"updateOption","name":"can_ignore_sensitive_content_restrictions","value":{"@type":"optionValueBoolean","value":false}}

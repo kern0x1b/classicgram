@@ -3,8 +3,11 @@
 #import "TGStickerCoverSource.h"
 #import "TGActionSheet.h"
 #import "TGStickerCatalogService.h"
+@class TDStickerType;
+@class TGInstalledStickerSetsDidChangePayload;
+@class TGTrendingStickerSetsDidChangePayload;
 
-@class TGStickersDataSource;
+@class TGStickersListBridge;
 @class TDSticker;
 @class TDStickerSet;
 @class TDStickerSetInfo;
@@ -38,16 +41,13 @@ extern const NSInteger kStickersPageGreeting;
 extern const NSInteger kSearchLimit;
 extern const NSInteger kPremiumLimit;
 
-extern NSString *const TGStickerLoopAnimatedKey;
-extern NSString *const TGStickerLargeEmojiKey;
-
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode);
 BOOL TGStickersPageIsGrid(NSInteger page);
 NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @interface TGStickersViewController ()
 
-@property (nonatomic, strong) TGStickersDataSource *source;
+@property (nonatomic, strong) TGStickersListBridge *list;
 
 @property (nonatomic, strong) NSMutableArray *sets;
 @property (nonatomic, strong) NSArray *stickers;
@@ -112,13 +112,13 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
 - (void)checkAutoArchivedSets;
-- (BOOL)stickerTypeMatchesTrendingDisplay:(NSString *)stickerType;
-- (BOOL)installedStickerSetsChangeAffectsThisPage:(NSString *)stickerType;
-- (void)installedStickerSetsChanged:(NSNotification *)note;
-- (BOOL)trendingStickerSetsChangeAffectsThisPage:(NSString *)stickerType;
-- (void)trendingStickerSetsChanged:(NSNotification *)note;
-- (void)favoriteStickersChanged:(NSNotification *)note;
-- (void)recentStickersChanged:(NSNotification *)note;
+- (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType;
+- (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
+- (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
+- (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload;
+- (void)favoriteStickersChanged;
+- (void)recentStickersChanged;
 @end
 
 @interface TGStickersViewController (Loading)
@@ -154,6 +154,10 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (NSInteger)gridColumns;
 @end
 
+@interface TGStickersViewController (Uigen)
+- (void)applyModels;
+@end
+
 @interface TGStickersViewController (Actions)
 - (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions;
 - (void)performAction:(NSString *)action;
@@ -180,6 +184,8 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)presentTileSheetForFileId:(long long)fileId;
 - (void)clearRecentTapped;
 - (void)clearRecent;
+- (void)clearRecentReactionsTapped;
+- (void)clearRecentReactions;
 - (void)removeCurrentFavourite;
 - (void)toggleEditing;
 - (void)commitOrder;

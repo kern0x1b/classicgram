@@ -1,4 +1,5 @@
 #import "TGLoginViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -153,23 +154,19 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 
 - (void)observeKeyboardFrame {
 	__weak typeof(self) weakSelf = self;
-	self.keyboardFrameObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillChangeFrameNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGLoginViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					CGRect frame = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
-					CGFloat height = UIInterfaceOrientationIsLandscape(strongSelf.interfaceOrientation)
-						? frame.size.width
-						: frame.size.height;
-					if (height <= 0 || height == strongSelf.keyboardHeight)
-						return;
-					strongSelf.keyboardHeight = height;
-					[strongSelf layoutInterface];
-				}];
+	self.keyboardFrameObserverToken = [TGKeyboardWillChangeFrame observeOnMainQueue:^(TGKeyboardWillChangeFramePayload *payload) {
+		TGLoginViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		CGRect frame = payload.frame;
+		CGFloat height = UIInterfaceOrientationIsLandscape(strongSelf.interfaceOrientation)
+			? frame.size.width
+			: frame.size.height;
+		if (height <= 0 || height == strongSelf.keyboardHeight)
+			return;
+		strongSelf.keyboardHeight = height;
+		[strongSelf layoutInterface];
+	}];
 }
 
 - (UIButton *)loginToolbarButtonWithTitle:(NSString *)title

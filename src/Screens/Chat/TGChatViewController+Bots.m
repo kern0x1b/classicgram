@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
@@ -14,6 +15,8 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
+#import "TGInlineResultItem.h"
 #import "TGMessageModel.h"
 #import "TGClient+Search.h"
 #import "TGClient+WebLinks.h"
@@ -23,10 +26,116 @@
 #import "TGAlertView.h"
 #import "TGForwardPicker.h"
 #import "TGBotCommandsViewController.h"
-#import "TGSimilarBotsViewController.h"
+#import "TGSimilarBotsController.h"
+#import "TGSimilarBotsScreenBridge.h"
 #import "TGStarsViewController.h"
 #import "TGWebAppViewController.h"
-#import "TGClient+WebApps.h"
+#import "TGWebAppService.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
+#import "TGGroupService.h"
+#import "TGMessageService.h"
+
+typedef NS_ENUM(NSInteger, TGBotReplyMode) {
+	TGBotReplyModeNone,
+	TGBotReplyModeRemove,
+	TGBotReplyModeForceReply,
+	TGBotReplyModeShow,
+};
+
+static TGBotReplyMode TGBotReplyModeOf(TDReplyMarkup *markup) {
+	if (!markup)
+		return TGBotReplyModeNone;
+	switch (markup.kind) {
+		case TDReplyMarkupKindReplyMarkupRemoveKeyboard:
+			return TGBotReplyModeRemove;
+		case TDReplyMarkupKindReplyMarkupForceReply:
+			return TGBotReplyModeForceReply;
+		case TDReplyMarkupKindReplyMarkupShowKeyboard:
+			return TGBotReplyModeShow;
+		case TDReplyMarkupKindReplyMarkupInlineKeyboard:
+		case TDReplyMarkupKindUnknown:
+			return TGBotReplyModeNone;
+	}
+}
+
+static NSString *TGBotForceReplyPlaceholder(TDReplyMarkup *markup) {
+	if (TGBotReplyModeOf(markup) != TGBotReplyModeForceReply)
+		return nil;
+	return ((TDReplyMarkupForceReply *)markup).inputFieldPlaceholder;
+}
+
+static NSDictionary *TGBotReplyButtonPresentation(TDKeyboardButton *button) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionary];
+	out[@"text"] = button.text;
+	out[@"kind"] = @"unsupported";
+	out[@"replyKeyboard"] = @YES;
+	TDKeyboardButtonType *type = button.type;
+	if (!type)
+		return out;
+
+	switch (type.kind) {
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeText: {
+			out[@"kind"] = @"text";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPhoneNumber: {
+			out[@"kind"] = @"requestPhoneNumber";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestLocation: {
+			out[@"kind"] = @"requestLocation";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPoll: {
+			TDKeyboardButtonTypeRequestPoll *poll = (TDKeyboardButtonTypeRequestPoll *)type;
+			out[@"kind"] = @"requestPoll";
+			out[@"forceQuiz"] = @(poll.forceQuiz);
+			out[@"forceRegular"] = @(poll.forceRegular);
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestUsers: {
+			TDKeyboardButtonTypeRequestUsers *users = (TDKeyboardButtonTypeRequestUsers *)type;
+			out[@"kind"] = @"requestUsers";
+			out[@"buttonId"] = @(users.identifier);
+			out[@"maxQuantity"] = @(users.maxQuantity);
+			out[@"userIsBot"] = users.restrictUserIsBot ? @(users.userIsBot) : @NO;
+			out[@"userIsPremium"] = users.restrictUserIsPremium ? @(users.userIsPremium) : @NO;
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestChat: {
+			TDKeyboardButtonTypeRequestChat *chat = (TDKeyboardButtonTypeRequestChat *)type;
+			out[@"kind"] = @"requestChat";
+			out[@"buttonId"] = @(chat.identifier);
+			out[@"chatIsChannel"] = @(chat.chatIsChannel);
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeWebApp: {
+			out[@"kind"] = @"webApp";
+			out[@"url"] = ((TDKeyboardButtonTypeWebApp *)type).url;
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestManagedBot:
+		case TDKeyboardButtonTypeKindUnknown:
+			break;
+	}
+	return out;
+}
+
+static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
+	if (TGBotReplyModeOf(markup) != TGBotReplyModeShow)
+		return @[];
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSArray<TDKeyboardButton *> *typedRow in ((TDReplyMarkupShowKeyboard *)markup).rows) {
+		NSMutableArray *row = [NSMutableArray array];
+		for (TDKeyboardButton *button in typedRow)
+			[row addObject:TGBotReplyButtonPresentation(button)];
+		if (row.count > 0)
+			[rows addObject:row];
+	}
+	return rows;
+}
 
 @implementation TGChatViewController (Bots)
 
@@ -34,7 +143,7 @@
 
 - (int64_t)botChatUserId {
 	return (!self.group && self.chatId > 0 &&
-			   self.chatId != [[TGClient shared] savedMessagesChatId])
+			   self.chatId != [TGSettingsService savedMessagesChatId])
 		? self.chatId
 		: 0;
 }
@@ -44,14 +153,14 @@
 	if (!botId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info, TDError *error) {
+	[TGBotService userFullInfoWithUserId:botId completion:^(TDUserFullInfo *full, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error)
 			return;
-		strongSelf.chatIsWithBot = (info != nil);
-		strongSelf.chatCanReceiveGift = (info == nil);
+		strongSelf.chatIsWithBot = (full.botInfo != nil);
+		strongSelf.chatCanReceiveGift = (full.botInfo == nil);
 	}];
 }
 
@@ -59,7 +168,7 @@
 	if (!self.group)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatService canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error)
 			strongSelf.chatCanReceiveGift = isChannel;
@@ -71,7 +180,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botCommandsInGroup:chatId completion:^(NSArray *bots, TDError *error) {
+	[TGGroupService botCommandsInGroup:chatId completion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -84,7 +193,7 @@
 	if (self.recentInlineBotList)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recentInlineBotsWithCompletion:^(NSArray *bots, TDError *error) {
+	[TGBotService recentInlineBotsWithCompletion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.recentInlineBotList || error)
 			return;
@@ -97,11 +206,11 @@
 	if (!botId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canBotSendMessages:botId completion:^(TDError *error) {
+	[TGBotService canBotSendMessages:botId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_Attachment_Bot()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -138,15 +247,15 @@
 			[strongSelf tgb_presentBotCommandsList:commands];
 		};
 		if ([typed hasPrefix:@"/"] && typed.length > 1)
-			[[TGClient shared] botCommandsForUser:botId matchingPrefix:typed
+			[TGBotService botCommandsForUser:botId matchingPrefix:typed
 									   completion:show];
 		else
-			[[TGClient shared] botCommandsForUser:botId completion:show];
+			[TGBotService botCommandsForUser:botId completion:show];
 		return;
 	}
 
 	if ([chosen isEqualToString:TGStr_Bot_DescriptionTitle()]) {
-		[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info, TDError *error) {
+		[TGBotService userFullInfoWithUserId:botId completion:^(TDUserFullInfo *full, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -154,12 +263,13 @@
 				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
+			TDBotInfo *info = full.botInfo;
 			if (!info)
 				return;
-			NSString *description = info[@"description"];
+			NSString *description = info.descriptionValue;
 			if (!description.length)
-				description = info[@"shortDescription"];
-			NSInteger commandCount = [info[@"commands"] count];
+				description = info.shortDescription;
+			NSInteger commandCount = info.commands.count;
 			NSMutableString *body = [NSMutableString string];
 			[body appendString:(description.length ? description : TGStr_Chat_NoBotDescription())];
 			if (commandCount)
@@ -170,7 +280,7 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
-		[[TGClient shared] menuButtonForBot:botId completion:^(NSDictionary *button, TDError *error) {
+		[TGBotService menuButtonWithUserId:botId completion:^(TDBotMenuButton *button, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -178,7 +288,7 @@
 				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
-			NSString *url = button[@"url"];
+			NSString *url = button.url;
 			if (!url.length) {
 				[strongSelf runBotMenu:TGStr_Chat_Commands()];
 				return;
@@ -189,7 +299,7 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_StartBot()]) {
-		[[TGClient shared] startBot:botId inChat:self.chatId parameter:nil
+		[TGBotService startBot:botId inChat:self.chatId parameter:nil
 						 completion:^(TDError *error) {
 							 TGChatViewController *strongSelf = weakSelf;
 							 if (!strongSelf)
@@ -205,10 +315,9 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_PeerInfo_PaneRecommendedBots()]) {
-		TGSimilarBotsViewController *list = [[TGSimilarBotsViewController alloc] init];
-		list.botUserId = botId;
-		list.onPick = ^(NSDictionary *entry) {
-			[weakSelf openBotFromEntry:entry];
+		TGSimilarBotsController *list = [[TGSimilarBotsController alloc] initWithBridge:[[TGSimilarBotsScreenBridge alloc] initWithBotUserId:botId]];
+		list.onPick = ^(id<TGSimilarBotsItem> bot) {
+			[weakSelf openBotWithUserId:bot.userId title:bot.title];
 		};
 		[self.navigationController pushViewController:list animated:YES];
 		return;
@@ -216,7 +325,7 @@
 
 	if ([chosen isEqualToString:TGStr_Chat_AllowMessagesFromThisBot()]) {
 		NSString *botTitle = self.chatTitle ?: TGStr_Attachment_Bot();
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:botTitle
 						 message:TGStr_WebApp_AllowWriteConfirmation(botTitle)
 						delegate:self
@@ -227,16 +336,14 @@
 	}
 }
 
-- (void)openBotFromEntry:(NSDictionary *)entry {
-	int64_t userId = [entry[@"id"] longLongValue];
+- (void)openBotWithUserId:(int64_t)userId title:(NSString *)name {
 	if (!userId)
 		return;
 	int64_t sourceBotId = [self botChatUserId];
 	if (sourceBotId)
-		[[TGClient shared] openSimilarBot:userId fromBot:sourceBotId];
-	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGStr_Attachment_Bot());
+		[TGBotService openSimilarBotWithBotUserId:userId openedBotUserId:sourceBotId completion:nil];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -271,7 +378,7 @@
 		[self tgb_presentBotCommandsList:bots.firstObject[@"commands"]];
 		return;
 	}
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Chat_Commands()
 											delegate:self
 								   cancelButtonTitle:nil
@@ -293,58 +400,49 @@
 
 #pragma mark - bot keyboards
 
-- (NSArray *)botButtonsForMessage:(NSDictionary *)m {
+- (NSArray *)botButtonsForMessage:(TGMessagePresentation *)m {
 	NSMutableArray *flat = [NSMutableArray array];
-	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:TGMessageModel(m)])
+	for (NSArray *row in [TGMessageService inlineKeyboardRowsForMessage:m.message])
 		for (NSDictionary *button in row)
 			if ([button isKindOfClass:NSDictionary.class])
 				[flat addObject:button];
 
-	NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
-	for (NSArray *row in replyKeyboard[@"rows"]) {
-		for (NSDictionary *button in row) {
-			if (![button isKindOfClass:NSDictionary.class])
-				continue;
-			NSMutableDictionary *copy = [button mutableCopy];
-			copy[@"replyKeyboard"] = @YES;
-			[flat addObject:copy];
-		}
-	}
+	for (NSArray *row in TGBotReplyKeyboardRows(m.message.replyMarkup))
+		[flat addObjectsFromArray:row];
 	return flat;
 }
 
-- (BOOL)tgb_beginForceReplyToMessage:(NSDictionary *)m {
-	int64_t messageId = TGMessageModel(m).identifier;
+- (BOOL)tgb_beginForceReplyToMessage:(TGMessagePresentation *)m {
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return NO;
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
-	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)][@"placeholder"];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
+	NSString *placeholder = TGBotForceReplyPlaceholder(m.message.replyMarkup);
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;
 	[self.input becomeFirstResponder];
 	return YES;
 }
 
-- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(NSDictionary *)m {
+- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(TGMessagePresentation *)m {
 	NSArray *buttons = [self botButtonsForMessage:m];
 	if (!buttons.count) {
-		NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
-		if ([replyKeyboard[@"mode"] isEqualToString:@"forceReply"])
+		if (TGBotReplyModeOf(m.message.replyMarkup) == TGBotReplyModeForceReply)
 			return [self tgb_beginForceReplyToMessage:m];
 		return NO;
 	}
 
 	self.botButtons = buttons;
-	self.botButtonsMessageId = TGMessageModel(m).identifier;
+	self.botButtonsMessageId = m.message.identifier;
 	self.botButtonsBotUserId = [self tgb_botUserIdForMessage:m];
-	self.botButtonsMessageInvoicePaid = [TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
-		((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0;
+	self.botButtonsMessageInvoicePaid = [m.message.content isKindOfClass:TDMessageInvoice.class] &&
+		((TDMessageInvoice *)m.message.content).receiptMessageId != 0;
 	self.botButtonsRow = row;
 
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Chat_BotButtons()
 						delegate:self
 			   cancelButtonTitle:nil
@@ -366,7 +464,7 @@
 
 - (void)tgb_openKeyboardWebAppURL:(NSString *)url botUserId:(int64_t)botUserId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] webAppUrlForBot:botUserId
+	[TGWebAppService webAppUrlForBot:botUserId
 								   url:url
 								 theme:[TGWebAppViewController themeParameters]
 							completion:^(NSString *webAppUrl, TDError *error) {
@@ -384,7 +482,7 @@
 
 - (void)tgb_openWebAppURL:(NSString *)url botUserId:(int64_t)botUserId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openWebAppInChat:self.chatId
+	[TGWebAppService openWebAppInChat:self.chatId
 							  botUserId:botUserId
 									url:url
 								  theme:[TGWebAppViewController themeParameters]
@@ -450,11 +548,11 @@
 	}
 
 	if ([kind isEqualToString:@"switchInline"]) {
-		NSString *query = button[@"query"] ?: @"";
+		NSString *query = button[@"query"];
 		NSString *target = button[@"target"];
-		NSDictionary *sourceMessage = [self messageAtRow:self.botButtonsRow];
+		TGMessagePresentation *sourceMessage = [self messageAtRow:self.botButtonsRow];
 		int64_t botUserId = [self tgb_botUserIdForMessage:sourceMessage];
-		NSString *botUsername = botUserId ? [[TGClient shared] usernameForUserId:botUserId] : nil;
+		NSString *botUsername = botUserId ? [TGContactsService usernameForUserId:botUserId] : nil;
 		NSString *composedText = botUsername.length
 			? [NSString stringWithFormat:@"@%@ %@", botUsername, query]
 			: query;
@@ -495,25 +593,25 @@
 	}
 
 	if ([kind isEqualToString:@"callback"]) {
-		[[TGClient shared] pressCallbackButton:button
-										inChat:self.chatId
-									   message:messageId
-									completion:^(NSDictionary *answer, TDError *error) {
-										TGChatViewController *strongSelf = weakSelf;
-										if (!strongSelf)
-											return;
-										if (!answer) {
-											[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-											return;
-										}
-										[strongSelf showCallbackAnswer:answer];
-									}];
+		[TGBotService pressCallbackButton:button
+								   inChat:self.chatId
+								  message:messageId
+							   completion:^(TDCallbackQueryAnswer *answer, TDError *error) {
+								   TGChatViewController *strongSelf = weakSelf;
+								   if (!strongSelf)
+									   return;
+								   if (!answer) {
+									   [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   return;
+								   }
+								   [strongSelf showCallbackAnswer:answer];
+							   }];
 		return;
 	}
 }
 
-- (int64_t)tgb_botUserIdForMessage:(NSDictionary *)m {
-	int64_t viaBotId = TGMessageModel(m).viaBotUserId;
+- (int64_t)tgb_botUserIdForMessage:(TGMessagePresentation *)m {
+	int64_t viaBotId = m.message.viaBotUserId;
 	if (viaBotId != 0)
 		return viaBotId;
 	return TGMessageSenderUserId(m);
@@ -525,7 +623,7 @@
 	int64_t chatId = self.chatId;
 	NSString *fallbackUrl = button[@"url"];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] loginUrlInfoForButton:buttonId
+	[TGBotService loginUrlInfoForButton:buttonId
 								   inMessage:messageId
 									  inChat:chatId
 								  completion:^(TDLoginUrlInfo *info, TDError *error) {
@@ -564,7 +662,7 @@
 	}
 	if (!domain.length)
 		domain = fallbackUrl;
-	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
+	NSString *botName = [TGContactsService nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
 	NSMutableString *message = [NSMutableString stringWithString:TGStr_Conversation_OpenBotLinkLogin(domain, botName)];
 	if (allowWrite)
 		[message appendFormat:@"\n\n%@", TGStr_WebApp_AllowWriteConfirmation(botName)];
@@ -579,7 +677,7 @@
 			  TGChatViewController *strongSelf = weakSelf;
 			  if (!strongSelf || !okButtonPressed)
 				  return;
-			  [[TGClient shared] loginUrlForButton:buttonId
+			  [TGBotService loginUrlForButton:buttonId
 										 inMessage:messageId
 											inChat:chatId
 								  allowWriteAccess:allowWrite
@@ -602,7 +700,7 @@
 		if (!strongSelf || !pickedChatId)
 			return;
 		TDChat *chat = nil;
-		for (TDChat *candidate in [TGClient shared].chats) {
+		for (TDChat *candidate in [TGSettingsService chats]) {
 			if (candidate.identifier == pickedChatId) {
 				chat = candidate;
 				break;
@@ -623,20 +721,20 @@
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
-- (void)showCallbackAnswer:(NSDictionary *)answer {
+- (void)showCallbackAnswer:(TDCallbackQueryAnswer *)answer {
 	if (!answer)
 		return;
-	NSString *url = answer[@"url"];
+	NSString *url = answer.url;
 	if (url.length) {
 		[self openLink:url];
 		return;
 	}
-	NSString *text = answer[@"text"];
+	NSString *text = answer.text;
 	if (!text.length) {
 		[TGSnackbar showInView:self.view text:TGStr_Common_Done() seconds:2 onCommit:nil];
 		return;
 	}
-	if ([answer[@"showAlert"] boolValue])
+	if (answer.showAlert)
 		[self showAlertTitle:@"" message:text];
 	else
 		[TGSnackbar showInView:self.view text:text seconds:3 onCommit:nil];
@@ -656,7 +754,7 @@
 	}
 
 	if ([kind isEqualToString:@"requestLocation"]) {
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:TGStr_Conversation_ShareBotLocationConfirmationTitle()
 						 message:TGStr_Conversation_ShareBotLocationConfirmation()
 						delegate:self
@@ -668,7 +766,7 @@
 	}
 
 	if ([kind isEqualToString:@"requestPhoneNumber"]) {
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:TGStr_Conversation_ShareBotContactConfirmationTitle()
 						 message:TGStr_Conversation_ShareBotContactConfirmation()
 						delegate:self
@@ -727,13 +825,13 @@
 	};
 
 	if ([kind isEqualToString:@"requestUsers"]) {
-		[[TGClient shared] shareUsers:@[ @(pickedChatId) ]
+		[TGBotService shareUsers:@[ @(pickedChatId) ]
 						withBotButton:self.sharePickerButtonId
 							   inChat:self.chatId
 							  message:self.sharePickerMessageId
 						   completion:completion];
 	} else {
-		[[TGClient shared] shareChat:pickedChatId
+		[TGBotService shareChat:pickedChatId
 					   withBotButton:self.sharePickerButtonId
 							  inChat:self.chatId
 							 message:self.sharePickerMessageId
@@ -749,30 +847,37 @@
 	if (isLoadMore)
 		self.inlineQueryLoadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inlineQueryToBot:botId inChat:self.chatId query:(query ?: @"")offset:offset
-							 completion:^(NSDictionary *results, TDError *error) {
-								 TGChatViewController *strongSelf = weakSelf;
-								 if (!strongSelf)
-									 return;
-								 if (isLoadMore)
-									 strongSelf.inlineQueryLoadingMore = NO;
-								 if (generation != strongSelf.inlineQueryGeneration)
-									 return;
-								 if (error) {
-									 if (!isLoadMore)
-										 [strongSelf clearInlineBotQuery];
-									 return;
-								 }
-								 strongSelf.inlineQueryId = results[@"queryId"];
-								 strongSelf.inlineQueryBotId = botId;
-								 strongSelf.inlineQueryNextOffset = results[@"nextOffset"];
-								 NSString *buttonText = results[@"buttonText"];
-								 strongSelf.inlineQueryButtonParameter = buttonText.length ? results[@"buttonParameter"] : nil;
-								 if (isLoadMore)
-									 [strongSelf appendInlineQueryResults:results[@"results"]];
-								 else
-									 [strongSelf showInlineQueryResults:results[@"results"] buttonText:buttonText];
-							 }];
+	[TGBotService inlineQueryResultsWithBotUserId:botId
+										   chatId:self.chatId
+											query:query
+										   offset:offset
+									   completion:^(TDInlineQueryResults *results, TDError *error) {
+										   TGChatViewController *strongSelf = weakSelf;
+										   if (!strongSelf)
+											   return;
+										   if (isLoadMore)
+											   strongSelf.inlineQueryLoadingMore = NO;
+										   if (generation != strongSelf.inlineQueryGeneration)
+											   return;
+										   if (error) {
+											   if (!isLoadMore)
+												   [strongSelf clearInlineBotQuery];
+											   return;
+										   }
+										   TDInlineQueryResultsButtonType *buttonType = results.button.type;
+										   BOOL startBot = buttonType && buttonType.kind == TDInlineQueryResultsButtonTypeKindInlineQueryResultsButtonTypeStartBot;
+										   TDInlineQueryResultsButtonTypeStartBot *startType = startBot ? (TDInlineQueryResultsButtonTypeStartBot *)buttonType : nil;
+										   NSString *buttonText = startBot ? results.button.text : nil;
+										   strongSelf.inlineQueryId = @(results.inlineQueryId);
+										   strongSelf.inlineQueryBotId = botId;
+										   strongSelf.inlineQueryNextOffset = results.nextOffset;
+										   strongSelf.inlineQueryButtonParameter = buttonText.length ? startType.parameter : nil;
+										   NSArray *items = [TGInlineResultItem itemsForResults:results.results];
+										   if (isLoadMore)
+											   [strongSelf appendInlineQueryResults:items];
+										   else
+											   [strongSelf showInlineQueryResults:items buttonText:buttonText];
+									   }];
 }
 
 @end

@@ -1,4 +1,5 @@
 #import "TGCustomEmojiCache.h"
+#import "TGNotificationCatalog.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerThumbnailCache.h"
@@ -34,9 +35,7 @@ UIImage *TGCustomEmojiCachedImage(long long customEmojiId) {
 }
 
 static void TGCustomEmojiNotifyChanged(void) {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCustomEmojiImagesDidChangeNotification
-					  object:nil];
+	[TGCustomEmojiImagesDidChange postObject:nil];
 }
 
 void TGCustomEmojiRequestImage(long long customEmojiId) {
@@ -52,9 +51,8 @@ void TGCustomEmojiRequestImage(long long customEmojiId) {
 		TDSticker *sticker = [stickers isKindOfClass:[NSArray class]] && stickers.count
 			? stickers[0]
 			: nil;
-		long long thumbId = TGStickerThumbId(sticker);
-		long long fileId = thumbId > 0 ? thumbId : TGStickerFileId(sticker);
-		NSString *uniqueId = thumbId > 0 ? TGStickerThumbUniqueId(sticker) : TGStickerUniqueId(sticker);
+		long long fileId = TGStickerPreviewFileId(sticker);
+		NSString *uniqueId = TGStickerPreviewUniqueId(sticker);
 
 		if (fileId <= 0) {
 			[pending removeObject:key];

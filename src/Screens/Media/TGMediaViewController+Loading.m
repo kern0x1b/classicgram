@@ -1,10 +1,14 @@
 #import "TGMediaViewControllerInternal.h"
-#import "TGClient+Search.h"
-#import "TGClient+Files.h"
+#import "TGNotificationCatalog.h"
+#import "TGFileDownloadService.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGSnackbar.h"
+#import "TGFriendlyError.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
 
@@ -61,17 +65,22 @@
 	NSInteger scope = self.scope;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:self.chatId
+	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
-								   query:self.query ?: @""
+								   query:self.query
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
-								  [strongSelf applyPageResult:result
+								  if (error != nil) {
+									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
+									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  return;
+								  }
+								  [strongSelf applyPageResult:messages
 											 nextFromMessageId:nextFromMessageId
 														 scope:scope];
 							  }];
@@ -81,19 +90,15 @@
 	if (self.messageObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (chatId != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
-		TGMessagePresentation *presentation = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? note.userInfo[TGMessageDataKey] : nil;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
+		TGMessagePresentation *presentation = payload.message;
 		NSDictionary *message = presentation.flat;
 		if (presentation.message.schedulingState)
 			return;
@@ -104,7 +109,7 @@
 			return;
 		}
 
-		int64_t newId = [message[@"id"] longLongValue];
+		int64_t newId = TGMessageModel(message).identifier;
 		int64_t existingId = 0;
 		if (deletedId && [strongSelf indexOfItemWithMessageId:deletedId] != NSNotFound)
 			existingId = deletedId;
@@ -112,14 +117,14 @@
 			existingId = newId;
 
 		if (existingId) {
-			[[TGClient shared] rawMessageWithId:(newId ?: existingId)
-										  inChat:chatId
-									  completion:^(NSDictionary *raw) {
+			[TGMessageService messageWithChatId:payload.chatId
+										  messageId:(newId ?: existingId)
+									  completion:^(TDMessage *message, TDError *error) {
 				typeof(self) strongSelf2 = weakSelf;
-				if (!strongSelf2 || strongSelf2.chatId != chatId)
+				if (!strongSelf2 || strongSelf2.chatId != payload.chatId)
 					return;
-				if (raw)
-					[strongSelf2 replaceItemAtMessageId:existingId withMessage:raw];
+				if (!error && message.rawJSON)
+					[strongSelf2 replaceItemAtMessageId:existingId withMessage:message.rawJSON];
 				else
 					[strongSelf2 removeItemWithMessageId:existingId];
 			}];
@@ -142,37 +147,41 @@
 	NSInteger scope = self.scope;
 	NSInteger token = self.loadToken;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:self.chatId
+	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
-								   query:self.query ?: @""
+								   query:self.query
 							  filterName:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
-								  NSArray *messages = result[@"messages"];
-								  NSDictionary *top = [messages isKindOfClass:NSArray.class]
-									  ? messages.firstObject
-									  : nil;
-								  if ([top[@"id"] longLongValue] != messageId)
+								  if (error != nil) {
+									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  return;
+								  }
+								  TDMessage *top = messages.firstObject;
+								  if (top.identifier != messageId)
 									  return;
 								  [strongSelf prependMatchedMessage:top scope:scope];
 							  }];
 }
 
-- (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope {
-	int64_t messageId = [message[@"id"] longLongValue];
+- (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope {
+	int64_t messageId = message.identifier;
+	NSDictionary *raw = message.rawJSON;
+	if (!raw)
+		return;
 	for (NSDictionary *item in self.items) {
 		if (((TDMessage *)item[@"message"]).identifier == messageId)
 			return;
 	}
 
 	NSDictionary *item = TGMediaScopeIsGrid(scope)
-		? TGMediaItemFromMessage(message)
-		: TGMediaListItemFromMessage(message, scope);
+		? TGMediaItemFromMessage(raw)
+		: TGMediaListItemFromMessage(raw, scope);
 	if (!item)
 		return;
 
@@ -205,30 +214,27 @@
 	return YES;
 }
 
-- (void)applyPageResult:(NSDictionary *)result
+- (void)applyPageResult:(NSArray<TDMessage *> *)messages
 	   nextFromMessageId:(int64_t)nextFromMessageId
 				   scope:(NSInteger)scope {
 	self.loading = NO;
 	[self.spinner stopAnimating];
 
-	if (!result) {
+	if (!messages) {
 		[self refreshScreen];
 		return;
 	}
 
 	self.loadedOnce = YES;
 
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		messages = @[];
-
 	NSInteger added = 0;
-	for (NSDictionary *message in messages) {
-		if (![message isKindOfClass:NSDictionary.class])
+	for (TDMessage *message in messages) {
+		NSDictionary *raw = message.rawJSON;
+		if (!raw)
 			continue;
 		NSDictionary *item = TGMediaScopeIsGrid(scope)
-			? TGMediaItemFromMessage(message)
-			: TGMediaListItemFromMessage(message, scope);
+			? TGMediaItemFromMessage(raw)
+			: TGMediaListItemFromMessage(raw, scope);
 		if (item) {
 			[self.items addObject:item];
 			added++;
@@ -239,6 +245,7 @@
 	self.canLoadMore = (nextFromMessageId != 0);
 
 	[self refreshScreen];
+	[self finishPendingLoad];
 
 	if (added == 0 && self.canLoadMore)
 		[self loadNextPage];
@@ -246,16 +253,17 @@
 
 - (void)refreshDownloadsBanner {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchDownloadsWithQuery:@""
+	[TGFileDownloadService searchDownloadsWithQuery:@""
 									 onlyActive:NO
 								  onlyCompleted:NO
 										 offset:@""
 										  limit:1
-									 completion:^(TDDownloadedFileCounts *page, TDError *error) {
+									 completion:^(TDFoundFileDownloads *found, TDError *error) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || !strongSelf.isViewLoaded)
 											 return;
 
+										 TDDownloadedFileCounts *page = found.totalCounts;
 										 NSInteger active = page.activeCount;
 										 NSInteger paused = page.pausedCount;
 										 NSInteger completed = page.completedCount;

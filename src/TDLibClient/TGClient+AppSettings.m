@@ -1,7 +1,8 @@
 #import "TGClient+AppSettings.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGClient+Notifications.h"
 #import "TDLib.h"
 
@@ -15,29 +16,11 @@ static int64_t TGASIdentifier(id value) {
 	return 0;
 }
 
-static BOOL TGASErrorNeedsPremium(TDError *error) {
-	if (!error)
-		return NO;
-	return [error.message rangeOfString:@"PREMIUM" options:NSCaseInsensitiveSearch].location != NSNotFound;
-}
-
 static NSMutableArray *TGASEmojiChatThemesCache(void) {
 	static NSMutableArray *cache = nil;
 	if (!cache)
 		cache = [[NSMutableArray alloc] init];
 	return cache;
-}
-
-static BOOL TGASIsFillBackground(TDBackground *background) {
-	return background.type.kind == TDBackgroundTypeKindBackgroundTypeFill;
-}
-
-static TDBackgroundType *TGASTypeForBackground(TDBackground *background, BOOL blurred) {
-	TDBackgroundType *type = background.type;
-	if (type.kind == TDBackgroundTypeKindBackgroundTypePattern || type.kind == TDBackgroundTypeKindBackgroundTypeFill)
-		return type;
-	BOOL isMoving = type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper && ((TDBackgroundTypeWallpaper *)type).isMoving;
-	return [[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:isMoving];
 }
 
 @implementation TGClient (AppSettings)
@@ -184,16 +167,16 @@ static TDBackgroundType *TGASTypeForBackground(TDBackground *background, BOOL bl
 
 #pragma mark - web browser settings
 
-static NSMutableDictionary *TGASWebBrowserSettingsCache(void) {
-	static NSMutableDictionary *cache = nil;
-	if (!cache)
-		cache = [[NSMutableDictionary alloc] initWithDictionary:@{
-			@"openExternalBrowser" : @NO,
-			@"displayCloseButton" : @NO,
-			@"externalExceptions" : @[],
-			@"inAppExceptions" : @[],
-		}];
-	return cache;
+static TDWebBrowserSettings *TGASWebBrowserSettingsStore;
+
+static TDWebBrowserSettings *TGASWebBrowserSettingsCache(void) {
+	if (!TGASWebBrowserSettingsStore)
+		TGASWebBrowserSettingsStore = [[TDWebBrowserSettings alloc] initWithOpenExternalBrowser:NO externalExceptions:@[] inAppExceptions:@[] displayCloseButton:NO];
+	return TGASWebBrowserSettingsStore;
+}
+
+static void TGASSetWebBrowserSettingsCache(TDWebBrowserSettings *settings) {
+	TGASWebBrowserSettingsStore = settings;
 }
 
 static NSString *TGASWebExceptionDomain(NSString *url) {
@@ -213,41 +196,34 @@ static NSArray *TGASWebExceptionsWithoutDomain(NSArray *entries, NSString *domai
 }
 
 static void TGASWebBrowserSettingsChanged(void) {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGWebBrowserSettingsDidChangeNotification
-					  object:nil];
+	[TGWebBrowserSettingsDidChange postObject:nil];
 }
 
 - (void)handleUpdateWebBrowserSettings:(TDUpdateWebBrowserSettings *)update {
-	TDWebBrowserSettings *settings = update.settings;
-	NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-	cache[@"openExternalBrowser"] = @(settings.openExternalBrowser);
-	cache[@"displayCloseButton"] = @(settings.displayCloseButton);
-	cache[@"externalExceptions"] = settings.externalExceptions;
-	cache[@"inAppExceptions"] = settings.inAppExceptions;
+	TGASSetWebBrowserSettingsCache(update.settings);
 	TGASWebBrowserSettingsChanged();
 }
 
-- (NSDictionary *)cachedWebBrowserSettings {
-	return [TGASWebBrowserSettingsCache() copy];
+- (TDWebBrowserSettings *)cachedWebBrowserSettings {
+	return TGASWebBrowserSettingsCache();
 }
 
 - (BOOL)shouldOpenExternallyForUrl:(NSString *)url {
 	NSString *host = [[NSURL URLWithString:url ?: @""] host].lowercaseString;
 	if (!host.length)
 		return YES;
-	NSDictionary *settings = TGASWebBrowserSettingsCache();
-	for (TDWebDomainException *entry in settings[@"inAppExceptions"]) {
+	TDWebBrowserSettings *settings = TGASWebBrowserSettingsCache();
+	for (TDWebDomainException *entry in settings.inAppExceptions) {
 		NSString *domain = entry.domain.lowercaseString;
 		if (domain.length && ([host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]]))
 			return NO;
 	}
-	for (TDWebDomainException *entry in settings[@"externalExceptions"]) {
+	for (TDWebDomainException *entry in settings.externalExceptions) {
 		NSString *domain = entry.domain.lowercaseString;
 		if (domain.length && ([host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]]))
 			return YES;
 	}
-	return [settings[@"openExternalBrowser"] boolValue];
+	return settings.openExternalBrowser;
 }
 
 - (void)changeWebBrowserSettingsOpenExternal:(BOOL)openExternal
@@ -257,9 +233,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 																	displayCloseButton:displayCloseButton]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"openExternalBrowser"] = @(openExternal);
-				cache[@"displayCloseButton"] = @(displayCloseButton);
+				TGASSetWebBrowserSettingsCache([[TGASWebBrowserSettingsCache() withOpenExternalBrowser:openExternal] withDisplayCloseButton:displayCloseButton]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -279,12 +253,11 @@ static void TGASWebBrowserSettingsChanged(void) {
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
 				NSString *domain = TGASWebExceptionDomain(url);
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				NSArray *inApp = TGASWebExceptionsWithoutDomain(cache[@"inAppExceptions"], domain);
-				NSArray *external = TGASWebExceptionsWithoutDomain(cache[@"externalExceptions"], domain);
+				TDWebBrowserSettings *cache = TGASWebBrowserSettingsCache();
+				NSArray *inApp = TGASWebExceptionsWithoutDomain(cache.inAppExceptions, domain);
+				NSArray *external = TGASWebExceptionsWithoutDomain(cache.externalExceptions, domain);
 				TDWebDomainException *entry = [TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException", @"url" : url, @"domain" : domain, @"title" : @""}];
-				cache[@"inAppExceptions"] = openExternal ? inApp : [inApp arrayByAddingObject:entry];
-				cache[@"externalExceptions"] = openExternal ? [external arrayByAddingObject:entry] : external;
+				TGASSetWebBrowserSettingsCache([[cache withInAppExceptions:openExternal ? inApp : [inApp arrayByAddingObject:entry]] withExternalExceptions:openExternal ? [external arrayByAddingObject:entry] : external]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -303,9 +276,8 @@ static void TGASWebBrowserSettingsChanged(void) {
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
 				NSString *domain = TGASWebExceptionDomain(url);
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"inAppExceptions"] = TGASWebExceptionsWithoutDomain(cache[@"inAppExceptions"], domain);
-				cache[@"externalExceptions"] = TGASWebExceptionsWithoutDomain(cache[@"externalExceptions"], domain);
+				TDWebBrowserSettings *cache = TGASWebBrowserSettingsCache();
+				TGASSetWebBrowserSettingsCache([[cache withInAppExceptions:TGASWebExceptionsWithoutDomain(cache.inAppExceptions, domain)] withExternalExceptions:TGASWebExceptionsWithoutDomain(cache.externalExceptions, domain)]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -317,9 +289,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 	[self sendFunction:[[TDRemoveAllWebBrowserSettingsExceptions alloc] init]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (!error) {
-				NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-				cache[@"inAppExceptions"] = @[];
-				cache[@"externalExceptions"] = @[];
+				TGASSetWebBrowserSettingsCache([[TGASWebBrowserSettingsCache() withInAppExceptions:@[]] withExternalExceptions:@[]]);
 				TGASWebBrowserSettingsChanged();
 			}
 			if (completion)
@@ -330,119 +300,22 @@ static void TGASWebBrowserSettingsChanged(void) {
 #pragma mark - account switch
 
 - (void)resetAppSettingsCachesForAccountSwitch {
-	NSMutableDictionary *cache = TGASWebBrowserSettingsCache();
-	[cache removeAllObjects];
-	[cache addEntriesFromDictionary:@{
-		@"openExternalBrowser" : @NO,
-		@"displayCloseButton" : @NO,
-		@"externalExceptions" : @[],
-		@"inAppExceptions" : @[],
-	}];
+	TGASSetWebBrowserSettingsCache(nil);
 	[TGASEmojiChatThemesCache() removeAllObjects];
 }
 
 #pragma mark - per-chat wallpaper
 
-- (void)chatBackgroundForChat:(int64_t)chatId
-				   completion:(void (^)(TDBackground *background, NSInteger darkThemeDimming, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, 0, error);
-				return;
-			}
-			completion(chat.background.background, chat.background.darkThemeDimming, nil);
-		}];
-}
-
-- (void)setChatBackground:(TDBackground *)background
-				  blurred:(BOOL)blurred
-				  forChat:(int64_t)chatId
-			  onlyForSelf:(BOOL)onlyForSelf
-			   completion:(void (^)(TDError *error, BOOL premiumRequired))completion {
-	BOOL isFill = TGASIsFillBackground(background);
-	if (!isFill && !background.identifier) {
-		if (completion)
-			completion(TGASFailure(@"the background has no id"), NO);
-		return;
-	}
-	TDInputBackgroundRemote *input = isFill ? nil : [[TDInputBackgroundRemote alloc] initWithBackgroundId:background.identifier];
-	[self sendFunction:[[TDSetChatBackground alloc] initWithChatId:chatId
-														background:input
-															  type:TGASTypeForBackground(background, blurred)
-												  darkThemeDimming:50
-													   onlyForSelf:onlyForSelf]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error, TGASErrorNeedsPremium(error));
-		}];
-}
-
-- (void)setChatBackgroundAtPath:(NSString *)path
-						blurred:(BOOL)blurred
-						forChat:(int64_t)chatId
-					onlyForSelf:(BOOL)onlyForSelf
-					 completion:(void (^)(TDError *error, BOOL premiumRequired))completion {
-	if (path.length == 0) {
-		if (completion)
-			completion(TGASFailure(@"the background file path is empty"), NO);
-		return;
-	}
-	TDInputBackgroundLocal *background = [[TDInputBackgroundLocal alloc]
-		initWithBackground:[[TDInputFileLocal alloc] initWithPath:path]];
-	[self sendFunction:[[TDSetChatBackground alloc] initWithChatId:chatId
-														 background:background
-															   type:[[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:NO]
-												   darkThemeDimming:50
-														onlyForSelf:onlyForSelf]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error, TGASErrorNeedsPremium(error));
-		}];
-}
-
-- (void)resetChatBackgroundForChat:(int64_t)chatId
-						completion:(void (^)(TDError *error))completion {
-	[self deleteChatBackgroundForChat:chatId restorePrevious:NO completion:completion];
-}
-
-- (void)deleteChatBackgroundForChat:(int64_t)chatId
-					restorePrevious:(BOOL)restorePrevious
-						 completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeleteChatBackground alloc] initWithChatId:chatId restorePrevious:restorePrevious]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - per-chat theme
 
-- (void)chatThemeEmojiForChat:(int64_t)chatId
-				   completion:(void (^)(NSString *emoji, TDError *error))completion {
+- (void)chatThemeSettingsForChat:(int64_t)chatId
+					  completion:(void (^)(TDThemeSettings *settings, BOOL unresolved, TDError *error))completion {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
 			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
-			completion(name.length ? name : nil, nil);
-		}];
-}
-
-- (void)chatThemeColoursForChat:(int64_t)chatId
-					 completion:(void (^)(NSDictionary *colours, TDError *error))completion {
-	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChat *chat, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
+				completion(nil, NO, error);
 				return;
 			}
 			TDThemeSettings *settings = nil;
@@ -462,52 +335,26 @@ static void TGASWebBrowserSettingsChanged(void) {
 				case TDChatThemeKindChatThemeGift:
 					settings = ((TDChatThemeGift *)chat.theme).giftTheme.lightSettings;
 					break;
-				default:
+				case TDChatThemeKindUnknown:
 					break;
 			}
-			NSDictionary *colours = TGASThemeColoursFromSettings(settings);
-			NSMutableDictionary *combined = colours ? [colours mutableCopy] : [NSMutableDictionary dictionary];
-			if (settings.background)
-				combined[@"backgroundRow"] = settings.background;
-			if (hasUnresolvedThemeName)
-				combined[@"unresolved"] = @YES;
-			completion(combined.count > 0 ? combined : nil, nil);
+			completion(settings, hasUnresolvedThemeName, nil);
 		}];
 }
 
-- (void)setChatThemeName:(NSString *)themeName
-				 forChat:(int64_t)chatId
-			  completion:(void (^)(TDError *error))completion {
-	TDInputChatTheme *theme = themeName.length ? [[TDInputChatThemeEmoji alloc] initWithName:themeName] : nil;
-	[self sendFunction:[[TDSetChatTheme alloc] initWithChatId:chatId theme:theme]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (NSArray *)emojiChatThemeRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TDEmojiChatTheme *theme in TGASEmojiChatThemesCache()) {
-		if (!theme.name.length)
-			continue;
-		NSMutableDictionary *row = [NSMutableDictionary dictionary];
-		row[@"name"] = theme.name;
-		NSDictionary *colours = TGASThemeColoursFromSettings(theme.lightSettings);
-		if (colours)
-			[row addEntriesFromDictionary:colours];
-		[rows addObject:row];
-	}
-	return rows;
+- (NSArray<NSString *> *)emojiChatThemeNames {
+	NSMutableArray *names = [NSMutableArray array];
+	for (TDEmojiChatTheme *theme in TGASEmojiChatThemesCache())
+		if (theme.name.length)
+			[names addObject:theme.name];
+	return names;
 }
 
 - (void)handleUpdateEmojiChatThemes:(TDUpdateEmojiChatThemes *)update {
 	NSMutableArray *cache = TGASEmojiChatThemesCache();
 	[cache removeAllObjects];
 	[cache addObjectsFromArray:update.chatThemes];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGChatAppearanceCatalogDidChangeNotification
-					  object:nil];
+	[TGChatAppearanceCatalogDidChange postObject:nil];
 }
 
 #pragma mark - suggested actions

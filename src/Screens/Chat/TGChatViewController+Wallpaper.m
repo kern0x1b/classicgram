@@ -1,10 +1,10 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
-#import "TGClient+AppSettings.h"
+#import "TGNotificationCatalog.h"
+#import "TGChatService.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
 #import "TGCapabilities.h"
 #import "TGFileDownloadService.h"
@@ -13,6 +13,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGHexColour.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Wallpaper)
 
@@ -25,13 +26,15 @@
 
 	NSUInteger generation = ++self.chatWallpaperLoadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatBackgroundForChat:self.chatId
-								  completion:^(TDBackground *background, NSInteger dimming, TDError *error) {
-									  __strong typeof(weakSelf) strongSelf = weakSelf;
-									  if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
-										  return;
-									  [strongSelf applyChatWallpaperRow:background generation:generation];
-								  }];
+	[TGChatService chatWithChatId:self.chatId
+					   completion:^(TDChat *chat, TDError *error) {
+						   __strong typeof(weakSelf) strongSelf = weakSelf;
+						   if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
+							   return;
+						   if (error)
+							   return;
+						   [strongSelf applyChatWallpaperRow:chat.background.background generation:generation];
+					   }];
 }
 
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation {
@@ -141,38 +144,33 @@
 	UIColor *bottomColour = TGColourFromHex((unsigned int)bottom);
 	CGFloat rotation = rotationValue;
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
-	CGFloat locations[2] = {0.0f, 1.0f};
-	NSArray *colours = @[ (id)topColour.CGColor, (id)bottomColour.CGColor ];
-	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-	CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, locations);
-	if (gradient) {
-		CGPoint startPoint, endPoint;
-		TGWallpaperGradientPoints(rotation, size, &startPoint, &endPoint);
-		CGContextDrawLinearGradient(context, gradient, startPoint, endPoint, 0);
-		CGGradientRelease(gradient);
-	} else {
-		CGContextSetFillColorWithColor(context, topColour.CGColor);
-		CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
-	}
-	CGColorSpaceRelease(space);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGFloat locations[2] = {0.0f, 1.0f};
+		NSArray *colours = @[ (id)topColour.CGColor, (id)bottomColour.CGColor ];
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGGradientRef gradient = CGGradientCreateWithColors(space, (__bridge CFArrayRef)colours, locations);
+		if (gradient) {
+			CGPoint startPoint, endPoint;
+			TGWallpaperGradientPoints(rotation, size, &startPoint, &endPoint);
+			CGContextDrawLinearGradient(context, gradient, startPoint, endPoint, 0);
+			CGGradientRelease(gradient);
+		} else {
+			CGContextSetFillColorWithColor(context, topColour.CGColor);
+			CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
+		}
+		CGColorSpaceRelease(space);
+	});
 	return image;
 }
 
-- (void)chatBackgroundChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload {
+	if (payload.chatId && payload.chatId.longLongValue != self.chatId)
 		return;
 	[self loadChatWallpaper];
 }
 
-- (void)offerWallpaperRevertForMessage:(NSDictionary *)m {
+- (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m {
 	if (![self wallpaperRevertTargetFor:m])
 		return;
 	UIAlertView *ask = [TGAlertView alloc];
@@ -190,14 +188,14 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteChatBackgroundForChat:chatId
-								   restorePrevious:YES
-										completion:^(TDError *error) {
+	[TGChatService deleteChatBackgroundWithChatId:chatId
+								  restorePrevious:YES
+									   completion:^(__unused TDOk *ok, TDError *error) {
 											TGChatViewController *strongSelf = weakSelf;
 											if (!strongSelf)
 												return;
 											if (error) {
-												UIAlertView *complaint = [UIAlertView alloc];
+												TGAlertView *complaint = [TGAlertView alloc];
 												complaint = [complaint initWithTitle:nil
 																			 message:TGStr_Chat_WallpaperCouldNotBeReverted()
 																			delegate:nil

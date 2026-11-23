@@ -85,9 +85,9 @@ extern CGFloat TGMessageBaseFontSize(void);
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
-		item.senderDisplayName ?: @"",
+		item.senderDisplayName ?: [NSNull null],
 		locationDescription,
-		item.stampText ?: @"",
+		item.stampText ?: [NSNull null],
 	]];
 
 	NSInteger heading = 0;

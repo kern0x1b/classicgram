@@ -4,6 +4,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGImageRender.h"
 
 const CGFloat kButtonsRowHeight = 43.0f;
 const CGFloat kButtonGutter = 10.0f;
@@ -40,12 +41,26 @@ BOOL TGProfileBool(id value) {
 	return [value isKindOfClass:[NSNumber class]] && [value boolValue];
 }
 
+BOOL TGProfileNotBool(id value) {
+	return !TGProfileBool(value);
+}
+
+int TGProfileInt(id value) {
+	if ([value isKindOfClass:[NSNumber class]])
+		return [value intValue];
+	return 0;
+}
+
 int64_t TGProfileInt64(id value) {
 	if ([value isKindOfClass:[NSNumber class]])
 		return [value longLongValue];
 	if ([value isKindOfClass:[NSString class]])
 		return [value longLongValue];
 	return 0;
+}
+
+id TGProfileObject(id value) {
+	return value;
 }
 
 NSString *TGProfileInitial(NSString *name) {
@@ -75,13 +90,12 @@ UIImage *TGProfileAvatarPlate(UIImage *photo) {
 		return nil;
 	CGFloat side = kProfileAvatarSide;
 	CGFloat inner = kProfileAvatarPhotoSide;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGRect box = CGRectMake(kProfileAvatarPhotoOffset, 0, inner, inner);
-	[[UIBezierPath bezierPathWithRoundedRect:box
-								cornerRadius:kProfileAvatarRadius] addClip];
-	[photo drawInRect:box];
-	UIImage *plate = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *plate = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGRect box = CGRectMake(kProfileAvatarPhotoOffset, 0, inner, inner);
+		[[UIBezierPath bezierPathWithRoundedRect:box
+									cornerRadius:kProfileAvatarRadius] addClip];
+		[photo drawInRect:box];
+	});
 	return plate ?: photo;
 }
 

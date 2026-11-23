@@ -9,10 +9,6 @@ static NSString *TGStoryDerivationText(NSString *value) {
 	return @"";
 }
 
-static NSDictionary *TGStoryDerivationDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
 static NSString *TGStoryDerivationString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
@@ -67,29 +63,28 @@ TDInputStoryContent *TGStoryVideoInputContent(NSString *path, double duration) {
 											   isAnimation:NO];
 }
 
-TDInputStoryContent *TGStoryRepostInputContent(NSDictionary *source) {
-	NSDictionary *story = TGStoryDerivationDict(source);
-	if (!story)
+TDInputStoryContent *TGStoryRepostInputContent(TDStory *source) {
+	if (!source)
 		return nil;
 
-	NSString *kind = TGStoryDerivationString(story[@"kind"]);
-	if ([kind isEqualToString:@"video"]) {
-		NSNumber *videoId = TGStoryDerivationNumber(story[@"videoId"]);
-		if (!videoId)
+	TDStoryContent *content = source.content;
+	if ([content isKindOfClass:[TDStoryContentVideo class]]) {
+		TDStoryContentVideo *videoContent = (TDStoryContentVideo *)content;
+		TDStoryVideo *video = videoContent.alternativeVideo ?: videoContent.video;
+		if (!video.video)
 			return nil;
-		NSNumber *duration = TGStoryDerivationNumber(story[@"duration"]);
-		return [[TDInputStoryContentVideo alloc] initWithVideo:[[TDInputFileId alloc] initWithIdentifier:videoId.intValue]
+		return [[TDInputStoryContentVideo alloc] initWithVideo:[[TDInputFileId alloc] initWithIdentifier:video.video.identifier]
 										   addedStickerFileIds:@[]
-													  duration:duration.doubleValue
+													  duration:video.duration
 										   coverFrameTimestamp:0.0
 												   isAnimation:NO];
 	}
 
-	if ([kind isEqualToString:@"photo"]) {
-		NSNumber *photoId = TGStoryDerivationNumber(story[@"photoId"]);
-		if (!photoId)
+	if ([content isKindOfClass:[TDStoryContentPhoto class]]) {
+		TDPhotoSize *biggest = ((TDStoryContentPhoto *)content).photo.sizes.lastObject;
+		if (!biggest.photo)
 			return nil;
-		return [[TDInputStoryContentPhoto alloc] initWithPhoto:[[TDInputFileId alloc] initWithIdentifier:photoId.intValue]
+		return [[TDInputStoryContentPhoto alloc] initWithPhoto:[[TDInputFileId alloc] initWithIdentifier:biggest.photo.identifier]
 										addedStickerFileIds:@[]];
 	}
 
@@ -163,7 +158,7 @@ static NSString *TGStoryPrivacyNameOf(TDStoryPrivacySettings *settings) {
 			return @"contacts";
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
 			return @"everyone";
-		default:
+		case TDStoryPrivacySettingsKindUnknown:
 			return @"";
 	}
 }
@@ -365,6 +360,58 @@ NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
 	};
 }
 
+BOOL TGStoryIsVideo(TDStory *story) {
+	return [story.content isKindOfClass:[TDStoryContentVideo class]];
+}
+
+TDStoryVideo *TGStoryVideoOf(TDStory *story) {
+	if (!TGStoryIsVideo(story))
+		return nil;
+	TDStoryContentVideo *content = (TDStoryContentVideo *)story.content;
+	return content.alternativeVideo ?: content.video;
+}
+
+NSNumber *TGStoryPhotoFileIdOf(TDStory *story) {
+	TDStoryContent *content = story.content;
+	if ([content isKindOfClass:[TDStoryContentPhoto class]])
+		return TGStoryLargestPhotoIdOf(((TDStoryContentPhoto *)content).photo);
+	TDStoryVideo *video = TGStoryVideoOf(story);
+	return video.thumbnail.file ? @(video.thumbnail.file.identifier) : nil;
+}
+
+NSNumber *TGStoryVideoFileIdOf(TDStory *story) {
+	TDStoryVideo *video = TGStoryVideoOf(story);
+	return video.video ? @(video.video.identifier) : nil;
+}
+
+NSArray *TGStoryPrivacySelectedUserIdsOf(TDStory *story) {
+	TDStoryPrivacySettings *privacy = story.privacySettings;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsSelectedUsers class]])
+		return ((TDStoryPrivacySettingsSelectedUsers *)privacy).userIds;
+	return @[];
+}
+
+NSArray *TGStoryPrivacyExceptUserIdsOf(TDStory *story) {
+	TDStoryPrivacySettings *privacy = story.privacySettings;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsEveryone class]])
+		return ((TDStoryPrivacySettingsEveryone *)privacy).exceptUserIds;
+	if ([privacy isKindOfClass:[TDStoryPrivacySettingsContacts class]])
+		return ((TDStoryPrivacySettingsContacts *)privacy).exceptUserIds;
+	return @[];
+}
+
+BOOL TGStoryActiveHasUnread(TDChatActiveStories *active) {
+	for (TDStoryInfo *info in active.stories) {
+		if (info.storyId > active.maxReadStoryId)
+			return YES;
+	}
+	return NO;
+}
+
+BOOL TGStoryActiveIsArchived(TDChatActiveStories *active) {
+	return active.list.kind == TDStoryListKindStoryListArchive;
+}
+
 NSString *TGStoryLimitReason(NSString *type) {
 	switch (TDCanPostStoryResultKindForTypeName(type)) {
 		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
@@ -379,7 +426,8 @@ NSString *TGStoryLimitReason(NSString *type) {
 			return TGStr_Story_PostError_MonthlyLimitReached();
 		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
 			return TGStr_Story_PostError_LiveStoryActive();
-		default:
+		case TDCanPostStoryResultKindCanPostStoryResultOk:
+		case TDCanPostStoryResultKindUnknown:
 			return TGStr_Story_PostError_CannotPostNow();
 	}
 }

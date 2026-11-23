@@ -35,10 +35,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)synchronizeLanguagePack:(NSString *)packId;
 
-- (void)languagePackStrings:(NSString *)packId
-					   keys:(NSArray * _Nullable)keys
-				 completion:(void (^ _Nullable)(NSDictionary *strings))completion;
-
 - (void)deleteLanguagePack:(NSString *)packId
 				completion:(void (^ _Nullable)(BOOL deleted))completion;
 
@@ -56,10 +52,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)speechTranscriptForMessage:(int64_t)messageId
 							inChat:(int64_t)chatId
 						completion:(void (^_Nullable)(TDSpeechRecognitionResult *_Nullable transcript))completion;
-
-- (void)rateSpeechRecognitionForMessage:(int64_t)messageId
-								 inChat:(int64_t)chatId
-								   good:(BOOL)good;
 
 @end
 

@@ -1,16 +1,16 @@
 #import "tg_call_rtc_servers_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Calls/TGCallRtcServer.h"
 #import "TDCallServer.h"
 
 static NSDictionary *TGTestReflector(NSString *identifier, NSString *ip, NSString *ipv6, BOOL tcp) {
-	return @{
-		@"@type" : @"callServer",
+	return TDFixtureJSON(@"callServer", @{
 		@"id" : identifier,
 		@"ip_address" : ip,
 		@"ipv6_address" : ipv6,
 		@"port" : @(1400),
-		@"type" : @{@"@type" : @"callServerTypeTelegramReflector", @"peer_tag" : @"AAECAwQFBgcICQoLDA0ODw==", @"is_tcp" : @(tcp)},
-	};
+		@"type" : TDFixtureJSON(@"callServerTypeTelegramReflector", @{ @"peer_tag" : @"AAECAwQFBgcICQoLDA0ODw==", @"is_tcp" : @(tcp)}),
+	});
 }
 
 static NSArray<TGCallRtcServer *> *TGTestServers(NSArray *wire, NSString *version) {
@@ -91,14 +91,13 @@ TGTestOutcome TGCallRtcServersTestTcpReflectorIsKeptForVersionTwelve(void) {
 TGTestOutcome TGCallRtcServersTestWebrtcServerSplitsIntoStunAndTurn(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *webrtc = @{
-		@"@type" : @"callServer",
+	NSDictionary *webrtc = TDFixtureJSON(@"callServer", @{
 		@"id" : @"11",
 		@"ip_address" : @"149.154.1.1",
 		@"ipv6_address" : @"",
 		@"port" : @(3478),
-		@"type" : @{@"@type" : @"callServerTypeWebrtc", @"username" : @"user", @"password" : @"secret", @"supports_turn" : @YES, @"supports_stun" : @YES},
-	};
+		@"type" : TDFixtureJSON(@"callServerTypeWebrtc", @{ @"username" : @"user", @"password" : @"secret", @"supports_turn" : @YES, @"supports_stun" : @YES}),
+	});
 	NSArray<TGCallRtcServer *> *result = TGTestServers(@[ webrtc ], @"9.0.0");
 
 	TGTestExpectTrue(&outcome, result.count == 2, "a server that does both STUN and TURN is offered as both");

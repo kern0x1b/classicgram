@@ -1,27 +1,39 @@
 #import "TGInviteLinksViewController.h"
-#import "TGInviteLinksScreen.h"
+#import "TGInviteLinksListBridge.h"
+#import "TGInviteLinksFields.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
-#import "TGTableRow.h"
 #import "TGIcons.h"
 #import "TGStringTruncation.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
+#import "TGContactsService.h"
 
-@interface TGInviteLinksViewController () <TGInviteLinksScreenSource>
+@interface TGInviteLinksViewController () <TGInviteLinksListHandler>
+
+@property (nonatomic, strong) TGInviteLinksListBridge *list;
+
+- (NSDictionary *)rowWithKind:(NSString *)kind title:(NSString *)title subtitle:(NSString *)subtitle extra:(NSDictionary *)extra;
+- (NSArray *)primaryRows;
+- (NSArray *)requestRows;
+- (NSArray *)linkRows;
+- (NSArray *)revokedRows;
+
 @end
 
 @implementation TGInviteLinksViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	__block __weak TGInviteLinksViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGInviteLinksScreenBuild(source); } style:TGInviteLinksScreenStyle()];
+	TGInviteLinksListBridge *list = [[TGInviteLinksListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	_chatId = chatId;
 	return self;
 }
@@ -31,18 +43,14 @@
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.pendingJoinRequestsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPendingJoinRequestsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGInviteLinksViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (![note.object isEqual:@(strongSelf.chatId)])
-						return;
-					[strongSelf reload];
-				}];
+	self.pendingJoinRequestsObserverToken = [TGChatPendingJoinRequestsDidChange observeOnMainQueue:^(TGChatPendingJoinRequestsDidChangePayload *payload) {
+		TGInviteLinksViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != strongSelf.chatId)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {
@@ -94,7 +102,7 @@
 	if (self.outstanding > 0)
 		return;
 	self.loaded = YES;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (NSArray<TDChatInviteLink *> *)secondaryLinksFrom:(NSArray<TDChatInviteLink *> *)links {
@@ -120,99 +128,88 @@
 	return initials.length ? initials : @"?";
 }
 
+- (NSDictionary *)rowWithKind:(NSString *)kind title:(NSString *)title subtitle:(NSString *)subtitle extra:(NSDictionary *)extra {
+	NSMutableDictionary *row = [NSMutableDictionary dictionary];
+	row[@"kind"] = kind;
+	if (title.length)
+		row[@"title"] = title;
+	if (subtitle.length)
+		row[@"subtitle"] = subtitle;
+	if (extra)
+		[row addEntriesFromDictionary:extra];
+	return row;
+}
+
 - (NSArray *)primaryRows {
 	if (!self.primaryLink.length)
 		return @[];
-	__weak typeof(self) weakSelf = self;
-	return @[ [TGTableRow actionRowWithIdentifier:@"primary"
-											title:[self shortLink:self.primaryLink]
-										  enabled:YES
-										   action:^{ [weakSelf showSheetForPrimaryLink]; }] ];
+	return @[ [self rowWithKind:@"action"
+						  title:[self shortLink:self.primaryLink]
+					   subtitle:nil
+						  extra:nil] ];
 }
 
 - (NSArray *)requestRows {
-	__weak typeof(self) weakSelf = self;
-	BOOL canManage = self.canManage;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.requests enumerateObjectsUsingBlock:^(TDChatJoinRequest *request, NSUInteger index, BOOL *stop) {
-		NSString *name = [[TGClient shared] nameForUserId:request.userId];
+	for (TDChatJoinRequest *request in self.requests) {
+		NSString *name = [TGContactsService nameForUserId:request.userId];
 		if (!name.length)
 			name = TGStr_Contacts_UnknownName();
-		UIImage *avatar = [TGIcons avatarWithInitials:[weakSelf initialsForName:name]
+		UIImage *avatar = [TGIcons avatarWithInitials:[self initialsForName:name]
 												 size:30
 											 colourId:request.userId];
-		dispatch_block_t action = nil;
-		if (canManage)
-			action = ^{ [weakSelf showSheetForRequest:request]; };
-		NSString *identifier = [NSString stringWithFormat:@"request.%lu", (unsigned long)index];
-		[rows addObject:[TGTableRow imageRowWithIdentifier:identifier
-													  title:name
-												   subtitle:[weakSelf subtitleForRequest:request]
-													  image:avatar
-													 action:action]];
-	}];
+		NSString *kind = self.canManage ? @"request" : @"requestPlain";
+		[rows addObject:[self rowWithKind:kind
+								   title:name
+								subtitle:[self subtitleForRequest:request]
+								   extra:@{@"image": avatar, @"request": request}]];
+	}
 	if ([self canLoadMoreRequests]) {
 		NSInteger remaining = self.requestTotal - (NSInteger)self.requests.count;
 		NSString *title = self.loadingMoreRequests
 			? TGStr_Channel_NotificationLoading()
 			: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
-		[rows addObject:[TGTableRow actionRowWithIdentifier:@"requests.more"
-													  title:title
-													enabled:YES
-													 action:^{ [weakSelf loadMoreRequests]; }]];
+		[rows addObject:[self rowWithKind:@"action"
+								   title:title
+								subtitle:nil
+								   extra:@{@"action": @"more"}]];
 	}
 	return rows;
 }
 
-- (TGTableRow *)linkRowWithIdentifier:(NSString *)identifier link:(TDChatInviteLink *)link revoked:(BOOL)revoked {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-													   title:[self titleForLink:link]
-													subtitle:[self subtitleForLink:link revoked:revoked]
-													  action:^{ [weakSelf showSheetForLink:link revoked:revoked]; }];
-	if (!self.canManage)
-		return row;
-	if (revoked) {
-		row.removeTitle = TGStr_InviteLink_ContextDelete();
-		row.removeAction = ^{ [weakSelf deleteRevokedLink:link]; };
-	} else {
-		row.removeTitle = TGStr_InviteLink_ContextRevoke();
-		row.removeAction = ^{ [weakSelf revokeLink:link]; };
-	}
-	return row;
-}
-
 - (NSArray *)linkRows {
-	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.links enumerateObjectsUsingBlock:^(TDChatInviteLink *link, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"link.%lu", (unsigned long)index];
-		[rows addObject:[weakSelf linkRowWithIdentifier:identifier link:link revoked:NO]];
-	}];
+	for (TDChatInviteLink *link in self.links) {
+		NSString *kind = self.canManage ? @"link" : @"linkPlain";
+		[rows addObject:[self rowWithKind:kind
+								   title:[self titleForLink:link]
+								subtitle:[self subtitleForLink:link revoked:NO]
+								   extra:@{@"link": link, @"revoked": @NO, @"removeTitle": TGStr_InviteLink_ContextRevoke()}]];
+	}
 	if (self.canManage)
-		[rows addObject:[TGTableRow actionRowWithIdentifier:@"links.create"
-													  title:TGStr_InviteLink_Create()
-													enabled:YES
-													 action:^{ [weakSelf createLink]; }]];
+		[rows addObject:[self rowWithKind:@"action"
+								   title:TGStr_InviteLink_Create()
+								subtitle:nil
+								   extra:@{@"action": @"create"}]];
 	return rows;
 }
 
 - (NSArray *)revokedRows {
-	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.revokedLinks enumerateObjectsUsingBlock:^(TDChatInviteLink *link, NSUInteger index, BOOL *stop) {
-		NSString *identifier = [NSString stringWithFormat:@"revoked.%lu", (unsigned long)index];
-		[rows addObject:[weakSelf linkRowWithIdentifier:identifier link:link revoked:YES]];
-	}];
+	for (TDChatInviteLink *link in self.revokedLinks) {
+		NSString *kind = self.canManage ? @"link" : @"linkPlain";
+		[rows addObject:[self rowWithKind:kind
+								   title:[self titleForLink:link]
+								subtitle:[self subtitleForLink:link revoked:YES]
+								   extra:@{@"link": link, @"revoked": @YES, @"removeTitle": TGStr_InviteLink_ContextDelete()}]];
+	}
 	if (self.canManage)
-		[rows addObject:[TGTableRow destructiveRowWithIdentifier:@"revoked.delete_all"
-														   title:TGStr_InviteLink_DeleteAllRevokedLinks()
-														 enabled:YES
-														  action:^{ [weakSelf confirmDeleteAllRevoked]; }]];
+		[rows addObject:[self rowWithKind:@"destructive"
+								   title:TGStr_InviteLink_DeleteAllRevokedLinks()
+								subtitle:nil
+								   extra:nil]];
 	return rows;
 }
-
-#pragma mark - headers and footers
 
 - (NSString *)requestsHeader {
 	NSString *base = TGStr_MemberRequests_Title();
@@ -247,6 +244,83 @@
 	if (!self.links.count)
 		return TGStr_InviteLink_NoAdditionalLinksFooter();
 	return TGStr_InviteLink_LinksFooterManage();
+}
+
+- (void)refreshModels {
+	if (!self.isViewLoaded)
+		return;
+	self.list.primaryModels = [self primaryRows];
+	self.list.requestsModels = [self requestRows];
+	self.list.linksModels = [self linkRows];
+	self.list.revokedModels = [self revokedRows];
+	[self refreshScreen];
+}
+
+#pragma mark list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"primary": [self primaryRows], @"requests": [self requestRows],
+				 @"links": [self linkRows], @"revoked": [self revokedRows]}, nil);
+}
+
+- (BOOL)canManageFlag {
+	return self.canManage;
+}
+
+- (void)selectPrimaryModel:(NSDictionary *)model {
+	[self showSheetForPrimaryLink];
+}
+
+- (void)removePrimaryModel:(NSDictionary *)model {
+}
+
+- (void)selectRequestsModel:(NSDictionary *)model {
+	if (!self.canManage)
+		return;
+	NSString *action = model[@"action"];
+	if ([action isEqualToString:@"more"]) {
+		[self loadMoreRequests];
+		return;
+	}
+	TDChatJoinRequest *request = model[@"request"];
+	if (request)
+		[self showSheetForRequest:request];
+}
+
+- (void)removeRequestsModel:(NSDictionary *)model {
+}
+
+- (void)selectLinksModel:(NSDictionary *)model {
+	NSString *action = model[@"action"];
+	if ([action isEqualToString:@"create"]) {
+		[self createLink];
+		return;
+	}
+	TDChatInviteLink *link = model[@"link"];
+	if (link)
+		[self showSheetForLink:link revoked:NO];
+}
+
+- (void)removeLinksModel:(NSDictionary *)model {
+	TDChatInviteLink *link = model[@"link"];
+	if (link)
+		[self revokeLink:link];
+}
+
+- (void)selectRevokedModel:(NSDictionary *)model {
+	if (TGInviteLinksRowIsDestructive(model)) {
+		[self confirmDeleteAllRevoked];
+		return;
+	}
+	TDChatInviteLink *link = model[@"link"];
+	if (link)
+		[self showSheetForLink:link revoked:YES];
+}
+
+- (void)removeRevokedModel:(NSDictionary *)model {
+	TDChatInviteLink *link = model[@"link"];
+	if (link)
+		[self deleteRevokedLink:link];
 }
 
 @end

@@ -1,4 +1,6 @@
 #import "RootViewController.h"
+#import "TGClient.h"
+#import "TGNotificationCatalog.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -17,12 +19,15 @@
 #import "TGSettingsService.h"
 #import "TGClient+Account.h"
 #import "TGClient+Notifications.h"
+#import "TGClient+TDSenders.h"
+#import "TGLoginService.h"
 #import "TGServiceNotificationAlert.h"
 #import "TGFrozenAccountViewController.h"
 #import "TGAgeVerificationViewController.h"
 #import "TGTermsOfServiceUpdateViewController.h"
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
+#import "TGAlertView.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
@@ -61,13 +66,9 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf applyTheme];
-				}];
+	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
+		[weakSelf applyTheme];
+	}];
 }
 
 - (void)dealloc {
@@ -249,69 +250,45 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.customTabBar.visibleTabs = [TGTabBar defaultVisibleTabs];
 	[self.view insertSubview:self.customTabBar aboveSubview:self.tabBar];
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	self.callsTabVisibilityObserverToken = [centre
-		addObserverForName:TGCallsTabVisibilityChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf callsTabVisibilityChanged];
-				}];
-	self.localizationChangedObserverToken = [centre
-		addObserverForName:TGLocalizationDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf localizationChanged];
-				}];
+	self.callsTabVisibilityObserverToken = [TGCallsTabVisibilityChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf callsTabVisibilityChanged];
+	}];
+	self.localizationChangedObserverToken = [TGLocalizationDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf localizationChanged];
+	}];
 
-	self.freezeStateObserverToken = [centre
-		addObserverForName:TGFreezeStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf freezeStateChanged];
-				}];
-	self.ageVerificationParametersObserverToken = [centre
-		addObserverForName:TGAgeVerificationParametersDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf ageVerificationParametersChanged];
-				}];
-	self.termsOfServiceObserverToken = [centre
-		addObserverForName:TGTermsOfServiceDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf termsOfServiceUpdateChanged];
-				}];
-	self.serviceNotificationObserverToken = [centre
-		addObserverForName:TGServiceNotificationDidArriveNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf showServiceNotification:note.userInfo];
-				}];
+	self.freezeStateObserverToken = [TGFreezeStateDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf freezeStateChanged];
+	}];
+	self.ageVerificationParametersObserverToken = [TGAgeVerificationParametersDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf ageVerificationParametersChanged];
+	}];
+	self.termsOfServiceObserverToken = [TGTermsOfServiceDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf termsOfServiceUpdateChanged];
+	}];
+	self.serviceNotificationObserverToken = [TGServiceNotificationDidArrive
+		observeOnMainQueue:^(TGServiceNotificationDidArrivePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf showServiceNotification:payload];
+		}];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self freezeStateChanged];
 		[self ageVerificationParametersChanged];
@@ -358,16 +335,12 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[weakSelf restyleDetailNavigationBar];
 	});
-	self.themeChangedForDetailObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChangedForDetail];
-				}];
+	self.themeChangedForDetailObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChangedForDetail];
+	}];
 }
 
 - (void)dealloc {
@@ -736,12 +709,12 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[self presentViewController:nav animated:YES completion:nil];
 }
 
-- (void)showServiceNotification:(NSDictionary *)alert {
-	NSString *text = alert[TGServiceNotificationTextKey];
+- (void)showServiceNotification:(TGServiceNotificationDidArrivePayload *)payload {
+	NSString *text = payload.text;
 	if (![text isKindOfClass:NSString.class] || !text.length)
 		return;
-	BOOL needsLogOut = [alert[TGServiceNotificationNeedsLogOutKey] boolValue];
-	UIAlertView *notice = [UIAlertView alloc];
+	BOOL needsLogOut = payload.needsLogOut;
+	TGAlertView *notice = [TGAlertView alloc];
 	notice = [notice initWithTitle:TGStr_Notification_ServiceNoticeTitle()
 						   message:text
 						  delegate:needsLogOut ? self : nil
@@ -757,7 +730,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return;
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
-	[TGSettingsService logOutWithCompletion:nil];
+	[TGLoginService logOutWithCompletion:nil];
 }
 
 - (void)tabBarSelectedItem:(int)index {

@@ -3,16 +3,18 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
 #import "TGFolderChatPickerViewController.h"
+#import "TGFolderChatPickerListBridge.h"
+#import "TGFolderChatPickerFields.h"
 #import "TDError.h"
-#import "TGFolderChatPickerScreen.h"
 #import "TGAlertView.h"
-#import "TGClient+ChatList.h"
+#import "TGChatListId.h"
+#import "TGChatService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
+#import "TGSettingsService.h"
 
-@interface TGFolderChatPickerViewController () <TGFolderChatPickerScreenSource>
-@property (nonatomic, copy) NSString *pickerTitle;
+@interface TGFolderChatPickerViewController () <TGFolderChatPickerListHandler>
+@property (nonatomic, copy) NSString *titleText;
 @property (nonatomic, strong) NSArray *fixedChats;
 @property (nonatomic, copy) void (^completion)(NSArray *chatIds);
 @property (nonatomic, strong) NSMutableSet *selection;
@@ -24,6 +26,8 @@
 @property (nonatomic, assign) NSInteger archiveLimit;
 @property (nonatomic, assign) BOOL mainExhausted;
 @property (nonatomic, assign) BOOL archiveExhausted;
+@property (nonatomic, strong) TGFolderChatPickerListBridge *list;
+@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
 @end
 
 @implementation TGFolderChatPickerViewController
@@ -33,12 +37,13 @@
 						limit:(NSInteger)limit
 				   fixedChats:(NSArray *)fixedChats
 				   completion:(void (^)(NSArray *chatIds))completion {
-	__block __weak TGFolderChatPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFolderChatPickerScreenBuild(source); } style:TGFolderChatPickerScreenStyle()];
+	TGFolderChatPickerListBridge *list = [[TGFolderChatPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
-	self.pickerTitle = title.length ? title : TGStr_GlobalAutodeleteSettings_ApplyChatsTitle();
+	self.list = list;
+	list.handler = self;
+	self.titleText = title.length ? title : TGStr_GlobalAutodeleteSettings_ApplyChatsTitle();
 	self.selection = [NSMutableSet setWithArray:selectedChatIds ?: @[]];
 	self.limit = limit;
 	self.fixedChats = fixedChats;
@@ -47,8 +52,8 @@
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.loadCompletion = completion;
 	if (self.fixedChats) {
 		self.mainExhausted = YES;
 		self.archiveExhausted = YES;
@@ -63,7 +68,7 @@
 
 - (void)refreshChats {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatsInList:TGChatListMain limit:self.mainLimit completion:^(NSArray *chats, TDError *error) {
+	[TGChatService chatsInList:TGChatListMain limit:self.mainLimit completion:^(NSArray *chats, TDError *error) {
 		TGFolderChatPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -72,7 +77,7 @@
 			return;
 		}
 		strongSelf.mainExhausted = (NSInteger)chats.count < strongSelf.mainLimit;
-		[[TGClient shared] chatsInList:TGChatListArchive limit:strongSelf.archiveLimit
+		[TGChatService chatsInList:TGChatListArchive limit:strongSelf.archiveLimit
 							completion:^(NSArray *archived, TDError *archivedError) {
 								TGFolderChatPickerViewController *innerSelf = weakSelf;
 								if (!innerSelf)
@@ -102,14 +107,25 @@
 			continue;
 		[seen addObject:identifier];
 		[self.pickerChats addObject:@{@"id" : identifier,
-			@"title" : TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @""}];
+			@"title" : TGChatTitle(chat, [TGSettingsService savedMessagesChatId]) ?: @""}];
 	}
 }
 
 - (void)finishLoad {
 	self.loaded = YES;
 	self.loadingMore = NO;
+	self.list.models = [self.pickerChats copy];
+	if (self.loadCompletion) {
+		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		self.loadCompletion = nil;
+		completion(self.pickerChats, nil);
+		return;
+	}
 	[self refreshScreen];
+}
+
+- (NSString *)pickerTitle {
+	return self.titleText;
 }
 
 - (BOOL)isLoadingChats {
@@ -126,11 +142,11 @@
 	self.loadingMore = YES;
 	if (!self.mainExhausted) {
 		self.mainLimit += 200;
-		[[TGClient shared] loadMoreChatsInList:TGChatListMain limit:200];
+		[TGChatService loadMoreChatsInList:TGChatListMain limit:200];
 	}
 	if (!self.archiveExhausted) {
 		self.archiveLimit += 100;
-		[[TGClient shared] loadMoreChatsInList:TGChatListArchive limit:100];
+		[TGChatService loadMoreChatsInList:TGChatListArchive limit:100];
 	}
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
@@ -139,25 +155,16 @@
 		});
 }
 
-- (NSArray *)chatRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *chat in self.pickerChats) {
-		NSNumber *identifier = chat[@"id"];
-		NSString *title = chat[@"title"];
-		if (![title isKindOfClass:[NSString class]] || !title.length)
-			title = TGStr_ChatList_UnnamedChat();
-		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:[NSString stringWithFormat:@"chat_%@", identifier]
-															title:title
-														 subtitle:@""
-														   chatId:[identifier longLongValue]
-														   action:^{
-															   [weakSelf toggleChatId:identifier];
-														   }];
-		row.checked = [self.selection containsObject:identifier];
-		[rows addObject:row];
-	}
-	return rows;
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	NSNumber *identifier = model[@"id"];
+	return [identifier isKindOfClass:[NSNumber class]] && [self.selection containsObject:identifier];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSNumber *identifier = model[@"id"];
+	if (![identifier isKindOfClass:[NSNumber class]])
+		return;
+	[self toggleChatId:identifier];
 }
 
 - (void)toggleChatId:(NSNumber *)identifier {

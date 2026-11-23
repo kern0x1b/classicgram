@@ -9,9 +9,11 @@
 #import "TGChatDerivation.h"
 #import "TGChatListOutgoingState.h"
 #import "TGChatListPreviewAuthor.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGUpdateRoutes.h"
 
 static NSArray<TDChatPosition *> *TGChatStoreReplacingPosition(NSArray<TDChatPosition *> *positions,
 	TDChatPosition *position) {
@@ -27,6 +29,214 @@ static NSArray<TDChatPosition *> *TGChatStoreReplacingPosition(NSArray<TDChatPos
 static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 	return position.list.kind == TDChatListKindChatListMain ||
 		position.list.kind == TDChatListKindChatListArchive;
+}
+
+static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId) {
+	switch (kind) {
+		case TDUpdateKindUpdateChatReadOutbox:
+			[TGChatReadOutboxDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatDraftMessage:
+			[TGChatDraftDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatVideoChat:
+			[TGChatVideoChatDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatEmojiStatus:
+			[TGChatEmojiStatusDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatNotificationSettings:
+			[TGChatNotificationSettingsDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateChatIsTranslatable:
+			[TGChatIsTranslatableDidChange postObject:@(chatId) chatId:chatId];
+			break;
+		case TDUpdateKindUpdateAuthorizationState:
+		case TDUpdateKindUpdateNewMessage:
+		case TDUpdateKindUpdateMessageSendAcknowledged:
+		case TDUpdateKindUpdateMessageSendSucceeded:
+		case TDUpdateKindUpdateMessageSendFailed:
+		case TDUpdateKindUpdateMessageContent:
+		case TDUpdateKindUpdateMessageEphemeralContent:
+		case TDUpdateKindUpdateMessageEdited:
+		case TDUpdateKindUpdateMessageIsPinned:
+		case TDUpdateKindUpdateMessageInteractionInfo:
+		case TDUpdateKindUpdateMessageContentOpened:
+		case TDUpdateKindUpdateMessageMentionRead:
+		case TDUpdateKindUpdateMessageUnreadReactions:
+		case TDUpdateKindUpdateMessageContainsUnreadPollVotes:
+		case TDUpdateKindUpdateMessageFactCheck:
+		case TDUpdateKindUpdateMessageSuggestedPostInfo:
+		case TDUpdateKindUpdateMessageLiveLocationViewed:
+		case TDUpdateKindUpdateVideoPublished:
+		case TDUpdateKindUpdateNewChat:
+		case TDUpdateKindUpdateChatTitle:
+		case TDUpdateKindUpdateChatPhoto:
+		case TDUpdateKindUpdateChatAccentColors:
+		case TDUpdateKindUpdateChatPermissions:
+		case TDUpdateKindUpdateChatLastMessage:
+		case TDUpdateKindUpdateChatPosition:
+		case TDUpdateKindUpdateChatAddedToList:
+		case TDUpdateKindUpdateChatRemovedFromList:
+		case TDUpdateKindUpdateChatReadInbox:
+		case TDUpdateKindUpdateChatActionBar:
+		case TDUpdateKindUpdateChatBusinessBotManageBar:
+		case TDUpdateKindUpdateChatAvailableReactions:
+		case TDUpdateKindUpdateChatMessageSender:
+		case TDUpdateKindUpdateChatMessageAutoDeleteTime:
+		case TDUpdateKindUpdateChatPendingJoinRequests:
+		case TDUpdateKindUpdateChatReplyMarkup:
+		case TDUpdateKindUpdateChatBackground:
+		case TDUpdateKindUpdateChatTheme:
+		case TDUpdateKindUpdateChatUnreadMentionCount:
+		case TDUpdateKindUpdateChatUnreadReactionCount:
+		case TDUpdateKindUpdateChatUnreadPollVoteCount:
+		case TDUpdateKindUpdateChatDefaultDisableNotification:
+		case TDUpdateKindUpdateChatHasProtectedContent:
+		case TDUpdateKindUpdateChatIsMarkedAsUnread:
+		case TDUpdateKindUpdateChatViewAsTopics:
+		case TDUpdateKindUpdateChatBlockList:
+		case TDUpdateKindUpdateChatHasScheduledMessages:
+		case TDUpdateKindUpdateChatHasWelcomeMessages:
+		case TDUpdateKindUpdateChatFolders:
+		case TDUpdateKindUpdateChatOnlineMemberCount:
+		case TDUpdateKindUpdateSavedMessagesTopic:
+		case TDUpdateKindUpdateSavedMessagesTopicCount:
+		case TDUpdateKindUpdateDirectMessagesChatTopic:
+		case TDUpdateKindUpdateTopicMessageCount:
+		case TDUpdateKindUpdateQuickReplyShortcut:
+		case TDUpdateKindUpdateQuickReplyShortcutDeleted:
+		case TDUpdateKindUpdateQuickReplyShortcuts:
+		case TDUpdateKindUpdateQuickReplyShortcutMessages:
+		case TDUpdateKindUpdateChatWelcomeMessages:
+		case TDUpdateKindUpdateForumTopicInfo:
+		case TDUpdateKindUpdateForumTopic:
+		case TDUpdateKindUpdateScopeNotificationSettings:
+		case TDUpdateKindUpdateReactionNotificationSettings:
+		case TDUpdateKindUpdateNotification:
+		case TDUpdateKindUpdateNotificationGroup:
+		case TDUpdateKindUpdateActiveNotifications:
+		case TDUpdateKindUpdateHavePendingNotifications:
+		case TDUpdateKindUpdateDeleteMessages:
+		case TDUpdateKindUpdateChatAction:
+		case TDUpdateKindUpdatePendingMessage:
+		case TDUpdateKindUpdateStopMessageDraft:
+		case TDUpdateKindUpdateCommunity:
+		case TDUpdateKindUpdateUserStatus:
+		case TDUpdateKindUpdateUser:
+		case TDUpdateKindUpdateBasicGroup:
+		case TDUpdateKindUpdateSupergroup:
+		case TDUpdateKindUpdateSecretChat:
+		case TDUpdateKindUpdateUserFullInfo:
+		case TDUpdateKindUpdateBasicGroupFullInfo:
+		case TDUpdateKindUpdateSupergroupFullInfo:
+		case TDUpdateKindUpdateCommunityFullInfo:
+		case TDUpdateKindUpdateServiceNotification:
+		case TDUpdateKindUpdateNewOauthRequest:
+		case TDUpdateKindUpdateFile:
+		case TDUpdateKindUpdateFileGenerationStart:
+		case TDUpdateKindUpdateFileGenerationStop:
+		case TDUpdateKindUpdateFileDownloads:
+		case TDUpdateKindUpdateFileAddedToDownloads:
+		case TDUpdateKindUpdateFileDownload:
+		case TDUpdateKindUpdateFileRemovedFromDownloads:
+		case TDUpdateKindUpdateApplicationVerificationRequired:
+		case TDUpdateKindUpdateApplicationRecaptchaVerificationRequired:
+		case TDUpdateKindUpdateCall:
+		case TDUpdateKindUpdateGroupCall:
+		case TDUpdateKindUpdateGroupCallParticipant:
+		case TDUpdateKindUpdateGroupCallParticipants:
+		case TDUpdateKindUpdateGroupCallVerificationState:
+		case TDUpdateKindUpdateNewGroupCallMessage:
+		case TDUpdateKindUpdateNewGroupCallPaidReaction:
+		case TDUpdateKindUpdateGroupCallMessageSendFailed:
+		case TDUpdateKindUpdateGroupCallMessagesDeleted:
+		case TDUpdateKindUpdateLiveStoryTopDonors:
+		case TDUpdateKindUpdateNewCallSignalingData:
+		case TDUpdateKindUpdateGiftAuctionState:
+		case TDUpdateKindUpdateActiveGiftAuctions:
+		case TDUpdateKindUpdateUserPrivacySettingRules:
+		case TDUpdateKindUpdateUnreadMessageCount:
+		case TDUpdateKindUpdateUnreadChatCount:
+		case TDUpdateKindUpdateChatJoinResult:
+		case TDUpdateKindUpdateStory:
+		case TDUpdateKindUpdateStoryDeleted:
+		case TDUpdateKindUpdateStoryPostSucceeded:
+		case TDUpdateKindUpdateStoryPostFailed:
+		case TDUpdateKindUpdateChatActiveStories:
+		case TDUpdateKindUpdateStoryListChatCount:
+		case TDUpdateKindUpdateStoryStealthMode:
+		case TDUpdateKindUpdateTrustedMiniAppBots:
+		case TDUpdateKindUpdateOption:
+		case TDUpdateKindUpdateStickerSet:
+		case TDUpdateKindUpdateInstalledStickerSets:
+		case TDUpdateKindUpdateTrendingStickerSets:
+		case TDUpdateKindUpdateRecentStickers:
+		case TDUpdateKindUpdateFavoriteStickers:
+		case TDUpdateKindUpdateSavedAnimations:
+		case TDUpdateKindUpdateSavedNotificationSounds:
+		case TDUpdateKindUpdateDefaultBackground:
+		case TDUpdateKindUpdateEmojiChatThemes:
+		case TDUpdateKindUpdateAccentColors:
+		case TDUpdateKindUpdateProfileAccentColors:
+		case TDUpdateKindUpdateWebBrowserSettings:
+		case TDUpdateKindUpdateLanguagePackStrings:
+		case TDUpdateKindUpdateConnectionState:
+		case TDUpdateKindUpdateFreezeState:
+		case TDUpdateKindUpdateAgeVerificationParameters:
+		case TDUpdateKindUpdateTermsOfService:
+		case TDUpdateKindUpdateUnconfirmedSession:
+		case TDUpdateKindUpdateAttachmentMenuBots:
+		case TDUpdateKindUpdateWebAppMessageSent:
+		case TDUpdateKindUpdateActiveEmojiReactions:
+		case TDUpdateKindUpdateAvailableMessageEffects:
+		case TDUpdateKindUpdateDefaultReactionType:
+		case TDUpdateKindUpdateDefaultPaidReactionType:
+		case TDUpdateKindUpdateSavedMessagesTags:
+		case TDUpdateKindUpdateActiveLiveLocationMessages:
+		case TDUpdateKindUpdateOwnedStarCount:
+		case TDUpdateKindUpdateOwnedGramCount:
+		case TDUpdateKindUpdateChatRevenueAmount:
+		case TDUpdateKindUpdateStarRevenueStatus:
+		case TDUpdateKindUpdateGramRevenueStatus:
+		case TDUpdateKindUpdateSpeechRecognitionTrial:
+		case TDUpdateKindUpdateGroupCallMessageLevels:
+		case TDUpdateKindUpdateDiceEmojis:
+		case TDUpdateKindUpdateStakeDiceState:
+		case TDUpdateKindUpdateAnimatedEmojiMessageClicked:
+		case TDUpdateKindUpdateAnimationSearchParameters:
+		case TDUpdateKindUpdateTextCompositionStyles:
+		case TDUpdateKindUpdateSuggestedActions:
+		case TDUpdateKindUpdateSpeedLimitNotification:
+		case TDUpdateKindUpdateContactCloseBirthdays:
+		case TDUpdateKindUpdateAutosaveSettings:
+		case TDUpdateKindUpdateBusinessConnection:
+		case TDUpdateKindUpdateNewBusinessMessage:
+		case TDUpdateKindUpdateBusinessMessageEdited:
+		case TDUpdateKindUpdateBusinessMessagesDeleted:
+		case TDUpdateKindUpdateNewInlineQuery:
+		case TDUpdateKindUpdateNewChosenInlineResult:
+		case TDUpdateKindUpdateNewGuestQuery:
+		case TDUpdateKindUpdateNewCallbackQuery:
+		case TDUpdateKindUpdateNewInlineCallbackQuery:
+		case TDUpdateKindUpdateNewBusinessCallbackQuery:
+		case TDUpdateKindUpdateNewShippingQuery:
+		case TDUpdateKindUpdateNewPreCheckoutQuery:
+		case TDUpdateKindUpdateNewCustomEvent:
+		case TDUpdateKindUpdateNewCustomQuery:
+		case TDUpdateKindUpdateUserSubscription:
+		case TDUpdateKindUpdatePoll:
+		case TDUpdateKindUpdatePollAnswer:
+		case TDUpdateKindUpdateManagedBot:
+		case TDUpdateKindUpdateChatMember:
+		case TDUpdateKindUpdateNewChatJoinRequest:
+		case TDUpdateKindUpdateChatBoost:
+		case TDUpdateKindUpdateMessageReaction:
+		case TDUpdateKindUpdateMessageReactions:
+		case TDUpdateKindUpdatePaidMediaPurchased:
+		case TDUpdateKindUnknown:
+			break;
+	}
 }
 
 @implementation TGClient (ChatStore)
@@ -69,25 +279,18 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 	TDChat *previous = self.chatsById[chatId];
 	self.chatsById[chatId] = chat;
 	if (!previous || previous.lastReadOutboxMessageId != chat.lastReadOutboxMessageId)
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatReadOutboxDidChangeNotification
-						  object:chatId];
+		[TGChatReadOutboxDidChange postObject:chatId chatId:chat.identifier];
 
-	[self mergeForumFlagForChat:chat];
-	[self rebuildChats];
-}
-
-- (void)mergeForumFlagForChat:(TDChat *)chat {
 	int64_t supergroupId = TGChatSupergroupId(chat);
-	if (!supergroupId || self.supergroupsById[@(supergroupId)])
-		return;
-
-	__weak typeof(self) weakSelf = self;
-	[self tdGetSupergroupWithSupergroupId:supergroupId completion:^(TDSupergroup *group, TDError *error) {
-		TGClient *strongSelf = weakSelf;
-		if (strongSelf && group)
-			[strongSelf storeSupergroup:group];
-	}];
+	if (supergroupId && !self.supergroupsById[@(supergroupId)]) {
+		__weak typeof(self) weakSelf = self;
+		[self tdGetSupergroupWithSupergroupId:supergroupId completion:^(TDSupergroup *group, TDError *error) {
+			TGClient *strongSelf = weakSelf;
+			if (strongSelf && group)
+				[strongSelf storeSupergroup:group];
+		}];
+	}
+	[self rebuildChats];
 }
 
 - (void)replaceChatId:(int64_t)chatId with:(TDChat * (^)(TDChat *chat))change {
@@ -96,143 +299,35 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 		self.chatsById[@(chatId)] = change(chat);
 }
 
-- (void)applyChatUpdate:(NSDictionary *)update {
-	NSNumber *chatId = update[@"chat_id"];
-	if (!chatId)
+- (void)applyChatUpdate:(TDUpdate *)typed {
+	int64_t chatIdValue = TGChatIdOfChatUpdate(typed);
+	if (!chatIdValue)
 		return;
+	NSNumber *chatId = @(chatIdValue);
 
 	if (!self.chatsConfirmedByServer)
 		self.chatsConfirmedByServer = [NSMutableSet set];
 	[self.chatsConfirmedByServer addObject:chatId];
 
-	TDUpdate *typed = [TDUpdate objectWithJSON:update];
-	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-	BOOL changed = YES;
-	switch (typed.kind) {
-		case TDUpdateKindUpdateChatTitle: {
-			TDUpdateChatTitle *u = (TDUpdateChatTitle *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withTitle:u.title]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatPhoto: {
-			TDUpdateChatPhoto *u = (TDUpdateChatPhoto *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withPhoto:u.photo]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatLastMessage: {
-			TDUpdateChatLastMessage *u = (TDUpdateChatLastMessage *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				TDChat *next = [c withLastMessage:u.lastMessage];
-				return u.positions.count ? [next withPositions:u.positions] : next;
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatPosition: {
-			TDUpdateChatPosition *u = (TDUpdateChatPosition *)typed;
-			if (!TGChatStoreIsListPosition(u.position)) {
-				changed = NO;
-				break;
-			}
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withPositions:TGChatStoreReplacingPosition(c.positions, u.position)];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatReadInbox: {
-			TDUpdateChatReadInbox *u = (TDUpdateChatReadInbox *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [[c withLastReadInboxMessageId:u.lastReadInboxMessageId] withUnreadCount:u.unreadCount];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatReadOutbox: {
-			TDUpdateChatReadOutbox *u = (TDUpdateChatReadOutbox *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withLastReadOutboxMessageId:u.lastReadOutboxMessageId];
-			}];
-			[center postNotificationName:TGChatReadOutboxDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatDraftMessage: {
-			TDUpdateChatDraftMessage *u = (TDUpdateChatDraftMessage *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				TDChat *next = [c withDraftMessage:u.draftMessage];
-				return u.positions.count ? [next withPositions:u.positions] : next;
-			}];
-			[center postNotificationName:TGChatDraftDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatVideoChat: {
-			TDUpdateChatVideoChat *u = (TDUpdateChatVideoChat *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withVideoChat:u.videoChat]; }];
-			[center postNotificationName:TGChatVideoChatDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatEmojiStatus: {
-			TDUpdateChatEmojiStatus *u = (TDUpdateChatEmojiStatus *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withEmojiStatus:u.emojiStatus]; }];
-			[center postNotificationName:TGChatEmojiStatusDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatNotificationSettings: {
-			TDUpdateChatNotificationSettings *u = (TDUpdateChatNotificationSettings *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withNotificationSettings:u.notificationSettings];
-			}];
-			[center postNotificationName:TGChatNotificationSettingsDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatIsMarkedAsUnread: {
-			TDUpdateChatIsMarkedAsUnread *u = (TDUpdateChatIsMarkedAsUnread *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withIsMarkedAsUnread:u.isMarkedAsUnread]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatIsTranslatable: {
-			TDUpdateChatIsTranslatable *u = (TDUpdateChatIsTranslatable *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withIsTranslatable:u.isTranslatable]; }];
-			[center postNotificationName:TGChatIsTranslatableDidChangeNotification object:chatId];
-			break;
-		}
-		case TDUpdateKindUpdateChatUnreadMentionCount: {
-			TDUpdateChatUnreadMentionCount *u = (TDUpdateChatUnreadMentionCount *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withUnreadMentionCount:u.unreadMentionCount]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatUnreadReactionCount: {
-			TDUpdateChatUnreadReactionCount *u = (TDUpdateChatUnreadReactionCount *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withUnreadReactionCount:u.unreadReactionCount]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatMessageAutoDeleteTime: {
-			TDUpdateChatMessageAutoDeleteTime *u = (TDUpdateChatMessageAutoDeleteTime *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withMessageAutoDeleteTime:u.messageAutoDeleteTime];
-			}];
-			break;
-		}
-		case TDUpdateKindUpdateChatPermissions: {
-			TDUpdateChatPermissions *u = (TDUpdateChatPermissions *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) { return [c withPermissions:u.permissions]; }];
-			break;
-		}
-		case TDUpdateKindUpdateChatHasProtectedContent: {
-			TDUpdateChatHasProtectedContent *u = (TDUpdateChatHasProtectedContent *)typed;
-			[self replaceChatId:u.chatId with:^TDChat *(TDChat *c) {
-				return [c withHasProtectedContent:u.hasProtectedContent];
-			}];
-			break;
-		}
-		default:
-			changed = NO;
-			break;
+	TDChat *chat = self.chatsById[chatId];
+	if (typed.kind == TDUpdateKindUpdateChatPosition) {
+		TDUpdateChatPosition *u = (TDUpdateChatPosition *)typed;
+		if (!TGChatStoreIsListPosition(u.position))
+			return;
+		if (chat)
+			self.chatsById[chatId] = [chat withPositions:TGChatStoreReplacingPosition(chat.positions, u.position)];
+	} else {
+		TDChat *changed = chat ? [TDChatRepository applyUpdate:typed toChat:chat] : nil;
+		if (changed)
+			self.chatsById[chatId] = changed;
+		TGChatStorePostChangeNotification(typed.kind, chatIdValue);
 	}
-	if (changed)
-		[self rebuildChats];
+	[self rebuildChats];
 }
 
 - (NSString *)previewTextForChat:(TDChat *)chat {
 	TDMessage *last = chat.lastMessage;
-	NSString *text = TGMessagePreview(last.rawJSON, TGCurrentFlattenContext());
+	NSString *text = TGMessagePreview(last, TGCurrentFlattenContext());
 	BOOL isGroup = TGChatIsGroup(chat);
 	BOOL isChannelPost = last.isChannelPost;
 	if (!isGroup || isChannelPost)
@@ -257,9 +352,10 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 
 	NSString *who = [self nameForUserId:senderUserId];
 	if (!who.length) {
-		__weak typeof(self) weakSelf = self;
-		[self ensureUserName:senderUserId completion:^{ [weakSelf rebuildChats]; }];
-		return text;
+		[self ensureUserNameForChatList:senderUserId];
+		if ([self.userNameLookupStates[@(senderUserId)] integerValue] != TGUserNameLookupUnresolved)
+			return text;
+		who = TGStr_Contacts_UnknownName();
 	}
 	return TGChatListPreviewWithAuthor(text, isGroup, NO, isChannelPost, who, nil);
 }

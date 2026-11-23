@@ -1,14 +1,14 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGWebViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGClient+AppSettings.h"
-
-static BOOL TGWVIsWebScheme(NSString *scheme) {
-	NSString *lowered = scheme.lowercaseString;
-	return [lowered isEqualToString:@"http"] || [lowered isEqualToString:@"https"];
-}
+#import "TGURLScheme.h"
+#import "TGWebLinkService.h"
 
 @interface TGWebViewController ()
 @property (nonatomic, copy) NSString *urlString;
@@ -24,7 +24,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	NSURL *url = [NSURL URLWithString:urlString];
 	if (!url)
 		return nil;
-	if (!TGWVIsWebScheme(url.scheme) || [[TGClient shared] shouldOpenExternallyForUrl:urlString])
+	if (!TGURLSchemeIsWeb(url.scheme) || [TGWebLinkService shouldOpenExternallyForUrl:urlString])
 		return nil;
 	return [[TGWebViewController alloc] initWithURLString:urlString];
 }
@@ -37,7 +37,11 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 		NSURL *url = [NSURL URLWithString:urlString];
 		if (!url)
 			return NO;
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 		return YES;
 	}
 
@@ -65,7 +69,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	[super viewDidLoad];
 	TGTheme *theme = [TGTheme shared];
 	[theme styleNavigationBar:self.navigationController.navigationBar];
-	self.title = [NSURL URLWithString:self.urlString].host ?: @"";
+	self.title = [NSURL URLWithString:self.urlString].host;
 	self.view.backgroundColor = [theme listBackgroundColour];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -85,9 +89,13 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	self.spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
 	[self.view addSubview:self.spinner];
 
-	NSURL *url = [NSURL URLWithString:self.urlString ?: @""];
+#ifdef TG_DEMO
+	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
+#else
+	NSURL *url = [NSURL URLWithString:self.urlString];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+#endif
 }
 
 - (void)closeTapped {
@@ -98,18 +106,26 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	NSURLRequest *request = self.webView.request;
 	NSURL *url = request.mainDocumentURL ?: request.URL;
 	if (!url)
-		url = [NSURL URLWithString:self.urlString ?: @""];
+		url = [NSURL URLWithString:self.urlString];
 	if (url)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 }
 
 - (BOOL)webView:(UIWebView *)webView
 	shouldStartLoadWithRequest:(NSURLRequest *)request
 				navigationType:(UIWebViewNavigationType)navigationType {
-	if (TGWVIsWebScheme(request.URL.scheme))
+	if (TGURLSchemeIsWeb(request.URL.scheme))
 		return YES;
 	if (request.URL && navigationType == UIWebViewNavigationTypeLinkClicked)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:request.URL];
+#endif
 	return NO;
 }
 

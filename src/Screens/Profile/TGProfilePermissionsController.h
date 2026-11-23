@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGGroupPermissionsController.h"
 
-@interface TGProfilePermissionsController : TGTableScreenController
+@interface TGProfilePermissionsController : TGGroupPermissionsController
 @property (nonatomic, assign) int64_t chatId;
 @end

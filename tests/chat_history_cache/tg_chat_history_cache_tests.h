@@ -4,6 +4,7 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGChatHistoryCacheTestMissingChatReturnsNil(void);
+TGTestOutcome TGChatHistoryCacheTestCacheReleasedBeforePersistRunsDoesNotCrash(void);
 TGTestOutcome TGChatHistoryCacheTestSetThenGetReturnsSameMessages(void);
 TGTestOutcome TGChatHistoryCacheTestSettingEmptyArrayRemovesEntry(void);
 TGTestOutcome TGChatHistoryCacheTestDifferentThreadsSameChatAreDistinctKeys(void);
@@ -18,5 +19,8 @@ TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void);
 TGTestOutcome TGChatHistoryCacheTestUnversionedFileIsDiscarded(void);
 TGTestOutcome TGChatHistoryCacheTestAnotherFormatIsDiscarded(void);
 TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void);
+TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void);
+TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void);
+TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void);
 
 #endif

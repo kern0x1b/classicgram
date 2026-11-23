@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGOldChannelsController.h"
 
-@interface TGOldChannelsViewController : TGTableScreenController
+@interface TGOldChannelsViewController : TGOldChannelsController
 
 @property (nonatomic, strong) NSArray *chats;
 @property (nonatomic, copy) void (^onLeft)(void);

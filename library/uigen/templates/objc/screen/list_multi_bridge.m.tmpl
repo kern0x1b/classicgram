@@ -1,0 +1,151 @@
+#import "{{name}}ListBridge.h"
+{{#imports}}
+#import "{{.}}"
+{{/imports}}
+
+@implementation {{name}}ListItem
+
+@end
+
+@implementation {{name}}ListBridge
+
+- ({{name}}Content *)content {
+	{{name}}Content *content = [[{{name}}Content alloc] init];
+{{#content_blocks}}
+{{.}}
+{{/content_blocks}}
+{{#has_loading}}
+	content.{{loading}} = !self.loaded;
+{{/has_loading}}
+{{#has_failed}}
+	content.{{failed}} = self.loadFailed;
+{{/has_failed}}
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self.handler loadModelsWithCompletion:^(NSDictionary *modelsByList, NSError *error) {
+		{{name}}ListBridge *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loaded = YES;
+		strongSelf.loadFailed = error != nil;
+{{#model_assignments}}
+		{{.}}
+{{/model_assignments}}
+		completion(error);
+	}];
+}
+{{#selects}}
+
+- (void)selectItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#select_dispatch}}
+{{.}}
+{{/select_dispatch}}
+}
+{{/selects}}
+{{#toggles}}
+
+- (void)toggleItem:(id<{{name}}Item>)item on:(BOOL)on {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#toggle_dispatch}}
+{{.}}
+{{/toggle_dispatch}}
+}
+{{/toggles}}
+{{#changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item value:(NSInteger)value {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#change_dispatch}}
+{{.}}
+{{/change_dispatch}}
+}
+{{/changes}}
+{{#text_changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item text:(NSString *)text {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#text_change_dispatch}}
+{{.}}
+{{/text_change_dispatch}}
+}
+{{/text_changes}}
+{{#marks}}
+
+- (void)markItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#mark_dispatch}}
+{{.}}
+{{/mark_dispatch}}
+}
+{{/marks}}
+{{#focuses}}
+
+- (void)focusItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#focus_dispatch}}
+{{.}}
+{{/focus_dispatch}}
+}
+{{/focuses}}
+{{#dismissals}}
+
+- (void)dismissItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#dismiss_dispatch}}
+{{.}}
+{{/dismiss_dispatch}}
+}
+{{/dismissals}}
+{{#accessories}}
+
+- (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#accessory_dispatch}}
+{{.}}
+{{/accessory_dispatch}}
+}
+{{/accessories}}
+{{#long_presses}}
+
+- (void)longPressItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#long_press_dispatch}}
+{{.}}
+{{/long_press_dispatch}}
+}
+{{/long_presses}}
+{{#displays}}
+
+- (void)displayItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#display_dispatch}}
+{{.}}
+{{/display_dispatch}}
+}
+
+- (void)endDisplayItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#end_display_dispatch}}
+{{.}}
+{{/end_display_dispatch}}
+}
+{{/displays}}
+{{#row_removals}}
+
+- (void)removeItem:(id<{{name}}Item>)item {
+	{{name}}ListItem *listItem = ({{name}}ListItem *)item;
+{{#remove_dispatch}}
+{{.}}
+{{/remove_dispatch}}
+}
+{{/row_removals}}
+{{#forwards}}
+
+{{.}}
+{{/forwards}}
+
+@end

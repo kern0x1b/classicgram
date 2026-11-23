@@ -1,10 +1,11 @@
 #import "TGMediaFullscreenControllerInternal.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
 #import "TGLazyFramework.h"
 #import "TGMediaViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 
 @implementation TGMediaFullscreenController (Playback)
 
@@ -25,13 +26,13 @@
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
-	[[TGClient shared] startDownloadingFile:[fileId longLongValue]
+	[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
 								   priority:32
 								 completion:nil];
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -67,16 +68,12 @@
 	[self.view insertSubview:player.view aboveSubview:_pagingView];
 
 	__weak typeof(self) weakSelf = self;
-	_inlinePlaybackDidFinishObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:@"MPMoviePlayerPlaybackDidFinishNotification"
-					object:player
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf inlinePlaybackDidFinish:note];
-				}];
+	_inlinePlaybackDidFinishObserverToken = [TGMPMoviePlayerPlaybackDidFinish observeObject:player queue:nil block:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf inlinePlaybackDidFinish];
+	}];
 
 	_inlinePlayer = player;
 	_inlinePlayerIndex = _currentIndex;
@@ -114,9 +111,7 @@
 	[self updatePlayButtonPlaying:NO];
 }
 
-- (void)inlinePlaybackDidFinish:(NSNotification *)note {
-	if (note.object != _inlinePlayer)
-		return;
+- (void)inlinePlaybackDidFinish {
 	[self stopInlinePlayer];
 }
 

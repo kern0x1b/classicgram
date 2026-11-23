@@ -1,6 +1,8 @@
-#import "TGTableScreenController.h"
+#import "TGStoryPostOptionsController.h"
 
-@interface TGStoryPostOptions : TGTableScreenController
+@class UIImage;
+
+@interface TGStoryPostOptions : TGStoryPostOptionsController
 
 @property (nonatomic, strong) UIImage *preview;
 @property (nonatomic, copy) NSString *chatTitle;
@@ -18,8 +20,6 @@
 @property (nonatomic, copy) void (^onChangeChat)(void);
 @property (nonatomic, copy) void (^onPost)(void);
 @property (nonatomic, copy) void (^onEditAreas)(void (^applyAreas)(NSArray *areas));
-
-- (instancetype)init;
 
 - (void)setBusy:(BOOL)busy;
 - (void)setProgress:(float)fraction;

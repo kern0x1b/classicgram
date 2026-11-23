@@ -1,8 +1,8 @@
-#import "TGTableScreenController.h"
+#import <UIKit/UIKit.h>
+#import "TGTimeZonePickerController.h"
 
-@interface TGTimeZonePickerViewController : TGTableScreenController
+@interface TGTimeZonePickerViewController : TGTimeZonePickerController
 
-@property (nonatomic, copy) NSString *selectedTimeZoneId;
-@property (nonatomic, copy) void (^onPicked)(NSString *timeZoneId);
+- (instancetype)initWithSelectedTimeZoneId:(NSString *)timeZoneId;
 
 @end

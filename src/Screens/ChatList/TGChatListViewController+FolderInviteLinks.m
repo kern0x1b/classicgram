@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGUnreadSummaryKey.h"
 #import "TDError.h"
 #import "TGStringTruncation.h"
@@ -18,8 +19,13 @@
 #import "TGClient+Notifications.h"
 #import "TGFlattenChatList.h"
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
 #import "TGChatDerivation.h"
 #import "TGFolderListViewController.h"
 #import "TGStoryComposer.h"
@@ -34,6 +40,7 @@
 #import "TGActionsMenu.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
@@ -44,6 +51,8 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
+#import "TGImageRender.h"
+#import "TGContactsService.h"
 
 static NSString *TGAvatarKeyForPoster(NSDictionary *poster);
 
@@ -264,8 +273,19 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 					  if (!strongSelf)
 						  return;
 					  if (choice == 0) {
-						  [[TGClient shared] markListAsRead:(TGChatListId)(listId ?: TGChatListMain)];
-						  [strongSelf reload];
+						  [TGChatService markListAsRead:(TGChatListId)listId completion:^(TDError *error) {
+						  	TGChatListViewController *innerSelf = weakSelf;
+						  	if (!innerSelf)
+						  		return;
+						  	if (error) {
+						  		[TGSnackbar showInView:innerSelf.navigationController.view
+						  					  text:TGStr_ChatList_Context_MarkAsReadFailed()
+						  					   seconds:2
+						  					  onCommit:nil];
+						  		return;
+						  	}
+						  	[innerSelf reload];
+						  }];
 					  } else if (choice == 1) {
 						  [strongSelf askFolderInviteLink];
 					  } else if (choice == 2) {
@@ -347,7 +367,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	NSString *posterKey = TGAvatarKeyForPoster(poster);
 	UIImage *photo = posterKey.length ? self.avatars[posterKey] : nil;
 	if (!photo) {
-		NSString *title = TGReplyString(poster[@"title"]) ?: @"";
+		NSString *title = TGReplyString(poster[@"title"]);
 		NSString *initial = title.length ? TGSafeFirstCharacter(title).uppercaseString : @"?";
 		photo = [TGIcons avatarWithInitials:initial
 									   size:kStoryAvatar
@@ -362,7 +382,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	name.textAlignment = NSTextAlignmentCenter;
 	name.lineBreakMode = NSLineBreakByTruncatingTail;
 	name.textColor = unread ? [theme primaryTextColour] : [theme secondaryTextColour];
-	name.text = TGReplyString(poster[@"title"]) ?: @"";
+	name.text = TGReplyString(poster[@"title"]);
 	[cell addSubview:name];
 
 	[cell addGestureRecognizer:[[UITapGestureRecognizer alloc]
@@ -381,8 +401,18 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if (!chatId)
 		return;
 	[TGStoriesViewController openStoriesForChat:chatId
-										   name:TGReplyString(poster[@"title"]) ?: @""
+										   name:TGReplyString(poster[@"title"])
 										   from:self];
+}
+
+- (void)loadActiveStoriesForPosters {
+	__weak typeof(self) weakSelf = self;
+	[TGStoryService loadActiveStoriesArchived:NO completion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf || error == nil)
+			return;
+		strongSelf.lastStorySweep = 0;
+	}];
 }
 
 - (void)refreshStoryPosters {
@@ -420,7 +450,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	[[TGClient shared] loadActiveStoriesArchived:NO];
+	[self loadActiveStoriesForPosters];
 	[self commitStoryPosters];
 }
 
@@ -479,10 +509,10 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)openSavedMessages {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
-	if ([TGPreferenceFlags savedMessagesShowsTopics]) {
+	if ([TGPreferences savedMessagesShowsTopics]) {
 		[self.navigationController pushViewController:
 				[[TGSavedMessagesViewController alloc] init]
 											 animated:YES];
@@ -511,6 +541,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)reload {
+	[self.secretStatusesRequested minusSet:self.secretStatusesFailed];
+	[self.secretStatusesFailed removeAllObjects];
 	static BOOL firstScreenBuilt = NO;
 	static const NSInteger kFirstScreenExtraRows = 4;
 	if (self.interactiveMoveInProgress) {
@@ -521,7 +553,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self reportFirstRows];
 	[self refreshUnconfirmedSession];
 	if (self.showsArchive) {
-		self.chats = [TGClient shared].archivedChats;
+		self.chats = [TGSettingsService archivedChats];
 		[self refreshScreen];
 		[self pinHeaderIfSearchBarClipped];
 		[self applyInitialScrollOffset];
@@ -533,14 +565,19 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if (self.folderId != 0) {
 		__weak typeof(self) weakSelf = self;
 		NSInteger requested = self.folderId;
-		[[TGClient shared] chatsInList:(TGChatListId)self.folderId limit:self.folderLimit
+		[TGChatService chatsInList:(TGChatListId)self.folderId limit:self.folderLimit
 							completion:^(NSArray *reply, TDError *error) {
 								TGChatListViewController *strongSelf = weakSelf;
 								if (!strongSelf || strongSelf.folderId != requested)
 									return;
 								strongSelf.loadingMore = NO;
-								if (error)
+								if (error) {
+									[TGSnackbar showInView:strongSelf.navigationController.view
+													  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+													   seconds:2
+													  onCommit:nil];
 									return;
+								}
 								strongSelf.chats = reply;
 								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
@@ -554,7 +591,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		return;
 	}
 
-	self.chats = [TGClient shared].chats;
+	self.chats = [TGSettingsService chats];
 	self.loadingMore = NO;
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
@@ -599,7 +636,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if ([self.foldersPumped containsObject:@(folderId)])
 		return;
 	[self.foldersPumped addObject:@(folderId)];
-	[[TGClient shared] loadMoreChatsInList:(TGChatListId)folderId limit:self.folderLimit];
+	[TGChatService loadMoreChatsInList:(TGChatListId)folderId limit:self.folderLimit];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatListDeferredActionDelay * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -611,16 +648,16 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)refreshUnreadCounters {
 	TGClient *client = [TGClient shared];
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	BOOL countChats = [TGPreferenceFlags badgeCountsUnreadChats];
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	NSString *messagesKey = TGUnreadSummaryKeyForBadge(countChats, includeMuted);
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
-		NSDictionary *main = TGReplyDictionary([client unreadSummaryForList:TGChatListMain]);
+		NSDictionary *main = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListMain]);
 		if ([main[messagesKey] isKindOfClass:[NSNumber class]])
 			self.listUnread[@(TGChatListMain)] = main[messagesKey];
 	}
 	if (![self.listUnreadIsNative containsObject:@(TGChatListArchive)]) {
-		NSDictionary *archive = TGReplyDictionary([client unreadSummaryForList:TGChatListArchive]);
+		NSDictionary *archive = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListArchive]);
 		if ([archive[messagesKey] isKindOfClass:[NSNumber class]])
 			self.listUnread[@(TGChatListArchive)] = archive[messagesKey];
 	}
@@ -632,20 +669,20 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	lastFolderSweep = now;
 
 	__weak typeof(self) weakSelf = self;
-	for (id entry in (TGReplyArray(client.folders) ?: @[])) {
+	for (id entry in (TGReplyArray(client.folders))) {
 		NSDictionary *folder = TGReplyDictionary(entry);
 		NSInteger listId = [folder[@"id"] integerValue];
 		if (listId == 0)
 			continue;
 		if ([self.listUnreadIsNative containsObject:@(listId)])
 			continue;
-		[client chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply, TDError *error) {
+		[TGChatService chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply, TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
 			if ([strongSelf.listUnreadIsNative containsObject:@(listId)])
 				return;
-			NSInteger total = [[TGClient shared] unreadBadgeCountForChats:(TGReplyArray(reply) ?: @[])
+			NSInteger total = [TGChatService unreadBadgeCountForChats:(TGReplyArray(reply))
 															  countsChats:countChats
 															includesMuted:includeMuted];
 			if ([strongSelf.listUnread[@(listId)] integerValue] == total)
@@ -656,16 +693,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	}
 }
 
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
+	if ([TGPreferences badgeCountsUnreadChats])
 		return;
-	if ([TGPreferenceFlags badgeCountsUnreadChats])
-		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadCount"] : info[@"unmutedUnreadCount"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	NSNumber *count = @(includeMuted ? payload.unreadCount : payload.unmutedUnreadCount);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;
@@ -673,16 +706,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	[self rebuildTableHeader];
 }
 
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info {
-	NSNumber *listIdNumber = info[@"listId"];
-	if (![listIdNumber isKindOfClass:[NSNumber class]])
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload {
+	NSNumber *listIdNumber = @(payload.listId);
+	if (![TGPreferences badgeCountsUnreadChats])
 		return;
-	if (![TGPreferenceFlags badgeCountsUnreadChats])
-		return;
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	NSNumber *count = includeMuted ? info[@"unreadChats"] : info[@"unmutedUnreadChats"];
-	if (![count isKindOfClass:[NSNumber class]])
-		return;
+	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
+	NSNumber *count = @(includeMuted ? payload.unreadChats : payload.unmutedUnreadChats);
 	[self.listUnreadIsNative addObject:listIdNumber];
 	if ([self.listUnread[listIdNumber] isEqual:count])
 		return;
@@ -712,11 +741,11 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			return;
 		}
 		self.folderLimit += 60;
-		[[TGClient shared] loadMoreChatsInList:(TGChatListId)self.folderId limit:60];
+		[TGChatService loadMoreChatsInList:(TGChatListId)self.folderId limit:60];
 		[self reload];
 		return;
 	}
-	[[TGClient shared] loadMoreChatsInList:[self currentListId] limit:60];
+	[TGChatService loadMoreChatsInList:[self currentListId] limit:60];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -827,7 +856,16 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		if (!strongSelf || !posted)
 			return;
 		strongSelf.lastStorySweep = 0;
-		[[TGClient shared] loadActiveStoriesArchived:NO];
+		[TGStoryService loadActiveStoriesArchived:NO completion:^(TDError *error) {
+			TGChatListViewController *innerSelf = weakSelf;
+			if (!innerSelf || error == nil)
+				return;
+			innerSelf.lastStorySweep = 0;
+			[TGSnackbar showInView:innerSelf.navigationController.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						   seconds:2
+						  onCommit:nil];
+		}];
 		[strongSelf refreshStoryPosters];
 	}];
 }
@@ -838,8 +876,20 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)markCurrentListAsRead {
-	[[TGClient shared] markListAsRead:[self currentListId]];
-	[self reload];
+	__weak typeof(self) weakSelf = self;
+	[TGChatService markListAsRead:[self currentListId] completion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+						  text:TGStr_ChatList_Context_MarkAsReadFailed()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		[strongSelf reload];
+	}];
 }
 
 - (void)archiveOptionsTapped {
@@ -852,7 +902,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)showArchiveSettings {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveSettingsWithCompletion:^(NSDictionary *reply, TDError *error) {
+	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -933,7 +983,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 	BOOL on = ![self.archiveSettings[key] boolValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
+	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
 								   completion:^(TDError *error) {
 									   (void)error;
 									   TGChatListViewController *strongSelf = weakSelf;
@@ -950,16 +1000,15 @@ static UIImage *TGRoundedAvatarImageOfSide(UIImage *source, CGFloat side, CGFloa
 	if (size.width < 1 || size.height < 1)
 		return source;
 	CGRect box = CGRectMake(0, 0, side, side);
-	UIGraphicsBeginImageContextWithOptions(box.size, NO, scale);
-	[[UIBezierPath bezierPathWithRoundedRect:box
-								cornerRadius:kAvatarRadius * side / kAvatar] addClip];
-	CGFloat factor = MAX(side / size.width, side / size.height);
-	CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
-	[source drawInRect:CGRectMake((side - drawn.width) / 2,
-						   (side - drawn.height) / 2,
-						   drawn.width, drawn.height)];
-	UIImage *rounded = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *rounded = TGRenderImage(box.size, NO, scale, ^{
+		[[UIBezierPath bezierPathWithRoundedRect:box
+									cornerRadius:kAvatarRadius * side / kAvatar] addClip];
+		CGFloat factor = MAX(side / size.width, side / size.height);
+		CGSize drawn = CGSizeMake(size.width * factor, size.height * factor);
+		[source drawInRect:CGRectMake((side - drawn.width) / 2,
+							   (side - drawn.height) / 2,
+							   drawn.width, drawn.height)];
+	});
 	return rounded ?: source;
 }
 
@@ -987,7 +1036,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 		[self.avatarsInFlight removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
@@ -1023,7 +1072,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 		if (avatarKey.length)
 			[wanted addObject:avatarKey];
 	}
-	for (NSDictionary *poster in (self.storyPosters ?: @[])) {
+	for (NSDictionary *poster in (self.storyPosters)) {
 		NSString *avatarKey = TGAvatarKeyForPoster(poster);
 		if (avatarKey.length)
 			[wanted addObject:avatarKey];
@@ -1046,8 +1095,8 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 }
 
 - (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey {
-	for (NSDictionary *poster in (self.storyPosters ?: @[]))
-		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster) ?: @"")])
+	for (NSDictionary *poster in (self.storyPosters))
+		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster))])
 			return YES;
 	return NO;
 }
@@ -1065,9 +1114,9 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (void)applyArrivedAvatars:(NSSet *)avatarKeys {
 	BOOL shownInRows = NO;
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	for (TDChat *c in [self visibleChats]) {
-		if ([avatarKeys containsObject:(TGAvatarKeyForChat(c) ?: @"")] &&
+		if ([avatarKeys containsObject:(TGAvatarKeyForChat(c))] &&
 			!TGChatIsSavedMessages(c, savedId)) {
 			shownInRows = YES;
 			break;
@@ -1105,7 +1154,7 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	static NSTimeInterval firstSeen = 0;
 	if (self.showsArchive)
 		return;
-	NSInteger count = [TGClient shared].chats.count;
+	NSInteger count = [TGSettingsService chats].count;
 	if (!count || count == lastCount)
 		return;
 	if (firstSeen <= 0)
@@ -1127,7 +1176,7 @@ NSString *TGAvatarKeyForChat(TDChat *chat) {
 	NSString *stable = TGChatPhotoKey(chat);
 	if (stable.length)
 		return stable;
-	NSNumber *fileId = TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId]);
+	NSNumber *fileId = TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId]);
 	if (fileId)
 		return [NSString stringWithFormat:@"session%@", fileId];
 	return nil;
@@ -1250,7 +1299,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 		NSMutableDictionary *decoded = [NSMutableDictionary dictionary];
 		@autoreleasepool {
 			for (NSString *encoded in pending) {
-				NSData *bytes = [[TGClient shared] minithumbnailData:@{@"data" : encoded}];
+				NSData *bytes = [TGFileDownloadService minithumbnailData:@{@"data" : encoded}];
 				UIImage *image = bytes.length
 					? TGRoundedMiniAvatarImage([UIImage imageWithData:bytes])
 					: nil;
@@ -1271,13 +1320,13 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 }
 
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey {
-	int64_t savedId = [[TGClient shared] savedMessagesChatId];
+	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	for (TDChat *c in [self visibleChats]) {
-		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c) ?: @"")])
+		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c))])
 			return TGChatPhotoFileId(c, savedId);
 	}
-	for (NSDictionary *poster in (self.storyPosters ?: @[])) {
-		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster) ?: @"")])
+	for (NSDictionary *poster in (self.storyPosters)) {
+		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster))])
 			return poster[@"photoFileId"];
 	}
 	return nil;
@@ -1366,7 +1415,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 
 	NSString *key = TGAvatarDiskKey(avatarKey);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *reply) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *reply) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1422,7 +1471,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 		[self.avatarsRequested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 
 	for (NSString *avatarKey in wanted) {
@@ -1454,7 +1503,7 @@ UIColor *TGSecretChatColour(void) {
 	if (self.searchResults)
 		return nil;
 	int64_t chatId = chat.identifier;
-	if (!chatId || [[TGClient shared] secretChatIdForChat:chatId] == 0)
+	if (!chatId || [TGContactsService secretChatIdForChat:chatId] == 0)
 		return nil;
 
 	NSNumber *key = @(chatId);
@@ -1466,13 +1515,15 @@ UIColor *TGSecretChatColour(void) {
 	[self.secretStatusesRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
+	[TGChatService secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error != nil)
+		NSString *line = TGReplyString(status);
+		if (error != nil || !line) {
+			[strongSelf.secretStatusesFailed addObject:key];
 			return;
-		NSString *line = TGReplyString(status) ?: @"";
+		}
 		strongSelf.secretStatuses[key] = line;
 		if (line.length)
 			[strongSelf refreshScreen];
@@ -1480,17 +1531,15 @@ UIColor *TGSecretChatColour(void) {
 	return nil;
 }
 
-- (void)secretChatStateNotificationReceived:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(intValue)])
-		return;
-	int secretId = [(NSNumber *)note.object intValue];
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
+	int64_t secretId = payload.secretChatId;
 
 	NSMutableSet *keys = [NSMutableSet setWithSet:self.secretStatusesRequested];
 	[keys addObjectsFromArray:self.secretStatuses.allKeys];
 
 	NSNumber *affectedKey = nil;
 	for (NSNumber *key in keys) {
-		if ([[TGClient shared] secretChatIdForChat:key.longLongValue] == secretId) {
+		if ([TGContactsService secretChatIdForChat:key.longLongValue] == secretId) {
 			affectedKey = key;
 			break;
 		}
@@ -1499,6 +1548,7 @@ UIColor *TGSecretChatColour(void) {
 		return;
 
 	[self.secretStatusesRequested removeObject:affectedKey];
+	[self.secretStatusesFailed removeObject:affectedKey];
 	[self.secretStatuses removeObjectForKey:affectedKey];
 	[self refreshScreen];
 }

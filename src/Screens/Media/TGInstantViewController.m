@@ -5,7 +5,9 @@
 #import "TGClient+ChatState.h"
 #import "TGInstantViewRemeasure.h"
 #import "TGInstantViewController.h"
-#import "TGClient+Files.h"
+#import "TGContactsService.h"
+#import "TGFileDownloadService.h"
+#import "TGWebLinkService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+WebLinks.h"
@@ -100,7 +102,7 @@ static const CGFloat kPreviewBar = 2.0f;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] instantViewForUrl:self.url completion:^(TDWebPageInstantView *view, TDError *error) {
+	[TGWebLinkService instantViewForUrl:self.url completion:^(TDWebPageInstantView *view, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -160,7 +162,30 @@ static const CGFloat kPreviewBar = 2.0f;
 		case TDPageBlockKindPageBlockPullQuote:
 		case TDPageBlockKindPageBlockList:
 			return YES;
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return NO;
 	}
 }
@@ -172,7 +197,39 @@ static const CGFloat kPreviewBar = 2.0f;
 		case TDPageBlockKindPageBlockAnimation:
 		case TDPageBlockKindPageBlockVideo:
 			return YES;
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return NO;
 	}
 }
@@ -199,7 +256,32 @@ static const CGFloat kPreviewBar = 2.0f;
 			return [UIFont italicSystemFontOfSize:15];
 		case TDPageBlockKindPageBlockFooter:
 			return [UIFont systemFontOfSize:13];
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return [UIFont systemFontOfSize:15];
 	}
 }
@@ -214,7 +296,39 @@ static const CGFloat kPreviewBar = 2.0f;
 			return TGColourFromHex(0x999999);
 		case TDPageBlockKindPageBlockFooter:
 			return TGColourFromHex(0x697487);
-		default:
+		case TDPageBlockKindUnknown:
+		case TDPageBlockKindPageBlockAnchor:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockAudio:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockButtonRow:
+		case TDPageBlockKindPageBlockChatLink:
+		case TDPageBlockKindPageBlockCollage:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockDetails:
+		case TDPageBlockKindPageBlockDivider:
+		case TDPageBlockKindPageBlockDocument:
+		case TDPageBlockKindPageBlockEmbedded:
+		case TDPageBlockKindPageBlockEmbeddedPost:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockList:
+		case TDPageBlockKindPageBlockMap:
+		case TDPageBlockKindPageBlockMathematicalExpression:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockRelatedArticles:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockSlideshow:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockTable:
+		case TDPageBlockKindPageBlockThinking:
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockUnsupported:
+		case TDPageBlockKindPageBlockVideo:
+		case TDPageBlockKindPageBlockVoiceNote:
 			return TGColourFromHex(0x141617);
 	}
 }
@@ -346,7 +460,7 @@ static const CGFloat kPreviewBar = 2.0f;
 	[_imagesRequested addObject:fileId];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId.longLongValue completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf || !path)
 			return;
@@ -593,11 +707,14 @@ static const CGFloat kPreviewBar = 2.0f;
 	if ([kind isEqualToString:@"mention"]) {
 		NSString *username = value.length > 1 ? [value substringFromIndex:1] : value;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkForUsername:username completion:^(NSString *publicLink, TDError *error) {
+		TDInternalLinkTypePublicChat *linkType = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:username
+																											 draftText:@""
+																										   openProfile:NO];
+		[TGWebLinkService internalLinkWithType:linkType isHttp:YES completion:^(TDHttpUrl *link, TDError *error) {
 			TGInstantViewController *strongSelf = weakSelf;
-			if (!strongSelf || !publicLink.length)
+			if (!strongSelf || error || !link.url.length)
 				return;
-			[TGWebViewController openURLString:publicLink fromViewController:strongSelf];
+			[TGWebViewController openURLString:link.url fromViewController:strongSelf];
 		}];
 		return;
 	}
@@ -612,13 +729,13 @@ static const CGFloat kPreviewBar = 2.0f;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [TGContactsService nameForUserId:userId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
-		if (!strongSelf || !chatId)
+		if (!strongSelf || error || !chat.identifier)
 			return;
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
 												title:name
 										 inNavigation:navigation];

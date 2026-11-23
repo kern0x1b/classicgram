@@ -1,10 +1,13 @@
 #import "TGChatViewController.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TDMessageEffect.h"
+#import "TGMessageService.h"
+#import "TGMessagesDerivation.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
@@ -17,17 +20,19 @@
 #import "TGClient+SecretChats.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGActionSheet.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (SendOptions)
 
 - (BOOL)allowsMessageEffects {
 	return !self.group && self.chatId > 0 && ![self isRemindersChat] &&
-		![[TGClient shared] isSecretChat:self.chatId];
+		![TGContactsService isSecretChat:self.chatId];
 }
 
 - (void)showEffectPicker {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableMessageEffectsWithCompletion:^(NSArray *effects) {
+	[TGMessageService availableMessageEffectsWithCompletion:^(NSArray *effects) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -38,7 +43,7 @@
 			return;
 		}
 		strongSelf.effectChoices = effects;
-		UIActionSheet *sheet = [UIActionSheet alloc];
+		TGActionSheet *sheet = [TGActionSheet alloc];
 		sheet = [sheet initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
@@ -63,7 +68,7 @@
 		return;
 	}
 	TDMessageEffect *effect = self.effectChoices[index];
-	if (effect.isPremium && ![[TGClient shared] isPremiumAccount]) {
+	if (effect.isPremium && ![TGSettingsService isPremiumAccount]) {
 		[self showAlertTitle:@"" message:TGStr_Chat_MessageEffectRequiresPremium()];
 		return;
 	}
@@ -157,7 +162,7 @@
 	self.scheduleDoneButton = done;
 	if (!self.group && ![self isRemindersChat] &&
 		!self.reschedulingMessageId && !self.suggestPostMessageIdForSchedule &&
-		![[TGClient shared] isSecretChat:self.chatId]) {
+		![TGContactsService isSecretChat:self.chatId]) {
 		UIBarButtonItem *whenOnline = [[UIBarButtonItem alloc]
 			initWithTitle:TGStr_Conversation_SendMessage_SendWhenOnline()
 					style:UIBarButtonItemStylePlain
@@ -329,16 +334,16 @@
 
 - (void)loadScheduledMessages {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] scheduledMessagesInChat:self.chatId
+	[TGMessageService scheduledMessagesInChat:self.chatId
 									completion:^(NSArray *messages, BOOL failed) {
 										if (failed)
 											return;
-										weakSelf.scheduledMessages = messages ?: @[];
+										weakSelf.scheduledMessages = messages;
 									}];
 }
 
-- (void)hasScheduledMessagesChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadScheduledMessages];
 }
@@ -354,7 +359,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:m];
+		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
 		if (body.length)
 			return body;
 		return [strongSelf quoteKindLabelFor:m];
@@ -371,16 +376,20 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+		if (!TGMessageModel(m).identifier)
 			return;
 		int64_t messageId = TGMessageModel(m).identifier;
 		int64_t chatId = strongSelf.chatId;
-		[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
-			NSDictionary *full = presented.flat;
+		[TGMessageService messageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			[innerSelf beginEditingScheduledMessage:(full ?: m) messageId:messageId];
+			NSDictionary *full = error || !message ? nil : [TGClient presentationOfMessage:message].flat;
+			if (!full) {
+				[innerSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
+				return;
+			}
+			[innerSelf beginEditingScheduledMessage:full messageId:messageId];
 		}];
 	};
 	[self.navigationController pushViewController:screen animated:YES];
@@ -388,14 +397,14 @@
 
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m[@"kind"]];
-	self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
-	self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-		? m[@"linkPreviewOptions"] : nil;
+		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
+	self.editingCaptionAboveMedia = presented.captionAboveMedia;
+	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;
-	[self seedPendingStyleEntitiesFromMessage:m];
-	self.input.text = [self originalTextOf:m] ?: @"";
+	[self seedPendingStyleEntitiesFromMessage:presented];
+	self.input.text = [self originalTextOf:presented];
 	[self inputChanged];
 	[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
 	[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];
@@ -408,20 +417,19 @@
 	if (!messageId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] rescheduleMessage:messageId
-								  inChat:self.chatId
-								sendDate:stamp
-							  whenOnline:NO
-							  completion:^(TDError *error) {
-								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  if (error) {
-									  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
-									  return;
-								  }
-								  [strongSelf loadScheduledMessages];
-							  }];
+	[TGMessageService editMessageSchedulingStateWithChatId:self.chatId
+												 messageId:messageId
+										   schedulingState:TGMessagesSchedulingState(NO, stamp)
+												completion:^(__unused TDOk *ok, TDError *error) {
+													TGChatViewController *strongSelf = weakSelf;
+													if (!strongSelf)
+														return;
+													if (error) {
+														[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
+														return;
+													}
+													[strongSelf loadScheduledMessages];
+												}];
 }
 
 @end

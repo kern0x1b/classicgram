@@ -1,0 +1,126 @@
+#import "{{name}}ListBridge.h"
+{{#imports}}
+#import "{{.}}"
+{{/imports}}
+
+@implementation {{name}}ListItem
+
+@end
+
+@implementation {{name}}ListBridge
+
+- ({{name}}Content *)content {
+	NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.models.count];
+{{#has_position}}
+	NSUInteger position = 0;
+{{/has_position}}
+	for ({{model}} *model in self.models) {
+		{{name}}ListItem *item = [[{{name}}ListItem alloc] init];
+		item.model = model;
+{{#assignments}}
+		{{.}}
+{{/assignments}}
+		[items addObject:item];
+{{#has_position}}
+		position++;
+{{/has_position}}
+	}
+	{{name}}Content *content = [[{{name}}Content alloc] init];
+	content.{{items}} = items;
+{{#has_loading}}
+	content.{{loading}} = !self.loaded;
+{{/has_loading}}
+{{#has_failed}}
+	content.{{failed}} = self.loadFailed;
+{{/has_failed}}
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self.handler loadModelsWithCompletion:^(NSArray *models, NSError *error) {
+		{{name}}ListBridge *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loaded = YES;
+		strongSelf.loadFailed = error != nil;
+		strongSelf.models = error ? nil : models;
+		completion(error);
+	}];
+}
+{{#selects}}
+
+- (void)selectItem:(id<{{name}}Item>)item {
+	[self.handler selectModel:(({{name}}ListItem *)item).model];
+}
+{{/selects}}
+{{#toggles}}
+
+- (void)toggleItem:(id<{{name}}Item>)item on:(BOOL)on {
+	[self.handler setModel:(({{name}}ListItem *)item).model on:on];
+}
+{{/toggles}}
+{{#changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item value:(NSInteger)value {
+	[self.handler changeModel:(({{name}}ListItem *)item).model value:value];
+}
+{{/changes}}
+{{#text_changes}}
+
+- (void)changeItem:(id<{{name}}Item>)item text:(NSString *)text {
+	[self.handler changeModel:(({{name}}ListItem *)item).model text:text];
+}
+{{/text_changes}}
+{{#marks}}
+
+- (void)markItem:(id<{{name}}Item>)item {
+	[self.handler markModel:(({{name}}ListItem *)item).model];
+}
+{{/marks}}
+{{#focuses}}
+
+- (void)focusItem:(id<{{name}}Item>)item {
+	[self.handler focusModel:(({{name}}ListItem *)item).model];
+}
+{{/focuses}}
+{{#dismissals}}
+
+- (void)dismissItem:(id<{{name}}Item>)item {
+	[self.handler dismissModel:(({{name}}ListItem *)item).model];
+}
+{{/dismissals}}
+{{#accessories}}
+
+- (void)accessoryItem:(id<{{name}}Item>)item atIndexPath:(NSIndexPath *)indexPath {
+	[self.handler accessoryModel:(({{name}}ListItem *)item).model atIndexPath:indexPath];
+}
+{{/accessories}}
+{{#long_presses}}
+
+- (void)longPressItem:(id<{{name}}Item>)item {
+	[self.handler longPressModel:(({{name}}ListItem *)item).model];
+}
+{{/long_presses}}
+{{#displays}}
+
+- (void)displayItem:(id<{{name}}Item>)item {
+	[self.handler displayModel:(({{name}}ListItem *)item).model];
+}
+
+- (void)endDisplayItem:(id<{{name}}Item>)item {
+	[self.handler endDisplayModel:(({{name}}ListItem *)item).model];
+}
+{{/displays}}
+{{#row_removals}}
+
+- (void)removeItem:(id<{{name}}Item>)item {
+	[self.handler removeModel:(({{name}}ListItem *)item).model];
+}
+{{/row_removals}}
+{{#forwards}}
+
+{{.}}
+{{/forwards}}
+
+@end

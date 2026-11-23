@@ -1,36 +1,28 @@
 #import "TGStorageViewController.h"
-#import "TGStorageDataSource.h"
-#import "TGStorageScreen.h"
 #import "TGStorageInternal.h"
+#import "TGStorageListBridge.h"
 #import "TGTheme.h"
-
-@interface TGStorageViewController ()
-
-@property (nonatomic, strong) TGStorageDataSource *source;
-
-@end
 
 @implementation TGStorageViewController
 
 - (instancetype)init {
-	TGStorageDataSource *source = [[TGStorageDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGStorageScreenBuild(source); } style:TGStorageScreenStyle()];
+	TGStorageListBridge *list = [[TGStorageListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self.source reload];
+- (void)dealloc {
+	[NSObject cancelPreviousPerformRequestsWithTarget:self];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	[self.source appear];
+	[self appear];
 }
 
 @end

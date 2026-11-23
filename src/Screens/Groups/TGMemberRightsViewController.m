@@ -1,18 +1,20 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGMemberRightsViewController.h"
-#import "TGMemberRightsScreen.h"
-#import "TGTableRow.h"
+#import "TGMemberRightsListBridge.h"
+#import "TGMemberRightsFields.h"
 #import "TGTableSection.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGGroupsDerivation.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGGroupMembersViewControllerInternal.h"
 
-@interface TGMemberRightsViewController () <TGMemberRightsScreenSource, UIActionSheetDelegate> {
+@interface TGMemberRightsViewController () <TGMemberRightsListHandler, UIActionSheetDelegate> {
 	int64_t _chatId;
 	int64_t _userId;
 	BOOL _restricting;
@@ -30,6 +32,10 @@
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, strong) NSString *rankTitle;
+@property (nonatomic, strong) TGMemberRightsListBridge *list;
+
+- (NSArray *)rightRows;
+- (void)refreshModels;
 
 @end
 
@@ -38,11 +44,12 @@
 - (id)initWithChatId:(int64_t)chatId userId:(int64_t)userId
 				name:(NSString *)name
 		 restricting:(BOOL)restricting {
-	__block __weak TGMemberRightsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGMemberRightsScreenBuild(source); } style:TGMemberRightsScreenStyle()];
+	TGMemberRightsListBridge *list = [[TGMemberRightsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 
 	_chatId = chatId;
 	_userId = userId;
@@ -90,9 +97,9 @@
 		return;
 	}
 	if (_defaults) {
-		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
-		TGClient *client = [TGClient shared];
-		[client defaultPermissionsInGroup:_chatId completion:^(NSDictionary *permissions, TDError *error) {
+		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		[TGGroupService defaultPermissionsInGroup:_chatId completion:^(TDChatPermissions *defaultPermissions, TDError *error) {
+			NSDictionary *permissions = [defaultPermissions flagDictionary];
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -111,9 +118,8 @@
 		return;
 	}
 	if (_restricting) {
-		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
-		TGClient *client = [TGClient shared];
-		void (^apply)(NSDictionary *, BOOL, NSInteger, TDError *) = ^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
+		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		void (^apply)(TDChatPermissions *, BOOL, NSInteger, TDError *) = ^(TDChatPermissions *permissionsObject, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -121,6 +127,7 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
+			NSDictionary *permissions = [permissionsObject flagDictionary];
 			strongSelf.untilDate = untilDate;
 			[strongSelf.values removeAllObjects];
 			for (NSString *key in strongSelf.keys) {
@@ -130,14 +137,13 @@
 			strongSelf.editable = YES;
 			[strongSelf finishLoading];
 		};
-		[client permissionsOfUser:_userId inGroup:_chatId completion:apply];
+		[TGGroupService permissionsOfUser:_userId inGroup:_chatId completion:apply];
 		return;
 	}
 
-	self.keys = self.basicGroupAdmin ? [NSArray array] : ([[TGClient shared] administratorRightKeys] ?: [NSArray array]);
-	TGClient *client = [TGClient shared];
-	void (^apply)(NSDictionary *, NSString *, BOOL, NSString *, TDError *) =
-		^(NSDictionary *rights, NSString *status, BOOL canBeEdited, NSString *customTitle, TDError *error) {
+	self.keys = self.basicGroupAdmin ? [NSArray array] : ([TGGroupService administratorRightKeys] ?: [NSArray array]);
+	void (^apply)(TDChatMember *, TDError *) =
+		^(TDChatMember *member, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -145,6 +151,10 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
+			NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
+			NSString *status = TGGroupsStatusName(member.status);
+			BOOL canBeEdited = TGGroupsCanBeEdited(member.status);
+			NSString *customTitle = member.tag;
 			BOOL alreadyAdmin = [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
 			[strongSelf.values removeAllObjects];
 			for (NSString *key in strongSelf.keys) {
@@ -157,17 +167,17 @@
 			strongSelf.editable = canBeEdited || !alreadyAdmin;
 			[strongSelf finishLoading];
 		};
-	[client administratorRightsOfUser:_userId inGroup:_chatId completion:apply];
+	[TGGroupService memberOfUser:_userId inGroup:_chatId completion:apply];
 }
 
 - (void)showLoadFailure {
 	self.loadFailed = YES;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)finishLoading {
 	self.loaded = YES;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (BOOL)hasTitleSection {
@@ -192,6 +202,10 @@
 
 - (BOOL)isSaveEnabled {
 	return !self.saving;
+}
+
+- (BOOL)isEditable {
+	return self.editable;
 }
 
 - (BOOL)isReadOnly {
@@ -219,7 +233,7 @@
 }
 
 - (NSString *)customTitle {
-	return self.rankTitle ?: @"";
+	return self.rankTitle;
 }
 
 - (void)setCustomTitle:(NSString *)text {
@@ -255,15 +269,16 @@
 - (NSArray *)rightRows {
 	if (!self.loaded)
 		return @[];
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.keys.count];
 	for (NSString *key in self.keys) {
 		BOOL on = [[self.values objectForKey:key] boolValue];
 		NSString *title = _restricting ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
-		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key title:title on:on changed:^(BOOL value) {
-			[weakSelf.values setObject:[NSNumber numberWithBool:value] forKey:key];
-		}];
-		[rows addObject:[row disabledWhen:!self.editable]];
+		NSMutableDictionary *row = [NSMutableDictionary dictionary];
+		row[@"key"] = key;
+		if (title.length)
+			row[@"title"] = title;
+		row[@"on"] = [NSNumber numberWithBool:on];
+		[rows addObject:row];
 	}
 	return rows;
 }
@@ -334,11 +349,10 @@
 	self.saving = YES;
 	[self refreshScreen];
 
+	NSArray *flagNames = _defaults || _restricting ? [TDChatPermissions flagNames] : [TDChatAdministratorRights flagNames];
 	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-	for (NSString *key in self.keys) {
-		if ([[self.values objectForKey:key] boolValue])
-			[payload setObject:[NSNumber numberWithBool:YES] forKey:key];
-	}
+	for (NSString *key in flagNames)
+		payload[key] = @([[self.values objectForKey:key] boolValue]);
 
 	__weak typeof(self) weakSelf = self;
 	void (^done)(TDError *) = ^(TDError *error) {
@@ -348,7 +362,7 @@
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_CouldNotSaveChanges()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -361,28 +375,42 @@
 	};
 
 	if (_defaults) {
-		[[TGClient shared] setDefaultPermissions:payload
-										 inGroup:_chatId
-									  completion:done];
+		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
+		if (!allowed) {
+			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
+			return;
+		}
+		[TGGroupService setChatPermissionsWithChatId:_chatId
+										 permissions:allowed
+										  completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
 	if (_banning) {
-		[[TGClient shared] banMember:_userId
-							  inGroup:_chatId
-							untilDate:self.untilDate
-					   revokeMessages:NO
-						   completion:done];
+		[TGGroupService banMemberWithChatId:_chatId
+								   memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
+							bannedUntilDate:(int32_t)self.untilDate
+								 completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
 	if (_restricting) {
-		[[TGClient shared] restrictMember:_userId
-								  inGroup:_chatId
-							  permissions:payload
-								untilDate:self.untilDate
-							   completion:done];
+		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
+		if (!allowed) {
+			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
+			return;
+		}
+		[TGGroupService setMemberStatusWithChatId:_chatId
+										 memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
+										   status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:(int32_t)self.untilDate permissions:allowed]
+										   completion:^(TDOk *result, TDError *error) {
+			done(error);
+		}];
 		return;
 	}
-	[[TGClient shared] promoteMember:_userId
+	[TGGroupService promoteMember:_userId
 							 inGroup:_chatId
 							  rights:payload
 						 customTitle:_customTitleEdited ? (self.rankTitle ?: @"") : nil
@@ -393,24 +421,44 @@
 							  strongSelf.saving = NO;
 							  if (statusError) {
 								  [strongSelf refreshScreen];
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil
-													cancelButtonTitle:TGStr_Common_OK()
-													otherButtonTitles:nil] show];
+														cancelButtonTitle:TGStr_Common_OK()
+														otherButtonTitles:nil] show];
 								  return;
 							  }
 							  if (tagError) {
-								  [[[UIAlertView alloc] initWithTitle:nil
+								  [[[TGAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil
-													cancelButtonTitle:TGStr_Common_OK()
-													otherButtonTitles:nil] show];
+														cancelButtonTitle:TGStr_Common_OK()
+														otherButtonTitles:nil] show];
 							  }
 							  if (strongSelf.onSaved)
 								  strongSelf.onSaved();
 							  [strongSelf.navigationController popViewControllerAnimated:YES];
 						  }];
+}
+
+- (void)refreshModels {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self rightRows];
+	[self refreshScreen];
+}
+
+#pragma mark list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self rightRows], nil);
+}
+
+- (void)setModel:(NSDictionary *)model on:(BOOL)on {
+	NSString *key = model[@"key"];
+	if (![key isKindOfClass:[NSString class]])
+		return;
+	[self.values setObject:[NSNumber numberWithBool:on] forKey:key];
 }
 
 @end

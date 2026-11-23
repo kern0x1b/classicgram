@@ -1,4 +1,5 @@
 #import "TGSystemCall.h"
+#import "TGNotificationCatalog.h"
 
 #import "TGCall.h"
 #import "TGUserDisplayNameStore.h"
@@ -59,27 +60,19 @@ static const char *const TGSystemCallDeclineName = "com.kern0x1b.telegram.call.d
 	started = YES;
 
 	__weak __typeof__(self) weakSelf = self;
-	self.callStateChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCallStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf callStateChanged:note];
-				}];
+	self.callStateChangedObserverToken = [TGCallStateDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf callStateChanged];
+	}];
 
-	self.didEnterBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf callStateChanged:note];
-				}];
+	self.didEnterBackgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf callStateChanged];
+	}];
 
 	notify_register_dispatch(TGSystemCallAnswerName, &_answerToken,
 		dispatch_get_main_queue(), ^(int token) {
@@ -122,7 +115,7 @@ static const char *const TGSystemCallDeclineName = "com.kern0x1b.telegram.call.d
 
 #pragma mark - our side of the conversation
 
-- (void)callStateChanged:(NSNotification *)note {
+- (void)callStateChanged {
 	TGCall *call = [TGCall shared];
 	BOOL ringing = call.state == TGCallStatePending && !call.outgoing;
 
@@ -161,9 +154,7 @@ static const char *const TGSystemCallDeclineName = "com.kern0x1b.telegram.call.d
 }
 
 - (void)presentCallScreenIfNeededForCall:(TGCall *)call {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCallStateDidChangeNotification
-					  object:call];
+	[TGCallStateDidChange postObject:call];
 }
 
 @end

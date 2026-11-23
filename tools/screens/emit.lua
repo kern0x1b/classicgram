@@ -393,7 +393,11 @@ local function emit_bar_items(lines, side, items)
         if item.busy then
             add(lines, string.format("\t%s.busy = [weakSource %s];", variable, item.busy))
         end
-        add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        if type(item.bold) == "string" then
+            add(lines, string.format("\t%s.bold = [weakSource %s];", variable, item.bold))
+        else
+            add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+        end
     end
     add(lines, string.format("\tscreen.%sBarItems = @[ %s ];", side, table.concat(names, ", ")))
 end
@@ -440,6 +444,9 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
+    if model.editable_left then
+        add(lines, "\tscreen.editableLeft = YES;")
+    end
     emit_bar_items(lines, "left", model.bar_left_items)
     emit_bar_items(lines, "right", model.bar_right_items)
     if model.reveals_checked then
@@ -477,6 +484,21 @@ function implementation(model)
         if model.segmented.top then
             add(lines, "\tscreen.segmentedInTop = YES;")
         end
+        if model.segmented.bar then
+            add(lines, "\tscreen.segmentedInBar = YES;")
+            add(lines, "\tscreen.segmentedBarBackground = " .. model.segmented.background .. ";")
+            add(lines, "\tscreen.segmentedBarInset = " .. tostring(model.segmented.inset) .. ";")
+            if model.segmented.shown_above then
+                add(lines, "\tscreen.segmentedShownAbove = " .. tostring(model.segmented.shown_above) .. ";")
+            end
+        end
+        add(lines, "\tscreen.segmentedStyle = " .. model.segmented.style .. ";")
+        if model.segmented.divided then
+            add(lines, "\tscreen.segmentedDivided = YES;")
+        end
+        if model.segmented.touch_down then
+            add(lines, "\tscreen.segmentedTouchDown = YES;")
+        end
     end
     if model.bottom_button then
         add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")
@@ -490,11 +512,17 @@ function implementation(model)
         if model.bottom_button.destructive then
             add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
         end
+        if model.bottom_button.positive then
+            add(lines, "\tscreen.bottomButtonPositive = [source " .. model.bottom_button.positive .. "];")
+        end
     end
     if model.empty_state then
         add(lines, "\tscreen.emptyTitle = " .. getter(model.empty_state.title) .. ";")
         if model.empty_state.text then
             add(lines, "\tscreen.emptyText = " .. getter(model.empty_state.text) .. ";")
+        end
+        if model.empty_state.image then
+            add(lines, "\tscreen.emptyImage = " .. getter(model.empty_state.image) .. ";")
         end
         if model.empty_state.button_title then
             add(lines, "\tscreen.emptyButtonTitle = " .. getter(model.empty_state.button_title) .. ";")
@@ -562,6 +590,62 @@ function implementation(model)
     end
     add(lines, "\treturn screen;")
     add(lines, "}")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end
+
+function controller_header(model)
+    local controller = model.class .. "Controller"
+    local lines = {'#import "TGTableScreenController.h"', ""}
+    if model.data_source then
+        add(lines, "@class " .. model.data_source .. ";")
+        add(lines, "")
+    end
+    add(lines, "@interface " .. controller .. " : TGTableScreenController")
+    add(lines, "")
+    if model.data_source then
+        add(lines, "@property (nonatomic, strong, readonly) " .. model.data_source .. " *source;")
+        add(lines, "")
+    end
+    add(lines, "- (instancetype)init;")
+    add(lines, "")
+    add(lines, "@end")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end
+
+function controller_implementation(model)
+    local controller = model.class .. "Controller"
+    local lines = {'#import "' .. controller .. '.h"', '#import "' .. model.class .. '.h"'}
+    if model.data_source then
+        table.insert(lines, '#import "' .. model.data_source .. '.h"')
+    end
+    add(lines, "")
+    add(lines, "@implementation " .. controller)
+    add(lines, "")
+    if model.data_source then
+        add(lines, "- (instancetype)init {")
+        add(lines, "\t" .. model.data_source .. " *source = [[" .. model.data_source .. " alloc] init];")
+        add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
+        add(lines, "\tif (self) {")
+        add(lines, "\t\t_source = source;")
+        add(lines, "\t\tsource.controller = (id)self;")
+        add(lines, "\t}")
+        add(lines, "\treturn self;")
+        add(lines, "}")
+    else
+        local source = "id<" .. model.source .. ">"
+        add(lines, "- (instancetype)init {")
+        add(lines, "\t__block __weak " .. source .. " source = nil;")
+        add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
+        add(lines, "\tif (!self)")
+        add(lines, "\t\treturn nil;")
+        add(lines, "\tsource = (" .. source .. ")self;")
+        add(lines, "\treturn self;")
+        add(lines, "}")
+    end
+    add(lines, "")
+    add(lines, "@end")
     add(lines, "")
     return table.concat(lines, "\n")
 end

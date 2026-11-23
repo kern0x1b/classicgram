@@ -1,61 +1,67 @@
+#import "TDError.h"
 #import "TGHiddenStoriesViewController.h"
-#import "TGHiddenStoriesDataSource.h"
-#import "TGHiddenStoriesScreen.h"
-#import "TGClient.h"
-#import "TGClient+Stories.h"
+#import "TGHiddenStoriesListBridge.h"
+#import "TGStoryService.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 
-@interface TGHiddenStoriesViewController ()
-@property (nonatomic, strong) TGHiddenStoriesDataSource *source;
-@property (nonatomic, assign) NSUInteger loadGeneration;
+@interface TGHiddenStoriesViewController () <TGHiddenStoriesListHandler>
+@property (nonatomic, strong) TGHiddenStoriesListBridge *list;
 @end
 
 @implementation TGHiddenStoriesViewController
 
 - (instancetype)init {
-	TGHiddenStoriesDataSource *source = [[TGHiddenStoriesDataSource alloc] init];
-	source.posters = [NSMutableArray array];
-	self = [super initWithBuilder:^{ return TGHiddenStoriesScreenBuild(source); } style:TGHiddenStoriesScreenStyle()];
+	TGHiddenStoriesListBridge *list = [[TGHiddenStoriesListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onUnhideFailed = ^{
-			[weakSelf unhideFailed];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
-}
-
-- (void)reload {
-	self.loadGeneration++;
-	NSUInteger generation = self.loadGeneration;
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
-		TGHiddenStoriesViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.loadGeneration != generation)
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
+		if (error) {
+			completion(nil, [NSError errorWithDomain:@"TGHiddenStories" code:error.code userInfo:nil]);
 			return;
-		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = error != nil;
-		strongSelf.source.posters = [NSMutableArray array];
-		if (error == nil)
-			[strongSelf.source.posters addObjectsFromArray:users];
-		[strongSelf refreshScreen];
+		}
+		completion(users, nil);
 	}];
 }
 
-- (void)unhideFailed {
-	[self refreshScreen];
-	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGStr_Toast_CouldNotUnhideStories()
-					  cancelButtonTitle:TGStr_Common_OK()
-						  okButtonTitle:nil
-						completionBlock:nil] show];
+- (void)unhidePosterAt:(NSInteger)index {
+	NSMutableArray *posters = [self.list.models mutableCopy];
+	if (index < 0 || (NSUInteger)index >= posters.count)
+		return;
+	NSDictionary *poster = posters[(NSUInteger)index];
+	id posterId = poster[@"id"];
+	if (![posterId isKindOfClass:[NSNumber class]])
+		return;
+	BOOL posterIsChat = [poster[@"isChat"] boolValue];
+	[posters removeObjectAtIndex:(NSUInteger)index];
+	self.list.models = posters;
+	__weak typeof(self) weakSelf = self;
+	[TGStoryService setStorySender:[posterId longLongValue]
+							isChat:posterIsChat
+					 storiesHidden:NO
+						completion:^(TDError *error) {
+		if (error == nil)
+			return;
+		TGHiddenStoriesViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		NSMutableArray *restored = [strongSelf.list.models mutableCopy] ?: [NSMutableArray array];
+		[restored insertObject:poster atIndex:MIN((NSUInteger)index, restored.count)];
+		strongSelf.list.models = restored;
+		[strongSelf refreshScreen];
+		[[[TGAlertView alloc] initWithTitle:nil
+									message:TGStr_Toast_CouldNotUnhideStories()
+						  cancelButtonTitle:TGStr_Common_OK()
+							  okButtonTitle:nil
+							completionBlock:nil] show];
+	}];
 }
 
 @end

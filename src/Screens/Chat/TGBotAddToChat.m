@@ -1,6 +1,8 @@
 #import "TGBotAddToChat.h"
 #import "TGBotAdminRights.h"
+#import "TGBotDerivation.h"
 #import "TGBotService.h"
+#import "TGBotStartLink.h"
 #import "TGChatIdPickerViewController.h"
 #import "TDError.h"
 #import "TGLocalization.h"
@@ -22,26 +24,23 @@ static TDError *TGBotAddFailure(NSString *code) {
 		return;
 	}
 
-	[TGBotService botStartLinkInfo:link completion:^(NSDictionary *info, TDError *error) {
+	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(0, error);
 			return;
 		}
-		BOOL channel = [info[@"inChannel"] boolValue];
-		if (!info || !(channel || [info[@"inGroup"] boolValue])) {
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		if (!startLink || startLink.kind == TGBotStartLinkKindPrivate) {
 			if (completion)
 				completion(0, TGBotAddFailure(@"notFound"));
 			return;
 		}
-		NSDictionary *rights = [info[@"administratorRights"] isKindOfClass:NSDictionary.class]
-			? info[@"administratorRights"]
-			: @{};
-		NSString *parameter = [info[@"parameter"] isKindOfClass:NSString.class]
-			? info[@"parameter"]
-			: @"";
+		BOOL channel = startLink.kind == TGBotStartLinkKindChannel;
+		NSDictionary *rights = TGBotAdminRightsDictionary(startLink.administratorRights);
+		NSString *parameter = startLink.parameter;
 
-		[TGBotService resolveBotForUsername:info[@"username"] completion:^(int64_t botUserId, TDError *resolveError) {
+		[TGBotService resolveBotForUsername:startLink.username completion:^(int64_t botUserId, TDError *resolveError) {
 			if (resolveError) {
 				if (completion)
 					completion(0, resolveError);
@@ -77,7 +76,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 		if (![chatId isKindOfClass:NSNumber.class])
 			continue;
 		[chatIds addObject:chatId];
-		titles[chatId] = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+		if ([chat[@"title"] isKindOfClass:NSString.class])
+			titles[chatId] = chat[@"title"];
 	}
 
 	TGChatIdPickerViewController *picker = [[TGChatIdPickerViewController alloc] init];

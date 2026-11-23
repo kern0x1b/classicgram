@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGSavedMessagesController.h"
 
-@interface TGSavedMessagesViewController : TGTableScreenController
+@interface TGSavedMessagesViewController : TGSavedMessagesController
 
 @end

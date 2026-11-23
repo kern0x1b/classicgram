@@ -1,45 +1,28 @@
-#import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGSavedMessagesTagsViewController.h"
-#import "TGSavedMessagesTagsScreen.h"
-#import "TGSavedMessagesTagData.h"
+#import "TGSavedMessagesTagsListBridge.h"
+#import "TGSavedMessagesTagRow.h"
+#import "TGSavedMessagesTagFields.h"
 #import "TGSavedMessagesTagFilterViewController.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+SavedMessages.h"
-#import "TGClient+Premium.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
-#import "TGCustomEmojiCache.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
-#import "TGTableRow.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
 
-static const CGFloat kTagsRowHeight = 51.0f;
+@interface TGSavedMessagesTagsViewController () <TGSavedMessagesTagsListHandler, UIAlertViewDelegate, UITextFieldDelegate>
 
-static NSString *TGTagsCountString(NSInteger count) {
-	if (count < 1000)
-		return [NSString stringWithFormat:@"%d", (int)count];
-	if (count < 1000000)
-		return [NSString stringWithFormat:@"%dK", (int)(count / 1000)];
-	return [NSString stringWithFormat:@"%dM", (int)(count / 1000000)];
-}
-
-#pragma mark - the screen
-
-@interface TGSavedMessagesTagsViewController () <TGSavedMessagesTagsScreenSource, UIAlertViewDelegate, UITextFieldDelegate>
-
-@property (nonatomic, strong) NSMutableArray *tags;
-@property (nonatomic, strong) NSMutableDictionary *counts;
+@property (nonatomic, strong) TGSavedMessagesTagsListBridge *list;
+@property (nonatomic, strong) NSArray *models;
 @property (nonatomic, strong) NSMutableDictionary *labels;
-@property (nonatomic, strong) NSMutableDictionary *customEmojiIds;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, copy) NSString *pendingRenameKey;
 @property (nonatomic, strong) id savedTagsObserverToken;
 @property (nonatomic, strong) id customEmojiObserverToken;
-
 @property (nonatomic, assign) BOOL loading;
 
 @end
@@ -47,15 +30,14 @@ static NSString *TGTagsCountString(NSInteger count) {
 @implementation TGSavedMessagesTagsViewController
 
 - (instancetype)initWithTopicId:(int64_t)topicId {
-	__block __weak TGSavedMessagesTagsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSavedMessagesTagsScreenBuild(source); } style:TGSavedMessagesTagsScreenStyle()];
+	TGSavedMessagesTagsListBridge *list = [[TGSavedMessagesTagsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
 		_topicId = topicId;
-		_tags = [NSMutableArray array];
-		_counts = [NSMutableDictionary dictionary];
+		_list = list;
+		list.handler = self;
+		_models = @[];
 		_labels = [NSMutableDictionary dictionary];
-		_customEmojiIds = [NSMutableDictionary dictionary];
 	}
 	return self;
 }
@@ -75,31 +57,21 @@ static NSString *TGTagsCountString(NSInteger count) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
-	self.savedTagsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t changedTopicId = [note.userInfo[TGSavedMessagesTagsTopicIdKey] longLongValue];
-					if (changedTopicId != 0 && strongSelf.topicId != 0 && changedTopicId != strongSelf.topicId)
-						return;
-					[strongSelf loadTags];
-				}];
-	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf refreshScreen];
-				}];
-
-	[self loadTags];
+	self.savedTagsObserverToken = [TGSavedMessagesTagsDidChange
+		observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (payload.topicId != 0 && strongSelf.topicId != 0 && payload.topicId != strongSelf.topicId)
+				return;
+			[strongSelf reload];
+		}];
+	self.customEmojiObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -118,50 +90,60 @@ static NSString *TGTagsCountString(NSInteger count) {
 
 #pragma mark - loading
 
-- (void)loadTags {
-	if (self.loading)
-		return;
+- (void)reload {
+	self.list.loadFailed = NO;
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
+	}];
+}
 
-	[self.tags removeAllObjects];
-	[self.counts removeAllObjects];
-	[self.labels removeAllObjects];
-	[self.customEmojiIds removeAllObjects];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	if (self.loading) {
+		completion(self.models, nil);
+		return;
+	}
+
 	self.loading = YES;
+	self.models = @[];
+	self.list.models = @[];
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] savedMessagesTagsForTopic:self.topicId completion:^(NSArray<TDSavedMessagesTag *> *tags) {
+	[TGMessageService savedMessagesTagsForTopic:self.topicId completion:^(NSArray<TDSavedMessagesTag *> *tags) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+
+		NSMutableArray *models = [NSMutableArray arrayWithCapacity:tags.count];
+		NSMutableDictionary *counts = [NSMutableDictionary dictionary];
 		for (TDSavedMessagesTag *entry in tags) {
 			NSString *emoji = TGSavedTagEmoji(entry);
 			int64_t customEmojiId = TGSavedTagCustomEmojiId(entry);
 			if (!emoji.length && !customEmojiId)
 				continue;
-			NSString *key = emoji.length ? emoji
-										 : [NSString stringWithFormat:@"custom:%lld", customEmojiId];
-			NSInteger count = entry.countValue;
-			strongSelf.counts[key] = @(count);
-			[strongSelf.tags addObject:key];
-			if (customEmojiId)
-				strongSelf.customEmojiIds[key] = @(customEmojiId);
-			NSString *label = entry.label;
-			if (label.length)
-				strongSelf.labels[key] = label;
+			NSString *key = emoji.length ? emoji : [NSString stringWithFormat:@"custom:%lld", customEmojiId];
+			counts[key] = @(entry.countValue);
+			NSString *label = entry.label.length ? entry.label : nil;
+			NSString *override = strongSelf.labels[key];
+			if ([override isKindOfClass:[NSString class]])
+				label = override;
+			[models addObject:[TGSavedMessagesTagRow rowWithKey:key label:label customEmojiId:customEmojiId count:entry.countValue]];
 		}
 
-		NSMutableDictionary *counts = strongSelf.counts;
-		[strongSelf.tags sortUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
-			NSInteger countA = [counts[a] integerValue];
-			NSInteger countB = [counts[b] integerValue];
+		[models sortUsingComparator:^NSComparisonResult(TGSavedMessagesTagRow *a, TGSavedMessagesTagRow *b) {
+			NSInteger countA = [counts[a.key] integerValue];
+			NSInteger countB = [counts[b.key] integerValue];
 			if (countA == countB)
-				return [a compare:b];
+				return [a.key compare:b.key];
 			return countA > countB ? NSOrderedAscending : NSOrderedDescending;
 		}];
 
+		strongSelf.models = [models copy];
 		strongSelf.loading = NO;
-		[strongSelf refreshScreen];
+		completion(strongSelf.models, nil);
 	}];
 }
 
@@ -176,49 +158,24 @@ static NSString *TGTagsCountString(NSInteger count) {
 }
 
 - (void)reloadTags {
-	[self loadTags];
+	[self reload];
 }
 
 #pragma mark - model helpers
 
-- (NSString *)titleForTagKey:(NSString *)key {
-	NSString *label = self.labels[key];
-	if ([label isKindOfClass:[NSString class]] && label.length)
-		return label;
-	if (self.customEmojiIds[key])
-		return TGStr_VoiceOver_MessageSelectionButtonTag();
-	return key;
-}
-
-- (NSArray *)tagRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.tags.count];
-	__weak typeof(self) weakSelf = self;
-	for (NSString *key in self.tags) {
-		NSNumber *customEmojiId = self.customEmojiIds[key];
-		NSInteger count = [self.counts[key] integerValue];
-		UIImage *glyphImage = nil;
-		if (customEmojiId) {
-			glyphImage = TGCustomEmojiCachedImage([customEmojiId longLongValue]);
-			if (!glyphImage)
-				TGCustomEmojiRequestImage([customEmojiId longLongValue]);
-		}
-		TGSavedMessagesTagData *data = [TGSavedMessagesTagData dataWithGlyph:customEmojiId ? @"" : key
-																  glyphImage:glyphImage
-																		title:[self titleForTagKey:key]
-																	 subtitle:TGStr_ChatList_Search_Messages(count)
-																		badge:TGTagsCountString(count)];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:[@"tag_" stringByAppendingString:key]
-														  height:kTagsRowHeight
-															data:data];
-		row = [row tappedWith:^{
-			[weakSelf showActionsForTagKey:key];
-		}];
-		[rows addObject:row];
+- (TGSavedMessagesTagRow *)rowForKey:(NSString *)key {
+	for (TGSavedMessagesTagRow *row in self.models) {
+		if ([row.key isEqualToString:key])
+			return row;
 	}
-	return rows;
+	return nil;
 }
 
 #pragma mark - actions
+
+- (void)selectModel:(TGSavedMessagesTagRow *)model {
+	[self showActionsForTagKey:model.key];
+}
 
 - (void)showActionsForTagKey:(NSString *)key {
 	NSArray *actions = [NSArray arrayWithObjects:
@@ -246,18 +203,24 @@ static NSString *TGTagsCountString(NSInteger count) {
 						  target:self];
 	self.currentActionSheet = sheet;
 
-	NSUInteger index = [self.tags indexOfObject:key];
+	NSUInteger index = NSNotFound;
+	for (NSUInteger i = 0; i < self.models.count; i++) {
+		if ([[(TGSavedMessagesTagRow *)self.models[i] key] isEqualToString:key]) {
+			index = i;
+			break;
+		}
+	}
 	UITableViewCell *cell = index == NSNotFound ? nil
 		: [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:0]];
 	[self.currentActionSheet tg_showFromRect:cell.frame inView:self.tableView];
 }
 
 - (void)showMessagesForTagKey:(NSString *)key {
-	NSString *title = [self titleForTagKey:key];
-	NSNumber *customEmojiId = self.customEmojiIds[key];
+	TGSavedMessagesTagRow *row = [self rowForKey:key];
+	NSString *title = TGSavedMessagesTagTitle(row);
 	TGSavedMessagesTagFilterViewController *controller = nil;
-	if (customEmojiId)
-		controller = [[TGSavedMessagesTagFilterViewController alloc] initWithTagCustomEmojiId:[customEmojiId longLongValue]
+	if (row.customEmojiId)
+		controller = [[TGSavedMessagesTagFilterViewController alloc] initWithTagCustomEmojiId:row.customEmojiId
 																					  topicId:self.topicId
 																						title:title];
 	else
@@ -266,7 +229,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 }
 
 - (void)askRenameForTagKey:(NSString *)key {
-	if (![[TGClient shared] isPremiumAccount]) {
+	if (![TGSettingsService isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
 		premiumAlert = [premiumAlert initWithTitle:nil
 											message:TGStr_Chat_RenameTagRequiresPremium()
@@ -290,7 +253,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 		UITextField *field = [alert textFieldAtIndex:0];
 		field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
 		field.delegate = self;
-		NSString *label = self.labels[key];
+		NSString *label = [self rowForKey:key].label;
 		if ([label isKindOfClass:[NSString class]])
 			field.text = label;
 	}
@@ -300,7 +263,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 - (BOOL)textField:(UITextField *)textField
 	shouldChangeCharactersInRange:(NSRange)range
 				replacementString:(NSString *)string {
-	NSString *current = textField.text ?: @"";
+	NSString *current = textField.text;
 	if (range.location > current.length)
 		return NO;
 	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];
@@ -329,7 +292,7 @@ static NSString *TGTagsCountString(NSInteger count) {
 	__weak typeof(self) weakSelf = self;
 	NSString *chosen = key;
 	NSString *newLabel = label;
-	NSNumber *customEmojiId = self.customEmojiIds[key];
+	int64_t customEmojiId = [self rowForKey:key].customEmojiId;
 	void (^handleResult)(BOOL) = ^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -346,15 +309,16 @@ static NSString *TGTagsCountString(NSInteger count) {
 			strongSelf.labels[chosen] = newLabel;
 		else
 			[strongSelf.labels removeObjectForKey:chosen];
+		[strongSelf rowForKey:chosen].label = newLabel.length ? newLabel : nil;
 		[strongSelf refreshScreen];
 	};
 
 	if (customEmojiId)
-		[[TGClient shared] setSavedMessagesTagLabel:newLabel
-									forCustomEmojiId:[customEmojiId longLongValue]
-										  completion:handleResult];
+		[TGMessageService setSavedMessagesTagLabel:newLabel
+								forCustomEmojiId:customEmojiId
+									  completion:handleResult];
 	else
-		[[TGClient shared] setSavedMessagesTagLabel:newLabel forEmoji:chosen completion:handleResult];
+		[TGMessageService setSavedMessagesTagLabel:newLabel forEmoji:chosen completion:handleResult];
 }
 
 @end

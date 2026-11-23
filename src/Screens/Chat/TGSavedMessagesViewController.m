@@ -1,26 +1,30 @@
 #import "TGSavedMessagesViewController.h"
+#import "TGNotificationCatalog.h"
 
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGSavedMessagesDataSource.h"
-#import "TGSavedMessagesScreen.h"
+#import "TGSavedMessagesListBridge.h"
 #import "TGTheme.h"
+#import "TGMessageService.h"
 
 @interface TGSavedMessagesViewController ()
 
-@property (nonatomic, strong) TGSavedMessagesDataSource *source;
 @property (nonatomic, strong) id themeChangedObserverToken;
+@property (nonatomic, strong) TGSavedMessagesDataSource *source;
 
 @end
 
 @implementation TGSavedMessagesViewController
 
 - (instancetype)init {
-	TGSavedMessagesDataSource *source = [[TGSavedMessagesDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGSavedMessagesScreenBuild(source); } style:TGSavedMessagesScreenStyle()];
+	TGSavedMessagesListBridge *list = [[TGSavedMessagesListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		_source = [[TGSavedMessagesDataSource alloc] init];
+		_source.controller = self;
+		_source.list = list;
+		list.handler = _source;
 	}
 	return self;
 }
@@ -28,23 +32,19 @@
 - (void)dealloc {
 	if (self.themeChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.themeChangedObserverToken];
-	[[TGClient shared] setSavedMessagesTopicsChangedHandler:nil];
+	[TGMessageService setSavedMessagesTopicsChangedHandler:nil];
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChanged];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChanged];
+	}];
 
 	[self.source start];
 }

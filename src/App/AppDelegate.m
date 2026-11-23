@@ -1,6 +1,11 @@
 #import "TGClient+ChatStore.h"
+#import "TGDecodeFault.h"
+#import "TGMainThreadWatchdog.h"
+#import "TGTableKit.h"
+#import "TGTableKitEnvironment.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TDError.h"
-#import "TGFloodWaitNotice.h"
 #import "TGFloodWaitText.h"
 #import "AppDelegate.h"
 #import "TGBotAddToChat.h"
@@ -27,17 +32,22 @@
 #import "TGAlertView.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
+#import "TGLoginService.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+Translation.h"
 #import "TGClient+Private.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
+#import "TGBotStartLink.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+ChatState.h"
+#import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGPreferenceFaultNotice.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
@@ -60,6 +70,11 @@
 #import "TGRemoteImageView.h"
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
+#import "TGImageRender.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGWebLinkService.h"
+#import "TGSettingsService.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -326,16 +341,15 @@ void TGMarkLaunchStage(NSString *stage) {
 }
 
 static void TGCaptureFrame(NSString *name) {
-	if (![[NSUserDefaults standardUserDefaults] boolForKey:@"tgCaptureFrames"])
+	if (![TGPreferences captureFrames])
 		return;
 	UIWindow *window = [[UIApplication sharedApplication] keyWindow];
 	if (!window)
 		return;
 	CGFloat scale = [UIScreen mainScreen].scale;
-	UIGraphicsBeginImageContextWithOptions(window.bounds.size, YES, scale);
-	[window.layer renderInContext:UIGraphicsGetCurrentContext()];
-	UIImage *shot = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *shot = TGRenderImage(window.bounds.size, YES, scale, ^{
+		[window.layer renderInContext:UIGraphicsGetCurrentContext()];
+	});
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 	[UIImagePNGRepresentation(shot)
@@ -383,12 +397,12 @@ void TGMarkOpenStage(NSString *stage) {
 
 @implementation TGIncomingCallRouter
 
-- (void)callStateChanged:(NSNotification *)note {
+- (void)callStateChanged {
 	if ([TGCall shared].state != TGCallStatePending || [TGCall shared].outgoing)
 		return;
 	int64_t userId = [TGCall shared].peerUserId;
 	[TGCallViewController presentForUserId:userId
-									  name:[[TGClient shared] nameForUserId:userId]
+									  name:[TGContactsService nameForUserId:userId]
 								  outgoing:NO
 									 video:NO];
 }
@@ -510,7 +524,7 @@ void TGStartMemorySampler(void) {
 }
 
 static void TGStartMemorySamplerIfRequested(void) {
-	if ([[NSUserDefaults standardUserDefaults] boolForKey:@"tgStacksAtLaunch"]) {
+	if ([TGPreferences stacksAtLaunch]) {
 		TGStackSamplingOn = YES;
 		TGStartMemorySampler();
 	}
@@ -520,6 +534,7 @@ static UIBackgroundTaskIdentifier TGBackgroundTask;
 static BOOL TGBackgroundTaskActive = NO;
 static BOOL TGTDLibStartDeferred = NO;
 static BOOL TGTDLibStartPending = NO;
+static BOOL TGChatListWillLayOut = YES;
 static BOOL TGSafeMode = NO;
 static int64_t TGPendingNotificationChatId = 0;
 static int64_t TGPendingNotificationThreadId = 0;
@@ -537,7 +552,7 @@ static const NSTimeInterval kBackgroundSuspendMaxLead = 4.0 * 60.0 * 60.0;
 
 static void TGSuspendTDLibForBackground(void) {
 	[[TGBackgroundSession shared] releasePrimarySocket];
-	[[TGClient shared] suspendForBackgroundWithCompletion:^{
+	[TGSettingsService suspendForBackgroundWithCompletion:^{
 		TGEndBackgroundTask();
 	}];
 }
@@ -606,11 +621,63 @@ static void TGWatchForIncomingCalls(void) {
 	if (router)
 		return;
 	router = [[TGIncomingCallRouter alloc] init];
-	[[NSNotificationCenter defaultCenter] addObserver:router
-											 selector:@selector(callStateChanged:)
-												 name:TGCallStateDidChangeNotification
-											   object:nil];
+	[TGCallStateDidChange observeObject:nil queue:nil block:^{
+		[router callStateChanged];
+	}];
 	[TGSystemCall install];
+}
+
+- (void)showAccountSlotErrorUI {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view.backgroundColor = [UIColor whiteColor];
+	CGFloat width = CGRectGetWidth(self.window.bounds) - 48.0f;
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(24.0f, 120.0f, width, 120.0f)];
+	label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	label.backgroundColor = [UIColor clearColor];
+	label.numberOfLines = 0;
+	label.textAlignment = NSTextAlignmentCenter;
+	label.text = TGStr_Account_SlotInvalid();
+	[controller.view addSubview:label];
+	UIButton *button = [TGIcons actionButtonWithTitle:TGStr_Account_ResetSelection()
+		kind:TGActionButtonKindNeutral
+		target:self
+		action:@selector(resetAccountSlotSelection)];
+	button.frame = CGRectMake(24.0f, 260.0f, width, 44.0f);
+	button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[controller.view addSubview:button];
+	self.window.rootViewController = controller;
+	[self.window makeKeyAndVisible];
+}
+
+- (void)resetAccountSlotSelection {
+	if (![[TGAccountManager shared] recoverSlotSelection])
+		return;
+	[self continueLaunchAfterSlotRecovery];
+}
+
+- (void)continueLaunchAfterSlotRecovery {
+	TGAccountManager *accounts = [TGAccountManager shared];
+	[accounts prepareForLaunch];
+	[[TGChatHistoryCache shared] setAccountScope:[TGAccountManager scopeForSlot:accounts.currentSlot]];
+	[TGDiskCache releaseDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
+	self.window.rootViewController = nil;
+	self.window = nil;
+	[self buildWindowAndInitialUI];
+	if (TGSafeMode)
+		TGTDLibStartDeferred = YES;
+	else
+		[self scheduleTDLibStart];
+}
+
+- (void)scheduleTDLibStart {
+	TGTDLibStartPending = YES;
+	if (!TGChatListWillLayOut) {
+		[self startTDLibAfterFirstLayout];
+		return;
+	}
+	[TGChatListFirstLayoutCommitted observe:^{
+		[self startTDLibAfterFirstLayout];
+	}];
 }
 
 - (void)buildWindowAndInitialUI {
@@ -618,14 +685,19 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
+	if ([TGAccountManager shared].slotError) {
+		[self showAccountSlotErrorUI];
+		return;
+	}
 	[TGLocalization shared];
-	TGAuthState knownState = [TGClient shared].authState;
-	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
-	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
+	TGAuthState knownState = [TGSettingsService authState];
+	BOOL wasSignedIn = [TGPreferences wasSignedIn];
+	TGLaunchScreen launchScreen = TGLaunchScreenForAuthState(knownState, wasSignedIn);
+	TGChatListWillLayOut = launchScreen == TGLaunchScreenMain;	switch (launchScreen) {
 		case TGLaunchScreenMain:
-			[[TGClient shared] loadCachedChats];
+			[TGChatService loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
-			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
+			TGChatListPrefetchFirstAvatars([TGSettingsService chats]);
 			TGChatCellWidthsLoad();
 			[self showMainUI];
 			break;
@@ -639,6 +711,8 @@ static void TGWatchForIncomingCalls(void) {
 	[self.window makeKeyAndVisible];
 	TGMarkFirstFrame(@"FIRST FRAME");
 	self.deferredUIBuild = NO;
+	if (!TGChatListWillLayOut)
+		[self startTDLibAfterFirstLayout];
 	if (knownState != TGAuthStateUnknown) {
 		[self applyAuthState:knownState];
 	}
@@ -647,6 +721,15 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	[TGDecodeFault persistInCachesDirectory];
+	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
+	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
+		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+		if (!host)
+			return NO;
+		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		return YES;
+	}];
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
@@ -660,6 +743,11 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
+#if defined(TG_INTERNAL_BUILD)
+	TGMainThreadWatchdogInstall(TGMainThreadWatchdogThreshold, ^{
+		TGLogMainStack();
+	});
+#endif
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		TGWarmDialogListImages();
 		TGWarmChatCellImages();
@@ -691,8 +779,7 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
-	self.showNotifications = [NSUserDefaults.standardUserDefaults
-		boolForKey:@"showNotifications"];
+	self.showNotifications = [TGPreferences showNotifications];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
@@ -709,16 +796,12 @@ static void TGWatchForIncomingCalls(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.passcodeUnlockObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPasscodeLockDidUnlockNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf openPendingNotificationChat];
-				}];
+	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf openPendingNotificationChat];
+	}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -734,25 +817,23 @@ static void TGWatchForIncomingCalls(void) {
 			}
 		});
 
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[TGDiskCache sweep];
-		});
+	if (!accounts.slotError)
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				[TGDiskCache sweep];
+			});
 
-	if (TGSafeMode) {
+	if (accounts.slotError) {
+		NSLog(@"TDLib not started: no account is opened");
+	} else if (TGSafeMode) {
 		TGTDLibStartDeferred = YES;
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		TGTDLibStartPending = YES;
-		[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
-														  object:nil
-														   queue:nil
-													  usingBlock:^(NSNotification *__unused note) {
-														  [self startTDLibAfterFirstLayout];
-													  }];
+		[self scheduleTDLibStart];
 	}
-	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
+	if (!accounts.slotError)
+		[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
 	UILocalNotification *launchNotification =
 		launchOptions[UIApplicationLaunchOptionsLocalNotificationKey];
@@ -763,16 +844,13 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification];
 	}
 
-	self.notificationManagerOpenChatObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGNotificationManagerDidRequestOpenChatNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf notificationManagerDidRequestOpenChat:note];
-				}];
+	self.notificationManagerOpenChatObserverToken = [TGNotificationManagerDidRequestOpenChat
+		observe:^(TGNotificationManagerDidRequestOpenChatPayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf notificationManagerDidRequestOpenChat:payload];
+		}];
 
 	[self installMusicPlayerBarHooks];
 	[self installCrossLayerProviders];
@@ -826,8 +904,8 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 }
 
-- (void)notificationManagerDidRequestOpenChat:(NSNotification *)note {
-	int64_t chatId = [note.userInfo[TGNotificationManagerChatIdKey] longLongValue];
+- (void)notificationManagerDidRequestOpenChat:(TGNotificationManagerDidRequestOpenChatPayload *)payload {
+	int64_t chatId = payload.chatId;
 	[self openChatFromNotification:chatId];
 }
 
@@ -842,12 +920,13 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)applicationWillResignActive:(UIApplication *)application {
 	[[TGPasscodeLock shared] applicationWillResignActive];
+	[TGPreferences flush];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
 	[self startTDLibAfterFirstLayout];
 	[[TGPasscodeLock shared] applicationDidEnterBackground];
-	[[TGClient shared] saveCachedChats];
+	[TGChatService saveCachedChats];
 	[TGIcons flush];
 	[[NSURLCache sharedURLCache] removeAllCachedResponses];
 	[[TGNotificationManager shared] applicationDidEnterBackground];
@@ -857,7 +936,7 @@ static void TGWatchForIncomingCalls(void) {
 
 	if (![application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
 		[[TGBackgroundSession shared] releasePrimarySocket];
-		[[TGClient shared] suspendForBackgroundWithCompletion:nil];
+		[TGSettingsService suspendForBackgroundWithCompletion:nil];
 		return;
 	}
 	if (TGBackgroundTaskActive)
@@ -886,12 +965,13 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGPasscodeLock shared] applicationWillEnterForeground];
 	[[TGBackgroundSession shared] applicationWillEnterForeground:application];
 	TGEndBackgroundTask();
-	[[TGClient shared] resumeFromBackground];
+	[TGSettingsService resumeFromBackground];
 }
 
 - (void)applicationWillTerminate:(UIApplication *)application {
-	[[TGClient shared] setSelfOnline:NO];
+	[TGSettingsService setSelfOnline:NO];
 	TGClearUncleanLaunches();
+	[TGPreferences flush];
 }
 
 - (void)remoteControlReceivedWithEvent:(UIEvent *)event {
@@ -902,6 +982,7 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
+	[TGPreferenceFaultNotice presentPending];
 
 	if (TGTDLibStartDeferred) {
 		TGTDLibStartDeferred = NO;
@@ -946,24 +1027,40 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleBotStartLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:link completion:^(NSDictionary *info, TDError *__unused error) {
+	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
-		if (!strongSelf || !info)
+		if (!strongSelf)
 			return;
-		NSString *username = info[@"username"];
-		if (!username.length)
+		if (error) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				[TGSnackbar showInView:strongSelf.window.rootViewController.view
+								  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+							   seconds:3
+							  onCommit:nil];
+			});
 			return;
-		if ([info[@"inGroup"] boolValue] || [info[@"inChannel"] boolValue]) {
+		}
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		if (!startLink) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
+			return;
+		}
+		NSString *username = startLink.username;
+		if (!username.length) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
+			return;
+		}
+		if (startLink.kind != TGBotStartLinkKindPrivate) {
 			[strongSelf addBotFromLink:link];
 			return;
 		}
-		if ([info[@"autostart"] boolValue]) {
+		if (startLink.autostart) {
 			[strongSelf startPendingAppBotLink:link];
 			return;
 		}
 		strongSelf.pendingBotStartLink = link;
 		NSString *askTitle = [NSString stringWithFormat:@"@%@", username];
-		UIAlertView *ask = [UIAlertView alloc];
+		TGAlertView *ask = [TGAlertView alloc];
 		ask = [ask initWithTitle:askTitle
 						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
@@ -1005,7 +1102,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
+	[TGBotService openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1033,7 +1130,7 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url {
 	NSString *urlString = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
+	[TGWebLinkService chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf || error || !inviteLink.length)
 			return;
@@ -1093,13 +1190,13 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		}
 
-		TDChat *found = [[TGClient shared] chatInfoForId:chatId];
+		TDChat *found = [TGChatService chatInfoForId:chatId];
 
 		tabs.selectedIndex = kTabIndexChats;
 		UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 		[nc popToRootViewControllerAnimated:NO];
 
-		if ([[TGClient shared] isForumChat:found] && !threadId) {
+		if ([TGChatService isForumChat:found] && !threadId) {
 			TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 			topics.chatId = chatId;
 			topics.chatTitle = found.title;
@@ -1134,38 +1231,30 @@ static void TGWatchForIncomingCalls(void) {
 	TGClient *tg = [TGClient shared];
 	__weak typeof(self) weakSelf = self;
 
-	self.authStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAuthStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					AppDelegate *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applyAuthState:(TGAuthState)[note.userInfo[TGAuthStateKey] integerValue]];
-				}];
+	self.authStateObserverToken = [TGAuthStateDidChange
+		observeOnMainQueue:^(TGAuthStateDidChangePayload *payload) {
+			AppDelegate *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf applyAuthState:(TGAuthState)payload.authState];
+		}];
 
-	self.clientErrorObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGClientErrorNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					AppDelegate *strongSelf = weakSelf;
-					NSString *msg = note.userInfo[TGClientErrorMessageKey];
-					[strongSelf.loginCoordinator.loginViewController setBusy:NO];
-					if ([note.userInfo[TGClientErrorResetsLocalDataKey] boolValue])
-						[strongSelf confirmResetLocalDataWithMessage:msg];
-					else
-						[strongSelf showMessage:msg];
-				}];
+	self.clientErrorObserverToken = [TGClientError observeOnMainQueue:^(TGClientErrorPayload *payload) {
+		AppDelegate *strongSelf = weakSelf;
+		NSString *msg = payload.message;
+		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
+		if (payload.resetsLocalData)
+			[strongSelf confirmResetLocalDataWithMessage:msg];
+		else
+			[strongSelf showMessage:msg];
+	}];
 
-	self.floodWaitObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGClientFloodWaitNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.floodWaitObserverToken = [TGClientFloodWait
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGClientFloodWaitPayload *payload) {
 					AppDelegate *strongSelf = weakSelf;
-					NSString *text = TGFloodWaitNoticeText([note.userInfo[TGClientFloodWaitSecondsKey] integerValue]);
+					NSString *text = TGFloodWaitNoticeText(payload.seconds);
 					if (!text.length || !strongSelf.window.rootViewController.view)
 						return;
 					[TGSnackbar showInView:strongSelf.window.rootViewController.view
@@ -1175,7 +1264,7 @@ static void TGWatchForIncomingCalls(void) {
 				}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		BOOL started = [tg start];
+		BOOL started = [TGSettingsService start];
 		if (!started)
 			NSLog(@"TDLib unavailable - libtdjson.dylib missing or unloadable");
 	});
@@ -1234,7 +1323,7 @@ static void TGWatchForIncomingCalls(void) {
 		case TGAuthStateLoggingOut:
 			[self showLoginUI];
 			break;
-		default:
+		case TGAuthStateUnknown:
 			break;
 	}
 }
@@ -1247,7 +1336,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (!packId.length)
 		return;
 	[localization rememberSystemLanguagePackAttempt];
-	[[TGClient shared] applyLanguagePack:packId
+	[TGSettingsService applyLanguagePack:packId
 							  completion:^(BOOL success, BOOL packNotFound) {
 								  NSLog(@"language pack %@ for the system language: %@",
 									  packId,
@@ -1373,25 +1462,16 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)watchAccountSwitching {
 	__weak typeof(self) weakSelf = self;
-	self.accountDidSwitchObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountDidSwitchNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					[[TGChatHistoryCache shared] setAccountScope:
-							[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
-				}];
-	self.accountWillSwitchObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountWillSwitchNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf tearDownUIForAccountSwitch];
-				}];
+	self.accountDidSwitchObserverToken = [TGAccountDidSwitch observeOnMainQueue:^{
+		[[TGChatHistoryCache shared] setAccountScope:
+				[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
+	}];
+	self.accountWillSwitchObserverToken = [TGAccountWillSwitch observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf tearDownUIForAccountSwitch];
+	}];
 }
 
 - (void)tearDownUIForAccountSwitch {
@@ -1425,13 +1505,13 @@ static void TGWatchForIncomingCalls(void) {
 	};
 	coordinator.onPhoneSubmitted = ^(NSString *phoneNumber) {
 		weakSelf.currentPhoneNumber = phoneNumber;
-		[[TGClient shared] sendPhoneNumber:phoneNumber];
+		[TGLoginService sendPhoneNumber:phoneNumber];
 	};
 	coordinator.onCodeSubmitted = ^(NSString *code) {
-		[[TGClient shared] sendCode:code];
+		[TGLoginService checkAuthenticationCode:code completion:nil];
 	};
 	coordinator.onPasswordSubmitted = ^(NSString *password) {
-		[[TGClient shared] sendPassword:password];
+		[TGLoginService checkAuthenticationPassword:password completion:nil];
 	};
 
 	self.loginCoordinator = coordinator;
@@ -1443,13 +1523,13 @@ static void TGWatchForIncomingCalls(void) {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
 										  otherButtonTitles:@[ TGStr_Login_ResetLocalData() ] completionBlock:^(bool okButtonPressed) {
 											  if (okButtonPressed)
-												  [[TGClient shared] resetLocalDatabaseAfterRejectedKey];
+												  [TGSettingsService resetLocalDatabaseAfterRejectedKey];
 										  }];
 	[alert show];
 }
 
 - (void)showMessage:(NSString *)msg {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:msg
 						delegate:nil

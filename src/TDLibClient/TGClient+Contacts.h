@@ -34,13 +34,7 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 - (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^ _Nullable)(NSDictionary * _Nullable flags, TDError * _Nullable error))completion;
-
 #pragma mark - address book
-
-- (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^ _Nullable)(NSArray * _Nullable userIds, TDError * _Nullable error))completion;
 
 - (void)importContacts:(NSArray *)contacts
 			completion:(void (^ _Nullable)(NSArray * _Nullable userIds, TDError * _Nullable error))completion;
@@ -50,19 +44,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)clearImportedContactsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - finding people
-
-- (void)userForToken:(NSString *)token
-		  completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
-- (void)userForUsername:(NSString *)username
-			 completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
-- (void)userForPhoneNumber:(NSString *)phoneNumber
-				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^_Nullable)(TDUser *_Nullable user, TDError *_Nullable error))completion;
-
-- (void)userIdForUsername:(NSString *)username
-			   completion:(void (^ _Nullable)(int64_t userId, TDError * _Nullable error))completion;
 
 - (void)businessBotEligibilityForUserId:(int64_t)userId
 							 completion:(void (^ _Nullable)(BOOL isBot, BOOL canConnectToBusiness, TDError * _Nullable error))completion;
@@ -98,11 +79,6 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 #pragma mark - birthdays
 
-- (void)setMyBirthdateDay:(NSInteger)day
-					month:(NSInteger)month
-					 year:(NSInteger)year
-			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)suggestBirthdateToUser:(int64_t)userId
 						   day:(NSInteger)day
 						 month:(NSInteger)month
@@ -112,7 +88,7 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)birthdateForUser:(int64_t)userId
 			  completion:(void (^_Nullable)(TDBirthdate *_Nullable birthdate, TDError *_Nullable error))completion;
 
-- (void)hideContactCloseBirthdays;
+- (void)hideContactCloseBirthdaysWithCompletion:(void (^)(TDError *_Nullable error))completion;
 - (void)handleUpdateContactCloseBirthdays:(TDUpdateContactCloseBirthdays *)update;
 
 #pragma mark - profile extras

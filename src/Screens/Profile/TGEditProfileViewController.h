@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGEditProfileController.h"
 
-@interface TGEditProfileViewController : TGTableScreenController
+@interface TGEditProfileViewController : TGEditProfileController
 @end

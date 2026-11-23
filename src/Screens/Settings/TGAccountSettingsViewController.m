@@ -7,11 +7,12 @@
 #import "TGSettingValueText.h"
 #import "TGFriendlyError.h"
 #import "TGAccountSettingsViewController.h"
-#import "TGAccountSettingsScreen.h"
+#import "TGAccountSettingsContent.h"
 #import "TGAccountUsernamesViewController.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 #import "TGNotificationManager.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
@@ -31,9 +32,13 @@
 #import "TGTabBar.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Account.h"
-#import "TGClient+UserStatus.h"
+#import "TGUserStatusDerivation.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Contacts.h"
+#import "TGAccountInfoService.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 #import "TGCapabilities.h"
 #import "TGAccountManager.h"
 #import "TGPhoneFormat.h"
@@ -43,8 +48,9 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGResendCountdown.h"
+#import "TGImageRender.h"
 
-@interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
+@interface TGAccountSettingsViewController () <TGAccountSettingsBridge, UIActionSheetDelegate, UIAlertViewDelegate,
 												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 @property (nonatomic, strong) TDUser *account;
 @property (nonatomic, strong) NSString *phoneDetail;
@@ -74,12 +80,28 @@
 @implementation TGAccountSettingsViewController
 
 - (instancetype)init {
-	__block __weak TGAccountSettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAccountSettingsScreenBuild(source); } style:TGAccountSettingsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
+	self = [super init];
+	if (self)
+		self.bridge = self;
 	return self;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
+- (TGAccountSettingsContent *)content {
+	TGAccountSettingsContent *content = [[TGAccountSettingsContent alloc] init];
+	content.nameText = [self nameText];
+	content.phoneText = [self phoneText];
+	content.usernameText = [self usernameText];
+	content.publicLinkText = [self publicLinkText];
+	content.photosText = [self photosText];
+	content.birthdayText = [self birthdayText];
+	content.personalChannelText = [self personalChannelText];
+	content.colourText = [self colourText];
+	content.emojiStatusText = [self emojiStatusText];
+	return content;
 }
 
 - (void)viewDidLoad {
@@ -87,19 +109,15 @@
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	self.userProfileObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserProfileDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGAccountSettingsViewController *strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					int64_t myUserId = [[TGClient shared].me[@"id"] longLongValue];
-					if (!myUserId || [note.userInfo[@"userId"] longLongValue] != myUserId)
-						return;
-					[strongSelf reloadEmojiStatus];
-				}];
+	self.userProfileObserverToken = [TGUserProfileDidChange observeOnMainQueue:^(TGUserProfileDidChangePayload *payload) {
+		TGAccountSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		int64_t myUserId = [[TGSettingsService me][@"id"] longLongValue];
+		if (!myUserId || payload.userId != myUserId)
+			return;
+		[strongSelf reloadEmojiStatus];
+	}];
 }
 
 - (void)dealloc {
@@ -120,7 +138,7 @@
 
 - (void)reloadColour {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myAccentColorsWithCompletion:^(TDUser *me) {
+	[TGSettingsService myAccentColorsWithCompletion:^(TDUser *me) {
 		typeof(self) strongSelf = weakSelf;
 		if (!me || !strongSelf)
 			return;
@@ -143,16 +161,26 @@
 
 - (void)reloadEmojiStatus {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+	[TGAccountInfoService currentUserWithCompletion:^(TDUser *user, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			strongSelf.emojiStatusDetail = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf refreshScreen];
+			return;
+		}
 		int64_t myUserId = user.identifier;
-		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *status) {
+		[TGContactsService emojiStatusForUser:myUserId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *statusError) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSString *glyph = status.emoji;
+			if (statusError != nil) {
+				innerSelf.emojiStatusDetail = TGFriendlyErrorText(statusError.message, TGStr_Login_UnknownError());
+				[innerSelf refreshScreen];
+				return;
+			}
+			NSString *glyph = sticker.emoji;
 			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGStr_Stickers_SuggestNone();
 			[innerSelf refreshScreen];
 		}];
@@ -161,40 +189,37 @@
 
 - (void)reloadAccountInfo {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+	[TGAccountInfoService accountWithPhoneDetailsWithCompletion:^(TDUser *user, TDPhoneNumberInfo *number, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!user)
+		if (user)
+			strongSelf.account = user;
+		if (error) {
+			strongSelf.phoneDetail = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf refreshScreen];
 			return;
-		strongSelf.account = user;
-		[strongSelf refreshScreen];
-		NSString *phone = user.phoneNumber;
-		if (!phone.length)
-			return;
-		[[TGClient shared] phoneNumberInfo:phone completion:^(TDPhoneNumberInfo *number, TDError *error) {
-			__strong typeof(weakSelf) innerSelf = weakSelf;
-			if (!innerSelf)
-				return;
-			if (error)
-				return;
-			NSString *formatted = number.formattedPhoneNumber ?: phone;
+		}
+		if (!number) {
+			strongSelf.phoneDetail = nil;
+		} else {
+			NSString *formatted = number.formattedPhoneNumber;
 			NSString *country = number.country.name;
 			NSString *calling = number.countryCallingCode;
 			NSString *dialled = calling.length
 				? [NSString stringWithFormat:@"+%@ %@", calling, formatted]
 				: [NSString stringWithFormat:@"+%@", formatted];
-			innerSelf.phoneDetail = country.length
+			strongSelf.phoneDetail = country.length
 				? [NSString stringWithFormat:@"%@ (%@)", dialled, country]
 				: dialled;
-			[innerSelf refreshScreen];
-		}];
+		}
+		[strongSelf refreshScreen];
 	}];
 }
 
 - (void)reloadProfileFields {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
+	[TGAccountInfoService profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
 		if (!user)
 			return;
 		TDBirthdate *birthdate = fullInfo.birthdate;
@@ -216,7 +241,7 @@
 			[weakSelf refreshScreen];
 			return;
 		}
-		[[TGClient shared] titleForChatId:personal completion:^(NSString *title, TDError *error) {
+		[TGChatService titleForChatId:personal completion:^(NSString *title, TDError *error) {
 			weakSelf.personalChatTitle = [title isKindOfClass:[NSString class]]
 				? title
 				: nil;
@@ -227,7 +252,7 @@
 
 - (void)reloadUsernames {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
+	[TGAccountInfoService usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
 		weakSelf.usernames = error ? nil : usernames;
 		[weakSelf refreshScreen];
 	}];
@@ -235,7 +260,7 @@
 
 - (void)reloadPublicLink {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
+	[TGAccountInfoService publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 		weakSelf.publicLink = [url isKindOfClass:[NSString class]] ? url : nil;
 		weakSelf.publicLinkExpiry = expiresIn;
 		[weakSelf refreshScreen];
@@ -244,10 +269,10 @@
 
 - (void)reloadPhotos {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
+	[TGAccountInfoService profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
 		BOOL failed = error != nil;
 		if (!failed)
-			weakSelf.photos = photos.photos ?: @[];
+			weakSelf.photos = photos.photos;
 		weakSelf.photosLoaded = !failed;
 		weakSelf.photosFailed = failed;
 		[weakSelf refreshScreen];
@@ -255,8 +280,8 @@
 }
 
 - (NSString *)accountName {
-	NSString *first = self.account.firstName ?: @"";
-	NSString *last = self.account.lastName ?: @"";
+	NSString *first = self.account.firstName;
+	NSString *last = self.account.lastName;
 	return last.length ? [NSString stringWithFormat:@"%@ %@", first, last] : first;
 }
 
@@ -390,7 +415,7 @@
 - (void)emojiStatusTapped {
 	if (!self.navigationController)
 		return;
-	UIViewController *destination = [[TGClient shared] isPremiumAccount]
+	UIViewController *destination = [TGSettingsService isPremiumAccount]
 		? (UIViewController *)[[TGEmojiStatusPickerViewController alloc] init]
 		: (UIViewController *)[[TGPremiumViewController alloc] init];
 	[self.navigationController pushViewController:destination animated:YES];
@@ -448,7 +473,7 @@
 
 - (void)showPersonalChatSheet {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] suitablePersonalChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGAccountInfoService suitablePersonalChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
@@ -497,24 +522,12 @@
 
 - (void)beginChangeNumber {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] guessedCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
-		NSString *countryCode = error ? nil : guessed.text;
-		if (!countryCode.length) {
-			[weakSelf askForNewNumberPrefilled:@"+"];
+	[TGAccountInfoService callingCodePrefillWithCompletion:^(NSString *prefill, TDError *error) {
+		if (error) {
+			[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil failure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
-			NSString *prefill = @"+";
-			for (TDCountryInfo *country in known.countries) {
-				if (![country.countryCode isEqualToString:countryCode])
-					continue;
-				NSArray<NSString *> *calling = country.callingCodes;
-				if (calling.count)
-					prefill = [NSString stringWithFormat:@"+%@", calling[0]];
-				break;
-			}
-			[weakSelf askForNewNumberPrefilled:prefill];
-		}];
+		[weakSelf askForNewNumberPrefilled:prefill];
 	}];
 }
 
@@ -585,7 +598,7 @@
 - (void)reportResult:(BOOL)ok title:(NSString *)title
 			 success:(NSString *)success
 			 failure:(NSString *)failure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:title
 						 message:(ok ? success : failure)delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
@@ -647,7 +660,7 @@
 	NSString *last = space.location == NSNotFound
 		? @""
 		: [typed substringFromIndex:space.location + 1];
-	[[TGClient shared] setFirstName:first lastName:last completion:^(TDError *error) {
+	[TGAccountInfoService setFirstName:first lastName:last completion:^(TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -660,8 +673,7 @@
 	if (!typed.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client sendChangePhoneNumberCode:typed completion:^(TDAuthenticationCodeInfo *info, TDError *error) {
+	[TGAccountInfoService sendChangePhoneNumberCode:typed completion:^(TDAuthenticationCodeInfo *info, TDError *error) {
 		if (error) {
 			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Settings_ThatNumberWasRefused());
 			if ([error.message isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
@@ -691,7 +703,7 @@
 			[weakSelf askForCodeWithTag:3 description:weakSelf.numberCodeDescription allowResend:NO];
 			return;
 		}
-		[[TGClient shared] resendChangePhoneNumberCodeWithCompletion:
+		[TGAccountInfoService resendChangePhoneNumberCodeWithCompletion:
 				^(TDAuthenticationCodeInfo *info, TDError *error) {
 					if (error) {
 						[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
@@ -708,8 +720,7 @@
 		return;
 	}
 	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
-		TGClient *client = [TGClient shared];
-		[client reportChangePhoneNumberCodeMissing:nil completion:^(TDError *error) {
+		[TGAccountInfoService reportPhoneNumberCodeMissingWithMobileNetworkCode:@"" completion:^(__unused TDOk *ok, TDError *error) {
 			[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
 						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
 						   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
@@ -718,7 +729,7 @@
 	}
 	if (!typed.length)
 		return;
-	[[TGClient shared] checkChangePhoneNumberCode:typed completion:^(TDError *error) {
+	[TGAccountInfoService checkPhoneNumberCode:typed completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error) {
 			[weakSelf stopNumberCodeCountdown];
 			[weakSelf reload];
@@ -748,9 +759,9 @@
 						description:TGStr_Settings_CodeCharacterCountSentTo((long)length, pattern)];
 	};
 	if (login)
-		[[TGClient shared] setLoginEmailAddress:typed completion:sent];
+		[TGAccountInfoService setLoginEmailAddress:typed completion:sent];
 	else
-		[[TGClient shared] sendEmailAddressVerificationCode:typed completion:sent];
+		[TGAccountInfoService sendEmailAddressVerificationCode:typed completion:sent];
 }
 
 - (void)submitTypedEmailCode:(NSString *)typed
@@ -772,9 +783,9 @@
 	};
 	if ([title isEqualToString:TGStr_Conversation_MessageDialogRetry()]) {
 		if (login)
-			[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:sent];
+			[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:sent];
 		else
-			[[TGClient shared] resendEmailAddressVerificationCodeWithCompletion:sent];
+			[TGAccountInfoService resendEmailAddressVerificationCodeWithCompletion:sent];
 		return;
 	}
 	if (!typed.length)
@@ -784,11 +795,10 @@
 					   success:TGStr_Settings_TheAddressIsConfirmed()
 					   failure:TGStr_Settings_ThatCodeWasNotAccepted()];
 	};
-	TGClient *client = [TGClient shared];
 	if (login)
-		[client checkLoginEmailAddressCode:typed completion:checked];
+		[TGAccountInfoService checkLoginEmailAddressCode:typed completion:checked];
 	else
-		[client checkEmailAddressVerificationCode:typed completion:checked];
+		[TGAccountInfoService checkEmailAddressVerificationCode:typed completion:checked];
 }
 
 - (void)showBirthdayDatePickerSheet {
@@ -801,7 +811,7 @@
 	if (parts.count >= 3)
 		year = [parts[2] integerValue];
 
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -889,8 +899,7 @@
 		components:(NSDayCalendarUnit | NSMonthCalendarUnit | NSYearCalendarUnit)
 		  fromDate:date];
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setBirthdateDay:parts.day month:parts.month year:(hideYear ? 0 : parts.year)
+	[TGAccountInfoService setBirthdateDay:parts.day month:parts.month year:(hideYear ? 0 : parts.year)
 				 completion:^(TDError *error) {
 					 if (!error)
 						 [weakSelf reload];
@@ -941,7 +950,7 @@
 		return;
 	}
 	long long currentPhotoId = self.photos.firstObject.identifier;
-	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(TDError *error) {
+	[TGAccountInfoService deleteProfilePhotoWithProfilePhotoId:currentPhotoId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -956,7 +965,7 @@
 		[self showBirthdayDatePickerSheet];
 		return;
 	}
-	[[TGClient shared] clearBirthdateWithCompletion:^(TDError *error) {
+	[TGAccountInfoService setBirthdate:nil completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -972,7 +981,7 @@
 		NSDictionary *chat = self.chatPicks[index];
 		chatId = [chat[@"id"] longLongValue];
 	}
-	[[TGClient shared] setPersonalChat:chatId completion:^(TDError *error) {
+	[TGAccountInfoService setPersonalChatWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			[weakSelf reload];
 		else
@@ -1036,10 +1045,9 @@
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
@@ -1054,7 +1062,7 @@
 	BOOL asPublic = self.pickingPublicPhoto;
 	self.pickingPublicPhoto = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
+	[TGAccountInfoService setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 		if (error) {
 			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil

@@ -1,0 +1,33 @@
+Thanks for the rides, all.
+Can you do the pickup on {day}? I have a dentist appointment.
+I can drive on {day}, leaving at {time}.
+Who has the car seat this week?
+Running late, start without me.
+Left my bag in the back seat, can someone check?
+Same route as last week, meet at {place}.
+Fuel split for {day} is on me this time.
+Traffic on the ring road is bad, add ten minutes.
+Thanks, I owe you one.
+Carpool list is updated, check your days.
+Pickup at {time} sharp, the gate closes after that.
+The bus replacement service starts at {place} on {day}.
+I am on the 7:40, can someone meet me at {place}?
+Road works on the bridge, take the river road instead.
+The petrol light came on, we need to stop before {place}.
+Can you drop me at {place} and then go on? Thanks.
+Parking at {place} is full on {day}, try the side street.
+My shift ends at {time}, so I can drive back that evening.
+Please be at the corner at {time}, I cannot wait long.
+Bike rack is full, so I will take the train from {place}.
+Is anyone going past {place} on the way home?
+The tyre pressure light is still on, I will check it tomorrow.
+Sent the new timetable to the group, check it before {day}.
+Car is clean and the boot is empty, ready for {day}.
+Taxi from {place} costs about twelve, we can share it.
+I will be ten minutes late on {day}, sorry in advance.
+Who can take the late run on {day}? I have an early start.
+Keys are in the usual spot, the car is by the bakery.
+Motorway was clear this morning, we made it in forty minutes.
+Lift home is confirmed for {time}, I will message when I leave.
+The school run is on {day} this time, not Thursday.
+</content>

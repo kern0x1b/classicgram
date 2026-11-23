@@ -4,6 +4,8 @@ AccessDenied.Location
 AccessDenied.Microphone
 AccessDenied.PhotosAndVideos
 AccessDenied.Title
+Account.ResetSelection
+Account.SlotInvalid
 AddContact.AddQR
 AddContact.SyncToPhone
 AffiliateProgram.ActionCopyLink
@@ -630,6 +632,7 @@ ChatEvents.Text
 ChatEvents.Unbanned
 ChatEvents.UnhidTheTopic
 ChatEvents.UnknownAdminName
+ChatEvents.UnknownMemberName
 ChatEvents.UnmutedInTheVoiceChat
 ChatEvents.UnpinnedAMessage
 ChatEvents.UnpinnedTheTopic
@@ -1062,6 +1065,8 @@ EmojiInput.TabStickers
 EmojiInput.TrendingEmoji
 EmojiSearch.SearchEmojiEmptyResult
 EmojiSearch.SearchEmojiPlaceholder
+EmojiStatusPicker.ClearRecent
+EmojiStatusPicker.ClearRecentFailed
 EmojiStickerSettings.Info
 EncryptionKey.Description
 EnterPasscode.EnterCurrentPasscode
@@ -1536,6 +1541,7 @@ Month.ShortOctober
 Month.ShortSeptember
 Music.DownloadFailed
 Music.PlaybackFailed
+Music.PlaybackSpeed
 MuteFor.Days_1
 MuteFor.Days_2
 MuteFor.Days_3_10
@@ -2366,6 +2372,7 @@ Stats.NewMembers
 Stats.NewMembersBySource
 Stats.Notifications
 Stats.PostingMembers
+Stats.PublicForwards
 Stats.Reactions
 Stats.RecentPostMessage
 Stats.RecentPostReactions_1
@@ -2416,6 +2423,7 @@ StickerPacksSettings.TrendingStickers
 StickerSettings.ContextHide
 Stickers.AddToFavorites
 Stickers.ClearRecent
+Stickers.ClearRecentReactions
 Stickers.CouldNotAddToFavorites
 Stickers.CouldNotRemoveFromFavorites
 Stickers.Delete.ForEveryone
@@ -2656,12 +2664,15 @@ Toast.DiscussionGroupNeedsUpgrade
 Toast.OpeningHoursSaved
 Toast.PleaseWaitBeforeSendingFormat
 Toast.PollVoteInProgress
+Toast.SettingReset
 Toast.SimilarChannelsLoadFailed
 Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat
 Toast.SomeMessagesNotForwarded
 Toast.StartPageSaved
+Toast.ViewAsTopicsFailed
 Topics.FallbackName
+Topics.ViewAsTopics
 Tour.Title1
 Tour.Title6
 Translate.Languages.Translation
@@ -2691,6 +2702,7 @@ TwoStepAuth.HintPlaceholder
 TwoStepAuth.PasswordNotChecked
 TwoStepAuth.ReEnterPasswordDescription
 TwoStepAuth.RecoveryCode
+TwoStepAuth.RecoveryEmailCancelFailedMessage
 TwoStepAuth.RecoveryTitle
 TwoStepAuth.RecoveryUnavailableResetAction
 TwoStepAuth.RecoveryUnavailableResetText

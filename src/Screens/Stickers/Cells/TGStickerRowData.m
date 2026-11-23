@@ -3,6 +3,16 @@
 
 @implementation TGStickerRowData
 
++ (instancetype)dataWithEmoji:(NSString *)emoji pending:(BOOL)pending path:(NSString *)path uniqueId:(NSString *)uniqueId thumbFileId:(long long)thumbFileId {
+	TGStickerRowData *data = [[TGStickerRowData alloc] init];
+	data.emoji = emoji;
+	data.pending = pending;
+	data.path = path;
+	data.uniqueId = uniqueId;
+	data.thumbFileId = thumbFileId;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return TGStickerRowCell.class;
 }

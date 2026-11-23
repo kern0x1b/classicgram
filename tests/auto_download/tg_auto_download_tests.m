@@ -1,4 +1,5 @@
 #import "tg_auto_download_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Chat/TGAutoDownloadDecision.h"
 #import "../../src/Utilities/TGAutoDownloadDraft.h"
 #import "../../src/Utilities/TGAutoDownloadSettings.h"
@@ -188,7 +189,7 @@ TGTestOutcome TGAutoDownloadTestTypedJSONRoundTripsEveryField(void) {
 TGTestOutcome TGAutoDownloadTestTypedJSONWithWrongTypeIsRejected(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *wrongType = @{ @"@type" : @"updateOption" };
+	NSDictionary *wrongType = TDFixtureJSON(@"updateOption", @{});
 	TGTestExpectTrue(&outcome, [TDAutoDownloadSettings objectWithJSON:wrongType] == nil,
 			"JSON of another TDLib type must not be read as auto-download settings");
 
@@ -265,12 +266,11 @@ TGTestOutcome TGAutoDownloadTestPresetNamedPicksTheNamedPreset(void) {
 	TDAutoDownloadSettings *low = TGAutoDownloadTestSettings(YES, 102400, 524288, 524288);
 	TDAutoDownloadSettings *medium = TGAutoDownloadTestSettings(YES, 524288, 1048576, 1048576);
 	TDAutoDownloadSettings *high = TGAutoDownloadTestSettings(YES, 1048576, 10485760, 10485760);
-	TDAutoDownloadSettingsPresets *presets = [TDAutoDownloadSettingsPresets objectWithJSON:@{
-		@"@type" : @"autoDownloadSettingsPresets",
+	TDAutoDownloadSettingsPresets *presets = [TDAutoDownloadSettingsPresets objectWithJSON:TDFixtureJSON(@"autoDownloadSettingsPresets", @{
 		@"low" : [low jsonRepresentation],
 		@"medium" : [medium jsonRepresentation],
 		@"high" : [high jsonRepresentation],
-	}];
+	})];
 
 	TGTestExpectEqualLongLong(&outcome, TGAutoDownloadPresetNamed(presets, @"low").maxPhotoFileSize, 102400,
 			"the low name must pick the low preset");

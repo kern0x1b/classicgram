@@ -35,8 +35,8 @@ endorsed by, or in any way connected to Telegram FZ-LLC or Telegram Messenger In
 
 | | |
 |---|---|
-| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `make` |
-| **Second target** | arm64, iOS 7 through 12.5.7 — built into the same fat binary (`ARCHS = armv7 arm64`) |
+| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `xmake f -a armv7` |
+| **Second target** | arm64, iOS 7 through 12.5.7 — `xmake f -a arm64` |
 | **Toolchain ceiling** | iOS 6 SDK only — nothing from a later SDK is available at compile time |
 
 The armv7 slice is the one the project is written for and the one that gets exercised on real
@@ -241,7 +241,7 @@ usually the SDK, the hardware, or a deliberate decision, never "not yet gotten t
 | Chat wallpapers and per-chat themes | Supported | |
 | Storage and cache management — usage by chat/type, clear cache, download queue, network stats | Supported | |
 | Automatic download settings by network/media type | Supported | |
-| Translation — per-message "Translate" and installing a language pack from Telegram's servers | Supported | Only English UI strings ship in the app itself; installing an additional pack translates message text, not the interface chrome, and right-to-left table-row/accessory layout is a known remaining gap |
+| Translation — per-message "Translate" and installing a language pack from Telegram's servers | Supported | The app bundles interface strings for 19 languages; installing a pack whose language is bundled switches the interface chrome as well as translating message text, and right-to-left table-row/accessory layout is a known remaining gap |
 
 ## Building
 
@@ -363,15 +363,19 @@ Four further pieces are optional, not part of the app binary itself, each instal
 ## Repository layout
 
 ```
-telegram-classic/
+classicgram/
 ├── .claude/                # project skills, the device guard hook and their settings
 ├── .github/                # issue and pull request templates; no CI workflow
 ├── components/             # Lua specs of the row components the screen generator emits
 ├── daemon/relaunch/        # optional jailbreak LaunchDaemon: relaunches the app after a force-quit/jetsam kill
+├── demo/                   # the demo app: mock data, scenarios and its own README
+├── docs/                   # MAINTAINING.md
+├── library/                # uigen, the screen generator, with its tests and tools
 ├── packaging/              # the Cydia control file for the app's .deb
 ├── patches/                # the patches a dependency carries, applied by its package (tdlib, tgcalls)
 ├── registry/               # classes the screen generator leaves hand-written (custom.lua)
-├── screens/                # Lua specs of each screen, grouped by area (chat, settings, calls, ...)
+├── screens/                # Lua and TSX specs of each screen, grouped by area (chat, settings, calls, ...)
+├── services/               # Lua facade specs the service generator turns into src/Services facades
 ├── scripts/                # checks and helpers kept out of tools/lint, plus baselines/ they compare against
 ├── src/                    # everything that compiles into Classicgram.app
 │   ├── App/                # application lifecycle, root view controllers, TGCoordinator (navigation seam)
@@ -401,10 +405,12 @@ telegram-classic/
 │   ├── lint/               # the source checks, run as `xmake lua tools/lint/lint.lua CHECK`
 │   ├── localization/       # Localizable.index generator
 │   ├── screens/            # generates screen sources from the specs in screens/ and registry/
+│   ├── services/           # generates the src/Services facades from services/
 │   ├── strings/            # string-table tooling and the nofallback check
 │   ├── tdlib/              # generates the TDLib wrapper from tdlib/ and reports its coverage
 │   └── unused/             # unused localization key and image report
 ├── tweaks/system-call/     # the SpringBoard call-UI tweak: a dylib injected into another process, shipped as .deb
+├── uigen.json, uigen.app.json  # uigen configuration and the screen-to-TSX mapping
 ├── xmake.lua               # the entire build: dependencies, app, tweak, daemon, device helpers, checks
 ├── xmake-requires.lock     # pinned package versions
 ├── xmake-addons.lock       # pinned addon versions
@@ -423,6 +429,8 @@ Two shorter forms sit next to the code itself:
 
 - `AGENTS.md` — the house rules that bind every change: the SDK ceiling, no comments, the settled
   product decisions, and what must never be done to a signed-in account.
+- `docs/MAINTAINING.md`, `library/README.md` and `demo/README.md` — the maintenance notes, the uigen
+  generator and the demo app, each in its own directory.
 - `.claude/skills/` — task guides for building and verifying, deploying to a device, judging a
   screenshot, working within the iOS 6 SDK, and the shell traps that produce wrong results which
   look right.
@@ -453,8 +461,8 @@ project, originally GPL-2.0-or-later and relicensed here under GPLv3 as that lic
 - **Third-party components**, each under its own upstream licence and each fetched from its own
   upstream by its package in `xmake.lua`, never stored here: **tgcalls** with Telegram Desktop's
   **tg_owt** WebRTC for voice/video calls; **libvpx** (VP8 for calls, VP9 decode for video stickers); **libwebm** and **libyuv** for video stickers; **Opus**, **libogg**, **opusfile** and **libopusenc** for audio;
-  **libwebp** for image decode; **quirc** for QR code decoding and **Project Nayuki's QR Code
-  generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
+  **libwebp** for image decode; **Revenant's** `AVCaptureMetadataOutput` backport for QR code decoding and
+  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
   `xmake.lua` records the commit each one is pinned to.
 - **This project**: maintained by kern0x1b and contributors.
 

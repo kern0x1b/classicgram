@@ -1,9 +1,9 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
-#import "TGProfileDataSource.h"
+#import "TGProfileListBridge.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
@@ -62,14 +62,14 @@ const CGFloat kOverlayPagerHeight = 20.0f;
 }
 
 - (instancetype)initWithChatId:(int64_t)chatId userId:(int64_t)userId title:(NSString *)title {
-	TGProfileDataSource *source = [[TGProfileDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGProfileScreenBuild(source); } style:TGProfileScreenStyle(source)];
+	TGProfileListBridge *list = [[TGProfileListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		_source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = (id<TGProfileListHandler>)self;
 		_chatId = chatId;
 		_userId = userId;
-		_name = title ?: @"";
+		_name = title;
 		_details = @[];
 		_manageRows = @[];
 		_recipientAcceptsGifts = YES;
@@ -90,11 +90,7 @@ const CGFloat kOverlayPagerHeight = 20.0f;
 }
 
 - (void)dealloc {
-	_photoScroll.delegate = nil;
-	for (NSNumber *fileId in _overlayDownloads) {
-		if ([fileId longLongValue] > 0)
-			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
-	}
+	[self cancelOverlayDownloads];
 	if (_userProfileObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 	if (_userBlockedStateObserverToken)

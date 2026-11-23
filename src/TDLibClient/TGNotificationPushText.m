@@ -1,7 +1,7 @@
 #import "TGNotificationPushText.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TDLib.h"
 
 int32_t TGNotificationForumTopicId(TDNotification *notification) {
@@ -81,7 +81,33 @@ static BOOL TGPushContentIsPinned(TDPushMessageContent *content) {
 			return ((TDPushMessageContentVideoNote *) content).isPinned;
 		case TDPushMessageContentKindPushMessageContentVoiceNote:
 			return ((TDPushMessageContentVoiceNote *) content).isPinned;
-		default:
+		case TDPushMessageContentKindPushMessageContentContactRegistered:
+		case TDPushMessageContentKindPushMessageContentPremiumGiftCode:
+		case TDPushMessageContentKindPushMessageContentGift:
+		case TDPushMessageContentKindPushMessageContentUpgradedGift:
+		case TDPushMessageContentKindPushMessageContentScreenshotTaken:
+		case TDPushMessageContentKindPushMessageContentBasicGroupChatCreate:
+		case TDPushMessageContentKindPushMessageContentVideoChatStarted:
+		case TDPushMessageContentKindPushMessageContentVideoChatEnded:
+		case TDPushMessageContentKindPushMessageContentInviteVideoChatParticipants:
+		case TDPushMessageContentKindPushMessageContentChatAddMembers:
+		case TDPushMessageContentKindPushMessageContentChatChangePhoto:
+		case TDPushMessageContentKindPushMessageContentChatChangeTitle:
+		case TDPushMessageContentKindPushMessageContentChatSetBackground:
+		case TDPushMessageContentKindPushMessageContentChatSetTheme:
+		case TDPushMessageContentKindPushMessageContentChatDeleteMember:
+		case TDPushMessageContentKindPushMessageContentChatJoinByLink:
+		case TDPushMessageContentKindPushMessageContentChatJoinByRequest:
+		case TDPushMessageContentKindPushMessageContentRecurringPayment:
+		case TDPushMessageContentKindPushMessageContentSuggestProfilePhoto:
+		case TDPushMessageContentKindPushMessageContentSuggestBirthdate:
+		case TDPushMessageContentKindPushMessageContentProximityAlertTriggered:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksAdded:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksDone:
+		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
+		case TDPushMessageContentKindPushMessageContentMessageForwards:
+		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindUnknown:
 			return NO;
 	}
 }
@@ -114,7 +140,40 @@ static NSString *TGPushPinnedDescriptor(TDPushMessageContent *content) {
 			return TGPinnedDescriptorForContentKind(@"messageGame");
 		case TDPushMessageContentKindPushMessageContentChecklist:
 			return TGPinnedDescriptorForContentKind(@"messageChecklist");
-		default:
+		case TDPushMessageContentKindPushMessageContentHidden:
+		case TDPushMessageContentKindPushMessageContentContactRegistered:
+		case TDPushMessageContentKindPushMessageContentGameScore:
+		case TDPushMessageContentKindPushMessageContentInvoice:
+		case TDPushMessageContentKindPushMessageContentPaidMedia:
+		case TDPushMessageContentKindPushMessageContentPremiumGiftCode:
+		case TDPushMessageContentKindPushMessageContentGiveaway:
+		case TDPushMessageContentKindPushMessageContentGift:
+		case TDPushMessageContentKindPushMessageContentUpgradedGift:
+		case TDPushMessageContentKindPushMessageContentScreenshotTaken:
+		case TDPushMessageContentKindPushMessageContentStory:
+		case TDPushMessageContentKindPushMessageContentText:
+		case TDPushMessageContentKindPushMessageContentBasicGroupChatCreate:
+		case TDPushMessageContentKindPushMessageContentVideoChatStarted:
+		case TDPushMessageContentKindPushMessageContentVideoChatEnded:
+		case TDPushMessageContentKindPushMessageContentInviteVideoChatParticipants:
+		case TDPushMessageContentKindPushMessageContentChatAddMembers:
+		case TDPushMessageContentKindPushMessageContentChatChangePhoto:
+		case TDPushMessageContentKindPushMessageContentChatChangeTitle:
+		case TDPushMessageContentKindPushMessageContentChatSetBackground:
+		case TDPushMessageContentKindPushMessageContentChatSetTheme:
+		case TDPushMessageContentKindPushMessageContentChatDeleteMember:
+		case TDPushMessageContentKindPushMessageContentChatJoinByLink:
+		case TDPushMessageContentKindPushMessageContentChatJoinByRequest:
+		case TDPushMessageContentKindPushMessageContentRecurringPayment:
+		case TDPushMessageContentKindPushMessageContentSuggestProfilePhoto:
+		case TDPushMessageContentKindPushMessageContentSuggestBirthdate:
+		case TDPushMessageContentKindPushMessageContentProximityAlertTriggered:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksAdded:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksDone:
+		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
+		case TDPushMessageContentKindPushMessageContentMessageForwards:
+		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindUnknown:
 			return nil;
 	}
 }
@@ -201,7 +260,36 @@ static NSString *TGPushExtraLineText(TDPushMessageContent *content, NSString *ac
 			return TGStr_Notification_TodoMultipleCompleted(actor, TGStr_Notification_TodoTasks(((TDPushMessageContentChecklistTasksDone *) content).taskCount));
 		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
 			return TGStr_Notification_PollAddedOption(actor, ((TDPushMessageContentPollOptionAdded *) content).text);
-		default:
+		case TDPushMessageContentKindPushMessageContentAnimation:
+		case TDPushMessageContentKindPushMessageContentAudio:
+		case TDPushMessageContentKindPushMessageContentContact:
+		case TDPushMessageContentKindPushMessageContentContactRegistered:
+		case TDPushMessageContentKindPushMessageContentDocument:
+		case TDPushMessageContentKindPushMessageContentGame:
+		case TDPushMessageContentKindPushMessageContentGameScore:
+		case TDPushMessageContentKindPushMessageContentInvoice:
+		case TDPushMessageContentKindPushMessageContentLocation:
+		case TDPushMessageContentKindPushMessageContentPhoto:
+		case TDPushMessageContentKindPushMessageContentPoll:
+		case TDPushMessageContentKindPushMessageContentScreenshotTaken:
+		case TDPushMessageContentKindPushMessageContentSticker:
+		case TDPushMessageContentKindPushMessageContentText:
+		case TDPushMessageContentKindPushMessageContentChecklist:
+		case TDPushMessageContentKindPushMessageContentVideo:
+		case TDPushMessageContentKindPushMessageContentVideoNote:
+		case TDPushMessageContentKindPushMessageContentVoiceNote:
+		case TDPushMessageContentKindPushMessageContentBasicGroupChatCreate:
+		case TDPushMessageContentKindPushMessageContentVideoChatStarted:
+		case TDPushMessageContentKindPushMessageContentVideoChatEnded:
+		case TDPushMessageContentKindPushMessageContentChatAddMembers:
+		case TDPushMessageContentKindPushMessageContentChatChangePhoto:
+		case TDPushMessageContentKindPushMessageContentChatChangeTitle:
+		case TDPushMessageContentKindPushMessageContentChatDeleteMember:
+		case TDPushMessageContentKindPushMessageContentChatJoinByLink:
+		case TDPushMessageContentKindPushMessageContentChatJoinByRequest:
+		case TDPushMessageContentKindPushMessageContentMessageForwards:
+		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindUnknown:
 			return nil;
 	}
 }
@@ -326,7 +414,25 @@ NSString *TGPushNotificationText(TDPushMessageContent *content, NSString *actorN
 				return TGStr_PUSH_MESSAGE_VIDEOS_TEXT(album.totalCount);
 			return TGStr_PUSH_MESSAGE_FILES_TEXT(album.totalCount);
 		}
-		default:
+		case TDPushMessageContentKindPushMessageContentHidden:
+		case TDPushMessageContentKindPushMessageContentPaidMedia:
+		case TDPushMessageContentKindPushMessageContentPremiumGiftCode:
+		case TDPushMessageContentKindPushMessageContentGiveaway:
+		case TDPushMessageContentKindPushMessageContentGift:
+		case TDPushMessageContentKindPushMessageContentUpgradedGift:
+		case TDPushMessageContentKindPushMessageContentStory:
+		case TDPushMessageContentKindPushMessageContentChecklist:
+		case TDPushMessageContentKindPushMessageContentInviteVideoChatParticipants:
+		case TDPushMessageContentKindPushMessageContentChatSetBackground:
+		case TDPushMessageContentKindPushMessageContentChatSetTheme:
+		case TDPushMessageContentKindPushMessageContentRecurringPayment:
+		case TDPushMessageContentKindPushMessageContentSuggestProfilePhoto:
+		case TDPushMessageContentKindPushMessageContentSuggestBirthdate:
+		case TDPushMessageContentKindPushMessageContentProximityAlertTriggered:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksAdded:
+		case TDPushMessageContentKindPushMessageContentChecklistTasksDone:
+		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
+		case TDPushMessageContentKindUnknown:
 			break;
 	}
 
@@ -367,7 +473,27 @@ BOOL TGPushNotificationIsSelfNarrating(TDPushMessageContent *content) {
 		case TDPushMessageContentKindPushMessageContentChecklistTasksDone:
 		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
 			return YES;
-		default:
+		case TDPushMessageContentKindPushMessageContentAnimation:
+		case TDPushMessageContentKindPushMessageContentAudio:
+		case TDPushMessageContentKindPushMessageContentContact:
+		case TDPushMessageContentKindPushMessageContentContactRegistered:
+		case TDPushMessageContentKindPushMessageContentDocument:
+		case TDPushMessageContentKindPushMessageContentGame:
+		case TDPushMessageContentKindPushMessageContentInvoice:
+		case TDPushMessageContentKindPushMessageContentLocation:
+		case TDPushMessageContentKindPushMessageContentPhoto:
+		case TDPushMessageContentKindPushMessageContentPoll:
+		case TDPushMessageContentKindPushMessageContentSticker:
+		case TDPushMessageContentKindPushMessageContentText:
+		case TDPushMessageContentKindPushMessageContentChecklist:
+		case TDPushMessageContentKindPushMessageContentVideo:
+		case TDPushMessageContentKindPushMessageContentVideoNote:
+		case TDPushMessageContentKindPushMessageContentVoiceNote:
+		case TDPushMessageContentKindPushMessageContentSuggestProfilePhoto:
+		case TDPushMessageContentKindPushMessageContentSuggestBirthdate:
+		case TDPushMessageContentKindPushMessageContentMessageForwards:
+		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindUnknown:
 			return NO;
 	}
 }

@@ -1,13 +1,14 @@
 #import <UIKit/UIKit.h>
 #import <AddressBook/AddressBook.h>
 #import "TGContactsViewController.h"
-#import "TGContactsScreen.h"
+#import "TGContactsListBridge.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
 #import "TDUser.h"
 #import "TDBirthdate.h"
 
+@class TDSticker;
 @class TGContactsProgressWindow;
 @class TGContactRowData;
 @class TGTableRow;
@@ -16,7 +17,6 @@ extern const NSUInteger kContactPhotoCacheCount;
 extern const NSUInteger kContactPhotoCacheBytes;
 extern const NSUInteger kContactInitialsCacheCount;
 
-extern NSString *const TGContactsSortByLastSeenKey;
 NSString *TGContactsSortedByPresenceTitle(void);
 extern NSString *const TGContactActionInvite;
 extern NSString *const TGContactActionNewGroup;
@@ -31,7 +31,8 @@ UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
 NSString *TGContactSortKey(TDUser *u, BOOL byFirstName);
 NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
-@interface TGContactsViewController () <TGContactsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
+@interface TGContactsViewController () <TGContactsListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
+@property (nonatomic, strong) TGContactsListBridge *list;
 @property (nonatomic, strong) NSArray *users;
 @property (nonatomic, strong) NSArray *filteredUsers;
 @property (nonatomic, strong) NSArray *contactGroups;
@@ -65,10 +66,10 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) NSDate *contactLinkFetchedAt;
 @property (nonatomic, assign) BOOL contactLinkRequested;
 @property (nonatomic, assign) BOOL buildingInviteList;
-@property (nonatomic, strong) NSMutableDictionary *contactFlags;
-@property (nonatomic, strong) NSDictionary *actionFlags;
+@property (nonatomic, strong) NSMutableDictionary *contactUsers;
+@property (nonatomic, strong) TDUser *actionUserDetails;
 @property (nonatomic, assign) BOOL actionBirthdateReady;
-@property (nonatomic, assign) BOOL actionFlagsReady;
+@property (nonatomic, assign) BOOL actionUserDetailsReady;
 @property (nonatomic, strong) NSArray *actionKeys;
 @property (nonatomic, strong) NSArray *serverUsers;
 @property (nonatomic, copy) NSString *serverQuery;
@@ -99,34 +100,30 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Sections)
 
-- (NSArray *)sectionsForScreen;
+- (NSArray *)contactModels;
+- (TGContactRowData *)contactModelForUser:(TDUser *)user title:(NSString *)title groupIndex:(NSInteger)groupIndex;
 - (NSArray *)indexTitlesForScreen;
 - (void)rebuildContactGroups;
-- (NSArray *)actionRowIdentifiers;
-- (TGTableRow *)phonebookBannerRow;
 
 @end
 
 @interface TGContactsViewController (Rows)
 
-- (NSArray *)contactRowsForUsers:(NSArray *)users;
 - (TGContactRowData *)contactRowDataForUser:(TDUser *)u;
 - (UIImage *)initialsAvatarForUser:(TDUser *)u;
-- (TGTableRow *)actionRowForIdentifier:(NSString *)identifier;
-- (void)runActionForIdentifier:(NSString *)identifier;
 - (void)openContactUser:(TDUser *)u;
 
 @end
 
 @interface TGContactsViewController (Badges)
 
-- (NSNumber *)fileIdForEmojiStatusIcon:(TGEmojiBadge *)icon;
+- (NSNumber *)fileIdForEmojiStatusSticker:(TDSticker *)sticker;
 - (TGPeerBadges *)cachedBadgesForUserId:(NSNumber *)userId;
-- (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId;
-- (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
+- (TDSticker *)cachedEmojiStatusStickerForUserId:(NSNumber *)userId;
+- (UIImage *)cachedEmojiStatusImageForSticker:(TDSticker *)sticker;
 - (void)loadBadgesForUser:(TDUser *)u;
 - (void)loadEmojiStatusForUser:(TDUser *)u;
-- (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
+- (void)loadEmojiStatusImageForSticker:(TDSticker *)sticker;
 
 @end
 
@@ -136,11 +133,13 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 @end
 
+#import "TGNotificationCatalog.h"
+
 @interface TGContactsViewController (Refresh)
 
 - (void)refreshTable;
 - (void)reloadTableSoon;
-- (void)userStatusChanged:(NSNotification *)note;
+- (void)userStatusChanged:(TGUserStatusDidChangePayload *)payload;
 
 @end
 

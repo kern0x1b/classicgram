@@ -2,6 +2,7 @@
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
 #import "TGDiskCache.h"
+#import "TGNotificationCatalog.h"
 
 @interface TGRemoteImageView ()
 @property (nonatomic, strong) UIImage *placeholderImage;
@@ -17,19 +18,11 @@ static NSCache *TGRemoteImageMemoryCache(void) {
 	dispatch_once(&onceToken, ^{
 		cache = [[NSCache alloc] init];
 		cache.totalCostLimit = 6 * 1024 * 1024;
-		NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-		NSOperationQueue *main = [NSOperationQueue mainQueue];
-		void (^purge)(NSNotification *) = ^(NSNotification *__unused note) {
+		void (^purge)(void) = ^{
 			[cache removeAllObjects];
 		};
-		[center addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-							object:nil
-							 queue:main
-						usingBlock:purge];
-		[center addObserverForName:UIApplicationDidEnterBackgroundNotification
-							object:nil
-							 queue:main
-						usingBlock:purge];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:purge];
+		[TGApplicationDidEnterBackground observeOnMainQueue:purge];
 	});
 	return cache;
 }

@@ -1,0 +1,15 @@
+#ifndef TG_HOST_TESTS_SEGMENTED_METRICS_TESTS_H
+#define TG_HOST_TESTS_SEGMENTED_METRICS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGSegmentedMetricsTestNaturalSizeIsSixtyEightPerSegment(void);
+TGTestOutcome TGSegmentedMetricsTestTwoSegmentsMatchTheCallsSwitch(void);
+TGTestOutcome TGSegmentedMetricsTestSegmentsTileTheWidth(void);
+TGTestOutcome TGSegmentedMetricsTestSharedWidthRoundsDownLikeTheOriginal(void);
+TGTestOutcome TGSegmentedMetricsTestScopePlatesSitInsetSixWithNoGaps(void);
+TGTestOutcome TGSegmentedMetricsTestPillTabsKeepSixPointGaps(void);
+TGTestOutcome TGSegmentedMetricsTestControlHeights(void);
+TGTestOutcome TGSegmentedMetricsTestBarFrames(void);
+
+#endif

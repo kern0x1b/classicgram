@@ -1,9 +1,9 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGNotificationExceptionsController.h"
 
 extern NSString *const TGSettingsStoriesExceptionsScope;
 
-@interface TGNotificationExceptionsViewController : TGTableScreenController
+@interface TGNotificationExceptionsViewController : TGNotificationExceptionsController
 
 - (instancetype)initWithScope:(NSString *)scope;
 

@@ -2,6 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TGDecodeFault.h"
 
 TDSpeechRecognitionResult *TGTranscriptOfMessage(TDMessage *message) {
 	TDSpeechRecognitionResult *result = nil;
@@ -9,23 +10,31 @@ TDSpeechRecognitionResult *TGTranscriptOfMessage(TDMessage *message) {
 		result = ((TDMessageVoiceNote *)message.content).voiceNote.speechRecognitionResult;
 	else if ([message.content isKindOfClass:TDMessageVideoNote.class])
 		result = ((TDMessageVideoNote *)message.content).videoNote.speechRecognitionResult;
+	if (!result)
+		return nil;
 	switch (result.kind) {
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
 			return result;
-		default:
+		case TDSpeechRecognitionResultKindUnknown:
+			[TGDecodeFault reportTypeName:@"TDSpeechRecognitionResult" source:TGDecodeSourceLocal reason:@"speech recognition result has no known kind"];
 			return nil;
 	}
 }
 
 NSString *TGTranscriptText(TDSpeechRecognitionResult *result) {
+	if (!result)
+		return @"";
 	switch (result.kind) {
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
-			return ((TDSpeechRecognitionResultText *)result).text ?: @"";
+			return ((TDSpeechRecognitionResultText *)result).text;
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultPending:
-			return ((TDSpeechRecognitionResultPending *)result).partialText ?: @"";
-		default:
+			return ((TDSpeechRecognitionResultPending *)result).partialText;
+		case TDSpeechRecognitionResultKindSpeechRecognitionResultError:
+			return @"";
+		case TDSpeechRecognitionResultKindUnknown:
+			[TGDecodeFault reportTypeName:@"TDSpeechRecognitionResult" source:TGDecodeSourceLocal reason:@"speech recognition result has no known kind"];
 			return @"";
 	}
 }

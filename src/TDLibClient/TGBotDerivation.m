@@ -2,195 +2,21 @@
 #import "TGBotAdminRights.h"
 #import "TDLib.h"
 
-static NSString *TGBotText(NSString *value) {
-	return value ?: @"";
-}
-
-static NSNumber *TGBotFileId(TDFile *file) {
-	return file ? @(file.identifier) : nil;
-}
-
-static NSNumber *TGBotPhotoFileId(TDPhoto *photo) {
-	return TGBotFileId(photo.sizes.lastObject.photo);
-}
-
-static NSNumber *TGBotThumbnailFileId(TDThumbnail *thumbnail) {
-	return TGBotFileId(thumbnail.file);
-}
-
-static NSDictionary *TGBotInlineResultInfo(TDInlineQueryResult *result) {
-	NSString *identifier = @"";
-	NSString *title = @"";
-	NSString *description = @"";
-	NSString *kind = @"article";
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	NSNumber *thumbId = nil;
-	NSNumber *fileId = nil;
-
-	switch (result.kind) {
-		case TDInlineQueryResultKindInlineQueryResultArticle: {
-			TDInlineQueryResultArticle *article = (TDInlineQueryResultArticle *)result;
-			identifier = article.identifier;
-			title = TGBotText(article.title);
-			description = TGBotText(article.descriptionValue);
-			out[@"url"] = TGBotText(article.url);
-			thumbId = TGBotThumbnailFileId(article.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultPhoto: {
-			TDInlineQueryResultPhoto *photo = (TDInlineQueryResultPhoto *)result;
-			identifier = photo.identifier;
-			title = TGBotText(photo.title);
-			description = TGBotText(photo.descriptionValue);
-			kind = @"photo";
-			fileId = TGBotPhotoFileId(photo.photo);
-			thumbId = fileId;
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultSticker: {
-			TDInlineQueryResultSticker *sticker = (TDInlineQueryResultSticker *)result;
-			identifier = sticker.identifier;
-			title = TGBotText(sticker.sticker.emoji);
-			kind = @"sticker";
-			fileId = TGBotFileId(sticker.sticker.sticker);
-			thumbId = TGBotThumbnailFileId(sticker.sticker.thumbnail) ?: fileId;
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultAnimation: {
-			TDInlineQueryResultAnimation *animation = (TDInlineQueryResultAnimation *)result;
-			identifier = animation.identifier;
-			title = TGBotText(animation.title);
-			kind = @"animation";
-			fileId = TGBotFileId(animation.animation.animation);
-			thumbId = TGBotThumbnailFileId(animation.animation.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVideo: {
-			TDInlineQueryResultVideo *video = (TDInlineQueryResultVideo *)result;
-			identifier = video.identifier;
-			title = TGBotText(video.title);
-			description = TGBotText(video.descriptionValue);
-			kind = @"video";
-			fileId = TGBotFileId(video.video.video);
-			thumbId = TGBotThumbnailFileId(video.video.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultAudio: {
-			TDInlineQueryResultAudio *audio = (TDInlineQueryResultAudio *)result;
-			identifier = audio.identifier;
-			title = TGBotText(audio.audio.title);
-			description = TGBotText(audio.audio.performer);
-			kind = @"audio";
-			fileId = TGBotFileId(audio.audio.audio);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVoiceNote: {
-			TDInlineQueryResultVoiceNote *voice = (TDInlineQueryResultVoiceNote *)result;
-			identifier = voice.identifier;
-			title = TGBotText(voice.title);
-			kind = @"voiceNote";
-			fileId = TGBotFileId(voice.voiceNote.voice);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultDocument: {
-			TDInlineQueryResultDocument *document = (TDInlineQueryResultDocument *)result;
-			identifier = document.identifier;
-			title = TGBotText(document.title);
-			description = TGBotText(document.descriptionValue);
-			kind = @"document";
-			fileId = TGBotFileId(document.document.document);
-			thumbId = TGBotThumbnailFileId(document.document.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultLocation: {
-			TDInlineQueryResultLocation *location = (TDInlineQueryResultLocation *)result;
-			identifier = location.identifier;
-			title = TGBotText(location.title);
-			kind = @"location";
-			thumbId = TGBotThumbnailFileId(location.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVenue: {
-			TDInlineQueryResultVenue *venue = (TDInlineQueryResultVenue *)result;
-			identifier = venue.identifier;
-			title = TGBotText(venue.venue.title);
-			description = TGBotText(venue.venue.address);
-			kind = @"venue";
-			thumbId = TGBotThumbnailFileId(venue.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultContact: {
-			TDInlineQueryResultContact *contact = (TDInlineQueryResultContact *)result;
-			identifier = contact.identifier;
-			title = [NSString stringWithFormat:@"%@ %@",
-				TGBotText(contact.contact.firstName), TGBotText(contact.contact.lastName)];
-			description = TGBotText(contact.contact.phoneNumber);
-			kind = @"contact";
-			thumbId = TGBotThumbnailFileId(contact.thumbnail);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultGame: {
-			TDInlineQueryResultGame *game = (TDInlineQueryResultGame *)result;
-			identifier = game.identifier;
-			title = TGBotText(game.game.title);
-			description = TGBotText(game.game.descriptionValue);
-			kind = @"game";
-			thumbId = TGBotPhotoFileId(game.game.photo);
-			break;
-		}
-		default:
-			break;
-	}
-
-	out[@"id"] = identifier;
-	out[@"title"] = title;
-	out[@"description"] = description;
-	out[@"kind"] = kind;
-	if (thumbId)
-		out[@"thumbId"] = thumbId;
-	if (fileId)
-		out[@"fileId"] = fileId;
-	return out;
-}
-
 NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDBotCommand *command in commands) {
 		[out addObject:@{
-			@"command" : TGBotText(command.command),
-			@"description" : TGBotText(command.descriptionValue),
+			@"command" : command.command,
+			@"description" : command.descriptionValue,
 			@"isEphemeral" : @(command.isEphemeral),
 		}];
 	}
 	return out;
 }
 
-NSDictionary *TGBotInfoFromFullInfo(TDUserFullInfo *full) {
-	TDBotInfo *info = full.botInfo;
-	if (!info)
-		return nil;
-	return @{
-		@"description" : TGBotText(info.descriptionValue),
-		@"shortDescription" : TGBotText(info.shortDescription),
-		@"commands" : TGBotCommandsFromList(info.commands),
-		@"menuButtonText" : TGBotText(info.menuButton.text),
-		@"menuButtonUrl" : TGBotText(info.menuButton.url),
-	};
-}
-
-NSDictionary *TGBotVerificationParameters(TDBotVerificationParameters *parameters) {
-	if (!parameters)
-		return nil;
-	return @{
-		@"organizationName" : TGBotText(parameters.organizationName),
-		@"canSetCustomDescription" : @(parameters.canSetCustomDescription),
-		@"defaultCustomDescription" : TGBotText(parameters.defaultCustomDescription.text),
-	};
-}
-
 NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 	if (!rights)
-		return @{};
+		return nil;
 	return @{
 		@"can_manage_chat" : @(rights.canManageChat),
 		@"can_change_info" : @(rights.canChangeInfo),
@@ -213,6 +39,8 @@ NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
 }
 
 TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
+	if (!rights)
+		return nil;
 	NSDictionary *normalised = TGBotAdminRightsNormalised(rights);
 	return [[TDChatAdministratorRights alloc] initWithCanManageChat:[normalised[@"can_manage_chat"] boolValue]
 		canChangeInfo:[normalised[@"can_change_info"] boolValue]
@@ -234,97 +62,20 @@ TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
 		isAnonymous:[normalised[@"is_anonymous"] boolValue]];
 }
 
-NSDictionary *TGBotStartLinkInfo(TDInternalLinkType *type) {
-	switch (type.kind) {
-		case TDInternalLinkTypeKindInternalLinkTypeBotStart: {
-			TDInternalLinkTypeBotStart *start = (TDInternalLinkTypeBotStart *)type;
-			return @{
-				@"username" : TGBotText(start.botUsername),
-				@"parameter" : TGBotText(start.startParameter),
-				@"inGroup" : @NO,
-				@"inChannel" : @NO,
-				@"administratorRights" : @{},
-				@"autostart" : start.autostart ? @YES : @NO,
-			};
-		}
-		case TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup: {
-			TDInternalLinkTypeBotStartInGroup *group = (TDInternalLinkTypeBotStartInGroup *)type;
-			return @{
-				@"username" : TGBotText(group.botUsername),
-				@"parameter" : TGBotText(group.startParameter),
-				@"inGroup" : @YES,
-				@"inChannel" : @NO,
-				@"administratorRights" : TGBotAdminRightsDictionary(group.administratorRights),
-				@"autostart" : @NO,
-			};
-		}
-		case TDInternalLinkTypeKindInternalLinkTypeBotAddToChannel: {
-			TDInternalLinkTypeBotAddToChannel *channel = (TDInternalLinkTypeBotAddToChannel *)type;
-			return @{
-				@"username" : TGBotText(channel.botUsername),
-				@"parameter" : @"",
-				@"inGroup" : @NO,
-				@"inChannel" : @YES,
-				@"administratorRights" : TGBotAdminRightsDictionary(channel.administratorRights),
-				@"autostart" : @NO,
-			};
-		}
-		default:
-			return nil;
-	}
-}
-
-NSDictionary *TGBotInlineQueryResults(TDInlineQueryResults *results) {
-	NSMutableArray *list = [NSMutableArray array];
-	for (TDInlineQueryResult *entry in results.results)
-		[list addObject:TGBotInlineResultInfo(entry)];
-
-	TDInlineQueryResultsButtonType *buttonType = results.button.type;
-	BOOL startBot = buttonType && buttonType.kind == TDInlineQueryResultsButtonTypeKindInlineQueryResultsButtonTypeStartBot;
-	TDInlineQueryResultsButtonTypeStartBot *startType = startBot ? (TDInlineQueryResultsButtonTypeStartBot *)buttonType : nil;
-	return @{
-		@"queryId" : @(results.inlineQueryId),
-		@"nextOffset" : TGBotText(results.nextOffset),
-		@"buttonText" : startBot ? TGBotText(results.button.text) : @"",
-		@"buttonParameter" : startBot ? TGBotText(startType.parameter) : @"",
-		@"results" : list,
-	};
-}
-
 NSDictionary *TGBotUserSummary(TDUser *user) {
-	NSString *full = [NSString stringWithFormat:@"%@ %@", TGBotText(user.firstName), TGBotText(user.lastName)];
-	return @{
+	NSString *full = [NSString stringWithFormat:@"%@ %@", user.firstName, user.lastName];
+	NSMutableDictionary *summary = [@{
 		@"id" : @(user.identifier),
 		@"name" : [full stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]],
-		@"username" : TGBotUsername(user),
-	};
+	} mutableCopy];
+	NSString *username = TGBotUsername(user);
+	if (username)
+		summary[@"username"] = username;
+	return [summary copy];
 }
 
 NSString *TGBotUsername(TDUser *user) {
-	return TGBotText(user.usernames.activeUsernames.firstObject);
-}
-
-NSDictionary *TGBotVerificationTarget(TDChat *chat) {
-	TDChatType *type = chat.type;
-	if (!type)
-		return nil;
-	NSString *title = TGBotText(chat.title);
-	switch (type.kind) {
-		case TDChatTypeKindChatTypePrivate: {
-			int64_t userId = ((TDChatTypePrivate *)type).userId;
-			if (userId == 0)
-				return nil;
-			return @{@"targetId" : @(userId), @"isChat" : @NO, @"displayName" : title};
-		}
-		case TDChatTypeKindChatTypeSupergroup:
-		case TDChatTypeKindChatTypeBasicGroup: {
-			if (chat.identifier == 0)
-				return nil;
-			return @{@"targetId" : @(chat.identifier), @"isChat" : @YES, @"displayName" : title};
-		}
-		default:
-			return nil;
-	}
+	return user.usernames.activeUsernames.firstObject;
 }
 
 TDMessageSender *TGBotVerifiedSender(int64_t targetId, BOOL isChat) {
@@ -333,12 +84,44 @@ TDMessageSender *TGBotVerifiedSender(int64_t targetId, BOOL isChat) {
 	return [[TDMessageSenderUser alloc] initWithUserId:targetId];
 }
 
-NSDictionary *TGBotCallbackAnswer(TDCallbackQueryAnswer *answer) {
-	if (!answer)
-		return nil;
-	return @{
-		@"text" : TGBotText(answer.text),
-		@"showAlert" : @(answer.showAlert),
-		@"url" : TGBotText(answer.url),
-	};
+int64_t TGBotPrivateUserId(TDChat *chat) {
+	TDChatType *type = chat.type;
+	if (!type || type.kind != TDChatTypeKindChatTypePrivate)
+		return 0;
+	return ((TDChatTypePrivate *)type).userId;
+}
+
+int64_t TGBotVerificationTargetId(TDChat *chat) {
+	TDChatType *type = chat.type;
+	if (!type)
+		return 0;
+	switch (type.kind) {
+		case TDChatTypeKindChatTypePrivate:
+			return ((TDChatTypePrivate *)type).userId;
+		case TDChatTypeKindChatTypeSupergroup:
+		case TDChatTypeKindChatTypeBasicGroup:
+			return chat.identifier;
+		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
+			return 0;
+	}
+}
+
+BOOL TGBotVerificationTargetIsChat(TDChat *chat) {
+	TDChatType *type = chat.type;
+	if (!type)
+		return NO;
+	switch (type.kind) {
+		case TDChatTypeKindChatTypeSupergroup:
+		case TDChatTypeKindChatTypeBasicGroup:
+			return YES;
+		case TDChatTypeKindChatTypePrivate:
+		case TDChatTypeKindChatTypeSecret:
+		case TDChatTypeKindUnknown:
+			return NO;
+	}
+}
+
+TDError *TGBotsFailure(NSString *reason) {
+	return [[TDError alloc] initWithCode:400 message:reason];
 }

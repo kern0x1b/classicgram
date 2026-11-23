@@ -1,13 +1,18 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
-#import "TGMessageInfoScreen.h"
-#import "TGPollOptionVotersScreen.h"
-#import "TGPollVoteStatisticsScreen.h"
+#import "TGMessageInfoListBridge.h"
+#import "TGMessageInfoRowModel.h"
+#import "TGPollOptionVotersListBridge.h"
+#import "TGPollVoteStatisticsController.h"
+#import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
-#import "TGTableRow.h"
-#import "TGTableSection.h"
+#import "TGMessagePresentation.h"
+#import "TGMessageService.h"
+#import "TGClient+Private.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGByteFormat.h"
@@ -23,6 +28,10 @@
 #import "TGClient+Translation.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
+#import "TGStoryService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
@@ -47,7 +56,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	return key;
 }
 
-@interface TGMessageInfoViewController () <TGMessageInfoScreenSource>
+@interface TGMessageInfoViewController () <TGMessageInfoListHandler>
+@property (nonatomic, strong) TGMessageInfoListBridge *list;
 @end
 
 @implementation TGMessageInfoViewController {
@@ -57,12 +67,28 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (instancetype)init {
-	__block __weak TGMessageInfoViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGMessageInfoScreenBuild(source); } style:TGMessageInfoScreenStyle()];
-	if (self) {
-		source = self;
-	}
+	TGMessageInfoListBridge *list = [[TGMessageInfoListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (!self)
+		return nil;
+	_list = list;
+	list.handler = self;
 	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self infoRows], nil);
+}
+
+- (void)selectModel:(TGMessageInfoRowModel *)model {
+	[self performRowAction:model.action title:model.title identifier:model.identifier];
+}
+
+- (void)changeModel:(TGMessageInfoRowModel *)model value:(NSInteger)value {
+	if (value == 1)
+		[self rateTranscriptGood];
+	else
+		[self rateTranscriptBad];
 }
 
 - (void)viewDidLoad {
@@ -106,6 +132,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)refresh {
+	self.list.models = [self infoRows];
 	[self refreshScreen];
 	[self revealFocusSection];
 }
@@ -134,19 +161,17 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (NSTimeInterval)messageDate {
-	id date = self.message[@"date"];
-	return [date isKindOfClass:NSNumber.class] ? [date doubleValue] : 0;
+	return TGMessageModel(self.message).date;
 }
 
 - (void)loadEverything {
 	int64_t messageId = self.messageId;
 	int64_t chatId = self.chatId;
-	NSString *kind = [self stringOf:self.message[@"kind"]] ?: @"message";
+	NSString *kind = TGMessageModel(self.message).content.typeName ?: @"message";
 	BOOL outgoing = TGMessageModel(self.message).isOutgoing;
 	__weak typeof(self) weakSelf = self;
 
-	TGClient *client = [TGClient shared];
-	[client hasMediaForMessage:messageId inChat:chatId completion:^(BOOL hasMedia) {
+	[TGMessageService hasMediaForMessage:messageId inChat:chatId completion:^(BOOL hasMedia) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf || !hasMedia)
 			return;
@@ -156,7 +181,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}];
 
 	if (outgoing && !self.group) {
-		[client readDateOfMessage:messageId inChat:chatId completion:^(NSString *status, NSTimeInterval when) {
+		[TGMessageService readDateOfMessage:messageId inChat:chatId completion:^(NSString *status, NSTimeInterval when) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -176,7 +201,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 
 	if (outgoing && self.group) {
-		[client viewersOfMessage:messageId
+		[TGMessageService viewersOfMessage:messageId
 						  inChat:chatId
 					  completion:^(NSArray *viewers, NSString *unavailableReason) {
 						  TGMessageInfoViewController *strongSelf = weakSelf;
@@ -199,13 +224,13 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  }];
 	}
 
-	[client threadForMessage:messageId inChat:chatId completion:^(NSDictionary *thread) {
+	[TGMessageService messageThreadWithChatId:chatId messageId:messageId completion:^(TDMessageThreadInfo *thread, TDError *error) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
-		if (!strongSelf || ![thread isKindOfClass:NSDictionary.class])
+		if (!strongSelf || error != nil || !thread)
 			return;
-		strongSelf.threadChatId = [thread[@"chatId"] longLongValue];
-		NSInteger replies = [thread[@"replies"] integerValue];
-		NSInteger unread = [thread[@"unread"] integerValue];
+		strongSelf.threadChatId = thread.chatId;
+		NSInteger replies = thread.replyInfo.replyCount;
+		NSInteger unread = thread.unreadMessageCount;
 		NSString *repliesText = TGStr_Conversation_MessageViewComments(replies);
 		NSString *comments = unread > 0
 			? TGStr_Chat_MessageInfoCommentsUnreadFormat(repliesText, (int)unread)
@@ -231,32 +256,36 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			to:@"Poll"];
 	}
 	BOOL pollClosed = poll.isClosed;
-	if (options.count)
-		[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
-									completion:^(NSDictionary *properties) {
+	[TGMessageService messagePropertiesWithChatId:chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
 										TGMessageInfoViewController *strongSelf = weakSelf;
-										if (!strongSelf)
+										if (!strongSelf || error != nil || !properties)
 											return;
-										if (!pollClosed && [properties[@"canEdit"] boolValue])
+										if (options.count && !pollClosed && properties.canBeEdited)
 											[strongSelf addRow:TGStr_Conversation_StopPoll() detail:nil
 												action:@"stopPoll"
 													to:@"Poll"];
-										if ([properties[@"canGetPollVoteStatistics"] boolValue])
+										if (properties.canGetStatistics)
+											[strongSelf addRow:TGStr_Stats_PublicForwards() detail:nil
+												action:@"publicForwards"
+													to:@"Details"];
+										if (options.count && properties.canGetPollVoteStatistics)
 											[strongSelf addRow:TGStr_PollStats_Title() detail:nil
 												action:@"pollStats"
 													to:@"Poll"];
 									}];
 
 	if ([kind isEqualToString:@"messageStory"]) {
-		[client storyForMessage:messageId inChat:chatId completion:^(NSDictionary *story) {
+		[TGStoryService storyForMessageWithChatId:chatId messageId:messageId completion:^(TDStory *story, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (![story isKindOfClass:NSDictionary.class]) {
-				[strongSelf addRow:TGStr_Notification_Story() detail:TGStr_Story_TooltipExpired() action:nil to:@"Story"];
+			if (error) {
+				[strongSelf addRow:TGStr_Notification_Story() detail:TGFriendlyErrorText(error.message, TGStr_Story_TooltipExpired()) action:nil to:@"Story"];
 				return;
 			}
-			NSString *caption = [strongSelf stringOf:story[@"caption"]];
+			NSString *caption = story.caption.text;
 			if (caption.length)
 				[strongSelf addRow:TGStr_Conversation_InputTextCaptionPlaceholder() detail:caption action:nil to:@"Story"];
 		}];
@@ -267,9 +296,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if (!self.group) {
 		[self addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 	} else {
-		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+		[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, __unused TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (!strongSelf || error || [info[@"isSupergroup"] boolValue])
+			if (!strongSelf || error || supergroup != nil)
 				return;
 			[strongSelf addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 		}];
@@ -278,8 +307,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)loadTranscript {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(TDSpeechRecognitionResult *transcript) {
+	[TGMessageService speechTranscriptForMessage:self.messageId inChat:self.chatId completion:^(TDSpeechRecognitionResult *transcript) {
 		TGMessageInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -308,45 +336,23 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 #pragma mark - table
 
-- (NSArray *)infoSections {
-	NSMutableArray *sections = [NSMutableArray array];
+- (NSArray *)infoRows {
+	NSMutableArray *models = [NSMutableArray array];
 	for (NSString *name in [self visibleSectionNames]) {
 		NSString *identifier = [NSString stringWithFormat:@"info_%lu", (unsigned long)[_order indexOfObject:name]];
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier
-																  header:TGMessageInfoSectionTitle(name)
-																  footer:nil];
+		NSString *sectionTitle = TGMessageInfoSectionTitle(name);
 		NSArray *list = _rows[name];
 		for (NSUInteger index = 0; index < list.count; index++) {
+			NSDictionary *item = list[index];
 			NSString *rowIdentifier = [NSString stringWithFormat:@"%@_%lu", identifier, (unsigned long)index];
-			[section addRow:[self rowForItem:list[index] identifier:rowIdentifier]];
+			[models addObject:[TGMessageInfoRowModel modelWithSection:sectionTitle
+															identifier:rowIdentifier
+																 title:item[@"title"]
+																detail:item[@"detail"]
+																action:item[@"action"]]];
 		}
-		[sections addObject:section];
 	}
-	return sections;
-}
-
-- (TGTableRow *)rowForItem:(NSDictionary *)item identifier:(NSString *)identifier {
-	NSString *title = item[@"title"];
-	NSString *detail = item[@"detail"];
-	NSString *action = item[@"action"];
-	__weak typeof(self) weakSelf = self;
-	if ([action isEqualToString:@"rateChoice"]) {
-		TGMessageInfoRatingData *data = [TGMessageInfoRatingData dataWithTitle:title
-			good:^{ [weakSelf rateTranscriptGood]; }
-			bad:^{ [weakSelf rateTranscriptBad]; }];
-		return [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
-	}
-	dispatch_block_t tapped = ^{
-		[weakSelf performRowAction:action title:title identifier:identifier];
-	};
-	if ([action isEqualToString:@"deleteDay"])
-		return [TGTableRow destructiveRowWithIdentifier:identifier title:title enabled:YES action:tapped];
-	if ([action isEqualToString:@"openThread"] || [action isEqualToString:@"seenBy"] ||
-		[action isEqualToString:@"pollStats"] || [action hasPrefix:@"voters:"])
-		return [TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:tapped];
-	if (action.length)
-		return [TGTableRow actionRowWithIdentifier:identifier title:title enabled:YES action:tapped];
-	return [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
+	return models;
 }
 
 - (void)performRowAction:(NSString *)action title:(NSString *)title identifier:(NSString *)identifier {
@@ -374,14 +380,21 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action isEqualToString:@"stopPoll"]) {
-		UIActionSheet *sheet = [[UIActionSheet alloc]
+		TGActionSheet *sheet = [[TGActionSheet alloc]
 					 initWithTitle:TGStr_Conversation_StopPollAlertText()
 						  delegate:self
 				 cancelButtonTitle:TGStr_Common_Cancel()
 			destructiveButtonTitle:TGStr_Conversation_StopPoll()
 				 otherButtonTitles:nil];
 		sheet.tag = kInfoStopPollActionSheetTag;
-		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"row_%@", identifier]] inView:self.tableView];
+		return;
+	}
+	if ([action isEqualToString:@"publicForwards"]) {
+		TGPublicForwardsViewController *forwards = [[TGPublicForwardsViewController alloc] init];
+		forwards.chatId = self.chatId;
+		forwards.messageId = self.messageId;
+		[self.navigationController pushViewController:forwards animated:YES];
 		return;
 	}
 	if ([action isEqualToString:@"pollStats"]) {
@@ -405,7 +418,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action isEqualToString:@"resend"]) {
-		if ([self.message[@"needAnotherReplyQuote"] boolValue]) {
+		if (self.presentation.needAnotherReplyQuote) {
 			UIAlertView *ask = [[TGAlertView alloc]
 					initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
 							message:TGStr_Conversation_QuoteOutdatedText()
@@ -416,29 +429,17 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			[ask show];
 			return;
 		}
-		if (_resendInFlight)
-			return;
-		_resendInFlight = YES;
-		BOOL dropQuote = [self.message[@"needDropReply"] boolValue];
-		int64_t paidStarCount = [self.message[@"requiredPaidMessageStarCount"] longLongValue];
-		TGClient *client = [TGClient shared];
-		__weak typeof(self) weakSelf = self;
-		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
-					  paidStarCount:paidStarCount completion:^(NSArray *messages) {
-			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (strongSelf)
-				strongSelf->_resendInFlight = NO;
-		}];
+		[self resendDroppingQuote:self.presentation.needDropReply];
 		return;
 	}
 	if ([action isEqualToString:@"deleteDay"]) {
-		UIActionSheet *sheet = [[UIActionSheet alloc]
+		TGActionSheet *sheet = [[TGActionSheet alloc]
 					 initWithTitle:TGStr_MessageCalendar_DeleteAlertText(1)
 						  delegate:self
 				 cancelButtonTitle:TGStr_Common_Cancel()
 			destructiveButtonTitle:TGStr_Common_Delete()
 				 otherButtonTitles:nil];
-		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"row_%@", identifier]] inView:self.tableView];
 	}
 }
 
@@ -460,8 +461,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)rateTranscript:(BOOL)good {
-	TGClient *client = [TGClient shared];
-	[client rateSpeechRecognitionForMessage:self.messageId inChat:self.chatId good:good];
+	__weak typeof(self) weakSelf = self;
+	[TGMessageService rateSpeechRecognitionWithChatId:self.chatId messageId:self.messageId isGood:good completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf say:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+	}];
 	[self say:@"" message:TGStr_Chat_AudioTranscriptionFeedbackTip()];
 	NSMutableArray *list = _rows[@"Voice"];
 	for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
@@ -470,25 +474,38 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	[self refresh];
 }
 
+- (void)resendDroppingQuote:(BOOL)dropQuote {
+	if (_resendInFlight)
+		return;
+	_resendInFlight = YES;
+	__weak typeof(self) weakSelf = self;
+	[TGMessageService resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:dropQuote
+						paidStarCount:self.presentation.requiredPaidMessageStarCount
+						   completion:^(__unused TDMessages *messages, TDError *error) {
+		TGMessageInfoViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf->_resendInFlight = NO;
+		if (error)
+			[strongSelf say:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+	}];
+}
+
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (alertView.tag == kInfoQuoteOutdatedAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		TGClient *client = [TGClient shared];
-		int64_t paidStarCount = [self.message[@"requiredPaidMessageStarCount"] longLongValue];
-		[client resendMessages:@[ @(self.messageId) ] inChat:self.chatId dropQuote:YES
-					  paidStarCount:paidStarCount completion:nil];
+		[self resendDroppingQuote:YES];
 		return;
 	}
 	if (alertView.tag != kInfoCaptionAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
 	NSString *caption = @"";
 	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		caption = [alertView textFieldAtIndex:0].text ?: @"";
-	TGClient *client = [TGClient shared];
-	[client editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
+		caption = [alertView textFieldAtIndex:0].text;
+	[TGMessageService editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
 						 entities:nil
-		  showCaptionAboveMedia:[self.message[@"captionAboveMedia"] boolValue]
+		  showCaptionAboveMedia:[TGMessagePresentation presentationOfFlat:self.message context:TGCurrentFlattenContext()].captionAboveMedia
 					  completion:nil];
 }
 
@@ -497,22 +514,20 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	if (sheet.tag == kInfoStopPollActionSheetTag) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] stopPoll:self.messageId
-							  inChat:self.chatId
-						  completion:^(BOOL ok) {
-							  TGMessageInfoViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (!ok) {
-								  [strongSelf say:@"" message:TGStr_Toast_CouldNotStopPoll()];
-								  return;
-							  }
-							  NSMutableArray *list = strongSelf->_rows[@"Poll"];
-							  for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
-								  if ([list[i][@"action"] isEqualToString:@"stopPoll"])
-									  [list removeObjectAtIndex:(NSUInteger)i];
-							  [strongSelf refresh];
-						  }];
+		[TGMessageService stopPollWithChatId:self.chatId messageId:self.messageId completion:^(__unused TDOk *ok, TDError *error) {
+			TGMessageInfoViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (error) {
+				[strongSelf say:@"" message:TGStr_Toast_CouldNotStopPoll()];
+				return;
+			}
+			NSMutableArray *list = strongSelf->_rows[@"Poll"];
+			for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
+				if ([list[i][@"action"] isEqualToString:@"stopPoll"])
+					[list removeObjectAtIndex:(NSUInteger)i];
+			[strongSelf refresh];
+		}];
 		return;
 	}
 	NSTimeInterval date = [self messageDate];
@@ -526,11 +541,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 										  fromDate:[NSDate dateWithTimeIntervalSince1970:date]];
 	NSTimeInterval start = [[calendar dateFromComponents:parts] timeIntervalSince1970];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteMessagesInChat:self.chatId
-								   fromDate:start
-									 toDate:start + 86399
-								forEveryone:NO
-								 completion:^(TDError *error) {
+	[TGMessageService deleteChatMessagesByDateWithChatId:self.chatId minDate:(int32_t)start maxDate:(int32_t)(start + 86399) completion:^(__unused TDOk *ok, TDError *error) {
 									 TGMessageInfoViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -543,7 +554,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 }
 
 - (void)say:(NSString *)title message:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:(title ?: @"")
+	[[[TGAlertView alloc] initWithTitle:title
 								message:message
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
@@ -552,7 +563,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 @end
 
-@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsScreenSource>
+@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsBridge>
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, strong) NSArray *chartPoints;
 @property (nonatomic, copy) NSString *leftDateText;
@@ -562,62 +573,61 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 @implementation TGPollVoteStatisticsViewController
 
 - (instancetype)init {
-	__block __weak TGPollVoteStatisticsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollVoteStatisticsScreenBuild(source); } style:TGPollVoteStatisticsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
+		self.bridge = self;
 		_loading = YES;
 		_chartPoints = @[];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
+- (TGPollVoteStatisticsContent *)content {
+	TGPollVoteStatisticsContent *content = [[TGPollVoteStatisticsContent alloc] init];
+	content.isLoading = self.loading;
+	content.hasChart = self.chartPoints.count >= 2;
+	content.chartPoints = self.chartPoints;
+	content.leftDateText = self.leftDateText;
+	content.rightDateText = self.rightDateText;
+	return content;
+}
 
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(TDStatisticalGraph *graph, TDError *error) {
+	[TGMessageService pollVoteStatisticsWithChatId:self.chatId messageId:self.messageId isDark:NO completion:^(TDPollVoteStatistics *result, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showLoadFailure];
+			[strongSelf showLoadFailureWithCompletion:completion];
 			return;
 		}
+		TDStatisticalGraph *graph = TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil;
 		NSString *token = TGChannelsGraphToken(graph);
 		if (!TGChannelsGraphJson(graph) && token.length) {
-			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
+			[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 				if (loadError) {
-					[strongSelf showLoadFailure];
+					[strongSelf showLoadFailureWithCompletion:completion];
 					return;
 				}
-				[strongSelf applyGraph:loaded];
+				[strongSelf applyGraph:loaded completion:completion];
 			}];
 			return;
 		}
-		[strongSelf applyGraph:graph];
+		[strongSelf applyGraph:graph completion:completion];
 	}];
 }
 
-- (BOOL)isLoading {
-	return self.loading;
-}
-
-- (BOOL)hasChart {
-	return self.chartPoints.count >= 2;
-}
-
-- (void)showLoadFailure {
-	[self applyGraph:nil];
-	[[[UIAlertView alloc] initWithTitle:@""
+- (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
+	[self applyGraph:nil completion:completion];
+	[[[TGAlertView alloc] initWithTitle:@""
 								message:TGStr_Login_UnknownError()
 							   delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
-- (void)applyGraph:(TDStatisticalGraph *)graph {
+- (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {
 	NSString *json = TGChannelsGraphJson(graph);
 	NSArray *points = nil;
 	NSString *left = nil, *right = nil;
@@ -655,17 +665,18 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 
 	self.loading = NO;
-	self.chartPoints = points ?: @[];
+	self.chartPoints = points;
 	self.leftDateText = left;
 	self.rightDateText = right;
-	[self refreshScreen];
+	completion(nil);
 }
 
 @end
 
 static const NSInteger kPollOptionVotersPageSize = 50;
 
-@interface TGPollOptionVotersViewController () <TGPollOptionVotersScreenSource>
+@interface TGPollOptionVotersViewController () <TGPollOptionVotersListHandler>
+@property (nonatomic, strong) TGPollOptionVotersListBridge *list;
 @property (nonatomic, strong) NSMutableArray *voters;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL exhausted;
@@ -676,18 +687,14 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 @implementation TGPollOptionVotersViewController
 
 - (instancetype)init {
-	__block __weak TGPollOptionVotersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollOptionVotersScreenBuild(source); } style:TGPollOptionVotersScreenStyle()];
+	TGPollOptionVotersListBridge *list = [[TGPollOptionVotersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		self.voters = [NSMutableArray array];
 	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self loadFirstPage];
 }
 
 - (NSString *)screenTitle {
@@ -712,22 +719,26 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	self.exhausted = !voters.count || (total > 0 && (NSInteger)self.voters.count >= total);
 }
 
-- (void)loadFirstPage {
+- (void)loadFirstPageWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	self.loading = YES;
 	self.failed = NO;
 	self.exhausted = NO;
 	self.votersGeneration++;
 	[self.voters removeAllObjects];
+	self.list.models = @[];
 	NSInteger generation = self.votersGeneration;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votersForPollOption:self.optionIndex ofMessage:self.messageId
+	[TGMessageService votersForPollOption:self.optionIndex ofMessage:self.messageId
 									 inChat:self.chatId offset:0 limit:kPollOptionVotersPageSize
 								 completion:^(BOOL ok, NSArray *voters, NSInteger total) {
 									 TGPollOptionVotersViewController *strongSelf = weakSelf;
-									 if (!strongSelf || strongSelf.votersGeneration != generation)
+									 if (!strongSelf || strongSelf.votersGeneration != generation) {
+										 if (completion)
+											 completion(nil, [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
 										 return;
+									 }
 									 strongSelf.loading = NO;
 									 if (ok) {
 										 [strongSelf appendVoters:voters total:total];
@@ -735,8 +746,19 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 										 strongSelf.exhausted = YES;
 										 strongSelf.failed = YES;
 									 }
+									 strongSelf.list.models = [strongSelf.voters copy];
 									 [strongSelf refreshScreen];
+									 if (completion)
+										 completion(ok ? strongSelf.list.models : nil, ok ? nil : [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
 								 }];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	[self loadFirstPageWithCompletion:completion];
+}
+
+- (void)loadFirstPage {
+	[self loadFirstPageWithCompletion:nil];
 }
 
 - (void)loadMoreVoters {
@@ -747,7 +769,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votersForPollOption:self.optionIndex ofMessage:self.messageId
+	[TGMessageService votersForPollOption:self.optionIndex ofMessage:self.messageId
 									 inChat:self.chatId offset:(NSInteger)self.voters.count
 									  limit:kPollOptionVotersPageSize
 								 completion:^(BOOL ok, NSArray *voters, NSInteger total) {
@@ -755,24 +777,12 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 									 if (!strongSelf || strongSelf.votersGeneration != generation)
 										 return;
 									 strongSelf.loading = NO;
-									 if (ok)
+									 if (ok) {
 										 [strongSelf appendVoters:voters total:total];
+										 strongSelf.list.models = [strongSelf.voters copy];
+									 }
 									 [strongSelf refreshScreen];
 								 }];
-}
-
-- (NSArray *)voterRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.voters.count];
-	[self.voters enumerateObjectsUsingBlock:^(NSDictionary *voter, NSUInteger index, BOOL *stop) {
-		NSString *name = [voter[@"name"] isKindOfClass:NSString.class] ? voter[@"name"] : @"";
-		int64_t voterId = [voter[@"id"] longLongValue];
-		NSString *identifier = [NSString stringWithFormat:@"voter_%lu", (unsigned long)index];
-		TGTableRow *row = voterId > 0
-			? [TGTableRow avatarRowWithIdentifier:identifier title:name subtitle:nil userId:voterId action:nil]
-			: [TGTableRow chatAvatarRowWithIdentifier:identifier title:name subtitle:nil chatId:voterId action:nil];
-		[rows addObject:row];
-	}];
-	return rows;
 }
 
 @end

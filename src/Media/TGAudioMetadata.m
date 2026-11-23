@@ -1,9 +1,11 @@
 #import "TGAudioMetadata.h"
+#import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGFileDownloadService.h"
 #import <AVFoundation/AVFoundation.h>
+#import "TGImageRender.h"
 
-NSString *const TGAudioMetadataChangedNotification = @"TGAudioMetadataChanged";
+NSString *const TGAudioMetadataChangedNotification = @"TGAudioMetadataChangedNotification";
 NSString *const TGAudioMetadataFileIdKey = @"fileId";
 
 static NSMutableDictionary *sCache = nil;
@@ -72,10 +74,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 					return;
 				sCache[key] = parsed;
 			}
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGAudioMetadataChangedNotification
-							  object:nil
-							userInfo:@{TGAudioMetadataFileIdKey : key}];
+			[TGAudioMetadataChanged postObject:nil fileId:fileId];
 		});
 	});
 }
@@ -166,24 +165,22 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	[[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side)
-								cornerRadius:cornerRadius] addClip];
+	UIImage *tile = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		[[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, side, side)
+									cornerRadius:cornerRadius] addClip];
 
-	CGSize pixels = source.size;
-	CGFloat scale = MAX(side / MAX(pixels.width, (CGFloat)1),
-		side / MAX(pixels.height, (CGFloat)1));
-	CGSize drawn = CGSizeMake(pixels.width * scale, pixels.height * scale);
-	[source drawInRect:CGRectMake((side - drawn.width) / 2, (side - drawn.height) / 2,
-						   drawn.width, drawn.height)];
+		CGSize pixels = source.size;
+		CGFloat scale = MAX(side / MAX(pixels.width, (CGFloat)1),
+			side / MAX(pixels.height, (CGFloat)1));
+		CGSize drawn = CGSizeMake(pixels.width * scale, pixels.height * scale);
+		[source drawInRect:CGRectMake((side - drawn.width) / 2, (side - drawn.height) / 2,
+							   drawn.width, drawn.height)];
 
-	if (scrim) {
-		[[UIColor colorWithWhite:0 alpha:0.3f] set];
-		UIRectFillUsingBlendMode(CGRectMake(0, 0, side, side), kCGBlendModeNormal);
-	}
-
-	UIImage *tile = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (scrim) {
+			[[UIColor colorWithWhite:0 alpha:0.3f] set];
+			UIRectFillUsingBlendMode(CGRectMake(0, 0, side, side), kCGBlendModeNormal);
+		}
+	});
 
 	if (tile && sTiles.count < 48)
 		sTiles[key] = tile;

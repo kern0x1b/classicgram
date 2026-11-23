@@ -1,4 +1,5 @@
 #import "TGClient+ChatList.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
@@ -7,6 +8,7 @@
 #import "TGChatTitleCredibility.h"
 #import "TGChatTitlePremium.h"
 #import "TGContactsService.h"
+#import "TGChatService.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -18,6 +20,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGEmoji.h"
 #import "TGClient+Network.h"
 #import "TGCustomEmojiCache.h"
@@ -28,10 +31,14 @@
 #import "TGEditProfileViewController.h"
 #import "TGClient+SecretChats.h"
 #import "TGSnackbar.h"
+#import "TGProfileService.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
+#import "TGFileDownloadService.h"
 
 static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
-	return [[TGClient shared] isSecretChat:chat.chatId]
-		? [[TGClient shared] secretChatUserIdForChat:chat.chatId]
+	return [TGContactsService isSecretChat:chat.chatId]
+		? [TGChatService secretChatUserIdForChat:chat.chatId]
 		: chat.chatId;
 }
 
@@ -101,218 +108,155 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	__weak typeof(self) weakSelf = self;
 	self.chatHeaderRestingSubtitle = @"";
-	self.chatActionObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatActionDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *strongSelf = weakSelf;
-					int64_t chatId = [note.userInfo[TGChatActionChatIdKey] longLongValue];
-					int64_t topicId = [note.userInfo[TGChatActionTopicIdKey] longLongValue];
-					if (!strongSelf || chatId != strongSelf.chatId || topicId != strongSelf.threadId)
-						return;
-					NSString *action = note.userInfo[TGChatActionTextKey];
-					if (action.length) {
-						[strongSelf applyHeaderSubtitleText:action];
-						return;
-					}
-					[strongSelf refreshHeaderRestingSubtitle];
-				}];
+	self.chatActionObserverToken = [TGChatActionDidChange
+		observeOnMainQueue:^(TGChatActionDidChangePayload *payload) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || payload.chatId != strongSelf.chatId || payload.topicId != strongSelf.threadId)
+				return;
+			NSString *action = payload.text;
+			if (action.length) {
+				[strongSelf applyHeaderSubtitleText:action];
+				return;
+			}
+			[strongSelf refreshHeaderRestingSubtitle];
+		}];
 
 	__weak typeof(self) weakConnection = self;
-	self.connectionStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGConnectionStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *me = weakConnection;
-					if (!me)
-						return;
-					id rawText = note.userInfo[TGConnectionStateTitleKey];
-					NSString *text = [rawText isKindOfClass:NSString.class] ? rawText : nil;
-					me.connectionStatusText = text.length ? text : nil;
-					[me refreshHeaderRestingSubtitle];
-				}];
-	self.connectionStatusText = [[TGClient shared] connectionStateTitle];
+	self.connectionStateObserverToken = [TGConnectionStateDidChange
+		observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+			TGChatViewController *me = weakConnection;
+			if (!me)
+				return;
+			me.connectionStatusText = payload.title;
+			[me refreshHeaderRestingSubtitle];
+		}];
+	self.connectionStatusText = [TGSettingsService connectionStateTitle];
 	[self refreshHeaderRestingSubtitle];
 
 	__weak typeof(self) weakChat = self;
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[TGIcons flush];
-					TGChatViewController *me = weakChat;
-					me.view.backgroundColor = [[TGTheme shared] chatBackgroundColour];
-					me.table.backgroundColor = [UIColor clearColor];
-					me.inputBar.backgroundColor = [[TGTheme shared] inputBarColour];
-					me.input.textColor = [[TGTheme shared] primaryTextColour];
-					[me loadChatWallpaper];
-					[[TGTheme shared] styleNavigationBar:me.navigationController.navigationBar];
-					[me.table reloadData];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observeOnMainQueue:^{
+		[TGIcons flush];
+		TGChatViewController *me = weakChat;
+		me.view.backgroundColor = [[TGTheme shared] chatBackgroundColour];
+		me.table.backgroundColor = [UIColor clearColor];
+		me.inputBar.backgroundColor = [[TGTheme shared] inputBarColour];
+		me.input.textColor = [[TGTheme shared] primaryTextColour];
+		[me loadChatWallpaper];
+		[[TGTheme shared] styleNavigationBar:me.navigationController.navigationBar];
+		[me.table reloadData];
+	}];
 
-	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *me = weakChat;
-					if (!me)
-						return;
-					[NSObject
-						cancelPreviousPerformRequestsWithTarget:me
-													   selector:@selector(reloadForCustomEmojiArrival)
-														 object:nil];
-					[me performSelector:@selector(reloadForCustomEmojiArrival) withObject:nil
-							 afterDelay:0.05];
-				}];
+	self.customEmojiObserverToken = [TGCustomEmojiImagesDidChange
+		observeOnMainQueue:^{
+			TGChatViewController *me = weakChat;
+			if (!me)
+				return;
+			[NSObject
+				cancelPreviousPerformRequestsWithTarget:me
+											   selector:@selector(reloadForCustomEmojiArrival)
+												 object:nil];
+			[me performSelector:@selector(reloadForCustomEmojiArrival) withObject:nil
+					 afterDelay:0.05];
+		}];
 
 	[self loadPinnedMessage];
-	self.outgoingReadStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatReadOutboxDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf outgoingReadStateChanged:note];
-				}];
-	self.isTranslatableObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatIsTranslatableDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf isTranslatableChanged:note];
-				}];
-	self.pinnedMessagesObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPinnedMessagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf pinnedMessagesChanged:note];
-				}];
-	self.chatActionBarObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatActionBarDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatActionBarChanged:note];
-				}];
-	self.composerPermissionsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatPermissionsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf composerPermissionsChanged:note];
-				}];
-	self.frozenStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFreezeStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf frozenAccountStateChanged:note];
-				}];
-	self.userBlockedStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserBlockedStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf composerPermissionsChanged:note];
-				}];
-	self.chatMemberObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMemberDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatMemberChanged:note];
-				}];
-	self.chatMuteStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatNotificationSettingsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatMuteStateChanged:note];
-				}];
-	self.secretChatStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSecretChatStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf secretChatStateNotificationReceived:note];
-				}];
-	self.chatMessageSenderObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMessageSenderDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatMessageSenderChanged:note];
-				}];
-	self.chatBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatBackgroundDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatBackgroundChanged:note];
-				}];
-	self.chatThemeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatThemeDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatThemeChanged:note];
-				}];
-	self.chatThemeCatalogObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatAppearanceCatalogDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatThemeCatalogChanged:note];
-				}];
+	self.outgoingReadStateObserverToken = [TGChatReadOutboxDidChange observe:^(TGChatReadOutboxDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf outgoingReadStateChanged:payload];
+	}];
+	self.isTranslatableObserverToken = [TGChatIsTranslatableDidChange observe:^(TGChatIsTranslatableDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf isTranslatableChanged:payload];
+	}];
+	self.pinnedMessagesObserverToken = [TGChatPinnedMessagesDidChange
+		observe:^(TGChatPinnedMessagesDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf pinnedMessagesChanged:payload];
+		}];
+	self.chatActionBarObserverToken = [TGChatActionBarDidChange observe:^(TGChatActionBarDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatActionBarChanged:payload];
+	}];
+	self.composerPermissionsObserverToken = [TGChatPermissionsDidChange
+		observe:^(TGChatPermissionsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf composerPermissionsChanged:payload];
+		}];
+	self.frozenStateObserverToken = [TGFreezeStateDidChange
+		observe:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf frozenAccountStateChanged];
+		}];
+	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange
+		observe:^(TGUserBlockedStateDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (payload.peerId != strongSelf.chatId)
+				return;
+			[strongSelf recomputeComposerState];
+		}];
+	self.chatMemberObserverToken = [TGChatMemberDidChange observe:^(TGChatMemberDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatMemberChanged:payload];
+	}];
+	self.chatMuteStateObserverToken = [TGChatNotificationSettingsDidChange observe:^(TGChatNotificationSettingsDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatMuteStateChanged:payload];
+	}];
+	self.secretChatStateObserverToken = [TGSecretChatStateDidChange
+		observe:^(TGSecretChatStateDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf secretChatStateNotificationReceived:payload];
+		}];
+	self.chatMessageSenderObserverToken = [TGChatMessageSenderDidChange observe:^(TGChatMessageSenderDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatMessageSenderChanged:payload];
+	}];
+	self.chatBackgroundObserverToken = [TGChatBackgroundDidChange
+		observeOnMainQueue:^(TGChatBackgroundDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf chatBackgroundChanged:payload];
+		}];
+	self.chatThemeObserverToken = [TGChatThemeDidChange
+		observeOnMainQueue:^(TGChatThemeDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf chatThemeChanged:payload];
+		}];
+	self.chatThemeCatalogObserverToken = [TGChatAppearanceCatalogDidChange
+		observeOnMainQueue:^{
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf chatThemeCatalogChanged];
+		}];
 	[self loadChatActionBar];
 	__weak typeof(self) weakReadSelf = self;
-	[[TGClient shared] refreshOutgoingReadStateForChat:self.chatId
+	[TGMessageService refreshOutgoingReadStateForChat:self.chatId
 											completion:^(long long lastReadId) {
 												TGChatViewController *me = weakReadSelf;
 												if (!me || lastReadId == 0)
@@ -322,49 +266,45 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self applyPostingRights];
 	[self loadAvailableSenders];
 
-	if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
+	if (self.chatId == [TGSettingsService savedMessagesChatId]) {
 		subtitle.hidden = YES;
 		return;
 	}
 
-	self.videoChatObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatVideoChatDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf videoChatDidChange:note];
-				}];
+	self.videoChatObserverToken = [TGChatVideoChatDidChange observe:^(TGChatVideoChatDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf videoChatDidChange:payload];
+	}];
 
 	if (!self.group) {
-		[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
+		[TGContactsService userWithUserId:TGChatHeaderStatusUserId(self) completion:^(TDUser *user, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || error || !status.length)
+			if (!strongSelf || error || !user)
+				return;
+			NSString *status = [TGUserPresence presenceForStatus:user.status].text;
+			if (!status.length)
 				return;
 			strongSelf.chatHeaderRestingSubtitle = status;
 			if (!subtitle.text.length)
 				[strongSelf refreshHeaderRestingSubtitle];
 		}];
 		__weak typeof(self) weakStatus = self;
-		self.userStatusObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGUserStatusDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGChatViewController *strongSelf = weakStatus;
-						if (!strongSelf)
-							return;
-						if ([note.userInfo[@"userId"] longLongValue] != TGChatHeaderStatusUserId(strongSelf))
-							return;
-						[strongSelf applyUserStatusInfo:[[TGClient shared] cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
-					}];
+		self.userStatusObserverToken = [TGUserStatusDidChange
+			observeOnMainQueue:^(TGUserStatusDidChangePayload *payload) {
+				TGChatViewController *strongSelf = weakStatus;
+				if (!strongSelf)
+					return;
+				if (payload.userId != TGChatHeaderStatusUserId(strongSelf))
+					return;
+				[strongSelf applyUserStatusInfo:[TGContactsService cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
+			}];
 		[self refreshHeaderRestingSubtitle];
 		return;
 	}
 
-	[[TGClient shared] memberCountForChat:self.chatId completion:^(NSInteger count) {
+	[TGProfileService memberCountForChat:self.chatId completion:^(NSInteger count) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || count <= 0)
 			return;
@@ -375,8 +315,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self refreshHeaderRestingSubtitle];
 }
 
-- (void)videoChatDidChange:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)videoChatDidChange:(TGChatVideoChatDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self refreshHeaderRestingSubtitle];
 }
@@ -386,11 +326,11 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[self applyHeaderSubtitleText:self.connectionStatusText];
 		return;
 	}
-	int32_t groupCallId = [[TGClient shared] activeVideoChatGroupCallIdForChat:self.chatId];
-	BOOL hasParticipants = [[TGClient shared] videoChatHasParticipantsForChat:self.chatId];
+	int32_t groupCallId = [TGChatService activeVideoChatGroupCallIdForChat:self.chatId];
+	BOOL hasParticipants = [TGChatService videoChatHasParticipantsForChat:self.chatId];
 	NSString *next = (groupCallId > 0 && hasParticipants)
 		? [NSString stringWithFormat:@"\U0001F534 %@", TGStr_VoiceChat_Title()]
-		: (self.chatHeaderRestingSubtitle ?: @"");
+		: self.chatHeaderRestingSubtitle;
 	[self applyHeaderSubtitleText:next];
 }
 
@@ -420,9 +360,12 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	(void)timer;
 	self.userStatusExpiryTimer = nil;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
+	[TGContactsService userWithUserId:TGChatHeaderStatusUserId(self) completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || !status.length)
+		if (!strongSelf || error || !user)
+			return;
+		NSString *status = [TGUserPresence presenceForStatus:user.status].text;
+		if (!status.length)
 			return;
 		strongSelf.chatHeaderRestingSubtitle = status;
 		[strongSelf refreshHeaderRestingSubtitle];
@@ -438,7 +381,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		if (!strongSelf)
 			return;
 		NSString *mark = TGChatTitleCredibilityMark(badges);
-		strongSelf.titleCredibilityLabel.text = mark ?: @"";
+		strongSelf.titleCredibilityLabel.text = mark;
 		strongSelf.titleCredibilityLabel.hidden = !mark.length;
 		strongSelf.titleCredibilityLabel.textColor = TGChatTitleCredibilityMarkIsWarning(badges)
 			? [UIColor whiteColor]
@@ -452,14 +395,13 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 - (void)applyHeaderSubtitleText:(NSString *)text {
 	UILabel *subtitle = self.titleStatusLabel;
-	NSString *next = text ?: @"";
-	if ([next isEqualToString:subtitle.text ?: @""])
+	if ([text isEqualToString:subtitle.text])
 		return;
 	CATransition *fade = [CATransition animation];
 	fade.duration = 0.2;
 	fade.type = kCATransitionFade;
 	[subtitle.layer addAnimation:fade forKey:@"tgStatusFade"];
-	subtitle.text = next;
+	subtitle.text = text;
 	[self layoutTitleView];
 }
 
@@ -497,9 +439,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		if (chat.identifier != self.chatId)
 			[others addObject:chat];
 	}
-	NSInteger total = [[TGClient shared] unreadBadgeCountForChats:others
-													  countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
-													includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
+	NSInteger total = [TGChatService unreadBadgeCountForChats:others
+													  countsChats:[TGPreferences badgeCountsUnreadChats]
+													includesMuted:[TGPreferences badgeIncludesMuted]];
 	return total;
 }
 
@@ -515,7 +457,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[TGIcons setUnreadCount:total onBackButton:self.backButtonView];
 }
 
-- (void)unreadCounterRelevantUpdateReceived:(NSNotification *)note {
+- (void)unreadCounterRelevantUpdateReceived:(TGNotificationUpdatePayload *)payload {
 	if (self.backButtonUnreadUpdateScheduled)
 		return;
 	self.backButtonUnreadUpdateScheduled = YES;
@@ -565,7 +507,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	NSString *markText = self.titleCredibilityLabel.hidden
 		? @""
-		: (self.titleCredibilityLabel.text ?: @"");
+		: self.titleCredibilityLabel.text;
 	CGSize markSize = markText.length
 		? [markText sizeWithFont:self.titleCredibilityLabel.font]
 		: CGSizeZero;
@@ -577,7 +519,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	CGSize premiumSize = hasPremium ? self.titlePremiumIcon.image.size : CGSizeZero;
 	CGFloat premiumRoom = hasPremium ? TGChatTitlePremiumRoom(premiumSize.width) : 0.0f;
 
-	BOOL muted = self.chatId != 0 && [[TGClient shared] isChatMuted:self.chatId];
+	BOOL muted = self.chatId != 0 && [TGProfileService isChatMuted:self.chatId];
 	CGSize muteSize = self.titleMuteIcon.image ? self.titleMuteIcon.image.size : CGSizeZero;
 	CGFloat muteRoom = muted ? muteSize.width + kTGChatTitleMuteIconGap : 0.0f;
 	if (muted || markRoom > 0.0f || premiumRoom > 0.0f)
@@ -606,7 +548,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 }
 
 - (void)applyAvatarFileId:(NSNumber *)fileId toButton:(UIButton *)button pixels:(CGFloat)avatarPixels {
-	[[TGClient shared] downloadFile:fileId.longLongValue completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 		if (!path.length)
 			return;
 		dispatch_async(TGImageDecodeQueue(), ^{
@@ -629,8 +571,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[button addTarget:self action:@selector(openProfile)
 		forControlEvents:UIControlEventTouchUpInside];
 
-	NSString *title = self.chatTitle ?: @"";
-	BOOL isSaved = (self.chatId == [[TGClient shared] savedMessagesChatId]);
+	NSString *title = self.chatTitle ?: TGStr_ChatList_UnnamedChat();
+	BOOL isSaved = (self.chatId == [TGSettingsService savedMessagesChatId]);
 	BOOL showsSavedIcon = isSaved && self.savedTopicOriginChatId == 0;
 	int64_t avatarChatId = (isSaved && self.savedTopicOriginChatId != 0)
 		? self.savedTopicOriginChatId
@@ -649,14 +591,14 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		return;
 
 	CGFloat avatarPixels = side * [UIScreen mainScreen].scale;
-	NSNumber *fileId = [[TGClient shared] photoFileIdForChat:avatarChatId];
+	NSNumber *fileId = [TGProfileService photoFileIdForChat:avatarChatId];
 	if (fileId && fileId.longLongValue > 0) {
 		[self applyAvatarFileId:fileId toButton:button pixels:avatarPixels];
 		return;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] photoFileIdForChat:avatarChatId completion:^(NSNumber *fetchedFileId) {
+	[TGSettingsService resolvePhotoFileIdForChatId:avatarChatId completion:^(NSNumber *fetchedFileId) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !fetchedFileId)
 			return;
@@ -665,7 +607,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 }
 
 - (void)openProfile {
-	if (self.chatId == [[TGClient shared] savedMessagesChatId]) {
+	if (self.chatId == [TGSettingsService savedMessagesChatId]) {
 		[self.navigationController pushViewController:[[TGEditProfileViewController alloc] init]
 											 animated:YES];
 		return;
@@ -673,7 +615,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	int64_t userId = self.group ? 0 : self.chatId;
 	if (!self.group) {
-		int64_t secretUserId = [[TGClient shared] secretChatUserIdForChat:self.chatId];
+		int64_t secretUserId = [TGChatService secretChatUserIdForChat:self.chatId];
 		if (secretUserId != 0)
 			userId = secretUserId;
 	}
@@ -700,7 +642,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self updateChannelActionTitle];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId
+	[TGChatService setChat:self.chatId
 				muteForSeconds:(muted ? kNotificationMuteForever : 0)
 		completion:^(TDError *error) {
 			if (!error)

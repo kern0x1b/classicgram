@@ -1,11 +1,13 @@
 #import "TGQuickReplyListViewController.h"
-#import "TGMessageModel.h"
+#import "TGNotificationCatalog.h"
+#import "TGFlattenMessages.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
-#import "TGClient+MessageContent.h"
+#import "TGFriendlyError.h"
+#import "TGQuickReplyService.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
@@ -14,8 +16,9 @@
 #import "TGMessagesDerivation.h"
 #import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGQuickReplyListScreen.h"
+#import "TGQuickReplyListListBridge.h"
 #import "TGTableRow.h"
+#import "TGBusinessService.h"
 
 static const NSInteger kRenameAlertTag = 1;
 static const NSInteger kCreateAlertTag = 2;
@@ -48,16 +51,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	UIBarButtonItem *addItem = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
-							 target:self
-							 action:@selector(addMessageTapped)];
+	UIBarButtonItem *addItem = [TGIcons headerAddBarButtonItemWithTarget:self action:@selector(addMessageTapped)];
 	if (self.chatId != 0) {
-		UIBarButtonItem *sendItem = [[UIBarButtonItem alloc]
-			initWithTitle:TGStr_MediaPicker_Send()
-					style:UIBarButtonItemStyleDone
-				   target:self
-				   action:@selector(sendTapped)];
+		UIBarButtonItem *sendItem = [TGIcons headerBarButtonItemWithTitle:TGStr_MediaPicker_Send() bold:YES
+				target:self action:@selector(sendTapped)];
 		self.navigationItem.rightBarButtonItems = @[ sendItem, addItem ];
 	} else {
 		self.navigationItem.rightBarButtonItem = addItem;
@@ -89,38 +86,33 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.messagesUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutMessagesUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf messagesUpdated:note];
-				}];
+	self.messagesUpdatedObserverToken = [TGQuickReplyShortcutMessagesUpdated observe:^(TGQuickReplyShortcutMessagesUpdatedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf messagesUpdated:payload];
+	}];
 
-	self.shortcutsUpdatedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutRenamedIfNeeded];
-				}];
+	self.shortcutsUpdatedObserverToken = [TGQuickReplyShortcutsUpdated observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutRenamedIfNeeded];
+	}];
 
-	NSArray *cached = [[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId];
+	NSArray *cached = [TGBusinessService cachedQuickReplyShortcutMessages:self.shortcutId];
 	if (cached)
 		[self applyMessages:cached];
-	[[TGClient shared] loadQuickReplyShortcutMessages:self.shortcutId];
+	[TGQuickReplyService loadQuickReplyShortcutMessagesWithShortcutId:self.shortcutId completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf loadTimedOut];
+	}];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
 	[self refreshStatus];
 }
 
 - (void)applyMessages:(NSArray *)messages {
-	_messages = messages ?: @[];
+	_messages = messages;
 	_loaded = YES;
 	self.layoutHost.messages = _messages;
 	[self.layoutHost resolveUnknownSenders];
@@ -140,13 +132,12 @@ static const NSInteger kAddMessageAlertTag = 5;
 		self.view.bounds.size.width - 48, ceil(size.height));
 }
 
-- (void)messagesUpdated:(NSNotification *)note {
-	NSNumber *shortcutId = note.object;
-	if ([shortcutId isKindOfClass:NSNumber.class] && shortcutId.integerValue != self.shortcutId)
+- (void)messagesUpdated:(TGQuickReplyShortcutMessagesUpdatedPayload *)payload {
+	if (payload.shortcutId != self.shortcutId)
 		return;
 	NSObject *cancelToken = self;
 	[NSObject cancelPreviousPerformRequestsWithTarget:cancelToken selector:@selector(loadTimedOut) object:nil];
-	[self applyMessages:[[TGClient shared] cachedQuickReplyShortcutMessages:self.shortcutId] ?: @[]];
+	[self applyMessages:[TGBusinessService cachedQuickReplyShortcutMessages:self.shortcutId]];
 }
 
 - (void)loadTimedOut {
@@ -158,11 +149,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)shortcutRenamedIfNeeded {
 	NSInteger shortcutId = self.shortcutId;
-	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts]) {
+	for (TDQuickReplyShortcut *shortcut in [TGBusinessService quickReplyShortcuts]) {
 		if (shortcut.identifier != shortcutId)
 			continue;
 		NSString *name = shortcut.name;
-		if ([name isEqualToString:self.shortcutName ?: @""])
+		if ([name isEqualToString:self.shortcutName])
 			return;
 		self.shortcutName = name;
 		self.title = [NSString stringWithFormat:@"/%@", name.length ? name : @"reply"];
@@ -172,7 +163,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (BOOL)shortcutStillExists {
 	NSInteger shortcutId = self.shortcutId;
-	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts])
+	for (TDQuickReplyShortcut *shortcut in [TGBusinessService quickReplyShortcuts])
 		if (shortcut.identifier == shortcutId)
 			return YES;
 	return NO;
@@ -198,23 +189,22 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSInteger shortcutId = self.shortcutId;
 	__weak typeof(self) weakSelf = self;
 	self.navigationItem.rightBarButtonItem.enabled = NO;
-	[[TGClient shared] sendQuickReplyShortcut:shortcutId toChat:chatId
-								   completion:^(NSArray *sentMessages, BOOL ok) {
-									   TGQuickReplyPreviewViewController *strongSelf = weakSelf;
-									   if (!strongSelf)
-										   return;
-									   if (!ok) {
-										   strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-										   [TGSnackbar showInView:strongSelf.view
-															  text:TGStr_Toast_CouldNotSendQuickReply()
-														   seconds:2
-														  onCommit:nil];
-										   return;
-									   }
-									   if (strongSelf.onSent)
-										   strongSelf.onSent();
-									   [strongSelf.navigationController popViewControllerAnimated:YES];
-								   }];
+	[TGQuickReplyService sendQuickReplyShortcutMessagesWithChatId:chatId shortcutId:shortcutId completion:^(__unused TDMessages *messages, TDError *error) {
+		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGStr_Toast_CouldNotSendQuickReply()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		if (strongSelf.onSent)
+			strongSelf.onSent();
+		[strongSelf.navigationController popViewControllerAnimated:YES];
+	}];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -234,40 +224,38 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *retryIds = [NSMutableArray array];
 	for (NSDictionary *m in group)
-		if ([m[@"canRetry"] boolValue] && [m[@"id"] isKindOfClass:NSNumber.class])
-			[retryIds addObject:m[@"id"]];
+		if ([m[@"canRetry"] boolValue] && TGQuickReplyMessageOf(m).identifier)
+			[retryIds addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (retryIds.count) {
 		NSString *shortcutName = self.shortcutName;
-		TGClient *client = [TGClient shared];
 		__weak typeof(self) weakSelf = self;
-		[client retryQuickReplyShortcutMessages:retryIds shortcutName:shortcutName
-									  completion:^(BOOL ok) {
-										  TGQuickReplyPreviewViewController *strongSelf = weakSelf;
-										  if (!strongSelf || ok)
-											  return;
-										  [TGSnackbar showInView:strongSelf.view
-															 text:TGStr_Toast_CouldNotRetryQuickReply()
-														  seconds:2
-														 onCommit:nil];
-									  }];
+		[TGQuickReplyService readdQuickReplyShortcutMessagesWithShortcutName:shortcutName messageIds:retryIds completion:^(__unused TDQuickReplyMessages *messages, TDError *error) {
+			TGQuickReplyPreviewViewController *strongSelf = weakSelf;
+			if (!strongSelf || !error)
+				return;
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGStr_Toast_CouldNotRetryQuickReply()
+						   seconds:2
+						  onCommit:nil];
+		}];
 		return;
 	}
 
 	if (group.count != 1)
 		return;
 	NSDictionary *message = group.firstObject;
-	if (![message[@"id"] isKindOfClass:NSNumber.class])
+	if (!TGQuickReplyMessageOf(message).identifier)
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageText"])
+	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
-	self.editingMessageId = TGMessageModel(message).identifier;
-	NSString *text = [message[@"text"] isKindOfClass:NSString.class] ? message[@"text"] : @"";
+	self.editingMessageId = TGQuickReplyMessageOf(message).identifier;
+	NSString *text = message[@"text"];
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil
@@ -315,22 +303,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 	NSString *shortcutName = self.shortcutName;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] formattedTextFromMarkdown:text completion:^(NSString *parsedText, NSArray *entities) {
+	[TGQuickReplyService addShortcutNamed:shortcutName markdownText:text completion:^(TDError *error) {
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || !error)
 			return;
-		[[TGClient shared] addQuickReplyShortcutNamed:shortcutName
-												  text:parsedText.length ? parsedText : text
-											  entities:entities
-											completion:^(BOOL ok) {
-												TGQuickReplyPreviewViewController *innerSelf = weakSelf;
-												if (!innerSelf || ok)
-													return;
-												[TGSnackbar showInView:innerSelf.view
-																   text:TGStr_Toast_CouldNotSaveQuickReply()
-																seconds:2
-															   onCommit:nil];
-											}];
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGStr_Toast_CouldNotSaveQuickReply()
+					   seconds:2
+					  onCommit:nil];
 	}];
 }
 
@@ -351,23 +331,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 	int64_t messageId = self.editingMessageId;
 	NSInteger shortcutId = self.shortcutId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] formattedTextFromMarkdown:text completion:^(NSString *parsedText, NSArray *entities) {
+	[TGQuickReplyService editShortcutMessageWithShortcutId:shortcutId messageId:messageId markdownText:text completion:^(TDError *error) {
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || !error)
 			return;
-		[[TGClient shared] editQuickReplyMessage:messageId
-									  inShortcut:shortcutId
-											text:parsedText.length ? parsedText : text
-										entities:entities
-									  completion:^(BOOL ok) {
-										  TGQuickReplyPreviewViewController *innerSelf = weakSelf;
-										  if (!innerSelf || ok)
-											  return;
-										  [TGSnackbar showInView:innerSelf.view
-															 text:TGStr_Toast_CouldNotEditQuickReply()
-														  seconds:2
-														 onCommit:nil];
-									  }];
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGStr_Toast_CouldNotEditQuickReply()
+					   seconds:2
+					  onCommit:nil];
 	}];
 }
 
@@ -388,31 +359,30 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSArray *group = [self.layoutHost messagesAtRow:indexPath.row];
 	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:group.count];
 	for (NSDictionary *m in group)
-		if ([m[@"id"] isKindOfClass:NSNumber.class])
-			[ids addObject:m[@"id"]];
+		if (TGQuickReplyMessageOf(m).identifier)
+			[ids addObject:@(TGQuickReplyMessageOf(m).identifier)];
 	if (!ids.count)
 		return;
 
 	NSInteger shortcutId = self.shortcutId;
-	TGClient *client = [TGClient shared];
 	__weak typeof(self) weakSelf = self;
-	[client deleteQuickReplyShortcutMessages:ids inShortcut:shortcutId
-								   completion:^(BOOL ok) {
-									   TGQuickReplyPreviewViewController *strongSelf = weakSelf;
-									   if (!strongSelf || ok)
-										   return;
-									   [TGSnackbar showInView:strongSelf.view
-														  text:TGStr_Toast_CouldNotDeleteQuickReplyMessage()
-													   seconds:2
-													  onCommit:nil];
-								   }];
+	[TGQuickReplyService deleteShortcutMessagesWithShortcutId:shortcutId messageIds:ids completion:^(TDError *error) {
+		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
+		if (!strongSelf || !error)
+			return;
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGStr_Toast_CouldNotDeleteQuickReplyMessage()
+					   seconds:2
+					  onCommit:nil];
+	}];
 }
 
 @end
 
-@interface TGQuickReplyListViewController () <TGQuickReplyListScreenSource, UIAlertViewDelegate>
+@interface TGQuickReplyListViewController () <TGQuickReplyListListHandler, UIAlertViewDelegate>
 
 @property (nonatomic, assign) int64_t chatId;
+@property (nonatomic, strong) TGQuickReplyListListBridge *list;
 @property (nonatomic, strong) NSArray<TDQuickReplyShortcut *> *shortcuts;
 @property (nonatomic, assign) NSInteger renamingShortcutId;
 @property (nonatomic, copy) NSString *pendingCreateText;
@@ -426,11 +396,12 @@ static const NSInteger kAddMessageAlertTag = 5;
 @implementation TGQuickReplyListViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	__block __weak TGQuickReplyListViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGQuickReplyListScreenBuild(source); } style:TGQuickReplyListScreenStyle()];
+	TGQuickReplyListListBridge *list = [[TGQuickReplyListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	_chatId = chatId;
 	_shortcuts = [NSArray array];
 	return self;
@@ -446,19 +417,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf shortcutsChanged];
-				}];
+	self.shortcutsChangedObserverToken = [TGQuickReplyShortcutsUpdated observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf shortcutsChanged];
+	}];
 
-	[self reload];
-	[[TGClient shared] loadQuickReplyShortcuts];
+	[self loadShortcutsReportingFailure];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -475,7 +441,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 }
 
 - (void)beginCreatingShortcutWithText:(NSString *)text {
-	self.pendingCreateText = text ?: @"";
+	self.pendingCreateText = text;
 	self.autoPresentCreateAlert = YES;
 	if (self.isViewLoaded && self.view.window) {
 		self.autoPresentCreateAlert = NO;
@@ -510,86 +476,46 @@ static const NSInteger kAddMessageAlertTag = 5;
 }
 
 - (void)shortcutsChanged {
-	[self reload];
+	[self applyShortcuts:[TGBusinessService quickReplyShortcuts]];
 }
 
-- (void)reload {
-	self.shortcuts = [[TGClient shared] quickReplyShortcuts];
+- (void)applyShortcuts:(NSArray<TDQuickReplyShortcut *> *)shortcuts {
+	self.shortcuts = shortcuts;
+	self.list.models = shortcuts;
 	[self refreshScreen];
 }
 
-#pragma mark - the screen
-
-- (NSArray *)shortcutRows {
+- (void)loadShortcutsReportingFailure {
 	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (TDQuickReplyShortcut *shortcut in self.shortcuts) {
-		NSString *name = shortcut.name;
-		NSInteger count = shortcut.messageCount;
-		NSString *preview = TGQuickReplyPreview(shortcut.firstMessage);
-		NSString *detail = preview ?: @"";
-		if (count > 1) {
-			NSString *countText = TGStr_ChatList_Search_Messages(count);
-			detail = preview.length
-				? [NSString stringWithFormat:@"%@ · %@", preview, countText]
-				: countText;
-		}
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"shortcut_%ld", (long)index]
-														  title:[NSString stringWithFormat:@"/%@", name.length ? name : @"reply"]
-													   subtitle:detail
-														 action:^{
-															 [weakSelf shortcutTapped:shortcut];
-														 }];
-		row.accessoryAction = ^(NSIndexPath *indexPath) {
-			[weakSelf openPreviewForShortcut:shortcut];
-		};
-		row.removeTitle = TGStr_Common_Delete();
-		row.removeAction = ^{
-			[weakSelf deleteShortcut:shortcut];
-		};
-		[rows addObject:row];
-		index++;
-	}
-	return rows;
-}
-
-- (void)moveFrom:(NSInteger)from to:(NSInteger)to {
-	if (from == to)
-		return;
-	NSMutableArray *reordered = [self.shortcuts mutableCopy];
-	TDQuickReplyShortcut *moved = reordered[(NSUInteger)from];
-	[reordered removeObjectAtIndex:(NSUInteger)from];
-	[reordered insertObject:moved atIndex:(NSUInteger)to];
-	self.shortcuts = reordered;
-
-	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:reordered.count];
-	for (TDQuickReplyShortcut *shortcut in reordered)
-		[ids addObject:@(shortcut.identifier)];
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderQuickReplyShortcuts:ids completion:^(BOOL ok) {
+	[TGQuickReplyService loadQuickReplyShortcutsWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
-		[strongSelf reload];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotReorderQuickReplies()
-						seconds:2
-					   onCommit:nil];
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+					   seconds:2
+					  onCommit:nil];
 	}];
 }
 
-- (void)shortcutTapped:(TDQuickReplyShortcut *)shortcut {
-	NSInteger shortcutId = shortcut.identifier;
+#pragma mark - bridge
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
+	self.shortcuts = shortcuts;
+	completion(shortcuts, nil);
+}
+
+- (void)selectModel:(TDQuickReplyShortcut *)model {
+	NSInteger shortcutId = model.identifier;
 
 	if (self.tableView.editing) {
-		[self renameShortcutId:shortcutId currentName:shortcut.name];
+		[self renameShortcutId:shortcutId currentName:model.name];
 		return;
 	}
 
 	if (self.onPicked) {
-		self.onPicked(shortcutId, shortcut.name);
+		self.onPicked(shortcutId, model.name);
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
@@ -603,29 +529,28 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendQuickReplyShortcut:shortcutId toChat:chatId
-								   completion:^(NSArray *messages, BOOL ok) {
-									   TGQuickReplyListViewController *strongSelf = weakSelf;
-									   if (!strongSelf)
-										   return;
-									   strongSelf.sendingShortcut = NO;
-									   if (!ok) {
-										   [TGSnackbar showInView:strongSelf.view
-															 text:TGStr_Toast_CouldNotSendQuickReply()
-														  seconds:2
-														 onCommit:nil];
-										   return;
-									   }
-									   if (strongSelf.onSent)
-										   strongSelf.onSent();
-									   [strongSelf.navigationController popViewControllerAnimated:YES];
-								   }];
+	[TGQuickReplyService sendQuickReplyShortcutMessagesWithChatId:chatId shortcutId:shortcutId completion:^(__unused TDMessages *messages, TDError *error) {
+		TGQuickReplyListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.sendingShortcut = NO;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGStr_Toast_CouldNotSendQuickReply()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		if (strongSelf.onSent)
+			strongSelf.onSent();
+		[strongSelf.navigationController popViewControllerAnimated:YES];
+	}];
 }
 
-- (void)openPreviewForShortcut:(TDQuickReplyShortcut *)shortcut {
+- (void)accessoryModel:(TDQuickReplyShortcut *)model atIndexPath:(NSIndexPath *)indexPath {
 	TGQuickReplyPreviewViewController *preview = [[TGQuickReplyPreviewViewController alloc] init];
-	preview.shortcutId = shortcut.identifier;
-	preview.shortcutName = shortcut.name;
+	preview.shortcutId = model.identifier;
+	preview.shortcutName = model.name;
 	preview.chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	preview.onSent = ^{
@@ -636,17 +561,45 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[self.navigationController pushViewController:preview animated:YES];
 }
 
-- (void)deleteShortcut:(TDQuickReplyShortcut *)shortcut {
-	NSInteger shortcutId = shortcut.identifier;
+- (void)deleteShortcutAt:(NSInteger)value {
+	if (value < 0 || (NSUInteger)value >= self.shortcuts.count)
+		return;
+	NSInteger shortcutId = self.shortcuts[(NSUInteger)value].identifier;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteQuickReplyShortcut:shortcutId completion:^(BOOL ok) {
+	[TGQuickReplyService deleteShortcutWithId:shortcutId completion:^(TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotDeleteQuickReply()
-						seconds:2
-					   onCommit:nil];
+						  text:TGStr_Toast_CouldNotDeleteQuickReply()
+					   seconds:2
+					  onCommit:nil];
+	}];
+}
+
+- (void)moveFrom:(NSInteger)from to:(NSInteger)to {
+	if (from == to)
+		return;
+	NSMutableArray *reordered = [self.shortcuts mutableCopy];
+	TDQuickReplyShortcut *moved = reordered[(NSUInteger)from];
+	[reordered removeObjectAtIndex:(NSUInteger)from];
+	[reordered insertObject:moved atIndex:(NSUInteger)to];
+	[self applyShortcuts:reordered];
+
+	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:reordered.count];
+	for (TDQuickReplyShortcut *shortcut in reordered)
+		[ids addObject:@(shortcut.identifier)];
+
+	__weak typeof(self) weakSelf = self;
+	[TGQuickReplyService reorderShortcutsWithIds:ids completion:^(TDError *error) {
+		TGQuickReplyListViewController *strongSelf = weakSelf;
+		if (!strongSelf || !error)
+			return;
+		[strongSelf shortcutsChanged];
+		[TGSnackbar showInView:strongSelf.view
+						  text:TGStr_Toast_CouldNotReorderQuickReplies()
+					   seconds:2
+					  onCommit:nil];
 	}];
 }
 
@@ -659,7 +612,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = name ?: @"";
+	[alert textFieldAtIndex:0].text = name;
 	alert.tag = kRenameAlertTag;
 	[alert show];
 }
@@ -705,20 +658,20 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkQuickReplyShortcutName:name completion:^(BOOL valid) {
+	[TGQuickReplyService checkQuickReplyShortcutNameWithName:name completion:^(__unused TDOk *ok, TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!valid) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
-		[[TGClient shared] setQuickReplyShortcutName:shortcutId name:name completion:^(BOOL ok) {
+		[TGQuickReplyService setQuickReplyShortcutNameWithShortcutId:shortcutId name:name completion:^(__unused TDOk *renamed, TDError *renameError) {
 			TGQuickReplyListViewController *innerSelf = weakSelf;
-			if (!innerSelf || ok)
+			if (!innerSelf || !renameError)
 				return;
 			[TGSnackbar showInView:innerSelf.view
 							  text:TGStr_Toast_CouldNotRename()
@@ -744,11 +697,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkQuickReplyShortcutName:name completion:^(BOOL valid) {
+	[TGQuickReplyService checkQuickReplyShortcutNameWithName:name completion:^(__unused TDOk *ok, TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!valid) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
 						   seconds:2
@@ -783,34 +736,22 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)submitNewShortcutNamed:(NSString *)name text:(NSString *)text {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] formattedTextFromMarkdown:text completion:^(NSString *parsedText, NSArray *entities) {
+	[TGQuickReplyService addShortcutNamed:name markdownText:text completion:^(TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf finishSubmittingShortcutNamed:name
-											  text:parsedText.length ? parsedText : text
-										  entities:entities];
-	}];
-}
-
-- (void)finishSubmittingShortcutNamed:(NSString *)name text:(NSString *)text entities:(NSArray *)entities {
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addQuickReplyShortcutNamed:name text:text entities:entities completion:^(BOOL ok) {
-		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotSaveQuickReply()
-							seconds:2
-						   onCommit:nil];
+							  text:TGStr_Toast_CouldNotSaveQuickReply()
+						   seconds:2
+						  onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Chat_SavedAsAQuickReply()
-						seconds:2
-					   onCommit:nil];
-		[[TGClient shared] loadQuickReplyShortcuts];
+						  text:TGStr_Chat_SavedAsAQuickReply()
+					   seconds:2
+					  onCommit:nil];
+		[strongSelf loadShortcutsReportingFailure];
 	}];
 }
 

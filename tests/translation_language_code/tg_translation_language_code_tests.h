@@ -8,7 +8,7 @@ TGTestOutcome TGTranslationLanguageCodeTestNorwegianBokmalMapsToNo(void);
 TGTestOutcome TGTranslationLanguageCodeTestNorwegianNynorskMapsToNo(void);
 TGTestOutcome TGTranslationLanguageCodeTestFilipinoMapsToTl(void);
 TGTestOutcome TGTranslationLanguageCodeTestHawaiianKeepsFullCode(void);
-TGTestOutcome TGTranslationLanguageCodeTestNilLocaleFallsBackToEnglish(void);
-TGTestOutcome TGTranslationLanguageCodeTestEmptyLocaleFallsBackToEnglish(void);
+TGTestOutcome TGTranslationLanguageCodeTestNilLocaleGivesNoCode(void);
+TGTestOutcome TGTranslationLanguageCodeTestEmptyLocaleGivesNoCode(void);
 
 #endif

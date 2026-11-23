@@ -4,6 +4,7 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryMerge.h"
+#import "TGChatOpenAnchor.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGTheme.h"
@@ -14,7 +15,9 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGLinkPreviewView.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGReactionPickerView.h"
 #import "TGImageDecode.h"
 #import "AppDelegate.h"
@@ -22,6 +25,7 @@
 #import "TGClient+Files.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+SecretChats.h"
+#import "TGWebLinkService.h"
 #import "TGClient+WebLinks.h"
 #import "TGFileDownloadService.h"
 #import "TGAccountManager.h"
@@ -30,6 +34,10 @@
 #import "TGLinkPreviewFetchDecision.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
+#import "TGImageRender.h"
+#import "TGContactsService.h"
+#import "TGMessageService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Data)
 
@@ -65,19 +73,19 @@
 	self.historySpinner = nil;
 }
 
-static NSString *const TGChatPositionsKey = @"TGChatScrollPositions";
+NSString *const TGChatScrollPositionsKey = @"TGChatScrollPositions";
 static const NSUInteger kChatPositionsLimit = 64;
 
 static NSDictionary *TGStoredChatPosition(int64_t chatId, int64_t threadId) {
 	NSDictionary *all = [[NSUserDefaults standardUserDefaults]
-		dictionaryForKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+		dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	id entry = all[TGChatPositionKey(chatId, threadId)];
 	return [entry isKindOfClass:NSDictionary.class] ? entry : nil;
 }
 
 static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t messageId, CGFloat delta) {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSDictionary *known = [defaults dictionaryForKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+	NSDictionary *known = [defaults dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	NSString *key = TGChatPositionKey(chatId, threadId);
 	NSDictionary *entry = [known[key] isKindOfClass:NSDictionary.class] ? known[key] : nil;
 
@@ -89,7 +97,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	NSMutableDictionary *all = [(known ?: @{}) mutableCopy];
+	NSMutableDictionary *all = known ? [known mutableCopy] : [NSMutableDictionary dictionary];
 	if (messageId == 0) {
 		[all removeObjectForKey:key];
 	} else {
@@ -113,8 +121,17 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[all removeObjectForKey:oldest];
 	}
 
-	[defaults setObject:all forKey:[TGAccountManager defaultsKey:TGChatPositionsKey]];
+	[defaults setObject:all forKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 	[defaults synchronize];
+}
+
++ (NSDictionary *)forgetStoredScrollPositions {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSString *key = [TGAccountManager defaultsKey:TGChatScrollPositionsKey];
+	NSDictionary *removed = [defaults dictionaryForKey:key];
+	[defaults removeObjectForKey:key];
+	[defaults synchronize];
+	return removed;
 }
 
 - (void)resolveOpenAnchor {
@@ -124,18 +141,18 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	self.cachedUnreadRow = NSNotFound;
 	self.cachedUnreadKey = nil;
 
-	TGClient *client = [TGClient shared];
-	self.unreadOnOpen = [client unreadCountInChat:self.chatId];
-	self.lastReadInboxOnOpen = [client lastReadIncomingMessageInChat:self.chatId];
+	self.unreadOnOpen = [TGChatService unreadCountInChat:self.chatId];
+	self.lastReadInboxOnOpen = [TGMessageService lastReadIncomingMessageInChat:self.chatId];
 
 	if (self.unreadOnOpen == 0 && self.directMessagesTopicId == 0 &&
-		[client isChatMarkedAsUnread:self.chatId])
-		[client setChat:self.chatId markedAsUnread:NO completion:nil];
+		[TGChatService isChatMarkedAsUnread:self.chatId])
+		[TGChatService setChat:self.chatId markedAsUnread:NO completion:nil];
 
-	if (self.focusMessageId != 0 || self.threadId != 0)
-		return;
-
-	if (self.unreadOnOpen > 0 && self.lastReadInboxOnOpen != 0) {
+	NSDictionary *stored = TGStoredChatPosition(self.chatId, self.threadId);
+	int64_t remembered = [stored[@"m"] longLongValue];
+	TGChatOpenAnchorKind kind = TGChatOpenAnchorKindFor(self.focusMessageId != 0 || self.threadId != 0,
+		self.unreadOnOpen, remembered != 0);
+	if (kind == TGChatOpenAnchorUnread) {
 		NSInteger newer = self.unreadOnOpen + kUnreadSlack;
 		if (newer > kHistoryPageLimit - kUnreadContextRows)
 			newer = kHistoryPageLimit - kUnreadContextRows;
@@ -144,10 +161,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		self.openAnchorIsUnread = YES;
 		return;
 	}
-
-	NSDictionary *stored = TGStoredChatPosition(self.chatId, self.threadId);
-	int64_t remembered = [stored[@"m"] longLongValue];
-	if (remembered == 0)
+	if (kind != TGChatOpenAnchorRemembered)
 		return;
 	self.openAnchorFetchId = remembered;
 	self.openAnchorRestoreId = remembered;
@@ -159,10 +173,10 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	if (self.openAnchorFetchId == 0 || self.initialPlacementDone)
 		return YES;
 	BOOL atOrUnder = NO, over = NO;
-	for (NSDictionary *m in messages) {
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+	for (TGMessagePresentation *m in messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		if (TGMessageModel(m).identifier > self.openAnchorFetchId)
+		if (m.message.identifier > self.openAnchorFetchId)
 			over = YES;
 		else
 			atOrUnder = YES;
@@ -185,12 +199,12 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	if (!path)
 		return 0;
 
-	NSDictionary *m = [self messageAtRow:path.row];
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	TGMessagePresentation *m = [self messageAtRow:path.row];
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return 0;
 	if (delta)
 		*delta = top - [self.table rectForRowAtIndexPath:path].origin.y;
-	return TGMessageModel(m).identifier;
+	return m.message.identifier;
 }
 
 - (BOOL)placeRow:(NSInteger)row atTopWithDelta:(CGFloat)delta {
@@ -214,9 +228,9 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 - (NSInteger)rowAtOrAfterMessageId:(int64_t)messageId {
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
-		NSDictionary *m = [self messageAtRow:i];
-		if ([m[@"id"] isKindOfClass:NSNumber.class] &&
-			TGMessageModel(m).identifier >= messageId)
+		TGMessagePresentation *m = [self messageAtRow:i];
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
+			m.message.identifier >= messageId)
 			return i;
 	}
 	return NSNotFound;
@@ -237,7 +251,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	BOOL anchored = (self.openAnchorFetchId != 0);
+	BOOL anchored = (self.openAnchorFetchId != 0 || self.openAnchorIsUnread);
 	if (anchored) {
 		NSInteger row = self.openAnchorIsUnread
 			? [self unreadDividerRow]
@@ -345,13 +359,12 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[strongSelf applyHistory:messages final:NO partial:NO];
 	};
 
-	TGClient *client = [TGClient shared];
 	void (^onPrefetched)(NSArray *) = ^(NSArray *messages) {
 		TGMarkOpenStage(@"prefetched local history attached");
 		onLocalHistory(messages);
 	};
 	BOOL attachedToPrefetch = self.threadId == 0 &&
-		[client attachToPrefetchedHistoryForChat:self.chatId
+		[TGMessageService attachToPrefetchedHistoryForChat:self.chatId
 								   aroundMessage:self.openAnchorFetchId
 										   newer:self.openAnchorNewerWanted
 										   limit:kHistoryPageLimit
@@ -371,7 +384,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[strongSelf schedulePartialHistory:messages];
 	};
 
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:self.openAnchorFetchId
 								newer:self.openAnchorNewerWanted
@@ -410,7 +423,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	__weak typeof(self) weakSelf = self;
 
 	if (self.savedTopicId != 0) {
-		[[TGClient shared] historyForSavedTopic:self.savedTopicId
+		[TGMessageService historyForSavedTopic:self.savedTopicId
 										  limit:kHistoryPageLimit
 									 completion:^(NSArray *messages) {
 										 TGChatViewController *strongSelf = weakSelf;
@@ -427,8 +440,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	}
 
 	if (self.directMessagesTopicId != 0) {
-		TGClient *client = [TGClient shared];
-		[client historyForDirectMessagesTopic:self.directMessagesTopicId
+		[TGMessageService historyForDirectMessagesTopic:self.directMessagesTopicId
 									   inChat:self.chatId
 										limit:kHistoryPageLimit
 								   completion:^(NSArray *messages) {
@@ -445,7 +457,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	}
 
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:self.openAnchorFetchId
 								newer:self.openAnchorNewerWanted
@@ -472,8 +484,8 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	if (!self.messages.count)
 		return;
 	BOOL isChannel = NO;
-	for (NSDictionary *m in self.messages) {
-		if (TGMessageModel(m).isChannelPost) {
+	for (TGMessagePresentation *m in self.messages) {
+		if (m.message.isChannelPost) {
 			isChannel = YES;
 			break;
 		}
@@ -484,8 +496,8 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 }
 
 - (BOOL)history:(NSArray *)messages holdsMessageId:(int64_t)messageId {
-	for (NSDictionary *m in messages)
-		if (TGMessageModel(m).identifier == messageId)
+	for (TGMessagePresentation *m in messages)
+		if (m.message.identifier == messageId)
 			return YES;
 	return NO;
 }
@@ -531,7 +543,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		}
 		[self refreshLiveLocationTimerState];
 	}
-	if (final && messages.count && ![[TGClient shared] isSecretChat:self.chatId])
+	if (final && messages.count && ![TGContactsService isSecretChat:self.chatId])
 		[[TGChatHistoryCache shared] setMessages:messages
 										 forChat:self.chatId
 										  thread:self.threadId];
@@ -595,67 +607,63 @@ static void TGDrawMapPin(CGContextRef ctx, CGPoint tip, CGFloat side) {
 static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	if (!tile || points.width < 1 || points.height < 1)
 		return tile;
-	UIGraphicsBeginImageContextWithOptions(points, YES, 0);
-	[tile drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	TGDrawMapPin(UIGraphicsGetCurrentContext(),
-		CGPointMake(points.width / 2, points.height / 2 + 8), 26.0f);
-	UIImage *card = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *card = TGRenderImage(points, YES, 0, ^{
+		[tile drawInRect:CGRectMake(0, 0, points.width, points.height)];
+		TGDrawMapPin(UIGraphicsGetCurrentContext(),
+			CGPointMake(points.width / 2, points.height / 2 + 8), 26.0f);
+	});
 	return card ?: tile;
 }
 
 - (UIImage *)mapCardForLatitude:(double)lat longitude:(double)lon {
 	CGSize size = CGSizeMake(kMapCardW, kMapCardH);
-	UIGraphicsBeginImageContextWithOptions(size, YES, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *card = TGRenderImage(size, YES, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	CGContextSetRGBFillColor(ctx, 0.90f, 0.91f, 0.87f, 1.0f);
-	CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
+		CGContextSetRGBFillColor(ctx, 0.90f, 0.91f, 0.87f, 1.0f);
+		CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
 
-	CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetLineWidth(ctx, 6);
-	double seed = fabs(lat * 1000 + lon * 1000);
-	for (NSInteger i = 0; i < 3; i++) {
-		double y = 20 + fmod(seed * (i + 3), 90);
-		CGContextMoveToPoint(ctx, 0, y);
-		CGContextAddLineToPoint(ctx, size.width, y - 12 + fmod(seed * (i + 1), 24));
-		CGContextStrokePath(ctx);
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 6);
+		double seed = fabs(lat * 1000 + lon * 1000);
+		for (NSInteger i = 0; i < 3; i++) {
+			double y = 20 + fmod(seed * (i + 3), 90);
+			CGContextMoveToPoint(ctx, 0, y);
+			CGContextAddLineToPoint(ctx, size.width, y - 12 + fmod(seed * (i + 1), 24));
+			CGContextStrokePath(ctx);
 
-		double x = 20 + fmod(seed * (i + 5), 180);
-		CGContextMoveToPoint(ctx, x, 0);
-		CGContextAddLineToPoint(ctx, x - 10 + fmod(seed * (i + 2), 20), size.height);
-		CGContextStrokePath(ctx);
-	}
+			double x = 20 + fmod(seed * (i + 5), 180);
+			CGContextMoveToPoint(ctx, x, 0);
+			CGContextAddLineToPoint(ctx, x - 10 + fmod(seed * (i + 2), 20), size.height);
+			CGContextStrokePath(ctx);
+		}
 
-	CGContextSetRGBFillColor(ctx, 0.78f, 0.86f, 0.74f, 1.0f);
-	CGContextFillEllipseInRect(ctx, CGRectMake(fmod(seed, 120), fmod(seed, 60), 70, 44));
+		CGContextSetRGBFillColor(ctx, 0.78f, 0.86f, 0.74f, 1.0f);
+		CGContextFillEllipseInRect(ctx, CGRectMake(fmod(seed, 120), fmod(seed, 60), 70, 44));
 
-	TGDrawMapPin(ctx, CGPointMake(size.width / 2, size.height / 2 + 8), 26.0f);
+		TGDrawMapPin(ctx, CGPointMake(size.width / 2, size.height / 2 + 8), 26.0f);
 
-	NSString *coords = [NSString stringWithFormat:@"%.4f, %.4f", lat, lon];
-	CGContextSetRGBFillColor(ctx, 0.25f, 0.27f, 0.24f, 1.0f);
-	[coords drawAtPoint:CGPointMake(8, size.height - 18)
-			   withFont:[UIFont systemFontOfSize:12]];
-
-	UIImage *card = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		NSString *coords = [NSString stringWithFormat:@"%.4f, %.4f", lat, lon];
+		CGContextSetRGBFillColor(ctx, 0.25f, 0.27f, 0.24f, 1.0f);
+		[coords drawAtPoint:CGPointMake(8, size.height - 18)
+				   withFont:[UIFont systemFontOfSize:12]];
+	});
 	return card;
 }
 
-- (BOOL)messageCarriesMapCard:(NSDictionary *)m {
-	return [m[@"lat"] isKindOfClass:NSNumber.class] &&
-		[m[@"lon"] isKindOfClass:NSNumber.class];
+- (BOOL)messageCarriesMapCard:(TGMessagePresentation *)m {
+	return m.location != nil;
 }
 
-- (UIImage *)mapCardFor:(NSDictionary *)m {
+- (UIImage *)mapCardFor:(TGMessagePresentation *)m {
 	if (![self messageCarriesMapCard:m])
 		return nil;
-	NSNumber *key = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	UIImage *card = key ? self.maps[key] : nil;
 	if (card)
 		return card;
-	card = [self mapCardForLatitude:[m[@"lat"] doubleValue]
-						  longitude:[m[@"lon"] doubleValue]];
+	card = [self mapCardForLatitude:m.location.latitude
+						  longitude:m.location.longitude];
 	if (key && card)
 		self.maps[key] = card;
 	if (key)
@@ -663,25 +671,25 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	return card;
 }
 
-- (void)invalidateMapCacheForMessage:(NSDictionary *)message {
-	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageLiveLocation"])
+- (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message {
+	if (![message.message.content.typeName isEqualToString:@"messageLiveLocation"])
 		return;
-	NSNumber *key = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)
 		return;
 	[self.maps removeObjectForKey:key];
 	[self.mapTilesRequested removeObject:key];
 }
 
-- (void)invalidateLinkPreviewForMessage:(NSDictionary *)message {
-	NSNumber *key = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+- (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message {
+	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)
 		return;
 	[self.linkPreviews removeObjectForKey:key];
 	[self.linkPreviewsRequested removeObject:key];
 }
 
-- (void)fetchMapTileFor:(NSDictionary *)m key:(NSNumber *)key {
+- (void)fetchMapTileFor:(TGMessagePresentation *)m key:(NSNumber *)key {
 	if (!self.mapTilesRequested)
 		self.mapTilesRequested = [NSMutableSet set];
 	if ([self.mapTilesRequested containsObject:key])
@@ -689,19 +697,18 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self.mapTilesRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client mapThumbnailForLatitude:[m[@"lat"] doubleValue]
-						  longitude:[m[@"lon"] doubleValue]
+	[TGMessageService mapThumbnailForLatitude:m.location.latitude
+						  longitude:m.location.longitude
 							   zoom:16
 							  width:(NSInteger)kMapCardW
 							 height:(NSInteger)kMapCardH
 							  scale:1
 							 inChat:self.chatId
-						 completion:^(long long fileId) {
+						 completion:^(TDFile *file, TDError *error) {
 							 TGChatViewController *strongSelf = weakSelf;
-							 if (!strongSelf || fileId <= 0)
+							 if (!strongSelf || error)
 								 return;
-							 [client downloadFile:fileId completion:^(NSString *path) {
+							 [TGFileDownloadService downloadFile:file.identifier completion:^(NSString *path) {
 								 if (!path.length)
 									 return;
 								 CGFloat cardPixels = MAX(kMapCardW, kMapCardH) * [UIScreen mainScreen].scale;
@@ -779,18 +786,18 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)resolveUnknownSenders {
 	__weak typeof(self) weakSelf = self;
 	NSMutableSet *wanted = [NSMutableSet set];
-	for (NSDictionary *m in self.messages) {
+	for (TGMessagePresentation *m in self.messages) {
 		int64_t sender = TGMessageSenderUserId(m);
-		if (sender != 0 && ![[TGClient shared] nameForUserId:sender])
+		if (sender != 0 && ![TGContactsService nameForUserId:sender])
 			[wanted addObject:@(sender)];
 
-		int64_t viaBotId = TGMessageModel(m).viaBotUserId;
-		if (viaBotId != 0 && ![[TGClient shared] usernameForUserId:viaBotId])
+		int64_t viaBotId = m.message.viaBotUserId;
+		if (viaBotId != 0 && ![TGContactsService usernameForUserId:viaBotId])
 			[wanted addObject:@(viaBotId)];
 	}
 
 	for (NSNumber *uid in wanted) {
-		[[TGClient shared] ensureUserName:uid.longLongValue completion:^{
+		[TGContactsService ensureUserName:uid.longLongValue completion:^{
 			[weakSelf tg_invalidateLayoutForSenderNameArrived:uid.longLongValue];
 			[weakSelf setNeedsTableReload];
 		}];
@@ -800,21 +807,21 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)resolveUnknownForwardOrigins {
 	__weak typeof(self) weakSelf = self;
 	NSMutableSet *wanted = [NSMutableSet set];
-	for (NSDictionary *m in self.messages) {
-		int64_t forwardChatId = [m[@"forwardChatId"] longLongValue];
-		if (forwardChatId != 0 && ![[TGClient shared] cachedTitleForChatId:forwardChatId].length)
+	for (TGMessagePresentation *m in self.messages) {
+		int64_t forwardChatId = m.forwardChatId;
+		if (forwardChatId != 0 && ![TGChatService cachedTitleForChatId:forwardChatId].length)
 			[wanted addObject:@(forwardChatId)];
 	}
 
 	for (NSNumber *originChatId in wanted) {
-		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
+		[TGChatService titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !title.length)
 				return;
-			for (NSDictionary *m in strongSelf.messages) {
-				if ([m[@"forwardChatId"] longLongValue] != originChatId.longLongValue)
+			for (TGMessagePresentation *m in strongSelf.messages) {
+				if (m.forwardChatId != originChatId.longLongValue)
 					continue;
-				NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+				NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 				if (messageId)
 					[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
 			}
@@ -825,17 +832,17 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingQuotes {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-		if (replyId && !([m[@"replyText"] length] || self.quotes[replyId] ||
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *replyId = m.replyId;
+		if (replyId && !(m.replyText.length || self.quotes[replyId] ||
 				[self.quotesRequested containsObject:replyId])) {
 			[self.quotesRequested addObject:replyId];
 
-			int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+			int64_t replyChatId = m.replyChatId;
 			if (!replyChatId)
 				replyChatId = self.chatId;
 
-			[[TGClient shared] messageWithId:replyId.longLongValue
+			[TGMessageService messageWithId:replyId.longLongValue
 									  inChat:replyChatId
 								  completion:^(TGMessagePresentation *presented) {
 									  NSDictionary *original = presented.flat;
@@ -861,7 +868,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.quotesRequested addObject:pinnedId];
 
-		[[TGClient shared] messageWithId:pinnedId.longLongValue
+		[TGMessageService messageWithId:pinnedId.longLongValue
 								  inChat:self.chatId
 							  completion:^(TGMessagePresentation *presented) {
 								  NSDictionary *original = presented.flat;
@@ -883,10 +890,10 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingVoiceFiles {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageVoiceNote"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.kind isEqualToString:@"messageVoiceNote"])
 			continue;
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			continue;
 		NSDictionary *state = [self fileStateFor:m];
@@ -901,7 +908,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			if (!strongSelf)
 				return;
 			[strongSelf.voiceFilesRequested removeObject:docId];
-			NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+			NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 			if (path.length && messageId)
 				[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
 			[strongSelf setNeedsTableReload];
@@ -909,25 +916,20 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (void)interactionInfoChanged:(NSNotification *)note {
-	NSDictionary *payload = note.object;
-	if (![payload isKindOfClass:NSDictionary.class])
+- (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	if ([payload[@"chatId"] longLongValue] != self.chatId)
-		return;
-	NSNumber *messageId = payload[@"messageId"];
-	if (![messageId isKindOfClass:NSNumber.class] || !messageId.longLongValue)
+	NSNumber *messageId = @(payload.messageId);
+	if (!messageId.longLongValue)
 		return;
 
-	NSArray *chips = [payload[@"chips"] isKindOfClass:NSArray.class]
-		? payload[@"chips"]
-		: @[];
+	NSArray *chips = payload.chips;
 	self.reactionChips[messageId] = chips;
 	[self.reactionChipsRequested removeObject:messageId];
 	[self.chipsRowSizes removeObjectForKey:messageId];
 
-	if ([payload[@"views"] isKindOfClass:NSNumber.class])
-		self.viewCounts[messageId] = payload[@"views"];
+	if (payload.views > 0)
+		self.viewCounts[messageId] = @(payload.views);
 
 	[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	[self setNeedsTableReload];
@@ -936,13 +938,11 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 - (void)customReactionEmojiResolved {
 	[self.reactionChipsRequested removeAllObjects];
 	[self.chipsRowSizes removeAllObjects];
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId)
 			continue;
-		BOOL hasChips = self.reactionChips[messageId] ||
-			([m[@"reactionChips"] isKindOfClass:NSArray.class] &&
-				[m[@"reactionChips"] count]);
+		BOOL hasChips = self.reactionChips[messageId] || m.reactionChips.count;
 		if (hasChips)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -951,19 +951,18 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingReactionChips {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		if (!messageId || ![m[@"reactions"] length])
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+		if (!messageId || !m.reactions.length)
 			continue;
-		if ([m[@"reactionChips"] isKindOfClass:NSArray.class] &&
-			[m[@"reactionChips"] count])
+		if (m.reactionChips.count)
 			continue;
 		if (self.reactionChips[messageId] ||
 			[self.reactionChipsRequested containsObject:messageId])
 			continue;
 		[self.reactionChipsRequested addObject:messageId];
 
-		[[TGClient shared] reactionChipsForMessage:messageId.longLongValue
+		[TGMessageService reactionChipsForMessage:messageId.longLongValue
 											inChat:self.chatId
 										completion:^(NSArray *chips) {
 											TGChatViewController *strongSelf = weakSelf;
@@ -979,8 +978,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)savedMessagesTagLabelsChanged {
 	NSMutableArray *affected = [NSMutableArray array];
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId && self.reactionChips[messageId])
 			[affected addObject:messageId];
 	}
@@ -994,22 +993,20 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (void)fetchMissingLinkPreviews {
-	if (![TGPreferenceFlags secretChatLinkPreviewsEnabled] &&
-		[[TGClient shared] isSecretChat:self.chatId])
+	if (![TGPreferences secretChatLinkPreviewsEnabled] &&
+		[TGContactsService isSecretChat:self.chatId])
 		return;
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		if (!messageId || [m[@"service"] boolValue])
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+		if (!messageId || m.isService)
 			continue;
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageText"])
+		if (![m.message.content.typeName isEqualToString:@"messageText"])
 			continue;
-		NSString *text = m[@"text"];
+		NSString *text = m.text;
 		if (!TGLinkPreviewFetchCandidateText(text))
 			continue;
-		NSDictionary *linkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-			? m[@"linkPreviewOptions"]
-			: nil;
+		NSDictionary *linkPreviewOptions = m.linkPreviewOptions;
 		if (TGLinkPreviewOptionsAreDisabled(linkPreviewOptions))
 			continue;
 		if (self.linkPreviews[messageId] ||
@@ -1024,18 +1021,21 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 															 forceLargeMedia:[optionValues[TGLinkPreviewOptionForceLargeMedia] boolValue]
 															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
 
-		TGClient *client = [TGClient shared];
-		[client linkPreviewForText:text withOptions:previewOptions completion:^(NSDictionary *preview, TDError *error) {
+		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
+		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:previewOptions completion:^(TDLinkPreview *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || ![preview[@"url"] length])
+			if (!strongSelf || error != nil)
+				return;
+			TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
+			if (!preview.url.length)
 				return;
 			strongSelf.linkPreviews[messageId] = preview;
-			NSNumber *photo = preview[@"photoFileId"];
-			if ([photo isKindOfClass:NSNumber.class] && photo.integerValue != 0 &&
+			NSNumber *photo = preview.photoFileId;
+			if (photo && photo.integerValue != 0 &&
 				!strongSelf.images[photo] && ![strongSelf.imagesRequested containsObject:photo]) {
 				[strongSelf.imagesRequested addObject:photo];
 				CGFloat limit = [strongSelf pictureDecodeLimit];
-				[client downloadFile:photo.integerValue completion:^(NSString *path) {
+				[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
 					TGChatViewController *innerSelf = weakSelf;
 					if (!path.length) {
 						[innerSelf.imagesRequested removeObject:photo];
@@ -1064,51 +1064,47 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (NSDictionary *)richPreviewDictFor:(NSDictionary *)m {
-	NSNumber *coverFileId = [m[@"richCoverFileId"] isKindOfClass:NSNumber.class]
-		? m[@"richCoverFileId"]
-		: nil;
-	NSString *subtitle = [m[@"richSubtitle"] isKindOfClass:NSString.class] ? m[@"richSubtitle"] : @"";
-	NSString *snippet = [m[@"richSnippet"] isKindOfClass:NSString.class] ? m[@"richSnippet"] : @"";
-	int64_t messageId = TGMessageModel(m).identifier;
-	return @{
-		@"url" : [NSString stringWithFormat:@"tg-rich-message:%lld", messageId],
-		@"siteName" : m[@"richKicker"] ?: @"",
-		@"title" : [m[@"richTitle"] length] ? m[@"richTitle"]
-											: TGStr_Attachment_Article(),
-		@"description" : subtitle.length
-			? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet]
-			: snippet,
-		@"photoFileId" : coverFileId ?: (id)[NSNull null],
-		@"hasInstantView" : @YES,
-		@"hasLargeMedia" : @(coverFileId != nil),
-		@"showLargeMedia" : @YES,
-		@"showMediaAboveDescription" : @YES,
-	};
+- (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m {
+	NSNumber *coverFileId = m.richCoverFileId;
+	NSString *subtitle = m.richSubtitle;
+	NSString *snippet = m.richSnippet;
+	int64_t messageId = m.message.identifier;
+	return [[TGLinkPreviewPresentation alloc]
+		initWithURL:[NSString stringWithFormat:@"tg-rich-message:%lld", messageId]
+		 displayUrl:nil
+		   siteName:m.richKicker
+			  title:m.richTitle.length ? m.richTitle : TGStr_Attachment_Article()
+		   bodyText:subtitle.length ? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet] : snippet
+		photoFileId:coverFileId
+	 hasInstantView:YES
+	  hasLargeMedia:coverFileId != nil
+	 showLargeMedia:YES
+  showMediaAboveDescription:YES
+	 showAboveText:NO];
 }
 
-- (NSDictionary *)previewFor:(NSDictionary *)m {
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"])
-		return [self richPreviewDictFor:m];
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m {
+	if ([m.message.content.typeName isEqualToString:@"messageRichMessage"])
+		return [self richPreviewFor:m];
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
 }
 
 - (void)fetchMissingRichMessageCovers {
-	for (NSDictionary *m in self.messages) {
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.message.content.typeName isEqualToString:@"messageRichMessage"])
 			continue;
-		NSNumber *photo = m[@"richCoverFileId"];
-		if (![photo isKindOfClass:NSNumber.class] || photo.integerValue == 0)
+		NSNumber *photo = m.richCoverFileId;
+		if (!photo || photo.integerValue == 0)
 			continue;
 		if (self.images[photo] || [self.imagesRequested containsObject:photo])
 			continue;
 		[self.imagesRequested addObject:photo];
 
-		int64_t messageId = TGMessageModel(m).identifier;
+		int64_t messageId = m.message.identifier;
 		__weak typeof(self) weakSelf = self;
 		CGFloat limit = [self pictureDecodeLimit];
-		[[TGClient shared] downloadFile:photo.integerValue completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!path.length) {
 				[strongSelf.imagesRequested removeObject:photo];
@@ -1133,13 +1129,13 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 }
 
-- (UIImage *)previewImageFor:(NSDictionary *)preview {
-	NSNumber *photo = preview[@"photoFileId"];
-	return [photo isKindOfClass:NSNumber.class] ? self.images[photo] : nil;
+- (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview {
+	NSNumber *photo = preview.photoFileId;
+	return photo ? self.images[photo] : nil;
 }
 
-- (CGSize)previewSizeFor:(NSDictionary *)m {
-	NSDictionary *preview = [self previewFor:m];
+- (CGSize)previewSizeFor:(TGMessagePresentation *)m {
+	TGLinkPreviewPresentation *preview = [self previewFor:m];
 	if (!preview)
 		return CGSizeZero;
 
@@ -1148,18 +1144,17 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 									maxWidth:[self maxBubbleWidthFor:m] - 2 * kPadH];
 }
 
-- (NSArray *)chipsFor:(NSDictionary *)m {
-	if ([m[@"service"] boolValue])
+- (NSArray *)chipsFor:(TGMessagePresentation *)m {
+	if (m.isService)
 		return nil;
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;
 	if (fresher)
 		return [TGClient resolvedChips:fresher];
-	id own = m[@"reactionChips"];
-	return [own isKindOfClass:NSArray.class] ? [TGClient resolvedChips:own] : nil;
+	return [TGClient resolvedChips:m.reactionChips];
 }
 
-- (CGSize)chipsRowSizeFor:(NSDictionary *)m {
+- (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m {
 	NSArray *chips = [self chipsFor:m];
 	if (!chips.count)
 		return CGSizeZero;
@@ -1169,7 +1164,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	if (maxW < floorW)
 		maxW = floorW;
 
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *cached = messageId ? self.chipsRowSizes[messageId] : nil;
 	if (cached.count == 2 && fabs([cached[0] floatValue] - maxW) < 0.5f)
 		return [cached[1] CGSizeValue];
@@ -1188,8 +1183,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self fetchMissingLinkPreviews];
 	[self fetchMissingRichMessageCovers];
 
-	for (NSDictionary *m in self.messages) {
-		TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	for (TGMessagePresentation *m in self.messages) {
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		if (!media.isAnimatedSticker)
 			continue;
 		NSNumber *docId = media.fileId;
@@ -1199,12 +1194,12 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.imagesRequested addObject:docId];
 
-		[[TGClient shared] downloadFile:[docId longLongValue] completion:^(NSString *path) {
+		[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !path)
 				return;
 			strongSelf.lottiePaths[docId] = path;
-			int64_t messageId = TGMessageModel(m).identifier;
+			int64_t messageId = m.message.identifier;
 			if (messageId)
 				[strongSelf tg_invalidateLayoutForMessageId:messageId];
 			[strongSelf setNeedsTableReloadKeepingBottom];
@@ -1334,37 +1329,35 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 
 - (UIImage *)plainConversationGlyph {
 	CGSize size = CGSizeMake(47, 39);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextSetLineWidth(ctx, 1.5f);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-	CGRect body = CGRectMake(1, 1, 45, 30);
-	CGFloat radius = 6;
-	CGContextBeginPath(ctx);
-	CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
-	CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
-		CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
-		CGRectGetMinX(body), CGRectGetMaxY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
-		CGRectGetMinX(body), CGRectGetMinY(body), radius);
-	CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
-		CGRectGetMaxX(body), CGRectGetMinY(body), radius);
-	CGContextClosePath(ctx);
-	CGContextStrokePath(ctx);
+		CGRect body = CGRectMake(1, 1, 45, 30);
+		CGFloat radius = 6;
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMinY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
+		CGContextClosePath(ctx);
+		CGContextStrokePath(ctx);
 
-	CGContextBeginPath(ctx);
-	CGContextMoveToPoint(ctx, 11, 30.5f);
-	CGContextAddLineToPoint(ctx, 23, 30.5f);
-	CGContextAddLineToPoint(ctx, 12, 38.5f);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, 11, 30.5f);
+		CGContextAddLineToPoint(ctx, 23, 30.5f);
+		CGContextAddLineToPoint(ctx, 12, 38.5f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
 	return image;
 }
 
@@ -1491,14 +1484,14 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 }
 
 - (BOOL)historyWindowHoldsTheNewest {
-	long long newest = [[TGClient shared] lastMessageIdInChat:self.chatId];
+	long long newest = [TGMessageService lastMessageIdInChat:self.chatId];
 	if (newest == 0 || self.threadId != 0 || self.savedTopicId != 0 ||
 		self.directMessagesTopicId != 0)
 		return YES;
-	NSDictionary *last = [self messageAtRow:[self displayRowCount] - 1];
-	if (![last[@"id"] isKindOfClass:NSNumber.class])
+	TGMessagePresentation *last = [self messageAtRow:[self displayRowCount] - 1];
+	if (![last.messageId isKindOfClass:NSNumber.class])
 		return YES;
-	return TGMessageModel(last).identifier >= newest;
+	return last.message.identifier >= newest;
 }
 
 - (BOOL)historyStopsShortOfTheNewest {
@@ -1519,7 +1512,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	self.deeperHistoryPending = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 								limit:kHistoryPageLimit
 							onlyLocal:NO
@@ -1556,8 +1549,8 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 		return;
 	if (self.chatSearchBar || !self.messages.count)
 		return;
-	NSNumber *anchor = [[self.messages firstObject][@"id"] isKindOfClass:NSNumber.class]
-		? [self.messages firstObject][@"id"]
+	NSNumber *anchor = [[self.messages firstObject].messageId isKindOfClass:NSNumber.class]
+		? [self.messages firstObject].messageId
 		: nil;
 	if (!anchor)
 		return;
@@ -1566,7 +1559,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	long long anchorId = anchor.longLongValue;
 	int64_t requestedChatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
+	[TGMessageService historyForChat:self.chatId
 							   thread:self.threadId
 						aroundMessage:anchorId
 								newer:0

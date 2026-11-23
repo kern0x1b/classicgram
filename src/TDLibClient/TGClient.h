@@ -3,6 +3,7 @@
 #import "TGClientAuthenticating.h"
 #import "TGResultIsError.h"
 #import "TGMessagePresentation.h"
+#import "TGFileState.h"
 
 @class TDFunction;
 @class TDChat;
@@ -11,34 +12,17 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGUserStatusDidChangeNotification;
 extern NSString *const TGUserProfileDidChangeNotification;
-extern NSString *const TGChatReadOutboxDidChangeNotification;
-extern NSString *const TGChatIsTranslatableDidChangeNotification;
 extern NSString *const TGChatPinnedMessagesDidChangeNotification;
 extern NSString *const TGChatAppearanceCatalogDidChangeNotification;
-extern NSString *const TGChatActionBarDidChangeNotification;
 extern NSString *const TGChatPermissionsDidChangeNotification;
 extern NSString *const TGUserBlockedStateDidChangeNotification;
-extern NSString *const TGChatVideoChatDidChangeNotification;
 extern NSString *const TGGroupCallDidChangeNotification;
 extern NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification;
 extern NSString *const TGWebBrowserSettingsDidChangeNotification;
 extern NSString *const TGChatBackgroundDidChangeNotification;
 extern NSString *const TGChatHasScheduledMessagesDidChangeNotification;
-extern NSString *const TGChatMemberDidChangeNotification;
-extern NSString *const TGChatMemberUserIdKey;
-extern NSString *const TGChatNotificationSettingsDidChangeNotification;
-extern NSString *const TGChatDraftDidChangeNotification;
 extern NSString *const TGChatThemeDidChangeNotification;
-extern NSString *const TGChatEmojiStatusDidChangeNotification;
-extern NSString *const TGChatMessageSenderDidChangeNotification;
-extern NSString *const TGChatMessageSenderIdKey;
-extern NSString *const TGChatMessageSenderIsChatKey;
-extern NSString *const TGInstalledStickerSetsDidChangeNotification;
-extern NSString *const TGInstalledStickerSetsTypeKey;
-extern NSString *const TGTrendingStickerSetsDidChangeNotification;
-extern NSString *const TGTrendingStickerSetsTypeKey;
 extern NSString *const TGRecentStickersDidChangeNotification;
 extern NSString *const TGFavoriteStickersDidChangeNotification;
 extern NSString *const TGSavedAnimationsDidChangeNotification;
@@ -50,36 +34,15 @@ extern NSString *const TGMessageInteractionInfoDidChangeNotification;
 
 extern NSString *const TGChatUnreadMentionsDidChangeNotification;
 extern NSString *const TGChatUnreadReactionsDidChangeNotification;
-extern NSString *const TGChatOnlineMemberCountDidChangeNotification;
-extern NSString *const TGChatOnlineMemberCountKey;
-
-extern NSString *const TGChatSlowModeDelayDidChangeNotification;
-extern NSString *const TGChatSlowModeDelayKey;
-
-extern NSString *const TGChatPendingJoinRequestsDidChangeNotification;
-extern NSString *const TGChatPendingJoinRequestsCountKey;
 
 extern NSString *const TGFileStateDidChangeNotification;
-extern NSString *const TGFileStateFileIdKey;
-
-extern NSString *const TGAuthStateDidChangeNotification;
-extern NSString *const TGAuthStateKey;
-
-extern NSString *const TGClientErrorNotification;
-extern NSString *const TGClientErrorMessageKey;
-extern NSString *const TGClientErrorResetsLocalDataKey;
 
 extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;
 
 extern NSString *const TGFileProgressDidChangeNotification;
-extern NSString *const TGFileProgressFileIdKey;
-extern NSString *const TGFileProgressValueKey;
 
 extern NSString *const TGChatActionDidChangeNotification;
-extern NSString *const TGChatActionChatIdKey;
-extern NSString *const TGChatActionTextKey;
-extern NSString *const TGChatActionTopicIdKey;
 
 extern NSString *const TGMessageDidChangeNotification;
 extern NSString *const TGMessageChatIdKey;
@@ -98,7 +61,6 @@ extern "C" {
 
 NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
 NSString *TGTDLibTypeOf(id _Nullable object);
-NSDictionary *TGChatActionBarInfo(id actionBar);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
@@ -219,6 +181,17 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 				 limit:(NSInteger)limit
 			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForSavedTopic:(int64_t)savedTopicId
+			   aroundMessage:(int64_t)anchorMessageId
+					   newer:(NSInteger)newerWanted
+					   limit:(NSInteger)limit
+				  completion:(void (^_Nullable)(NSArray *messages))completion;
+- (void)historyForDirectMessagesTopic:(int64_t)topicId
+							   inChat:(int64_t)chatId
+						aroundMessage:(int64_t)anchorMessageId
+								newer:(NSInteger)newerWanted
+								limit:(NSInteger)limit
+						   completion:(void (^_Nullable)(NSArray *messages))completion;
+- (void)historyForSavedTopic:(int64_t)savedTopicId
 					   limit:(NSInteger)limit
 				  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForDirectMessagesTopic:(int64_t)topicId
@@ -254,21 +227,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 								   limit:(NSInteger)limit
 							  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)resetHistoryPrefetchCachesForAccountSwitch;
-- (void)searchMessages:(NSString *)query completion:(void (^_Nullable)(NSArray *messages))completion;
-- (void)searchInChat:(int64_t)chatId
-				  query:(NSString *)query
-			   threadId:(int64_t)threadId
-	directMessagesTopic:(int64_t)directMessagesTopicId
-			 savedTopic:(int64_t)savedTopicId
-		  fromMessageId:(int64_t)fromMessageId
-				  limit:(NSInteger)limit
-			 completion:(void (^_Nullable)(NSArray *messages, int64_t nextFromMessageId, NSInteger totalCount))completion;
-- (void)searchInSecretChat:(int64_t)chatId
-					 query:(NSString *)query
-					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^_Nullable)(NSArray *messages, NSString *nextOffset, NSInteger totalCount))completion;
-
 @end
 
 NS_ASSUME_NONNULL_END

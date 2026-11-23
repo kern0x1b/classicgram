@@ -5,7 +5,7 @@
 
 NSString *TGMembersString(NSDictionary *m, NSString *key) {
 	id value = [m objectForKey:key];
-	return [value isKindOfClass:NSString.class] ? value : @"";
+	return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
 NSInteger TGMembersInteger(NSDictionary *m, NSString *key) {

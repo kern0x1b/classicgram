@@ -2,6 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TGURLScheme.h"
 
 @interface TGPaymentWebViewController ()
 @property (nonatomic, copy) NSString *urlString;
@@ -45,9 +46,17 @@
 		UIViewAutoresizingFlexibleBottomMargin;
 	[self.view addSubview:self.spinner];
 
-	NSURL *url = [NSURL URLWithString:self.urlString ?: @""];
+#ifdef TG_DEMO
+	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
+#else
+	NSURL *url = [NSURL URLWithString:self.urlString];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+#endif
+}
+
+- (BOOL)webView:(UIWebView *)webView shouldStartLoadWithRequest:(NSURLRequest *)request navigationType:(UIWebViewNavigationType)navigationType {
+	return TGURLSchemeIsWeb(request.URL.scheme);
 }
 
 - (void)webViewDidStartLoad:(UIWebView *)webView {

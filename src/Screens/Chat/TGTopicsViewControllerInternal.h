@@ -14,7 +14,7 @@
 #import "TGTableRow.h"
 #import "TGTopicCell.h"
 #import "TGTopicRowData.h"
-#import "TGTopicInfoController.h"
+#import "TGTopicInfoViewController.h"
 #import "TGTopicComposeController.h"
 
 @class TDForumTopic;
@@ -62,7 +62,6 @@
 - (void)updateEmptyState;
 - (void)layoutEmptyContent;
 - (void)themeChanged;
-- (void)forumTopicChanged:(NSNotification *)note;
 - (void)customEmojiChanged;
 
 @end
@@ -85,8 +84,8 @@
 
 @interface TGTopicsViewController (Rows)
 
-- (void)rebuildTopicRows;
-- (TGTableRow *)rowForTopic:(TDForumTopic *)topic;
+- (void)rebuildTopicModels;
+- (void)refreshModels;
 - (UIImage *)avatarForTopic:(TDForumTopic *)topic;
 - (void)openTopic:(TDForumTopic *)topic;
 

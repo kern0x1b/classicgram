@@ -1,5 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGStorageController.h"
+#import "TGStorageListBridge.h"
 
-@interface TGStorageViewController : TGTableScreenController
+@interface TGStorageViewController : TGStorageController <TGStorageListHandler, UIActionSheetDelegate>
 
 @end

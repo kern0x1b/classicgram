@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGStoryListController.h"
 
 typedef enum {
 	TGStoryListArchive = 0,
@@ -13,7 +13,7 @@ typedef enum {
 	TGStoryListExceptions
 } TGStoryListMode;
 
-@interface TGStoryListViewController : TGTableScreenController
+@interface TGStoryListViewController : TGStoryListController
 
 @property (nonatomic, assign) TGStoryListMode mode;
 @property (nonatomic, assign) int64_t chatId;
@@ -26,8 +26,6 @@ typedef enum {
 @property (nonatomic, copy) NSString *locationState;
 @property (nonatomic, copy) NSString *locationCity;
 @property (nonatomic, copy) NSString *locationStreet;
-
-- (instancetype)init;
 
 + (void)pushMode:(TGStoryListMode)mode
 		  chatId:(int64_t)chatId

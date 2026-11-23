@@ -3,6 +3,7 @@
 @class TDError;
 @class TDNewChatPrivacySettings;
 @class TDReadDatePrivacySettings;
+@class TDUpdateUnconfirmedSession;
 @class TGBlockedSender;
 @class TGPrivacyRule;
 @class TDConnectedWebsite;
@@ -32,21 +33,12 @@ NS_ASSUME_NONNULL_BEGIN
 	 allowPremiumUsers:(BOOL)allowPremiumUsers
 			completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-#pragma mark - read-date privacy
-
-- (void)readDatePrivacyShowWithCompletion:(void (^ _Nullable)(TDReadDatePrivacySettings * _Nullable settings, TDError * _Nullable error))completion;
-
-- (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 #pragma mark - who may start a chat
 
 - (void)newChatPrivacySettingsWithCompletion:(void (^ _Nullable)(TDNewChatPrivacySettings * _Nullable settings, TDError * _Nullable error))completion;
 
 - (void)setNewChatPrivacyAllowsUnknownUsers:(BOOL)allow
 								 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
-- (void)setNewChatPrivacyStarCount:(long long)starCount
-						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - block list
 
@@ -65,14 +57,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - sessions
 
-- (void)handleUpdateUnconfirmedSession:(NSDictionary *)update;
+- (void)handleUpdateUnconfirmedSession:(TDUpdateUnconfirmedSession *)update;
 
 #pragma mark - connected websites
 
 - (void)connectedWebsitesWithCompletion:(void (^_Nullable)(NSArray<TDConnectedWebsite *> *websites, BOOL failed))completion;
-
-- (void)disconnectWebsite:(long long)websiteId completion:(void (^ _Nullable)(BOOL ok))completion;
-- (void)disconnectAllWebsitesWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - two-step verification
 
@@ -90,56 +79,22 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)recoveryEmailWithPassword:(NSString *)password
 					   completion:(void (^ _Nullable)(NSString *email, NSString *errorMessage))completion;
 
-- (void)setRecoveryEmail:(NSString *)email
-				password:(NSString *)password
-			  completion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
-
-- (void)checkRecoveryEmailCode:(NSString *)code
-					completion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
-
-- (void)resendRecoveryEmailCodeWithCompletion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
-
 #pragma mark - forgotten password, at the login screen
 
 - (void)requestPasswordRecoveryWithCompletion:(void (^ _Nullable)(NSString *emailPattern, NSInteger codeLength))completion;
 
-- (void)checkRecoveryCode:(NSString *)code
-					completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)recoverPasswordWithCode:(NSString *)code
-					newPassword:(NSString *)newPassword
-						   hint:(NSString *)hint
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
-
 - (void)resetPasswordWithCompletion:(void (^ _Nullable)(NSString *result, NSInteger date))completion;
-
-- (void)cancelPasswordResetWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - account
 
 - (void)defaultAutoDeleteSecondsWithCompletion:(void (^ _Nullable)(NSInteger seconds, BOOL failed))completion;
-- (void)setDefaultAutoDeleteSeconds:(NSInteger)seconds completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - reporting
-
-- (void)reportChat:(int64_t)chatId
-		messageIds:(NSArray *)messageIds
-		  optionId:(NSString *)optionId
-			  text:(NSString *)text
-		completion:(void (^ _Nullable)(NSDictionary *result))completion;
 
 - (void)reportChatPhoto:(int64_t)chatId
 				 fileId:(long long)fileId
 				 reason:(NSString *)reason
 				   text:(NSString *)text
 			 completion:(void (^ _Nullable)(BOOL ok))completion;
-#pragma mark - chat action bar
-
-- (void)actionBarForChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *actionBar))completion;
-
-- (void)removeActionBarForChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
 
 @end
 

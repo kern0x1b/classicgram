@@ -1,24 +1,17 @@
 #import "TDUser.h"
 #import "TDError.h"
-#import "TGClient+Contacts.h"
-#import "TGPrivacyViewController.h"
-#import "TGPrivacyViewControllerInternal.h"
+#import "TGContactsService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGSessionsViewController.h"
-#import "TGPasscodeLock.h"
-#import "TGSecurityStepViewController.h"
-#import "TGTableRow.h"
 
 #import "TGPrivacyContactPickerViewController.h"
-#import "TGPrivacyContactPickerScreen.h"
-#import "TGPrivacyContactPickerData.h"
+#import "TGPrivacyContactPickerListBridge.h"
+#import "TGPrivacyContactFields.h"
 
-@interface TGPrivacyContactPickerViewController () <TGPrivacyContactPickerScreenSource>
-@property (nonatomic, strong) NSArray *contacts;
+@interface TGPrivacyContactPickerViewController () <TGPrivacyContactPickerListHandler>
+@property (nonatomic, strong) TGPrivacyContactPickerListBridge *list;
 @property (nonatomic, strong) NSMutableArray *chosen;
 @property (nonatomic, copy) TGPrivacyPickerBlock completion;
 @property (nonatomic, copy) NSString *screenTitle;
@@ -29,10 +22,11 @@
 - (instancetype)initWithTitle:(NSString *)title
 					 selected:(NSArray *)selected
 				   completion:(TGPrivacyPickerBlock)completion {
-	__block __weak TGPrivacyContactPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrivacyContactPickerScreenBuild(source); } style:TGPrivacyContactPickerScreenStyle()];
+	TGPrivacyContactPickerListBridge *list = [[TGPrivacyContactPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		_list = list;
+		list.handler = self;
 		_screenTitle = [title copy];
 		_chosen = selected ? [selected mutableCopy] : [NSMutableArray array];
 		_completion = [completion copy];
@@ -48,15 +42,6 @@
 											   action:@selector(done)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:button];
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.contacts = [users isKindOfClass:[NSArray class]] ? users : nil;
-		[strongSelf refreshScreen];
-	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -72,26 +57,21 @@
 	[self.navigationController popViewControllerAnimated:YES];
 }
 
-- (NSArray *)contactRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	NSInteger index = 0;
-	for (TDUser *user in self.contacts) {
-		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
-		index++;
-		NSNumber *userId = @(user.identifier);
-		TGPrivacyContactPickerData *data = [TGPrivacyContactPickerData dataFromUser:user chosen:self.chosen];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
-		if (userId)
-			row = [row tappedWith:^{
-				[weakSelf toggleUserId:userId];
-			}];
-		[rows addObject:row];
-	}
-	return rows;
+	[TGContactsService contactsWithCompletion:^(NSArray *users, __unused TDError *error) {
+		if (!weakSelf)
+			return;
+		completion([users isKindOfClass:[NSArray class]] ? users : nil, nil);
+	}];
 }
 
-- (void)toggleUserId:(NSNumber *)userId {
+- (BOOL)isSelectedModel:(TDUser *)model {
+	return TGPrivacyContactChosen(model, self.chosen);
+}
+
+- (void)selectModel:(TDUser *)model {
+	NSNumber *userId = @(model.identifier);
 	if ([self.chosen containsObject:userId])
 		[self.chosen removeObject:userId];
 	else

@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGBotSearchController.h"
 
-@interface TGBusinessBotSearchViewController : TGTableScreenController
+@interface TGBusinessBotSearchViewController : TGBotSearchController
 
 @property (nonatomic, copy) void (^onPick)(int64_t userId, NSString *name);
 

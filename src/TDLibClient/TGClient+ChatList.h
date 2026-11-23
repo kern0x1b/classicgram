@@ -1,9 +1,11 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGChatListId.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
+@class TDChatFolder;
 @class TDChatFolderInviteLink;
 @class TDChatFolderInviteLinkInfo;
 @class TDError;
@@ -24,7 +26,7 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit;
 
-- (void)markListAsRead:(TGChatListId)list;
+- (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 - (NSDictionary *)unreadSummaryForList:(TGChatListId)list;
 - (NSInteger)unreadBadgeCountForChats:(NSArray<TDChat *> *)chats countsChats:(BOOL)countsChats includesMuted:(BOOL)includesMuted;
@@ -52,9 +54,9 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - folders
 
-- (void)folderWithId:(NSInteger)folderId completion:(void (^_Nullable)(NSDictionary *_Nullable folder, TDError *_Nullable error))completion;
+- (void)folderWithId:(NSInteger)folderId completion:(void (^_Nullable)(TDChatFolder *_Nullable folder, TDError *_Nullable error))completion;
 
-- (void)saveFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSInteger folderId, TDError *_Nullable error))completion;
+- (void)saveFolder:(TDChatFolder *)folder folderId:(NSInteger)folderId completion:(void (^_Nullable)(NSInteger folderId, TDError *_Nullable error))completion;
 
 - (void)deleteFolder:(NSInteger)folderId
 		leavingChats:(NSArray *)chatIds
@@ -62,9 +64,9 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^_Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
-- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSInteger count, TDError *_Nullable error))completion;
+- (void)chatCountForFolder:(TDChatFolder *)folder completion:(void (^_Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
-- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^_Nullable)(NSString *_Nullable iconName, TDError *_Nullable error))completion;
+- (void)defaultIconNameForFolder:(TDChatFolder *)folder completion:(void (^_Nullable)(NSString *_Nullable iconName, TDError *_Nullable error))completion;
 
 - (NSArray *)folderIconNames;
 
@@ -133,13 +135,11 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)removeTopChat:(int64_t)chatId;
 
-- (void)addRecentlyFoundChat:(int64_t)chatId;
-- (void)removeRecentlyFoundChat:(int64_t)chatId;
-- (void)clearRecentlyFoundChats;
-
 #pragma mark - chat titles
 
 - (NSString *)cachedTitleForChatId:(int64_t)chatId;
+
+- (void)setCachedTitle:(NSString *)title forChatId:(int64_t)chatId;
 
 - (void)titleForChatId:(int64_t)chatId completion:(void (^_Nullable)(NSString *_Nullable title, TDError *_Nullable error))completion;
 

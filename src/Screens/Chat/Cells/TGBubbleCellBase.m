@@ -10,6 +10,7 @@
 #import "TGStrings.h"
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 extern UIColor *TGMessageDateColour(void);
 extern UIImage *TGViewsEyeImage(UIColor *tint);
@@ -36,25 +37,24 @@ static UIImage *TGBubbleClockGlyph(void) {
 	UIImage *hour = [UIImage imageNamed:@"ClockHour.png"];
 	UIImage *minute = [UIImage imageNamed:@"ClockMin.png"];
 	CGSize size = CGSizeMake(15, 9);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	if (frame) {
-		CGRect face = CGRectMake(5.5f, 0.0f, 9.0f, 9.0f);
-		[frame drawInRect:face];
-		[hour drawInRect:face];
-		[minute drawInRect:face];
-	} else {
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-		CGContextSetStrokeColorWithColor(ctx, TGBubbleStampColour().CGColor);
-		CGContextSetLineWidth(ctx, 1.0f);
-		CGContextStrokeEllipseInRect(ctx, CGRectMake(5.5f, 0.5f, 8, 8));
-		CGContextMoveToPoint(ctx, 9.5f, 4.5f);
-		CGContextAddLineToPoint(ctx, 9.5f, 2.0f);
-		CGContextMoveToPoint(ctx, 9.5f, 4.5f);
-		CGContextAddLineToPoint(ctx, 11.5f, 5.5f);
-		CGContextStrokePath(ctx);
-	}
-	cached = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	cached = TGRenderImage(size, NO, 0, ^{
+		if (frame) {
+			CGRect face = CGRectMake(5.5f, 0.0f, 9.0f, 9.0f);
+			[frame drawInRect:face];
+			[hour drawInRect:face];
+			[minute drawInRect:face];
+		} else {
+			CGContextRef ctx = UIGraphicsGetCurrentContext();
+			CGContextSetStrokeColorWithColor(ctx, TGBubbleStampColour().CGColor);
+			CGContextSetLineWidth(ctx, 1.0f);
+			CGContextStrokeEllipseInRect(ctx, CGRectMake(5.5f, 0.5f, 8, 8));
+			CGContextMoveToPoint(ctx, 9.5f, 4.5f);
+			CGContextAddLineToPoint(ctx, 9.5f, 2.0f);
+			CGContextMoveToPoint(ctx, 9.5f, 4.5f);
+			CGContextAddLineToPoint(ctx, 11.5f, 5.5f);
+			CGContextStrokePath(ctx);
+		}
+	});
 	return cached;
 }
 static UIImage *TGBubbleFailedGlyph(void) {
@@ -62,16 +62,15 @@ static UIImage *TGBubbleFailedGlyph(void) {
 	if (cached)
 		return cached;
 	CGSize size = CGSizeMake(15, 9);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	UIColor *red = [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f];
-	CGContextSetFillColorWithColor(ctx, red.CGColor);
-	CGContextFillEllipseInRect(ctx, CGRectMake(5.5f, 0.5f, 8, 8));
-	CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextFillRect(ctx, CGRectMake(9.0f, 2.0f, 1, 3.5f));
-	CGContextFillRect(ctx, CGRectMake(9.0f, 6.5f, 1, 1));
-	cached = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	cached = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		UIColor *red = [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f];
+		CGContextSetFillColorWithColor(ctx, red.CGColor);
+		CGContextFillEllipseInRect(ctx, CGRectMake(5.5f, 0.5f, 8, 8));
+		CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextFillRect(ctx, CGRectMake(9.0f, 2.0f, 1, 3.5f));
+		CGContextFillRect(ctx, CGRectMake(9.0f, 6.5f, 1, 1));
+	});
 	return cached;
 }
 
@@ -293,7 +292,7 @@ static UIImage *TGBubbleFailedGlyph(void) {
 		self.forwardLabel.frame = layout.bubble.forward;
 
 		NSString *prefix = item.forwardLinePrefix;
-		NSString *from = item.forwardDisplayName ?: @"";
+		NSString *from = item.forwardDisplayName;
 		NSString *line = item.forwardLineText ?: prefix;
 		UIColor *titleColour = layout.outgoing ? TGColourFromHex(0x3a8e26)
 												 : TGColourFromHex(0x0e7acd);
@@ -532,13 +531,13 @@ static UIImage *TGBubbleFailedGlyph(void) {
 	[self.delegate bubbleCell:self didTapPart:TGBubbleCellPartQuote atRow:self.appliedRow];
 }
 
-- (NSString *)tg_accessibilityLabelWithParts:(NSArray<NSString *> *)parts {
-	NSMutableArray<NSString *> *nonEmpty = [NSMutableArray arrayWithCapacity:parts.count];
-	for (NSString *part in parts) {
-		if (part.length)
-			[nonEmpty addObject:part];
+- (NSString *)tg_accessibilityLabelWithParts:(NSArray *)parts {
+	NSMutableArray<NSString *> *present = [NSMutableArray arrayWithCapacity:parts.count];
+	for (id part in parts) {
+		if ([part isKindOfClass:NSString.class] && [part length])
+			[present addObject:part];
 	}
-	return [nonEmpty componentsJoinedByString:@", "];
+	return [present componentsJoinedByString:@", "];
 }
 
 @end

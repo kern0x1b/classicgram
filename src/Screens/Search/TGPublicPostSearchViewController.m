@@ -1,20 +1,24 @@
 #import "TGPublicPostSearchViewController.h"
-#import "TGPublicPostSearchScreen.h"
+#import "TGPublicPostSearchListBridge.h"
+#import "TGPublicPostRowModel.h"
 #import "TGStrings.h"
 
 #import "TGClient+Search.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGChatSummary.h"
 #import "TGLocalization.h"
 #import "TGChatViewController.h"
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
-#import "TGTableRow.h"
 #import "TGMessagePresentation.h"
 #import "TGSearchDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
+#import "TGChatService.h"
 
-@interface TGPublicPostSearchViewController () <TGPublicPostSearchScreenSource>
+@interface TGPublicPostSearchViewController () <TGPublicPostSearchListHandler>
+@property (nonatomic, strong) TGPublicPostSearchListBridge *list;
 @property (nonatomic, strong) NSMutableArray *posts;
 @property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, copy) NSString *query;
@@ -22,7 +26,7 @@
 @property (nonatomic, copy) NSString *statusMessage;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL limitsExceeded;
-@property (nonatomic, strong) NSDictionary *lastLimits;
+@property (nonatomic, strong) TDPublicPostSearchLimits *lastLimits;
 @property (nonatomic, assign) NSInteger pendingPaidStarCount;
 @property (nonatomic, assign) BOOL confirmingPaidSearch;
 @property (nonatomic, assign) NSUInteger searchGeneration;
@@ -31,10 +35,11 @@
 @implementation TGPublicPostSearchViewController
 
 - (instancetype)init {
-	__block __weak TGPublicPostSearchViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPublicPostSearchScreenBuild(source); } style:TGPublicPostSearchScreenStyle()];
+	TGPublicPostSearchListBridge *list = [[TGPublicPostSearchListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		self.posts = [NSMutableArray array];
 		self.typedQuery = @"";
 		self.query = @"";
@@ -44,9 +49,29 @@
 	return self;
 }
 
-- (void)setStatusText:(NSString *)text {
-	self.statusMessage = text ?: @"";
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(@[], nil);
+}
+
+- (NSArray *)builtModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.posts.count];
+	for (TGMessagePresentation *presentation in self.posts)
+		[models addObject:[TGPublicPostRowModel modelWithPresentation:presentation]];
+	return models;
+}
+
+- (void)refreshModels {
+	self.list.models = [self builtModels];
 	[self refreshScreen];
+}
+
+- (void)selectModel:(TGPublicPostRowModel *)model {
+	[self openPost:model.presentation.message];
+}
+
+- (void)setStatusText:(NSString *)text {
+	self.statusMessage = text;
+	[self refreshModels];
 }
 
 - (NSString *)statusText {
@@ -58,7 +83,7 @@
 }
 
 - (void)queryChanged:(NSString *)text {
-	self.typedQuery = text ?: @"";
+	self.typedQuery = text;
 }
 
 - (void)runSearch {
@@ -85,17 +110,17 @@
 
 	NSUInteger generation = self.searchGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicPostSearchLimitsForQuery:self.query completion:^(NSDictionary *limits) {
+	[TGMessageService publicPostSearchLimitsForQuery:self.query completion:^(TDPublicPostSearchLimits *limits, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.searchGeneration != generation)
 			return;
-		if (limits == nil) {
+		if (error != nil || limits == nil) {
 			strongSelf.loading = NO;
 			[strongSelf setStatusText:TGStr_Story_PublicPosts_LimitsFailed()];
 			return;
 		}
 		strongSelf.lastLimits = limits;
-		if ([limits[@"isCurrentQueryFree"] boolValue]) {
+		if (limits.isCurrentQueryFree) {
 			[strongSelf performSearchAtOffset:@"" starCount:0];
 			return;
 		}
@@ -105,22 +130,22 @@
 	}];
 }
 
-- (void)presentPaidSearchWithLimits:(NSDictionary *)limits {
-	NSInteger stars = [limits[@"starCount"] integerValue];
+- (void)presentPaidSearchWithLimits:(TDPublicPostSearchLimits *)limits {
+	NSInteger stars = limits.starCount;
 	if (stars <= 0) {
-		NSInteger dailyFreeQueryCount = [limits[@"dailyFreeQueryCount"] integerValue];
+		NSInteger dailyFreeQueryCount = limits.dailyFreeQueryCount;
 		[self setStatusText:TGStr_ChatList_GlobalSearch_LimitPlaceholder_Text(dailyFreeQueryCount)];
 		return;
 	}
 	self.pendingPaidStarCount = stars;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (void)hidePaidSearch {
 	if (self.pendingPaidStarCount <= 0)
 		return;
 	self.pendingPaidStarCount = 0;
-	[self refreshScreen];
+	[self refreshModels];
 }
 
 - (BOOL)showsPaidSearch {
@@ -160,36 +185,31 @@
 
 - (void)performSearchAtOffset:(NSString *)offset starCount:(NSInteger)starCount {
 	self.loading = YES;
-	[self refreshScreen];
+	[self refreshModels];
 
 	NSUInteger generation = self.searchGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchPublicPostsWithQuery:self.query
-										   offset:offset
-										starCount:starCount
-											limit:20
-									   completion:^(NSArray *messages, NSString *nextOffset,
-										   NSDictionary *limits, BOOL limitsExceeded,
-										   NSString *error) {
-										   typeof(self) strongSelf = weakSelf;
-										   if (strongSelf == nil
-											   || strongSelf.searchGeneration != generation)
-											   return;
-										   strongSelf.loading = NO;
-
-										   if (error.length) {
-											   [strongSelf setStatusText:error];
-											   return;
-										   }
-
-										   if (limits != nil)
-											   strongSelf.lastLimits = limits;
-										   strongSelf.limitsExceeded = limitsExceeded;
-										   strongSelf.nextOffset = limitsExceeded ? offset : (nextOffset ?: @"");
-										   [strongSelf.posts addObjectsFromArray:messages];
-										   [strongSelf refreshScreen];
-										   [strongSelf updateStatusAfterSearch];
-									   }];
+	[TGMessageService searchPublicPostsWithQuery:self.query
+		offset:offset
+		limit:20
+		starCount:starCount
+		completion:^(TDFoundPublicPosts *result, TDError *error) {
+			typeof(self) strongSelf = weakSelf;
+			if (strongSelf == nil || strongSelf.searchGeneration != generation)
+				return;
+			strongSelf.loading = NO;
+			if (error != nil || result == nil) {
+				[strongSelf setStatusText:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
+			if (result.searchLimits != nil)
+				strongSelf.lastLimits = result.searchLimits;
+			strongSelf.limitsExceeded = result.areLimitsExceeded;
+			strongSelf.nextOffset = result.areLimitsExceeded ? offset : result.nextOffset;
+			[strongSelf.posts addObjectsFromArray:[TGClient presentationsOfMessages:result.messages]];
+			[strongSelf refreshModels];
+			[strongSelf updateStatusAfterSearch];
+		}];
 }
 
 - (void)updateStatusAfterSearch {
@@ -202,7 +222,7 @@
 		[self setStatusText:TGStr_HashtagSearch_NoResults()];
 		return;
 	}
-	NSInteger remaining = [self.lastLimits[@"remainingFreeQueryCount"] integerValue];
+	NSInteger remaining = self.lastLimits.remainingFreeQueryCount;
 	if (self.nextOffset.length == 0) {
 		[self setStatusText:TGStr_Story_PublicPosts_EndOfResults()];
 	} else {
@@ -220,31 +240,6 @@
 
 #pragma mark - results
 
-- (NSArray *)postRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.posts.count];
-	__weak typeof(self) weakSelf = self;
-	[self.posts enumerateObjectsUsingBlock:^(TGMessagePresentation *presentation, NSUInteger index, BOOL *stop) {
-		TDMessage *post = presentation.message;
-		NSString *chatTitle = [[TGClient shared] chatForId:post.chatId].title ?: @"";
-		NSString *text = TGSearchTextForContent(post.content) ?: @"";
-		NSInteger date = post.date;
-		NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();
-		NSString *detail = date > 0
-			? [NSString stringWithFormat:@"%@ · %@", [TGDateUtils stringForMessageListDate:(int)date], snippet]
-			: snippet;
-		NSString *identifier = [NSString stringWithFormat:@"post_%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:chatTitle.length ? chatTitle : TGStr_ChatList_UnnamedChat()
-													   subtitle:detail
-														 action:^{
-															 [weakSelf openPost:post];
-														 }];
-		row.detailLines = 2;
-		[rows addObject:row];
-	}];
-	return rows;
-}
-
 - (void)openPost:(TDMessage *)post {
 	int64_t chatId = post.chatId;
 	int64_t messageId = post.identifier;
@@ -252,12 +247,12 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
+	[TGChatService chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGChatViewController *controller = [[TGChatViewController alloc] init];

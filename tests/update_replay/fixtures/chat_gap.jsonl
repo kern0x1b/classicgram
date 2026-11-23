@@ -1,0 +1,10 @@
+{"@type":"updateMessageMentionRead","chat_id":7000000002,"message_id":2097152,"unread_mention_count":3}
+{"@type":"updateMessageUnreadReactions","chat_id":7000000002,"message_id":2097152,"unread_reactions":[],"unread_reaction_count":2}
+{"@type":"updateChatReadOutbox","chat_id":7000000002,"last_read_outbox_message_id":2097152}
+{"@type":"updateChatTheme","chat_id":7000000002,"theme":{"@type":"chatThemeEmoji","name":"classic"}}
+{"@type":"updateChatHasScheduledMessages","chat_id":7000000002,"has_scheduled_messages":true}
+{"@type":"updateChatMessageSender","chat_id":7000000002,"message_sender_id":{"@type":"messageSenderUser","user_id":7000000002}}
+{"@type":"updateChatPendingJoinRequests","chat_id":7000000002,"pending_join_requests":{"@type":"chatJoinRequestsInfo","total_count":4,"user_ids":[]}}
+{"@type":"updateChatActionBar","chat_id":7000000002,"action_bar":{"@type":"chatActionBarReportSpam","can_unarchive":false}}
+{"@type":"updateChatBlockList","chat_id":7000000002,"block_list":{"@type":"blockListMain"}}
+{"@type":"updateChatBackground","chat_id":7000000002,"background":{"@type":"chatBackground","dark_theme_dimming":0}}

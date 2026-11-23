@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TDMessageCalendar;
+@class TDMessageTopic;
 @class TDMessagePositions;
 @class TGChatSummary;
 
@@ -65,19 +66,6 @@ NS_ASSUME_NONNULL_BEGIN
 							  limit:(NSInteger)limit
 						 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset))completion;
 
-#pragma mark - global public-post search
-
-- (void)publicPostSearchLimitsForQuery:(NSString *)query
-							completion:(void (^ _Nullable)(NSDictionary *limits))completion;
-
-- (void)searchPublicPostsWithQuery:(NSString *)query
-							offset:(NSString *)offset
-						 starCount:(NSInteger)starCount
-							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset,
-									   NSDictionary *limits, BOOL limitsExceeded,
-									   NSString *error))completion;
-
 #pragma mark - hashtags
 
 - (void)searchHashtagsWithPrefix:(NSString *)prefix
@@ -88,10 +76,6 @@ NS_ASSUME_NONNULL_BEGIN
 							limit:(NSInteger)limit
 					   completion:(void (^ _Nullable)(NSArray<NSString *> *hashtags, TDError *error))completion;
 
-- (void)removeSearchedForTag:(NSString *)tag;
-
-- (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags;
-
 #pragma mark - public chats
 
 - (void)searchPublicChatsWithQuery:(NSString *)query
@@ -101,6 +85,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)searchChatsOnServerWithQuery:(NSString *)query
 							   limit:(NSInteger)limit
 						  completion:(void (^ _Nullable)(NSArray<TGChatSummary *> *chats, TDError *error))completion;
+
+- (void)searchOwnChatsWithQuery:(NSString *)query
+						  limit:(NSInteger)limit
+					 completion:(void (^ _Nullable)(NSArray<TGChatSummary *> *chats, TDError *error))completion;
 
 - (void)publicChatWithUsername:(NSString *)username
 					completion:(void (^ _Nullable)(TGChatSummary *chat, TDError *error))completion;
@@ -124,7 +112,17 @@ NS_ASSUME_NONNULL_BEGIN
 		closestToDate:(NSInteger)date
 		   completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
 
+- (void)messageInSavedTopic:(int64_t)savedTopicId
+			  closestToDate:(NSInteger)date
+				 completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
+
+- (void)messageInDirectMessagesTopic:(int64_t)topicId
+							  inChat:(int64_t)chatId
+					   closestToDate:(NSInteger)date
+						  completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
+
 - (void)messageCalendarForChat:(int64_t)chatId
+						 topic:(TDMessageTopic *)topic
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
 					completion:(void (^ _Nullable)(TDMessageCalendar *calendar, TDError *error))completion;
@@ -146,25 +144,13 @@ NS_ASSUME_NONNULL_BEGIN
 				 inText:(NSString *)text
 			 completion:(void (^ _Nullable)(NSInteger position))completion;
 
-- (void)sharedMediaInChat:(int64_t)chatId
-				  topicId:(int64_t)topicId
-					query:(NSString *)query
-			   filterName:(NSString *)filterName
-			fromMessageId:(int64_t)fromMessageId
-					limit:(NSInteger)limit
-			   completion:(void (^ _Nullable)(NSDictionary *page, int64_t nextFromMessageId))completion;
-
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId
 					   query:(NSString *)query
 				  filterName:(NSString *)filterName
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion;
-
-- (void)rawMessageWithId:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSDictionary *rawMessage))completion;
+				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *_Nullable error))completion;
 
 @end
 

@@ -1,4 +1,5 @@
 #import "TGPaymentsDerivation.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <math.h>
@@ -99,4 +100,18 @@ NSString *TGPayHumanType(NSString *shortType) {
 		};
 	});
 	return titles[shortType] ?: TGStr_Stars_Transaction_Unsupported_Title();
+}
+
+long long TGPayPartsTotal(NSArray<TDLabeledPricePart *> *_Nullable parts) {
+	long long total = 0;
+	for (TDLabeledPricePart *part in parts)
+		total += part.amount;
+	return total;
+}
+
+NSString *_Nullable TGPayHostedPageURL(TDPaymentProvider *_Nullable provider) {
+	if (![provider isKindOfClass:TDPaymentProviderOther.class])
+		return nil;
+	NSURL *url = [NSURL URLWithString:((TDPaymentProviderOther *)provider).url];
+	return [url.scheme isEqualToString:@"https"] && url.host.length ? url.absoluteString : nil;
 }

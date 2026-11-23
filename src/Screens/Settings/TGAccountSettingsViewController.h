@@ -1,4 +1,4 @@
-#import "TGTableScreenController.h"
+#import "TGAccountSettingsController.h"
 
-@interface TGAccountSettingsViewController : TGTableScreenController
+@interface TGAccountSettingsViewController : TGAccountSettingsController
 @end

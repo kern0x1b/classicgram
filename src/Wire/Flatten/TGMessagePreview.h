@@ -1,0 +1,13 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class TDMessage;
+@class TDMessageContent;
+@class TGFlattenContext;
+
+NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context);
+NSString *_Nullable TGMessageContentKindLabel(TDMessageContent *_Nullable content);
+NSString *_Nullable TGMessageKindLabel(NSString *_Nullable kind);
+
+NS_ASSUME_NONNULL_END

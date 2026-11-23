@@ -1,47 +1,33 @@
 #import "TDUser.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGContactBannerData.h"
-#import "TGContactDividerData.h"
-#import "TGTableRow.h"
-#import "TGTableSection.h"
+#import "TGContactRowData.h"
 #import "TGStrings.h"
 
-static const NSInteger kContactBannerRowHeight = 40;
 static const NSUInteger kContactIndexTitleMinimum = 10;
 
 @implementation TGContactsViewController (Sections)
 
-- (NSArray *)sectionsForScreen {
-	NSMutableArray *sections = [NSMutableArray array];
-	if ([self phonebookBannerVisible]) {
-		TGTableSection *banner = [TGTableSection sectionWithIdentifier:@"phonebook" header:nil footer:nil];
-		[banner addRow:[self phonebookBannerRow]];
-		[sections addObject:banner];
-	}
+- (NSArray *)contactModels {
+	NSMutableArray *models = [NSMutableArray array];
 	if (self.filteredUsers) {
-		TGTableSection *matches = [TGTableSection sectionWithIdentifier:@"matches" header:nil footer:nil];
-		[matches addRows:[self contactRowsForUsers:self.filteredUsers]];
-		[sections addObject:matches];
-		return sections;
-	}
-	NSArray *actions = [self actionRowIdentifiers];
-	if (actions.count) {
-		TGTableSection *actionSection = [TGTableSection sectionWithIdentifier:@"actions" header:nil footer:nil];
-		for (NSString *action in actions)
-			[actionSection addRow:[self actionRowForIdentifier:action]];
-		[sections addObject:actionSection];
+		for (TDUser *user in self.filteredUsers)
+			[models addObject:[self contactModelForUser:user title:@"" groupIndex:0]];
+		return models;
 	}
 	for (NSUInteger index = 0; index < self.contactGroups.count; index++) {
 		NSString *title = self.contactGroupTitles[index];
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:title
-																 header:nil
-																 footer:nil];
-		section.headerSlotData = [TGContactDividerData dataWithTitle:title first:(sections.count == 0)];
-		section.headerSlotHeight = kContactSectionHeight;
-		[section addRows:[self contactRowsForUsers:self.contactGroups[index]]];
-		[sections addObject:section];
+		for (TDUser *user in self.contactGroups[index])
+			[models addObject:[self contactModelForUser:user title:title groupIndex:(NSInteger)index]];
 	}
-	return sections;
+	return models;
+}
+
+- (TGContactRowData *)contactModelForUser:(TDUser *)user title:(NSString *)title groupIndex:(NSInteger)groupIndex {
+	TGContactRowData *model = [self contactRowDataForUser:user];
+	model.sectionTitle = title;
+	model.groupIndex = groupIndex;
+	model.removable = !self.pickerMode;
+	return model;
 }
 
 - (NSArray *)indexTitlesForScreen {
@@ -81,26 +67,6 @@ static const NSUInteger kContactIndexTitleMinimum = 10;
 	}
 	self.contactGroupTitles = titles;
 	self.contactGroups = groups;
-}
-
-- (NSArray *)actionRowIdentifiers {
-	if (self.pickerMode)
-		return nil;
-	NSMutableArray *rows = [NSMutableArray arrayWithObjects:
-			TGContactActionInvite, TGContactActionNewGroup, TGContactActionNewChannel, nil];
-	if ([self shareableLink].length)
-		[rows addObject:TGContactActionLink];
-	return rows;
-}
-
-- (TGTableRow *)phonebookBannerRow {
-	TGContactBannerData *data = [TGContactBannerData dataWithTitle:TGStr_Contacts_AccessDeniedError()];
-	TGTableRow *row = [TGTableRow componentRowWithIdentifier:@"phonebook.denied" height:kContactBannerRowHeight data:data];
-	__weak typeof(self) weakSelf = self;
-	row.action = ^{
-		[weakSelf phonebookDeniedBannerPressed];
-	};
-	return row;
 }
 
 @end

@@ -1,4 +1,6 @@
 #import "tg_stories_tests.h"
+#import "TDFixtures.h"
+#import "TDStory.h"
 #import "TDStoryPrivacySettings.h"
 #import "TDStoryPrivacySettingsSelectedUsers.h"
 #import "TDStoryPrivacySettingsContacts.h"
@@ -45,10 +47,14 @@ TGTestOutcome TGStoriesTestPrivacySettingsKinds(void) {
 	return outcome;
 }
 
+static TDStory *TGStoriesTestStory(NSDictionary *content) {
+	return [TDStory objectWithJSON:TDFixtureJSON(@"story", @{@"content" : content})];
+}
+
 TGTestOutcome TGStoriesTestRepostContentKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDInputStoryContent *video = TGStoryRepostInputContent(@{@"kind" : @"video", @"videoId" : @42, @"duration" : @12.5});
+	TDInputStoryContent *video = TGStoryRepostInputContent(TGStoriesTestStory(TDFixtureJSON(@"storyContentVideo", @{@"video" : TDFixtureJSON(@"storyVideo", @{@"duration" : @12.5, @"video" : TDFixtureJSON(@"file", @{@"id" : @42})})})));
 	TGTestExpectTrue(&outcome, video.kind == TDInputStoryContentKindInputStoryContentVideo,
 			"a video story reposts as a video content");
 	TGTestExpectEqualInteger(&outcome, ((TDInputFileId *)((TDInputStoryContentVideo *)video).video).identifier, 42,
@@ -56,15 +62,15 @@ TGTestOutcome TGStoriesTestRepostContentKinds(void) {
 	TGTestExpectTrue(&outcome, ((TDInputStoryContentVideo *)video).duration == 12.5,
 			"a video repost keeps the duration");
 
-	TDInputStoryContent *photo = TGStoryRepostInputContent(@{@"kind" : @"photo", @"photoId" : @7});
+	TDInputStoryContent *photo = TGStoryRepostInputContent(TGStoriesTestStory(TDFixtureJSON(@"storyContentPhoto", @{@"photo" : TDFixtureJSON(@"photo", @{@"sizes" : @[TDFixtureJSON(@"photoSize", @{@"photo" : TDFixtureJSON(@"file", @{@"id" : @7})})]})})));
 	TGTestExpectTrue(&outcome, photo.kind == TDInputStoryContentKindInputStoryContentPhoto,
 			"a photo story reposts as a photo content");
 	TGTestExpectEqualInteger(&outcome, ((TDInputFileId *)((TDInputStoryContentPhoto *)photo).photo).identifier, 7,
 			"a photo repost keeps the photo file identifier");
 
-	TGTestExpectTrue(&outcome, TGStoryRepostInputContent(@{@"kind" : @"video"}) == nil,
+	TGTestExpectTrue(&outcome, TGStoryRepostInputContent(TGStoriesTestStory(TDFixtureJSON(@"storyContentVideo", @{}))) == nil,
 			"a video story without its file cannot be reposted");
-	TGTestExpectTrue(&outcome, TGStoryRepostInputContent(@{@"kind" : @"text", @"videoId" : @42}) == nil,
+	TGTestExpectTrue(&outcome, TGStoryRepostInputContent(TGStoriesTestStory(TDFixtureJSON(@"storyContentUnsupported", @{}))) == nil,
 			"a story of another kind cannot be reposted");
 	TGTestExpectTrue(&outcome, TGStoryRepostInputContent(nil) == nil,
 			"a missing source story cannot be reposted");
@@ -104,28 +110,25 @@ TGTestOutcome TGStoriesTestInputAreaKinds(void) {
 TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphData",
+	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphData", @{
 		@"json_data" : @"{\"x\":1}",
-	}];
+	})];
 	NSDictionary *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
 	TGTestExpectTrue(&outcome, [fromData[@"json"] isEqualToString:@"{\"x\":1}"],
 			"a data graph keeps its json");
 	TGTestExpectTrue(&outcome, [fromData[@"key"] isEqualToString:@"story_interaction_graph"],
 			"a data graph keeps its key");
 
-	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphAsync",
+	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphAsync", @{
 		@"token" : @"abc",
-	}];
+	})];
 	NSDictionary *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
 	TGTestExpectTrue(&outcome, [fromAsync[@"token"] isEqualToString:@"abc"],
 			"an async graph keeps its token");
 
-	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:@{
-		@"@type" : @"statisticalGraphError",
+	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{
 		@"error_message" : @"not available",
-	}];
+	})];
 	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", failed) == nil,
 			"a graph that failed to load has no entry");
 	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", nil) == nil,

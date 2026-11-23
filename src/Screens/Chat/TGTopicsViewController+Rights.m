@@ -5,13 +5,16 @@
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGChatManagementDerivation.h"
+#import "TGChatService.h"
+#import "TGSettingsService.h"
 
 @implementation TGTopicsViewController (Rights)
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
+	[TGChatService myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -30,14 +33,14 @@
 			return;
 		}
 
-		int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
-		[[TGClient shared] permissionsOfUser:myId
+		int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
+		[TGGroupService permissionsOfUser:myId
 									 inGroup:strongSelf.chatId
-								  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
+								  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 									  TGTopicsViewController *innerSelf = weakSelf;
 									  if (!innerSelf)
 										  return;
-									  innerSelf.canCreateTopics = !error && [permissions[@"can_create_topics"] boolValue];
+									  innerSelf.canCreateTopics = !error && [[permissions flagDictionary][@"can_create_topics"] boolValue];
 									  innerSelf.rightsLoaded = YES;
 									  [innerSelf refreshScreen];
 								  }];

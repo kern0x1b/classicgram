@@ -1,0 +1,3 @@
+function entries()
+    return {}
+end

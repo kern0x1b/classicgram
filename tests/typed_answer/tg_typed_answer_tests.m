@@ -1,4 +1,5 @@
 #import "tg_typed_answer_tests.h"
+#import "TDFixtures.h"
 #import "../support/tg_client_test_double.h"
 #import "TDAnswer.h"
 #import "TDError.h"
@@ -7,7 +8,9 @@
 #import "TDMessage.h"
 #import "TDMessageContent.h"
 #import "TDObject.h"
+#import "TDStrictDecode.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGDecodeFault.h"
 
 static BOOL TGTypedAnswerWait(BOOL (^condition)(void)) {
 	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5.0];
@@ -24,16 +27,16 @@ static BOOL gTypedAnswerProbeOnMain = YES;
 
 @implementation TGTypedAnswerProbe
 
-+ (instancetype)objectWithJSON:(id)json {
++ (instancetype)objectWithJSON:(id)json error:(TDError **)error {
 	gTypedAnswerProbeCalls++;
 	gTypedAnswerProbeOnMain = [NSThread isMainThread];
-	return [super objectWithJSON:json];
+	return [super objectWithJSON:json error:error];
 }
 
 @end
 
 static NSDictionary *TGTypedAnswerFormatted(NSString *text) {
-	return @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]};
+	return TDFixtureJSON(@"formattedText", @{ @"text" : text, @"entities" : @[]});
 }
 
 TGTestOutcome TGTypedAnswerTestDecodesTheRequestsResultClass(void) {
@@ -47,7 +50,7 @@ TGTestOutcome TGTypedAnswerTestDecodesTheRequestsResultClass(void) {
 			"the decoded result carries the answer's fields");
 	TGTestExpectTrue(&outcome, error == nil, "a decoded result comes with no error");
 
-	NSDictionary *expired = @{@"@type" : @"messageExpiredPhoto"};
+	NSDictionary *expired = TDFixtureJSON(@"messageExpiredPhoto", @{});
 	id content = TDDecodeAnswer(expired, [TDMessageContent class], &error);
 	TGTestExpectTrue(&outcome, [content isKindOfClass:TDMessageContent.class] && ![content isUnknown],
 			"an abstract result class accepts a known variant of it");
@@ -60,7 +63,7 @@ TGTestOutcome TGTypedAnswerTestErrorAnswerIsATDErrorWithNoResult(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDError *error = nil;
-	id result = TDDecodeAnswer(@{@"@type" : @"error", @"code" : @400, @"message" : @"Bad Request"},
+	id result = TDDecodeAnswer(TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"Bad Request"}),
 		[TDFormattedText class], &error);
 	TGTestExpectTrue(&outcome, result == nil, "an error answer has no result");
 	TGTestExpectTrue(&outcome, [error isKindOfClass:TDError.class], "an error answer is reported as a TDError");
@@ -74,11 +77,11 @@ TGTestOutcome TGTypedAnswerTestMismatchedTypeIsADefinedError(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDError *error = nil;
-	id result = TDDecodeAnswer(@{@"@type" : @"messageExpiredPhoto"}, [TDFormattedText class], &error);
+	id result = TDDecodeAnswer(TDFixtureJSON(@"messageExpiredPhoto", @{}), [TDFormattedText class], &error);
 	TGTestExpectTrue(&outcome, result == nil, "an answer of another type has no result");
 	TGTestExpectEqualInteger(&outcome, error.code, 500, "a mismatched answer is reported with code 500");
-	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"unexpected answer messageExpiredPhoto"],
-			"a mismatched answer names the type it carried");
+	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"TDFormattedText expected @type formattedText, got messageExpiredPhoto"],
+			"a mismatched answer names the class it was decoded as, the type it expected and the type it carried");
 
 	return outcome;
 }
@@ -91,8 +94,8 @@ TGTestOutcome TGTypedAnswerTestUnknownVariantIsADefinedError(void) {
 	TGTestExpectTrue(&outcome, result == nil,
 			"an unknown variant of an abstract result class is not handed to the caller as a result");
 	TGTestExpectEqualInteger(&outcome, error.code, 500, "an unknown variant is reported with code 500");
-	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"unexpected answer messageNotAKindTdlibKnows"],
-			"an unknown variant names the type it carried");
+	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"TDMessageContent unsupported variant messageNotAKindTdlibKnows"],
+			"an unknown variant names the abstract class and the type it carried");
 
 	return outcome;
 }
@@ -104,12 +107,13 @@ TGTestOutcome TGTypedAnswerTestNonDictionaryIsADefinedError(void) {
 	id result = TDDecodeAnswer((NSDictionary *)@[@"not", @"an", @"answer"], [TDFormattedText class], &error);
 	TGTestExpectTrue(&outcome, result == nil, "a non-dictionary answer has no result");
 	TGTestExpectEqualInteger(&outcome, error.code, 500, "a non-dictionary answer is reported with code 500");
-	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"unexpected answer"],
-			"a non-dictionary answer has no type to name");
+	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"TDFormattedText expected object, got array"],
+			"a non-dictionary answer names the class and the JSON type it carried");
 
 	error = nil;
 	result = TDDecodeAnswer(nil, [TDFormattedText class], &error);
-	TGTestExpectTrue(&outcome, result == nil && error.code == 500, "a nil answer is reported with code 500");
+	TGTestExpectTrue(&outcome, result == nil && error.code == 500 && [error.message isEqualToString:@"TDFormattedText expected object, got missing"],
+			"a nil answer is reported with code 500 and the missing JSON type");
 
 	return outcome;
 }
@@ -178,7 +182,7 @@ TGTestOutcome TGTypedAnswerTestTypedSendDecodesThroughTheRawSend(void) {
 			"the raw request is the request's JSON");
 
 	void (^raw)(NSDictionary *) = client.tgTestSentCompletions[0];
-	raw(@{@"@type" : @"message", @"id" : @77});
+	raw(TDFixtureJSON(@"message", @{ @"id" : @77}));
 
 	TGTestExpectTrue(&outcome, TGTypedAnswerWait(^BOOL{ return done; }), "the typed completion is delivered");
 	TGTestExpectTrue(&outcome, [delivered isKindOfClass:TDMessage.class], "the typed completion receives the result class");
@@ -208,7 +212,7 @@ TGTestOutcome TGTypedAnswerTestDeadlineSendDecodesThroughTheRawSend(void) {
 			"the raw request is the request's JSON");
 
 	void (^raw)(NSDictionary *) = client.tgTestSentCompletions[0];
-	raw(@{@"@type" : @"message", @"id" : @77});
+	raw(TDFixtureJSON(@"message", @{ @"id" : @77}));
 
 	TGTestExpectTrue(&outcome, TGTypedAnswerWait(^BOOL{ return done; }), "the deadline typed completion is delivered");
 	TGTestExpectTrue(&outcome, [delivered isKindOfClass:TDMessage.class], "the deadline typed completion receives the result class");
@@ -229,5 +233,30 @@ TGTestOutcome TGTypedAnswerTestNilCompletionOnlySends(void) {
 	TGTestExpectTrue(&outcome, client.tgTestSentCompletions[0] == [NSNull null],
 			"a nil completion is sent without a callback");
 
+	return outcome;
+}
+
+TGTestOutcome TGTypedAnswerTestMalformedAnswerIsAnExplicitErrorAndAFault(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	[TGDecodeFault clear];
+	TDError *error = nil;
+	id result = TDDecodeAnswer(TDFixtureJSON(@"formattedText", @{ @"text" : @3}), [TDFormattedText class], &error);
+	TGTestExpectTrue(&outcome, result == nil, "a malformed answer has no result, not a defaulted one");
+	TGTestExpectEqualInteger(&outcome, error.code, 500, "a malformed answer is reported with code 500");
+	TGTestExpectTrue(&outcome, [error.message isEqualToString:@"TDFormattedText.text expected string, got number"],
+			"the error names the field and both JSON types");
+	NSArray<TGDecodeFaultRecord *> *faults = [TGDecodeFault recentFaults];
+	TGTestExpectEqualInteger(&outcome, faults.count, 1, "a malformed answer is recorded as one decode fault");
+	TGTestExpectTrue(&outcome, faults.firstObject.source == TGDecodeSourceAnswer &&
+			[faults.firstObject.typeName isEqualToString:@"TDFormattedText"],
+			"the fault names the answer source and the class the answer was decoded as");
+
+	error = nil;
+	result = TDDecodeAnswer(TDFixtureJSON(@"error", @{ @"code" : @400, @"message" : @"Bad Request"}), [TDFormattedText class], &error);
+	TGTestExpectTrue(&outcome, result == nil && error.code == 400, "a TDLib error answer is still delivered as its TDError");
+	TGTestExpectEqualInteger(&outcome, [TGDecodeFault recentFaults].count, 1, "a TDLib error answer is not a decode fault");
+
+	[TGDecodeFault clear];
 	return outcome;
 }

@@ -1,9 +1,12 @@
 #import "tg_flatten_chat_list_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenChatList.h"
+#import "TGDecodeFault.h"
 #import "../../src/TDLibClient/TGChatDerivation.h"
 #import "TDChat.h"
 #import "TDChatFolder.h"
 #import "TDChatFolderInviteLink.h"
+#import "TDChatFolderIcon.h"
 #import "TDChatFolderInviteLinkInfo.h"
 #import "TDChatFolderName.h"
 #import "TDChatList.h"
@@ -19,7 +22,8 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsMain(void) {
 
 	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListMain,
 		"TGChatListMain must serialise to a chatListMain TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListMain,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == TGChatListMain,
 		"a chatListMain object must round-trip back to TGChatListMain");
 
 	return outcome;
@@ -32,7 +36,8 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsArchive(void) {
 
 	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListArchive,
 		"TGChatListArchive must serialise to a chatListArchive TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListArchive,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == TGChatListArchive,
 		"a chatListArchive object must round-trip back to TGChatListArchive");
 
 	return outcome;
@@ -48,10 +53,15 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsFolder(void) {
 		"a positive chat list id must serialise to a chatListFolder TDLib object");
 	TGTestExpectEqualInteger(&outcome, ((TDChatListFolder *)object).chatFolderId, folderId,
 		"the chatListFolder object must carry the folder id verbatim");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), folderId,
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(object, &listId) && listId == folderId,
 		"a chatListFolder object must round-trip back to its original folder id");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(nil), TGChatListMain,
-		"a nil chat list must fall back to TGChatListMain, not crash");
+	[TGDecodeFault clear];
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD(nil, &listId),
+		"a nil chat list has no id and is not read as TGChatListMain");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 1,
+		"a nil chat list is reported as one decode fault");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
@@ -59,16 +69,23 @@ TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsFolder(void) {
 TGTestOutcome TGFlattenChatListTestChatListIdFromTDReadsUpdates(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatList *folder = [TDChatList objectWithJSON:@{@"@type" : @"chatListFolder",
-		@"chat_folder_id" : @(7)}];
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(folder), 7,
+	TDChatList *folder = [TDChatList objectWithJSON:TDFixtureJSON(@"chatListFolder", @{
+		@"chat_folder_id" : @(7)})];
+	TGChatListId listId = 0;
+	TGTestExpectTrue(&outcome, TGChatListIdFromTD(folder, &listId) && listId == 7,
 		"an update's chatListFolder must still read its folder id");
 
+	[TGDecodeFault clear];
 	TDChatList *unknown = [TDChatList objectWithJSON:@{@"@type" : @"chatListSomethingElse"}];
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(unknown), TGChatListMain,
-		"an unrecognised chat list must fall back to TGChatListMain");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD([TDChatList objectWithJSON:nil]), TGChatListMain,
-		"a nil chat list must fall back to TGChatListMain, not crash");
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD(unknown, &listId),
+		"an unrecognised chat list is not read as TGChatListMain");
+	TGTestExpectTrue(&outcome, !TGChatListIdFromTD([TDChatList objectWithJSON:nil], &listId),
+		"a nil chat list is not read as TGChatListMain");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] count], 1,
+		"unreadable chat lists share one fault record, as they report the same type and reason");
+	TGTestExpectEqualInteger(&outcome, [[TGDecodeFault recentFaults] firstObject].count, 2,
+		"each unreadable chat list is counted as a decode fault");
+	[TGDecodeFault clear];
 
 	return outcome;
 }
@@ -76,15 +93,15 @@ TGTestOutcome TGFlattenChatListTestChatListIdFromTDReadsUpdates(void) {
 TGTestOutcome TGFlattenChatListTestUnreadContributionReturnsRawCountWhenPositive(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *unmarked = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *unmarked = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(5),
-		@"is_marked_as_unread" : @NO}];
+		@"is_marked_as_unread" : @NO})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(unmarked), 5,
 		"a chat with a genuine positive unread count must contribute that count unchanged");
 
-	TDChat *markedAndUnread = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *markedAndUnread = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(3),
-		@"is_marked_as_unread" : @YES}];
+		@"is_marked_as_unread" : @YES})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(markedAndUnread), 3,
 		"a chat that is both marked-unread and has a real unread count must contribute the real count, not 1");
 
@@ -94,14 +111,14 @@ TGTestOutcome TGFlattenChatListTestUnreadContributionReturnsRawCountWhenPositive
 TGTestOutcome TGFlattenChatListTestUnreadContributionReturnsOneForMarkedUnreadZeroCount(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *markedZero = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *markedZero = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(0),
-		@"is_marked_as_unread" : @YES}];
+		@"is_marked_as_unread" : @YES})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(markedZero), 1,
 		"a chat marked as unread with zero real unread messages must still contribute 1, like a genuinely-unread chat would");
 
-	TDChat *missingUnreadKey = [TDChat objectWithJSON:@{@"@type" : @"chat",
-		@"is_marked_as_unread" : @YES}];
+	TDChat *missingUnreadKey = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
+		@"is_marked_as_unread" : @YES})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(missingUnreadKey), 1,
 		"a marked-unread chat with no unread count at all must be treated the same as an explicit zero count");
 
@@ -111,13 +128,13 @@ TGTestOutcome TGFlattenChatListTestUnreadContributionReturnsOneForMarkedUnreadZe
 TGTestOutcome TGFlattenChatListTestUnreadContributionReturnsZeroWhenNeitherUnreadNorMarked(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *quiet = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *quiet = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(0),
-		@"is_marked_as_unread" : @NO}];
+		@"is_marked_as_unread" : @NO})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(quiet), 0,
 		"a chat with no real unread messages and no manual mark must contribute nothing");
 
-	TDChat *bare = [TDChat objectWithJSON:@{@"@type" : @"chat"}];
+	TDChat *bare = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{})];
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadContribution(bare), 0,
 		"a chat carrying neither count must contribute nothing, not crash");
 
@@ -136,9 +153,9 @@ TGTestOutcome TGFlattenChatListTestUnreadContributionHandlesNilChat(void) {
 TGTestOutcome TGFlattenChatListTestFolderExclusionExcludesMutedChatWithNoUnreadMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeMuted" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
-		@"unread_mention_count" : @(0)}];
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_muted" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
+		@"unread_mention_count" : @(0)})];
 
 	TGTestExpectTrue(&outcome, !TGChatFolderExclusionAllows(folder, chat, YES),
 		"a muted chat with no unread mention must be excluded when excludeMuted is set");
@@ -149,9 +166,9 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionExcludesMutedChatWithNoUnreadM
 TGTestOutcome TGFlattenChatListTestFolderExclusionKeepsMutedChatWithUnreadMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeMuted" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
-		@"unread_mention_count" : @(1)}];
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_muted" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
+		@"unread_mention_count" : @(1)})];
 
 	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows(folder, chat, YES),
 		"a muted chat with an unread mention must not be excluded, matching TDLib's has_unread_mentions_ override");
@@ -162,11 +179,11 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionKeepsMutedChatWithUnreadMentio
 TGTestOutcome TGFlattenChatListTestFolderExclusionExcludesReadChatWithNoUnreadMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeRead" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_read" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(0),
 		@"is_marked_as_unread" : @NO,
-		@"unread_mention_count" : @(0)}];
+		@"unread_mention_count" : @(0)})];
 
 	TGTestExpectTrue(&outcome, !TGChatFolderExclusionAllows(folder, chat, NO),
 		"a read chat with no unread mention must be excluded when excludeRead is set");
@@ -177,11 +194,11 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionExcludesReadChatWithNoUnreadMe
 TGTestOutcome TGFlattenChatListTestFolderExclusionKeepsReadChatWithUnreadMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeRead" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_read" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(0),
 		@"is_marked_as_unread" : @NO,
-		@"unread_mention_count" : @(2)}];
+		@"unread_mention_count" : @(2)})];
 
 	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows(folder, chat, NO),
 		"a read chat with an unread mention must not be excluded, matching TDLib's has_unread_mentions_ override");
@@ -192,13 +209,13 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionKeepsReadChatWithUnreadMention
 TGTestOutcome TGFlattenChatListTestFolderExclusionArchivedIsNeverOverriddenByUnreadMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeArchived" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_archived" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_mention_count" : @(5),
-		@"positions" : @[ @{@"@type" : @"chatPosition",
-			@"list" : @{@"@type" : @"chatListArchive"},
+		@"positions" : @[ TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListArchive", @{}),
 			@"order" : @"1",
-			@"is_pinned" : @NO} ]}];
+			@"is_pinned" : @NO}) ]})];
 
 	TGTestExpectTrue(&outcome, !TGChatFolderExclusionAllows(folder, chat, NO),
 		"excludeArchived must still exclude an archived chat even when it has an unread mention, "
@@ -210,13 +227,14 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionArchivedIsNeverOverriddenByUnr
 TGTestOutcome TGFlattenChatListTestFolderExclusionAllowsNonExcludedChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *folder = @{@"excludeMuted" : @(YES),
-		@"excludeRead" : @(YES),
-		@"excludeArchived" : @(YES)};
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{
+		@"exclude_muted" : @YES,
+		@"exclude_read" : @YES,
+		@"exclude_archived" : @YES})];
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"unread_count" : @(3),
 		@"is_marked_as_unread" : @NO,
-		@"unread_mention_count" : @(0)}];
+		@"unread_mention_count" : @(0)})];
 
 	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows(folder, chat, NO),
 		"a chat that trips none of the exclusion rules must be allowed");
@@ -229,10 +247,9 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionHandlesNilChat(void) {
 
 	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows(nil, nil, NO),
 		"a nil folder and chat must not be excluded, not crash");
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
-		@"unread_mention_count" : @(0)}];
-	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows((NSDictionary *)(id) @"not a dictionary", chat, YES),
-		"a non-dictionary folder must not be excluded, not crash");
+	TDChatFolder *muting = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{ @"exclude_muted" : @YES})];
+	TGTestExpectTrue(&outcome, TGChatFolderExclusionAllows(muting, nil, YES),
+		"a nil chat must not be excluded, not crash");
 
 	return outcome;
 }
@@ -240,14 +257,14 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionHandlesNilChat(void) {
 TGTestOutcome TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatFolderName *wireName = [TDChatFolderName objectWithJSON:@{@"@type" : @"chatFolderName",
-		@"text" : @{@"@type" : @"formattedText",
+	TDChatFolderName *wireName = [TDChatFolderName objectWithJSON:TDFixtureJSON(@"chatFolderName", @{
+		@"text" : TDFixtureJSON(@"formattedText", @{
 			@"text" : @"Work",
-			@"entities" : @[ @{@"@type" : @"textEntity",
+			@"entities" : @[ TDFixtureJSON(@"textEntity", @{
 				@"offset" : @0,
 				@"length" : @1,
-				@"type" : @{@"@type" : @"textEntityTypeBold"}} ]},
-		@"animate_custom_emoji" : @YES}];
+				@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}) ]}),
+		@"animate_custom_emoji" : @YES})];
 
 	TDChatFolderName *unchanged = TGChatFolderNameForTitle(wireName, @"Work");
 	TGTestExpectTrue(&outcome, unchanged == wireName,
@@ -278,14 +295,14 @@ TGTestOutcome TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities(voi
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestFolderRowReadsTheServersFolder(void) {
+TGTestOutcome TGFlattenChatListTestFolderFlagsAndChatIdsReadAndWriteTheDraft(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatFolder *folder = [TDChatFolder objectWithJSON:@{@"@type" : @"chatFolder",
-		@"name" : @{@"@type" : @"chatFolderName",
-			@"text" : @{@"@type" : @"formattedText", @"text" : @"Work", @"entities" : @[]},
-			@"animate_custom_emoji" : @NO},
-		@"icon" : @{@"@type" : @"chatFolderIcon", @"name" : @"Work"},
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{
+		@"name" : TDFixtureJSON(@"chatFolderName", @{
+			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Work", @"entities" : @[]}),
+			@"animate_custom_emoji" : @NO}),
+		@"icon" : TDFixtureJSON(@"chatFolderIcon", @{ @"name" : @"Work"}),
 		@"color_id" : @3,
 		@"is_shareable" : @NO,
 		@"pinned_chat_ids" : @[ @1 ],
@@ -298,45 +315,36 @@ TGTestOutcome TGFlattenChatListTestFolderRowReadsTheServersFolder(void) {
 		@"include_non_contacts" : @NO,
 		@"include_bots" : @NO,
 		@"include_groups" : @YES,
-		@"include_channels" : @NO}];
+		@"include_channels" : @NO})];
 
-	NSDictionary *row = TGChatFolderRow(folder, @9);
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagExcludeMuted),
+		"a flag the server set reads as set");
+	TGTestExpectTrue(&outcome, !TGChatFolderFlag(folder, TGChatFolderFlagExcludeRead),
+		"a flag the server left out reads as clear");
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagIncludeContacts) && !TGChatFolderFlag(folder, TGChatFolderFlagIncludeNonContacts),
+		"the contact flags read as the server set them");
+	TGTestExpectTrue(&outcome, TGChatFolderFlag(folder, TGChatFolderFlagIncludeGroups) && !TGChatFolderFlag(folder, TGChatFolderFlagIncludeChannels),
+		"the chat type flags read as the server set them");
 
-	TGTestExpectTrue(&outcome, [row[@"id"] isEqualToNumber:@9],
-		"the row carries the folder id it was read for");
-	TGTestExpectTrue(&outcome, [row[@"title"] isEqualToString:@"Work"],
-		"the row's title is the folder's plain name");
-	TGTestExpectTrue(&outcome, [row[@"icon"] isEqualToString:@"Work"],
-		"the row's icon is the folder's icon name");
-	TGTestExpectEqualInteger(&outcome, [row[@"colorId"] integerValue], 3,
-		"the row keeps the folder's colour");
-	TGTestExpectTrue(&outcome, row[@"wireName"] == folder.name,
-		"the row keeps the server's name object so a later save can reuse its entities");
-	TGTestExpectEqualInteger(&outcome, [row[@"pinnedChatIds"] count], 1,
-		"the row lists the pinned chats");
-	TGTestExpectEqualInteger(&outcome, [row[@"includedChatIds"] count], 2,
-		"the row lists the included chats");
-	TGTestExpectEqualInteger(&outcome, [row[@"excludedChatIds"] count], 1,
-		"the row lists the excluded chats");
-	TGTestExpectTrue(&outcome, [row[@"excludeMuted"] boolValue],
-		"the row reports excludeMuted as the server set it");
-	TGTestExpectTrue(&outcome, [row[@"includeContacts"] boolValue] && ![row[@"includeNonContacts"] boolValue],
-		"the row reports the contact flags as the server set them");
-	TGTestExpectTrue(&outcome, [row[@"includeGroups"] boolValue] && ![row[@"includeChannels"] boolValue],
-		"the row reports the chat type flags as the server set them");
+	TDChatFolder *bots = TGChatFolderWithFlag(folder, TGChatFolderFlagIncludeBots, YES);
+	TGTestExpectTrue(&outcome, bots.includeBots && bots.excludeMuted && bots.includeGroups,
+		"setting a flag keeps the folder's other flags");
+	TGTestExpectTrue(&outcome, !folder.includeBots,
+		"setting a flag returns a copy and leaves the draft it was given untouched");
 
-	NSDictionary *anonymous = TGChatFolderRow(folder, nil);
-	TGTestExpectTrue(&outcome, anonymous[@"id"] == nil,
-		"a folder read without an id has no id key, so it cannot be mistaken for a saved folder");
+	TGTestExpectEqualInteger(&outcome, TGChatFolderChatIds(folder, TGChatFolderChatIdsIncluded).count, 2,
+		"the included chat ids read back in full");
+	TDChatFolder *picked = TGChatFolderWithChatIds(folder, TGChatFolderChatIdsExcluded, @[ @5, @6 ]);
+	TGTestExpectEqualInteger(&outcome, picked.excludedChatIds.count, 2,
+		"setting the excluded chat ids replaces them");
+	TGTestExpectEqualInteger(&outcome, picked.includedChatIds.count, 2,
+		"setting one list of chat ids leaves the other list alone");
 
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestFolderRowIsNilWithoutAFolder(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGChatFolderRow(nil, @1) == nil,
-		"no folder must give no row, not an empty folder");
+	TDChatFolder *empty = TGChatFolderEmpty();
+	TGTestExpectEqualInteger(&outcome, empty.colorId, -1,
+		"a folder being created has no colour, so the editor shows none selected");
+	TGTestExpectTrue(&outcome, [empty.icon.name isEqualToString:@""] && !TGChatFolderFlag(empty, TGChatFolderFlagIncludeBots),
+		"a folder being created has an empty icon and no filters set");
 
 	return outcome;
 }
@@ -344,19 +352,19 @@ TGTestOutcome TGFlattenChatListTestFolderRowIsNilWithoutAFolder(void) {
 TGTestOutcome TGFlattenChatListTestDetailRowReadsDraftPinAndMute(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"id" : @7,
 		@"title" : @"Chat",
 		@"unread_count" : @4,
 		@"is_marked_as_unread" : @NO,
-		@"draft_message" : @{@"@type" : @"draftMessage",
-			@"content" : @{@"@type" : @"draftMessageContentText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"half written", @"entities" : @[]}}},
-		@"positions" : @[ @{@"@type" : @"chatPosition",
-			@"list" : @{@"@type" : @"chatListMain"},
+		@"draft_message" : TDFixtureJSON(@"draftMessage", @{
+			@"content" : TDFixtureJSON(@"draftMessageContentText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"half written", @"entities" : @[]})})}),
+		@"positions" : @[ TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListMain", @{}),
 			@"order" : @"1",
-			@"is_pinned" : @YES} ],
-		@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"mute_for" : @60}}];
+			@"is_pinned" : @YES}) ],
+		@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{ @"mute_for" : @60})})];
 
 	TGTestExpectTrue(&outcome, [TGChatDraftText(chat) isEqualToString:@"half written"],
 		"the row carries the plain text of a text draft");
@@ -375,15 +383,15 @@ TGTestOutcome TGFlattenChatListTestDetailRowReadsDraftPinAndMute(void) {
 TGTestOutcome TGFlattenChatListTestDetailRowReadsPublicServiceAnnouncement(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"id" : @8,
-		@"positions" : @[ @{@"@type" : @"chatPosition",
-			@"list" : @{@"@type" : @"chatListArchive"},
+		@"positions" : @[ TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListArchive", @{}),
 			@"order" : @"2",
 			@"is_pinned" : @YES,
-			@"source" : @{@"@type" : @"chatSourcePublicServiceAnnouncement",
+			@"source" : TDFixtureJSON(@"chatSourcePublicServiceAnnouncement", @{
 				@"type" : @"welcome",
-				@"text" : @"Hello from the service"}} ]}];
+				@"text" : @"Hello from the service"})}) ]})];
 
 	TGTestExpectTrue(&outcome, !TGChatIsPinnedInMain(chat),
 		"a pin in the archive does not count as pinned in the main list");
@@ -401,19 +409,19 @@ TGTestOutcome TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray<TDChat *> *chats = @[
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @1,
-			@"unread_count" : @3}],
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"unread_count" : @3})],
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @2,
-			@"unread_count" : @7}],
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"unread_count" : @7})],
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @3,
 			@"unread_count" : @0,
-			@"is_marked_as_unread" : @YES}],
-		[TDChat objectWithJSON:@{@"@type" : @"chat",
+			@"is_marked_as_unread" : @YES})],
+		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @4,
-			@"unread_count" : @0}],
+			@"unread_count" : @0})],
 	];
 	BOOL (^isMuted)(TDChat *) = ^BOOL(TDChat *chat) {
 		return chat.identifier == 2;
@@ -431,36 +439,6 @@ TGTestOutcome TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay(void) {
 
 	TGTestExpectEqualInteger(&outcome, TGChatUnreadBadgeCount(@[], YES, YES, isMuted), 0,
 		"no chats, no badge");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestChatCountUpdateFeedsTheBadge(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *update = @{
-		@"@type" : @"updateUnreadChatCount",
-		@"total_count" : @40,
-		@"unread_count" : @7,
-		@"unread_unmuted_count" : @3,
-		@"marked_as_unread_count" : @2,
-		@"marked_as_unread_unmuted_count" : @1,
-	};
-
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(update, YES), 9,
-		"counting chats with muted ones included adds the chats marked unread by hand to "
-		"the chats that have unread messages");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(update, NO), 4,
-		"and the unmuted pair does the same among unmuted chats");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(@{}, YES), 0,
-		"an update with no counts is zero rather than a stale number");
-	TGTestExpectEqualLongLong(&outcome, TGUnreadChatCountFromUpdate(nil, NO), 0,
-		"and so is no update at all");
-	TGTestExpectEqualLongLong(&outcome,
-		TGUnreadChatCountFromUpdate(@{@"unread_count" : @(-3),
-			@"marked_as_unread_count" : @2},
-			YES),
-		2, "a negative count cannot subtract from the badge");
 
 	return outcome;
 }

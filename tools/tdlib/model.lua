@@ -2,6 +2,8 @@ import("schema", {rootdir = os.scriptdir()})
 
 local PRIMITIVE = {int32 = "Int32", int53 = "Int53", int64 = "Int64", double = "Double", Bool = "Bool", string = "String", bytes = "Bytes"}
 
+local USER_BOT_FUNCTIONS = {getMenuButton = true}
+
 local RESERVED = {}
 for word in ([[auto break case char const continue default do double else enum extern float for goto if inline int long register restrict
     return short signed sizeof static struct switch typedef union unsigned void volatile while bool nil Nil id self super in out inout bycopy byref oneway
@@ -12,10 +14,6 @@ end
 
 function capitalize(text)
     return text:sub(1, 1):upper() .. text:sub(2)
-end
-
-function lower_first(text)
-    return text:sub(1, 1):lower() .. text:sub(2)
 end
 
 function camel(snake)
@@ -36,6 +34,15 @@ function property_name(field_name)
         return name .. "Value"
     end
     return name
+end
+
+function field_named(item, name)
+    for _, field in ipairs(item.fields) do
+        if field.name == name then
+            return field
+        end
+    end
+    return nil
 end
 
 function parse_type(token)
@@ -139,7 +146,7 @@ function select_roots(model, options)
     local decode, encode = {}, {}
     local functions = {}
     for _, item in ipairs(parsed.functions) do
-        if options.bots or not schema.bot_only(item) then
+        if options.bots or not schema.bot_only(item) or USER_BOT_FUNCTIONS[item.name] then
             table.insert(functions, item)
             mark_type(model, decode, item.result)
             for _, field in ipairs(item.fields) do

@@ -1,8 +1,9 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGInviteFriendsViewController.h"
-#import "TGInviteFriendsScreen.h"
-#import "TGTableRow.h"
-#import "TGContactsViewControllerInternal.h"
-#import "TGLocalization.h"
+#import "TGInviteFriendsListBridge.h"
+#import "TGInviteFriendFields.h"
 #import "TGStrings.h"
 #import <dlfcn.h>
 
@@ -13,6 +14,7 @@
 - (void)setMessageComposeDelegate:(id)delegate;
 @end
 
+#ifndef TG_DEMO
 static Class TGMessageComposerClass(void) {
 	Class cls = NSClassFromString(@"MFMessageComposeViewController");
 	if (cls)
@@ -36,21 +38,23 @@ static BOOL TGCanSendSMS(void) {
 	[invocation getReturnValue:&result];
 	return result;
 }
+#endif
 
-@interface TGInviteFriendsViewController () <TGInviteFriendsScreenSource> {
+@interface TGInviteFriendsViewController () <TGInviteFriendsListHandler> {
 	NSMutableSet *_selected;
 }
-
+@property (nonatomic, strong) TGInviteFriendsListBridge *list;
 @end
 
 @implementation TGInviteFriendsViewController
 
 - (instancetype)init {
-	__block __weak TGInviteFriendsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGInviteFriendsScreenBuild(source); } style:TGInviteFriendsScreenStyle()];
+	TGInviteFriendsListBridge *list = [[TGInviteFriendsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self == nil)
 		return nil;
-	source = self;
+	_list = list;
+	list.handler = self;
 	_selected = [NSMutableSet set];
 	return self;
 }
@@ -65,29 +69,20 @@ static BOOL TGCanSendSMS(void) {
 	return _selected.count > 0;
 }
 
-- (NSString *)nameForEntry:(NSDictionary *)entry {
-	NSString *first = TGContactString(entry, @"first_name");
-	NSString *last = TGContactString(entry, @"last_name");
-	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
-		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-	return name.length ? name : [NSString stringWithFormat:@"+%@", TGContactString(entry, @"phone")];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.entries, nil);
 }
 
-- (NSArray *)entryRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[(self.entries ?: @[]) enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
-		NSString *phone = TGContactString(entry, @"phone");
-		NSString *detail = phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"";
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"entry.%lu", (unsigned long)index]
-														  title:[self nameForEntry:entry]
-													   subtitle:detail
-														 action:nil];
-		if (phone.length)
-			row = [[row tappedWith:^{ [weakSelf toggleEntry:phone]; }] checkedWhen:[_selected containsObject:phone]];
-		[rows addObject:row];
-	}];
-	return rows;
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	NSString *phone = TGInviteFriendPhone(model);
+	return phone.length && [_selected containsObject:phone];
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	NSString *phone = TGInviteFriendPhone(model);
+	if (!phone.length)
+		return;
+	[self toggleEntry:phone];
 }
 
 - (void)toggleEntry:(NSString *)phone {
@@ -99,27 +94,34 @@ static BOOL TGCanSendSMS(void) {
 }
 
 - (void)shareFallback {
-	NSString *text = self.inviteText.length ? self.inviteText : @"";
+	NSString *text = self.inviteText.length ? self.inviteText : nil;
 	if (!text.length)
 		return;
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	UIActivityViewController *sheet = [[UIActivityViewController alloc]
 		initWithActivityItems:@[ text ]
 		applicationActivities:nil];
 	[self presentViewController:sheet animated:YES completion:nil];
+#endif
 }
 
 - (void)invite {
 	if (!_selected.count)
 		return;
 	NSMutableArray *recipients = [NSMutableArray array];
-	for (NSDictionary *entry in (self.entries ?: @[])) {
-		NSString *phone = TGContactString(entry, @"phone");
+	for (NSDictionary *entry in (self.entries)) {
+		NSString *phone = TGInviteFriendPhone(entry);
 		if (phone.length && [_selected containsObject:phone])
 			[recipients addObject:[NSString stringWithFormat:@"+%@", phone]];
 	}
 	if (!recipients.count)
 		return;
 
+#ifdef TG_DEMO
+	TGDemoRefuseOutwardAction();
+#else
 	Class composerClass = TGCanSendSMS() ? TGMessageComposerClass() : nil;
 	if (!composerClass) {
 		[self shareFallback];
@@ -137,6 +139,7 @@ static BOOL TGCanSendSMS(void) {
 	if ([composer respondsToSelector:@selector(setMessageComposeDelegate:)])
 		[composer setMessageComposeDelegate:self];
 	[self presentModalViewController:composer animated:YES];
+#endif
 }
 
 - (void)messageComposeViewController:(id)controller didFinishWithResult:(int)result {

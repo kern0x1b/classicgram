@@ -15,6 +15,7 @@
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryComposerPrivacyReset.h"
 #import "TGStoryHelpers.h"
+#import "TGImageRender.h"
 
 @interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
 	UIViewController *_host;
@@ -357,12 +358,11 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			floor((canvas.height - drawn.height) / 2.0f),
 			drawn.width, drawn.height);
 
-		UIGraphicsBeginImageContextWithOptions(canvas, YES, 1.0f);
-		[[UIColor blackColor] setFill];
-		UIRectFill(CGRectMake(0, 0, canvas.width, canvas.height));
-		[image drawInRect:target];
-		UIImage *composed = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		UIImage *composed = TGRenderImage(canvas, YES, 1.0f, ^{
+			[[UIColor blackColor] setFill];
+			UIRectFill(CGRectMake(0, 0, canvas.width, canvas.height));
+			[image drawInRect:target];
+		});
 
 		NSData *data = UIImageJPEGRepresentation(composed, 0.87f);
 		if (data.length != 0)
@@ -542,7 +542,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		[strongSelf->_options setProgress:fraction];
 	};
 
-	void (^done)(NSDictionary *, TDError *) = ^(NSDictionary *story, TDError *error) {
+	void (^done)(TDStory *, TDError *) = ^(TDStory *story, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -561,7 +561,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		[TGStoryService postVideoStoryAtPath:_path
 									duration:_duration
 									  asChat:_asChatId
-									 caption:(_options.caption ?: @"")
+									 caption:(_options.caption)
 			privacy:(_options.privacy ?: @"everyone")
 			userIds:_options.userIds
 								activePeriod:_options.period
@@ -574,7 +574,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	[TGStoryService postPhotoStoryAtPath:_path
 								  asChat:_asChatId
-								 caption:(_options.caption ?: @"")
+								 caption:(_options.caption)
 		privacy:(_options.privacy ?: @"everyone")
 		userIds:_options.userIds
 							activePeriod:_options.period

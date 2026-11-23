@@ -3,6 +3,7 @@
 #import "TGIcons.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGClient+Notifications.h"
+#import "TGChatService.h"
 #import "TGTheme.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
@@ -194,14 +195,12 @@
 					  __block NSInteger remaining = (NSInteger)ids.count;
 					  __block BOOL anyFailed = NO;
 					  for (NSNumber *chatId in ids) {
-						  [[TGClient shared] setChat:[chatId longLongValue]
+						  [TGChatService setChat:[chatId longLongValue]
 									  muteForSeconds:value
 										  completion:^(TDError *error) {
 											  TGChatListViewController *innerSelf = weakSelf;
-											  if (!error && innerSelf)
-												  innerSelf.muteRemaining[chatId] = @(value);
-											  else
-												  anyFailed = YES;
+											  if (error || !innerSelf)
+											  	anyFailed = YES;
 											  remaining--;
 											  if (remaining > 0 || !innerSelf)
 												  return;
@@ -225,7 +224,7 @@
 		__block NSInteger remaining = (NSInteger)ids.count;
 		__block BOOL anyFailed = NO;
 		for (NSNumber *chatId in ids) {
-			[[TGClient shared] deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
+			[TGChatService deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
 				TGChatListViewController *strongSelf = weakSelf;
 				if (error)
 					anyFailed = YES;

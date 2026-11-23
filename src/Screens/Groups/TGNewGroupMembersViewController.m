@@ -1,29 +1,31 @@
 #import "TDUser.h"
 #import "TDError.h"
 #import "TGNewGroupMembersViewController.h"
-#import "TGNewGroupMembersScreen.h"
-#import "TGNewGroupMemberData.h"
+#import "TGNewGroupMembersListBridge.h"
+#import "TGNewGroupMemberFields.h"
 #import "TGContactName.h"
 #import "TGChatViewController.h"
-#import "TGClient+Groups.h"
+#import "TDLib.h"
+#import "TGGroupService.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
-#import "TGTableRow.h"
 #import "TGGroupInviteLinkOffer.h"
 
-@interface TGNewGroupMembersViewController () <TGNewGroupMembersScreenSource, UIAlertViewDelegate>
+@interface TGNewGroupMembersViewController () <TGNewGroupMembersListHandler, UIAlertViewDelegate>
+@property (nonatomic, strong) TGNewGroupMembersListBridge *list;
 @end
 
 @implementation TGNewGroupMembersViewController
 
 - (instancetype)init {
-	__block __weak TGNewGroupMembersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNewGroupMembersScreenBuild(source); } style:TGNewGroupMembersScreenStyle()];
+	TGNewGroupMembersListBridge *list = [[TGNewGroupMembersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		_selected = [NSMutableArray array];
 	}
 	return self;
@@ -59,27 +61,16 @@
 	self.nextButton.alpha = self.selected.count ? 1.0f : 0.5f;
 }
 
-- (NSArray *)contactRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
-	__weak typeof(self) weakSelf = self;
-	NSInteger index = 0;
-	for (TDUser *user in self.contacts) {
-		NSNumber *userId = @(user.identifier);
-		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
-		index++;
-		BOOL selected = userId && [self.selected containsObject:userId];
-		TGNewGroupMemberData *data = [TGNewGroupMemberData dataWithTitle:TGContactName(user) selected:selected];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:(NSInteger)kContactRowHeight data:data];
-		if (userId)
-			row = [row tappedWith:^{
-				[weakSelf toggleUserId:userId];
-			}];
-		[rows addObject:row];
-	}
-	return rows;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion(self.contacts, nil);
 }
 
-- (void)toggleUserId:(NSNumber *)userId {
+- (BOOL)isSelectedModel:(TDUser *)model {
+	return TGNewGroupMemberChosen(model, self.selected);
+}
+
+- (void)selectModel:(TDUser *)model {
+	NSNumber *userId = @(model.identifier);
 	if ([self.selected containsObject:userId])
 		[self.selected removeObject:userId];
 	else
@@ -113,17 +104,16 @@
 	self.creatingGroup = YES;
 	self.nextButton.enabled = NO;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client createBasicGroupWithTitle:title
-							  userIds:[self.selected copy]
-						   completion:^(int64_t chatId, NSArray *failedUserIds, TDError *error) {
+	[TGGroupService createBasicGroupWithUserIds:[self.selected copy]
+										  title:title
+									 completion:^(TDCreatedBasicGroupChat *created, TDError *error) {
 							   TGNewGroupMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
 							   strongSelf.creatingGroup = NO;
 							   strongSelf.nextButton.enabled = strongSelf.selected.count > 0;
 							   if (error) {
-								   [[[UIAlertView alloc] initWithTitle:nil
+								   [[[TGAlertView alloc] initWithTitle:nil
 																	message:TGStr_NewGroupMembers_CouldNotCreateGroup()
 																   delegate:nil
 														  cancelButtonTitle:TGStr_Common_OK()
@@ -131,16 +121,16 @@
 								   return;
 							   }
 							   TGChatViewController *vc = [[TGChatViewController alloc] init];
-							   vc.chatId = chatId;
+							   vc.chatId = created.chatId;
 							   vc.chatTitle = title;
 							   NSMutableArray *stack = [strongSelf.navigationController.viewControllers mutableCopy];
 							   [stack removeObject:strongSelf];
 							   [stack addObject:vc];
 							   [strongSelf.navigationController setViewControllers:stack animated:YES];
 
-							   NSArray *failed = [failedUserIds isKindOfClass:NSArray.class]
-								   ? failedUserIds
-								   : [NSArray array];
+							   NSMutableArray *failed = [NSMutableArray array];
+							   for (TDFailedToAddMember *entry in created.failedToAddMembers.failedToAddMembers)
+								   [failed addObject:@(entry.userId)];
 							   if (failed.count == 0)
 								   return;
 							   NSMutableDictionary *names = [NSMutableDictionary dictionaryWithCapacity:failed.count];
@@ -149,7 +139,7 @@
 								   if (userId)
 									   [names setObject:TGContactName(user) forKey:userId];
 							   }
-							   TGOfferInviteLinkToRestrictedUsers(vc, chatId, failed, names, nil);
+							   TGOfferInviteLinkToRestrictedUsers(vc, created.chatId, failed, names, nil);
 						   }];
 }
 

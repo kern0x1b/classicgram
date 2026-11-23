@@ -13,7 +13,7 @@
 }
 
 - (void)setPoints:(NSArray *)points {
-	_points = points ?: @[];
+	_points = points;
 	[self setNeedsDisplay];
 }
 

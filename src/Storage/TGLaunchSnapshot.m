@@ -1,7 +1,7 @@
 #import "TGLaunchSnapshot.h"
+#import "TGPreferences.h"
+#import "TGImageRender.h"
 #include <sys/stat.h>
-
-static NSString *const TGLaunchSnapshotInstalledKey = @"tgLaunchSnapshotInstalled";
 
 static NSString *TGLaunchLastNote = @"nothing yet";
 
@@ -58,31 +58,24 @@ static NSString *TGShippedImagePath(NSString *name) {
 @implementation TGLaunchSnapshot
 
 + (BOOL)installed {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGLaunchSnapshotInstalledKey];
+	return [TGPreferences launchSnapshotInstalled];
 }
 
 + (void)setInstalled:(BOOL)installed {
-	[[NSUserDefaults standardUserDefaults] setBool:installed
-											forKey:TGLaunchSnapshotInstalledKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setLaunchSnapshotInstalled:installed];
 }
 
 + (NSData *)blankImageData {
 	UIScreen *screen = [UIScreen mainScreen];
 	CGSize size = screen.bounds.size;
 	CGFloat scale = [screen respondsToSelector:@selector(scale)] ? screen.scale : 1.0f;
-	UIGraphicsBeginImageContextWithOptions(size, YES, scale);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return nil;
-	}
-	CGContextSetRGBFillColor(context, 0.84f, 0.85f, 0.87f, 1.0f);
-	CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
-	CGContextSetGrayFillColor(context, 0.0f, 1.0f);
-	CGContextFillRect(context, CGRectMake(0, 0, size.width, 20.0f));
-	UIImage *plain = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *plain = TGRenderImage(size, YES, scale, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		CGContextSetRGBFillColor(context, 0.84f, 0.85f, 0.87f, 1.0f);
+		CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
+		CGContextSetGrayFillColor(context, 0.0f, 1.0f);
+		CGContextFillRect(context, CGRectMake(0, 0, size.width, 20.0f));
+	});
 	return UIImagePNGRepresentation(plain);
 }
 

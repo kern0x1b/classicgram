@@ -1,8 +1,9 @@
 #import "TGCountryPickerViewController.h"
-#import "TGCountryPickerScreen.h"
-#import "TGCountryPickerRowData.h"
+#import "TGCountryPickerListBridge.h"
+#import "TGCountryRowModel.h"
 #import "TGStringTruncation.h"
 #import "TGClient+Account.h"
+#import "TGLoginService.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGTableRow.h"
@@ -57,7 +58,8 @@ static NSArray *TGPhoneCountries(void) {
 	return list;
 }
 
-@interface TGCountryPickerViewController () <TGCountryPickerScreenSource>
+@interface TGCountryPickerViewController () <TGCountryPickerListHandler>
+@property (nonatomic, strong) TGCountryPickerListBridge *list;
 @property (nonatomic, strong) NSArray *countries;
 @property (nonatomic, strong) NSArray *filtered;
 @property (nonatomic, strong) NSArray *sections;
@@ -68,10 +70,11 @@ static NSArray *TGPhoneCountries(void) {
 @implementation TGCountryPickerViewController
 
 - (instancetype)init {
-	__block __weak TGCountryPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGCountryPickerScreenBuild(source); } style:TGCountryPickerScreenStyle()];
+	TGCountryPickerListBridge *list = [[TGCountryPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		_list = list;
+		list.handler = self;
 		_countries = TGPhoneCountries();
 		[self rebuildSections];
 	}
@@ -95,14 +98,14 @@ static NSArray *TGPhoneCountries(void) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *error) {
+	[TGLoginService countriesWithCompletion:^(TDCountries *known, TDError *error) {
 		if (error)
 			return;
 		NSMutableArray *countries = [NSMutableArray array];
 		for (TDCountryInfo *c in known.countries) {
 			if (c.isHidden)
 				continue;
-			NSString *iso = c.countryCode ?: @"";
+			NSString *iso = c.countryCode;
 			if ([iso isEqualToString:@"FT"])
 				continue;
 			NSString *name = c.name;
@@ -191,6 +194,7 @@ static NSArray *TGPhoneCountries(void) {
 	NSString *string = [text lowercaseString];
 	if (!string.length) {
 		self.filtered = nil;
+		self.list.models = [self currentModels];
 		[self refreshScreen];
 		return;
 	}
@@ -229,8 +233,8 @@ static NSArray *TGPhoneCountries(void) {
 	if (!matches.count) {
 		for (NSArray *section in self.sections) {
 			for (NSArray *item in section) {
-				NSString *iso = item.count > 3 ? [item[3] lowercaseString] : @"";
-				NSString *dial = item.count > 2 ? item[2] : @"";
+				NSString *iso = item.count > 3 ? [item[3] lowercaseString] : nil;
+				NSString *dial = item.count > 2 ? item[2] : nil;
 				if (dial.length > 1)
 					dial = [dial substringFromIndex:1];
 				if ((iso.length && [iso hasPrefix:string]) || (dial.length && [dial hasPrefix:string]))
@@ -240,42 +244,33 @@ static NSArray *TGPhoneCountries(void) {
 	}
 
 	self.filtered = matches;
+	self.list.models = [self currentModels];
 	[self refreshScreen];
 }
 
-- (NSArray *)countryRowsFor:(NSArray *)items reservesIndex:(BOOL)reservesIndex {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:items.count];
-	__weak typeof(self) weakSelf = self;
-	for (NSArray *item in items) {
-		NSString *identifier = [NSString stringWithFormat:@"country_%@_%@", item[3], item[2]];
-		TGCountryPickerRowData *data = [TGCountryPickerRowData dataWithTitle:item[0] code:item[2] reservesIndex:reservesIndex];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
-		row = [row tappedWith:^{
-			[weakSelf pickCountry:item];
-		}];
-		[rows addObject:row];
-	}
-	return rows;
-}
-
-- (NSArray *)countrySections {
+- (NSArray *)currentModels {
+	NSMutableArray *models = [NSMutableArray array];
 	if (self.filtered) {
-		TGTableSection *matches = [TGTableSection sectionWithIdentifier:@"matches" header:nil footer:nil];
-		[matches addRows:[self countryRowsFor:self.filtered reservesIndex:NO]];
-		return @[ matches ];
+		for (NSArray *country in self.filtered)
+			[models addObject:[TGCountryRowModel modelWithCountry:country sectionTitle:nil]];
+		return models;
 	}
-	NSMutableArray *sections = [NSMutableArray arrayWithCapacity:self.sectionTitles.count];
 	for (NSUInteger index = 0; index < self.sectionTitles.count; index++) {
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:self.sectionTitles[index]
-																 header:self.sectionTitles[index]
-																 footer:nil];
-		[section addRows:[self countryRowsFor:self.sections[index] reservesIndex:YES]];
-		[sections addObject:section];
+		for (NSArray *country in self.sections[index])
+			[models addObject:[TGCountryRowModel modelWithCountry:country sectionTitle:self.sectionTitles[index]]];
 	}
-	return sections;
+	return models;
 }
 
-- (NSArray *)countryIndexTitles {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self currentModels], nil);
+}
+
+- (void)selectModel:(TGCountryRowModel *)model {
+	[self pickCountry:model.country];
+}
+
+- (NSArray *)indexTitles {
 	if (self.filtered)
 		return nil;
 	NSMutableArray *titles = [NSMutableArray arrayWithObject:UITableViewIndexSearch];

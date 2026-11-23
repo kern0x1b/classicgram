@@ -51,22 +51,22 @@ TGTestOutcome TGTranslationLanguageCodeTestHawaiianKeepsFullCode(void) {
 	return outcome;
 }
 
-TGTestOutcome TGTranslationLanguageCodeTestNilLocaleFallsBackToEnglish(void) {
+TGTestOutcome TGTranslationLanguageCodeTestNilLocaleGivesNoCode(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSString *code = TGTranslationLanguageCodeForLocaleIdentifier(nil);
-	TGTestExpectTrue(&outcome, [code isEqualToString:@"en"],
-			"a missing preferred locale must fall back to English rather than crashing or sending an empty code");
+	TGTestExpectTrue(&outcome, code == nil,
+			"a missing preferred locale must give no code rather than a guessed language");
 
 	return outcome;
 }
 
-TGTestOutcome TGTranslationLanguageCodeTestEmptyLocaleFallsBackToEnglish(void) {
+TGTestOutcome TGTranslationLanguageCodeTestEmptyLocaleGivesNoCode(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSString *code = TGTranslationLanguageCodeForLocaleIdentifier(@"");
-	TGTestExpectTrue(&outcome, [code isEqualToString:@"en"],
-			"an empty preferred locale must fall back to English rather than sending an empty code");
+	TGTestExpectTrue(&outcome, code == nil,
+			"an empty preferred locale must give no code rather than a guessed language");
 
 	return outcome;
 }

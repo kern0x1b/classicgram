@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -13,6 +15,7 @@
 #import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
+#import "TGAlertView.h"
 
 @implementation TGLoginViewController (Submission)
 
@@ -26,7 +29,7 @@
 	if (existing >= 0) {
 		[self setBusy:NO];
 		self.slotToSwitchTo = existing;
-		UIAlertView *alert = [[UIAlertView alloc]
+		TGAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:nil
 					  message:TGStr_Login_PhoneNumberAlreadyAuthorized()
 					 delegate:self
@@ -73,9 +76,17 @@
 }
 
 - (void)submitRegistrationFirstName:(NSString *)text {
-	NSString *lastName = [self.lastNameField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (!text.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_UnknownError()];
+		return;
+	}
+	NSString *typedLastName = self.lastNameField.text;
+	NSString *lastName = typedLastName.length
+		? [typedLastName stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+		: @"";
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService registerWithFirstName:text lastName:lastName.length > 0 ? lastName : nil completion:^(TDError *error) {
+	[TGLoginService registerUserWithFirstName:text lastName:lastName completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -133,8 +144,13 @@
 }
 
 - (void)submitRecoveryCode:(NSString *)text {
+	if (!text.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_InvalidCodeError()];
+		return;
+	}
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(TDError *error) {
+	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -182,7 +198,13 @@
 - (void)finishNewPasswordRecoveryWithHint:(NSString *)hint {
 	__weak TGLoginViewController *weakSelf = self;
 	NSString *password = self.pendingNewPassword;
-	[TGLoginService recoverAuthenticationPasswordWithCode:self.verifiedRecoveryCode newPassword:password newHint:hint completion:^(TDError *error) {
+	NSString *recoveryCode = self.verifiedRecoveryCode;
+	if (!recoveryCode.length || !password.length) {
+		[self setBusy:NO];
+		[self showLoginAlert:TGStr_Login_UnknownError()];
+		return;
+	}
+	[TGLoginService recoverAuthenticationPasswordWithRecoveryCode:recoveryCode newPassword:password newHint:(hint.length ? hint : @"") completion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -203,7 +225,7 @@
 }
 
 - (void)showLoginAlert:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

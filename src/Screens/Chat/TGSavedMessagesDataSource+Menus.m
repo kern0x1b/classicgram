@@ -1,5 +1,6 @@
 #import "TGSavedMessagesDataSourceInternal.h"
 #import "TGMessageModel.h"
+#import "TGMessageService.h"
 
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -9,22 +10,25 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGClient+SavedMessages.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
-#import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedModeSheetAction.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 @implementation TGSavedMessagesDataSource (Menus)
 
 - (void)showError:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
+	[[[TGAlertView alloc] initWithTitle:nil message:message delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
 - (void)showModeMenu {
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:TGStr_Settings_SavedMessages()
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Settings_SavedMessages()
 													   delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
@@ -44,11 +48,11 @@
 }
 
 - (void)openPlainChat {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
-	[TGPreferenceFlags setSavedMessagesShowsTopics:NO];
+	[TGPreferences setSavedMessagesShowsTopics:NO];
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
@@ -139,7 +143,7 @@
 	self.rangeMinDate = (NSInteger)start;
 	self.rangeMaxDate = (NSInteger)start + 86399;
 
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:TGStr_MessageCalendar_Title()
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_MessageCalendar_Title()
 													message:TGStr_MessageCalendar_DeleteAlertText(1)
 												   delegate:self
 										  cancelButtonTitle:TGStr_Common_Cancel()
@@ -155,7 +159,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteSavedMessagesTopic:topicId
+	[TGMessageService deleteSavedMessagesTopic:topicId
 								   messagesFrom:self.rangeMinDate
 											 to:self.rangeMaxDate
 									 completion:^(BOOL ok) {
@@ -204,7 +208,7 @@
 }
 
 - (void)openRemindersChatForEditingMessageId:(int64_t)messageId {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -213,7 +217,7 @@
 	vc.chatTitle = TGStr_Settings_SavedMessages();
 	[self presentSavedChat:vc];
 
-	[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
+	[TGMessageService messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
 		NSDictionary *full = presented.flat;
 		if (!full)
 			return;
@@ -222,7 +226,7 @@
 }
 
 - (void)openRemindersChatForReschedulingMessageId:(int64_t)messageId sendDate:(NSTimeInterval)sendDate {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
@@ -264,7 +268,7 @@
 		if (!reminder)
 			return;
 		int64_t messageId = TGMessageModel(reminder).identifier;
-		int64_t chatId = [[TGClient shared] savedMessagesChatId];
+		int64_t chatId = [TGSettingsService savedMessagesChatId];
 		if (!messageId || !chatId)
 			return;
 
@@ -289,8 +293,7 @@
 		}
 
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] sendScheduledMessageNow:messageId inChat:chatId
-										completion:^(TDError *error) {
+		[TGMessageService sendScheduledMessageNowWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 											[weakSelf reloadReminders];
 										}];
 	}
@@ -316,7 +319,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
+	[TGMessageService deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -57,7 +57,7 @@ static const NSInteger kQuoteLengthLimit = 1024;
 	self.textView.backgroundColor = [theme inputBarColour];
 	self.textView.textColor = [theme primaryTextColour];
 	self.textView.font = [UIFont systemFontOfSize:16];
-	self.textView.text = self.sourceText ?: @"";
+	self.textView.text = self.sourceText;
 	self.textView.editable = YES;
 	self.textView.dataDetectorTypes = UIDataDetectorTypeNone;
 	self.textView.inputView = [[UIView alloc] initWithFrame:CGRectZero];
@@ -97,7 +97,7 @@ static const NSInteger kQuoteLengthLimit = 1024;
 	self.quoteItem.enabled = NO;
 
 	NSRange range = self.textView.selectedRange;
-	NSString *whole = self.textView.text ?: @"";
+	NSString *whole = self.textView.text;
 	if (range.length == 0 || NSMaxRange(range) > whole.length) {
 		[self.navigationController popViewControllerAnimated:YES];
 		return;

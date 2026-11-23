@@ -1,6 +1,6 @@
 #import "TGFlattenChatList.h"
-#import "TGFlattenValues.h"
 #import "TDLib.h"
+#import "TGDecodeFault.h"
 
 TDChatList *TGChatListToTD(TGChatListId list) {
 	if (list == TGChatListArchive)
@@ -10,15 +10,26 @@ TDChatList *TGChatListToTD(TGChatListId list) {
 	return [[TDChatListFolder alloc] initWithChatFolderId:(int32_t)list];
 }
 
-TGChatListId TGChatListIdFromTD(TDChatList *list) {
+BOOL TGChatListIdFromTD(TDChatList *list, TGChatListId *listId) {
 	switch (list.kind) {
+		case TDChatListKindChatListMain:
+			*listId = TGChatListMain;
+			return YES;
 		case TDChatListKindChatListArchive:
-			return TGChatListArchive;
+			*listId = TGChatListArchive;
+			return YES;
 		case TDChatListKindChatListFolder:
-			return (TGChatListId)((TDChatListFolder *)list).chatFolderId;
-		default:
-			return TGChatListMain;
+			*listId = (TGChatListId)((TDChatListFolder *)list).chatFolderId;
+			return YES;
+		case TDChatListKindUnknown:
+			break;
 	}
+	[TGDecodeFault reportTypeName:@"TDChatList" source:TGDecodeSourceLocal reason:@"the chat list is missing or of an unknown kind"];
+	return NO;
+}
+
+TDChatFolder *TGChatFolderEmpty(void) {
+	return [[TDChatFolder alloc] initWithName:nil icon:[[TDChatFolderIcon alloc] initWithName:@""] colorId:-1 isShareable:NO pinnedChatIds:@[] includedChatIds:@[] excludedChatIds:@[] excludeMuted:NO excludeRead:NO excludeArchived:NO includeContacts:NO includeNonContacts:NO includeBots:NO includeGroups:NO includeChannels:NO];
 }
 
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString *title) {
@@ -29,47 +40,70 @@ TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString 
 	return [[TDChatFolderName alloc] initWithText:formatted animateCustomEmoji:NO];
 }
 
-static NSString *TGChatFolderNameText(TDChatFolderName *name) {
-	return name.text.text ?: @"";
+BOOL TGChatFolderFlag(TDChatFolder *folder, TGChatFolderFlagKey key) {
+	switch (key) {
+		case TGChatFolderFlagExcludeMuted:
+			return folder.excludeMuted;
+		case TGChatFolderFlagExcludeRead:
+			return folder.excludeRead;
+		case TGChatFolderFlagExcludeArchived:
+			return folder.excludeArchived;
+		case TGChatFolderFlagIncludeContacts:
+			return folder.includeContacts;
+		case TGChatFolderFlagIncludeNonContacts:
+			return folder.includeNonContacts;
+		case TGChatFolderFlagIncludeBots:
+			return folder.includeBots;
+		case TGChatFolderFlagIncludeGroups:
+			return folder.includeGroups;
+		case TGChatFolderFlagIncludeChannels:
+			return folder.includeChannels;
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder flag key is outside its enum"];
+	return NO;
 }
 
-NSDictionary *TGChatFolderRow(TDChatFolder *folder, NSNumber *folderId) {
-	if (!folder)
-		return nil;
-	NSMutableDictionary *row = [NSMutableDictionary dictionary];
-	if (folderId)
-		row[@"id"] = folderId;
-	row[@"title"] = TGChatFolderNameText(folder.name);
-	if (folder.name)
-		row[@"wireName"] = folder.name;
-	row[@"icon"] = folder.icon.name ?: @"";
-	row[@"colorId"] = @(folder.colorId);
-	row[@"isShareable"] = @(folder.isShareable);
-	row[@"pinnedChatIds"] = folder.pinnedChatIds;
-	row[@"includedChatIds"] = folder.includedChatIds;
-	row[@"excludedChatIds"] = folder.excludedChatIds;
-	row[@"excludeMuted"] = @(folder.excludeMuted);
-	row[@"excludeRead"] = @(folder.excludeRead);
-	row[@"excludeArchived"] = @(folder.excludeArchived);
-	row[@"includeContacts"] = @(folder.includeContacts);
-	row[@"includeNonContacts"] = @(folder.includeNonContacts);
-	row[@"includeBots"] = @(folder.includeBots);
-	row[@"includeGroups"] = @(folder.includeGroups);
-	row[@"includeChannels"] = @(folder.includeChannels);
-	return row;
+TDChatFolder *TGChatFolderWithFlag(TDChatFolder *folder, TGChatFolderFlagKey key, BOOL on) {
+	switch (key) {
+		case TGChatFolderFlagExcludeMuted:
+			return [folder withExcludeMuted:on];
+		case TGChatFolderFlagExcludeRead:
+			return [folder withExcludeRead:on];
+		case TGChatFolderFlagExcludeArchived:
+			return [folder withExcludeArchived:on];
+		case TGChatFolderFlagIncludeContacts:
+			return [folder withIncludeContacts:on];
+		case TGChatFolderFlagIncludeNonContacts:
+			return [folder withIncludeNonContacts:on];
+		case TGChatFolderFlagIncludeBots:
+			return [folder withIncludeBots:on];
+		case TGChatFolderFlagIncludeGroups:
+			return [folder withIncludeGroups:on];
+		case TGChatFolderFlagIncludeChannels:
+			return [folder withIncludeChannels:on];
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder flag key is outside its enum"];
+	return folder;
 }
 
-NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) {
-	if (![update isKindOfClass:NSDictionary.class])
-		return 0;
-	NSString *withUnread = includesMuted ? @"unread_count" : @"unread_unmuted_count";
-	NSString *withMark = includesMuted ? @"marked_as_unread_count"
-									   : @"marked_as_unread_unmuted_count";
-	NSInteger unread = [update[withUnread] isKindOfClass:NSNumber.class]
-		? TGFlattenInteger(update[withUnread])
-		: 0;
-	NSInteger marked = [update[withMark] isKindOfClass:NSNumber.class]
-		? TGFlattenInteger(update[withMark])
-		: 0;
-	return MAX((NSInteger)0, unread) + MAX((NSInteger)0, marked);
+NSArray<NSNumber *> *TGChatFolderChatIds(TDChatFolder *folder, TGChatFolderChatIdsKey key) {
+	switch (key) {
+		case TGChatFolderChatIdsIncluded:
+			return folder.includedChatIds;
+		case TGChatFolderChatIdsExcluded:
+			return folder.excludedChatIds;
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder chat ids key is outside its enum"];
+	return @[];
+}
+
+TDChatFolder *TGChatFolderWithChatIds(TDChatFolder *folder, TGChatFolderChatIdsKey key, NSArray<NSNumber *> *chatIds) {
+	switch (key) {
+		case TGChatFolderChatIdsIncluded:
+			return [folder withIncludedChatIds:chatIds];
+		case TGChatFolderChatIdsExcluded:
+			return [folder withExcludedChatIds:chatIds];
+	}
+	[TGDecodeFault reportTypeName:@"TDChatFolder" source:TGDecodeSourceLocal reason:@"folder chat ids key is outside its enum"];
+	return folder;
 }

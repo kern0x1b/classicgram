@@ -18,7 +18,6 @@ extern const NSInteger kNotificationMuteForever;
 
 extern NSString *const TGScopeNotificationSettingsDidChangeNotification;
 
-extern NSString *const TGNotificationUpdateNotification;
 extern NSString *const TGServiceNotificationDidArriveNotification;
 
 @interface TGClient (Notifications)
@@ -62,16 +61,12 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 #pragma mark - reactions
 
-extern NSString *const TGReactionNotificationMessageSourceKey;
 extern NSString *const TGReactionNotificationStorySourceKey;
-extern NSString *const TGReactionNotificationPollVoteSourceKey;
-extern NSString *const TGReactionNotificationPreviewKey;
-extern NSString *const TGReactionNotificationSoundIdKey;
-
-- (TGReactionNotificationDraft *)reactionNotificationSettings;
 
 - (void)updateReactionNotificationSettings:(void (^)(TGReactionNotificationDraft *draft))edit
 								completion:(nullable void (^)(TDError *error))completion;
+
+- (TGReactionNotificationDraft *)reactionNotificationSettings;
 
 - (void)applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)update;
 
@@ -103,9 +98,6 @@ extern NSString *const TGReactionNotificationSoundIdKey;
 - (NSString *)titleForChatId:(int64_t)chatId;
 
 - (int32_t)forumTopicIdForNotification:(TDNotification *)notification;
-
-- (NSDictionary *)alertForNotification:(TDNotification *)notification
-							  chatName:(NSString *)chatName;
 
 @end
 

@@ -1,46 +1,46 @@
 #import "tg_wallpaper_row_text_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Settings/TGWallpaperRowText.h"
 #import "TDBackground.h"
 
 static NSDictionary *TGWallpaperRowTextSolid(NSInteger color) {
-	return @{@"@type" : @"backgroundFillSolid",
-		@"color" : @(color)};
+	return TDFixtureJSON(@"backgroundFillSolid", @{
+		@"color" : @(color)});
 }
 
 static NSDictionary *TGWallpaperRowTextGradient(NSInteger top, NSInteger bottom) {
-	return @{@"@type" : @"backgroundFillGradient",
+	return TDFixtureJSON(@"backgroundFillGradient", @{
 		@"top_color" : @(top),
 		@"bottom_color" : @(bottom),
-		@"rotation_angle" : @0};
+		@"rotation_angle" : @0});
 }
 
 static NSDictionary *TGWallpaperRowTextFillType(NSDictionary *fill) {
-	return @{@"@type" : @"backgroundTypeFill", @"fill" : fill};
+	return TDFixtureJSON(@"backgroundTypeFill", @{ @"fill" : fill});
 }
 
 static NSDictionary *TGWallpaperRowTextPatternType(NSDictionary *fill, BOOL moving) {
-	return @{@"@type" : @"backgroundTypePattern",
+	return TDFixtureJSON(@"backgroundTypePattern", @{
 		@"fill" : fill,
 		@"intensity" : @50,
 		@"is_inverted" : @NO,
-		@"is_moving" : @(moving)};
+		@"is_moving" : @(moving)});
 }
 
 static NSDictionary *TGWallpaperRowTextPhotoType(BOOL blurred, BOOL moving) {
-	return @{@"@type" : @"backgroundTypeWallpaper",
+	return TDFixtureJSON(@"backgroundTypeWallpaper", @{
 		@"is_blurred" : @(blurred),
-		@"is_moving" : @(moving)};
+		@"is_moving" : @(moving)});
 }
 
 static TDBackground *TGWallpaperRowTextBackground(NSDictionary *type, BOOL isDefault) {
-	return [TDBackground objectWithJSON:@{
-		@"@type" : @"background",
+	return [TDBackground objectWithJSON:TDFixtureJSON(@"background", @{
 		@"id" : @1,
 		@"name" : @"",
 		@"is_dark" : @NO,
 		@"is_default" : @(isDefault),
 		@"type" : type,
-	}];
+	})];
 }
 
 TGTestOutcome TGWallpaperRowTextTestColourWordForSolidAndGradient(void) {
@@ -91,7 +91,7 @@ TGTestOutcome TGWallpaperRowTextTestTitleNamesGradientOnlyWhenTheEndsDiffer(void
 	NSString *equalEnds = TGWallpaperTitleForBackground(
 		TGWallpaperRowTextBackground(TGWallpaperRowTextFillType(TGWallpaperRowTextGradient(0x123456, 0x123456)), NO), 0);
 	NSString *theme = TGWallpaperTitleForBackground(
-		TGWallpaperRowTextBackground(@{@"@type" : @"backgroundTypeChatTheme", @"theme_name" : @"night"}, NO), 3);
+		TGWallpaperRowTextBackground(TDFixtureJSON(@"backgroundTypeChatTheme", @{ @"theme_name" : @"night"}), NO), 3);
 
 	TGTestExpectTrue(&outcome, [gradient isEqualToString:@"Gradient"],
 			"a fill with two different ends is titled Gradient");
@@ -141,7 +141,7 @@ TGTestOutcome TGWallpaperRowTextTestDetailJoinsOnlyThePartsThatApply(void) {
 			isEqualToString:@"#112233, moving"],
 		"a pattern is not a photo, and its colour and motion are the parts that apply");
 	TGTestExpectTrue(&outcome,
-		[TGWallpaperDetailForBackground(TGWallpaperRowTextBackground(@{@"@type" : @"backgroundTypeChatTheme", @"theme_name" : @"night"}, NO))
+		[TGWallpaperDetailForBackground(TGWallpaperRowTextBackground(TDFixtureJSON(@"backgroundTypeChatTheme", @{ @"theme_name" : @"night"}), NO))
 			isEqualToString:@""],
 		"a background with nothing to say about it gets an empty detail line rather than a stray comma");
 

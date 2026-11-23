@@ -14,4 +14,6 @@
 
 @property (nonatomic, copy) NSArray *tiles;
 
++ (instancetype)dataWithSlot:(TGTableStickerTilesRowData *)slot;
+
 @end

@@ -1,4 +1,5 @@
 #import "TGTextFieldStyle.h"
+#import "TGNotificationCatalog.h"
 #import "TGMediaSendPreviewViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -108,26 +109,18 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	[self.bottomBar addSubview:self.sendButton];
 
 	__weak typeof(self) weakSelf = self;
-	self.keyboardWillShowObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillShowNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillShow:note];
-				}];
-	self.keyboardWillHideObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIKeyboardWillHideNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillHide:note];
-				}];
+	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillShow:payload];
+	}];
+	self.keyboardWillHideObserverToken = [TGKeyboardWillHide observe:^(TGKeyboardWillHidePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillHide:payload];
+	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -239,7 +232,7 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	self.onSend = nil;
 	[self.captionField resignFirstResponder];
 	NSString *caption = [self.captionField.text stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	BOOL once = self.sendOnce;
 	BOOL spoiler = self.spoiler;
 	BOOL silent = self.silentSend;
@@ -252,19 +245,16 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	return YES;
 }
 
-- (void)keyboardWillShow:(NSNotification *)note {
-	NSValue *value = [note.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey];
-	if (![value isKindOfClass:[NSValue class]])
-		return;
-	CGRect keyboard = [self.view convertRect:[value CGRectValue] fromView:nil];
+- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload {
+	CGRect keyboard = [self.view convertRect:payload.frame fromView:nil];
 	CGFloat overlap = MAX(0, CGRectGetMaxY(self.view.bounds) - CGRectGetMinY(keyboard));
 	self.keyboardOverlap = overlap;
 	[self.view setNeedsLayout];
 	[self.view layoutIfNeeded];
 }
 
-- (void)keyboardWillHide:(NSNotification *)note {
-	(void)note;
+- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload {
+	(void)payload;
 	self.keyboardOverlap = 0.0f;
 	[self.view setNeedsLayout];
 	[self.view layoutIfNeeded];

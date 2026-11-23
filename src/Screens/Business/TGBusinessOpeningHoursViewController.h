@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGBusinessOpeningHoursController.h"
 
-@interface TGBusinessOpeningHoursViewController : TGTableScreenController
+@interface TGBusinessOpeningHoursViewController : TGBusinessOpeningHoursController
 
 @end

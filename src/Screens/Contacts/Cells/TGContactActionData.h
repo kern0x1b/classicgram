@@ -7,6 +7,9 @@
 @property (nonatomic, copy) NSString *iconName;
 @property (nonatomic, assign) CGPoint iconOrigin;
 
-+ (instancetype)dataWithTitle:(NSString *)title iconName:(NSString *)iconName iconOrigin:(CGPoint)iconOrigin;
++ (instancetype)inviteData;
++ (instancetype)newGroupData;
++ (instancetype)newChannelData;
++ (instancetype)linkData;
 
 @end

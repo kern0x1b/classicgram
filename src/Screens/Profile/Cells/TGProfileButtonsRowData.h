@@ -11,4 +11,6 @@
 @property (nonatomic, assign) BOOL rightEnabled;
 @property (nonatomic, copy) void (^tapped)(NSString *key, UIView *anchor);
 
++ (instancetype)dataWithData:(id)data;
+
 @end

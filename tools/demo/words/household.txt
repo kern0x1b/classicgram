@@ -1,0 +1,33 @@
+Quick question about the lease. Did you sign it?
+Signed yesterday, I will drop the copy off.
+Bin day is {day}, do not forget the recycling.
+The boiler man comes on {day} between {time} and noon.
+Who paid the water bill this time?
+Can you water the plants while I am away?
+Renew the bike insurance before the 15th, I will do it tonight.
+The good scissors are back in the drawer. Please return them.
+Keys are under the mat if you get back before me.
+Meter reading is due on {day}, I sent ours already.
+I will fix the {item} on {day}, it is only a screw.
+Water the plants on {day}, not Saturday.
+The washing machine is making a noise again, I will call the repair man.
+Who turned the heating up? The flat is like a sauna.
+Put the recycling out after {time}, the lorry comes early on {day}.
+The shower is dripping, I put a bowl under it for now.
+Can you check the fuse box? The kitchen lights went off again.
+I cleaned the oven, please do not put anything in it until Sunday.
+The landlord wants to visit on {day} to look at the window.
+Who has the spare toilet roll? We are down to the last one.
+I put the new sponges under the sink, the old ones are in the bin.
+Dinner is in the fridge, just heat it for ten minutes.
+The keys for the storage room are on the hook by the door.
+Please close the window when you leave, the cat keeps getting out.
+The bathroom fan is loud again, can someone look at it on {day}?
+We need a new filter for the fridge, the old one smells.
+Who is taking the bags down to the bins on {day}?
+Pay the internet bill by {day} or it goes up again.
+I hung the coats in the hall cupboard, it is full now.
+The dishwasher tablets are finished, I bought more at {place}.
+Cleaner comes on {day} at {time}, please tidy the living room first.
+Do not flush the wipes, the pipe is blocked again.
+</content>

@@ -1,15 +1,20 @@
 #import "TGChatThemeViewController.h"
-#import "TGChatThemeScreen.h"
-#import "TGTableRow.h"
+#import "TGChatThemeListBridge.h"
+#import "TGChatThemeFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGTheme.h"
+#import "TGNotificationCatalog.h"
+#import "TGAlertView.h"
 
 static void TGCTComplain(NSString *message) {
-	UIAlertView *alertAlloc = [UIAlertView alloc];
+	TGAlertView *alertAlloc = [TGAlertView alloc];
 	UIAlertView *alert = [alertAlloc initWithTitle:nil
 										   message:message
 										  delegate:nil
@@ -18,26 +23,29 @@ static void TGCTComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGChatThemeViewController () <TGChatThemeScreenSource> {
+@interface TGChatThemeViewController () <TGChatThemeListHandler> {
 	int64_t _chatId;
+	id _catalogObserverToken;
 }
 
 @property (nonatomic, copy) NSString *peerTitle;
 @property (nonatomic, copy) NSString *currentThemeName;
 @property (nonatomic, assign) BOOL currentLoaded;
+@property (nonatomic, strong) TGChatThemeListBridge *list;
 
 @end
 
 @implementation TGChatThemeViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	__block __weak TGChatThemeViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatThemeScreenBuild(source); } style:TGChatThemeScreenStyle()];
+	TGChatThemeListBridge *list = [[TGChatThemeListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_peerTitle = [title copy];
+	_list = list;
+	list.handler = self;
 	return self;
 }
 
@@ -72,63 +80,64 @@ static void TGCTComplain(NSString *message) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self buildTitleView];
-	[[NSNotificationCenter defaultCenter] addObserver:self
-											 selector:@selector(catalogChanged:)
-												 name:TGChatAppearanceCatalogDidChangeNotification
-											   object:nil];
-	[self loadCurrentTheme];
-}
-
-- (void)dealloc {
-	[[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)catalogChanged:(NSNotification *)note {
-	[self refreshScreen];
-}
-
-- (void)loadCurrentTheme {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeEmojiForChat:_chatId completion:^(NSString *emoji, TDError *error) {
+	_catalogObserverToken = [TGChatAppearanceCatalogDidChange observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.currentThemeName = emoji;
-		strongSelf.currentLoaded = YES;
+		strongSelf.list.models = [strongSelf themeModels];
 		[strongSelf refreshScreen];
 	}];
 }
 
-- (NSArray *)themeRows {
+- (void)dealloc {
+	if (_catalogObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:_catalogObserverToken];
+}
+
+- (NSArray *)themeModels {
+	NSMutableArray *models = [NSMutableArray array];
+	[models addObject:@{@"name": @""}];
+	for (NSString *name in [TGChatService emojiChatThemeNames])
+		[models addObject:@{@"name": name}];
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-
-	TGTableRow *none = [[TGTableRow subtitleRowWithIdentifier:@"theme.none"
-														title:TGStr_Conversation_Theme_NoTheme()
-													 subtitle:nil
-													   action:nil]
-		styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-	[rows addObject:[[none tappedWith:^{ [weakSelf applyTheme:@""]; }]
-		checkedWhen:self.currentLoaded && !self.currentThemeName.length]];
-
-	NSArray *themes = [[TGClient shared] emojiChatThemeRows];
-	[themes enumerateObjectsUsingBlock:^(NSDictionary *theme, NSUInteger index, BOOL *stop) {
-		NSString *name = theme[@"name"];
-		TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"theme.%lu", (unsigned long)index]
-														   title:name
-														subtitle:nil
-														  action:nil]
-			styledWithTitleStyle:TGTableTextStyleRegular24 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		[rows addObject:[[row tappedWith:^{ [weakSelf applyTheme:name]; }]
-			checkedWhen:self.currentLoaded && [self.currentThemeName isEqualToString:name]]];
+	[TGChatService chatWithChatId:_chatId completion:^(TDChat *chat, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf) {
+			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:1 userInfo:nil]);
+			return;
+		}
+		if (error) {
+			TGCTComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:error.code userInfo:nil]);
+			return;
+		}
+		NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
+		strongSelf.currentThemeName = name.length ? name : nil;
+		strongSelf.currentLoaded = YES;
+		completion([strongSelf themeModels], nil);
 	}];
-	return rows;
+}
+
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	if (!self.currentLoaded)
+		return NO;
+	NSString *name = model[@"name"];
+	return name.length ? [name isEqualToString:self.currentThemeName] : !self.currentThemeName.length;
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	[self applyTheme:model[@"name"]];
 }
 
 - (void)applyTheme:(NSString *)name {
 	if (!self.currentLoaded)
 		return;
-	if ([name isEqualToString:self.currentThemeName ?: @""])
+	if ([name isEqualToString:self.currentThemeName])
 		return;
 
 	NSString *previous = self.currentThemeName;
@@ -136,7 +145,8 @@ static void TGCTComplain(NSString *message) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChatThemeName:name forChat:_chatId completion:^(TDError *error) {
+	TDInputChatTheme *theme = name.length ? [[TDInputChatThemeEmoji alloc] initWithName:name] : nil;
+	[TGChatService setChatThemeWithChatId:_chatId theme:theme completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;

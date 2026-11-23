@@ -2,33 +2,37 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGInlineResultItem.h"
 
-static NSString *TGInlineResultKindLabel(NSString *kind) {
-	if ([kind isEqualToString:@"photo"])
-		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"video"])
-		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"animation"])
-		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"sticker"])
-		return TGStr_Message_Sticker();
-	if ([kind isEqualToString:@"document"])
-		return TGStr_Message_File();
-	if ([kind isEqualToString:@"audio"])
-		return TGStr_Attachment_Audio();
-	if ([kind isEqualToString:@"voiceNote"])
-		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"location"])
-		return TGStr_Message_Location();
-	if ([kind isEqualToString:@"venue"])
-		return TGStr_Story_Areas_Venue();
-	if ([kind isEqualToString:@"contact"])
-		return TGStr_Message_Contact();
-	if ([kind isEqualToString:@"game"])
-		return TGStr_Message_Game();
-	if ([kind isEqualToString:@"article"])
-		return TGStr_Attachment_Article();
-	return @"";
+static NSString *TGInlineResultKindLabel(TDInlineQueryResultKind kind) {
+	switch (kind) {
+		case TDInlineQueryResultKindInlineQueryResultPhoto:
+			return TGStr_Message_Photo();
+		case TDInlineQueryResultKindInlineQueryResultVideo:
+			return TGStr_Message_Video();
+		case TDInlineQueryResultKindInlineQueryResultAnimation:
+			return TGStr_Message_Animation();
+		case TDInlineQueryResultKindInlineQueryResultSticker:
+			return TGStr_Message_Sticker();
+		case TDInlineQueryResultKindInlineQueryResultDocument:
+			return TGStr_Message_File();
+		case TDInlineQueryResultKindInlineQueryResultAudio:
+			return TGStr_Attachment_Audio();
+		case TDInlineQueryResultKindInlineQueryResultVoiceNote:
+			return TGStr_Message_Audio();
+		case TDInlineQueryResultKindInlineQueryResultLocation:
+			return TGStr_Message_Location();
+		case TDInlineQueryResultKindInlineQueryResultVenue:
+			return TGStr_Story_Areas_Venue();
+		case TDInlineQueryResultKindInlineQueryResultContact:
+			return TGStr_Message_Contact();
+		case TDInlineQueryResultKindInlineQueryResultGame:
+			return TGStr_Message_Game();
+		case TDInlineQueryResultKindInlineQueryResultArticle:
+			return TGStr_Attachment_Article();
+		case TDInlineQueryResultKindUnknown:
+			return nil;
+	}
 }
 
 @implementation TGInlineResultCell
@@ -44,12 +48,11 @@ static NSString *TGInlineResultKindLabel(NSString *kind) {
 	return self;
 }
 
-- (void)configureWithResult:(NSDictionary *)result {
-	NSString *title = result[@"title"];
-	self.textLabel.text = title.length ? title : TGInlineResultKindLabel(result[@"kind"]);
+- (void)configureWithItem:(TGInlineResultItem *)item {
+	self.textLabel.text = item.title.length ? item.title : TGInlineResultKindLabel(item.kind);
 	self.textLabel.font = [UIFont boldSystemFontOfSize:15];
 	self.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-	self.detailTextLabel.text = result[@"description"];
+	self.detailTextLabel.text = item.detail;
 	self.detailTextLabel.font = [UIFont systemFontOfSize:13];
 	self.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	self.imageView.image = nil;

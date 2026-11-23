@@ -12,11 +12,16 @@
 #import "TGClient+Contacts.h"
 #import "TDUser.h"
 #import "TGClient+Messages.h"
+#import "TGContactsService.h"
 #import "TGCallViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGSearchViewController.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
+#import "TGFriendlyError.h"
+#import "TGMessageService.h"
 #import "TGLazyFramework.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (MessageActions)
 
@@ -152,7 +157,7 @@
 					  } else if (index == 1) {
 						  [UIPasteboard generalPasteboard].string = mention;
 					  } else if (index == 2) {
-						  [[TGClient shared] userIdForUsername:username completion:^(int64_t userId, TDError *error) {
+						  [TGContactsService userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 							  TGChatViewController *innerSelf = weakSelf;
 							  if (!innerSelf)
 								  return;
@@ -198,8 +203,7 @@
 														   lastName:lastName];
 					  } else if (index == 1 || index == 2) {
 						  BOOL video = (index == 2);
-						  [[TGClient shared]
-							  userForPhoneNumber:digits
+						  [TGContactsService userForPhoneNumber:digits
 									   onlyLocal:NO
 									  completion:^(TDUser *user, TDError *error) {
 										  TGChatViewController *innerSelf = weakSelf;
@@ -211,8 +215,8 @@
 											  [innerSelf showAlertTitle:@"" message:absent];
 											  return;
 										  }
-										  NSString *first = user.firstName ?: @"";
-										  NSString *last = user.lastName ?: @"";
+										  NSString *first = user.firstName;
+										  NSString *last = user.lastName;
 										  NSString *raw = [NSString stringWithFormat:@"%@ %@", first, last];
 										  NSCharacterSet *blanks = [NSCharacterSet whitespaceCharacterSet];
 										  NSString *name = [raw stringByTrimmingCharactersInSet:blanks];
@@ -349,7 +353,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 }
 
 - (void)setReminderAtUnixTime:(NSTimeInterval)unixTime title:(NSString *)title {
-	NSDictionary *me = [[TGClient shared] me];
+	NSDictionary *me = [TGSettingsService me];
 	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
 	if (!savedMessagesChatId) {
 		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];
@@ -357,19 +361,17 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendText:text
+	[TGMessageService sendText:text
 						  toChat:savedMessagesChatId
 						  thread:0
-					  savedTopic:0
-						 replyTo:0
 						 options:@{@"sendDate" : @(unixTime)}
-					  completion:^(NSDictionary *result) {
+					  completion:^(TDMessage *message, TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
 						  [strongSelf showAlertTitle:@""
-											  message:(result ? TGStr_Conversation_DateReminderSet()
-															   : TGStr_Chat_RemindersAreNotAvailable())];
+											  message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable())
+															 : TGStr_Conversation_DateReminderSet())];
 					  }];
 }
 

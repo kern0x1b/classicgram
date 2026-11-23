@@ -1,7 +1,10 @@
 {
   "@type": "message",
   "id": 33554432,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000003
+  },
   "chat_id": -1001000000011,
   "is_outgoing": false,
   "date": 1700003000,
@@ -10,10 +13,50 @@
     "poll": {
       "@type": "poll",
       "id": "9002",
-      "question": {"@type": "formattedText", "text": "Capital of France?", "entities": []},
+      "question": {
+        "@type": "formattedText",
+        "text": "Capital of France?",
+        "entities": []
+      },
       "options": [
-        {"@type": "pollOption", "id": "AAAAAA==", "text": {"@type": "formattedText", "text": "Lyon", "entities": []}, "media": null, "voter_count": 1, "vote_percentage": 20, "recent_voter_ids": [], "is_chosen": true, "is_being_chosen": false, "author": {"@type": "messageSenderUser", "user_id": 7000000003}, "addition_date": 1700003000},
-        {"@type": "pollOption", "id": "AQAAAA==", "text": {"@type": "formattedText", "text": "Paris", "entities": []}, "media": null, "voter_count": 4, "vote_percentage": 80, "recent_voter_ids": [], "is_chosen": false, "is_being_chosen": false, "author": {"@type": "messageSenderUser", "user_id": 7000000002}, "addition_date": 1700003000}
+        {
+          "@type": "pollOption",
+          "id": "AAAAAA==",
+          "text": {
+            "@type": "formattedText",
+            "text": "Lyon",
+            "entities": []
+          },
+          "voter_count": 1,
+          "vote_percentage": 20,
+          "recent_voter_ids": [],
+          "is_chosen": true,
+          "is_being_chosen": false,
+          "author": {
+            "@type": "messageSenderUser",
+            "user_id": 7000000003
+          },
+          "addition_date": 1700003000
+        },
+        {
+          "@type": "pollOption",
+          "id": "AQAAAA==",
+          "text": {
+            "@type": "formattedText",
+            "text": "Paris",
+            "entities": []
+          },
+          "voter_count": 4,
+          "vote_percentage": 80,
+          "recent_voter_ids": [],
+          "is_chosen": false,
+          "is_being_chosen": false,
+          "author": {
+            "@type": "messageSenderUser",
+            "user_id": 7000000002
+          },
+          "addition_date": 1700003000
+        }
       ],
       "total_voter_count": 5,
       "recent_voter_ids": [],
@@ -22,13 +65,62 @@
       "is_anonymous": false,
       "allows_multiple_answers": false,
       "allows_revoting": false,
-      "type": {"@type": "pollTypeQuiz", "correct_option_ids": [1], "explanation": {"@type": "formattedText", "text": "Paris is the capital", "entities": [{"@type": "textEntity", "offset": 0, "length": 5, "type": {"@type": "textEntityTypeBold"}}]}, "explanation_media": null},
+      "type": {
+        "@type": "pollTypeQuiz",
+        "correct_option_ids": [
+          1
+        ],
+        "explanation": {
+          "@type": "formattedText",
+          "text": "Paris is the capital",
+          "entities": [
+            {
+              "@type": "textEntity",
+              "offset": 0,
+              "length": 5,
+              "type": {
+                "@type": "textEntityTypeBold"
+              }
+            }
+          ]
+        }
+      },
       "open_period": 0,
       "close_date": 0,
-      "is_closed": false
+      "is_closed": false,
+      "members_only": false,
+      "country_codes": [],
+      "option_order": []
     },
-    "description": {"@type": "formattedText", "text": "", "entities": []},
-    "media": null,
+    "description": {
+      "@type": "formattedText",
+      "text": "",
+      "entities": []
+    },
     "can_add_option": false
-  }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

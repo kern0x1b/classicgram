@@ -160,7 +160,7 @@ not false-positive on a `telegramdev://` URL scheme string or an `http://` liter
 xmake lua tools/lint/lint.lua source-comments --check src
 ```
 
-Exits `1` and prints every offending file if any `.m`/`.h`/`.c`/`.mm` file under the given path
+Exits `1` and prints every offending file if any `.m`/`.h`/`.c`/`.mm`/`.lua` file under the given path
 contains a comment. Without `--check` it rewrites the files in place, stripping comments — do not
 run it that way as a matter of course; this project's rule is that comments are never written in
 the first place, not that they get silently stripped after the fact. Run it with `--check` after

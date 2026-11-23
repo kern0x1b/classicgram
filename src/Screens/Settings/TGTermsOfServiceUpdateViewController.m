@@ -1,20 +1,23 @@
 #import "TGTermsOfServiceUpdateViewController.h"
-#import "TGTermsOfServiceScreen.h"
+#import "TGTermsOfServiceContent.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Account.h"
-#import "TGClient+Privacy.h"
+#import "TGPasswordService.h"
+#import "TGAccountInfoService.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSecurityStepViewController.h"
 #import "TGRichText.h"
 #import "TGWebViewController.h"
+#import "TGAlertView.h"
+#import "TGSettingsService.h"
 
 static const NSInteger kDeclineConfirmAlertTag = 1;
 
 static void TGTermsOfServiceComplain(NSString *message) {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:message
 				 delegate:nil
@@ -23,7 +26,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceScreenSource>
+@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceBridge>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
 @property (nonatomic, assign) BOOL accepting;
@@ -32,14 +35,13 @@ static void TGTermsOfServiceComplain(NSString *message) {
 @implementation TGTermsOfServiceUpdateViewController
 
 - (instancetype)init {
-	__block __weak TGTermsOfServiceUpdateViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTermsOfServiceScreenBuild(source); } style:TGTermsOfServiceScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
-		self.termsId = [[TGClient shared] pendingTermsOfServiceId];
-		NSString *text = [[TGClient shared] pendingTermsOfServiceText];
-		NSArray *entities = [[TGClient shared] pendingTermsOfServiceEntities];
-		NSInteger minAge = [[TGClient shared] pendingTermsOfServiceMinAge];
+		self.bridge = self;
+		self.termsId = [TGSettingsService pendingTermsOfServiceId];
+		NSString *text = [TGSettingsService pendingTermsOfServiceText];
+		NSArray *entities = [TGSettingsService pendingTermsOfServiceEntities];
+		NSInteger minAge = [TGSettingsService pendingTermsOfServiceMinAge];
 
 		TGTheme *theme = [TGTheme shared];
 		TGRichTextPalette *palette = [TGRichTextPalette
@@ -62,6 +64,16 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	return self;
 }
 
+- (TGTermsOfServiceContent *)content {
+	TGTermsOfServiceContent *content = [[TGTermsOfServiceContent alloc] init];
+	content.body = self.bodyText;
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -80,11 +92,15 @@ static void TGTermsOfServiceComplain(NSString *message) {
 }
 
 - (void)acceptTapped {
+	NSString *termsId = self.termsId;
+	if (!termsId.length) {
+		TGTermsOfServiceComplain(TGStr_Login_UnknownError());
+		return;
+	}
 	self.accepting = YES;
 	[self refreshScreen];
-	NSString *termsId = self.termsId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] acceptTermsOfService:termsId completion:^(TDError *error) {
+	[TGAccountInfoService acceptTermsOfServiceWithTermsOfServiceId:termsId completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -94,13 +110,13 @@ static void TGTermsOfServiceComplain(NSString *message) {
 			TGTermsOfServiceComplain(TGStr_Login_UnknownError());
 			return;
 		}
-		[[TGClient shared] clearPendingTermsOfService];
+		[TGSettingsService clearPendingTermsOfService];
 		[strongSelf dismissViewControllerAnimated:YES completion:nil];
 	}];
 }
 
 - (void)confirmDecline {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
 				  message:TGStr_DeleteAccount_ConfirmationAlertText()
 				 delegate:self
@@ -120,7 +136,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -163,9 +179,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 }
 
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
-	[[TGClient shared] deleteAccountWithReason:@"Decline ToS update"
-									   password:password
-									 completion:^(TDError *error) {
+	[TGAccountInfoService deleteAccountWithReason:@"Decline ToS update" password:password completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			return;
 		if (step)

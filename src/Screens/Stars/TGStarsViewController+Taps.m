@@ -1,9 +1,14 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGStarsViewController.h"
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Payments.h"
+#import "TGStarGiftService.h"
+#import "TGStarsService.h"
+#import "TDLib.h"
 #import "TGWebViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -11,56 +16,50 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPaymentsDerivation.h"
+#import "TGStarsDerivation.h"
 @implementation TGStarsViewController (Taps)
 
-- (NSArray *)pairsForTransaction:(NSDictionary *)transaction {
+- (NSArray *)pairsForTransaction:(TDStarTransaction *)transaction {
 	NSMutableArray *pairs = [NSMutableArray array];
-	long long stars = [transaction[@"stars"] longLongValue];
-	long long starsNanos = [transaction[@"starsNanos"] longLongValue];
+	long long stars = transaction.starAmount.starCount;
+	long long starsNanos = transaction.starAmount.nanostarCount;
 	BOOL isNegative = stars < 0 || (stars == 0 && starsNanos < 0);
 	[pairs addObject:@[ isNegative ? TGStr_Stars_Transaction_Spent() : TGStr_Stars_Transaction_Earned(),
 		[self starsText:(isNegative ? -stars : stars) nanos:starsNanos signed:NO] ]];
 
-	NSString *date = [self dateTextFromValue:transaction[@"date"]];
+	NSString *date = [self dateTextFromValue:@(transaction.date)];
 	if (date.length)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Date(), date ]];
 
-	NSString *type = transaction[@"type"];
-	if ([type isKindOfClass:[NSString class]] && type.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), TGPayHumanType(type) ]];
+	NSString *type = TGPayHumanType(TGStarsTransactionTypeName(transaction));
+	if (type.length)
+		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), type ]];
 
-	NSString *withdrawalState = transaction[@"withdrawalState"];
-	if ([withdrawalState isKindOfClass:[NSString class]] && withdrawalState.length) {
+	TDRevenueWithdrawalState *withdrawalState = TGStarsTransactionWithdrawalState(transaction);
+	if (withdrawalState) {
 		NSString *statusText;
-		if ([withdrawalState isEqualToString:@"succeeded"])
+		if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded)
 			statusText = TGStr_Stars_Transaction_Withdrawal_Succeeded();
-		else if ([withdrawalState isEqualToString:@"failed"])
+		else if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed)
 			statusText = TGStr_Stars_Transaction_Withdrawal_Failed();
 		else
 			statusText = TGStr_Stars_Transaction_Withdrawal_Pending();
 		[pairs addObject:@[ TGStr_Gift_View_Status(), statusText ]];
 	}
 
-	if ([self transactionIsRefund:transaction])
+	if (transaction.isRefund)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Refunded(), TGStr_Common_Yes() ]];
 
-	NSString *transactionId = transaction[@"id"];
-	if (![transactionId isKindOfClass:[NSString class]])
-		transactionId = nil;
-	if (transactionId.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_Id(), transactionId ]];
+	if (transaction.identifier.length)
+		[pairs addObject:@[ TGStr_Stars_Transaction_Id(), transaction.identifier ]];
 
 	return pairs;
 }
 
-- (void)pushTransactionDetails:(NSDictionary *)transaction {
-	NSString *transactionId = transaction[@"id"];
-	if (![transactionId isKindOfClass:[NSString class]])
-		transactionId = nil;
-
+- (void)pushTransactionDetails:(TDStarTransaction *)transaction {
 	NSString *title = [self counterpartyForTransaction:transaction];
-	NSString *comment = transaction[@"description"];
-	if (![comment isKindOfClass:[NSString class]] || !comment.length)
+	NSString *comment = TGStarsTransactionProductDescription(transaction);
+	if (!comment.length)
 		comment = nil;
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
@@ -165,58 +164,48 @@
 						  inView:self.view];
 }
 
-- (NSDictionary *)giftVisibilityActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftVisibilityActionForGift:(TDReceivedGift *)gift
 									   giftId:(NSString *)giftId
 								   controller:(TGStarsDetailViewController *)controller {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	BOOL saved = [gift[@"isSaved"] boolValue];
+	BOOL saved = gift.isSaved;
 	return TGStarsAction(TGStr_Stars_GiftDetail_OnMyProfile(), saved ? TGStr_PeerInfo_Gifts_Displayed() : TGStr_PeerInfo_Gifts_Hidden(), NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[[TGClient shared] setReceivedGift:giftId saved:!saved completion:^(BOOL ok, NSString *error) {
+		[TGStarGiftService toggleGiftIsSavedWithReceivedGiftId:giftId isSaved:!saved completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			TGStarsDetailViewController *innerController = weakController;
 			if (!innerSelf || !innerController)
 				return;
-			if (!ok)
-				[innerSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeUpdated())];
-			[innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
+			if (error != nil)
+				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
+			[innerSelf refreshGiftDetail:innerController giftId:giftId];
 		}];
 	});
 }
 
-- (NSDictionary *)giftPinActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftPinActionForGift:(TDReceivedGift *)gift
 								giftId:(NSString *)giftId
 							controller:(TGStarsDetailViewController *)controller {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	BOOL pinned = [gift[@"isPinned"] boolValue];
+	BOOL pinned = gift.isPinned;
 	return TGStarsAction(TGStr_Stars_GiftDetail_PinnedOnProfile(), pinned ? TGStr_Common_Yes() : TGStr_Common_No(), NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[[TGClient shared] pinnedGiftIdsForCurrentUserWithCompletion:^(NSArray<NSString *> *currentPinnedIds) {
-			typeof(self) fetchSelf = weakSelf;
-			TGStarsDetailViewController *fetchController = weakController;
-			if (!fetchSelf || !fetchController)
+		[TGStarGiftService setGiftPinned:!pinned receivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
+			typeof(self) innerSelf = weakSelf;
+			TGStarsDetailViewController *innerController = weakController;
+			if (!innerSelf || !innerController)
 				return;
-			NSArray *newPinnedIds = [fetchSelf pinnedGiftIdsTogglingGift:giftId
-																   pinned:!pinned
-														 currentPinnedIds:currentPinnedIds ?: [NSArray array]];
-			[[TGClient shared] setPinnedGiftIds:newPinnedIds
-									  completion:^(BOOL ok, NSString *error) {
-										  typeof(self) innerSelf = weakSelf;
-										  TGStarsDetailViewController *innerController = weakController;
-										  if (!innerSelf || !innerController)
-											  return;
-										  if (!ok)
-											  [innerSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeUpdated())];
-										  [innerSelf refreshGiftDetail:innerController giftId:giftId fallback:gift];
-									  }];
+			if (error != nil)
+				[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeUpdated())];
+			[innerSelf refreshGiftDetail:innerController giftId:giftId];
 		}];
 	});
 }
@@ -271,18 +260,17 @@
 																   return;
 															   sendController.busy = YES;
 															   [sendController.tableView reloadData];
-															   TGClient *client = [TGClient shared];
-															   [client transferReceivedGift:giftId
-																					 toUser:userId
-																				  starCount:transferPrice
-																				 completion:^(BOOL ok, NSString *error) {
-																					 typeof(self) doneSelf = weakSelf;
-																					 TGStarsDetailViewController *doneController = weakController;
-																					 if (doneSelf && doneController)
-																						 [doneSelf finishAction:doneController
-																								   success:ok
-																								   failure:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeTransferred())];
-																				 }];
+																   [TGStarGiftService transferReceivedGiftWithId:giftId
+																							   toUserWithId:userId
+																								  starCount:transferPrice
+																								 completion:^(__unused TDOk *result, TDError *error) {
+																						 typeof(self) doneSelf = weakSelf;
+																						 TGStarsDetailViewController *doneController = weakController;
+																						 if (doneSelf && doneController)
+																							 [doneSelf finishAction:doneController
+																									   success:error == nil
+																									   failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeTransferred())];
+																					 }];
 														   }];
 								  }];
 				}];
@@ -311,13 +299,13 @@
 									   return;
 								   strongController.busy = YES;
 								   [strongController.tableView reloadData];
-								   [[TGClient shared] sellReceivedGift:giftId completion:^(BOOL ok, NSString *error) {
+								   [TGStarGiftService sellGiftWithReceivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
 									   typeof(self) doneSelf = weakSelf;
 									   if (!doneSelf)
 										   return;
 									   [doneSelf finishAction:strongController
-													  success:ok
-													  failure:TGFriendlyErrorText(error, TGStr_Stars_ThisGiftCanNoLongerBeConverted())];
+													  success:error == nil
+													  failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThisGiftCanNoLongerBeConverted())];
 								   }];
 							   }];
 	});
@@ -352,17 +340,16 @@
 								   block:^{
 									   proceedController.busy = YES;
 									   [proceedController.tableView reloadData];
-									   TGClient *client = [TGClient shared];
-									   [client upgradeReceivedGift:giftId
-											   keepOriginalDetails:YES
-														 starCount:effectiveUpgrade
-														completion:^(NSDictionary *upgraded, NSString *error) {
+									   [TGStarGiftService upgradeReceivedGiftWithId:giftId
+														keepOriginalDetails:YES
+																  starCount:effectiveUpgrade
+																 completion:^(__unused TDUpgradeGiftResult *upgraded, TDError *error) {
 															typeof(self) innerSelf = weakSelf;
 															if (!innerSelf)
 																return;
 															[innerSelf finishAction:strongController
-																			success:[upgraded isKindOfClass:[NSDictionary class]]
-																			failure:TGFriendlyErrorText(error, TGStr_Stars_TheUpgradeCouldNotBeCompleted())];
+																			success:error == nil
+																			failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheUpgradeCouldNotBeCompleted())];
 														}];
 								   }];
 		}];
@@ -403,77 +390,72 @@
 									   return;
 								   innerController.busy = YES;
 								   [innerController.tableView reloadData];
-								   TGClient *client = [TGClient shared];
-								   [client setResalePrice:0
-										   forReceivedGift:giftId
-												completion:^(BOOL ok, NSString *error) {
+								   [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
+										   price:nil
+												completion:^(__unused TDOk *result, TDError *error) {
 													typeof(self) doneSelf = weakSelf;
 													if (!doneSelf)
 														return;
 													[doneSelf finishAction:innerController
-																  success:ok
-																  failure:TGFriendlyErrorText(error, TGStr_Stars_TheListingCouldNotBeRemoved())];
+																  success:error == nil
+																  failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheListingCouldNotBeRemoved())];
 												}];
 							   }];
 	});
 }
 
-- (NSArray *)giftActionsFor:(NSDictionary *)gift
+- (NSArray *)giftActionsFor:(TDReceivedGift *)gift
 				 controller:(TGStarsDetailViewController *)controller {
-	NSString *giftId = gift[@"giftId"];
-	if (![giftId isKindOfClass:[NSString class]] || !giftId.length)
+	NSString *giftId = gift.receivedGiftId;
+	if (!giftId.length)
 		return nil;
 
 	NSMutableArray *actions = [NSMutableArray array];
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
 
-	if ([gift[@"tgChannelGift"] boolValue])
-		return actions;
-
-	NSString *displayTitle = gift[@"title"];
-	if (![displayTitle isKindOfClass:[NSString class]] || !displayTitle.length)
-		displayTitle = TGStr_Gift_View_Title();
-	NSNumber *displayNumber = gift[@"number"];
-	NSString *displayLabel = ([displayNumber isKindOfClass:[NSNumber class]] && [displayNumber longLongValue])
-		? [NSString stringWithFormat:@"%@ #%lld", displayTitle, [displayNumber longLongValue]]
+	NSString *displayTitle = unique.title.length ? unique.title : TGStr_Gift_View_Title();
+	NSString *displayLabel = unique.number
+		? [NSString stringWithFormat:@"%@ #%d", displayTitle, (int)unique.number]
 		: displayTitle;
 
 	[actions addObject:[self giftVisibilityActionForGift:gift
 												  giftId:giftId
 											  controller:controller]];
-	if ([gift[@"isUnique"] boolValue] && [gift[@"isSaved"] boolValue]) {
+	if (unique && gift.isSaved) {
 		[actions addObject:[self giftPinActionForGift:gift
 											   giftId:giftId
 										   controller:controller]];
 	}
 	[actions addObject:[self giftCollectionActionForGiftId:giftId]];
 
-	if ([gift[@"isUnique"] boolValue] && [gift[@"canTransfer"] boolValue]) {
+	if (unique && gift.canBeTransferred) {
 		[actions addObject:[self giftTransferActionForGiftId:giftId
-													   price:[gift[@"transferStarCount"] longLongValue]
-													name:displayLabel
-											nextTransferDate:[gift[@"nextTransferDate"] longLongValue]
+													   price:gift.transferStarCount
+														name:displayLabel
+											nextTransferDate:gift.nextTransferDate
 												  controller:controller]];
 	}
 
-	long long sell = [gift[@"sellStarCount"] longLongValue];
-	if (sell > 0 && ![gift[@"isUnique"] boolValue]) {
+	long long sell = gift.sellStarCount;
+	if (sell > 0 && !unique) {
 		[actions addObject:[self giftConvertActionForGiftId:giftId
 													  price:sell
 													   name:displayLabel
 												 controller:controller]];
 	}
 
-	long long upgrade = [gift[@"upgradeStarCount"] longLongValue];
-	long long prepaidUpgrade = [gift[@"prepaidUpgradeStarCount"] longLongValue];
-	if ([gift[@"canUpgrade"] boolValue] && ![gift[@"isUnique"] boolValue]) {
+	long long upgrade = regular.upgradeStarCount;
+	long long prepaidUpgrade = gift.prepaidUpgradeStarCount;
+	if (gift.canBeUpgraded && !unique) {
 		[actions addObject:[self giftUpgradeActionForGiftId:giftId
 													  price:upgrade
 										   prepaidStarCount:prepaidUpgrade
 												 controller:controller]];
 	}
 
-	if ([gift[@"isUnique"] boolValue]) {
-		long long resale = [gift[@"resaleStarCount"] longLongValue];
+	if (unique) {
+		long long resale = unique.resaleParameters.starCount;
 		[actions addObject:[self giftResalePriceActionForGiftId:giftId
 														  price:resale
 													 controller:controller]];
@@ -482,18 +464,16 @@
 															controller:controller]];
 		}
 
-		NSString *uniqueName = gift[@"name"];
-		if ([uniqueName isKindOfClass:[NSString class]] && uniqueName.length) {
-			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:uniqueName]];
+		if (unique.name.length) {
+			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name]];
 		}
 
-		NSNumber *coloursId = gift[@"giftColoursId"];
-		if ([coloursId isKindOfClass:[NSNumber class]]) {
-			[actions addObject:[self giftUseColoursActionForId:[coloursId longLongValue]
+		if (unique.colors) {
+			[actions addObject:[self giftUseColoursActionForId:unique.colors.identifier
 													controller:controller]];
 		}
 
-		if ([gift[@"canTransfer"] boolValue]) {
+		if (gift.canBeTransferred) {
 			[actions addObject:[self giftWithdrawActionForGiftId:giftId controller:controller]];
 		}
 	}
@@ -512,10 +492,14 @@
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		UIActivityViewController *share = [[UIActivityViewController alloc]
 			initWithActivityItems:@[ link ]
 			applicationActivities:nil];
 		[strongSelf presentViewController:share animated:YES completion:nil];
+#endif
 	})];
 	return actions;
 }
@@ -531,12 +515,12 @@
 			return;
 		strongController.busy = YES;
 		[strongController.tableView reloadData];
-		[[TGClient shared] setProfileColoursFromGiftColoursId:coloursId completion:^(BOOL ok) {
+		[TGStarGiftService setUpgradedGiftColorsWithId:coloursId completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			[innerSelf finishAction:strongController
-							success:ok
+							success:error == nil
 							failure:TGStr_Stars_TheProfileColoursCouldNotBeApplied()];
 		}];
 	});
@@ -561,22 +545,26 @@
 											   return;
 										   innerController.busy = YES;
 										   [innerController.tableView reloadData];
-										   TGClient *client = [TGClient shared];
-										   [client withdrawalUrlForUpgradedGift:giftId
-																	   password:password
-																	 completion:^(NSString *url, NSString *error) {
-																		 typeof(self) doneSelf = weakSelf;
-																		 TGStarsDetailViewController *doneController = weakController;
-																		 if (!doneSelf || !doneController)
-																			 return;
-																		 doneController.busy = NO;
-																		 [doneController.tableView reloadData];
-																		 if (!url.length) {
-																			 [doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
-																			 return;
-																		 }
-																		 [TGWebViewController openURLString:url fromViewController:doneSelf];
-																	 }];
+										   [TGStarGiftService withdrawalUrlWithReceivedGiftId:giftId
+																					 password:password
+																				   completion:^(TDHttpUrl *result, TDError *error) {
+																			 typeof(self) doneSelf = weakSelf;
+																			 TGStarsDetailViewController *doneController = weakController;
+																			 if (!doneSelf || !doneController)
+																				 return;
+																			 doneController.busy = NO;
+																			 [doneController.tableView reloadData];
+																			 if (error != nil) {
+																				 [doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
+																				 return;
+																			 }
+																			 NSString *url = result.url;
+																			 if (!url.length) {
+																				 [doneSelf showMessage:TGStr_Stars_WithdrawLinkFailed()];
+																				 return;
+																			 }
+																			 [TGWebViewController openURLString:url fromViewController:doneSelf];
+																		 }];
 									   }];
 	});
 }
@@ -603,16 +591,15 @@
 						 return;
 					 strongController.busy = YES;
 					 [strongController.tableView reloadData];
-					 TGClient *client = [TGClient shared];
-					 [client setResalePrice:price
-							forReceivedGift:giftId
-								 completion:^(BOOL ok, NSString *error) {
+					 [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
+							price:[[TDGiftResalePriceStar alloc] initWithStarCount:price]
+								 completion:^(__unused TDOk *result, TDError *error) {
 									 typeof(self) innerSelf = weakSelf;
 									 if (!innerSelf)
 										 return;
 									 [innerSelf finishAction:strongController
-													 success:ok
-													 failure:TGFriendlyErrorText(error, TGStr_Stars_ThePriceCouldNotBeSet())];
+													 success:error == nil
+													 failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThePriceCouldNotBeSet())];
 								 }];
 				 }];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
@@ -623,26 +610,24 @@
 	[alert show];
 }
 
-- (NSArray *)pairsForSubscription:(NSDictionary *)subscription {
+- (NSArray *)pairsForSubscription:(TDStarSubscription *)subscription {
 	NSMutableArray *pairs = [NSMutableArray array];
-	long long stars = [subscription[@"stars"] longLongValue];
-	long long period = [subscription[@"period"] longLongValue];
+	long long stars = subscription.pricing.starCount;
+	long long period = subscription.pricing.period;
 	if (stars > 0) {
 		[pairs addObject:@[ TGStr_Chat_PostSuggestion_TablePrice(), [self starsText:stars signed:NO] ]];
 		if (period > 0)
 			[pairs addObject:@[ TGStr_Stars_Subscription_Billed(), TGStr_Stars_Subscription_EveryPeriod([self periodTextForSeconds:period]) ]];
 	}
 
-	NSString *date = [self dateTextFromValue:subscription[@"expirationDate"]];
+	NSString *date = [self dateTextFromValue:@(subscription.expirationDate)];
 	if (date.length)
-		[pairs addObject:@[ [subscription[@"isCanceled"] boolValue] ? TGStr_Stars_Transaction_Subscription_Status_Expires() : TGStr_Stars_Transaction_Subscription_Status_Renews(),
+		[pairs addObject:@[ subscription.isCanceled ? TGStr_Stars_Transaction_Subscription_Status_Expires() : TGStr_Stars_Transaction_Subscription_Status_Renews(),
 			date ]];
 
-	NSString *kind = subscription[@"kind"];
-	if ([kind isKindOfClass:[NSString class]] && kind.length)
-		[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), [kind isEqualToString:@"bot"] ? TGStr_Stars_Transaction_Subscription_Bot() : TGStr_Settings_PersonalChannelItem() ]];
+	[pairs addObject:@[ TGStr_Stars_Transaction_TypeLabel(), TGStarsSubscriptionIsBot(subscription) ? TGStr_Stars_Transaction_Subscription_Bot() : TGStr_Settings_PersonalChannelItem() ]];
 
-	[pairs addObject:@[ TGStr_Gift_View_Status(), [subscription[@"isCanceled"] boolValue] ? TGStr_Stars_Intro_Subscriptions_Cancelled() : ([subscription[@"isExpiring"] boolValue] ? TGStr_Stars_Subscription_Expiring() : TGStr_Stars_Subscription_Active()) ]];
+	[pairs addObject:@[ TGStr_Gift_View_Status(), subscription.isCanceled ? TGStr_Stars_Intro_Subscriptions_Cancelled() : (subscription.isExpiring ? TGStr_Stars_Subscription_Expiring() : TGStr_Stars_Subscription_Active()) ]];
 
 	return pairs;
 }
@@ -658,14 +643,13 @@
 			return;
 		strongController.busy = YES;
 		[strongController.tableView reloadData];
-		TGClient *client = [TGClient shared];
-		[client reuseStarSubscription:subscriptionId
-						   completion:^(BOOL ok) {
+		[TGStarsService reuseStarSubscriptionWithSubscriptionId:subscriptionId
+						   completion:^(__unused TDOk *result, TDError *error) {
 							   typeof(self) innerSelf = weakSelf;
 							   if (!innerSelf)
 								   return;
 							   [innerSelf finishAction:strongController
-											   success:ok
+											   success:error == nil
 											   failure:TGStr_Stars_TheChannelCouldNotBeRejoined()];
 						   }];
 	});
@@ -687,15 +671,14 @@
 			void (^apply)(void) = ^{
 				strongController.busy = YES;
 				[strongController.tableView reloadData];
-				TGClient *client = [TGClient shared];
-				[client setStarSubscription:subscriptionId
-								   canceled:!canceled
-								 completion:^(BOOL ok) {
+				[TGStarsService editStarSubscriptionWithSubscriptionId:subscriptionId
+								   isCanceled:!canceled
+								 completion:^(__unused TDOk *result, TDError *error) {
 									 typeof(self) innerSelf = weakSelf;
 									 if (!innerSelf)
 										 return;
 									 [innerSelf finishAction:strongController
-													 success:ok
+													 success:error == nil
 													 failure:TGStr_Stars_TheSubscriptionCouldNotBeChanged()];
 								 }];
 			};
@@ -710,37 +693,32 @@
 		});
 }
 
-- (void)pushSubscriptionDetails:(NSDictionary *)subscription {
-	NSString *subscriptionId = subscription[@"id"];
-	if (![subscriptionId isKindOfClass:[NSString class]])
-		subscriptionId = nil;
+- (void)pushSubscriptionDetails:(TDStarSubscription *)subscription {
+	NSString *subscriptionId = subscription.identifier;
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
 	controller = [controller initWithTitle:[self titleForSubscription:subscription]
 									 pairs:[self pairsForSubscription:subscription]
 								   comment:nil];
 
-	if (subscriptionId.length) {
-		NSMutableArray *actions = [NSMutableArray array];
-
-		if ([subscription[@"canReuse"] boolValue]) {
-			[actions addObject:[self subscriptionRejoinActionForId:subscriptionId
-														controller:controller]];
-		}
-
-		[actions addObject:[self subscriptionToggleActionForId:subscriptionId
-													  canceled:[subscription[@"isCanceled"] boolValue]
-													expiration:[self dateTextFromValue:subscription[@"expirationDate"]]
+	NSMutableArray *actions = [NSMutableArray array];
+	if (TGStarsSubscriptionCanReuse(subscription)) {
+		[actions addObject:[self subscriptionRejoinActionForId:subscriptionId
 													controller:controller]];
-
-		controller.actions = actions;
 	}
+
+	[actions addObject:[self subscriptionToggleActionForId:subscriptionId
+												  canceled:subscription.isCanceled
+												expiration:[self dateTextFromValue:@(subscription.expirationDate)]
+												controller:controller]];
+
+	controller.actions = actions;
 
 	[self.navigationController pushViewController:controller animated:YES];
 }
 
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
-				   withGift:(NSDictionary *)gift {
+				   withGift:(TDReceivedGift *)gift {
 	controller.actions = [self giftActionsFor:gift controller:controller];
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
@@ -748,50 +726,36 @@
 	[controller.tableView reloadData];
 }
 
-- (NSArray *)pinnedGiftIdsTogglingGift:(NSString *)giftId
-								 pinned:(BOOL)pinned
-					   currentPinnedIds:(NSArray<NSString *> *)currentPinnedIds {
-	NSMutableArray *ids = [NSMutableArray array];
-	for (NSString *otherId in currentPinnedIds) {
-		if (![otherId isKindOfClass:[NSString class]] || !otherId.length)
-			continue;
-		if ([otherId isEqualToString:giftId])
-			continue;
-		[ids addObject:otherId];
-	}
-	if (pinned)
-		[ids insertObject:giftId atIndex:0];
-	return ids;
-}
-
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
-				   giftId:(NSString *)giftId
-				 fallback:(NSDictionary *)fallback {
+				   giftId:(NSString *)giftId {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	[[TGClient shared] receivedGiftWithId:giftId completion:^(NSDictionary *gift) {
+	[TGStarGiftService receivedGiftWithId:giftId completion:^(TDReceivedGift *received, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		[strongSelf configureGiftDetail:strongController
-							   withGift:[gift isKindOfClass:[NSDictionary class]]
-				? gift
-				: fallback];
+		if (error != nil) {
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		[strongSelf configureGiftDetail:strongController withGift:received];
 	}];
 }
 
-- (void)pushGiftDetails:(NSDictionary *)gift {
+- (void)pushGiftDetails:(TDReceivedGift *)gift channelGift:(BOOL)isChannelGift {
+	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
+	TDGift *regular = TGStarsReceivedRegularGift(gift);
 	NSMutableArray *pairs = [NSMutableArray array];
 
-	if ([gift[@"isUnique"] boolValue]) {
-		NSString *currency = gift[@"valueCurrency"];
-		long long value = [gift[@"valueAmount"] longLongValue];
-		if ([currency isKindOfClass:[NSString class]] && currency.length && value > 0)
+	if (unique) {
+		NSString *currency = unique.valueCurrency;
+		long long value = unique.valueAmount;
+		if (currency.length && value > 0)
 			[pairs addObject:@[ TGStr_Gift_View_Value(),
 				[NSString stringWithFormat:@"%.2f %@", value / 100.0, currency] ]];
 	} else {
-		long long stars = [gift[@"starCount"] longLongValue];
+		long long stars = regular.starCount;
 		if (stars > 0)
 			[pairs addObject:@[ TGStr_Gift_View_Value(), [self starsText:stars signed:NO] ]];
 	}
@@ -799,36 +763,32 @@
 	NSString *sender = [self senderNameForGift:gift];
 	[pairs addObject:@[ TGStr_Gift_View_From(), sender.length ? sender : TGStr_SendStarReactions_UserLabelAnonymous() ]];
 
-	NSString *date = [self dateTextFromValue:gift[@"date"]];
+	NSString *date = [self dateTextFromValue:@(gift.date)];
 	if (date.length)
 		[pairs addObject:@[ TGStr_Stars_Transaction_Date(), date ]];
 
-	if ([gift[@"isUnique"] boolValue]) {
-		NSString *name = gift[@"name"];
-		if ([name isKindOfClass:[NSString class]] && name.length)
-			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), name ]];
+	if (unique) {
+		if (unique.name.length)
+			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), unique.name ]];
 		else
 			[pairs addObject:@[ TGStr_Stars_GiftDetail_UniqueGift(), TGStr_Common_Yes() ]];
-		NSNumber *number = gift[@"number"];
-		if ([number isKindOfClass:[NSNumber class]] && [number longLongValue])
-			[pairs addObject:@[ TGStr_Gift_Store_Sort_Number(), [NSString stringWithFormat:@"#%lld", [number longLongValue]] ]];
+		if (unique.number)
+			[pairs addObject:@[ TGStr_Gift_Store_Sort_Number(), [NSString stringWithFormat:@"#%d", (int)unique.number] ]];
 	}
 
-	NSString *comment = gift[@"text"];
-	if ([comment isKindOfClass:[NSString class]] && comment.length)
+	NSString *comment = gift.text.text;
+	if (comment.length)
 		comment = [NSString stringWithFormat:@"“%@”", comment];
 	else
 		comment = nil;
 
-	NSString *title = gift[@"title"];
-	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGStr_Gift_View_Title();
+	NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
 
 	TGStarsDetailViewController *controller = [TGStarsDetailViewController alloc];
 	controller = [controller initWithTitle:title
 									 pairs:pairs
 								   comment:comment];
-	controller.actions = [self giftActionsFor:gift controller:controller];
+	controller.actions = isChannelGift ? [NSArray array] : [self giftActionsFor:gift controller:controller];
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
 		: nil;
@@ -858,7 +818,7 @@
 		}
 		return;
 	}
-	[self pushGiftDetails:self.gifts[row]];
+	[self pushGiftDetails:self.gifts[row] channelGift:NO];
 }
 
 - (void)handleGiftToolsTapAtRow:(NSInteger)row {
@@ -884,10 +844,10 @@
 			[self pushStarPacks];
 			break;
 		case TGStarsMoreIncoming:
-			[self pushTransactionsWithDirection:@"incoming" title:TGStr_Stars_Intro_Incoming()];
+			[self pushTransactionsWithDirection:[[TDTransactionDirectionIncoming alloc] init] title:TGStr_Stars_Intro_Incoming()];
 			break;
 		case TGStarsMoreOutgoing:
-			[self pushTransactionsWithDirection:@"outgoing" title:TGStr_Stars_Intro_Outgoing()];
+			[self pushTransactionsWithDirection:[[TDTransactionDirectionOutgoing alloc] init] title:TGStr_Stars_Intro_Outgoing()];
 			break;
 		case TGStarsMorePaidMessages:
 			[self pushPaidMessages];

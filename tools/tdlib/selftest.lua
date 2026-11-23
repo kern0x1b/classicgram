@@ -2,6 +2,7 @@ import("schema", {rootdir = os.scriptdir()})
 import("model", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SNIPPET = [[
 double ? = Double;
@@ -42,26 +43,47 @@ flagRecord can_a:Bool can_b:Bool = FlagRecord;
 //@description Gets a holder @id Identifier
 getHolder id:int53 = Holder;
 
+//@description Sets a holder @id Identifier
+setHolder id:int53 = Ok;
+
 //@description Draws a thing. Can be called only by bots
 drawBotThing = Ok;
+
+//@description Returns the menu button; for bots only @user_id Identifier of the user
+getMenuButton user_id:int53 = Holder;
 ]]
 
 local function expect(condition, message)
     assert(condition, message)
 end
 
-local function contains(text, part)
-    return text:find(part, 1, true) ~= nil
-end
 
 function main()
     local parsed = schema.parse(SNIPPET)
     expect(#parsed.classes.Shape == 2, "a class with two constructors must list both")
     expect(parsed.by_name.holder.fields[1].type == "Shape", "a field must keep its TL type")
+    local function refused(text, needle)
+        local failure
+        try {
+            function ()
+                schema.parse(text)
+            end,
+            catch {
+                function (errors)
+                    failure = tostring(errors)
+                end
+            }
+        }
+        expect(failure ~= nil and failure:find(needle, 1, true) ~= nil, "a schema line that does not parse must be refused with its file and line: " .. needle)
+    end
+    refused("holder id:int53 = Holder;\nnot a declaration\n", "td_api.tl:2: not a TL declaration: not a declaration")
+    refused("holder id:int53 flag = Holder;\n", "td_api.tl:1: field flag is not name:type")
+    expect(#schema.parse("vector {t:Type} # [ t ] = Vector t;\n").constructors == 0, "the built-in vector declaration is declared and skipped")
     expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
     expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
-    expect(#parsed.functions == 2, "both functions must parse")
+    expect(#parsed.functions == 4, "all four functions must parse")
     expect(schema.bot_only(parsed.by_name.drawBotThing), "a bots-only description must be recognised")
+    expect(schema.bot_only(parsed.by_name.getMenuButton), "the menu button description is bots-only")
     expect(not schema.bot_only(parsed.by_name.getHolder), "an ordinary function must not be flagged")
 
     expect(model.property_name("chat_id") == "chatId", "snake case must become camel case")
@@ -85,7 +107,12 @@ function main()
     expect(m.fn_class.getHolder == "TDGetHolder", "a function maps to a request class")
 
     model.select_roots(m, {})
-    expect(#m.functions == 1, "bot-only functions are left out by default")
+    expect(#m.functions == 3, "bot-only functions are left out by default")
+    local listed = {}
+    for _, item in ipairs(m.functions) do
+        listed[item.name] = true
+    end
+    expect(listed.getMenuButton and not listed.drawBotThing, "the user client keeps getMenuButton and nothing else bots-only")
     expect(m.decode.holder and m.decode.shapeCircle and m.decode.shapeBox and m.decode.error, "decoding must reach everything an answer contains")
     expect(table.empty(m.encode),"a request with only scalar parameters encodes no other type")
     local everything = model.build(parsed)
@@ -127,19 +154,22 @@ function main()
     local registry_text = emit.registry(m, {{"holder", "TDHolder"}})
     expect(contains(registry_text, '{"holder", "TDHolder"}'), "the registry must map a type name to its class")
     expect(contains(strict.strict_header(), "TDStrictValidateField") and contains(strict.strict_header(), "TDStrictVariantClass"), "the strict runtime exposes the generated validators")
-    expect(contains(strict.strict_implementation(), "value == NSNull.null"), "a null object field is absent, as TDLib writes it")
+    expect(contains(strict.strict_implementation(), "kind == TDValueKindObject && (!value || value == NSNull.null)"), "a missing or null object field is absent, as TDLib writes it")
+    expect(contains(strict.strict_implementation(), "is missing field"), "a missing field fails the decode, it is never defaulted")
     expect(contains(strict.strict_implementation(), "has no strict decoder"), "a class without a strict decoder answers an explicit error")
-    expect(contains(strict.strict_implementation(), "TDDeliverStrictAnswer") and contains(strict.strict_header(), "void TDDeliverStrictAnswer("), "the strict answer delivery is declared and defined in the runtime")
-    expect(contains(emit.senders_header(m), "- (void)tdGetHolderStrictWithIdentifier:"), "every sender has a strict family beside the lenient one")
-    expect(contains(emit.senders_implementation(m), "[self sendFunction:[[TDGetHolder alloc] initWithIdentifier:identifier] typedCompletion:completion];"), "the lenient sender keeps its signature and body")
-    expect(contains(emit.senders_implementation(m), "TDStrictSend(self, [[TDGetHolder alloc] initWithIdentifier:identifier], completion);"), "a strict sender hands its request to the strict path")
-    expect(contains(emit.senders_implementation(m), "TDDeliverStrictAnswer(answer, resultClass, completion);"), "the strict path delivers decode errors through the completion's TDError")
+    expect(contains(emit.senders_implementation(m), "[self sendFunction:[[TDGetHolder alloc] initWithIdentifier:identifier] typedCompletion:completion];"), "the sender keeps its signature and body")
+    expect(not contains(emit.senders_header(m), "Strict") and not contains(emit.senders_implementation(m), "Strict"), "a sender has one family, with no strict copy beside it")
+    expect(not contains(strict.strict_implementation(), "TDDeliverStrictAnswer"), "no strict path delivers an answer outside the one answer decoder")
+    expect(contains(emit.senders_header(m), "- (void)tdSetHolderOkWithIdentifier:") and contains(emit.senders_header(m), "completion:(nullable void (^)(BOOL ok, TDError *_Nullable error))completion;"), "an ok-answer function gets a BOOL sender that reports its error explicitly")
+    expect(not contains(emit.senders_header(m), "tdGetHolderOk"), "an answer that is not ok gets no BOOL sender")
+    expect(contains(emit.senders_implementation(m), "[self sendFunction:[[TDSetHolder alloc] initWithIdentifier:identifier] typedCompletion:TDOkCompletion(completion)];"), "the BOOL sender converts the answer with !error and keeps the TDError")
+    expect(contains(emit.senders_implementation(m), "static TDAnswerCompletion TDOkCompletion(void (^completion)(BOOL ok, TDError *error)) {"), "the BOOL conversion is a static helper in the senders unit")
 
     local flag_header = emit.header(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_header, "+ (NSArray<NSString *> *)flagNames;") and contains(flag_header, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;"), "a record of only booleans must declare its flag accessors")
     local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
-    expect(contains(flag_text, 'json[@"can_a"] = @([flags[@"can_a"] boolValue]);'), "objectWithFlags must read each wire field as a bool")
+    expect(contains(flag_text, "\t\t\tjson[name] = flags[name];") and contains(flag_text, "return [self decodeJSON:json source:TGDecodeSourceLocal];"), "objectWithFlags must decode its dictionary strictly, so a missing flag is a fault")
     expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
 
     expect(contains(header_text, "- (instancetype)withRadius:(double)radius;"), "every property must declare a copy method that replaces it")

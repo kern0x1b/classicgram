@@ -10,7 +10,7 @@ static BOOL TGTableChartTextsEqual(NSString *first, NSString *second) {
 
 + (instancetype)dataWithPoints:(NSArray *)points leftDate:(NSString *)leftDate rightDate:(NSString *)rightDate {
 	TGTableChartData *data = [[self alloc] init];
-	data->_points = [points copy] ?: @[];
+	data->_points = [points copy];
 	data->_leftDate = [leftDate copy];
 	data->_rightDate = [rightDate copy];
 	return data;

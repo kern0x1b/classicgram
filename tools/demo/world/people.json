@@ -1,0 +1,42 @@
+{
+  "users": [
+    {"id": 1000001, "first": "Morgan", "last": "Vale", "username": "demo_me", "photo": true, "status": ["online", 1824936000], "bio": "Coffee first, then everything else."},
+    {"id": 1000002, "first": "Anna", "last": "Kovacs", "username": "demo_anna", "photo": true, "contact": true, "status": ["recently"], "bio": "Photographer. Runs on tea."},
+    {"id": 1000003, "first": "Ben", "last": "Okafor", "username": "demo_ben", "photo": true, "contact": true, "status": ["offline", 1793300000], "bio": "Board games on Thursdays."},
+    {"id": 1000004, "first": "Chloe", "last": "Park", "username": "demo_chloe", "photo": true, "contact": true, "status": ["online", 1824936000], "bio": "Curator. Tram depot is my second home."},
+    {"id": 1000005, "first": "Dmitri", "last": "Sorokin", "username": "demo_dmitri", "photo": true, "contact": true, "status": ["offline", 1793250000], "bio": "Accounting, mostly."},
+    {"id": 1000006, "first": "Elena", "last": "Ruiz", "username": "demo_elena", "photo": true, "contact": true, "status": ["recently"], "bio": "Baker of birthday cakes."},
+    {"id": 1000007, "first": "Farid", "last": "Haddad", "username": "demo_farid", "photo": true, "contact": true, "status": ["offline", 1793100000], "bio": "Archive keeper."}
+  ],
+  "generated": {
+    "count": 24,
+    "locales": [["en", 40], ["fr", 15], ["de", 15], ["es", 10], ["ja", 10], ["hu", 10]],
+    "contact_percent": 70,
+    "photo_percent": 45
+  },
+  "groups": [
+    {"id": 2000001, "kind": "basic", "title": "Weekend Hikers", "members": [1000001, 1000002, 1000003, 1000004, 1000005, 1000006], "extra_members": 2, "desc": "Saturday hikes and the picnic list."},
+    {"id": 2000002, "kind": "basic", "title": "Flat 4B", "members": [1000003, 1000001, 1000007], "extra_members": 2, "desc": "Bills, bins and the good scissors."},
+    {"id": 2000003, "kind": "basic", "title": "Board Games Thursday", "members": [1000001, 1000004, 1000005], "extra_members": 2, "desc": "Thursdays at 19:00. Bring snacks."},
+    {"id": 2000004, "kind": "basic", "title": "Old Carpool", "members": [1000006, 1000001], "extra_members": 1, "desc": "Thanks for the rides, all."},
+    {"id": 1700001, "kind": "super", "title": "Design Crit", "members": [1000002, 1000001, 1000005], "extra_members": 3, "desc": "Weekly critique. Post work in progress, not finished pieces.", "username": "demo_design_crit", "member_count": 40},
+    {"id": 1700002, "kind": "super", "title": "Photo Walks Club", "members": [1000003, 1000001, 1000006], "extra_members": 1, "desc": "Sunday walks, one theme each month.", "username": "demo_photowalks", "member_count": 58},
+    {"id": 1700003, "kind": "channel", "title": "Morning Brief", "members": [1000001], "extra_members": 0, "desc": "Five short items before nine. Weekdays only.", "username": "demo_morning_brief", "member_count": 1200}
+  ],
+  "chats": [
+    {"id": 1000001, "kind": "self", "user": 1000001, "title": "Saved Messages", "topic": "notes", "unread": 0},
+    {"id": 1000002, "kind": "private", "user": 1000002, "title": "Anna Kovacs", "topic": "photos", "unread": 2, "pinned": true, "pin_message": true, "typing": true},
+    {"id": 1000003, "kind": "private", "user": 1000003, "title": "Ben Okafor", "topic": "plans", "unread": 0},
+    {"id": 1000004, "kind": "private", "user": 1000004, "title": "Chloe Park", "topic": "shopping", "unread": 4, "marked": true},
+    {"id": 1000005, "kind": "private", "user": 1000005, "title": "Dmitri Sorokin", "topic": "household", "unread": 0, "folder": true},
+    {"id": 1000006, "kind": "private", "user": 1000006, "title": "Elena Ruiz", "topic": "small_talk", "unread": 1, "folder": true},
+    {"id": 1000007, "kind": "private", "user": 1000007, "title": "Farid Haddad", "topic": "plans", "unread": 0},
+    {"group": 2000001, "topic": "trip", "unread": 12, "pin_message": true},
+    {"group": 2000002, "topic": "household", "unread": 0},
+    {"group": 2000003, "topic": "games", "unread": 3, "poll": true},
+    {"group": 2000004, "topic": "rides", "unread": 0, "archived": true},
+    {"group": 1700001, "topic": "design", "unread": 5, "pinned": true, "folder": true, "pin_message": true, "poll": true},
+    {"group": 1700002, "topic": "photos", "unread": 7},
+    {"group": 1700003, "topic": "brief", "unread": 0, "folder": true}
+  ]
+}

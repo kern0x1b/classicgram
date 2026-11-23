@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGStoryMenuController.h"
 
-@interface TGStoryMenuViewController : TGTableScreenController
+@interface TGStoryMenuViewController : TGStoryMenuController
 
 @property (nonatomic, assign) int64_t chatId;
 

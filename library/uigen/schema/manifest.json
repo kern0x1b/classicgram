@@ -1,0 +1,53 @@
+{
+  "required": ["uigen", "app", "screens"],
+  "keys": {
+    "uigen": {
+      "type": "integer",
+      "const": 1,
+      "description": "The format version of this manifest. 1 is the only version."
+    },
+    "app": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The app's name, used in messages."
+    },
+    "config": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The options file, relative to the manifest. Its names are the uigen.json options."
+    },
+    "generator": {
+      "type": "string",
+      "enum_option": "generator",
+      "description": "The target generator. It overrides the config file."
+    },
+    "options": {
+      "type": "object",
+      "description": "Options by name, as in uigen.json. They override the config file."
+    },
+    "styles": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "description": "Style files, relative to the manifest. Each must exist and parse as a style file."
+    },
+    "legacy": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+      "description": "Objective-C classes of hand-written screens that a screen navigates to."
+    },
+    "screens": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "description": "Screen id to its spec file. The id is the spec file's name without .tsx.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["$ref"],
+        "additionalProperties": false,
+        "properties": {
+          "$ref": {"type": "string", "description": "The spec file, relative to the manifest, as screens/<group>/<screen>.tsx."}
+        }
+      }
+    }
+  }
+}

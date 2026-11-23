@@ -1,6 +1,8 @@
 #import "tg_saved_messages_text_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import "../../src/Screens/Chat/TGSavedMessagesText.h"
+#import "../support/tg_flatten_message_fixture.h"
 
 TGTestOutcome TGSavedMessagesTextTestFilterForEachScope(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -74,14 +76,14 @@ TGTestOutcome TGSavedMessagesTextTestKindLabelCoversEveryMediaKind(void) {
 TGTestOutcome TGSavedMessagesTextTestKindLabelIsEmptyForAnythingElse(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(@"messageText") isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageText") == nil,
 			"a text message needs no kind label: its own text is shown instead");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(@"messageSomethingNewerTdlibAdded") isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageSomethingNewerTdlibAdded") == nil,
 			"an unknown kind must produce no label rather than a placeholder");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(nil) isEqualToString:@""],
-			"a nil kind must answer empty rather than crash");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel((NSString *)@42) isEqualToString:@""],
-			"a non-string kind coming off the wire must answer empty rather than be messaged as a string");
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
+			"a nil kind must answer no label rather than crash");
+	TGTestExpectTrue(&outcome, TGSavedKindLabel((NSString *)@42) == nil,
+			"a non-string kind coming off the wire must answer no label rather than be messaged as a string");
 
 	return outcome;
 }
@@ -90,13 +92,13 @@ TGTestOutcome TGSavedMessagesTextTestShortTextTruncatesAtTheLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @"0123456789"}, 10) isEqualToString:@"0123456789"],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"0123456789"}), 10) isEqualToString:@"0123456789"],
 			"text of exactly the limit is not truncated");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @"01234567890"}, 10) isEqualToString:@"0123456789…"],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"01234567890"}), 10) isEqualToString:@"0123456789…"],
 			"one character past the limit trips truncation and appends the ellipsis character, not three dots");
 
-	NSString *emoji = TGSavedShortText(@{@"text" : @"aaaaaaaaa\U0001F642bb"}, 10);
+	NSString *emoji = TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @"aaaaaaaaa\U0001F642bb"}), 10);
 	TGTestExpectTrue(&outcome, [emoji hasSuffix:@"…"],
 			"truncation goes through the surrogate-safe substring, so an emoji straddling the limit is not cut "
 			"in half");
@@ -111,10 +113,10 @@ TGTestOutcome TGSavedMessagesTextTestShortTextFallsBackToTheMediaLabel(void) {
 	TGTestExpectTrue(&outcome, fallback.length > 0,
 			"a message with no text still needs a row line: the media label stands in");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @""}, 24) isEqualToString:fallback],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @""}), 24) isEqualToString:fallback],
 			"an empty string is treated as no text at all");
 	TGTestExpectTrue(&outcome,
-			[TGSavedShortText(@{@"text" : @42}, 24) isEqualToString:fallback],
+			[TGSavedShortText(TGFlattenMessageFixtureWithTypedMessage(@{@"text" : @42}), 24) isEqualToString:fallback],
 			"a non-string text off the wire falls back rather than crashing");
 
 	return outcome;
@@ -123,13 +125,13 @@ TGTestOutcome TGSavedMessagesTextTestShortTextFallsBackToTheMediaLabel(void) {
 TGTestOutcome TGSavedMessagesTextTestTopicKindIsAlwaysAString(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeMyNotes"}}];
+	TDSavedMessagesTopic *notes = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeMyNotes", @{})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(notes) isEqualToString:@"myNotes"],
 		"a real kind passes through");
 	TDSavedMessagesTopic *untyped = [[TDSavedMessagesTopic alloc] initWithJSON:@{}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(untyped) isEqualToString:@""],
 		"a topic with no type yields an empty string, which the callers compare against safely");
-	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : @{@"@type" : @"savedMessagesTopicTypeSavedFromChat", @"chat_id" : @7}}];
+	TDSavedMessagesTopic *fromChat = [[TDSavedMessagesTopic alloc] initWithJSON:@{@"type" : TDFixtureJSON(@"savedMessagesTopicTypeSavedFromChat", @{ @"chat_id" : @7})}];
 	TGTestExpectTrue(&outcome, [TGSavedTopicKind(fromChat) isEqualToString:@""],
 		"a topic saved from a chat has no kind label, so it yields an empty string");
 
@@ -148,10 +150,10 @@ TGTestOutcome TGSavedMessagesTextTestKindLabelFallsThroughToTheSharedTable(void)
 			[TGSavedKindLabel(@"messagePoll") isEqualToString:@"Poll"],
 			"and so is a poll");
 	TGTestExpectTrue(&outcome,
-			[TGSavedKindLabel(@"messageSomethingTelegramAddedLater") isEqualToString:@""],
-			"a kind nothing knows still answers an empty string, which the row turns into "
+			TGSavedKindLabel(@"messageSomethingTelegramAddedLater") == nil,
+			"a kind nothing knows still answers no label, which the row turns into "
 			"its own Media wording");
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(nil) isEqualToString:@""],
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
 			"and so does no kind at all");
 
 	return outcome;

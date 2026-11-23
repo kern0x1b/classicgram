@@ -1,11 +1,11 @@
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
-#import "TGStickersDataSource.h"
-#import "TGStickersScreen.h"
-#import "TGClient+Stickers.h"
+#import "TGStickersListBridge.h"
+#import "TGStickerCatalogService.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGNotificationCatalog.h"
 
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
@@ -36,9 +36,6 @@ const NSInteger kStickersPageGreeting = 12;
 const NSInteger kSearchLimit = 40;
 const NSInteger kPremiumLimit = 40;
 
-NSString *const TGStickerLoopAnimatedKey = @"TGStickerLoopAnimated";
-NSString *const TGStickerLargeEmojiKey = @"TGStickerLargeEmoji";
-
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
 		case TGStickerSuggestModeInstalled:
@@ -62,12 +59,13 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 @implementation TGStickersViewController
 
 - (instancetype)initWithPage:(TGStickersPage)page {
-	TGStickersDataSource *source = [[TGStickersDataSource alloc] initWithPage:page];
-	self = [super initWithBuilder:^{ return TGStickersScreenBuild(source); } style:TGStickersScreenStyle(source)];
+	_page = page;
+	TGStickersListBridge *list = [[TGStickersListBridge alloc] init];
+	list.handler = (id)self;
+	self = [super initWithBridge:list];
 	if (self) {
-		_page = page;
-		_source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = self;
 		_sets = [NSMutableArray array];
 		_covers = [NSMutableDictionary dictionary];
 		_coverOrder = [NSMutableArray array];
@@ -200,16 +198,15 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
 						  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
-	TGClient *client = [TGClient shared];
 	if ([stickerType isEqualToString:@"stickerTypeMask"]) {
-		[client archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 		return;
 	}
 	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"]) {
-		[client archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+		[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 		return;
 	}
-	[client archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 }
 
 - (void)captureArchivedSnapshot {
@@ -259,52 +256,52 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }
 
-- (BOOL)stickerTypeMatchesTrendingDisplay:(NSString *)stickerType {
+- (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType {
 	if ((NSInteger)self.page == kStickersPageEmojiTrending)
-		return [stickerType isEqualToString:@"stickerTypeCustomEmoji"];
-	return [stickerType isEqualToString:@"stickerTypeRegular"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji;
+	return stickerType.kind == TDStickerTypeKindStickerTypeRegular;
 }
 
-- (BOOL)installedStickerSetsChangeAffectsThisPage:(NSString *)stickerType {
+- (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType {
 	if ([self isMaskPage])
-		return [stickerType isEqualToString:@"stickerTypeMask"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeMask;
 	if ([self isEmojiListPage])
-		return [stickerType isEqualToString:@"stickerTypeCustomEmoji"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji;
 	if (self.page == TGStickersPageRoot)
-		return [stickerType isEqualToString:@"stickerTypeRegular"];
+		return stickerType.kind == TDStickerTypeKindStickerTypeRegular;
 	if ([self isTrendingPage])
 		return [self stickerTypeMatchesTrendingDisplay:stickerType];
 	return NO;
 }
 
-- (void)installedStickerSetsChanged:(NSNotification *)note {
-	if (![self installedStickerSetsChangeAffectsThisPage:note.userInfo[TGInstalledStickerSetsTypeKey]])
+- (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload {
+	if (!payload.stickerType || ![self installedStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reload];
 }
 
-- (BOOL)trendingStickerSetsChangeAffectsThisPage:(NSString *)stickerType {
+- (BOOL)trendingStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType {
 	if (![self isTrendingPage])
 		return NO;
 	return [self stickerTypeMatchesTrendingDisplay:stickerType];
 }
 
-- (void)trendingStickerSetsChanged:(NSNotification *)note {
-	if (![self trendingStickerSetsChangeAffectsThisPage:note.userInfo[TGTrendingStickerSetsTypeKey]])
+- (void)trendingStickerSetsChanged:(TGTrendingStickerSetsDidChangePayload *)payload {
+	if (!payload.stickerType || ![self trendingStickerSetsChangeAffectsThisPage:payload.stickerType])
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reloadTrending];
 }
 
-- (void)favoriteStickersChanged:(__unused NSNotification *)note {
+- (void)favoriteStickersChanged {
 	if (self.page != TGStickersPageFavourites)
 		return;
 	if (self.loaded && !self.editing && !self.searching)
 		[self reload];
 }
 
-- (void)recentStickersChanged:(__unused NSNotification *)note {
+- (void)recentStickersChanged {
 	if ((NSInteger)self.page != kStickersPageRecent)
 		return;
 	if (self.loaded && !self.editing && !self.searching)
@@ -326,49 +323,39 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.stickerSetsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGInstalledStickerSetsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.stickerSetsObserverToken = [TGInstalledStickerSetsDidChange
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGInstalledStickerSetsDidChangePayload *payload) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf installedStickerSetsChanged:note];
+					[strongSelf installedStickerSetsChanged:payload];
 				}];
 
-	self.trendingStickerSetsObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGTrendingStickerSetsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.trendingStickerSetsObserverToken = [TGTrendingStickerSetsDidChange
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGTrendingStickerSetsDidChangePayload *payload) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf trendingStickerSetsChanged:note];
+					[strongSelf trendingStickerSetsChanged:payload];
 				}];
 
-	self.favoriteStickersObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFavoriteStickersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf favoriteStickersChanged:note];
-				}];
+	self.favoriteStickersObserverToken = [TGFavoriteStickersDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf favoriteStickersChanged];
+	}];
 
-	self.recentStickersObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGRecentStickersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf recentStickersChanged:note];
-				}];
+	self.recentStickersObserverToken = [TGRecentStickersDidChange observeOnMainQueue:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf recentStickersChanged];
+	}];
 
 	[self reload];
 

@@ -1,4 +1,6 @@
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
@@ -21,7 +23,6 @@ static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 static NSString *const TGReactionPlaceholder = @"\U00002B50";
-static NSString *const TGQuickReactionDefaultsKey = @"TGQuickReactionEmoji";
 static NSString *TGQuickReaction = nil;
 static NSString *const TGReactionPaidGlyph = @"\U00002B50";
 static NSString *const TGReactionEffectStarEmoji = @"✨";
@@ -42,7 +43,7 @@ static int64_t TGReactionSenderId(TDMessageSender *sender) {
 			return ((TDMessageSenderChat *)sender).chatId;
 		case TDMessageSenderKindMessageSenderUser:
 			return ((TDMessageSenderUser *)sender).userId;
-		default:
+		case TDMessageSenderKindUnknown:
 			return 0;
 	}
 }
@@ -67,7 +68,7 @@ static NSString *TGReactionUnavailability(TDReactionUnavailabilityReason *reason
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
 			return TGStr_Chat_SendReactionRestricted();
-		default:
+		case TDReactionUnavailabilityReasonKindUnknown:
 			return @"";
 	}
 }
@@ -152,9 +153,7 @@ static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(T
 														   for (void (^waiter)(TDSticker *) in waiters)
 															   waiter(resolved);
 														   if (learned)
-															   [[NSNotificationCenter defaultCenter]
-																   postNotificationName:TGReactionCustomEmojiResolvedNotification
-																				 object:nil];
+															   [TGReactionCustomEmojiResolved postObject:nil];
 													   }];
 }
 
@@ -178,7 +177,7 @@ static NSString *TGReactionEmoji(TDReactionType *type) {
 			TGReactionResolveCustomEmoji(key);
 			return TGReactionPlaceholder;
 		}
-		default:
+		case TDReactionTypeKindUnknown:
 			return TGReactionPlaceholder;
 	}
 }
@@ -209,8 +208,8 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	if (!client || senderId == 0)
 		return @"";
 	if (senderId > 0)
-		return [client nameForUserId:senderId] ?: @"";
-	return [client chatForId:senderId].title ?: @"";
+		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
+	return [client chatForId:senderId].title ?: TGStr_Contacts_UnknownName();
 }
 
 static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t chatId) {
@@ -362,8 +361,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 
 - (NSString *)quickReactionEmoji {
 	if (!TGQuickReaction.length) {
-		NSString *stored = [[NSUserDefaults standardUserDefaults]
-			stringForKey:[TGAccountManager defaultsKey:TGQuickReactionDefaultsKey]];
+		NSString *stored = [TGPreferences quickReactionEmoji];
 		if (stored.length)
 			TGQuickReaction = [stored copy];
 	}
@@ -382,17 +380,13 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	}
 	NSString *previous = TGQuickReaction;
 	TGQuickReaction = [emoji copy];
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSString *defaultsKey = [TGAccountManager defaultsKey:TGQuickReactionDefaultsKey];
-	[defaults setObject:TGQuickReaction forKey:defaultsKey];
-	[defaults synchronize];
+	[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 	[self tdSetDefaultReactionTypeWithReactionType:TGReactionTypeForEmoji(emoji)
 										completion:^(TDOk *result, TDError *error) {
 											BOOL ok = error == nil;
 											if (!ok) {
 												TGQuickReaction = previous;
-												[defaults setObject:TGQuickReaction forKey:defaultsKey];
-												[defaults synchronize];
+												[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 											}
 											if (completion)
 												completion(ok);
@@ -406,26 +400,13 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	if ([emoji isEqualToString:TGQuickReaction])
 		return;
 	TGQuickReaction = [emoji copy];
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:TGQuickReaction forKey:[TGAccountManager defaultsKey:TGQuickReactionDefaultsKey]];
-	[defaults synchronize];
+	[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 }
 
 #pragma mark - reading
 
-+ (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId {
-	return TGReactionChipsFromInfo([TDMessageInteractionInfo objectWithJSON:info], chatId);
-}
-
-+ (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @[];
-
-	id ready = message[@"reactionChips"];
-	if ([ready isKindOfClass:NSArray.class])
-		return TGReactionTypedElements(ready, TGReactionChip.class);
-
-	return TGReactionChipsFromInfo(TGMessageModel(message).interactionInfo, chatId);
++ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
+	return TGReactionChipsFromInfo(info, chatId);
 }
 
 + (NSArray *)resolvedChips:(NSArray *)input {
@@ -562,7 +543,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 																			top:NO
 																	  anonymous:NO]];
 										}
-										completion(out, result.nextOffset ?: @"", result.totalCount);
+										completion(out, result.nextOffset, result.totalCount);
 									}];
 }
 
@@ -736,18 +717,6 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 							  }];
 }
 
-- (void)markReactionsReadInChat:(int64_t)chatId {
-	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
-}
-
-- (void)markReactionsReadInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
-	if (topicId == 0) {
-		[self markReactionsReadInChat:chatId];
-		return;
-	}
-	[self tdReadAllForumTopicReactionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
-}
-
 #pragma mark - moderation
 
 - (void)reactionPermissionsForMessage:(int64_t)messageId
@@ -900,9 +869,14 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 }
 
 - (void)availableMessageEffectsWithCompletion:(void (^)(NSArray *))completion {
+	if (!self.availableEffectReactionIds || !self.availableEffectStickerIds) {
+		if (completion)
+			completion(nil);
+		return;
+	}
 	NSMutableArray *ids = [NSMutableArray array];
-	[ids addObjectsFromArray:self.availableEffectReactionIds ?: @[]];
-	[ids addObjectsFromArray:self.availableEffectStickerIds ?: @[]];
+	[ids addObjectsFromArray:self.availableEffectReactionIds];
+	[ids addObjectsFromArray:self.availableEffectStickerIds];
 	if (!ids.count) {
 		if (completion)
 			completion(@[]);

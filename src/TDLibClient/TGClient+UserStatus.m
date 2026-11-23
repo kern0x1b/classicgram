@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Private.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+UserStatus.h"
@@ -24,32 +25,6 @@ static NSArray<NSNumber *> *TGUSMemberIds(NSArray<TDChatMember *> *members) {
 			[ids addObject:@(((TDMessageSenderUser *)sender).userId)];
 	}
 	return ids;
-}
-
-static NSArray<NSNumber *> *TGUSRecentCustomEmojiIds(TDEmojiStatuses *statuses) {
-	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
-	for (TDEmojiStatus *status in statuses.emojiStatuses) {
-		if (status.type.kind == TDEmojiStatusTypeKindEmojiStatusTypeCustomEmoji)
-			[ids addObject:@(((TDEmojiStatusTypeCustomEmoji *)status.type).customEmojiId)];
-	}
-	return ids;
-}
-
-static NSDictionary<NSNumber *, TDSticker *> *TGUSStickersByCustomEmojiId(TDStickers *result) {
-	NSMutableDictionary<NSNumber *, TDSticker *> *byId = [NSMutableDictionary dictionary];
-	for (TDSticker *sticker in result.stickers) {
-		TDStickerFullType *fullType = sticker.fullType;
-		if (fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
-			continue;
-		int64_t emojiId = ((TDStickerFullTypeCustomEmoji *)fullType).customEmojiId;
-		if (emojiId)
-			byId[@(emojiId)] = sticker;
-	}
-	return byId;
-}
-
-static NSString *TGUSErrorText(TDError *error) {
-	return error.message.length ? error.message : nil;
 }
 
 static NSMutableDictionary *TGAccentColorRGBCache(void) {
@@ -213,203 +188,6 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 	}];
 }
 
-#pragma mark - emoji status
-
-- (void)iconForEmojiStatus:(TDEmojiStatus *)emojiStatus
-				completion:(void (^)(TGEmojiBadge *))completion {
-	TDEmojiStatusType *type = emojiStatus.type;
-	int64_t customEmojiId = 0;
-	NSString *giftTitle = nil;
-	if (type.kind == TDEmojiStatusTypeKindEmojiStatusTypeCustomEmoji) {
-		customEmojiId = ((TDEmojiStatusTypeCustomEmoji *)type).customEmojiId;
-	} else if (type.kind == TDEmojiStatusTypeKindEmojiStatusTypeUpgradedGift) {
-		customEmojiId = ((TDEmojiStatusTypeUpgradedGift *)type).modelCustomEmojiId;
-		giftTitle = ((TDEmojiStatusTypeUpgradedGift *)type).giftTitle;
-	}
-	if (!customEmojiId) {
-		completion(nil);
-		return;
-	}
-	int32_t expires = emojiStatus.expirationDate;
-	[self tdGetCustomEmojiStickersWithCustomEmojiIds:@[ @(customEmojiId) ]
-		completion:^(TDStickers *result, TDError *error) {
-			completion([TGEmojiBadge badgeWithCustomEmojiId:customEmojiId
-													expires:expires
-												  giftTitle:giftTitle
-													sticker:result.stickers.firstObject]);
-		}];
-}
-
-- (void)iconForBotVerification:(TDBotVerification *)verification
-					completion:(void (^)(TGEmojiBadge *))completion {
-	int64_t customEmojiId = verification.iconCustomEmojiId;
-	int64_t botUserId = verification.botUserId;
-	if (!customEmojiId || !botUserId) {
-		completion(nil);
-		return;
-	}
-	__weak typeof(self) weakSelf = self;
-	[self tdGetCustomEmojiStickersWithCustomEmojiIds:@[ @(customEmojiId) ]
-		completion:^(TDStickers *result, TDError *error) {
-			TGEmojiBadge *badge = [TGEmojiBadge badgeWithCustomEmojiId:customEmojiId
-															   expires:0
-															 giftTitle:nil
-															   sticker:result.stickers.firstObject];
-			NSString *botName = [weakSelf nameForUserId:botUserId];
-			badge.botName = botName.length ? botName : @"";
-			badge.verificationDescription = verification.customDescription.text ?: @"";
-			completion(badge);
-		}];
-}
-
-- (void)botVerificationForUser:(int64_t)userId
-					completion:(void (^)(TGEmojiBadge *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetUserFullInfoWithUserId:userId completion:^(TDUserFullInfo *full, TDError *error) {
-		if (error) {
-			completion(nil);
-			return;
-		}
-		[weakSelf iconForBotVerification:full.botVerification completion:completion];
-	}];
-}
-
-- (void)botVerificationForChat:(int64_t)chatId
-					completion:(void (^)(TGEmojiBadge *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
-		TDChatType *type = chat.type;
-		if (error || type.kind != TDChatTypeKindChatTypeSupergroup) {
-			completion(nil);
-			return;
-		}
-		[weakSelf tdGetSupergroupFullInfoWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId
-			completion:^(TDSupergroupFullInfo *full, TDError *fullError) {
-				if (fullError) {
-					completion(nil);
-					return;
-				}
-				[weakSelf iconForBotVerification:full.botVerification completion:completion];
-			}];
-	}];
-}
-
-- (void)emojiStatusForUser:(int64_t)userId
-				completion:(void (^)(TGEmojiBadge *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetUserWithUserId:userId completion:^(TDUser *user, TDError *error) {
-		if (error) {
-			completion(nil);
-			return;
-		}
-		[weakSelf iconForEmojiStatus:user.emojiStatus completion:completion];
-	}];
-}
-
-- (void)emojiStatusForChat:(int64_t)chatId
-				completion:(void (^)(TGEmojiBadge *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
-		if (error) {
-			completion(nil);
-			return;
-		}
-		[weakSelf iconForEmojiStatus:chat.emojiStatus completion:completion];
-	}];
-}
-
-- (void)badgesForEmojiIds:(NSArray<NSNumber *> *)ids
-			   completion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
-	if (!ids.count) {
-		completion(@[]);
-		return;
-	}
-	[self tdGetCustomEmojiStickersWithCustomEmojiIds:ids completion:^(TDStickers *result, TDError *error) {
-		NSDictionary<NSNumber *, TDSticker *> *byId = TGUSStickersByCustomEmojiId(result);
-		NSMutableArray<TGEmojiBadge *> *icons = [NSMutableArray array];
-		for (NSNumber *emojiId in ids) {
-			TDSticker *sticker = byId[emojiId];
-			if (sticker)
-				[icons addObject:[TGEmojiBadge badgeWithCustomEmojiId:emojiId.longLongValue
-															  expires:0
-															giftTitle:nil
-															  sticker:sticker]];
-		}
-		completion(icons);
-	}];
-}
-
-- (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetThemedEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
-		[weakSelf tdGetRecentEmojiStatusesWithCompletion:^(TDEmojiStatuses *recent, TDError *recentError) {
-			[weakSelf tdGetDefaultEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
-				NSArray<NSNumber *> *ids = TGUserStatusMergePickableEmojiIds(themed.customEmojiIds,
-					TGUSRecentCustomEmojiIds(recent), defaults.customEmojiIds, 40);
-				[weakSelf badgesForEmojiIds:ids completion:completion];
-			}];
-		}];
-	}];
-}
-
-- (void)pickableChatEmojiStatusIconsForChat:(int64_t)chatId
-								  completion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
-	if (!completion)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[self tdGetThemedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *themed, TDError *themedError) {
-		[weakSelf tdGetDefaultChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *defaults, TDError *defaultError) {
-			[weakSelf tdGetDisallowedChatEmojiStatusesWithCompletion:^(TDEmojiStatusCustomEmojis *disallowed, TDError *disallowedError) {
-				NSSet<NSNumber *> *disallowedIds = [NSSet setWithArray:disallowed.customEmojiIds ?: @[]];
-				NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
-				for (NSNumber *emojiId in TGUserStatusMergePickableEmojiIds(themed.customEmojiIds, @[],
-						 defaults.customEmojiIds, 40)) {
-					if (![disallowedIds containsObject:emojiId])
-						[ids addObject:emojiId];
-				}
-				[weakSelf badgesForEmojiIds:ids completion:completion];
-			}];
-		}];
-	}];
-}
-
-- (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId
-					   expirationDate:(int32_t)expirationDate
-						   completion:(void (^)(BOOL, NSString *))completion {
-	TDEmojiStatus *status = customEmojiId
-		? [[TDEmojiStatus alloc] initWithType:[[TDEmojiStatusTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]
-							   expirationDate:expirationDate]
-		: nil;
-	[self tdSetEmojiStatusWithEmojiStatus:status completion:^(TDOk *ok, TDError *error) {
-		if (completion)
-			completion(!error, TGUSErrorText(error));
-	}];
-}
-
-- (void)setChatEmojiStatusCustomEmojiId:(int64_t)customEmojiId
-						 expirationDate:(int32_t)expirationDate
-								forChat:(int64_t)chatId
-							 completion:(void (^)(BOOL, NSString *))completion {
-	TDEmojiStatus *status = customEmojiId
-		? [[TDEmojiStatus alloc] initWithType:[[TDEmojiStatusTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]
-							   expirationDate:expirationDate]
-		: nil;
-	[self tdSetChatEmojiStatusWithChatId:chatId emojiStatus:status completion:^(TDOk *ok, TDError *error) {
-		if (completion)
-			completion(!error, TGUSErrorText(error));
-	}];
-}
-
 #pragma mark - badges
 
 - (void)badgesForUser:(int64_t)userId
@@ -457,8 +235,7 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 NSString *const TGAccentColorCatalogDidChangeNotification =
 	@"TGAccentColorCatalogDidChangeNotification";
 
-- (void)handleUpdateAccentColors:(NSDictionary *)update {
-	TDUpdateAccentColors *typed = [TDUpdateAccentColors objectWithJSON:update];
+- (void)handleUpdateAccentColors:(TDUpdateAccentColors *)typed {
 	NSMutableDictionary *cache = TGAccentColorRGBCache();
 	for (TDAccentColor *colour in typed.colors) {
 		if (colour.lightThemeColors.count)
@@ -470,13 +247,10 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
-- (void)handleUpdateProfileAccentColors:(NSDictionary *)update {
-	TDUpdateProfileAccentColors *typed = [TDUpdateProfileAccentColors objectWithJSON:update];
+- (void)handleUpdateProfileAccentColors:(TDUpdateProfileAccentColors *)typed {
 	NSMutableDictionary *cache = TGProfileAccentColorGradientCache();
 	for (TDProfileAccentColor *colour in typed.colors) {
 		NSArray<NSNumber *> *background = colour.lightThemeColors.backgroundColors;
@@ -492,9 +266,7 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 		[available removeAllObjects];
 		[available addObjectsFromArray:ids];
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGAccentColorCatalogDidChangeNotification
-					  object:nil];
+	[TGAccentColorCatalogDidChange postObject:nil];
 }
 
 + (NSNumber *)rgbForAccentColorId:(NSInteger)colorId {

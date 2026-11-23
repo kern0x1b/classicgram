@@ -1,12 +1,12 @@
 #import "tg_redacted_request_logging_tests.h"
+#import "TDFixtures.h"
 #import "../../src/TDLibClient/TGRedactedRequestForLogging.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGRedactedRequestLoggingTestRedactsPlainPasswordField(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"checkAuthenticationPassword",
+	NSDictionary *request = @{@"@type" : @"checkAuthenticationPassword",
 		@"password" : @"hunter2",
 	};
 	NSDictionary *redacted = TGRedactedRequestForLogging(request);
@@ -22,8 +22,7 @@ TGTestOutcome TGRedactedRequestLoggingTestRedactsPlainPasswordField(void) {
 TGTestOutcome TGRedactedRequestLoggingTestRedactsOldAndNewPasswordFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"setPassword",
+	NSDictionary *request = @{@"@type" : @"setPassword",
 		@"old_password" : @"correct-horse",
 		@"new_password" : @"battery-staple",
 		@"hint" : @"a hint",
@@ -43,9 +42,7 @@ TGTestOutcome TGRedactedRequestLoggingTestRedactsOldAndNewPasswordFields(void) {
 TGTestOutcome TGRedactedRequestLoggingTestLeavesRequestWithoutPasswordFieldsUnchanged(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"getAuthorizationState",
-	};
+	NSDictionary *request = @{@"@type" : @"getAuthorizationState"};
 	NSDictionary *redacted = TGRedactedRequestForLogging(request);
 
 	TGTestExpectTrue(&outcome, [redacted isEqualToDictionary:request],
@@ -57,8 +54,7 @@ TGTestOutcome TGRedactedRequestLoggingTestLeavesRequestWithoutPasswordFieldsUnch
 TGTestOutcome TGRedactedRequestLoggingTestLeavesNonStringPasswordValueUnredacted(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"weirdRequest",
+	NSDictionary *request = @{@"@type" : @"weirdRequest",
 		@"password" : @(1),
 	};
 	NSDictionary *redacted = TGRedactedRequestForLogging(request);
@@ -72,8 +68,7 @@ TGTestOutcome TGRedactedRequestLoggingTestLeavesNonStringPasswordValueUnredacted
 TGTestOutcome TGRedactedRequestLoggingTestDoesNotMutateTheOriginalRequest(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"deleteAccount",
+	NSDictionary *request = @{@"@type" : @"deleteAccount",
 		@"password" : @"hunter2",
 	};
 	TGRedactedRequestForLogging(request);
@@ -87,15 +82,13 @@ TGTestOutcome TGRedactedRequestLoggingTestDoesNotMutateTheOriginalRequest(void) 
 TGTestOutcome TGRedactedRequestLoggingTestRedactsPasswordNestedInsideAPayloadDictionary(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"getCallbackQueryAnswer",
+	NSDictionary *request = @{@"@type" : @"getCallbackQueryAnswer",
 		@"chat_id" : @(1),
 		@"message_id" : @(2),
-		@"payload" : @{
-			@"@type" : @"callbackQueryPayloadDataWithPassword",
+		@"payload" : TDFixtureJSON(@"callbackQueryPayloadDataWithPassword", @{
 			@"password" : @"hunter2",
 			@"data" : @"abc",
-		},
+		}),
 	};
 	NSDictionary *redacted = TGRedactedRequestForLogging(request);
 	NSDictionary *redactedPayload = redacted[@"payload"];
@@ -113,17 +106,14 @@ TGTestOutcome TGRedactedRequestLoggingTestRedactsPasswordNestedInsideAPayloadDic
 TGTestOutcome TGRedactedRequestLoggingTestRedactsMtprotoProxySecretField(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *request = @{
-		@"@type" : @"addProxy",
-		@"proxy" : @{
-			@"@type" : @"proxy",
+	NSDictionary *request = @{@"@type" : @"addProxy",
+		@"proxy" : TDFixtureJSON(@"proxy", @{
 			@"server" : @"proxy.example.com",
 			@"port" : @(443),
-			@"type" : @{
-				@"@type" : @"proxyTypeMtproto",
+			@"type" : TDFixtureJSON(@"proxyTypeMtproto", @{
 				@"secret" : @"dc00112233445566778899aabbccddeeff",
-			},
-		},
+			}),
+		}),
 		@"enable" : @YES,
 	};
 	NSDictionary *redacted = TGRedactedRequestForLogging(request);

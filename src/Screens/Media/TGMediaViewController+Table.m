@@ -1,5 +1,6 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGChatViewController.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -16,13 +17,9 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	dispatch_once(&once, ^{
 		cache = [[NSCache alloc] init];
 		cache.countLimit = 64;
-		[[NSNotificationCenter defaultCenter]
-			addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[cache removeAllObjects];
-					}];
+		[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+			[cache removeAllObjects];
+		}];
 	});
 
 	UIImage *image = [cache objectForKey:bytes];
@@ -39,89 +36,24 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 
 @implementation TGMediaViewController (Table)
 
-- (NSArray *)buildMediaSections {
-	NSMutableArray *sections = [NSMutableArray array];
-
-	if (self.bannerVisible) {
-		TGTableHostedViewData *banner = [[TGTableHostedViewData alloc] init];
-		banner.hostedView = self.banner;
-		banner.height = kMediaBannerHeight;
-		TGTableSection *bannerSection = [TGTableSection sectionWithIdentifier:@"media.banner" header:nil footer:nil];
-		bannerSection.headerSlotData = banner;
-		bannerSection.headerSlotHeight = kMediaBannerHeight;
-		[sections addObject:bannerSection];
-	}
-
-	TGTableHostedViewData *scope = [[TGTableHostedViewData alloc] init];
-	scope.hostedView = self.scopeBar;
-	scope.height = kMediaScopeHeight;
-	TGTableSection *items = [TGTableSection sectionWithIdentifier:@"media.items" header:nil footer:nil];
-	items.headerSlotData = scope;
-	items.headerSlotHeight = kMediaScopeHeight;
-	[items addRows:TGMediaScopeIsGrid(self.scope) ? [self mediaGridRows] : [self mediaListRows]];
-
-	__weak typeof(self) weakSelf = self;
-	items.hasMore = self.canLoadMore;
-	items.loadMoreAction = ^{
-		[weakSelf loadNextPage];
-	};
-	items.loading = self.loading || self.canLoadMore;
-	[sections addObject:items];
-	return sections;
-}
-
-- (NSArray *)mediaGridRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
-	NSInteger count = (NSInteger)self.items.count;
-	for (NSInteger base = 0; base < count; base += perRow) {
-		NSInteger end = MIN(base + perRow, count);
-		TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
-		data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
-		data.baseIndex = base;
-		data.recycler = self.recycler;
-		data.gridDelegate = self;
-		data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
-			return TGMediaMinithumbImage(item);
-		};
-		NSString *identifier = [NSString stringWithFormat:@"media.row.%lld",
-			((TDMessage *)self.items[base][@"message"]).identifier];
-		[rows addObject:[TGTableRow componentRowWithIdentifier:identifier
-														height:(NSInteger)kMediaRowHeight
-														  data:data]];
-	}
-	return rows;
-}
-
-- (NSArray *)mediaListRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
+- (NSDictionary *)itemWithMessageId:(int64_t)messageId {
 	for (NSDictionary *item in self.items) {
-		NSString *detail = item[@"detail"];
-		NSString *mime = item[@"mime"];
-		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
-			NSString *known = self.extensionCache[mime];
-			if (known.length)
-				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
-			else if (!known)
-				[self loadExtensionForMime:mime];
-		}
-
-		NSString *identifier = [NSString stringWithFormat:@"media.item.%lld",
-			((TDMessage *)item[@"message"]).identifier];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:item[@"title"]
-													   subtitle:detail
-														 action:^{
-			[weakSelf openItem:item];
-		}];
-		if (self.scope != TGMediaScopeLinks)
-			row = [row longPressedWith:^{
-				[weakSelf showDetailsForItem:item];
-			}];
-		[rows addObject:row];
+		if (((TDMessage *)item[@"message"]).identifier == messageId)
+			return item;
 	}
-	return rows;
+	return nil;
+}
+
+- (void)openItemWithMessageId:(int64_t)messageId {
+	NSDictionary *item = [self itemWithMessageId:messageId];
+	if (item)
+		[self openItem:item];
+}
+
+- (void)showDetailsForItemWithMessageId:(int64_t)messageId {
+	NSDictionary *item = [self itemWithMessageId:messageId];
+	if (item)
+		[self showDetailsForItem:item];
 }
 
 - (void)gridCell:(TGMediaGridCell *)cell tappedItemAtIndex:(NSInteger)index {

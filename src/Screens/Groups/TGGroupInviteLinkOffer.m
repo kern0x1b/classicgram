@@ -1,15 +1,18 @@
 #import "TDError.h"
-#import "TGClient+Contacts.h"
+#import "TDLib.h"
+#import "TGContactsService.h"
+#import "TGGroupService.h"
 #import "TGGroupInviteLinkOffer.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
 #import "TGAlertView.h"
+#import "TGMessageService.h"
 
 static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *namesByUserId, BOOL available) {
 	if (userIds.count == 1) {
-		NSString *name = [namesByUserId objectForKey:[userIds objectAtIndex:0]] ?: @"";
+		NSString *name = [namesByUserId objectForKey:[userIds objectAtIndex:0]];
 		return available ? TGStr_SendInviteLink_TextAvailableSingleUser(name) : TGStr_SendInviteLink_TextUnavailableSingleUser(name);
 	}
 	return available
@@ -18,12 +21,11 @@ static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *n
 }
 
 static void TGSendInviteLinkToUsers(NSString *link, NSArray *userIds) {
-	TGClient *client = [TGClient shared];
 	for (NSNumber *userId in userIds) {
-		[client privateChatWithUser:[userId longLongValue] completion:^(int64_t chatId, TDError *error) {
-			if (!chatId)
+		[TGContactsService privateChatWithUserId:[userId longLongValue] completion:^(TDChat *chat, TDError *error) {
+			if (error || !chat.identifier)
 				return;
-			[client sendText:link toChat:chatId thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
+			[TGMessageService sendText:link toChat:chat.identifier thread:0 savedTopic:0 replyTo:0 options:nil completion:nil];
 		}];
 	}
 }
@@ -34,14 +36,14 @@ void TGOfferInviteLinkToRestrictedUsers(UIViewController *presenter,
 										 NSDictionary *namesByUserId,
 										 void (^completion)(void)) {
 	__weak UIViewController *weakPresenter = presenter;
-	[[TGClient shared] primaryInviteLinkForGroup:chatId completion:^(NSDictionary *link, TDError *error) {
+	[TGGroupService primaryInviteLinkForGroup:chatId completion:^(TDChatInviteLink *link, TDError *error) {
 		if (!weakPresenter)
 			return;
-		NSString *url = [link[@"link"] isKindOfClass:NSString.class] ? link[@"link"] : nil;
+		NSString *url = link.inviteLink.length ? link.inviteLink : nil;
 		BOOL available = url.length > 0;
 		NSString *message = TGRestrictedUsersOfferMessage(userIds, namesByUserId, available);
 		if (!available) {
-			[[[UIAlertView alloc] initWithTitle:TGStr_SendInviteLink_LinkUnavailableTitle()
+			[[[TGAlertView alloc] initWithTitle:TGStr_SendInviteLink_LinkUnavailableTitle()
 										message:message
 									   delegate:nil
 							  cancelButtonTitle:TGStr_SendInviteLink_ActionClose()

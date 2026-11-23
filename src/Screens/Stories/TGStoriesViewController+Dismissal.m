@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -7,6 +10,9 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TDLib.h"
+#import "TGStoryDerivation.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -163,33 +169,34 @@
 }
 
 - (void)updateChrome {
-	NSDictionary *story = [self currentStory];
+	TDStory *story = [self currentStory];
 
 	_counterLabel.text = [NSString stringWithFormat:@"%d of %d",
 		(int)(_index + 1), (int)_storyIds.count];
 	_authorLabel.text = [self resolvedPosterName];
 
-	int date = story != nil ? (int)TGStoryNumber(story, @"date") : 0;
-	_dateLabel.text = date > 0 ? [TGDateUtils stringForLastSeen:date] : @"";
+	_dateLabel.text = story != nil && story.date > 0 ? [TGDateUtils stringForLastSeen:story.date] : nil;
 
-	_deleteButton.hidden = !(story != nil && TGStoryFlag(story, @"canDelete"));
+	_deleteButton.hidden = !(story != nil && story.canBeDeleted);
 
-	if ([self isOwnStory] && (story == nil || TGStoryFlag(story, @"canGetViewers"))) {
-		[_middleButton setTitle:TGStr_Story_Footer_Views(TGStoryNumber(story, @"views"))
+	if (story == nil) {
+		[_middleButton setTitle:@"" forState:UIControlStateNormal];
+	} else if ([self isOwnStory] && story.canGetInteractions) {
+		[_middleButton setTitle:TGStr_Story_Footer_Views(story.interactionInfo.viewCount)
 					   forState:UIControlStateNormal];
 	} else {
-		NSString *mine = story != nil ? TGStoryString(story, @"myReaction") : @"";
+		NSString *mine = TGStoryReactionEmojiOf(story.chosenReactionType);
 		[_middleButton setTitle:[NSString stringWithFormat:@"%@ %d",
 									(mine.length > 0 ? mine : @"♥"),
-									(int)TGStoryNumber(story, @"reactions")]
+									(int)story.interactionInfo.reactionCount]
 					   forState:UIControlStateNormal];
 	}
 
-	BOOL canReply = story == nil ? YES : TGStoryFlag(story, @"canReply");
+	BOOL canReply = story != nil && story.canBeReplied;
 	_replyButton.enabled = canReply;
 	_replyButton.alpha = canReply ? 1.0f : 0.5f;
 
-	BOOL canForward = story == nil ? YES : TGStoryFlag(story, @"canForward");
+	BOOL canForward = story != nil && story.canBeForwarded;
 	_shareButton.enabled = canForward;
 	_shareButton.alpha = canForward ? 1.0f : 0.5f;
 }
@@ -222,8 +229,7 @@
 	CGRect caption = [page captionFrame];
 	if (page != nil && !CGRectIsEmpty(caption) &&
 		CGRectContainsPoint([self.view convertRect:caption fromView:page], point)) {
-		NSDictionary *story = [self currentStory];
-		NSString *text = story != nil ? TGStoryString(story, @"caption") : @"";
+		NSString *text = [self currentStory].caption.text;
 		if (text.length > 0) {
 			TGStoryTextViewController *reader = [[TGStoryTextViewController alloc] init];
 			reader.text = text;
@@ -249,38 +255,39 @@
 
 - (BOOL)handleAreaTapOnPage:(TGStoryPage *)page atPoint:(CGPoint)point {
 	CGPoint local = [self.view convertPoint:point toView:page];
-	NSDictionary *area = [page areaAtPoint:local];
+	TDStoryArea *area = [page areaAtPoint:local];
 	if (area == nil)
 		return NO;
 
-	NSString *kind = TGStoryString(area, @"kind");
+	TDStoryAreaType *type = area.type;
 
-	if ([kind isEqualToString:@"link"]) {
-		NSString *link = TGStoryString(area, @"url");
+	if ([type isKindOfClass:[TDStoryAreaTypeLink class]]) {
+		NSString *link = ((TDStoryAreaTypeLink *)type).url;
 		if (link.length == 0)
 			return NO;
 		[self openLink:link];
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"reaction"]) {
-		NSString *emoji = TGStoryString(area, @"emoji");
+	if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
+		NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
 		if (emoji.length == 0)
 			return NO;
 		[self sendReaction:emoji];
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"location"] || [kind isEqualToString:@"venue"]) {
-		double latitude = [[area objectForKey:@"latitude"] doubleValue];
-		double longitude = [[area objectForKey:@"longitude"] doubleValue];
+	if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
+		TDVenue *venue = ((TDStoryAreaTypeVenue *)type).venue;
+		double latitude = venue.location.latitude;
+		double longitude = venue.location.longitude;
 		if (latitude == 0.0 && longitude == 0.0)
 			return NO;
 
-		NSString *title = TGStoryString(area, @"title");
-		NSString *venueProvider = TGStoryString(area, @"venueProvider");
-		NSString *venueId = TGStoryString(area, @"venueId");
-		if ([kind isEqualToString:@"venue"] && venueProvider.length > 0 && venueId.length > 0) {
+		NSString *title = venue.title;
+		NSString *venueProvider = venue.provider;
+		NSString *venueId = venue.identifier;
+		if (venueProvider.length > 0 && venueId.length > 0) {
 			[self presentVenueAreaOptionsWithLatitude:latitude longitude:longitude title:title
 											 provider:venueProvider
 											  venueId:venueId];
@@ -290,12 +297,22 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"message"]) {
-		int64_t chatId = TGStoryChatId(area, @"chatId");
-		int64_t messageId = TGStoryChatId(area, @"messageId");
-		if (chatId == 0 || messageId == 0)
+	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
+		TDStoryAreaTypeLocation *location = (TDStoryAreaTypeLocation *)type;
+		double latitude = location.location.latitude;
+		double longitude = location.location.longitude;
+		if (latitude == 0.0 && longitude == 0.0)
 			return NO;
-		[self openAreaMessageInChat:chatId messageId:messageId];
+
+		[self openAreaMapAtLatitude:latitude longitude:longitude title:location.address.city];
+		return YES;
+	}
+
+	if ([type isKindOfClass:[TDStoryAreaTypeMessage class]]) {
+		TDStoryAreaTypeMessage *message = (TDStoryAreaTypeMessage *)type;
+		if (message.chatId == 0 || message.messageId == 0)
+			return NO;
+		[self openAreaMessageInChat:message.chatId messageId:message.messageId];
 		return YES;
 	}
 
@@ -308,7 +325,11 @@
 		latitude, longitude, query];
 	NSURL *url = [NSURL URLWithString:mapsUrl];
 	if (url != nil)
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		[[UIApplication sharedApplication] openURL:url];
+#endif
 }
 
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude
@@ -352,7 +373,7 @@
 	}
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId, TDError *error) {
+	[TGStoryService resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -377,8 +398,9 @@
 }
 
 - (NSString *)hashtagInCaption {
-	NSDictionary *story = [self currentStory];
-	NSString *caption = story != nil ? TGStoryString(story, @"caption") : @"";
+	NSString *caption = [self currentStory].caption.text;
+	if (caption.length == 0)
+		return nil;
 	NSRange hash = [caption rangeOfString:@"#"];
 	if (hash.location == NSNotFound || hash.location + 1 >= caption.length)
 		return nil;

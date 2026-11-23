@@ -37,15 +37,6 @@ extern NSString *const TGNetworkTypeOther;
 - (void)suggestedFileNameForFile:(long long)fileId
 					  completion:(void (^ _Nullable)(NSString *name))completion;
 
-#pragma mark - downloads list
-
-- (void)searchDownloadsWithQuery:(NSString *)query
-					  onlyActive:(BOOL)onlyActive
-				   onlyCompleted:(BOOL)onlyCompleted
-						  offset:(NSString *)offset
-						   limit:(int32_t)limit
-					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
-
 #pragma mark - streaming and partial reads
 
 - (void)downloadedPrefixSizeForFile:(long long)fileId
@@ -81,9 +72,6 @@ extern NSString *const TGNetworkTypeOther;
 #pragma mark - statistics
 
 #pragma mark - small helpers
-
-- (void)fileExtensionForMimeType:(NSString *)mimeType
-					  completion:(void (^ _Nullable)(NSString *extension))completion;
 
 - (void)downloadFile:(long long)fileId completion:(void (^ _Nullable)(NSString *path))completion;
 - (void)reportAudioListened:(long long)fileId durationSeconds:(NSInteger)seconds;

@@ -1,5 +1,7 @@
 #import "TGResultIsError.h"
+#import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
+#import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
@@ -29,7 +31,8 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Storage.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "TGMessagePresentation.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
@@ -54,9 +57,6 @@ extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
 #include <dlfcn.h>
 #include "api_id.h"
 
-NSString *TGSavedMessagesChatIdKey(void) {
-	return [TGAccountManager defaultsKey:@"TGSavedMessagesChatId"];
-}
 NSString *TGSavedMessagesTitle(void) {
 	return TGStr_Settings_SavedMessages();
 }
@@ -66,17 +66,6 @@ NSString *TGActiveUsername(TDUser *user) {
 }
 
 static const NSTimeInterval kRequestDeadline = 300.0;
-
-NSDictionary *TGChatActionBarInfo(id actionBar) {
-	if (![actionBar isKindOfClass:NSDictionary.class])
-		return (NSDictionary *)[NSNull null];
-	NSString *kind = actionBar[@"@type"];
-	if (![kind isKindOfClass:NSString.class])
-		return (NSDictionary *)[NSNull null];
-	NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:actionBar];
-	info[@"kind"] = kind;
-	return info;
-}
 
 NSString *TGTDLibTypeOf(id object) {
 	if (![object isKindOfClass:NSDictionary.class])
@@ -125,7 +114,7 @@ static TGClient *gSharedInstanceOverride = nil;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
 	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:TGCurrentFlattenContext()] : nil;
 }
 
 + (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
@@ -153,6 +142,9 @@ static TGClient *gSharedInstanceOverride = nil;
 		s.userPhotosById = [NSMutableDictionary dictionary];
 		s.userPhotoKeysById = [NSMutableDictionary dictionary];
 		s.userRecordsById = [NSMutableDictionary dictionary];
+		s.userNameLookupStates = [NSMutableDictionary dictionary];
+		s.userNameLookupFailures = [NSMutableDictionary dictionary];
+		s.userNameRetryDelay = 30;
 		s.contactWaiters = [NSMutableArray array];
 		s.supergroupsById = [NSMutableDictionary dictionary];
 		s.scopeMuteForByScope = [NSMutableDictionary dictionary];
@@ -346,6 +338,8 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self.userPhotosById removeAllObjects];
 	[self.userPhotoKeysById removeAllObjects];
 	[self.userRecordsById removeAllObjects];
+	[self.userNameLookupStates removeAllObjects];
+	[self.userNameLookupFailures removeAllObjects];
 	[self.supergroupsById removeAllObjects];
 	[self.folderDefinitionsById removeAllObjects];
 	[self.scopeMuteForByScope removeAllObjects];
@@ -401,6 +395,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	if (self.usersById.count > 2000 || self.userRecordsById.count > 2000) {
 		[self.usersById removeAllObjects];
 		[self.userRecordsById removeAllObjects];
+		[self.userNameLookupStates removeAllObjects];
 	}
 }
 
@@ -453,23 +448,17 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = YES;
-						[weakSelf setSelfOnline:NO];
-					}];
-	[centre addObserverForName:UIApplicationWillEnterForegroundNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						weakSelf.idlePolling = NO;
-						[weakSelf setSelfOnline:YES];
-					}];
-	[centre addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *__unused note) {
-						[weakSelf replayDeferredChatListUpdate];
-					}];
+	[TGApplicationDidEnterBackground observeOnMainQueue:^{
+		weakSelf.idlePolling = YES;
+		[weakSelf setSelfOnline:NO];
+	}];
+	[TGApplicationWillEnterForeground observeOnMainQueue:^{
+		weakSelf.idlePolling = NO;
+		[weakSelf setSelfOnline:YES];
+	}];
+	[TGApplicationDidBecomeActive observeOnMainQueue:^{
+		[weakSelf replayDeferredChatListUpdate];
+	}];
 }
 
 - (void)replayDeferredChatListUpdate {
@@ -481,8 +470,8 @@ static TGClient *gSharedInstanceOverride = nil;
 
 - (void)postChatsAndArchiveChanged {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGChatsDidChangeNotification object:self];
-	[centre postNotificationName:TGArchivedChatsDidChangeNotification object:self];
+	[TGChatsDidChange postObject:self];
+	[TGArchivedChatsDidChange postObject:self];
 }
 
 static const NSTimeInterval kRecvBusyWindow = 0.35;
@@ -715,34 +704,17 @@ static const NSUInteger kInboxHighWater = 512;
 
 #pragma mark - shared notification names and flatten context
 
-NSString *const TGUserStatusDidChangeNotification = @"TGUserStatusDidChangeNotification";
 NSString *const TGUserProfileDidChangeNotification = @"TGUserProfileDidChangeNotification";
-NSString *const TGChatReadOutboxDidChangeNotification = @"TGChatReadOutboxDidChangeNotification";
-NSString *const TGChatIsTranslatableDidChangeNotification = @"TGChatIsTranslatableDidChangeNotification";
 NSString *const TGChatPinnedMessagesDidChangeNotification = @"TGChatPinnedMessagesDidChangeNotification";
 NSString *const TGChatAppearanceCatalogDidChangeNotification = @"TGChatAppearanceCatalogDidChangeNotification";
 NSString *const TGWebBrowserSettingsDidChangeNotification = @"TGWebBrowserSettingsDidChangeNotification";
-NSString *const TGChatActionBarDidChangeNotification = @"TGChatActionBarDidChangeNotification";
 NSString *const TGChatPermissionsDidChangeNotification = @"TGChatPermissionsDidChangeNotification";
 NSString *const TGUserBlockedStateDidChangeNotification = @"TGUserBlockedStateDidChangeNotification";
-NSString *const TGChatVideoChatDidChangeNotification = @"TGChatVideoChatDidChangeNotification";
 NSString *const TGGroupCallDidChangeNotification = @"TGGroupCallDidChangeNotification";
 NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification = @"TGChatMessageAutoDeleteTimeDidChangeNotification";
 NSString *const TGChatBackgroundDidChangeNotification = @"TGChatBackgroundDidChangeNotification";
 NSString *const TGChatHasScheduledMessagesDidChangeNotification = @"TGChatHasScheduledMessagesDidChangeNotification";
-NSString *const TGChatMemberDidChangeNotification = @"TGChatMemberDidChangeNotification";
-NSString *const TGChatMemberUserIdKey = @"userId";
-NSString *const TGChatNotificationSettingsDidChangeNotification = @"TGChatNotificationSettingsDidChangeNotification";
-NSString *const TGChatDraftDidChangeNotification = @"TGChatDraftDidChangeNotification";
 NSString *const TGChatThemeDidChangeNotification = @"TGChatThemeDidChangeNotification";
-NSString *const TGChatEmojiStatusDidChangeNotification = @"TGChatEmojiStatusDidChangeNotification";
-NSString *const TGChatMessageSenderDidChangeNotification = @"TGChatMessageSenderDidChangeNotification";
-NSString *const TGChatMessageSenderIdKey = @"senderId";
-NSString *const TGChatMessageSenderIsChatKey = @"isChat";
-NSString *const TGInstalledStickerSetsDidChangeNotification = @"TGInstalledStickerSetsDidChangeNotification";
-NSString *const TGInstalledStickerSetsTypeKey = @"stickerType";
-NSString *const TGTrendingStickerSetsDidChangeNotification = @"TGTrendingStickerSetsDidChangeNotification";
-NSString *const TGTrendingStickerSetsTypeKey = @"stickerType";
 NSString *const TGRecentStickersDidChangeNotification = @"TGRecentStickersDidChangeNotification";
 NSString *const TGFavoriteStickersDidChangeNotification = @"TGFavoriteStickersDidChangeNotification";
 NSString *const TGSavedAnimationsDidChangeNotification = @"TGSavedAnimationsDidChangeNotification";
@@ -750,30 +722,13 @@ NSString *const TGForumTopicDidChangeNotification = @"TGForumTopicDidChangeNotif
 NSString *const TGForumTopicChatIdKey = @"chatId";
 NSString *const TGForumTopicTopicIdKey = @"topicId";
 NSString *const TGFileStateDidChangeNotification = @"TGFileStateDidChangeNotification";
-NSString *const TGFileStateFileIdKey = @"fileId";
 NSString *const TGMessageInteractionInfoDidChangeNotification = @"TGMessageInteractionInfoDidChangeNotification";
 NSString *const TGChatUnreadMentionsDidChangeNotification = @"TGChatUnreadMentionsDidChangeNotification";
 NSString *const TGChatUnreadReactionsDidChangeNotification = @"TGChatUnreadReactionsDidChangeNotification";
-NSString *const TGChatOnlineMemberCountDidChangeNotification = @"TGChatOnlineMemberCountDidChangeNotification";
-NSString *const TGChatOnlineMemberCountKey = @"onlineMemberCount";
-NSString *const TGChatSlowModeDelayDidChangeNotification = @"TGChatSlowModeDelayDidChangeNotification";
-NSString *const TGChatSlowModeDelayKey = @"slowModeDelay";
-NSString *const TGChatPendingJoinRequestsDidChangeNotification = @"TGChatPendingJoinRequestsDidChangeNotification";
-NSString *const TGChatPendingJoinRequestsCountKey = @"pendingJoinRequestsCount";
-NSString *const TGAuthStateDidChangeNotification = @"TGAuthStateDidChangeNotification";
-NSString *const TGAuthStateKey = @"authState";
-NSString *const TGClientErrorNotification = @"TGClientErrorNotification";
-NSString *const TGClientErrorMessageKey = @"message";
-NSString *const TGClientErrorResetsLocalDataKey = @"resetsLocalData";
 NSString *const TGChatsDidChangeNotification = @"TGChatsDidChangeNotification";
 NSString *const TGArchivedChatsDidChangeNotification = @"TGArchivedChatsDidChangeNotification";
 NSString *const TGFileProgressDidChangeNotification = @"TGFileProgressDidChangeNotification";
-NSString *const TGFileProgressFileIdKey = @"fileId";
-NSString *const TGFileProgressValueKey = @"progress";
 NSString *const TGChatActionDidChangeNotification = @"TGChatActionDidChangeNotification";
-NSString *const TGChatActionChatIdKey = @"chatId";
-NSString *const TGChatActionTextKey = @"action";
-NSString *const TGChatActionTopicIdKey = @"topicId";
 NSString *const TGMessageDidChangeNotification = @"TGMessageDidChangeNotification";
 NSString *const TGDownloadsDidChangeNotification = @"TGDownloadsDidChangeNotification";
 NSString *const TGPollDidChangeNotification = @"TGPollDidChangeNotification";
@@ -783,32 +738,30 @@ NSString *const TGMessageDataKey = @"message";
 NSString *const TGMessageDeletedIdKey = @"deletedId";
 
 TGFlattenContext *TGCurrentFlattenContext(void) {
-	static TGFlattenContext *context = nil;
-	if (!context) {
-		context = [TGFlattenContext new];
-		context.userName = ^NSString *(int64_t userId) {
-			return [[TGClient shared] nameForUserId:userId];
-		};
-		context.botServiceText = ^NSString *(NSDictionary *message) {
-			return [[TGClient shared] botServiceTextForMessage:message];
-		};
-		context.secretServiceText = ^NSString *(NSDictionary *message) {
-			return [[TGClient shared] secretServiceTextForMessage:message];
-		};
-		context.rememberFileState = ^(NSDictionary *file) {
-			[[TGClient shared] rememberStateOfFileObject:file notify:NO];
-		};
-		context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t chatId) {
-			return [TGClient reactionChipsFromInteractionInfo:interactionInfo chatId:chatId];
-		};
-		context.reactionSummary = ^NSString *(NSArray *chips) {
-			return [TGClient reactionSummaryFromChips:chips];
-		};
-	}
+	TGFlattenContext *context = [TGFlattenContext new];
+	context.userName = ^NSString *(int64_t userId) {
+		return [[TGClient shared] nameForUserId:userId];
+	};
+	context.botServiceText = ^NSString *(TDMessage *message) {
+		return [[TGClient shared] botServiceTextForMessage:message];
+	};
+	context.secretServiceText = ^NSString *(TDMessage *message) {
+		return [[TGClient shared] secretServiceTextForMessage:message];
+	};
+	context.rememberFileState = ^(TDFile *file) {
+		[[TGClient shared] rememberStateOfFile:file notify:NO];
+	};
+	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
+		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
+	};
+	context.reactionSummary = ^NSString *(NSArray *chips) {
+		return [TGClient reactionSummaryFromChips:chips];
+	};
 	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	context.chatsById = [[TGClient shared] chatsById];
+	context.now = [NSDate timeIntervalSinceReferenceDate];
 	return context;
 }
 
@@ -856,11 +809,9 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	}
 	NSDictionary *envelope = TGVersionedEnvelopeForPayload(rows, TGFolderSnapshotFormat);
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
-	[[NSUserDefaults standardUserDefaults] setBool:self.folderTagsEnabled
-											forKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
-	[[NSUserDefaults standardUserDefaults] setInteger:self.mainChatListPosition
-											   forKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setFolderTagsEnabled:self.folderTagsEnabled];
+	[TGPreferences setMainChatListPosition:self.mainChatListPosition];
+	[TGPreferences flush];
 	if (!data.length)
 		return;
 	NSString *path = [TGDiskCache snapshotPathForName:TGFolderSnapshotName];
@@ -870,10 +821,8 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 }
 
 - (void)loadCachedFolders {
-	self.folderTagsEnabled = [[NSUserDefaults standardUserDefaults]
-		boolForKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
-	self.mainChatListPosition = [[NSUserDefaults standardUserDefaults]
-		integerForKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
+	self.folderTagsEnabled = [TGPreferences folderTagsEnabled];
+	self.mainChatListPosition = [TGPreferences mainChatListPosition];
 	if (self.folders.count)
 		return;
 	id plist = TGVersionedPayloadAtPath([TGDiskCache snapshotPathForName:TGFolderSnapshotName],

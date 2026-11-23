@@ -31,7 +31,7 @@ TGTestOutcome TGScreenSchemaGalleryTestShape(void) {
 
 	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
 	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Done"], "the gallery screen is titled Done");
-	TGTestExpectEqualInteger(&outcome, screen.sections.count, 14, "the gallery lists every component state in twelve sections, the formats in one more and the editable list in the last");
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 13, "the gallery lists every component state in eleven sections, the formats in one more and the editable list in the last");
 
 	return outcome;
 }
@@ -82,7 +82,7 @@ TGTestOutcome TGScreenSchemaGalleryTestSectionList(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTableScreen *screen = TGGalleryScreenBuild([[TGScreenSchemaListedGallerySource alloc] init]);
-	TGTestExpectEqualInteger(&outcome, screen.sections.count, 16, "the gallery appends the two listed sections to its fourteen");
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 15, "the gallery appends the two listed sections to its thirteen");
 	TGTableSection *last = screen.sections.lastObject;
 	TGTestExpectTrue(&outcome, [last.header isEqualToString:@"B"], "the listed sections keep the order the source gives them");
 	NSArray *titles = @[ @"A", @"B" ];

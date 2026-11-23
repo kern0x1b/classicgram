@@ -34,6 +34,8 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
 + (instancetype)shared;
 
++ (NSString *)defaultLanguagePackId;
+
 - (void)loadInstalledPack;
 
 - (void)installPackId:(NSString *)packId strings:(NSDictionary *)strings;
@@ -48,6 +50,7 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 - (NSString *)installedPackId;
 
 - (BOOL)wantsSystemLanguagePack;
+- (NSString *)systemLanguageCode;
 - (NSString *)systemLanguagePackId;
 - (void)rememberSystemLanguagePackAttempt;
 

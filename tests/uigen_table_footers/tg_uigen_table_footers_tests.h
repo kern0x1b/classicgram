@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_UIGEN_TABLE_FOOTERS_TESTS_H
+#define TG_HOST_TESTS_UIGEN_TABLE_FOOTERS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGUIGenTableFootersTestAPlainFooterChangeIsNotUpdatedInPlace(void);
+TGTestOutcome TGUIGenTableFootersTestAGroupedFooterChangeIsUpdatedInPlace(void);
+TGTestOutcome TGUIGenTableFootersTestAnUnchangedPlainFooterNeedsNoRedraw(void);
+
+#endif

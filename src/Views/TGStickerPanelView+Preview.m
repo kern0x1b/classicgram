@@ -75,7 +75,7 @@
 	if (self.previewOverlay.superview != host)
 		[host addSubview:self.previewOverlay];
 
-	self.previewEmojiLabel.text = sticker.emoji ?: @"";
+	self.previewEmojiLabel.text = sticker.emoji;
 	self.previewOverlay.hidden = NO;
 	[host bringSubviewToFront:self.previewOverlay];
 	[self layoutPreview];

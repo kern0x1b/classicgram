@@ -5,18 +5,34 @@ NS_ASSUME_NONNULL_BEGIN
 NSDictionary * _Nullable TGMsgBrief(NSDictionary * _Nullable m);
 
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName);
-NSString * _Nullable TGMsgNotificationSoundPathFromRaw(NSDictionary *message);
+@class TDMessage;
+NSString * _Nullable TGMsgNotificationSoundPath(TDMessage *message);
 
 @class TDMessageSendOptions;
 @class TDTextEntity;
 
 TDMessageSendOptions *TGMsgSendOptions(NSDictionary *_Nullable options);
 
-BOOL TGMsgCanReactTo(NSDictionary *reactions);
+@class TDAvailableReactions;
+BOOL TGMsgCanReactTo(TDAvailableReactions * _Nullable reactions);
 
 NSArray *TGCustomEmojiRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entities, NSString *text);
 
-NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState, BOOL slowModeActiveForChat);
+@class TGFlattenContext;
+@class TDPollVoter;
+@class TDPublicForwards;
+
+NSArray *TGFlattenPublicForwards(TDPublicForwards *result);
+
+NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
+
+@class TDQuickReplyMessage;
+
+NSArray *TGFlattenQuickReplyMessages(NSDictionary *result);
+TDQuickReplyMessage *TGQuickReplyMessageOf(NSDictionary *entry);
+
+BOOL TGPollVoterIsChat(TDPollVoter *voter);
+int64_t TGPollVoterId(TDPollVoter *voter);
 
 NS_ASSUME_NONNULL_END

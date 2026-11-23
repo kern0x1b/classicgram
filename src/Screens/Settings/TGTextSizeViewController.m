@@ -1,46 +1,58 @@
 #import "TGTextSizeViewController.h"
-#import "TGTextSizeScreen.h"
+#import "TGTextSizeContent.h"
 #import "TGTheme.h"
-#import "TGTableRow.h"
 #import "TGStrings.h"
 
-@interface TGTextSizeViewController () <TGTextSizeScreenSource>
+@interface TGTextSizeRow : NSObject <TGTextSizeItem>
+
+@property (nonatomic, copy) NSString *rowId;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, assign) NSInteger step;
+@property (nonatomic, assign) BOOL checked;
+
+@end
+
+@implementation TGTextSizeRow
+
+@end
+
+@interface TGTextSizeViewController () <TGTextSizeBridge>
 
 @end
 
 @implementation TGTextSizeViewController
 
 - (instancetype)init {
-	__block __weak TGTextSizeViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTextSizeScreenBuild(source); } style:TGTextSizeScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
+	self.bridge = self;
 	return self;
 }
 
-- (NSArray *)sizeRows {
-	__weak typeof(self) weakSelf = self;
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
+- (TGTextSizeContent *)content {
 	NSArray *sizes = [TGTheme messageFontSizes];
 	NSUInteger current = [TGTheme shared].messageFontStep;
-	NSMutableArray *rows = [NSMutableArray array];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:sizes.count];
 	for (NSUInteger index = 0; index < sizes.count; index++) {
-		NSString *title = [NSString stringWithFormat:@"%.0f %@", [sizes[index] floatValue], TGStr_ChatSettings_TextSizeUnits()];
-		TGTableRow *row = [TGTableRow actionRowWithIdentifier:[NSString stringWithFormat:@"size.%lu", (unsigned long)index]
-			title:title
-			enabled:YES
-			action:^{
-				[TGTheme shared].messageFontStep = index;
-				[weakSelf refreshScreen];
-			}];
-		row = [row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:NO];
-		row = [row checkedWhen:index == current];
+		TGTextSizeRow *row = [[TGTextSizeRow alloc] init];
+		row.rowId = [NSString stringWithFormat:@"size.%lu", (unsigned long)index];
+		row.title = [NSString stringWithFormat:@"%.0f %@", [sizes[index] floatValue], TGStr_ChatSettings_TextSizeUnits()];
+		row.step = (NSInteger)index;
+		row.checked = index == current;
 		[rows addObject:row];
 	}
-	return rows;
+	TGTextSizeContent *content = [[TGTextSizeContent alloc] init];
+	content.sizeRows = rows;
+	return content;
+}
+
+- (void)selectItem:(id<TGTextSizeItem>)item {
+	[TGTheme shared].messageFontStep = (NSUInteger)item.step;
 }
 
 @end

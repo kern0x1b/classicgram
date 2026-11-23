@@ -1,15 +1,15 @@
 #import "TGAccountUsernamesViewController.h"
+#import "TGAccountUsernamesListBridge.h"
+#import "TGAccountUsernameFields.h"
 #import "TDError.h"
-#import "TGAccountUsernamesScreen.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGClient+Account.h"
+#import "TGAccountInfoService.h"
 #import "TGFriendlyError.h"
-#import "TGSectionHeaderTitle.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 
-@interface TGAccountUsernamesViewController () <TGAccountUsernamesScreenSource>
+@interface TGAccountUsernamesViewController () <TGAccountUsernamesListHandler>
+@property (nonatomic, strong) TGAccountUsernamesListBridge *list;
 @property (nonatomic, strong) TGActionSheet *usernameSheet;
 @end
 
@@ -18,62 +18,43 @@
 - (id)initWithActiveUsernames:(NSArray *)active
 			disabledUsernames:(NSArray *)disabled
 			 editableUsername:(NSString *)editableUsername {
-	__block __weak TGAccountUsernamesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAccountUsernamesScreenBuild(source); } style:TGAccountUsernamesScreenStyle()];
+	TGAccountUsernamesListBridge *list = [[TGAccountUsernamesListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.active = [NSMutableArray arrayWithArray:active];
 	self.disabled = [NSMutableArray arrayWithArray:disabled];
 	self.editableUsername = editableUsername.length ? editableUsername : nil;
 	return self;
 }
 
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"active": self.active, @"disabled": self.disabled}, nil);
+}
+
 - (NSString *)activeHeader {
-	return TGSectionHeaderTitle(TGStr_Username_SectionActive(), (NSInteger)self.active.count);
+	return TGUsernameActiveHeader(self.list.activeModels.count);
 }
 
 - (NSString *)disabledHeader {
-	return TGSectionHeaderTitle(TGStr_Username_SectionDisabled(), (NSInteger)self.disabled.count);
+	return TGUsernameDisabledHeader(self.list.disabledModels.count);
 }
 
 - (BOOL)hasDisabled {
-	return self.disabled.count > 0;
+	return self.list.disabledModels.count > 0;
 }
 
-- (NSArray *)activeRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSString *username in self.active) {
-		NSString *name = username;
-		NSInteger row = index;
-		[rows addObject:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"active_%ld", (long)index]
-													title:[NSString stringWithFormat:@"@%@", name]
-													 tone:TGTableRowToneNormal
-												   action:^{
-													   [weakSelf showActionsForActiveUsername:name atRow:row];
-												   }]];
-		index++;
-	}
-	return rows;
+- (void)selectActiveModel:(NSString *)model {
+	NSUInteger row = [self.active indexOfObject:model];
+	if (row == NSNotFound)
+		return;
+	[self showActionsForActiveUsername:model atRow:(NSInteger)row];
 }
 
-- (NSArray *)disabledRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSString *username in self.disabled) {
-		NSString *name = username;
-		[rows addObject:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"disabled_%ld", (long)index]
-													title:[NSString stringWithFormat:@"@%@", name]
-													 tone:TGTableRowToneNormal
-												   action:^{
-													   [weakSelf enableUsername:name];
-												   }]];
-		index++;
-	}
-	return rows;
+- (void)selectDisabledModel:(NSString *)model {
+	[self enableUsername:model];
 }
 
 - (void)showActionsForActiveUsername:(NSString *)username atRow:(NSInteger)row {
@@ -116,7 +97,7 @@
 - (void)disableUsername:(NSString *)username {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUsername:username active:NO completion:^(TDError *error) {
+	[TGAccountInfoService toggleUsername:username isActive:NO completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -137,7 +118,7 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUsername:username active:YES completion:^(TDError *error) {
+	[TGAccountInfoService toggleUsername:username isActive:YES completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -156,7 +137,7 @@
 - (void)applyReorder:(NSArray *)order {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderActiveUsernames:order completion:^(TDError *error) {
+	[TGAccountInfoService reorderActiveUsernames:order completion:^(__unused TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -171,9 +152,15 @@
 }
 
 - (void)reloadAndNotify {
-	[self refreshScreen];
-	if (self.onChanged)
-		self.onChanged([self.active copy], [self.disabled copy]);
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf refreshScreen];
+		if (strongSelf.onChanged)
+			strongSelf.onChanged([strongSelf.active copy], [strongSelf.disabled copy]);
+	}];
 }
 
 - (void)showFailure:(NSString *)message {

@@ -10,6 +10,7 @@
 
 UIImage *TGMediaMinithumbImage(NSDictionary *item);
 
+@class TDMessage;
 @class TGClient;
 @class TGViewRecycler;
 
@@ -50,7 +51,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 
 @property (nonatomic, assign) NSInteger scope;
 @property (nonatomic, assign) NSInteger loadToken;
-@property (nonatomic, strong) UIView *scopeBar;
 @property (nonatomic, copy) NSString *query;
 @property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, strong) NSMutableArray *scopeButtons;
@@ -74,6 +74,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @property (nonatomic, strong) NSMutableSet *pendingDownloadFileIds;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 
+- (void)finishPendingLoad;
 - (NSInteger)itemsPerRowForWidth:(CGFloat)width;
 - (void)buildMediaSpinner;
 - (void)buildDateIndicator;
@@ -81,8 +82,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 
 @interface TGMediaViewController (Search)
 
-- (void)buildScopeBar;
-- (void)layoutScopeButtons;
 - (void)reloadFromStart;
 
 @end
@@ -93,7 +92,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 - (void)loadNextPage;
 - (void)installMessageObserver;
 - (void)checkForMatchingNewMessageId:(int64_t)messageId;
-- (void)prependMatchedMessage:(NSDictionary *)message scope:(NSInteger)scope;
+- (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope;
 - (void)refreshDownloadsBanner;
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId;
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message;
@@ -102,9 +101,9 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 
 @interface TGMediaViewController (Table) <TGMediaGridCellDelegate>
 
-- (NSArray *)buildMediaSections;
-- (NSArray *)mediaGridRows;
-- (NSArray *)mediaListRows;
+- (NSDictionary *)itemWithMessageId:(int64_t)messageId;
+- (void)openItemWithMessageId:(int64_t)messageId;
+- (void)showDetailsForItemWithMessageId:(int64_t)messageId;
 - (void)openChatFocusingMessage:(int64_t)messageId;
 - (void)removeItemWithMessageId:(int64_t)messageId;
 

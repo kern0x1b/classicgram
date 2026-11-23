@@ -13,9 +13,11 @@
 #import "TGClient+Messages.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGSnackbar.h"
 #import "TGPendingRunShift.h"
 #import "TGDiceEmoji.h"
+#import "TGImageRender.h"
 
 static const CGFloat kComposerBaseTextHeight = 36.0f;
 static const CGFloat kComposerHistoryFloor = 44.0f;
@@ -205,52 +207,50 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 	const CGFloat inset = 3.0f;
 	const CGFloat corner = 4.5f;
 	const CGFloat fold = 7.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(box, box), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 1.5f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	[colour setStroke];
+	UIImage *glyph = TGRenderImage(CGSizeMake(box, box), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		[colour setStroke];
 
-	CGFloat left = inset;
-	CGFloat top = inset;
-	CGFloat right = box - inset;
-	CGFloat bottom = box - inset;
+		CGFloat left = inset;
+		CGFloat top = inset;
+		CGFloat right = box - inset;
+		CGFloat bottom = box - inset;
 
-	UIBezierPath *body = [UIBezierPath bezierPath];
-	[body moveToPoint:CGPointMake(left + corner, top)];
-	[body addLineToPoint:CGPointMake(right - corner, top)];
-	[body addArcWithCenter:CGPointMake(right - corner, top + corner)
-					radius:corner
-				startAngle:(CGFloat)(-M_PI / 2.0)
-				  endAngle:0.0f
-				 clockwise:YES];
-	[body addLineToPoint:CGPointMake(right, bottom - fold)];
-	[body addLineToPoint:CGPointMake(right - fold, bottom)];
-	[body addLineToPoint:CGPointMake(left + corner, bottom)];
-	[body addArcWithCenter:CGPointMake(left + corner, bottom - corner)
-					radius:corner
-				startAngle:(CGFloat)(M_PI / 2.0)
-				  endAngle:(CGFloat)M_PI
-				 clockwise:YES];
-	[body addLineToPoint:CGPointMake(left, top + corner)];
-	[body addArcWithCenter:CGPointMake(left + corner, top + corner)
-					radius:corner
-				startAngle:(CGFloat)M_PI
-				  endAngle:(CGFloat)(-M_PI / 2.0)
-				 clockwise:YES];
-	CGContextAddPath(ctx, body.CGPath);
-	CGContextStrokePath(ctx);
+		UIBezierPath *body = [UIBezierPath bezierPath];
+		[body moveToPoint:CGPointMake(left + corner, top)];
+		[body addLineToPoint:CGPointMake(right - corner, top)];
+		[body addArcWithCenter:CGPointMake(right - corner, top + corner)
+						radius:corner
+					startAngle:(CGFloat)(-M_PI / 2.0)
+					  endAngle:0.0f
+					 clockwise:YES];
+		[body addLineToPoint:CGPointMake(right, bottom - fold)];
+		[body addLineToPoint:CGPointMake(right - fold, bottom)];
+		[body addLineToPoint:CGPointMake(left + corner, bottom)];
+		[body addArcWithCenter:CGPointMake(left + corner, bottom - corner)
+						radius:corner
+					startAngle:(CGFloat)(M_PI / 2.0)
+					  endAngle:(CGFloat)M_PI
+					 clockwise:YES];
+		[body addLineToPoint:CGPointMake(left, top + corner)];
+		[body addArcWithCenter:CGPointMake(left + corner, top + corner)
+						radius:corner
+					startAngle:(CGFloat)M_PI
+					  endAngle:(CGFloat)(-M_PI / 2.0)
+					 clockwise:YES];
+		CGContextAddPath(ctx, body.CGPath);
+		CGContextStrokePath(ctx);
 
-	UIBezierPath *flap = [UIBezierPath bezierPath];
-	[flap moveToPoint:CGPointMake(right - fold, bottom)];
-	[flap addLineToPoint:CGPointMake(right - fold, bottom - fold)];
-	[flap addLineToPoint:CGPointMake(right, bottom - fold)];
-	CGContextAddPath(ctx, flap.CGPath);
-	CGContextStrokePath(ctx);
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *flap = [UIBezierPath bezierPath];
+		[flap moveToPoint:CGPointMake(right - fold, bottom)];
+		[flap addLineToPoint:CGPointMake(right - fold, bottom - fold)];
+		[flap addLineToPoint:CGPointMake(right, bottom - fold)];
+		CGContextAddPath(ctx, flap.CGPath);
+		CGContextStrokePath(ctx);
+	});
 	return glyph;
 }
 
@@ -306,27 +306,25 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 }
 
 static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	[colour setFill];
+	UIImage *glyph = TGRenderImage(CGSizeMake(side, side), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		[colour setFill];
 
-	CGFloat bodyWidth = side * 0.66f;
-	CGFloat bodyHeight = side * 0.58f;
-	CGRect body = CGRectMake(side * 0.06f, (side - bodyHeight) / 2, bodyWidth, bodyHeight);
-	UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:side * 0.14f];
-	CGContextAddPath(ctx, shell.CGPath);
-	CGContextFillPath(ctx);
+		CGFloat bodyWidth = side * 0.66f;
+		CGFloat bodyHeight = side * 0.58f;
+		CGRect body = CGRectMake(side * 0.06f, (side - bodyHeight) / 2, bodyWidth, bodyHeight);
+		UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:body cornerRadius:side * 0.14f];
+		CGContextAddPath(ctx, shell.CGPath);
+		CGContextFillPath(ctx);
 
-	UIBezierPath *lens = [UIBezierPath bezierPath];
-	[lens moveToPoint:CGPointMake(CGRectGetMaxX(body) + side * 0.04f, side / 2)];
-	[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.25f)];
-	[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.75f)];
-	[lens closePath];
-	CGContextAddPath(ctx, lens.CGPath);
-	CGContextFillPath(ctx);
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		UIBezierPath *lens = [UIBezierPath bezierPath];
+		[lens moveToPoint:CGPointMake(CGRectGetMaxX(body) + side * 0.04f, side / 2)];
+		[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.25f)];
+		[lens addLineToPoint:CGPointMake(side * 0.94f, side * 0.75f)];
+		[lens closePath];
+		CGContextAddPath(ctx, lens.CGPath);
+		CGContextFillPath(ctx);
+	});
 	return glyph;
 }
 
@@ -521,7 +519,7 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 	if (!self.input || self.inputBar.hidden)
 		return;
 	[self.input becomeFirstResponder];
-	self.input.text = text ?: @"";
+	self.input.text = text;
 	[self composerTextWasAssigned];
 }
 
@@ -533,7 +531,7 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 	if (!self.input || self.pendingCustomEmojiRuns.count == 0)
 		return;
 
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSInteger length = text.length;
 
 	for (NSDictionary *entry in self.pendingCustomEmojiRuns) {
@@ -675,7 +673,7 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 	return entities.count ? entities : nil;
 }
 
-- (void)seedPendingStyleEntitiesFromMessage:(NSDictionary *)m {
+- (void)seedPendingStyleEntitiesFromMessage:(TGMessagePresentation *)m {
 	NSMutableArray *runs = [NSMutableArray array];
 	for (TDTextEntity *entity in [self originalEntitiesOf:m]) {
 		if (![entity isKindOfClass:TDTextEntity.class])
@@ -747,7 +745,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 }
 
 - (void)sendTapped {
-	NSString *original = self.input.text ?: @"";
+	NSString *original = self.input.text;
 	NSString *text = [original stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!text.length)
@@ -766,12 +764,12 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		[self.pendingMentionRuns removeAllObjects];
 		if (self.stickerPanel)
 			[self toggleStickerPanel];
-		[[TGClient shared] sendDice:text
+		[TGMessageService sendDice:text
 							 toChat:self.chatId
 							 thread:self.threadId
 				directMessagesTopic:self.directMessagesTopicId
 						 savedTopic:self.savedTopicId];
-		[[TGClient shared] clearDraftInChat:self.chatId thread:self.threadId
+		[TGMessageService clearDraftInChat:self.chatId thread:self.threadId
 			directMessagesTopic:self.directMessagesTopicId savedTopic:self.savedTopicId];
 		[self recomputeComposerState];
 		[self clearComposeState];
@@ -782,7 +780,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		return;
 	}
 
-	[[TGClient shared] sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+	[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
 	self.lastTypingSent = nil;
 
 	NSArray *customEmojiEntities = [self customEmojiEntitiesForOriginalText:original sentAsText:text];
@@ -825,14 +823,14 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 								  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 							   seconds:3
 							  onCommit:nil];
-			[[TGClient shared] editCaptionOfMessage:self.editingId inChat:self.chatId
+			[TGMessageService editCaptionOfMessage:self.editingId inChat:self.chatId
 											caption:text
 										   entities:combinedEntities
 						  showCaptionAboveMedia:self.editingCaptionAboveMedia
 										 completion:editCompletion];
 		} else {
 			if (self.markdownComposing && combinedEntities.count == 0) {
-				[[TGClient shared] editMessageWithMarkdown:self.editingId inChat:self.chatId
+				[TGMessageService editMessageWithMarkdown:self.editingId inChat:self.chatId
 													   text:text
 										 linkPreviewOptions:self.editingLinkPreviewOptions
 												 completion:editCompletion];
@@ -842,7 +840,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 									  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 								   seconds:3
 								  onCommit:nil];
-				[[TGClient shared] editMessage:self.editingId inChat:self.chatId text:text
+				[TGMessageService editMessage:self.editingId inChat:self.chatId text:text
 									   entities:combinedEntities
 							 linkPreviewOptions:self.editingLinkPreviewOptions
 									 completion:editCompletion];
@@ -864,7 +862,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 	};
 
 	if (self.directMessagesTopicId != 0) {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];
@@ -883,7 +882,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 						   seconds:3
 						  onCommit:nil];
 
-		[[TGClient shared] sendText:text toChat:self.chatId
+		[TGMessageService sendText:text toChat:self.chatId
 				directMessagesTopic:self.directMessagesTopicId
 							replyTo:self.replyToId
 						  quoteText:self.replyQuoteText
@@ -891,7 +890,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							options:options
 						 completion:sendCompletion];
 	} else if (self.replyToId != 0 && self.replyQuoteText.length) {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];
@@ -910,7 +910,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 						   seconds:3
 						  onCommit:nil];
 
-		[[TGClient shared] sendText:text toChat:self.chatId
+		[TGMessageService sendText:text toChat:self.chatId
 							 thread:self.threadId
 						 savedTopic:self.savedTopicId
 							replyTo:self.replyToId
@@ -919,7 +919,8 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							options:options
 						 completion:sendCompletion];
 	} else {
-		NSMutableDictionary *options = [([self sendOptionsDictionary] ?: @{}) mutableCopy];
+		NSDictionary *sendOptions = [self sendOptionsDictionary];
+		NSMutableDictionary *options = sendOptions ? [sendOptions mutableCopy] : [NSMutableDictionary dictionary];
 		NSMutableArray *combinedEntities = [NSMutableArray array];
 		if (customEmojiEntities.count > 0)
 			[combinedEntities addObjectsFromArray:customEmojiEntities];
@@ -931,7 +932,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			options = nil;
 
 		if (self.markdownComposing && !options) {
-			[[TGClient shared] sendMarkdown:text toChat:self.chatId
+			[TGMessageService sendMarkdown:text toChat:self.chatId
 									 thread:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
 								 savedTopic:self.savedTopicId
@@ -941,21 +942,21 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 							  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 						   seconds:3
 						  onCommit:nil];
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId
 								options:options
 							 completion:sendCompletion];
 		} else if (options)
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId
 								options:options
 							 completion:sendCompletion];
 		else
-			[[TGClient shared] sendText:text toChat:self.chatId
+			[TGMessageService sendText:text toChat:self.chatId
 								 thread:self.threadId
 							 savedTopic:self.savedTopicId
 								replyTo:self.replyToId];
@@ -971,7 +972,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		[self playEffectBurstWithEmoji:pendingEffectEmojiSnapshot];
 
 	if (self.editingId == 0) {
-		[[TGClient shared] clearDraftInChat:self.chatId thread:self.threadId
+		[TGMessageService clearDraftInChat:self.chatId thread:self.threadId
 			directMessagesTopic:self.directMessagesTopicId savedTopic:self.savedTopicId];
 		[self recomputeComposerState];
 	}

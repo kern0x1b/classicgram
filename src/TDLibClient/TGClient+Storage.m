@@ -1,7 +1,9 @@
 #import "TGChatDerivation.h"
+#import "TGPreferences.h"
 #import "TGClient+Storage.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
@@ -11,17 +13,8 @@
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
 
-static NSDictionary *TGStorageDictionary(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
 static NSArray *TGStorageArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : [NSArray array];
-}
-
-static BOOL TGStorageFailed(NSDictionary *result) {
-	return !TGStorageDictionary(result) ||
-		[result[@"@type"] isEqualToString:@"error"];
 }
 
 static NSString *const TGStorageAutoDownloadSettingsDefaultsKey = @"TGStorageAutoDownloadSettings";
@@ -32,9 +25,6 @@ static NSString *TGStorageCachePolicyDefaultsKey(void) {
 	return [TGAccountManager defaultsKey:@"TGStorageCachePolicy"];
 }
 
-static NSString *TGStorageCachePolicyLastAppliedDefaultsKey(void) {
-	return [TGAccountManager defaultsKey:@"TGStorageCachePolicyLastApplied"];
-}
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
 
 static TDAutosaveSettingsScope *TGStorageAutosaveScopeObject(TDAutosaveSettingsScopeKind kind) {
@@ -78,15 +68,6 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 @implementation TGClient (Storage)
 
 #pragma mark - statistics
-
-- (void)storageStatisticsFastWithCompletion:(void (^)(TDStorageStatisticsFast *, TDError *))completion {
-	[self sendFunction:[[TDGetStorageStatisticsFast alloc] init] typedCompletion:completion];
-}
-
-- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
-							completion:(void (^)(TDStorageStatistics *, TDError *))completion {
-	[self sendFunction:[[TDGetStorageStatistics alloc] initWithChatLimit:chatLimit] typedCompletion:completion];
-}
 
 #pragma mark - clearing
 
@@ -168,40 +149,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 					 completion:completion];
 }
 
-- (void)deleteCachedFile:(long long)fileId {
-	[self sendFunction:[[TDDeleteFile alloc] initWithFileId:(int32_t)fileId] typedCompletion:nil];
-}
-
 #pragma mark - downloads
-
-- (void)cancelDownloadFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending {
-	[self sendFunction:[[TDCancelDownloadFile alloc] initWithFileId:(int32_t)fileId onlyIfPending:onlyIfPending]
-		typedCompletion:nil];
-}
-
-- (void)clearDownloadsOnlyActive:(BOOL)onlyActive
-				   onlyCompleted:(BOOL)onlyCompleted
-				 deleteFromCache:(BOOL)deleteFromCache {
-	[self sendFunction:[[TDRemoveAllFilesFromDownloads alloc] initWithOnlyActive:onlyActive
-																   onlyCompleted:onlyCompleted
-																 deleteFromCache:deleteFromCache]
-		typedCompletion:nil];
-}
-
-- (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId {
-	[self sendFunction:[[TDToggleDownloadIsPaused alloc] initWithFileId:(int32_t)fileId isPaused:paused]
-		typedCompletion:nil];
-}
-
-- (void)removeFileFromDownloads:(long long)fileId deleteFromCache:(BOOL)deleteFromCache {
-	[self sendFunction:[[TDRemoveFileFromDownloads alloc] initWithFileId:(int32_t)fileId deleteFromCache:deleteFromCache]
-		typedCompletion:nil];
-}
-
-- (void)setAllDownloadsPaused:(BOOL)paused {
-	[self sendFunction:[[TDToggleAllDownloadsArePaused alloc] initWithArePaused:paused]
-		typedCompletion:nil];
-}
 
 - (void)downloadsWithQuery:(NSString *)query
 				onlyActive:(BOOL)onlyActive
@@ -218,12 +166,6 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 #pragma mark - network usage
-
-- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(TDNetworkStatistics *, TDError *))completion {
-	[self sendFunction:[[TDGetNetworkStatistics alloc] initWithOnlyCurrent:onlyCurrent]
-		typedCompletion:completion];
-}
 
 #pragma mark - auto-download
 
@@ -342,16 +284,14 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 - (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long, TDError *))completion {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-	NSTimeInterval last = [defaults doubleForKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
+	NSTimeInterval last = [TGPreferences storageCachePolicyLastApplied];
 	if (last > 0 && now - last < kStorageCachePolicyReapplyInterval) {
 		if (completion)
 			completion(0, nil);
 		return;
 	}
-	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
-	[defaults synchronize];
+	[TGPreferences setStorageCachePolicyLastApplied:now];
 	[self applyPersistedCachePolicyWithCompletion:completion];
 }
 
@@ -460,15 +400,10 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 - (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory
 					  completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"getSuggestedFileName",
-		@"file_id" : @(fileId),
-		@"directory" : directory ?: @"",
-	} completion:^(NSDictionary *result) {
+	[self tdGetSuggestedFileNameWithFileId:(int32_t)fileId directory:directory ?: @"" completion:^(TDText *text, TDError *error) {
 		if (!completion)
 			return;
-		NSString *text = TGStorageFailed(result) ? nil : result[@"text"];
-		completion([text isKindOfClass:[NSString class]] ? text : nil);
+		completion(error ? nil : text.text);
 	}];
 }
 

@@ -1,23 +1,28 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGMessageInfoController.h"
+#import "TGPollOptionVotersController.h"
+#import "TGPollVoteStatisticsController.h"
 
-@interface TGPollVoteStatisticsViewController : TGTableScreenController
+@class TGMessagePresentation;
+
+@interface TGPollVoteStatisticsViewController : TGPollVoteStatisticsController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @end
 
-@interface TGPollOptionVotersViewController : TGTableScreenController
+@interface TGPollOptionVotersViewController : TGPollOptionVotersController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, assign) NSInteger optionIndex;
 @property (nonatomic, copy) NSString *optionTitle;
 @end
 
-@interface TGMessageInfoViewController : TGTableScreenController <UIAlertViewDelegate,
+@interface TGMessageInfoViewController : TGMessageInfoController <UIAlertViewDelegate,
 											 UIActionSheetDelegate>
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, strong) NSDictionary *message;
+@property (nonatomic, strong) TGMessagePresentation *presentation;
 @property (nonatomic, assign) BOOL group;
 @property (nonatomic, assign) BOOL canResend;
 @property (nonatomic, copy) void (^onOpenChat)(int64_t chatId, NSString *title);

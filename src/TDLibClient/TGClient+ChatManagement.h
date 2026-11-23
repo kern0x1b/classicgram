@@ -8,6 +8,8 @@
 @class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDError;
+@class TDUser;
+@class TDUserFullInfo;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -25,11 +27,6 @@ NS_ASSUME_NONNULL_BEGIN
 			completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)removePhotoForChat:(int64_t)chatId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-#pragma mark - management snapshot
-
-- (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 #pragma mark - administrators and own rights
 
@@ -60,15 +57,6 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - supergroup switches
 
 - (void)setChat:(int64_t)chatId allHistoryAvailable:(BOOL)available
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
 	 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
@@ -157,8 +145,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)inactiveSupergroupChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
 
-- (void)leaveChatForJoinLimit:(int64_t)chatId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - join requests
 
 - (void)joinRequestsForChat:(int64_t)chatId
@@ -190,14 +176,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)availableMessageSendersForChat:(int64_t)chatId
 							completion:(void (^ _Nullable)(NSArray *senders, TDError *_Nullable error))completion;
 
-- (void)currentMessageSenderForChat:(int64_t)chatId
-						 completion:(void (^ _Nullable)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion;
-
-- (void)setMessageSenderId:(int64_t)senderId
-					isChat:(BOOL)isChat
-				   forChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 #pragma mark - event log
 
 - (void)eventLogForChat:(int64_t)chatId
@@ -210,16 +188,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - users and profiles
 
-- (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^ _Nullable)(NSNumber *_Nullable fileId, TDError *_Nullable error))completion;
-
 - (void)statusForUser:(int64_t)userId completion:(void (^ _Nullable)(NSString *status, TDError *_Nullable error))completion;
 - (int64_t)savedMessagesChatId;
 - (NSNumber *)photoFileIdForUserId:(int64_t)userId;
 - (NSString *)photoKeyForUserId:(int64_t)userId;
-- (void)cacheProfilePhoto:(NSDictionary *)user;
-- (void)userProfile:(int64_t)userId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
-- (void)chatProfile:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *info, TDError *_Nullable error))completion;
+- (void)cacheProfilePhoto:(TDUser *)user;
 
 #pragma mark - send gate
 
@@ -235,8 +208,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)deleteChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)membersOfChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
 - (void)loadChats;
-- (void)pinnedMessageForChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(NSDictionary *_Nullable message, TDError *_Nullable error))completion;
 - (void)pinnedMessagesForChat:(int64_t)chatId
 					   thread:(int64_t)threadId
 				   savedTopic:(int64_t)savedTopicId
@@ -248,8 +219,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSInteger)autoDeleteSecondsForChat:(int64_t)chatId;
 
 - (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds;
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 @end
 

@@ -7,6 +7,5 @@ TGTestOutcome TGStoryHelpersTestReadersTolerateEveryWireShape(void);
 TGTestOutcome TGStoryHelpersTestAgeTextIsEmptyWithoutADate(void);
 TGTestOutcome TGStoryHelpersTestPosterEntryCarriesEveryStoryId(void);
 TGTestOutcome TGStoryHelpersTestPosterEntryRefusesArchivedAndEmptyPosters(void);
-TGTestOutcome TGStoryHelpersTestPosterEntryDefaultsTheOrder(void);
 
 #endif

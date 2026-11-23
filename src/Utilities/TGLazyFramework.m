@@ -58,7 +58,7 @@ static NSDictionary *TGLazySymbolIndex(void) {
 		@"AVFoundation" : @[
 			@"AVAssetExportSession", @"AVAssetImageGenerator", @"AVAudioPlayer",
 			@"AVAudioRecorder", @"AVAudioSession", @"AVCaptureDevice",
-			@"AVCaptureDeviceInput", @"AVCaptureMetadataOutput",
+			@"AVCaptureDeviceInput",
 			@"AVCaptureMovieFileOutput", @"AVCaptureSession",
 			@"AVCaptureVideoDataOutput", @"AVCaptureVideoPreviewLayer",
 			@"AVPlayer", @"AVPlayerLayer", @"AVSampleBufferDisplayLayer",

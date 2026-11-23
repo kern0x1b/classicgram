@@ -2,8 +2,13 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
+#import "TGClient+Search.h"
 #import "TGClient+Channels.h"
+#import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
+#import "TGChatSummary.h"
+#import "TGFlattenMessages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -51,27 +56,6 @@ static TDError *TGChFailure(NSString *message) {
 }
 
 #pragma mark - Signatures
-
-- (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^)(NSDictionary *info, TDError *error))completion {
-	[self tgch_supergroupOfChat:chatId completion:^(TDChatTypeSupergroup *type, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(nil, error);
-			return;
-		}
-		[self sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:type.supergroupId]
-			typedCompletion:^(TDSupergroup *group, TDError *groupError) {
-				if (!completion)
-					return;
-				if (groupError) {
-					completion(nil, groupError);
-					return;
-				}
-				completion(TGChannelsSignatureInfo(group), nil);
-			}];
-	}];
-}
 
 - (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
@@ -211,131 +195,6 @@ static TDError *TGChFailure(NSString *message) {
 	}];
 }
 
-- (void)statisticsForChat:(int64_t)chatId
-				   isDark:(BOOL)isDark
-			   completion:(void (^)(NSDictionary *stats, TDError *error))completion {
-	[self sendFunction:[[TDGetChatStatistics alloc] initWithChatId:chatId isDark:isDark]
-		typedCompletion:^(TDChatStatistics *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			BOOL isChannel = result.kind == TDChatStatisticsKindChatStatisticsChannel;
-			if (!isChannel && result.kind != TDChatStatisticsKindChatStatisticsSupergroup) {
-				completion(nil, TGChFailure(TGStr_Stats_LoadFailed()));
-				return;
-			}
-			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			out[@"kind"] = isChannel ? @"channel" : @"supergroup";
-
-			TDDateRange *period = isChannel ? ((TDChatStatisticsChannel *)result).period : ((TDChatStatisticsSupergroup *)result).period;
-			if (period)
-				out[@"period"] = @{@"start_date" : @(period.startDate), @"end_date" : @(period.endDate)};
-
-			NSMutableArray *values = [NSMutableArray array];
-			NSMutableArray *graphs = [NSMutableArray array];
-			if (isChannel) {
-				TDChatStatisticsChannel *channel = (TDChatStatisticsChannel *)result;
-				TGChannelsAddValue(values, @"member_count", TGStr_Stats_Followers(), channel.memberCount);
-				TGChannelsAddValue(values, @"mean_message_view_count", TGStr_Stats_MeanViews(), channel.meanMessageViewCount);
-				TGChannelsAddValue(values, @"mean_message_share_count", TGStr_Stats_MeanShares(), channel.meanMessageShareCount);
-				TGChannelsAddValue(values, @"mean_message_reaction_count", TGStr_Stats_MeanReactions(), channel.meanMessageReactionCount);
-				TGChannelsAddValue(values, @"mean_story_view_count", TGStr_Stats_MeanStoryViews(), channel.meanStoryViewCount);
-				TGChannelsAddValue(values, @"mean_story_share_count", TGStr_Stats_MeanStoryShares(), channel.meanStoryShareCount);
-				TGChannelsAddValue(values, @"mean_story_reaction_count", TGStr_Stats_MeanStoryReactions(), channel.meanStoryReactionCount);
-				[values addObject:@{
-					@"key" : @"enabled_notifications_percentage",
-					@"title" : TGStr_Stats_Notifications(),
-					@"value" : @(channel.enabledNotificationsPercentage),
-					@"previous" : @(0),
-					@"growth" : @(0)
-				}];
-				TGChannelsAddGraph(graphs, @"member_count_graph", TGStr_Stats_Growth(), channel.memberCountGraph);
-				TGChannelsAddGraph(graphs, @"join_graph", TGStr_Stats_Followers(), channel.joinGraph);
-				TGChannelsAddGraph(graphs, @"mute_graph", TGStr_Stats_Notifications(), channel.muteGraph);
-				TGChannelsAddGraph(graphs, @"view_count_by_hour_graph", TGStr_Stats_ViewsByHour(), channel.viewCountByHourGraph);
-				TGChannelsAddGraph(graphs, @"view_count_by_source_graph", TGStr_Stats_ViewsBySource(), channel.viewCountBySourceGraph);
-				TGChannelsAddGraph(graphs, @"join_by_source_graph", TGStr_Stats_NewFollowersBySource(), channel.joinBySourceGraph);
-				TGChannelsAddGraph(graphs, @"language_graph", TGStr_Stats_Languages(), channel.languageGraph);
-				TGChannelsAddGraph(graphs, @"message_interaction_graph", TGStr_Stats_Interactions(), channel.messageInteractionGraph);
-				TGChannelsAddGraph(graphs, @"message_reaction_graph", TGStr_Stats_Reactions(), channel.messageReactionGraph);
-				TGChannelsAddGraph(graphs, @"story_interaction_graph", TGStr_Stats_StoryInteractions(), channel.storyInteractionGraph);
-				TGChannelsAddGraph(graphs, @"story_reaction_graph", TGStr_Stats_StoryReactions(), channel.storyReactionGraph);
-				TGChannelsAddGraph(graphs, @"instant_view_interaction_graph", TGStr_Stats_InstantViewInteractions(), channel.instantViewInteractionGraph);
-
-				NSMutableArray *recent = [NSMutableArray array];
-				for (TDChatStatisticsInteractionInfo *info in channel.recentInteractions) {
-					NSNumber *messageId = @(0);
-					NSNumber *storyId = @(0);
-					if ([info.objectType isKindOfClass:TDChatStatisticsObjectTypeMessage.class])
-						messageId = @(((TDChatStatisticsObjectTypeMessage *)info.objectType).messageId);
-					if ([info.objectType isKindOfClass:TDChatStatisticsObjectTypeStory.class])
-						storyId = @(((TDChatStatisticsObjectTypeStory *)info.objectType).storyId);
-					[recent addObject:@{
-						@"message_id" : messageId,
-						@"story_id" : storyId,
-						@"view_count" : @(info.viewCount),
-						@"forward_count" : @(info.forwardCount),
-						@"reaction_count" : @(info.reactionCount)
-					}];
-				}
-				out[@"recent_interactions"] = recent;
-			} else {
-				TDChatStatisticsSupergroup *supergroup = (TDChatStatisticsSupergroup *)result;
-				TGChannelsAddValue(values, @"member_count", TGStr_Stats_Members(), supergroup.memberCount);
-				TGChannelsAddValue(values, @"message_count", TGStr_Stats_Messages(), supergroup.messageCount);
-				TGChannelsAddValue(values, @"viewer_count", TGStr_Stats_ViewingMembers(), supergroup.viewerCount);
-				TGChannelsAddValue(values, @"sender_count", TGStr_Stats_PostingMembers(), supergroup.senderCount);
-				TGChannelsAddGraph(graphs, @"member_count_graph", TGStr_Stats_Growth(), supergroup.memberCountGraph);
-				TGChannelsAddGraph(graphs, @"join_graph", TGStr_Stats_NewMembers(), supergroup.joinGraph);
-				TGChannelsAddGraph(graphs, @"join_by_source_graph", TGStr_Stats_NewMembersBySource(), supergroup.joinBySourceGraph);
-				TGChannelsAddGraph(graphs, @"language_graph", TGStr_Stats_Languages(), supergroup.languageGraph);
-				TGChannelsAddGraph(graphs, @"message_content_graph", TGStr_Stats_Messages(), supergroup.messageContentGraph);
-				TGChannelsAddGraph(graphs, @"action_graph", TGStr_Stats_Actions(), supergroup.actionGraph);
-				TGChannelsAddGraph(graphs, @"day_graph", TGStr_Stats_TimeOfDay(), supergroup.dayGraph);
-				TGChannelsAddGraph(graphs, @"week_graph", TGStr_Stats_DayOfWeek(), supergroup.weekGraph);
-
-				NSMutableArray *senders = [NSMutableArray array];
-				for (TDChatStatisticsMessageSenderInfo *info in supergroup.topSenders) {
-					[senders addObject:@{
-						@"user_id" : @(info.userId),
-						@"name" : [self nameForUserId:info.userId] ?: @"",
-						@"sent_message_count" : @(info.sentMessageCount),
-						@"average_character_count" : @(info.averageCharacterCount)
-					}];
-				}
-				out[@"top_senders"] = senders;
-
-				NSMutableArray *admins = [NSMutableArray array];
-				for (TDChatStatisticsAdministratorActionsInfo *info in supergroup.topAdministrators) {
-					[admins addObject:@{
-						@"user_id" : @(info.userId),
-						@"name" : [self nameForUserId:info.userId] ?: @"",
-						@"deleted_message_count" : @(info.deletedMessageCount),
-						@"banned_user_count" : @(info.bannedUserCount),
-						@"restricted_user_count" : @(info.restrictedUserCount)
-					}];
-				}
-				out[@"top_administrators"] = admins;
-
-				NSMutableArray *inviters = [NSMutableArray array];
-				for (TDChatStatisticsInviterInfo *info in supergroup.topInviters) {
-					[inviters addObject:@{
-						@"user_id" : @(info.userId),
-						@"name" : [self nameForUserId:info.userId] ?: @"",
-						@"added_member_count" : @(info.addedMemberCount)
-					}];
-				}
-				out[@"top_inviters"] = inviters;
-			}
-			out[@"values"] = values;
-			out[@"graphs"] = graphs;
-			completion(out, nil);
-		}];
-}
-
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
@@ -380,50 +239,55 @@ static TDError *TGChFailure(NSString *message) {
 		}];
 }
 
-- (void)pollVoteStatisticsForMessage:(int64_t)messageId
-							  inChat:(int64_t)chatId
-							  isDark:(BOOL)isDark
-						  completion:(void (^)(TDStatisticalGraph *graph, TDError *error))completion {
-	[self sendFunction:[[TDGetPollVoteStatistics alloc] initWithChatId:chatId messageId:messageId isDark:isDark]
-		typedCompletion:^(TDPollVoteStatistics *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion(TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil, nil);
+- (void)publicForwardsOfMessage:(int64_t)messageId
+						 inChat:(int64_t)chatId
+						 offset:(NSString *)offset
+						  limit:(NSInteger)limit
+					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
+	[self tdGetMessagePublicForwardsWithChatId:chatId
+										   messageId:messageId
+											  offset:offset
+											   limit:(int32_t)limit
+										  completion:^(TDPublicForwards *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil, nil, error);
+			return;
+		}
+		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray *titled) {
+			completion(titled, result.nextOffset, nil);
 		}];
+	}];
+}
+
+- (void)tgch_titledPublicForwards:(NSArray *)forwards completion:(void (^)(NSArray *titled))completion {
+	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
+	dispatch_group_t group = dispatch_group_create();
+	for (NSDictionary *forward in forwards) {
+		NSNumber *chatId = forward[@"chatId"];
+		if (titles[chatId])
+			continue;
+		titles[chatId] = TGStr_Contacts_UnknownName();
+		dispatch_group_enter(group);
+		[self chatSummaryForChatId:chatId.longLongValue completion:^(TGChatSummary *chat, TDError *error) {
+			if (chat.title.length)
+				titles[chatId] = chat.title;
+			dispatch_group_leave(group);
+		}];
+	}
+	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+		NSMutableArray *titled = [NSMutableArray arrayWithCapacity:forwards.count];
+		for (NSDictionary *forward in forwards) {
+			NSMutableDictionary *row = [forward mutableCopy];
+			row[@"title"] = titles[forward[@"chatId"]];
+			[titled addObject:row];
+		}
+		completion(titled);
+	});
 }
 
 #pragma mark - Boosts
-
-- (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status, TDError *error))completion {
-	[self sendFunction:[[TDGetChatBoostStatus alloc] initWithChatId:chatId]
-		typedCompletion:^(TDChatBoostStatus *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			NSArray *applied = result.appliedSlotIds ?: @[];
-			completion(@{
-				@"boost_url" : result.boostUrl ?: @"",
-				@"level" : @(result.level),
-				@"boost_count" : @(result.boostCount),
-				@"gift_code_boost_count" : @(result.giftCodeBoostCount),
-				@"current_level_boost_count" : @(result.currentLevelBoostCount),
-				@"next_level_boost_count" : @(result.nextLevelBoostCount),
-				@"premium_member_count" : @(result.premiumMemberCount),
-				@"premium_member_percentage" : @(result.premiumMemberPercentage),
-				@"applied_slot_ids" : applied,
-				@"is_boosted" : @(applied.count > 0),
-				@"prepaid_giveaways" : TGChannelsFlattenPrepaidGiveaways(result.prepaidGiveaways),
-			}, nil);
-		}];
-}
 
 - (void)channelBoostSlotsWithCompletion:(void (^)(NSArray *slots, TDError *error))completion {
 	[self sendFunction:[[TDGetAvailableChatBoostSlots alloc] init]
@@ -516,12 +380,12 @@ static TDError *TGChFailure(NSString *message) {
 		if ([source isKindOfClass:TDChatBoostSourceGiftCode.class]) {
 			kind = @"gift_code";
 			userId = ((TDChatBoostSourceGiftCode *)source).userId;
-			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode ?: @"";
+			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode;
 		} else if ([source isKindOfClass:TDChatBoostSourceGiveaway.class]) {
 			TDChatBoostSourceGiveaway *giveaway = (TDChatBoostSourceGiveaway *)source;
 			kind = @"giveaway";
 			userId = giveaway.userId;
-			giftCode = giveaway.giftCode ?: @"";
+			giftCode = giveaway.giftCode;
 			starCount = giveaway.starCount;
 			giveawayMessageId = giveaway.giveawayMessageId;
 			isUnclaimed = giveaway.isUnclaimed;
@@ -529,11 +393,11 @@ static TDError *TGChFailure(NSString *message) {
 			userId = ((TDChatBoostSourcePremium *)source).userId;
 		}
 		[out addObject:@{
-			@"id" : boost.identifier ?: @"",
+			@"id" : boost.identifier,
 			@"count" : @(boost.countValue),
 			@"source" : kind,
 			@"user_id" : @(userId),
-			@"name" : [self nameForUserId:userId] ?: @"",
+			@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
 			@"gift_code" : giftCode,
 			@"star_count" : @(starCount),
 			@"giveaway_message_id" : @(giveawayMessageId),
@@ -581,31 +445,6 @@ static TDError *TGChFailure(NSString *message) {
 		}];
 }
 
-- (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
-							  completion:(void (^)(NSArray *levels, NSDictionary *minimums, TDError *error))completion {
-	[self sendFunction:[[TDGetChatBoostFeatures alloc] initWithIsChannel:isChannel]
-		typedCompletion:^(TDChatBoostFeatures *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, nil, error);
-				return;
-			}
-			NSArray *levels = result.features;
-			NSDictionary *minimums = @{
-				@"min_profile_background_custom_emoji_boost_level" : @(result.minProfileBackgroundCustomEmojiBoostLevel),
-				@"min_background_custom_emoji_boost_level" : @(result.minBackgroundCustomEmojiBoostLevel),
-				@"min_emoji_status_boost_level" : @(result.minEmojiStatusBoostLevel),
-				@"min_chat_theme_background_boost_level" : @(result.minChatThemeBackgroundBoostLevel),
-				@"min_custom_background_boost_level" : @(result.minCustomBackgroundBoostLevel),
-				@"min_custom_emoji_sticker_set_boost_level" : @(result.minCustomEmojiStickerSetBoostLevel),
-				@"min_automatic_translation_boost_level" : @(result.minAutomaticTranslationBoostLevel),
-				@"min_speech_recognition_boost_level" : @(result.minSpeechRecognitionBoostLevel),
-			};
-			completion(levels, minimums, nil);
-		}];
-}
-
 #pragma mark - similar channels
 
 - (void)similarChatsForChat:(int64_t)chatId
@@ -649,9 +488,17 @@ static TDError *TGChFailure(NSString *message) {
 		}];
 }
 
-- (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[self sendFunction:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]
-		typedCompletion:nil];
+- (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion {
+	[self tdGetChatSimilarChatCountWithChatId:chatId returnLocal:NO completion:^(TDCount *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(result.countValue, nil);
+	}];
 }
 
 @end

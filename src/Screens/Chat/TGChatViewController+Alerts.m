@@ -6,6 +6,9 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Bots.h"
+#import "TGBotService.h"
+#import "TGInviteLinkService.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Translation.h"
@@ -14,6 +17,8 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGOldChannelsViewController.h"
+#import "TGSettingsService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Alerts)
 
@@ -21,8 +26,7 @@
 	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		return @"";
 	return [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:
-				   [NSCharacterSet whitespaceAndNewlineCharacterSet]]
-		?: @"";
+				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
 - (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
@@ -38,15 +42,13 @@
 	self.pendingCallbackButton = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !button)
 		return;
-	NSString *password = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-		? [alertView textFieldAtIndex:0].text
-		: @"";
+	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pressCallbackButton:button
+	[TGBotService pressCallbackButton:button
 									inChat:self.chatId
 								   message:self.botButtonsMessageId
-								  password:(password ?: @"")
-		completion:^(NSDictionary *answer, TDError *error) {
+								  password:password
+		completion:^(TDCallbackQueryAnswer *answer, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -62,8 +64,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client allowBotToSendMessages:[self botChatUserId] completion:^(TDError *error) {
+	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -79,7 +80,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
 	TGClient *client = [TGClient shared];
-	[client sendContactFirstName:client.me[@"first_name"]
+	[TGMessageService sendContactFirstName:client.me[@"first_name"]
 						 lastName:client.me[@"last_name"]
 							phone:client.me[@"phone"]
 							vcard:@""
@@ -120,7 +121,7 @@
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t openedChatId, TDError *error) {
+	[TGBotService openBotStartLink:link completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -179,7 +180,7 @@
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	UIAlertView *ask = [UIAlertView alloc];
+	TGAlertView *ask = [TGAlertView alloc];
 	ask = [ask initWithTitle:chatTitle
 					 message:message
 					delegate:self
@@ -195,7 +196,7 @@
 	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
+	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -213,40 +214,50 @@
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
+	[TGInviteLinkService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (joinedChatId) {
-			[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+		if (error) {
+			if ([error.message isEqualToString:@"CHANNELS_TOO_MUCH"]) {
+				strongSelf.pendingInviteLink = invite;
+				[strongSelf offerToLeaveAnInactiveChannel];
+				return;
+			}
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		if (requestSent) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
-			return;
-		}
-		if ([errorCode isEqualToString:@"CHANNELS_TOO_MUCH"]) {
-			strongSelf.pendingInviteLink = invite;
-			[strongSelf offerToLeaveAnInactiveChannel];
-			return;
-		}
-		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
-			[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
-					   message:TGStr_Chat_VerificationRequiredMessage()];
-			return;
-		}
-		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
-			[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
-					   message:TGStr_Chat_VerificationDeclinedMessage()];
-			return;
+		switch (result.kind) {
+			case TDChatJoinResultKindChatJoinResultRequestSent:
+				[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
+				return;
+			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
+				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
+						   message:TGStr_Chat_VerificationRequiredMessage()];
+				return;
+			case TDChatJoinResultKindChatJoinResultDeclined:
+				[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
+						   message:TGStr_Chat_VerificationDeclinedMessage()];
+				return;
+			case TDChatJoinResultKindChatJoinResultSuccess: {
+				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
+				if (!joinedChatId) {
+					[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+					return;
+				}
+				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+				return;
+			}
+			case TDChatJoinResultKindUnknown:
+				[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+				return;
 		}
 	}];
 }
 
 - (void)offerToLeaveAnInactiveChannel {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -326,7 +337,7 @@
 		return;
 	self.pendingAiSuggestion = suggestion;
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
-			TGStr_TextProcessing_OriginalBadge(), original ?: @"",
+			TGStr_TextProcessing_OriginalBadge(), original,
 			TGStr_TextProcessing_ResultBadge(), suggestion];
 	UIAlertView *ask = [[TGAlertView alloc]
 			initWithTitle:title
@@ -369,16 +380,20 @@
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {
 		NSInteger row = [self rowForMessageId:messageId.longLongValue];
-		NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-		paidStarCount += [found[@"requiredPaidMessageStarCount"] longLongValue];
+		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+		paidStarCount += found.requiredPaidMessageStarCount;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:YES
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:messageIds
+									 dropQuote:YES
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
+								if (error)
+									[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {
@@ -395,7 +410,7 @@
 	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
 	NSString *text = @"";
 	if (wantsText && [alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		text = [alertView textFieldAtIndex:0].text ?: @"";
+		text = [alertView textFieldAtIndex:0].text;
 	[self reportMessages:self.reportMessageIds
 				 optionId:self.reportTextOptionId
 					 text:text];
@@ -480,18 +495,14 @@
 	if (alertView.tag == kDeclinePostAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		NSString *comment = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-			? [alertView textFieldAtIndex:0].text
-			: @"";
-		[self performDeclineSuggestedPostWithComment:comment ?: @""];
+		NSString *comment = [alertView textFieldAtIndex:0].text;
+		[self performDeclineSuggestedPostWithComment:comment];
 		return;
 	}
 	if (alertView.tag == kSuggestPostPriceAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
-		NSString *priceText = [alertView respondsToSelector:@selector(textFieldAtIndex:)]
-			? [alertView textFieldAtIndex:0].text
-			: @"";
+		NSString *priceText = [alertView textFieldAtIndex:0].text;
 		self.suggestPostStarCount = MAX(0, [priceText longLongValue]);
 		[self showSuggestPostTimingSheet];
 		return;
@@ -501,7 +512,7 @@
 		return;
 	}
 	if (alertView.tag == kSuggestedPostDeleteWarningAlertTag) {
-		NSDictionary *pendingMessage = self.pendingDeleteMessage;
+		TGMessagePresentation *pendingMessage = self.pendingDeleteMessage;
 		BOOL pendingForEveryone = self.pendingDeleteForEveryone;
 		self.pendingDeleteMessage = nil;
 		if (buttonIndex != alertView.cancelButtonIndex && pendingMessage)

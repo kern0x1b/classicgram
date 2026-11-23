@@ -5,26 +5,35 @@
 #import "TGImageDecode.h"
 #import "TGLazyFramework.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryDerivation.h"
+#import "TDLib.h"
 #import <MediaPlayer/MediaPlayer.h>
 
-static NSString *TGStoryAreaChipText(NSDictionary *area) {
-	NSString *kind = TGStoryString(area, @"kind");
-	NSString *title = TGStoryString(area, @"title");
+static NSString *TGStoryAreaChipText(TDStoryArea *area) {
+	TDStoryAreaType *type = area.type;
 
-	if ([kind isEqualToString:@"location"])
+	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
+		NSString *title = ((TDStoryAreaTypeLocation *)type).address.city;
 		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
-	if ([kind isEqualToString:@"venue"])
+	}
+	if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
+		NSString *title = ((TDStoryAreaTypeVenue *)type).venue.title;
 		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
-	if ([kind isEqualToString:@"weather"])
-		return [NSString stringWithFormat:@"%@ %@", TGStoryString(area, @"emoji"), title];
-	if ([kind isEqualToString:@"gift"])
+	}
+	if ([type isKindOfClass:[TDStoryAreaTypeWeather class]]) {
+		TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
+		return [NSString stringWithFormat:@"%@ %.0f°", weather.emoji, weather.temperature];
+	}
+	if ([type isKindOfClass:[TDStoryAreaTypeUpgradedGift class]]) {
+		NSString *title = ((TDStoryAreaTypeUpgradedGift *)type).giftName;
 		return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
-	if ([kind isEqualToString:@"link"])
+	}
+	if ([type isKindOfClass:[TDStoryAreaTypeLink class]])
 		return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
-	if ([kind isEqualToString:@"message"])
+	if ([type isKindOfClass:[TDStoryAreaTypeMessage class]])
 		return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Call_Message()];
-	if ([kind isEqualToString:@"reaction"]) {
-		NSString *emoji = TGStoryString(area, @"emoji");
+	if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
+		NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
 		return emoji.length > 0 ? emoji : @"❤";
 	}
 	return nil;
@@ -36,7 +45,7 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 	UILabel *_captionLabel;
 	UIActivityIndicatorView *_spinner;
 	UILabel *_statusLabel;
-	NSArray *_areas;
+	NSArray<TDStoryArea *> *_areas;
 	NSMutableArray *_areaChipViews;
 	NSMutableArray *_areaChipAreas;
 	MPMoviePlayerController *_videoPlayer;
@@ -201,8 +210,8 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 	[self setNeedsLayout];
 }
 
-- (void)setAreas:(NSArray *)areas {
-	_areas = [areas isKindOfClass:[NSArray class]] ? [areas copy] : nil;
+- (void)setAreas:(NSArray<TDStoryArea *> *)areas {
+	_areas = [areas copy];
 
 	for (UIView *chip in _areaChipViews)
 		[chip removeFromSuperview];
@@ -215,14 +224,12 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 	else
 		[_areaChipAreas removeAllObjects];
 
-	for (NSDictionary *area in _areas) {
-		if (![area isKindOfClass:[NSDictionary class]])
-			continue;
+	for (TDStoryArea *area in _areas) {
 		NSString *text = TGStoryAreaChipText(area);
 		if (text.length == 0)
 			continue;
 
-		BOOL isReaction = [TGStoryString(area, @"kind") isEqualToString:@"reaction"];
+		BOOL isReaction = [area.type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]];
 
 		UIView *plate = [[UIView alloc] initWithFrame:CGRectZero];
 		plate.backgroundColor = isReaction ? [UIColor clearColor] : [UIColor colorWithWhite:0.0f alpha:0.45f];
@@ -261,17 +268,18 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 		drawWidth, drawHeight);
 }
 
-- (CGRect)boxForArea:(NSDictionary *)area inStoryFrame:(CGRect)frame {
-	CGFloat width = frame.size.width * (CGFloat)[[area objectForKey:@"width"] doubleValue] / 100.0f;
-	CGFloat height = frame.size.height * (CGFloat)[[area objectForKey:@"height"] doubleValue] / 100.0f;
+- (CGRect)boxForArea:(TDStoryArea *)area inStoryFrame:(CGRect)frame {
+	TDStoryAreaPosition *position = area.position;
+	CGFloat width = frame.size.width * (CGFloat)position.widthPercentage / 100.0f;
+	CGFloat height = frame.size.height * (CGFloat)position.heightPercentage / 100.0f;
 	CGFloat centerX = frame.origin.x +
-		frame.size.width * (CGFloat)[[area objectForKey:@"x"] doubleValue] / 100.0f;
+		frame.size.width * (CGFloat)position.xPercentage / 100.0f;
 	CGFloat centerY = frame.origin.y +
-		frame.size.height * (CGFloat)[[area objectForKey:@"y"] doubleValue] / 100.0f;
+		frame.size.height * (CGFloat)position.yPercentage / 100.0f;
 	return CGRectMake(centerX - width / 2.0f, centerY - height / 2.0f, width, height);
 }
 
-- (NSDictionary *)areaAtPoint:(CGPoint)point {
+- (TDStoryArea *)areaAtPoint:(CGPoint)point {
 	if (_areas.count == 0)
 		return nil;
 
@@ -279,9 +287,7 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 	if (frame.size.width < 1.0f || frame.size.height < 1.0f)
 		return nil;
 
-	for (NSDictionary *area in _areas) {
-		if (![area isKindOfClass:[NSDictionary class]])
-			continue;
+	for (TDStoryArea *area in _areas) {
 		CGRect box = [self boxForArea:area inStoryFrame:frame];
 		if (box.size.width < 1.0f || box.size.height < 1.0f)
 			continue;
@@ -338,7 +344,7 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 
 	for (NSInteger i = 0; i < _areaChipViews.count; i++) {
 		UIView *chip = _areaChipViews[i];
-		NSDictionary *chipArea = _areaChipAreas[i];
+		TDStoryArea *chipArea = _areaChipAreas[i];
 		CGRect box = [self boxForArea:chipArea inStoryFrame:frame];
 		CGPoint center = CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box));
 		CGSize chipSize = chip.bounds.size;

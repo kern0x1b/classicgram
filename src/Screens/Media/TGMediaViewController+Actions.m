@@ -1,5 +1,5 @@
 #import "TGMediaViewControllerInternal.h"
-#import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
 #import "TGWebViewController.h"
 #import "TGLocalization.h"
@@ -8,6 +8,7 @@
 #import "TGFileDetailsViewController.h"
 
 #import <MediaPlayer/MediaPlayer.h>
+#import "TGAlertView.h"
 
 @implementation TGMediaViewController (Actions)
 
@@ -32,7 +33,7 @@
 
 	if (self.scope == TGMediaScopeVoice && ![item[@"isVideoNote"] boolValue]) {
 		BOOL outgoing = [item[@"outgoing"] boolValue];
-		NSString *sender = outgoing ? @"" : ([item[@"senderName"] isKindOfClass:NSString.class] ? item[@"senderName"] : @"");
+		NSString *sender = outgoing ? nil : item[@"senderName"];
 		[[TGMusicPlayer shared] playVoiceMessageId:((TDMessage *)item[@"message"]).identifier
 											chatId:[item[@"chatId"] longLongValue]
 											fileId:fileId
@@ -47,12 +48,12 @@
 	[self.pendingDownloadFileIds addObject:@(fileId)];
 
 	[self.spinner startAnimating];
-	[[TGClient shared] startDownloadingFile:fileId priority:32 completion:nil];
+	[TGFileDownloadService startDownloadingFile:fileId priority:32 completion:nil];
 
 	BOOL isMusic = (self.scope == TGMediaScopeMusic) ||
 		(self.scope == TGMediaScopeVoice && [item[@"isVideoNote"] boolValue]);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -81,13 +82,13 @@
 	self.extensionCache[mime] = @"";
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] fileExtensionForMimeType:mime completion:^(NSString *extension) {
+	[TGFileDownloadService fileExtensionForMimeType:mime completion:^(TDText *text, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
-		if (extension.length == 0)
+		if (error || text.text.length == 0)
 			return;
-		strongSelf.extensionCache[mime] = extension;
+		strongSelf.extensionCache[mime] = text.text;
 		if (strongSelf.scope == TGMediaScopeFiles)
 			[strongSelf refreshScreen];
 	}];
@@ -110,7 +111,7 @@
 }
 
 - (void)showAlertMessage:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil

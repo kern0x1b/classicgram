@@ -1,8 +1,10 @@
-#import "TGTableScreenController.h"
+#import "TGCollectibleInfoController.h"
 
-@interface TGCollectibleInfoViewController : TGTableScreenController
+@class TDCollectibleItemType;
+
+@interface TGCollectibleInfoViewController : TGCollectibleInfoController
 
 - (instancetype)initWithUsername:(NSString *)username;
-- (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title;
+- (instancetype)initWithCollectibleType:(TDCollectibleItemType *)type title:(NSString *)title;
 
 @end

@@ -2,6 +2,7 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
 
 @implementation TGMediaFullscreenController (Paging)
@@ -174,7 +175,7 @@
 	CGFloat maxSidePixels = [self fullImageMaxSidePixels];
 
 	[_prefetchedFiles addObject:fileId];
-	[[TGClient shared] startDownloadingFile:[fileId longLongValue]
+	[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
 								   priority:(index == _currentIndex ? 32 : 8)
 								 completion:nil];
 
@@ -182,12 +183,12 @@
 
 	TDPhoto *photo = TGMediaPhotoForItem(item);
 	if (photo.sizes.count) {
-		[[TGClient shared] downloadPhoto:photo
+		[TGFileDownloadService downloadPhoto:photo
 								forWidth:self.view.bounds.size.width
 								   scale:[UIScreen mainScreen].scale
 							  completion:handlePath];
 	} else {
-		[[TGClient shared] downloadFile:[fileId longLongValue] completion:handlePath];
+		[TGFileDownloadService downloadFile:[fileId longLongValue] completion:handlePath];
 	}
 
 	[self prefetchNeighboursOfIndex:index];
@@ -245,7 +246,7 @@
 	CGFloat sidePixels = kMediaTileSide * 4.0f;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[thumbId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[thumbId longLongValue] completion:^(NSString *path) {
 		if (path.length == 0)
 			return;
 		dispatch_async(TGImageDecodeQueue(), ^{
@@ -290,7 +291,7 @@
 	for (NSNumber *fileId in [_prefetchedFiles copy]) {
 		if ([wanted containsObject:fileId])
 			continue;
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 		[_prefetchedFiles removeObject:fileId];
 	}
 }
@@ -313,7 +314,7 @@
 			continue;
 
 		[_prefetchedFiles addObject:fileId];
-		[[TGClient shared] startDownloadingFile:[fileId longLongValue]
+		[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
 									   priority:1
 									 completion:nil];
 	}

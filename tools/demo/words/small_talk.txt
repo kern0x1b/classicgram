@@ -1,0 +1,34 @@
+Are we still on for {day}?
+Yes, still on. Same place as last time?
+Did you finish the report?
+Almost. One more section and it is done.
+Call me when you are free.
+Running ten minutes late, sorry!
+No worries, I have a book.
+Did you see the forecast? Rain all weekend.
+Can you send me that recipe again?
+Sent it. Tell me how it turns out.
+Thanks for looking after the plants.
+Morning! Coffee at {time}?
+That exhibition was better than I expected.
+Found the {item}, it was in the bin. Do not ask.
+Are you still coming to {place} on {day}?
+Did you sleep at all? You sounded tired.
+The bakery had sold out of rye by the time I got there.
+My neighbour has started a compost bin, and it already smells like a forest.
+Did the phone repair shop ever call you back?
+I finally watched that film everyone keeps quoting. Overrated, sorry.
+Your sister's new puppy is the best thing I have seen all week.
+It rained so hard the bus driver just waved us all in for free.
+Can you believe it is already November? Where did October go?
+Did you keep the receipt from the hardware shop, or should I ask them?
+The cafe on the corner changed its menu again, the soup is back.
+I have been humming the same song since breakfast, help.
+Got a new plant. It is either thriving or slowly dying, no middle ground.
+Did you get any sleep after the fire alarm? I did not.
+Long day. I am going to lie on the sofa and not move until dinner.
+Good news: the landlord fixed the heating. Bad news: he fixed it at 3 a.m.
+Are the kids still asleep, or is the house already loud?
+Sorry I missed your call, my phone was on silent in the drawer.
+That joke you sent yesterday is still making me laugh.
+</content>

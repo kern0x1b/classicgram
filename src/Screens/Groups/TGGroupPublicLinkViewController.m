@@ -1,16 +1,19 @@
 #import "TDLib.h"
 #import "TGGroupPublicLinkViewController.h"
-#import "TGGroupPublicLinkScreen.h"
-#import "TGTableRow.h"
+#import "TGGroupPublicLinkListBridge.h"
+#import "TGPublicChatRowModel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
+#import "TGChatService.h"
 
-@interface TGGroupPublicLinkViewController () <TGGroupPublicLinkScreenSource> {
+@interface TGGroupPublicLinkViewController () <TGGroupPublicLinkListHandler> {
 	int64_t _chatId;
 }
+@property (nonatomic, strong) TGGroupPublicLinkListBridge *list;
 @property (nonatomic, copy) NSString *linkName;
 @property (nonatomic, copy) NSString *statusText;
 @property (nonatomic, copy) NSString *existingUsername;
@@ -25,18 +28,50 @@
 @implementation TGGroupPublicLinkViewController
 
 - (id)initWithChatId:(int64_t)chatId username:(NSString *)username isChannel:(BOOL)isChannel {
-	__block __weak TGGroupPublicLinkViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGroupPublicLinkScreenBuild(source); } style:TGGroupPublicLinkScreenStyle()];
+	TGGroupPublicLinkListBridge *list = [[TGGroupPublicLinkListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	_list = list;
+	list.handler = self;
 	_chatId = chatId;
 	self.channel = isChannel;
 	self.existingUsername = username.length ? username : nil;
-	_linkName = self.existingUsername ?: @"";
+	_linkName = self.existingUsername;
 	self.publicChats = [NSArray array];
 	self.statusText = [self helpText];
 	return self;
+}
+
+- (NSArray *)publicChatModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.publicChats.count];
+	for (id entry in self.publicChats) {
+		NSDictionary *chat = [entry isKindOfClass:[NSDictionary class]] ? entry : nil;
+		if (chat)
+			[models addObject:[TGPublicChatRowModel modelWithChat:chat]];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self publicChatModels], nil);
+}
+
+- (void)selectModel:(TGPublicChatRowModel *)model {
+	NSUInteger row = [self.publicChats indexOfObjectPassingTest:^BOOL(id entry, NSUInteger index, BOOL *stop) {
+		return [entry isKindOfClass:[NSDictionary class]] && [entry[@"id"] longLongValue] == model.chatId;
+	}];
+	if (row == NSNotFound)
+		return;
+	[self confirmRevokeUsernameForOtherChatAtRow:(NSInteger)row];
+}
+
+- (NSString *)prefixText {
+	return @"t.me/";
+}
+
+- (NSString *)chatDetail {
+	return nil;
 }
 
 - (NSString *)helpText {
@@ -81,9 +116,7 @@
 	self.checkGeneration++;
 	NSInteger generation = self.checkGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkGroupUsername:name
-								  forChat:_chatId
-							   completion:^(TDCheckChatUsernameResult *result, TDError *error) {
+	[TGGroupService checkChatUsernameWithChatId:_chatId username:(name ?: @"") completion:^(TDCheckChatUsernameResult *result, TDError *error) {
 								   TGGroupPublicLinkViewController *strongSelf = weakSelf;
 								   if (!strongSelf || strongSelf.checkGeneration != generation)
 									   return;
@@ -128,7 +161,7 @@
 
 - (void)loadCreatedPublicChats {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -137,23 +170,13 @@
 			return;
 		strongSelf.publicChats = list;
 		[strongSelf.tableView endEditing:YES];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
-- (NSArray *)publicChatRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak typeof(self) weakSelf = self;
-	[self.publicChats enumerateObjectsUsingBlock:^(id entry, NSUInteger index, BOOL *stop) {
-		NSDictionary *chat = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
-		NSString *title = chat ? TGMembersString(chat, @"title") : @"";
-		NSString *identifier = [NSString stringWithFormat:@"chat.%lu", (unsigned long)index];
-		[rows addObject:[[TGTableRow valueRowWithIdentifier:identifier title:title detail:nil copyable:NO]
-			tappedWith:^{
-				[weakSelf confirmRevokeUsernameForOtherChatAtRow:(NSInteger)index];
-			}]];
-	}];
-	return rows;
+- (void)refreshModels {
+	self.list.models = [self publicChatModels];
+	[self refreshScreen];
 }
 
 - (void)removePublicLink {
@@ -202,12 +225,12 @@
 
 - (void)revokeUsernameForOtherChat:(int64_t)otherChatId atRow:(NSInteger)row {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:otherChatId username:@"" completion:^(TDError *error) {
+	[TGGroupService setUsername:@"" forChatId:otherChatId completion:^(TDOk *result, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -220,10 +243,10 @@
 		strongSelf.publicChats = chats;
 		if (strongSelf.linkName.length >= 5) {
 			strongSelf.statusText = TGStr_CreateBot_UsernameStatus_Checking();
-			[strongSelf refreshScreen];
+			[strongSelf refreshModels];
 			[strongSelf runCheck];
 		} else {
-			[strongSelf refreshScreen];
+			[strongSelf refreshModels];
 		}
 	}];
 }
@@ -241,14 +264,14 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:_chatId username:username completion:^(TDError *error) {
+	[TGGroupService setUsername:username forChatId:_chatId completion:^(TDOk *result, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

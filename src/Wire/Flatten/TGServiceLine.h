@@ -1,0 +1,25 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class TDMessage;
+@class TDMessageCall;
+@class TDMessageGroupCall;
+@class TDMessageSender;
+@class TGFlattenContext;
+
+int64_t TGServiceTypedSenderId(TDMessageSender *sender);
+NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId);
+NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId);
+NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString *ctype,
+	NSString *actor, BOOL named, BOOL mine, BOOL isChannel, BOOL isSecretChat);
+NSString *TGServiceTimeWords(NSInteger seconds);
+NSString *TGServiceCallLine(TDMessageCall *call, BOOL mine);
+NSString *TGServiceGroupCallLine(TDMessageGroupCall *call, BOOL mine);
+BOOL TGDrawableMessageKind(NSString *ctype);
+NSString *TGUnsupportedMessageTextValue(void);
+
+NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);
+NSString *_Nullable TGComposePinnedNotice(NSString *actor, NSString *_Nullable descriptor);
+
+NS_ASSUME_NONNULL_END

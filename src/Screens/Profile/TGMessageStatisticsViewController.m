@@ -4,8 +4,8 @@
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
 #import "TGProfileStyle.h"
-#import "TGFlattenChannels.h"
 #import "TGClient+Channels.h"
+#import "TGProfileService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -49,7 +49,7 @@
 
 - (void)load {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticsForMessage:self.messageId
+	[TGProfileService statisticsForMessage:self.messageId
 									  inChat:self.chatId
 									  isDark:NO
 								  completion:^(NSArray *graphs, TDError *error) {
@@ -89,7 +89,7 @@
 	for (NSDictionary *graph in graphs) {
 		if (![graph isKindOfClass:[NSDictionary class]])
 			continue;
-		NSString *title = TGProfileText(graph[@"title"]) ?: @"";
+		NSString *title = TGProfileText(graph[@"title"]);
 
 		UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(16, y, width - 32, 20)];
 		label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -130,7 +130,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statisticalGraphForChat:self.chatId
+	[TGProfileService statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
 									completion:^(TDStatisticalGraph *loaded, TDError *error) {
@@ -151,7 +151,7 @@
 - (void)applyJson:(NSString *)json toChart:(TGProfileChartView *)chart {
 	NSNumber *firstX = nil;
 	NSNumber *lastX = nil;
-	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
+	NSArray *points = TGChannelsPointsFromGraphJson(json, 30, &firstX, &lastX);
 	if (!points.count) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;

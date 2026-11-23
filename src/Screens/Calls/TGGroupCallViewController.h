@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGGroupCallController.h"
 
-@interface TGGroupCallViewController : TGTableScreenController
+@interface TGGroupCallViewController : TGGroupCallController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int32_t groupCallId;

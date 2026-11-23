@@ -4,8 +4,23 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsDetailViewController.h"
 #import "TGActionSheet.h"
+#import "TGStarsDerivation.h"
 
-@class TGStarsDataSource;
+@class TDError;
+@class TDStarPaymentOption;
+@class TDStarPaymentOptions;
+
+@class TDAvailableGift;
+@class TDGiftCollection;
+@class TDReceivedGift;
+@class TDConnectedAffiliateProgram;
+@class TDFoundAffiliateProgram;
+@class TDStarSubscription;
+@class TDStarTransaction;
+@class TDPaymentForm;
+@class TDPaymentReceipt;
+@class TDInputInvoice;
+@class TDTransactionDirection;
 @class TDUser;
 
 enum {
@@ -24,10 +39,10 @@ enum {
 };
 
 @interface TGStarsViewController ()
-@property (nonatomic, strong) NSMutableArray *subscriptions;
+@property (nonatomic, strong) NSMutableArray<TDStarSubscription *> *subscriptions;
 @property (nonatomic, assign) BOOL subscriptionsLoaded;
 @property (nonatomic, assign) BOOL subscriptionsLoading;
-@property (nonatomic, strong) NSMutableArray *transactions;
+@property (nonatomic, strong) NSMutableArray<TDStarTransaction *> *transactions;
 @property (nonatomic, strong) NSMutableArray *gifts;
 @property (nonatomic, strong) NSString *transactionsOffset;
 @property (nonatomic, strong) NSString *giftsOffset;
@@ -39,13 +54,13 @@ enum {
 @property (nonatomic, assign) BOOL balanceKnown;
 @property (nonatomic, assign) long long balance;
 @property (nonatomic, assign) long long balanceNanos;
+@property (nonatomic, strong) id starBalanceObserverToken;
 @property (nonatomic, assign) NSInteger giftTotal;
 @property (nonatomic, assign) NSUInteger reloadEpoch;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) BOOL cataloguePushed;
 @property (nonatomic, assign) BOOL starPacksPushed;
 @property (nonatomic, weak) UINavigationController *explicitNavigationController;
-@property (nonatomic, strong) TGStarsDataSource *source;
 @end
 
 extern const NSInteger kStarsPageSize;
@@ -68,10 +83,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)pushChannelGifts;
 
 - (void)loadTransactionsInto:(TGStarsListViewController *)list
-				   direction:(NSString *)direction
+				   direction:(TDTransactionDirection *)direction
 					  offset:(NSString *)offset;
 
-- (void)pushTransactionsWithDirection:(NSString *)direction title:(NSString *)title;
+- (void)pushTransactionsWithDirection:(TDTransactionDirection *)direction title:(NSString *)title;
 
 - (void)pushUpgradePreviewForGiftId:(long long)giftId title:(NSString *)title;
 
@@ -83,23 +98,23 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 						giftId:(long long)giftId
 						offset:(NSString *)offset;
 
-- (void)sendCatalogueGift:(NSDictionary *)gift
+- (void)sendCatalogueGift:(TDAvailableGift *)gift
 				   toUser:(int64_t)userId
 					 name:(NSString *)name;
 
-- (void)continueSendCatalogueGift:(NSDictionary *)gift
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift
 						   toUser:(int64_t)userId
 							 name:(NSString *)name;
 
-- (void)sendCatalogueGift:(NSDictionary *)gift toChat:(int64_t)chatId;
+- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
 
-- (void)continueSendCatalogueGift:(NSDictionary *)gift toChat:(int64_t)chatId;
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
 
-- (NSArray *)pairsForCatalogueGift:(NSDictionary *)gift;
+- (NSArray *)pairsForCatalogueGift:(TDAvailableGift *)gift;
 
-- (NSDictionary *)catalogueSendToContactActionForGift:(NSDictionary *)gift;
+- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift;
 
-- (NSDictionary *)catalogueSendToChannelActionForGift:(NSDictionary *)gift;
+- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift;
 
 - (NSDictionary *)catalogueUpgradePreviewActionForGiftId:(long long)giftId
 												   title:(NSString *)title;
@@ -108,7 +123,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 										   title:(NSString *)title
 										   count:(NSInteger)resaleCount;
 
-- (void)pushCatalogueGift:(NSDictionary *)gift;
+- (void)pushCatalogueGift:(TDAvailableGift *)gift;
 
 - (void)pushGiftCatalogue;
 
@@ -116,11 +131,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)loadCollectionGiftsPage:(NSString *)offset
 					   collectionId:(int32_t)collectionId
-							 userId:(int64_t)userId
 							   list:(TGStarsListViewController *)list
 						 allGiftIds:(NSMutableArray *)allGiftIds;
 
-- (void)showSheetForCollectionGift:(NSDictionary *)gift
+- (void)showSheetForCollectionGift:(TDReceivedGift *)gift
 					  collectionId:(int32_t)collectionId
 						allGiftIds:(NSArray *)allGiftIds;
 
@@ -138,7 +152,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSDictionary *)collectionDeleteActionForId:(int32_t)collectionId;
 
-- (void)pushCollection:(NSDictionary *)collection all:(NSArray *)allCollections;
+- (void)pushCollection:(TDGiftCollection *)collection all:(NSArray *)allCollections;
 
 - (void)showCollectionLimitReachedAlert;
 
@@ -151,22 +165,22 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)pushCollectionPickerForGift:(NSString *)giftId;
 
 - (void)configureGiftSettings:(TGStarsDetailViewController *)controller
-					 settings:(NSDictionary *)settings;
+					 settings:(TDGiftSettings *)settings;
 
 - (void)pushGiftSettings;
 
-- (NSArray *)pairsForPaymentForm:(NSDictionary *)form;
+- (NSArray *)pairsForPaymentForm:(TDPaymentForm *)form;
 
-- (NSDictionary *)payWithStarsActionForForm:(NSDictionary *)form
-									  price:(long long)price
-								 controller:(TGStarsDetailViewController *)controller;
+- (NSDictionary *)payWithStarsActionForForm:(TDPaymentForm *)form
+									  invoice:(TDInputInvoice *)invoice
+										price:(long long)price
+								   controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushPaymentForm:(NSDictionary *)form;
-
-- (void)pushPaymentForm:(NSDictionary *)form
+- (void)pushPaymentForm:(TDPaymentForm *)form
+				invoice:(TDInputInvoice *)invoice
 		 intoNavigation:(UINavigationController *)nav;
 
-- (NSDictionary *)payWithHostedPageActionForForm:(NSDictionary *)form
+- (NSDictionary *)payWithHostedPageActionForForm:(TDPaymentForm *)form
 											 url:(NSString *)url
 									  controller:(TGStarsDetailViewController *)controller;
 
@@ -183,9 +197,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 							   starCount:(long long)starCount
 					  fromViewController:(UIViewController *)presenter;
 
-- (NSArray *)pairsForReceipt:(NSDictionary *)receipt;
+- (NSArray *)pairsForReceipt:(TDPaymentReceipt *)receipt;
 
-- (void)pushReceipt:(NSDictionary *)receipt intoNavigation:(UINavigationController *)nav;
+- (void)pushReceipt:(TDPaymentReceipt *)receipt intoNavigation:(UINavigationController *)nav;
 
 - (void)editPaidMessagePrice;
 
@@ -204,17 +218,17 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)affiliateBotName:(int64_t)botUserId;
 
-- (NSString *)affiliateDurationText:(NSDictionary *)program;
+- (NSString *)affiliateDurationText:(NSInteger)months;
 
-- (NSDictionary *)connectedAffiliateRow:(NSDictionary *)program;
+- (NSDictionary *)connectedAffiliateRow:(TDConnectedAffiliateProgram *)program;
 
-- (NSDictionary *)suggestedAffiliateRow:(NSDictionary *)found;
+- (NSDictionary *)suggestedAffiliateRow:(TDFoundAffiliateProgram *)found;
 
-- (void)pushConnectedAffiliateDetail:(NSDictionary *)program;
+- (void)pushConnectedAffiliateDetail:(TDConnectedAffiliateProgram *)program;
 
 - (void)disconnectAffiliate:(NSString *)url controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushSuggestedAffiliateDetail:(NSDictionary *)found;
+- (void)pushSuggestedAffiliateDetail:(TDFoundAffiliateProgram *)found;
 
 - (void)connectAffiliateProgram:(int64_t)botUserId controller:(TGStarsDetailViewController *)controller;
 
@@ -248,17 +262,17 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)pickChatWithHandler:(void (^)(int64_t chatId))handler;
 
-- (NSString *)priceTextForOption:(NSDictionary *)option;
+- (NSString *)priceTextForOption:(TDStarPaymentOption *)option;
 
-- (void)fillList:(TGStarsListViewController *)list withOptions:(NSArray *)options;
+- (void)fillList:(TGStarsListViewController *)list withResult:(TDStarPaymentOptions *)result error:(TDError *)error;
 
 - (void)pushStarPacksForUser:(int64_t)userId name:(NSString *)name;
 
 - (void)pushStarPacks;
 
-- (NSArray *)pairsForTransaction:(NSDictionary *)transaction;
+- (NSArray *)pairsForTransaction:(TDStarTransaction *)transaction;
 
-- (void)pushTransactionDetails:(NSDictionary *)transaction;
+- (void)pushTransactionDetails:(TDStarTransaction *)transaction;
 
 - (void)finishAction:(TGStarsDetailViewController *)controller
 			 success:(BOOL)success
@@ -273,11 +287,11 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)promptGiftPrivacyForText:(NSString *)text
 					  completion:(void (^)(NSString *text, BOOL isPrivate))completion;
 
-- (NSDictionary *)giftVisibilityActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftVisibilityActionForGift:(TDReceivedGift *)gift
 									   giftId:(NSString *)giftId
 								   controller:(TGStarsDetailViewController *)controller;
 
-- (NSDictionary *)giftPinActionForGift:(NSDictionary *)gift
+- (NSDictionary *)giftPinActionForGift:(TDReceivedGift *)gift
 								giftId:(NSString *)giftId
 							controller:(TGStarsDetailViewController *)controller;
 
@@ -306,7 +320,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (NSDictionary *)giftRemoveFromSaleActionForGiftId:(NSString *)giftId
 										 controller:(TGStarsDetailViewController *)controller;
 
-- (NSArray *)giftActionsFor:(NSDictionary *)gift
+- (NSArray *)giftActionsFor:(TDReceivedGift *)gift
 				 controller:(TGStarsDetailViewController *)controller;
 
 - (NSDictionary *)giftUseColoursActionForId:(long long)coloursId
@@ -318,7 +332,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)askResalePriceForGift:(NSString *)giftId
 				   controller:(TGStarsDetailViewController *)controller;
 
-- (NSArray *)pairsForSubscription:(NSDictionary *)subscription;
+- (NSArray *)pairsForSubscription:(TDStarSubscription *)subscription;
 
 - (NSDictionary *)subscriptionRejoinActionForId:(NSString *)subscriptionId
 									 controller:(TGStarsDetailViewController *)controller;
@@ -327,20 +341,15 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 									   canceled:(BOOL)canceled
 									 controller:(TGStarsDetailViewController *)controller;
 
-- (void)pushSubscriptionDetails:(NSDictionary *)subscription;
+- (void)pushSubscriptionDetails:(TDStarSubscription *)subscription;
 
 - (void)configureGiftDetail:(TGStarsDetailViewController *)controller
-				   withGift:(NSDictionary *)gift;
-
-- (NSArray *)pinnedGiftIdsTogglingGift:(NSString *)giftId
-								 pinned:(BOOL)pinned
-					   currentPinnedIds:(NSArray<NSString *> *)currentPinnedIds;
+				   withGift:(TDReceivedGift *)gift;
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
-				   giftId:(NSString *)giftId
-				 fallback:(NSDictionary *)fallback;
+				   giftId:(NSString *)giftId;
 
-- (void)pushGiftDetails:(NSDictionary *)gift;
+- (void)pushGiftDetails:(TDReceivedGift *)gift channelGift:(BOOL)isChannelGift;
 
 - (void)handleTransactionsTapAtRow:(NSInteger)row;
 
@@ -382,20 +391,18 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)dateTextFromValue:(NSNumber *)value;
 
-- (NSString *)counterpartyForTransaction:(NSDictionary *)transaction;
+- (NSString *)counterpartyForTransaction:(TDStarTransaction *)transaction;
 
-- (BOOL)transactionIsRefund:(NSDictionary *)transaction;
+- (NSString *)subtitleForTransaction:(TDStarTransaction *)transaction;
 
-- (NSString *)subtitleForTransaction:(NSDictionary *)transaction;
-
-- (NSString *)senderNameForGift:(NSDictionary *)gift;
+- (NSString *)senderNameForGift:(TDReceivedGift *)gift;
 
 - (NSString *)initialsForName:(NSString *)name;
 
 - (NSString *)periodTextForSeconds:(long long)seconds;
 
-- (NSString *)titleForSubscription:(NSDictionary *)subscription;
+- (NSString *)titleForSubscription:(TDStarSubscription *)subscription;
 
-- (NSString *)subtitleForSubscription:(NSDictionary *)subscription;
+- (NSString *)subtitleForSubscription:(TDStarSubscription *)subscription;
 
 @end

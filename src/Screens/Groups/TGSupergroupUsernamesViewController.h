@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGSupergroupUsernamesController.h"
 
-@interface TGSupergroupUsernamesViewController : TGTableScreenController
+@interface TGSupergroupUsernamesViewController : TGSupergroupUsernamesController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSMutableArray *active;
 @property (nonatomic, strong) NSMutableArray *disabled;

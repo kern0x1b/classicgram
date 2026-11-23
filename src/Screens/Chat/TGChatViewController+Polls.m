@@ -1,8 +1,6 @@
-#import "TGClient+Messages.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
-#import "TGClient+MessageContent.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
@@ -63,7 +61,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sendPollWithQuestion:question
+	[TGMessageService sendPollWithQuestion:question
 									options:options
 								  anonymous:anonymous
 							multipleAnswers:multipleAnswers
@@ -72,17 +70,16 @@
 									 toChat:self.chatId
 									 thread:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
-								 savedTopic:self.savedTopicId
 									replyTo:self.replyToId
 								sendOptions:[self sendOptionsDictionary]
-								 completion:^(int64_t messageId) {
+								 completion:^(__unused TDMessage *message, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf) {
 										 if (completion)
-											 completion(messageId != 0);
+											 completion(error == nil);
 										 return;
 									 }
-									 if (!messageId) {
+									 if (error) {
 										 [TGSnackbar showInView:strongSelf.view
 															text:TGStr_Toast_CouldNotSendPoll()
 														 seconds:3
@@ -101,17 +98,17 @@
 - (NSString *)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionTitleAtIndex:(NSUInteger)index
 					 atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
-		return @"";
-	return options[index].text.text ?: @"";
+		return nil;
+	return options[index].text.text;
 }
 
 - (CGFloat)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionFractionAtIndex:(NSUInteger)index
 						atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return 0;
@@ -121,7 +118,7 @@
 - (NSInteger)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionPercentValueAtIndex:(NSUInteger)index
 							atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return 0;
@@ -131,18 +128,18 @@
 - (BOOL)bubbleCell:(TGMessageRowCell *)__unused cell
 	pollOptionIsChosenAtIndex:(NSUInteger)index
 						atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
 	if (index >= options.count)
 		return NO;
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 	NSMutableSet *pendingSelection = messageId ? self.pollPendingSelections[@(messageId)] : nil;
 	if (pendingSelection)
 		return [pendingSelection containsObject:@(index)];
 	return options[index].isChosen;
 }
 
-- (NSString *)pollSubtitleFor:(NSDictionary *)m {
+- (NSString *)pollSubtitleFor:(TGMessagePresentation *)m {
 	TDPoll *poll = TGMessagePoll(m);
 	BOOL closed = poll.isClosed;
 	NSInteger total = poll.totalVoterCount;
@@ -158,11 +155,11 @@
 - (void)bubbleCell:(TGMessageRowCell *)__unused cell
 	didTapPollOptionAtIndex:(NSUInteger)index
 					  atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	TDPoll *poll = TGMessagePoll(m);
 	if (poll.isClosed)
 		return;
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return;
 	NSArray<TDPollOption *> *options = TGMessagePoll(m).options;
@@ -214,8 +211,8 @@
 }
 
 - (void)retractPollVoteForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return;
 	NSNumber *messageKey = @(messageId);
@@ -230,10 +227,7 @@
 	NSNumber *messageKey = @(messageId);
 	[self.pollVotesInFlight addObject:messageKey];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] votePoll:messageId
-						  inChat:self.chatId
-						 options:voteOptions
-					  completion:^(TDError *error) {
+	[TGMessageService setPollAnswerWithChatId:self.chatId messageId:messageId optionIds:voteOptions completion:^(__unused TDOk *ok, TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
@@ -253,8 +247,8 @@
 }
 
 - (void)promptAddPollOptionForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return;
 
@@ -281,7 +275,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addPollOptionText:text
+	[TGMessageService addPollOptionText:text
 								inMessage:messageId
 									 chat:self.chatId
 							   completion:^(TDError *error) {

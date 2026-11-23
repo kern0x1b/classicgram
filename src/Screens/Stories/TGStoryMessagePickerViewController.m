@@ -1,62 +1,68 @@
 #import "TGStoryMessagePickerViewController.h"
-#import "TGStoryMessagePickerDataSource.h"
-#import "TGStoryMessagePickerScreen.h"
+#import "TGStoryMessagePickerListBridge.h"
+#import "TGMessagePresentation.h"
+#import "TGMessageService.h"
+#import "TGStoryService.h"
 #import "TGClient.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Notifications.h"
 #import "TGStrings.h"
 #import "TGSnackbar.h"
+#import "TGChatService.h"
 
 static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
-@interface TGStoryMessagePickerViewController ()
-@property (nonatomic, strong) TGStoryMessagePickerDataSource *source;
+@interface TGStoryMessagePickerViewController () <TGStoryMessagePickerListHandler>
+@property (nonatomic, strong) TGStoryMessagePickerListBridge *list;
+@property (nonatomic, copy) NSString *chatTitleText;
 @property (nonatomic, assign) BOOL checkingPick;
 @end
 
 @implementation TGStoryMessagePickerViewController
 
 - (instancetype)init {
-	TGStoryMessagePickerDataSource *source = [[TGStoryMessagePickerDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGStoryMessagePickerScreenBuild(source); } style:TGStoryMessagePickerScreenStyle()];
+	TGStoryMessagePickerListBridge *list = [[TGStoryMessagePickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onPick = ^(int64_t messageId) {
-			[weakSelf pickMessageId:messageId];
-		};
-		source.onCancel = ^{
-			[weakSelf cancelPressed];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
 - (void)viewDidLoad {
-	self.source.chatTitle = [[TGClient shared] titleForChatId:self.chatId] ?: @"";
+	self.chatTitleText = [TGChatService titleForChatId:self.chatId];
+	self.title = self.chatTitleText;
 	[super viewDidLoad];
-	[self reload];
 }
 
-- (void)cancelPressed {
+- (NSString *)chatTitle {
+	return self.chatTitleText;
+}
+
+- (void)cancelPicker {
 	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)reload {
-	self.source.loaded = NO;
-	[self refreshScreen];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
+	[TGMessageService historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
 						   completion:^(NSArray *found) {
 							   typeof(self) strongSelf = weakSelf;
 							   if (strongSelf == nil)
 								   return;
-							   strongSelf.source.messages = [found isKindOfClass:NSArray.class]
-									   ? [found reverseObjectEnumerator].allObjects
-									   : @[];
-							   strongSelf.source.loaded = YES;
-							   [strongSelf refreshScreen];
+							   NSArray *messages = [found isKindOfClass:NSArray.class]
+								   ? [found reverseObjectEnumerator].allObjects
+								   : @[];
+							   completion(messages, nil);
 						   }];
+}
+
+- (void)selectModel:(TGMessagePresentation *)model {
+	NSNumber *messageId = model.messageId;
+	if (![messageId isKindOfClass:NSNumber.class])
+		return;
+	[self pickMessageId:[messageId longLongValue]];
 }
 
 - (void)pickMessageId:(int64_t)messageId {
@@ -64,7 +70,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 		return;
 	self.checkingPick = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageCanBeSharedInStory:messageId inChat:self.chatId
+	[TGStoryService messageCanBeSharedInStory:messageId inChat:self.chatId
 									  completion:^(BOOL canShare, TDError *error) {
 										  typeof(self) strongSelf = weakSelf;
 										  if (strongSelf == nil)

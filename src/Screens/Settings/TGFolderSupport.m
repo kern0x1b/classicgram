@@ -7,6 +7,7 @@
 #import "TGFolderSupport.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
+#import "TGFolderService.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -18,12 +19,12 @@
 + (NSString *)glyphForIconName:(NSString *)name {
 	if (![name isKindOfClass:[NSString class]] || !name.length)
 		return nil;
-	NSString *symbol = [[TGClient shared] symbolForFolderIconName:name];
+	NSString *symbol = [TGFolderService symbolForFolderIconName:name];
 	return symbol.length ? symbol : nil;
 }
 
 + (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
-	[[TGClient shared] chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
+	[TGFolderService chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(nil, error);

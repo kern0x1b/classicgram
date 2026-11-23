@@ -43,8 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
 	   isDisconnected:(BOOL)isDisconnected
 		 connectionId:(int64_t)connectionId;
 
-- (void)sendSignalingData:(NSData *)data forCallId:(int32_t)callId;
-
 @end
 
 NS_ASSUME_NONNULL_END

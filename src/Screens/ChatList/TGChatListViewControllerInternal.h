@@ -3,11 +3,16 @@
 #import "TGChatCell.h"
 #import "TGChatListId.h"
 #import "TGPlaceholderView.h"
+#import "TGNotificationCatalog.h"
 
-@class TGChatListDataSource;
+@class TDUpdate;
+@class TGChatListListBridge;
+@protocol TGChatListListHandler;
 @class TGAvatarArrivalCoalescer;
 @class TDSession;
 @class TDChat;
+@class TGUnreadMessageCountDidChangePayload;
+@class TGUnreadChatCountDidChangePayload;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
@@ -16,7 +21,7 @@ UIColor *TGSecretChatColour(void);
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate>
-@property (nonatomic, strong) TGChatListDataSource *source;
+@property (nonatomic, strong) TGChatListListBridge *list;
 @property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
@@ -75,7 +80,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, weak) TGChatCell *openSwipeCell;
 @property (nonatomic, strong) NSMutableDictionary *secretStatuses;
 @property (nonatomic, strong) NSMutableSet *secretStatusesRequested;
-@property (nonatomic, strong) NSMutableDictionary *muteRemaining;
+@property (nonatomic, strong) NSMutableSet *secretStatusesFailed;
 @property (nonatomic, strong) TDSession *unconfirmedSession;
 @property (nonatomic, strong) NSArray *folderSheetItems;
 @property (nonatomic, strong) NSArray *rowActionKinds;
@@ -145,6 +150,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (UIView *)storyTrayCellForPoster:(NSDictionary *)poster index:(NSUInteger)index left:(CGFloat)x;
 - (void)storyCellTapped:(UITapGestureRecognizer *)tap;
 - (void)refreshStoryPosters;
+- (void)loadActiveStoriesForPosters;
 - (void)commitStoryPosters;
 - (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar;
 - (void)styleSearchBar;
@@ -156,8 +162,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)reload;
 - (void)pumpFolderIfEmpty:(NSInteger)folderId;
 - (void)refreshUnreadCounters;
-- (void)handleUnreadMessageCountUpdate:(NSDictionary *)info;
-- (void)handleUnreadChatCountUpdate:(NSDictionary *)info;
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload;
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload;
 - (NSString *)unreadSuffixForList:(TGChatListId)list;
 - (void)loadMoreIfNeeded;
 - (NSArray *)headerRows;
@@ -197,7 +203,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)fetchMissingAvatars;
 - (void)fetchMissingAvatarsThrottled;
 - (NSString *)secretHandshakeTextForChat:(TDChat *)chat;
-- (void)secretChatStateNotificationReceived:(NSNotification *)note;
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
 
 @end
 
@@ -235,7 +241,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)dismissMutePicker;
 - (void)commitMutePicker;
 - (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex;
-- (void)refreshMuteRemainingForChat:(int64_t)chatId;
 - (NSString *)unmuteTitleForChat:(int64_t)chatId;
 - (void)setChat:(int64_t)chatId archived:(BOOL)archived;
 - (NSInteger)pinnedChatCount;
@@ -281,7 +286,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)foldersChanged;
 - (BOOL)folderExists:(NSInteger)folderId;
 - (void)installStoryObserver;
-- (void)handleStoryUpdate:(id)update;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload;
 - (NSString *)storyTitleForChat:(int64_t)chatId;
 - (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId;
 - (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt;

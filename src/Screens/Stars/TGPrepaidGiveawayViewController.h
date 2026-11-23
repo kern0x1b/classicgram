@@ -1,7 +1,9 @@
-#import "TGTableScreenController.h"
+#import "TGPrepaidGiveawaysController.h"
 
-@interface TGPrepaidGiveawayViewController : TGTableScreenController
+@class TDPrepaidGiveaway;
 
-- (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray *)giveaways;
+@interface TGPrepaidGiveawayViewController : TGPrepaidGiveawaysController
+
+- (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray<TDPrepaidGiveaway *> *)giveaways;
 
 @end

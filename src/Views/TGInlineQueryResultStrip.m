@@ -1,6 +1,7 @@
 #import "TGInlineQueryResultStrip.h"
 #import "TGTheme.h"
 #import "TGInlineResultCell.h"
+#import "TGInlineResultItem.h"
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
 
@@ -127,8 +128,8 @@ static const NSUInteger kInlineResultMaxVisibleRows = 4;
 	}
 
 	NSInteger resultIndex = [self resultIndexForRow:indexPath.row];
-	NSDictionary *result = self.results[(NSUInteger)resultIndex];
-	[cell configureWithResult:result];
+	TGInlineResultItem *result = self.results[(NSUInteger)resultIndex];
+	[cell configureWithItem:result];
 	[self loadThumbnailForResult:result intoCell:cell];
 
 	if (resultIndex + 5 >= (NSInteger)self.results.count && self.onNeedsMoreResults)
@@ -137,8 +138,8 @@ static const NSUInteger kInlineResultMaxVisibleRows = 4;
 	return cell;
 }
 
-- (void)loadThumbnailForResult:(NSDictionary *)result intoCell:(UITableViewCell *)cell {
-	NSNumber *thumbId = result[@"thumbId"];
+- (void)loadThumbnailForResult:(TGInlineResultItem *)result intoCell:(UITableViewCell *)cell {
+	NSNumber *thumbId = result.thumbnailFileId;
 	if (!thumbId)
 		return;
 	UIImage *cached = self.thumbnails[thumbId];
@@ -146,7 +147,7 @@ static const NSUInteger kInlineResultMaxVisibleRows = 4;
 		cell.imageView.image = cached;
 		return;
 	}
-	NSString *resultId = result[@"id"];
+	NSString *resultId = result.identifier;
 	__weak typeof(self) weakSelf = self;
 	__weak UITableViewCell *weakCell = cell;
 	[TGFileDownloadService downloadFile:[thumbId longLongValue] completion:^(NSString *path) {
@@ -169,8 +170,8 @@ static const NSUInteger kInlineResultMaxVisibleRows = 4;
 				NSInteger resultIndex = [innerSelf resultIndexForRow:current.row];
 				if (resultIndex < 0 || (NSUInteger)resultIndex >= innerSelf.results.count)
 					return;
-				NSDictionary *stillShowing = innerSelf.results[(NSUInteger)resultIndex];
-				if (![stillShowing[@"id"] isEqual:resultId])
+				TGInlineResultItem *stillShowing = innerSelf.results[(NSUInteger)resultIndex];
+				if (![stillShowing.identifier isEqual:resultId])
 					return;
 				stillVisible.imageView.image = image;
 				[stillVisible setNeedsLayout];
@@ -193,7 +194,7 @@ static const NSUInteger kInlineResultMaxVisibleRows = 4;
 	NSInteger resultIndex = [self resultIndexForRow:indexPath.row];
 	if (resultIndex < 0 || (NSUInteger)resultIndex >= self.results.count)
 		return;
-	NSDictionary *result = self.results[(NSUInteger)resultIndex];
+	TGInlineResultItem *result = self.results[(NSUInteger)resultIndex];
 	[self clear];
 	if (self.onResultPicked)
 		self.onResultPicked(result);

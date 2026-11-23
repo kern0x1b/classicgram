@@ -1,9 +1,11 @@
 #import "TGReactionPickerView.h"
 #import "TGReactionPickerViewInternal.h"
+#import "TGNotificationCatalog.h"
 
 #import "TGReactionService.h"
 
 #import <QuartzCore/QuartzCore.h>
+#import "TGImageRender.h"
 
 const CGFloat kStripHeight = 41.0f;
 const CGFloat kStripButtonWidth = 44.0f;
@@ -47,10 +49,9 @@ UIImage *TGReactionScaledIcon(UIImage *image, CGFloat side) {
 	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
 		scale = [[UIScreen mainScreen] scale];
 
-	UIGraphicsBeginImageContextWithOptions(target, NO, scale);
-	[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *result = TGRenderImage(target, NO, scale, ^{
+		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+	});
 	return result;
 }
 
@@ -188,26 +189,18 @@ UIImage *TGReactionStretch(NSString *name, int cap) {
 	sOpenPicker = picker;
 
 	__weak TGReactionPickerView *weakPicker = picker;
-	picker->_backgroundDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGReactionPickerView *strongPicker = weakPicker;
-					if (!strongPicker)
-						return;
-					[strongPicker externalDismiss];
-				}];
-	picker->_orientationDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationWillChangeStatusBarOrientationNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGReactionPickerView *strongPicker = weakPicker;
-					if (!strongPicker)
-						return;
-					[strongPicker externalDismiss];
-				}];
+	picker->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGReactionPickerView *strongPicker = weakPicker;
+		if (!strongPicker)
+			return;
+		[strongPicker externalDismiss];
+	}];
+	picker->_orientationDismissObserverToken = [TGApplicationWillChangeStatusBarOrientation observe:^{
+		__strong TGReactionPickerView *strongPicker = weakPicker;
+		if (!strongPicker)
+			return;
+		[strongPicker externalDismiss];
+	}];
 
 	[picker showSpinner];
 	[picker present];

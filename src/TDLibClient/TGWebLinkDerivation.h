@@ -2,7 +2,6 @@
 
 @class TDDeepLinkInfo;
 @class TDInternalLinkType;
-@class TDLinkPreview;
 @class TDLoginUrlInfo;
 @class TDOauthLinkInfo;
 
@@ -10,7 +9,5 @@ NS_ASSUME_NONNULL_BEGIN
 
 BOOL TGWebLinkTypeSupported(TDInternalLinkType *_Nullable type);
 NSString *_Nullable TGWebLinkDeepLinkText(TDDeepLinkInfo *_Nullable info);
-BOOL TGWebLinkDeepLinkNeedsUpdate(TDDeepLinkInfo *_Nullable info);
-NSDictionary *_Nullable TGWebLinkPreview(TDLinkPreview *_Nullable preview);
 
 NS_ASSUME_NONNULL_END

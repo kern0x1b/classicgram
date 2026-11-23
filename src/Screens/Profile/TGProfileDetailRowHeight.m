@@ -17,7 +17,7 @@ CGFloat TGProfileDetailValueWidthForContentWidth(CGFloat contentWidth) {
 CGFloat TGProfileDetailValueHeight(NSString *value, UIFont *font, CGFloat contentWidth) {
 	CGSize bounds = CGSizeMake(TGProfileDetailValueWidthForContentWidth(contentWidth),
 		kValueMeasurementLimit);
-	CGSize size = [(value ?: @"") sizeWithFont:font
+	CGSize size = [(value) sizeWithFont:font
 							 constrainedToSize:bounds
 								 lineBreakMode:NSLineBreakByWordWrapping];
 	return MAX(kValueMinimumHeight, size.height);

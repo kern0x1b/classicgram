@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGAgeVerificationController.h"
 
-@interface TGAgeVerificationViewController : TGTableScreenController
+@interface TGAgeVerificationViewController : TGAgeVerificationController
 
 @end

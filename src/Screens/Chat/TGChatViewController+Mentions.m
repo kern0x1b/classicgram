@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGMessageService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -10,6 +11,7 @@
 #import "TGClient+Search.h"
 #import "TGMessagePresentation.h"
 #import "TDLib.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Mentions)
 
@@ -17,7 +19,7 @@
 
 - (void)loadUnreadMentions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:self.chatId
+	[TGMessageService searchMessagesInChat:self.chatId
 									  query:@""
 							   senderUserId:0
 									 filter:@"searchMessagesFilterUnreadMention"
@@ -40,16 +42,15 @@
 
 static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	CGSize size = CGSizeMake(kFloatingButtonSide, kFloatingButtonSide);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 0.5f, 0.5f);
-	[fill setFill];
-	CGContextFillEllipseInRect(ctx, disc);
-	[border setStroke];
-	CGContextSetLineWidth(ctx, 1.0f);
-	CGContextStrokeEllipseInRect(ctx, disc);
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 0.5f, 0.5f);
+		[fill setFill];
+		CGContextFillEllipseInRect(ctx, disc);
+		[border setStroke];
+		CGContextSetLineWidth(ctx, 1.0f);
+		CGContextStrokeEllipseInRect(ctx, disc);
+	});
 	return image;
 }
 
@@ -98,8 +99,8 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self layoutFloatingButtons];
 }
 
-- (void)unreadMentionsUpdateReceived:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)unreadMentionsUpdateReceived:(TGChatUnreadMentionsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadUnreadMentions];
 }
@@ -111,7 +112,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 		return;
 	}
 	[self.mentionIds removeLastObject];
-	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
+	[TGMessageService markMessagesReadInChat:self.chatId messageIds:@[ next ]];
 	if (![self scrollToMessageId:next.longLongValue])
 		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.mentionIds.count)
@@ -124,7 +125,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 
 - (void)loadUnreadReactions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] unreadReactionsInChat:self.chatId
+	[TGMessageService unreadReactionsInChat:self.chatId
 									 threadId:self.threadId
 						  directMessagesTopic:self.directMessagesTopicId
 								   savedTopic:self.savedTopicId
@@ -134,7 +135,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 									  TGChatViewController *strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
-									  strongSelf.reactionMessageIds = [(messageIds ?: @[]) mutableCopy];
+									  strongSelf.reactionMessageIds = [messageIds mutableCopy];
 									  [strongSelf updateReactionButton];
 								  }];
 }
@@ -155,8 +156,8 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self layoutFloatingButtons];
 }
 
-- (void)unreadReactionsUpdateReceived:(NSNotification *)note {
-	if ([note.object longLongValue] != self.chatId)
+- (void)unreadReactionsUpdateReceived:(TGChatUnreadReactionsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadUnreadReactions];
 }
@@ -168,7 +169,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 		return;
 	}
 	[self.reactionMessageIds removeObjectAtIndex:0];
-	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
+	[TGMessageService markMessagesReadInChat:self.chatId messageIds:@[ next ]];
 	if (![self scrollToMessageId:next.longLongValue])
 		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.reactionMessageIds.count)

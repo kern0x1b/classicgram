@@ -7,9 +7,8 @@
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGClient+Premium.h"
-#import "TGClient+Contacts.h"
-#import "TGClient+Payments.h"
+#import "TGContactsService.h"
+#import "TGStarsService.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
 #import "TGAlertView.h"
@@ -38,7 +37,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 }
 
 - (BOOL)textField:(UITextField *)field shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string {
-	NSString *current = field.text ?: @"";
+	NSString *current = field.text;
 	if (range.location > current.length)
 		return NO;
 	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];
@@ -81,7 +80,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] starBalanceWithCompletion:^(long long balance, TDError *error) {
+	[TGStarsService starBalanceWithCompletion:^(long long balance, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -187,7 +186,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
-	[[TGClient shared] searchContacts:@""
+	[TGContactsService searchContacts:@""
 								limit:200
 						   completion:^(NSArray *users, TDError *error) {
 							   typeof(self) strongSelf = weakSelf;

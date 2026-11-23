@@ -12,6 +12,8 @@
 @property (nonatomic, assign) NSInteger slotAwaitingSignOut;
 @property (nonatomic, assign) NSInteger slotToResumeAfterSignOut;
 @property (nonatomic, copy) NSString *scopeToDiscardAfterSwitch;
+- (void)load;
+- (void)saveWithoutFlush;
 @end
 
 #endif

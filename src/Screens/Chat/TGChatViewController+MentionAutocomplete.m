@@ -8,6 +8,8 @@
 #import "TGClient+Groups.h"
 #import "TGMentionSuggestionStrip.h"
 #import "TGMentionTrigger.h"
+#import "TGSettingsService.h"
+#import "TGGroupService.h"
 
 static const NSInteger kMentionSuggestionLimit = 24;
 static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
@@ -16,7 +18,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 
 - (BOOL)mentionAutocompleteEligible {
 	return self.group && self.chatId != 0 &&
-		self.chatId != [[TGClient shared] savedMessagesChatId];
+		self.chatId != [TGSettingsService savedMessagesChatId];
 }
 
 - (void)textViewDidChangeSelection:(UITextView *)textView {
@@ -36,7 +38,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		return;
 	}
 
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSRange caret = self.input.selectedRange;
 	NSRange trigger = TGMentionTriggerRangeInText(text, caret.location);
 	if (trigger.location == NSNotFound) {
@@ -60,7 +62,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.mentionQueryGeneration)
 				return;
-			[[TGClient shared] mentionCandidatesInGroup:chatId
+			[TGGroupService mentionCandidatesInGroup:chatId
 												  query:query
 												  limit:kMentionSuggestionLimit
 											 completion:^(NSArray<TDUser *> *candidates, TDError *error) {
@@ -70,7 +72,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 												 if (![innerSelf mentionAutocompleteEligible])
 													 return;
 												 NSRange stillTrigger = TGMentionTriggerRangeInText(
-													 innerSelf.input.text ?: @"", innerSelf.input.selectedRange.location);
+													 innerSelf.input.text, innerSelf.input.selectedRange.location);
 												 if (stillTrigger.location == NSNotFound ||
 													 !NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
 													 return;
@@ -137,7 +139,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 
 - (void)insertMentionCandidate:(TDUser *)candidate {
 	NSRange trigger = self.mentionTriggerRange;
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	if (trigger.location == NSNotFound || NSMaxRange(trigger) > text.length) {
 		[self clearMentionSuggestions];
 		return;

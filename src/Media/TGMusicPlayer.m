@@ -1,9 +1,10 @@
 #import "TGMusicPlayer.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
 #import "TGClient.h"
-#import "TGClient+Search.h"
+#import "TGMessageService.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGVoiceDecoder.h"
@@ -16,9 +17,11 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
+#import "TGFriendlyError.h"
 
-NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChanged";
-NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgress";
+NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
+NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgressNotification";
 
 NSString *const TGMusicTrackMessageId = @"messageId";
 NSString *const TGMusicTrackChatId = @"chatId";
@@ -112,28 +115,19 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 	_playlist = [NSMutableArray array];
 	_index = NSNotFound;
 	_voiceRate = [TGPreferenceFlags voicePlaybackRate];
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
-	_applicationBackgroundedObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationBackgrounded:note];
-				}];
-	_applicationForegroundedObserverToken = [centre
-		addObserverForName:UIApplicationWillEnterForegroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf applicationForegrounded:note];
-				}];
+	_applicationBackgroundedObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationBackgrounded];
+	}];
+	_applicationForegroundedObserverToken = [TGApplicationWillEnterForeground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf applicationForegrounded];
+	}];
 	return self;
 }
 
@@ -156,12 +150,12 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 + (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *kind = TGMusicString(message[@"kind"]);
+	NSString *kind = TGMusicString(TGMessageModel(message).content.typeName);
 	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
 	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
 		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
-	if (!media.fileId || ![message[@"id"] isKindOfClass:NSNumber.class])
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(message)];
+	if (!media.fileId || !TGMessageModel(message).identifier)
 		return nil;
 
 	NSString *fileName = media.fileName;
@@ -178,7 +172,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 
 	TDMessageContent *typed = TGMessageModel(message).content;
 	return @{
-		TGMusicTrackMessageId : message[@"id"],
+		TGMusicTrackMessageId : @(TGMessageModel(message).identifier),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
 		TGMusicTrackFileId : media.fileId,
 		TGMusicTrackTitle : title,
@@ -187,8 +181,8 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
 		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
-			[message[@"outgoing"] boolValue]),
-		TGMusicTrackDate : message[@"date"] ?: @0,
+			TGMessageModel(message).isOutgoing),
+		TGMusicTrackDate : @(TGMessageModel(message).date),
 		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
 	};
 }
@@ -381,7 +375,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		return;
 	}
 
-	NSDictionary *track = @{
+	NSMutableDictionary *track = [@{
 		TGMusicTrackMessageId : @(messageId),
 		TGMusicTrackChatId : @(chatId),
 		TGMusicTrackFileId : @(fileId),
@@ -390,10 +384,11 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		TGMusicTrackFileName : @"",
 		TGMusicTrackDuration : @(duration),
 		TGMusicTrackIsVoice : @YES,
-		TGMusicTrackSender : sender ?: @"",
 		TGMusicTrackDate : @(date),
 		TGMusicTrackAlbumCoverId : @0,
-	};
+	} mutableCopy];
+	if (sender)
+		track[TGMusicTrackSender] = sender;
 
 	_chatTitle = nil;
 	[_playlist removeAllObjects];
@@ -421,30 +416,35 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	_playlistLoading = YES;
 	NSString *chatTitle = _chatTitle;
 	__weak TGMusicPlayer *weakSelf = self;
-	[[TGClient shared] sharedMediaInChat:chatId
+	[TGMessageService sharedMessagesInChat:chatId
 								 topicId:0
 								   query:@""
 							  filterName:filter
 						   fromMessageId:0
 								   limit:kPlaylistLimit
-							  completion:^(NSDictionary *result, int64_t nextFromMessageId) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
 								  (void)nextFromMessageId;
 								  TGMusicPlayer *strongSelf = weakSelf;
 								  if (!strongSelf)
 									  return;
 								  strongSelf->_playlistLoading = NO;
+								  if (error != nil) {
+									  [strongSelf presentAlertWithMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									  [strongSelf resumeAfterPlaylistArrived];
+									  return;
+								  }
 								  if (![strongSelf isCurrentMessage:messageId inChat:chatId]) {
 									  [strongSelf resumeAfterPlaylistArrived];
 									  return;
 								  }
-								  NSArray *messages = [result[@"messages"] isKindOfClass:NSArray.class]
-									  ? result[@"messages"]
-									  : nil;
 								  if (!messages.count)
 									  return;
 
 								  NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:messages.count];
-								  for (NSDictionary *raw in [messages reverseObjectEnumerator]) {
+								  for (TDMessage *message in [messages reverseObjectEnumerator]) {
+									  NSDictionary *raw = message.rawJSON;
+									  if (!raw)
+										  continue;
 									  NSDictionary *entry = TGMusicTrackFromRawMessage(raw, chatTitle);
 									  if (!entry)
 										  continue;
@@ -567,7 +567,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (void)failedWithMessage:(NSString *)message {
 	_loading = NO;
 	[self stop];
-	UIAlertView *alert = [UIAlertView alloc];
+	[self presentAlertWithMessage:message];
+}
+
+- (void)presentAlertWithMessage:(NSString *)message {
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
@@ -1067,11 +1071,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		[self updateNowPlaying];
 }
 
-- (void)applicationBackgrounded:(NSNotification *)note {
+- (void)applicationBackgrounded {
 	[self stopTick];
 }
 
-- (void)applicationForegrounded:(NSNotification *)note {
+- (void)applicationForegrounded {
 	if (self.playing)
 		[self startTick];
 }
@@ -1079,15 +1083,11 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 #pragma mark - notifications
 
 - (void)postStateChanged {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerStateChangedNotification
-					  object:self];
+	[TGMusicPlayerStateChanged postObject:self];
 }
 
 - (void)postProgress {
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGMusicPlayerProgressNotification
-					  object:self];
+	[TGMusicPlayerProgress postObject:self];
 }
 
 @end

@@ -3,13 +3,7 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGScreenSchemaWebBrowserTestFidelity(void);
-TGTestOutcome TGScreenSchemaWebBrowserTestShape(void);
-TGTestOutcome TGScreenSchemaWebBrowserTestSwitchRow(void);
-TGTestOutcome TGScreenSchemaWebBrowserTestSwitchFailureReloadsAndAlerts(void);
 TGTestOutcome TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval(void);
-TGTestOutcome TGScreenSchemaWebBrowserTestExceptionsSection(void);
 TGTestOutcome TGScreenSchemaWebBrowserTestRemovalURLAndRows(void);
-TGTestOutcome TGScreenSchemaWebBrowserTestRedrawAfterChange(void);
 
 #endif

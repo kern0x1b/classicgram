@@ -3,8 +3,9 @@
 #import "TDLib.h"
 #import "TGStrings.h"
 #import "TGClient.h"
-#import "TGClient+Forums.h"
+#import "TGForumTopicService.h"
 #import "TGClient+Notifications.h"
+#import "TGAlertView.h"
 
 @implementation TGTopicsViewController (TopicActions)
 
@@ -13,7 +14,7 @@
 }
 
 - (void)showError:(NSString *)message {
-	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
+	[[[TGAlertView alloc] initWithTitle:nil message:message delegate:nil
 					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
@@ -177,7 +178,7 @@
 		[self showError:TGStr_Topics_CouldNotLoad()];
 		return;
 	}
-	TGTopicInfoController *info = [[TGTopicInfoController alloc] init];
+	TGTopicInfoViewController *info = [[TGTopicInfoViewController alloc] init];
 	info.chatId = self.chatId;
 	info.topicId = topicId;
 	info.topicName = t.info.name;
@@ -186,7 +187,7 @@
 }
 
 - (void)showPinLimitReachedAlert {
-	NSInteger max = [TGClient shared].pinnedForumTopicCountMax;
+	NSInteger max = [TGForumTopicService pinnedForumTopicCountMax];
 	NSString *message = TGStr_ChatList_MaxThreadPinsFinalText(max);
 	TGAlertView *alert = [[TGAlertView alloc]
 		initWithTitle:TGStr_Premium_LimitReached()
@@ -198,13 +199,12 @@
 }
 
 - (void)setTopic:(int32_t)topicId pinned:(BOOL)pin {
-	if (pin && [self pinnedCount] + 1 > [TGClient shared].pinnedForumTopicCountMax) {
+	if (pin && [self pinnedCount] + 1 > [TGForumTopicService pinnedForumTopicCountMax]) {
 		[self showPinLimitReachedAlert];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId pinned:pin completion:^(TDError *error) {
+	[TGForumTopicService toggleForumTopicIsPinnedWithChatId:self.chatId forumTopicId:topicId isPinned:pin completion:^(__unused TDOk *ok, TDError *error) {
 		if (error)
 			[weakSelf showError:pin ? TGStr_Topics_CouldNotPin() : TGStr_Topics_CouldNotUnpin()];
 		[weakSelf loadFirstPage];
@@ -213,8 +213,7 @@
 
 - (void)setTopic:(int32_t)topicId closed:(BOOL)close {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId closed:close completion:^(TDError *error) {
+	[TGForumTopicService toggleForumTopicIsClosedWithChatId:self.chatId forumTopicId:topicId isClosed:close completion:^(__unused TDOk *ok, TDError *error) {
 		if (error)
 			[weakSelf showError:close ? TGStr_Topics_CouldNotClose() : TGStr_Topics_CouldNotReopen()];
 		[weakSelf loadFirstPage];
@@ -223,8 +222,7 @@
 
 - (void)unmuteTopic:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId mutedFor:0 completion:^(TDError *error) {
+	[TGForumTopicService setForumTopicMutedWithChatId:self.chatId forumTopicId:topicId seconds:0 completion:^(TDError *error) {
 		if (error)
 			[weakSelf showError:TGStr_Topics_CouldNotUnmute()];
 		[weakSelf loadFirstPage];
@@ -233,29 +231,27 @@
 
 - (void)markTopicRead:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] markForumTopicReadInChat:self.chatId topic:topicId
-									 completion:^(TDError *error) {
-										 if (error)
-											 [weakSelf showError:TGStr_Topics_CouldNotMarkRead()];
-										 [weakSelf loadFirstPage];
-									 }];
+	[TGForumTopicService markForumTopicReadWithChatId:self.chatId forumTopicId:topicId completion:^(TDError *error) {
+		if (error)
+			[weakSelf showError:TGStr_Topics_CouldNotMarkRead()];
+		[weakSelf loadFirstPage];
+	}];
 }
 
 - (void)copyLinkForTopic:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicLinkInChat:self.chatId topic:topicId
-								 completion:^(NSString *link, TDError *error) {
-									 if (error)
-										 [weakSelf showError:TGStr_Topics_CouldNotGetLink()];
-									 else
-										 [UIPasteboard generalPasteboard].string = link;
-								 }];
+	[TGForumTopicService forumTopicLinkWithChatId:self.chatId forumTopicId:topicId completion:^(TDMessageLink *result, TDError *error) {
+		if (error || !result.link.length) {
+			[weakSelf showError:TGStr_Topics_CouldNotGetLink()];
+			return;
+		}
+		[UIPasteboard generalPasteboard].string = result.link;
+	}];
 }
 
 - (void)setGeneralTopicHidden:(BOOL)hide {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setGeneralForumTopicInChat:self.chatId hidden:hide completion:^(TDError *error) {
+	[TGForumTopicService toggleGeneralForumTopicIsHiddenWithChatId:self.chatId isHidden:hide completion:^(__unused TDOk *ok, TDError *error) {
 		if (error)
 			[weakSelf showError:hide ? TGStr_Topics_CouldNotHideGeneral() : TGStr_Topics_CouldNotShowGeneral()];
 		[weakSelf loadFirstPage];
@@ -277,8 +273,7 @@
 		if (!strongSelf || choice < 0 || choice >= (NSInteger)seconds.count)
 			return;
 		strongSelf.actionTopic = nil;
-		TGClient *client = [TGClient shared];
-		[client setForumTopicInChat:strongSelf.chatId topic:topicId mutedFor:[seconds[choice] integerValue] completion:^(TDError *error) {
+		[TGForumTopicService setForumTopicMutedWithChatId:strongSelf.chatId forumTopicId:topicId seconds:[seconds[choice] integerValue] completion:^(TDError *error) {
 			if (error)
 				[weakSelf showError:TGStr_Topics_CouldNotMute()];
 			[weakSelf loadFirstPage];
@@ -292,7 +287,7 @@
 	if (!name.length)
 		name = TGStr_Topics_FallbackName();
 	NSString *question = TGStr_ChatList_DeleteTopicConfirmationText(name);
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 						 message:question
 						delegate:self
@@ -307,16 +302,15 @@
 		return;
 	self.deletingTopic = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteForumTopicInChat:self.chatId topic:topicId
-								   completion:^(TDError *error) {
-									   TGTopicsViewController *strongSelf = weakSelf;
-									   if (!strongSelf)
-										   return;
-									   strongSelf.deletingTopic = NO;
-									   if (error)
-										   [strongSelf showError:TGStr_Topics_CouldNotDelete()];
-									   [strongSelf loadFirstPage];
-								   }];
+	[TGForumTopicService deleteForumTopicWithChatId:self.chatId forumTopicId:topicId completion:^(__unused TDOk *ok, TDError *error) {
+		TGTopicsViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.deletingTopic = NO;
+		if (error)
+			[strongSelf showError:TGStr_Topics_CouldNotDelete()];
+		[strongSelf loadFirstPage];
+	}];
 }
 
 @end

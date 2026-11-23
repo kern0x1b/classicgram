@@ -1,5 +1,7 @@
 #import "TGStoryHelpers.h"
+#import "TDLib.h"
 #import "TGDateUtils.h"
+#import "TGStoryDerivation.h"
 
 const CGFloat kStoryStripHeight = 3.0f;
 const CGFloat kStoryStripInset = 4.0f;
@@ -58,25 +60,18 @@ BOOL TGStoryFlag(NSDictionary *story, NSString *key) {
 	return [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO;
 }
 
-NSDictionary *TGStoryPosterEntry(int64_t chatId, NSString *title, NSDictionary *active) {
-	NSArray *stories = [active objectForKey:@"stories"];
-	if (![stories isKindOfClass:[NSArray class]] || stories.count == 0 ||
-		TGStoryFlag(active, @"archived")) {
+NSDictionary *TGStoryPosterEntry(int64_t chatId, NSString *title, TDChatActiveStories *active) {
+	if (active.stories.count == 0 || TGStoryActiveIsArchived(active))
 		return nil;
-	}
 
 	NSMutableArray *ids = [[NSMutableArray alloc] init];
-	for (NSDictionary *story in stories) {
-		if ([story isKindOfClass:[NSDictionary class]])
-			[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(story, @"id")]];
-	}
-	if (ids.count == 0)
-		return nil;
+	for (TDStoryInfo *info in active.stories)
+		[ids addObject:[NSNumber numberWithInteger:info.storyId]];
 
 	return [NSDictionary dictionaryWithObjectsAndKeys:
 			[NSNumber numberWithLongLong:chatId], @"chatId",
 		title, @"title",
 		ids, @"ids",
-		([active objectForKey:@"order"] ?: [NSNumber numberWithInt:0]), @"order",
+		[NSNumber numberWithLongLong:active.order], @"order",
 		nil];
 }

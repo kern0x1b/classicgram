@@ -24,4 +24,6 @@ typedef NS_ENUM(NSInteger, TGTableChatRowPreviewStyle) {
 @property (nonatomic, assign) BOOL pinned;
 @property (nonatomic, assign) BOOL disclosed;
 
++ (instancetype)dataWithRow:(TGTableChatRowData *)row;
+
 @end

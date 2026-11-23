@@ -24,6 +24,8 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
+#import "TGReactionService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (TapReactions)
 
@@ -44,48 +46,48 @@
 								  }];
 }
 
-- (NSString *)textOf:(NSDictionary *)m {
-	if ([m[@"id"] isKindOfClass:NSNumber.class]) {
-		NSString *summary = self.aiSummaries[m[@"id"]];
+- (NSString *)textOf:(TGMessagePresentation *)m {
+	if ([m.messageId isKindOfClass:NSNumber.class]) {
+		NSString *summary = self.aiSummaries[m.messageId];
 		if ([summary isKindOfClass:NSString.class] && summary.length)
 			return [NSString stringWithFormat:@"%@\n%@",
 				TGStr_Conversation_Summary_Title(), summary];
-		NSString *translated = self.translations[m[@"id"]];
+		NSString *translated = self.translations[m.messageId];
 		if ([translated isKindOfClass:NSString.class] && translated.length)
 			return translated;
 	}
 	return [self originalTextOf:m];
 }
 
-- (NSString *)originalTextOf:(NSDictionary *)m {
-	NSString *text = m[@"text"];
+- (NSString *)originalTextOf:(TGMessagePresentation *)m {
+	NSString *text = m.text;
 	if ([text isKindOfClass:NSString.class] && text.length)
 		return text;
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : nil;
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSString *placeholder = kind.length
-		? [[TGClient shared] placeholderTextForContentKind:kind]
+		? [TGMessageService placeholderTextForContentKind:kind]
 		: nil;
 	if (placeholder.length)
 		return placeholder;
 	return [text isKindOfClass:NSString.class] ? text : nil;
 }
 
-- (NSArray *)originalEntitiesOf:(NSDictionary *)m {
-	return TGMessageTextEntities(TGMessageModel(m), m[@"text"]);
+- (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m {
+	return TGMessageTextEntities(m.message, m.text);
 }
 
-- (BOOL)messageHasQuotableText:(NSDictionary *)m {
-	NSString *text = m[@"text"];
+- (BOOL)messageHasQuotableText:(TGMessagePresentation *)m {
+	NSString *text = m.text;
 	return [text isKindOfClass:NSString.class] && text.length > 0;
 }
 
 - (void)showActionsForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return;
-	if ([m[@"service"] boolValue])
+	if (m.isService)
 		return;
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	self.actionMessage = m;
 
@@ -95,13 +97,13 @@
 }
 
 - (void)showActionsSheetForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	self.actionMessage = m;
 
-	BOOL mine = TGMessageModel(m).isOutgoing;
-	int64_t messageId = TGMessageModel(m).identifier;
+	BOOL mine = m.message.isOutgoing;
+	int64_t messageId = m.message.identifier;
 
 	CGRect rect = [self.table rectForRowAtIndexPath:
 			[NSIndexPath indexPathForRow:row inSection:0]];
@@ -120,9 +122,7 @@
 	sheet.transcriptShown = (self.transcripts[@(messageId)] != nil);
 	sheet.summaryShown = (self.aiSummaries[@(messageId)] != nil);
 	sheet.translationShown = (self.translations[@(messageId)] != nil);
-	sheet.factCheckText = [m[@"factCheckText"] isKindOfClass:NSString.class]
-		? m[@"factCheckText"]
-		: nil;
+	sheet.factCheckText = m.factCheckText;
 	self.actionsSheet = sheet;
 	[self setPressedRow:row];
 
@@ -134,10 +134,10 @@
 	}];
 }
 
-- (NSString *)savableMediaKindFor:(NSDictionary *)m {
+- (NSString *)savableMediaKindFor:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if ([kind isEqualToString:@"messagePhoto"])
 		return @"photo";
 	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
@@ -147,12 +147,12 @@
 	return nil;
 }
 
-- (TGRichTextLayout *)textSelectionLayoutFor:(NSDictionary *)m text:(NSString *)text {
+- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text {
 	if (!text.length)
 		return nil;
-	NSArray *entities = [self entitiesOf:m] ?: @[];
+	NSArray *entities = [self entitiesOf:m];
 	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
 	NSAttributedString *styled = TGRichTextBuild(text, entities, [self bodyPaletteFor:m],
@@ -161,10 +161,10 @@
 	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded];
 }
 
-- (void)beginTextSelectionForMessage:(NSDictionary *)m {
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+- (void)beginTextSelectionForMessage:(TGMessagePresentation *)m {
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 
 	NSNumber *rowNumber = self.rowByMessageId[@(messageId)];
 	if (![rowNumber isKindOfClass:NSNumber.class])
@@ -243,11 +243,11 @@
 	UIImageView *artworkView = [self tg_pressableBubbleArtworkViewForCell:cell];
 	if (!artworkView)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return;
 
-	BOOL mine = TGMessageModel(m).isOutgoing;
+	BOOL mine = m.message.isOutgoing;
 	BOOL lit = (row == _pressedRow);
 	NSString *name = mine ? @"Msg_Out" : @"Msg_In";
 	if (lit)
@@ -269,30 +269,29 @@
 
 - (void)messageDoubleTapped:(UITapGestureRecognizer *)tap {
 	NSIndexPath *path = [self.table indexPathForRowAtPoint:[tap locationInView:self.table]];
-	NSDictionary *m = path ? [self messageAtRow:path.row] : nil;
+	TGMessagePresentation *m = path ? [self messageAtRow:path.row] : nil;
 	if (!m)
 		return;
-	if ([m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
+	if (m.isService || ![m.messageId isKindOfClass:NSNumber.class])
 		return;
-	[self sendQuickReactionToMessage:TGMessageModel(m).identifier];
+	[self sendQuickReactionToMessage:m.message.identifier];
 }
 
 - (void)sendQuickReactionToMessage:(int64_t)messageId {
 	if (!messageId || self.selecting)
 		return;
-	TGClient *client = [TGClient shared];
-	if ([client isReactionInFlightForMessage:messageId inChat:self.chatId emoji:[client quickReactionEmoji]])
+	if ([TGReactionService isReactionInFlightForMessage:messageId inChat:self.chatId emoji:[TGReactionService quickReactionEmoji]])
 		return;
 	NSNumber *requestKey = @(messageId);
 	if ([self.quickReactionRequestsInFlight containsObject:requestKey])
 		return;
 	[self.quickReactionRequestsInFlight addObject:requestKey];
 	__weak typeof(self) weakSelf = self;
-	[client availableReactionsForMessage:messageId inChat:self.chatId completion:^(TGReactionAvailability *availability) {
+	[TGReactionService availableReactionsForMessage:messageId inChat:self.chatId completion:^(TGReactionAvailability *availability) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *reason = availability.reason ?: @"";
+		NSString *reason = availability.reason;
 		if (reason.length) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			[strongSelf showAlertTitle:@"" message:reason];
@@ -309,14 +308,14 @@
 							   onCommit:nil];
 			return;
 		}
-		NSString *emoji = [[TGClient shared] quickReactionEmoji];
+		NSString *emoji = [TGReactionService quickReactionEmoji];
 		if (allowed.count && ![allowed containsObject:emoji])
 			emoji = [allowed objectAtIndex:0];
 		if (!emoji.length) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			return;
 		}
-		[client toggleReaction:emoji onMessage:messageId inChat:strongSelf.chatId big:NO completion:^(BOOL __unused nowChosen, BOOL succeeded) {
+		[TGReactionService toggleReaction:emoji onMessage:messageId inChat:strongSelf.chatId big:NO completion:^(BOOL __unused nowChosen, BOOL succeeded) {
 			TGChatViewController *innerSelf = weakSelf;
 			[innerSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			if (!innerSelf)

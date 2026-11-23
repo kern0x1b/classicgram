@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGStarsOverviewController.h"
 
-@interface TGStarsViewController : TGTableScreenController
+@interface TGStarsViewController : TGStarsOverviewController
 
 @property (nonatomic, assign) BOOL opensGiftCatalogue;
 @property (nonatomic, assign) BOOL opensStarPacks;
@@ -19,12 +19,12 @@
 
 + (void)presentInvoiceForMessage:(int64_t)messageId
 							chat:(int64_t)chatId
-			  fromViewController:(UIViewController *)presenter;
+				  fromViewController:(UIViewController *)presenter;
 + (void)presentInvoiceNamed:(NSString *)name
 		 fromViewController:(UIViewController *)presenter;
 + (void)presentReceiptForMessage:(int64_t)messageId
 							chat:(int64_t)chatId
-			  fromViewController:(UIViewController *)presenter;
+				  fromViewController:(UIViewController *)presenter;
 + (void)presentPaidMediaUnlockForMessage:(int64_t)messageId
 									chat:(int64_t)chatId
 							   starCount:(long long)starCount

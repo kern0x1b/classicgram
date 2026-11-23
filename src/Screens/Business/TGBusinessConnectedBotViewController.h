@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGBusinessConnectedBotController.h"
 
-@interface TGBusinessConnectedBotViewController : TGTableScreenController
+@interface TGBusinessConnectedBotViewController : TGBusinessConnectedBotController
 
 @end

@@ -1,12 +1,46 @@
 {
   "@type": "message",
   "id": 27262976,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000002
+  },
   "chat_id": 7000000002,
   "is_outgoing": true,
   "date": 1700002400,
   "content": {
     "@type": "messageContact",
-    "contact": {"@type": "contact", "phone_number": "+15550100", "first_name": "Grace", "last_name": "Hopper", "vcard": "BEGIN:VCARD\nEND:VCARD", "user_id": 7000000004}
-  }
+    "contact": {
+      "@type": "contact",
+      "phone_number": "+15550100",
+      "first_name": "Grace",
+      "last_name": "Hopper",
+      "vcard": "BEGIN:VCARD\nEND:VCARD",
+      "user_id": 7000000004
+    }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

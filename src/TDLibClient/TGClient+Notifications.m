@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGPreferences.h"
 #import "TGDisappearingMedia.h"
 #import "TGClient+Notifications.h"
 #import "TGLocalization.h"
@@ -6,7 +7,7 @@
 #import "TGClient+Private.h"
 #import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
 #import "TGNotificationPushText.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
@@ -19,29 +20,8 @@ NSString *const TGScopeNotificationSettingsDidChangeNotification =
 
 const NSInteger kNotificationMuteForever = INT32_MAX;
 
-NSString *const TGNotificationUpdateNotification =
-	@"TGNotificationUpdateNotification";
-NSString *const TGServiceNotificationDidArriveNotification =
-	@"TGServiceNotificationDidArriveNotification";
-
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
 	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
-}
-
-static BOOL TGNotifMessageContentIsSelfNarrating(TDMessageContentKind kind) {
-	switch (kind) {
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessagePinMessage:
-			return YES;
-		default:
-			return NO;
-	}
 }
 
 static TDFormattedText *TGNotifCaption(TDMessageContent *content) {
@@ -58,7 +38,106 @@ static TDFormattedText *TGNotifCaption(TDMessageContent *content) {
 			return ((TDMessageDocument *)content).caption;
 		case TDMessageContentKindMessageAudio:
 			return ((TDMessageAudio *)content).caption;
-		default:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindUnknown:
 			return nil;
 	}
 }
@@ -208,35 +287,11 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - exceptions
 
-- (void)exceptionChatIdsForScope:(NSString *)scope
-					compareSound:(BOOL)compareSound
-					  completion:(void (^)(NSArray *chatIds, TDError *error))completion {
-	TDNotificationSettingsScope *typed = nil;
-	if (scope.length) {
-		typed = TGNotificationSettingsScopeNamed(scope);
-		if (!typed) {
-			if (completion)
-				completion(@[], TGNotificationScopeFailure(scope, @"is unknown"));
-			return;
-		}
-	}
-	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
-		typedCompletion:^(TDChats *chats, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@[], error);
-				return;
-			}
-			completion(chats.chatIds, nil);
-		}];
-}
-
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
 							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
+	void (^done)(NSArray *chatIds, TDError *error) = ^(NSArray *chatIds, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(@[], error);
@@ -278,7 +333,23 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 					   completion(rows, nil);
 				   }];
 		}
-	}];
+	};
+	TDNotificationSettingsScope *typed = nil;
+	if (scope.length) {
+		typed = TGNotificationSettingsScopeNamed(scope);
+		if (!typed) {
+			done(@[], TGNotificationScopeFailure(scope, @"is unknown"));
+			return;
+		}
+	}
+	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (error) {
+				done(@[], error);
+				return;
+			}
+			done(chats.chatIds, nil);
+		}];
 }
 
 - (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {
@@ -291,45 +362,33 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - reactions
 
-NSString *const TGReactionNotificationMessageSourceKey = @"TGReactionNotificationSource";
 NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
-NSString *const TGReactionNotificationPollVoteSourceKey = @"TGPollVoteNotificationSource";
-NSString *const TGReactionNotificationPreviewKey = @"TGReactionNotificationPreview";
-NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSoundId";
 
 - (TGReactionNotificationDraft *)reactionNotificationSettings {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft initialState];
-	NSString *messageSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	NSString *messageSource = [TGPreferences reactionMessageSource];
 	if (messageSource.length)
 		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:messageSource];
 	NSString *storySource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
 	if (storySource.length)
 		draft.storySource = [TGReactionNotificationDraft sourceKindForName:storySource];
-	NSString *pollVoteSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
+	NSString *pollVoteSource = [TGPreferences reactionPollVoteSource];
 	if (pollVoteSource.length)
 		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
-	NSNumber *soundId = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
-	if (soundId)
-		draft.soundId = soundId.longLongValue;
-	NSNumber *preview = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	if (preview)
-		draft.showPreview = preview.boolValue;
+	draft.soundId = [TGPreferences reactionNotificationSoundId];
+	draft.showPreview = [TGPreferences reactionNotificationPreview];
 	return draft;
 }
 
 - (void)rememberReactionNotificationSettings:(TGReactionNotificationDraft *)draft {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	[TGPreferences setReactionMessageSource:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]];
 	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.storySource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
-	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
-	[defaults setObject:@(draft.showPreview)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	[defaults setObject:@(draft.soundId)
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
+	[TGPreferences setReactionPollVoteSource:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]];
+	[TGPreferences setReactionNotificationPreview:draft.showPreview];
+	[TGPreferences setReactionNotificationSoundId:draft.soundId];
 	[defaults synchronize];
 }
 
@@ -456,7 +515,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 			: TGStr_Message_Sticker();
 	}
 	if (kind == TDMessageContentKindMessageAnimatedEmoji) {
-		NSString *emoji = ((TDMessageAnimatedEmoji *)content).emoji ?: @"";
+		NSString *emoji = ((TDMessageAnimatedEmoji *)content).emoji;
 		return emoji.length ? emoji : TGStr_Message_Emoji();
 	}
 	if (kind == TDMessageContentKindMessageDocument) {
@@ -492,7 +551,7 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 	if (kind == TDMessageContentKindMessageChatJoinByRequest)
 		return TGStr_Notification_JoinedGroupByRequest(TGNotifActorOrSomeone(actorName));
 	if (kind == TDMessageContentKindMessageChatChangeTitle) {
-		NSString *title = ((TDMessageChatChangeTitle *)content).title ?: @"";
+		NSString *title = ((TDMessageChatChangeTitle *)content).title;
 		return TGStr_Notification_ChangedGroupName(TGNotifActorOrSomeone(actorName), title);
 	}
 	if (kind == TDMessageContentKindMessageChatChangePhoto)
@@ -518,73 +577,6 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 - (int32_t)forumTopicIdForNotification:(TDNotification *)notification {
 	return TGNotificationForumTopicId(notification);
-}
-
-- (NSDictionary *)alertForNotification:(TDNotification *)notification
-							  chatName:(NSString *)chatName {
-	TDNotificationType *type = notification.type;
-	if (!type)
-		return nil;
-
-	NSString *title = @"Telegram";
-	if (chatName.length)
-		title = chatName;
-	NSString *body = nil;
-	int64_t chatId = 0;
-
-	switch (type.kind) {
-		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
-			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *)type;
-			NSString *sender = push.senderName;
-			if (sender.length && !chatName.length)
-				title = sender;
-			body = TGPushNotificationText(push.content, sender);
-			if (sender.length && chatName.length && ![sender isEqualToString:chatName] &&
-				!TGPushNotificationIsSelfNarrating(push.content))
-				body = [NSString stringWithFormat:@"%@: %@", sender, body];
-			break;
-		}
-		case TDNotificationTypeKindNotificationTypeNewMessage: {
-			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *)type;
-			TDMessage *message = newMessage.message;
-			if (!message)
-				break;
-			chatId = message.chatId;
-			int64_t senderId = 0;
-			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
-				senderId = ((TDMessageSenderUser *)message.senderId).userId;
-			NSString *name = nil;
-			if (senderId)
-				name = [self nameForUserId:senderId];
-			if (!newMessage.showPreview) {
-				title = @"Telegram";
-				body = TGStr_PUSH_LOCKED_MESSAGE(@"");
-				break;
-			}
-			NSString *preview = [self previewTextForMessageContent:message.content actorName:name];
-			body = TGStr_PUSH_LOCKED_MESSAGE(@"");
-			if (preview.length)
-				body = preview;
-			if (name.length && chatName.length && ![name isEqualToString:chatName] &&
-				!TGNotifMessageContentIsSelfNarrating(message.content.kind))
-				body = [NSString stringWithFormat:@"%@: %@", name, body];
-			else if (name.length && !chatName.length)
-				title = name;
-			break;
-		}
-		case TDNotificationTypeKindNotificationTypeNewSecretChat:
-			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
-			break;
-		case TDNotificationTypeKindNotificationTypeNewCall:
-			body = TGStr_Notification_CallIncoming();
-			break;
-		default:
-			break;
-	}
-
-	if (!body.length)
-		return nil;
-	return @{@"title" : title, @"body" : body, @"chatId" : @(chatId)};
 }
 
 @end

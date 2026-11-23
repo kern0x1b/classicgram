@@ -1,11 +1,15 @@
 #import "TDError.h"
+#import "TGNotificationCatalog.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
-#import "TGClient+Contacts.h"
-#import "TGClient+Privacy.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
+#import "TGPrivacyService.h"
+#import "TGProfileService.h"
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -16,6 +20,7 @@
 #import "TGSnackbar.h"
 #import "TGSettingsService.h"
 #import "TGFrozenAccountViewController.h"
+#import "TGAlertView.h"
 
 static const CGFloat kChatActionBarHeight = 40.0f;
 
@@ -24,23 +29,31 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 #pragma mark - chat action bar (stranger strip)
 
 - (void)loadChatActionBar {
-	if (!self.chatId || self.chatId == [[TGClient shared] savedMessagesChatId])
+	if (!self.chatId || self.chatId == [TGSettingsService savedMessagesChatId])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] actionBarForChat:self.chatId completion:^(NSDictionary *actionBar) {
-		[weakSelf setChatActionBarInfo:actionBar];
+	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			strongSelf.chatActionBarUnavailable = YES;
+			[strongSelf setChatActionBarInfo:nil];
+			return;
+		}
+		strongSelf.chatActionBarUnavailable = NO;
+		[strongSelf setChatActionBarInfo:chat.actionBar];
 	}];
 }
 
-- (void)chatActionBarChanged:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(longLongValue)] ||
-		[(NSNumber *)note.object longLongValue] != self.chatId)
+- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	NSDictionary *actionBar = note.userInfo[@"action_bar"];
-	[self setChatActionBarInfo:[actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil];
+	self.chatActionBarUnavailable = NO;
+	[self setChatActionBarInfo:payload.actionBar];
 }
 
-- (void)setChatActionBarInfo:(NSDictionary *)info {
+- (void)setChatActionBarInfo:(TDChatActionBar *)info {
 	if ((self.chatActionBar == info) || [self.chatActionBar isEqual:info])
 		return;
 	self.chatActionBar = info;
@@ -48,30 +61,28 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)rebuildChatActionBar {
-	NSString *type = self.chatActionBar[@"kind"];
-	if (![type isKindOfClass:[NSString class]] || !type.length) {
+	TDChatActionBar *bar = self.chatActionBar;
+	if (self.chatActionBarUnavailable || !bar) {
 		[self setActionBarShown:NO];
 		return;
 	}
 
 	NSMutableArray *specs = [NSMutableArray array];
-	if ([type isEqualToString:@"chatActionBarReportSpam"]) {
+	if ([bar isKindOfClass:TDChatActionBarReportSpam.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_ReportSpam(), @"destructive" : @YES, @"action" : @"reportSpam"}];
-	} else if ([type isEqualToString:@"chatActionBarInviteMembers"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarInviteMembers.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_AddMembers(), @"destructive" : @NO, @"action" : @"addMembers"}];
-	} else if ([type isEqualToString:@"chatActionBarReportAddBlock"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarReportAddBlock.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_BlockUser(), @"destructive" : @YES, @"action" : @"block"}];
 		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
-	} else if ([type isEqualToString:@"chatActionBarAddContact"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarAddContact.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
-	} else if ([type isEqualToString:@"chatActionBarSharePhoneNumber"]) {
+	} else if ([bar isKindOfClass:TDChatActionBarSharePhoneNumber.class]) {
 		[specs addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"destructive" : @NO, @"action" : @"sharePhone"}];
-	} else if ([type isEqualToString:@"chatActionBarJoinRequest"]) {
-		NSString *pendingTitle = self.chatActionBar[@"title"];
-		if (![pendingTitle isKindOfClass:[NSString class]] || !pendingTitle.length)
-			pendingTitle = self.chatTitle ?: @"";
+	} else if ([bar isKindOfClass:TDChatActionBarJoinRequest.class]) {
+		NSString *pendingTitle = ((TDChatActionBarJoinRequest *)bar).title;
 		NSString *pendingText = TGStr_Chat_JoinRequestPendingFormat(pendingTitle);
-		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO, @"action" : @""}];
+		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO}];
 	} else {
 		[self setActionBarShown:NO];
 		return;
@@ -138,10 +149,11 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	UIColor *destructiveColour = [UIColor colorWithRed:0.85f green:0.16f blue:0.14f alpha:1.0f];
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *spec = specs[i];
-		[actions addObject:spec[@"action"] ?: @""];
+		[actions addObject:spec[@"action"] ?: NSNull.null];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 		button.tag = kActionBarButtonBase + i;
+		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
 		button.frame = CGRectMake(i * buttonWidth, 0, buttonWidth, kChatActionBarHeight);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
 		BOOL destructive = [spec[@"destructive"] boolValue];
@@ -213,7 +225,10 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSInteger index = sender.tag - 9100;
 	if (index < 0 || index >= (NSInteger)self.actionBarActions.count)
 		return;
-	NSString *action = self.actionBarActions[index];
+	id entry = self.actionBarActions[index];
+	if (![entry isKindOfClass:NSString.class])
+		return;
+	NSString *action = entry;
 	if ([action isEqualToString:@"reportSpam"]) {
 		[self actionBarReportSpam];
 	} else if ([action isEqualToString:@"addMembers"]) {
@@ -229,10 +244,11 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarCloseTapped {
 	int64_t chatId = self.chatId;
-	NSDictionary *dismissed = self.chatActionBar;
+	TDChatActionBar *dismissed = self.chatActionBar;
 	[self setChatActionBarInfo:nil];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeActionBarForChat:chatId completion:^(BOOL ok) {
+	[TGChatService removeChatActionBarWithChatId:chatId completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -248,7 +264,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSString *reportMessage = self.group
 		? TGStr_Conversation_ReportSpamGroupConfirmation()
 		: TGStr_Conversation_ReportSpamConfirmation();
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
 											   message:reportMessage
 											  delegate:self
@@ -260,7 +276,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)performActionBarReportSpam {
 	[self setChatActionBarInfo:nil];
-	[self reportMessages:@[] optionId:nil text:@""];
+	[self reportMessages:@[] optionId:[NSData data] text:@""];
 }
 
 - (void)actionBarAddMembers {
@@ -283,7 +299,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)actionBarBlockUser {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:
 			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
 											delegate:self
@@ -296,8 +312,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (int64_t)resolvedActionBarUserId {
-	return [[TGClient shared] isSecretChat:self.chatId]
-		? [[TGClient shared] secretChatUserIdForChat:self.chatId]
+	return [TGContactsService isSecretChat:self.chatId]
+		? [TGChatService secretChatUserIdForChat:self.chatId]
 		: self.chatId;
 }
 
@@ -310,7 +326,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[self setChatActionBarInfo:nil];
 	if (block && userId) {
-		[[TGClient shared] setUser:userId blocked:YES completion:^(TDError *error) {
+		[TGPrivacyService setUser:userId blocked:YES completion:^(TDError *error) {
 			if (!error)
 				return;
 			TGChatViewController *strongSelf = weakSelf;
@@ -324,21 +340,21 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 	[self recomputeComposerState];
 	if (report)
-		[self reportMessages:@[] optionId:nil text:@""];
+		[self reportMessages:@[] optionId:[NSData data] text:@""];
 }
 
 - (void)actionBarAddContact {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
+	[TGContactsService userWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		NSString *firstName = [user[@"first_name"] isKindOfClass:[NSString class]] ? user[@"first_name"] : @"";
-		NSString *lastName = [user[@"last_name"] isKindOfClass:[NSString class]] ? user[@"last_name"] : @"";
+		NSString *firstName = user.firstName;
+		NSString *lastName = user.lastName;
 		TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
 		form.peerUserId = userId;
-		form.prefillFirstName = firstName.length ? firstName : (strongSelf.chatTitle ?: @"");
+		form.prefillFirstName = firstName;
 		form.prefillLastName = lastName;
 		form.offersShareException = YES;
 		__weak typeof(strongSelf) weakInnerSelf = strongSelf;
@@ -362,7 +378,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarSharePhoneNumber {
 	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 											   message:shareMessage
 											  delegate:self
@@ -375,7 +391,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)performActionBarSharePhoneNumber {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(TDError *error) {
+	[TGContactsService sharePhoneNumberWithUser:userId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -409,7 +425,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)recomputeComposerState {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:self.chatId
+	[TGChatService canSendInChat:self.chatId
 							   topic:self.threadId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
@@ -459,31 +475,29 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	[self recomputeComposerState];
 }
 
-- (void)composerPermissionsChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload {
+	if (payload.chatId && payload.chatId.longLongValue != self.chatId)
 		return;
 	[self recomputeComposerState];
 }
 
-- (void)frozenAccountStateChanged:(NSNotification *)note {
-	(void)note;
+- (void)frozenAccountStateChanged {
 	[self recomputeComposerState];
 }
 
-- (void)chatMemberChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
-	int64_t affectedUserId = [note.userInfo[TGChatMemberUserIdKey] longLongValue];
-	int64_t myId = [[[TGClient shared] me][@"id"] longLongValue];
+	int64_t affectedUserId = payload.userId;
+	int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
 	if (!affectedUserId || !myId || affectedUserId != myId)
 		return;
 	[self recomputeComposerState];
 }
 
-- (void)secretChatStateNotificationReceived:(NSNotification *)note {
-	if (![note.object respondsToSelector:@selector(intValue)] ||
-		![[TGClient shared] isSecretChat:self.chatId] ||
-		[(NSNumber *)note.object intValue] != [[TGClient shared] secretChatIdForChat:self.chatId])
+- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload {
+	if (![TGContactsService isSecretChat:self.chatId] ||
+		payload.secretChatId != [TGContactsService secretChatIdForChat:self.chatId])
 		return;
 	[self recomputeComposerState];
 }
@@ -541,7 +555,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	action.titleLabel.font = [UIFont systemFontOfSize:17];
 	BOOL frozenAccount = [TGSettingsService isFrozen];
 	BOOL topicClosed = self.composerState.topicClosed;
-	BOOL secretChatBlocked = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secretChatBlocked = [TGContactsService isSecretChat:self.chatId];
 	BOOL blockedPrivateChat = !self.group && !secretChatBlocked;
 	BOOL notMember = !self.composerState.isMember;
 	if (!frozenAccount && (topicClosed || secretChatBlocked)) {
@@ -586,7 +600,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		[self.channelActionButton setTitle:TGStr_Conversation_UnblockUser()
 								  forState:UIControlStateNormal];
 	} else {
-		self.channelMuted = [[TGClient shared] isChatMuted:self.chatId];
+		self.channelMuted = [TGProfileService isChatMuted:self.chatId];
 		[self updateChannelActionTitle];
 	}
 
@@ -607,7 +621,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
@@ -628,7 +642,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	button.userInteractionEnabled = NO;
 	int64_t userId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:userId blocked:NO completion:^(TDError *error) {
+	[TGPrivacyService setUser:userId blocked:NO completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
@@ -646,12 +660,12 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)refreshSecretChatBlockedStatusText {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
+	[TGChatService secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId != chatId || error != nil || !status.length)
 			return;
 		strongSelf.secretChatBlockedStatusText = status;
-		if (strongSelf.postingBlocked && [[TGClient shared] isSecretChat:chatId])
+		if (strongSelf.postingBlocked && [TGContactsService isSecretChat:chatId])
 			[strongSelf.channelActionButton setTitle:status forState:UIControlStateNormal];
 	}];
 }
@@ -661,8 +675,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 							  forState:UIControlStateNormal];
 }
 
-- (void)chatMuteStateChanged:(NSNotification *)note {
-	if (![note.object isEqual:@(self.chatId)])
+- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self layoutTitleView];
 	if (!self.channelActionButton || !self.postingBlocked)
@@ -670,13 +684,13 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 	BOOL frozenAccount = [TGSettingsService isFrozen];
 	BOOL topicClosed = self.composerState.topicClosed;
-	BOOL secretChatBlocked = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secretChatBlocked = [TGContactsService isSecretChat:self.chatId];
 	BOOL blockedPrivateChat = !self.group && !secretChatBlocked;
 	BOOL notMember = !self.composerState.isMember;
 	if (frozenAccount || topicClosed || secretChatBlocked || notMember || blockedPrivateChat)
 		return;
 
-	self.channelMuted = [[TGClient shared] isChatMuted:self.chatId];
+	self.channelMuted = [TGProfileService isChatMuted:self.chatId];
 	[self updateChannelActionTitle];
 }
 

@@ -1,26 +1,27 @@
 #import "TGStarsListViewController.h"
-#import "TGStarsListDataSource.h"
-#import "TGStarsListScreen.h"
+#import "TGStarsListListBridge.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 
-@interface TGStarsListViewController ()
+@interface TGStarsListViewController () <TGStarsListListHandler>
 
-@property (nonatomic, strong) TGStarsListDataSource *source;
+@property (nonatomic, strong) TGStarsListListBridge *list;
+
+- (void)refreshIfLoaded;
 
 @end
 
 @implementation TGStarsListViewController
 
 - (id)initWithTitle:(NSString *)title {
-	TGStarsListDataSource *source = [[TGStarsListDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGStarsListScreenBuild(source); } style:TGStarsListScreenStyle()];
+	TGStarsListListBridge *list = [[TGStarsListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
+		self.list = list;
+		list.handler = self;
 		self.title = title;
-		self.rows = [NSMutableArray array];
-		self.emptyText = TGStr_Stars_NothingHere();
-		self.source = source;
-		source.controller = self;
+		_rows = [NSMutableArray array];
+		_emptyText = TGStr_Stars_NothingHere();
 	}
 	return self;
 }
@@ -31,6 +32,93 @@
 		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
+- (void)refreshIfLoaded {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self.rows copy];
+	[self refreshScreen];
+}
+
+- (void)setRows:(NSMutableArray *)rows {
+	_rows = rows;
+	[self refreshIfLoaded];
+}
+
+- (void)setComment:(NSString *)comment {
+	_comment = comment;
+	[self refreshIfLoaded];
+}
+
+- (void)setEmptyText:(NSString *)emptyText {
+	_emptyText = emptyText;
+	[self refreshIfLoaded];
+}
+
+- (void)setLoading:(BOOL)loading {
+	_loading = loading;
+	[self refreshIfLoaded];
+}
+
+- (void)setMoreAvailable:(BOOL)moreAvailable {
+	_moreAvailable = moreAvailable;
+	[self refreshIfLoaded];
+}
+
+- (void)setTabTitles:(NSArray *)tabTitles {
+	_tabTitles = tabTitles;
+	[self refreshIfLoaded];
+}
+
+- (void)setSelectedTabIndex:(NSInteger)selectedTabIndex {
+	_selectedTabIndex = selectedTabIndex;
+	[self refreshIfLoaded];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self.rows copy], nil);
+}
+
+- (void)selectModel:(NSDictionary *)model {
+	dispatch_block_t block = [model objectForKey:@"block"];
+	if (block)
+		block();
+}
+
+- (NSString *)screenTitle {
+	return self.title;
+}
+
+- (NSInteger)selectedTab {
+	return self.selectedTabIndex;
+}
+
+- (NSString *)commentText {
+	return self.comment;
+}
+
+- (BOOL)isLoading {
+	return self.loading;
+}
+
+- (BOOL)hasMoreRows {
+	return self.moreAvailable;
+}
+
+- (void)selectTab:(NSInteger)value {
+	if (value == self.selectedTabIndex)
+		return;
+	self.selectedTabIndex = value;
+	if (self.onTabSelected)
+		self.onTabSelected(value);
+}
+
+- (void)loadMoreRows {
+	if (self.loading || !self.loadMoreBlock)
+		return;
+	self.loading = YES;
+	self.loadMoreBlock();
+}
+
 - (void)appendRow:(NSDictionary *)row {
 	if (row)
 		[self.rows addObject:row];
@@ -39,15 +127,13 @@
 - (void)finishLoadingWithMore:(BOOL)more {
 	self.loading = NO;
 	self.moreAvailable = more;
-	if (self.isViewLoaded)
-		[self refreshScreen];
+	[self refreshIfLoaded];
 	TGStarsListViewController *mirror = self.mirrorTarget;
 	if (mirror && mirror != self) {
 		mirror.loading = NO;
 		mirror.moreAvailable = more;
 		mirror.loadMoreBlock = self.loadMoreBlock;
-		if (mirror.isViewLoaded)
-			[mirror refreshScreen];
+		[mirror refreshIfLoaded];
 	}
 }
 

@@ -339,7 +339,19 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 				linkKind = @"timestamp";
 				linkValue = [@(((TDTextEntityTypeMediaTimestamp *)type).mediaTimestamp) stringValue];
 				break;
-			default:
+			case TDTextEntityTypeKindTextEntityTypeBold:
+			case TDTextEntityTypeKindTextEntityTypeItalic:
+			case TDTextEntityTypeKindTextEntityTypeUnderline:
+			case TDTextEntityTypeKindTextEntityTypeStrikethrough:
+			case TDTextEntityTypeKindTextEntityTypeSpoiler:
+			case TDTextEntityTypeKindTextEntityTypeCode:
+			case TDTextEntityTypeKindTextEntityTypePre:
+			case TDTextEntityTypeKindTextEntityTypePreCode:
+			case TDTextEntityTypeKindTextEntityTypeBlockQuote:
+			case TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote:
+			case TDTextEntityTypeKindTextEntityTypeCustomEmoji:
+			case TDTextEntityTypeKindTextEntityTypeDateTime:
+			case TDTextEntityTypeKindUnknown:
 				break;
 		}
 

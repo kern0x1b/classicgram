@@ -1,4 +1,5 @@
 #import "tg_stickers_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
 #import "TDStickerSets.h"
 #import "TDStickerSetInfo.h"
@@ -13,16 +14,15 @@
 TGTestOutcome TGStickersTestDecodesInstalledSetListAndTotal(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStickerSets *sets = [TDStickerSets objectWithJSON:@{
-		@"@type" : @"stickerSets",
+	TDStickerSets *sets = [TDStickerSets objectWithJSON:TDFixtureJSON(@"stickerSets", @{
 		@"total_count" : @2,
 		@"sets" : @[
-			@{@"@type" : @"stickerSetInfo", @"id" : @11, @"title" : @"Cats", @"name" : @"cats",
-				@"is_installed" : @YES, @"is_archived" : @NO, @"is_viewed" : @YES},
-			@{@"@type" : @"stickerSetInfo", @"id" : @12, @"title" : @"Dogs", @"name" : @"dogs",
-				@"is_installed" : @NO, @"is_archived" : @YES, @"is_viewed" : @NO},
+			TDFixtureJSON(@"stickerSetInfo", @{ @"id" : @11, @"title" : @"Cats", @"name" : @"cats",
+				@"is_installed" : @YES, @"is_archived" : @NO, @"is_viewed" : @YES}),
+			TDFixtureJSON(@"stickerSetInfo", @{ @"id" : @12, @"title" : @"Dogs", @"name" : @"dogs",
+				@"is_installed" : @NO, @"is_archived" : @YES, @"is_viewed" : @NO}),
 		],
-	}];
+	})];
 
 	TGTestExpectEqualInteger(&outcome, sets.totalCount, 2,
 			"the total count is the one TDLib sent");
@@ -43,12 +43,9 @@ TGTestOutcome TGStickersTestDecodesInstalledSetListAndTotal(void) {
 TGTestOutcome TGStickersTestCheckNameResultKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDCheckStickerSetNameResult *available = [TDCheckStickerSetNameResult objectWithJSON:@{
-		@"@type" : @"checkStickerSetNameResultOk"}];
-	TDCheckStickerSetNameResult *taken = [TDCheckStickerSetNameResult objectWithJSON:@{
-		@"@type" : @"checkStickerSetNameResultNameOccupied"}];
-	TDCheckStickerSetNameResult *malformed = [TDCheckStickerSetNameResult objectWithJSON:@{
-		@"@type" : @"checkStickerSetNameResultNameInvalid"}];
+	TDCheckStickerSetNameResult *available = [TDCheckStickerSetNameResult objectWithJSON:TDFixtureJSON(@"checkStickerSetNameResultOk", @{})];
+	TDCheckStickerSetNameResult *taken = [TDCheckStickerSetNameResult objectWithJSON:TDFixtureJSON(@"checkStickerSetNameResultNameOccupied", @{})];
+	TDCheckStickerSetNameResult *malformed = [TDCheckStickerSetNameResult objectWithJSON:TDFixtureJSON(@"checkStickerSetNameResultNameInvalid", @{})];
 
 	TGTestExpectTrue(&outcome, available.kind ==TDCheckStickerSetNameResultKindCheckStickerSetNameResultOk,
 			"a free name is the ok result");
@@ -63,14 +60,13 @@ TGTestOutcome TGStickersTestCheckNameResultKinds(void) {
 TGTestOutcome TGStickersTestStickerDecodesFileIdentifierForFavourites(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *sticker = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *sticker = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"set_id" : @11,
 		@"width" : @512,
 		@"height" : @512,
 		@"emoji" : @"🙂",
-		@"sticker" : @{@"@type" : @"file", @"id" : @42},
-	}];
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @42}),
+	})];
 
 	TGTestExpectEqualLongLong(&outcome, sticker.sticker.identifier, 42,
 			"the favourite lookup compares the file identifier of the sticker");
@@ -85,19 +81,18 @@ TGTestOutcome TGStickersTestStickerDecodesFileIdentifierForFavourites(void) {
 TGTestOutcome TGStickersTestOutlineDerivesLinesAndCurves(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDOutline *outline = [TDOutline objectWithJSON:@{
-		@"@type" : @"outline",
+	TDOutline *outline = [TDOutline objectWithJSON:TDFixtureJSON(@"outline", @{
 		@"paths" : @[
-			@{@"@type" : @"closedVectorPath", @"commands" : @[
-				@{@"@type" : @"vectorPathCommandLine",
-					@"end_point" : @{@"@type" : @"point", @"x" : @1.5, @"y" : @2.0}},
-				@{@"@type" : @"vectorPathCommandCubicBezierCurve",
-					@"start_control_point" : @{@"@type" : @"point", @"x" : @3.0, @"y" : @4.0},
-					@"end_control_point" : @{@"@type" : @"point", @"x" : @5.0, @"y" : @6.0},
-					@"end_point" : @{@"@type" : @"point", @"x" : @7.0, @"y" : @8.0}},
-			]},
+			TDFixtureJSON(@"closedVectorPath", @{ @"commands" : @[
+				TDFixtureJSON(@"vectorPathCommandLine", @{
+					@"end_point" : TDFixtureJSON(@"point", @{ @"x" : @1.5, @"y" : @2.0})}),
+				TDFixtureJSON(@"vectorPathCommandCubicBezierCurve", @{
+					@"start_control_point" : TDFixtureJSON(@"point", @{ @"x" : @3.0, @"y" : @4.0}),
+					@"end_control_point" : TDFixtureJSON(@"point", @{ @"x" : @5.0, @"y" : @6.0}),
+					@"end_point" : TDFixtureJSON(@"point", @{ @"x" : @7.0, @"y" : @8.0})}),
+			]}),
 		],
-	}];
+	})];
 
 	NSArray *paths = TGStickerOutlinePaths(outline);
 	TGTestExpectEqualInteger(&outcome, paths.count, 1,
@@ -130,18 +125,17 @@ TGTestOutcome TGStickersTestOutlineDerivesLinesAndCurves(void) {
 TGTestOutcome TGStickersTestOutlineDropsCommandsWithoutEndOrControlPoints(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDOutline *outline = [TDOutline objectWithJSON:@{
-		@"@type" : @"outline",
+	TDOutline *outline = [TDOutline objectWithJSON:TDFixtureJSON(@"outline", @{
 		@"paths" : @[
-			@{@"@type" : @"closedVectorPath", @"commands" : @[
-				@{@"@type" : @"vectorPathCommandLine"},
-			]},
-			@{@"@type" : @"closedVectorPath", @"commands" : @[
-				@{@"@type" : @"vectorPathCommandCubicBezierCurve",
-					@"end_point" : @{@"@type" : @"point", @"x" : @1.0, @"y" : @1.0}},
-			]},
+			TDFixtureJSON(@"closedVectorPath", @{ @"commands" : @[
+				TDFixtureJSON(@"vectorPathCommandLine", @{}),
+			]}),
+			TDFixtureJSON(@"closedVectorPath", @{ @"commands" : @[
+				TDFixtureJSON(@"vectorPathCommandCubicBezierCurve", @{
+					@"end_point" : TDFixtureJSON(@"point", @{ @"x" : @1.0, @"y" : @1.0})}),
+			]}),
 		],
-	}];
+	})];
 
 	TGTestExpectEqualInteger(&outcome, TGStickerOutlinePaths(outline).count, 0,
 			"a path whose commands have no end point, or a curve without its control points, is dropped");
@@ -152,12 +146,11 @@ TGTestOutcome TGStickersTestOutlineDropsCommandsWithoutEndOrControlPoints(void) 
 TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDEmojiCategory *search = [TDEmojiCategory objectWithJSON:@{
-		@"@type" : @"emojiCategory",
+	TDEmojiCategory *search = [TDEmojiCategory objectWithJSON:TDFixtureJSON(@"emojiCategory", @{
 		@"name" : @"Smiles",
-		@"source" : @{@"@type" : @"emojiCategorySourceSearch", @"emojis" : @[@"😀", @"😃"]},
+		@"source" : TDFixtureJSON(@"emojiCategorySourceSearch", @{ @"emojis" : @[@"😀", @"😃"]}),
 		@"is_greeting" : @YES,
-	}];
+	})];
 	TGTestExpectTrue(&outcome, [search.name isEqualToString:@"Smiles"],
 		"a category keeps its name");
 	TGTestExpectTrue(&outcome, search.isGreeting,
@@ -167,12 +160,11 @@ TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
 	TGTestExpectTrue(&outcome, search.icon == nil,
 		"a category without an icon has no icon");
 
-	TDEmojiCategory *premium = [TDEmojiCategory objectWithJSON:@{
-		@"@type" : @"emojiCategory",
+	TDEmojiCategory *premium = [TDEmojiCategory objectWithJSON:TDFixtureJSON(@"emojiCategory", @{
 		@"name" : @"Premium",
-		@"source" : @{@"@type" : @"emojiCategorySourcePremium"},
+		@"source" : TDFixtureJSON(@"emojiCategorySourcePremium", @{}),
 		@"is_greeting" : @NO,
-	}];
+	})];
 	TGTestExpectEqualInteger(&outcome, TGStickerEmojiCategoryEmojis(premium).count, 0,
 		"a premium category lists no emojis of its own");
 
@@ -182,18 +174,17 @@ TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
 TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDEmojiKeywords *keywords = [TDEmojiKeywords objectWithJSON:@{
-		@"@type" : @"emojiKeywords",
+	TDEmojiKeywords *keywords = [TDEmojiKeywords objectWithJSON:TDFixtureJSON(@"emojiKeywords", @{
 		@"emoji_keywords" : @[
-			@{@"@type" : @"emojiKeyword", @"emoji" : @"🙂", @"keyword" : @"smile"},
-			@{@"@type" : @"emojiKeyword", @"emoji" : @"", @"keyword" : @"empty"},
+			TDFixtureJSON(@"emojiKeyword", @{ @"emoji" : @"🙂", @"keyword" : @"smile"}),
+			TDFixtureJSON(@"emojiKeyword", @{ @"emoji" : @"", @"keyword" : @"empty"}),
 		],
-	}];
+	})];
 	NSArray *entries = TGStickerEmojiSuggestionEntries(keywords);
 
 	TGTestExpectEqualInteger(&outcome, entries.count, 1,
 			"an entry without an emoji is not a suggestion");
-	TGTestExpectTrue(&outcome, [entries.firstObject[@"keyword"] isEqualToString:@"smile"],
+	TGTestExpectTrue(&outcome, [[entries.firstObject keyword] isEqualToString:@"smile"],
 			"a suggestion keeps the keyword of its emoji");
 
 	return outcome;
@@ -202,25 +193,23 @@ TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void) {
 TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *tgs = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *tgs = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"id" : @502,
 		@"set_id" : @10,
 		@"emoji" : @"\U0001F600",
-		@"format" : @{@"@type" : @"stickerFormatTgs"},
-		@"sticker" : @{@"@type" : @"file", @"id" : @502},
-	}];
+		@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @502}),
+	})];
 	TGTestExpectTrue(&outcome, TGStickerIsAnimated(tgs),
 		"a stickerFormatTgs sticker must be animated");
 	TGTestExpectTrue(&outcome, !TGStickerIsVideo(tgs),
 		"a stickerFormatTgs sticker must not be a video");
 
-	TDSticker *webm = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *webm = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"id" : @503,
-		@"format" : @{@"@type" : @"stickerFormatWebm"},
-		@"sticker" : @{@"@type" : @"file", @"id" : @503},
-	}];
+		@"format" : TDFixtureJSON(@"stickerFormatWebm", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @503}),
+	})];
 	TGTestExpectTrue(&outcome, !TGStickerIsAnimated(webm),
 		"a stickerFormatWebm sticker must not be animated");
 	TGTestExpectTrue(&outcome, TGStickerIsVideo(webm),
@@ -229,21 +218,72 @@ TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void) {
 	return outcome;
 }
 
+TGTestOutcome TGStickersTestPreviewFileIdFollowsTheStickerFormat(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *stillWithThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501}),
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @601})}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(stillWithThumbnail), 501,
+		"a still sticker is its own picture even when it has a thumbnail");
+
+	TDSticker *animatedWithThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @502}),
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"file" : TDFixtureJSON(@"file", @{ @"id" : @602})}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(animatedWithThumbnail), 602,
+		"an animated sticker previews through its thumbnail file");
+
+	TDSticker *animatedWithoutThumbnail = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"format" : TDFixtureJSON(@"stickerFormatTgs", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @503}),
+	})];
+	TGTestExpectEqualLongLong(&outcome, TGStickerPreviewFileId(animatedWithoutThumbnail), 0,
+		"an animated sticker without a thumbnail has no picture");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestInCustomEmojiIdOrderFollowsIdsAndDropsMissing(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *one = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @1}),
+	})];
+	TDSticker *two = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @2}),
+	})];
+	TDSticker *three = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @3}),
+	})];
+
+	NSArray<TDSticker *> *ordered = TGStickersInCustomEmojiIdOrder(@[ one, two, three ], @[ @3, @9, @1 ]);
+	TGTestExpectTrue(&outcome, ordered.count == 2 && ordered[0] == three && ordered[1] == one,
+		"the stickers must follow the requested id order, and an id with no sticker must be dropped");
+
+	NSArray<TDSticker *> *none = TGStickersInCustomEmojiIdOrder(@[ one ], @[]);
+	TGTestExpectEqualInteger(&outcome, none.count, 0,
+		"no requested ids must yield no stickers");
+
+	return outcome;
+}
+
 TGTestOutcome TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDSticker *webp = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *webp = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"id" : @501,
 		@"set_id" : @10,
 		@"width" : @512,
 		@"height" : @512,
 		@"emoji" : @"\U0001F600",
-		@"format" : @{@"@type" : @"stickerFormatWebp"},
-		@"full_type" : @{@"@type" : @"stickerFullTypeRegular"},
-		@"sticker" : @{@"@type" : @"file", @"id" : @501, @"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"AAAA501"}},
-		@"thumbnail" : @{@"@type" : @"thumbnail", @"width" : @100, @"height" : @100, @"file" : @{@"@type" : @"file", @"id" : @601, @"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"AAAA601"}}},
-	}];
+		@"format" : TDFixtureJSON(@"stickerFormatWebp", @{}),
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeRegular", @{}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @501, @"remote" : TDFixtureJSON(@"remoteFile", @{ @"unique_id" : @"AAAA501"})}),
+		@"thumbnail" : TDFixtureJSON(@"thumbnail", @{ @"width" : @100, @"height" : @100, @"file" : TDFixtureJSON(@"file", @{ @"id" : @601, @"remote" : TDFixtureJSON(@"remoteFile", @{ @"unique_id" : @"AAAA601"})})}),
+	})];
 
 	TGTestExpectEqualLongLong(&outcome, TGStickerFileId(webp), 501,
 		"a sticker's file id is its sticker file identifier");
@@ -258,12 +298,11 @@ TGTestOutcome TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker(void)
 	TGTestExpectEqualLongLong(&outcome, TGStickerCustomEmojiId(webp), 0,
 		"a regular sticker has no custom emoji id");
 
-	TDSticker *custom = [TDSticker objectWithJSON:@{
-		@"@type" : @"sticker",
+	TDSticker *custom = [TDSticker objectWithJSON:TDFixtureJSON(@"sticker", @{
 		@"id" : @504,
-		@"full_type" : @{@"@type" : @"stickerFullTypeCustomEmoji", @"custom_emoji_id" : @12345},
-		@"sticker" : @{@"@type" : @"file", @"id" : @504},
-	}];
+		@"full_type" : TDFixtureJSON(@"stickerFullTypeCustomEmoji", @{ @"custom_emoji_id" : @12345}),
+		@"sticker" : TDFixtureJSON(@"file", @{ @"id" : @504}),
+	})];
 	TGTestExpectEqualLongLong(&outcome, TGStickerCustomEmojiId(custom), 12345,
 		"a custom emoji sticker exposes its custom emoji id");
 

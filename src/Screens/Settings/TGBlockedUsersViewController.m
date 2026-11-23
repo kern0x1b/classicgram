@@ -1,22 +1,23 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
-#import "TGBlockedUsersDataSource.h"
-#import "TGBlockedUsersScreen.h"
-#import "TGClient+Privacy.h"
+#import "TGNotificationCatalog.h"
+#import "TGBlockedUsersListBridge.h"
+#import "TGPrivacyService.h"
 #import "TDError.h"
 #import "TGBlockedSender.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBlockedListPaging.h"
 #import "TGPrivacyContactPickerViewController.h"
+#import "TGListLoadFailure.h"
 
 static const NSInteger kBlockedUsersPageSize = 100;
 
-@interface TGBlockedUsersViewController ()
-@property (nonatomic, strong) TGBlockedUsersDataSource *source;
+@interface TGBlockedUsersViewController () <TGBlockedUsersListHandler>
+@property (nonatomic, strong) TGBlockedUsersListBridge *list;
 @property (nonatomic, assign) NSInteger loadedOffset;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL exhausted;
+@property (nonatomic, assign) BOOL moreAvailable;
 @property (nonatomic, assign) NSUInteger loadGeneration;
 @property (nonatomic, strong) id userBlockedStateObserverToken;
 @end
@@ -24,39 +25,24 @@ static const NSInteger kBlockedUsersPageSize = 100;
 @implementation TGBlockedUsersViewController
 
 - (instancetype)init {
-	TGBlockedUsersDataSource *source = [[TGBlockedUsersDataSource alloc] init];
-	source.senders = [NSMutableArray array];
-	self = [super initWithBuilder:^{ return TGBlockedUsersScreenBuild(source); } style:TGBlockedUsersScreenStyle()];
+	TGBlockedUsersListBridge *list = [[TGBlockedUsersListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onAdd = ^{
-			[weakSelf addTapped];
-		};
-		source.onLoadMore = ^{
-			[weakSelf loadMoreBlockedSenders];
-		};
-		source.onUnblock = ^(TGBlockedSender *sender) {
-			[weakSelf unblockSender:sender];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self reload];
 	__weak typeof(self) weakSelf = self;
-	self.userBlockedStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUserBlockedStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf reload];
-				}];
+	self.userBlockedStateObserverToken = [TGUserBlockedStateDidChange observeOnMainQueue:^(TGUserBlockedStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf reload];
+	}];
 }
 
 - (void)dealloc {
@@ -64,7 +50,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 		[[NSNotificationCenter defaultCenter] removeObserver:_userBlockedStateObserverToken];
 }
 
-- (void)addTapped {
+- (void)addSender {
 	__weak typeof(self) weakSelf = self;
 	TGPrivacyContactPickerViewController *picker = [TGPrivacyContactPickerViewController alloc];
 	picker = [picker initWithTitle:TGStr_Conversation_BlockUser()
@@ -86,7 +72,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 			outstanding--;
 			continue;
 		}
-		[[TGClient shared] setUser:[userId longLongValue] blocked:YES completion:^(TDError *error) {
+		[TGPrivacyService setUser:[userId longLongValue] blocked:YES completion:^(TDError *error) {
 			if (error)
 				anyFailed = YES;
 			if (--outstanding > 0)
@@ -101,43 +87,52 @@ static const NSInteger kBlockedUsersPageSize = 100;
 }
 
 - (void)reload {
+	self.list.loadFailed = NO;
+	__weak typeof(self) weakSelf = self;
+	[self.list loadWithCompletion:^(NSError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf)
+			[strongSelf refreshScreen];
+	}];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	self.loadingMore = NO;
 	self.exhausted = NO;
-	self.source.loadFailed = NO;
 	self.loadedOffset = 0;
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
+	NSArray *existing = self.list.models;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] blockedSendersFromOffset:0 limit:kBlockedUsersPageSize
+	[TGPrivacyService blockedSendersFromOffset:0 limit:kBlockedUsersPageSize
 									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
 										 if (error) {
-											 strongSelf.source.loadFailed = YES;
-											 [strongSelf refreshScreen];
+											 if (existing.count) {
+												 completion(existing, nil);
+												 return;
+											 }
+											 completion(@[], [NSError errorWithDomain:@"TGBlockedUsers" code:error.code userInfo:nil]);
 											 return;
 										 }
-										 strongSelf.source.loaded = YES;
-										 strongSelf.source.loadFailed = NO;
-										 [strongSelf.source.senders removeAllObjects];
-										 [strongSelf.source.senders addObjectsFromArray:senders];
 										 NSInteger fetchedCount = (NSInteger)senders.count;
 										 strongSelf.loadedOffset = fetchedCount;
 										 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
 											 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
-										 strongSelf.source.canLoadMore = !strongSelf.exhausted && strongSelf.source.senders.count > 0;
-										 [strongSelf refreshScreen];
+										 strongSelf.moreAvailable = !strongSelf.exhausted && senders.count > 0;
+										 completion(senders, nil);
 									 }];
 }
 
-- (void)loadMoreBlockedSenders {
-	if (self.loadingMore || self.exhausted || self.source.senders.count == 0)
+- (void)loadMoreSenders {
+	if (self.loadingMore || self.exhausted || self.list.models.count == 0)
 		return;
 	self.loadingMore = YES;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] blockedSendersFromOffset:self.loadedOffset limit:kBlockedUsersPageSize
+	[TGPrivacyService blockedSendersFromOffset:self.loadedOffset limit:kBlockedUsersPageSize
 									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
@@ -148,22 +143,42 @@ static const NSInteger kBlockedUsersPageSize = 100;
 											 strongSelf.loadedOffset += fetchedCount;
 											 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
 												 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
-											 strongSelf.source.canLoadMore = !strongSelf.exhausted;
-											 [strongSelf.source.senders addObjectsFromArray:senders];
+											 strongSelf.moreAvailable = !strongSelf.exhausted;
+											 NSMutableArray *all = [strongSelf.list.models mutableCopy] ?: [NSMutableArray array];
+											 [all addObjectsFromArray:senders];
+											 strongSelf.list.models = all;
 										 }
 										 [strongSelf refreshScreen];
 									 }];
 }
 
-- (void)unblockSender:(TGBlockedSender *)sender {
+- (void)unblockSenderAt:(NSInteger)value {
+	NSMutableArray *senders = [self.list.models mutableCopy] ?: [NSMutableArray array];
+	if (value < 0 || (NSUInteger)value >= senders.count)
+		return;
+	TGBlockedSender *sender = senders[(NSUInteger)value];
+	[senders removeObjectAtIndex:(NSUInteger)value];
+	self.list.models = senders;
 	self.loadedOffset = MAX(0, self.loadedOffset - 1);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSender:sender.senderId isChat:sender.isChat blocked:NO completion:^(TDError *error) {
+	[TGPrivacyService setSender:sender.senderId isChat:sender.isChat blocked:NO completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGPrivacyComplain(TGStr_BlockedUsers_CouldNotBeUnblocked());
 		[weakSelf reload];
 	}];
+}
+
+- (BOOL)loadFailedNotice {
+	return TGListShowsLoadFailureNotice(self.list.loadFailed, self.list.models.count);
+}
+
+- (BOOL)isLoading {
+	return !self.list.loaded && ![self loadFailedNotice];
+}
+
+- (BOOL)canLoadMore {
+	return self.moreAvailable;
 }
 
 @end

@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGMessageModel.h"
+#import "TGMessageService.h"
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGActionSheet.h"
@@ -11,16 +12,17 @@
 #import "TGSavedMessagesText.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
+#import "TGSettingsService.h"
 
 @implementation TGSavedMessagesDataSource (Reminders)
 
 - (void)reloadReminders {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] scheduledMessagesInChat:chatId completion:^(NSArray *messages, BOOL failed) {
+	[TGMessageService scheduledMessagesInChat:chatId completion:^(NSArray *messages, BOOL failed) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf || failed)
 			return;
@@ -52,7 +54,7 @@
 	if (self.reminders.count == 0)
 		return;
 
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:TGStr_ScheduledMessages_RemindersTitle()
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_ScheduledMessages_RemindersTitle()
 													   delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
@@ -68,13 +70,13 @@
 }
 
 - (void)showReminderSheet:(UIActionSheet *)sheet {
-	[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:@"reminders"]
+	[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:@"section1_row1"]
 					inView:self.controller.tableView];
 }
 
 - (void)deleteReminder:(NSDictionary *)reminder {
 	int64_t messageId = TGMessageModel(reminder).identifier;
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!messageId || !chatId)
 		return;
 
@@ -89,9 +91,7 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
-											forEveryone:NO
-											 completion:^(TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 												 if (error)
 													 [weakSelf reloadReminders];
 											 }];

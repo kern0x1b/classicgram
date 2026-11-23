@@ -1,10 +1,47 @@
 {
   "@type": "message",
   "id": 0,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000002
+  },
   "chat_id": 7000000002,
   "is_outgoing": true,
-  "sending_state": {"@type": "messageSendingStatePending", "sending_id": 7},
+  "sending_state": {
+    "@type": "messageSendingStatePending",
+    "sending_id": 7
+  },
   "date": 1700005300,
-  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Still sending", "entities": []}, "link_preview": null, "link_preview_options": null}
+  "content": {
+    "@type": "messageText",
+    "text": {
+      "@type": "formattedText",
+      "text": "Still sending",
+      "entities": []
+    }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

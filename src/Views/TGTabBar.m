@@ -1,4 +1,6 @@
 #import "TGTabBar.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -25,8 +27,6 @@ const int kTabIndexSettings = 3;
 
 NSString *const TGCallsTabVisibilityChangedNotification =
 	@"TGCallsTabVisibilityChangedNotification";
-
-static NSString *const TGCallsTabEnabledKey = @"TGShowCallsTab";
 
 static const CGFloat kTabBarPadHeight = 56.0f;
 static const CGFloat kTabBarPadItemWidth = 128.0f;
@@ -126,20 +126,14 @@ static const CGFloat kTabBarPadLabelFontSize = 13.0f;
 }
 
 + (BOOL)callsTabEnabled {
-	id stored = [[NSUserDefaults standardUserDefaults] objectForKey:TGCallsTabEnabledKey];
-	if (![stored respondsToSelector:@selector(boolValue)])
-		return YES;
-	return [stored boolValue];
+	return [TGPreferences callsTabEnabled];
 }
 
 + (void)setCallsTabEnabled:(BOOL)enabled {
 	if (enabled == [TGTabBar callsTabEnabled])
 		return;
-	[[NSUserDefaults standardUserDefaults] setBool:enabled forKey:TGCallsTabEnabledKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGCallsTabVisibilityChangedNotification
-					  object:nil];
+	[TGPreferences setCallsTabEnabled:enabled];
+	[TGCallsTabVisibilityChanged postObject:nil];
 }
 
 + (NSArray *)defaultVisibleTabs {

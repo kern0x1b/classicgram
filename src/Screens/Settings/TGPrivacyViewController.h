@@ -1,18 +1,19 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGPrivacyController.h"
+#import "TGBlockedUsersController.h"
+#import "TGPrivacyRuleController.h"
+#import "TGTwoStepViewController.h"
+#import "TGPasscodeController.h"
 
-@interface TGPrivacyViewController : TGTableScreenController
+@interface TGPrivacyViewController : TGPrivacyController
 @end
 
-@interface TGBlockedUsersViewController : TGTableScreenController
+@interface TGBlockedUsersViewController : TGBlockedUsersController
 @end
 
-@interface TGPrivacyRuleViewController : TGTableScreenController
+@interface TGPrivacyRuleViewController : TGPrivacyRuleController
 - (instancetype)initWithSetting:(NSString *)setting;
 @end
 
-@interface TGPasscodeViewController : TGTableScreenController
-@end
-
-@interface TGTwoStepViewController : TGTableScreenController
+@interface TGPasscodeViewController : TGPasscodeController
 @end

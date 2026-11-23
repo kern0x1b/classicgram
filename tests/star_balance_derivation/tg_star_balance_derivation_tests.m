@@ -12,13 +12,21 @@ TGTestOutcome TGStarBalanceTestWhatTheAmountCarries(void) {
 	TGTestExpectEqualLongLong(&outcome, stars, 1250, "the star count is the balance");
 	TGTestExpectEqualInteger(&outcome, nanos, 500000000, "the nanostar count comes with it");
 
+	long long incomplete = -1;
+	int32_t incompleteNanos = -1;
+	NSDictionary *missingCounts = @{@"@type" : @"starAmount"};
+	TGTestExpectTrue(&outcome, !TGStarBalanceFromAmount(missingCounts, &incomplete, &incompleteNanos),
+		"an amount that omits its counts fails strict decoding, so it cannot change the balance");
+	TGTestExpectEqualLongLong(&outcome, incomplete, -1, "an incomplete amount leaves the balance untouched");
+	TGTestExpectEqualInteger(&outcome, incompleteNanos, -1, "an incomplete amount leaves the nanos untouched");
+
 	long long empty = -1;
 	int32_t emptyNanos = -1;
-	NSDictionary *zero = @{@"@type" : @"starAmount"};
+	NSDictionary *zero = @{@"@type" : @"starAmount", @"star_count" : @0, @"nanostar_count" : @0};
 	TGTestExpectTrue(&outcome, TGStarBalanceFromAmount(zero, &empty, &emptyNanos),
-		"an amount that omits its counts is read as TDLib defines them");
-	TGTestExpectEqualLongLong(&outcome, empty, 0, "an omitted star count is zero");
-	TGTestExpectEqualInteger(&outcome, emptyNanos, 0, "an omitted nanostar count is zero");
+		"an amount with both counts present is read");
+	TGTestExpectEqualLongLong(&outcome, empty, 0, "an explicit zero star count is zero");
+	TGTestExpectEqualInteger(&outcome, emptyNanos, 0, "an explicit zero nanostar count is zero");
 
 	return outcome;
 }

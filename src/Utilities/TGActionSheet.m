@@ -112,9 +112,6 @@ static NSString *TGActionSheetCancelTitle() {
 	if (target == nil)
 		return;
 
-	if (_dismissBlock != nil && !_dismissBlock(target, action))
-		return;
-
 	if (_actionBlock != nil)
 		_actionBlock(target, action);
 }
@@ -127,7 +124,6 @@ static NSString *TGActionSheetCancelTitle() {
 - (void)actionSheet:(UIActionSheet *)__unused actionSheet didDismissWithButtonIndex:(NSInteger)__unused buttonIndex {
 	self.delegate = nil;
 	self.actionBlock = nil;
-	self.dismissBlock = nil;
 	self.target = nil;
 }
 

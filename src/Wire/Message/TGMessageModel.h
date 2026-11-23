@@ -24,6 +24,7 @@ NSNumber *_Nullable TGMessageOldBackgroundId(id _Nullable message);
 NSNumber *_Nullable TGMessageBackgroundId(id _Nullable message);
 BOOL TGMessageBackgroundOnlyForSelf(id _Nullable message);
 NSInteger TGMessageDestructTimer(id _Nullable message);
+NSString *TGSavedPreview(TDMessage *_Nullable message);
 NSString *TGMessageSuggestedPostPrice(id _Nullable message);
 BOOL TGMessagePaidMediaUnlocked(id _Nullable content);
 int64_t TGMessageSenderUserId(id _Nullable message);

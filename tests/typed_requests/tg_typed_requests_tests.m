@@ -1,8 +1,10 @@
 #import "tg_typed_requests_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import <Foundation/Foundation.h>
 #import "../support/tg_client_test_double.h"
 #import "TGClient+Translation.h"
+#import "TGClient+TDSenders.h"
 
 typedef NSArray *(*TGTypedRequestsCapture)(void);
 
@@ -23,16 +25,16 @@ static NSString *TGTypedRequestsText(void) {
 
 static NSArray *TGTypedRequestsEntityFixture(void) {
 	return @[
-		@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @5,
-			@"type" : @{@"@type" : @"textEntityTypeBold"}},
-		@{@"@type" : @"textEntity", @"offset" : @7, @"length" : @5,
-			@"type" : @{@"@type" : @"textEntityTypeTextUrl", @"url" : @"https://example.org/"}},
-		@{@"@type" : @"textEntity", @"offset" : @13, @"length" : @2,
-			@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @"5368324170671202286"}},
-		@{@"@type" : @"textEntity", @"offset" : @16, @"length" : @3,
-			@"type" : @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @1001}},
-		@{@"@type" : @"textEntity", @"offset" : @20, @"length" : @4,
-			@"type" : @{@"@type" : @"textEntityTypePreCode", @"language" : @"objc"}},
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @0, @"length" : @5,
+			@"type" : TDFixtureJSON(@"textEntityTypeBold", @{})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @7, @"length" : @5,
+			@"type" : TDFixtureJSON(@"textEntityTypeTextUrl", @{ @"url" : @"https://example.org/"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @13, @"length" : @2,
+			@"type" : TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"5368324170671202286"})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @16, @"length" : @3,
+			@"type" : TDFixtureJSON(@"textEntityTypeMentionName", @{ @"user_id" : @1001})}),
+		TDFixtureJSON(@"textEntity", @{ @"offset" : @20, @"length" : @4,
+			@"type" : TDFixtureJSON(@"textEntityTypePreCode", @{ @"language" : @"objc"})}),
 	];
 }
 
@@ -41,8 +43,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateMessageText(void) {
 	int64_t chatId = 1001;
 	NSString *languageCode = @"de";
 	NSString *tone = @"casual";
-	return @{
-		@"@type" : @"translateMessageText",
+	return @{@"@type" : @"translateMessageText",
 		@"chat_id" : @(chatId),
 		@"message_id" : @(messageId),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
@@ -53,10 +54,9 @@ static NSDictionary *TGTypedRequestsLegacyTranslateMessageText(void) {
 static NSDictionary *TGTypedRequestsLegacyTranslateMessageTextDefaults(void) {
 	int64_t messageId = 77;
 	int64_t chatId = 1001;
-	NSString *languageCode = @"";
+	NSString *languageCode = @"de";
 	NSString *tone = nil;
-	return @{
-		@"@type" : @"translateMessageText",
+	return @{@"@type" : @"translateMessageText",
 		@"chat_id" : @(chatId),
 		@"message_id" : @(messageId),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
@@ -69,9 +69,8 @@ static NSDictionary *TGTypedRequestsLegacyTranslateText(void) {
 	NSArray *entities = TGTypedRequestsEntityFixture();
 	NSString *languageCode = @"ru";
 	NSString *tone = @"formal";
-	return @{
-		@"@type" : @"translateText",
-		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
+	return @{@"@type" : @"translateText",
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : text ?: @"", @"entities" : entities ?: @[]}),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};
@@ -80,11 +79,10 @@ static NSDictionary *TGTypedRequestsLegacyTranslateText(void) {
 static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 	NSString *text = TGTypedRequestsText();
 	NSArray *entities = nil;
-	NSString *languageCode = @"";
+	NSString *languageCode = @"ru";
 	NSString *tone = nil;
-	return @{
-		@"@type" : @"translateText",
-		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
+	return @{@"@type" : @"translateText",
+		@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : text ?: @"", @"entities" : entities ?: @[]}),
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};
@@ -93,8 +91,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 static NSDictionary *TGTypedRequestsLegacyToggleChatTranslatable(void) {
 	int64_t chatId = -1001234567890LL;
 	BOOL translatable = YES;
-	return @{
-		@"@type" : @"toggleChatIsTranslatable",
+	return @{@"@type" : @"toggleChatIsTranslatable",
 		@"chat_id" : @(chatId),
 		@"is_translatable" : @(translatable),
 	};
@@ -103,8 +100,7 @@ static NSDictionary *TGTypedRequestsLegacyToggleChatTranslatable(void) {
 static NSDictionary *TGTypedRequestsLegacyToggleChatNotTranslatable(void) {
 	int64_t chatId = -1001234567890LL;
 	BOOL translatable = NO;
-	return @{
-		@"@type" : @"toggleChatIsTranslatable",
+	return @{@"@type" : @"toggleChatIsTranslatable",
 		@"chat_id" : @(chatId),
 		@"is_translatable" : @(translatable),
 	};
@@ -113,11 +109,6 @@ static NSDictionary *TGTypedRequestsLegacyToggleChatNotTranslatable(void) {
 static NSDictionary *TGTypedRequestsLegacyLocalizationTargetRemote(void) {
 	return @{@"@type" : @"getLocalizationTargetInfo",
 		@"only_local" : @NO};
-}
-
-static NSDictionary *TGTypedRequestsLegacyLocalizationTargetLocal(void) {
-	return @{@"@type" : @"getLocalizationTargetInfo",
-		@"only_local" : @YES};
 }
 
 static NSDictionary *TGTypedRequestsLegacyGetOption(void) {
@@ -201,7 +192,7 @@ static NSArray *TGTypedRequestsSentByTranslateMessageText(void) {
 
 static NSArray *TGTypedRequestsSentByTranslateMessageTextDefaults(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client translateMessage:77 inChat:1001 toLanguage:@"" tone:nil completion:nil];
+	[client translateMessage:77 inChat:1001 toLanguage:@"de" tone:nil completion:nil];
 	return client.tgTestSentRequests;
 }
 
@@ -214,7 +205,7 @@ static NSArray *TGTypedRequestsSentByTranslateText(void) {
 
 static NSArray *TGTypedRequestsSentByTranslateTextWithoutEntities(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client translateText:TGTypedRequestsText() entities:nil toLanguage:@"" tone:nil completion:nil];
+	[client translateText:TGTypedRequestsText() entities:nil toLanguage:@"ru" tone:nil completion:nil];
 	return client.tgTestSentRequests;
 }
 
@@ -244,22 +235,13 @@ static NSArray *TGTypedRequestsAwaitSent(TGClient *client, NSUInteger count) {
 	return client.tgTestSentRequests;
 }
 
-static NSArray *TGTypedRequestsSentByLanguagePacksAfterEmptyRemote(void) {
-	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
-	}];
-	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
-	remote(@{@"@type" : @"localizationTargetInfo", @"language_packs" : @[]});
-	return TGTypedRequestsAwaitSent(client, 2);
-}
-
 static NSArray *TGTypedRequestsSentByLanguagePacksAfterRemotePacks(void) {
 	TGClient *client = TGTypedRequestsNewClient();
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
 	}];
 	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
-	remote(@{@"@type" : @"localizationTargetInfo",
-		@"language_packs" : @[@{@"@type" : @"languagePackInfo", @"id" : @"de", @"name" : @"Deutsch"}]});
+	remote(TDFixtureJSON(@"localizationTargetInfo", @{
+		@"language_packs" : @[TDFixtureJSON(@"languagePackInfo", @{ @"id" : @"de", @"name" : @"Deutsch"})]}));
 	return TGTypedRequestsAwaitSent(client, 2);
 }
 
@@ -271,14 +253,14 @@ static NSArray *TGTypedRequestsSentBySynchronizeLanguagePack(void) {
 
 static NSArray *TGTypedRequestsSentByLanguagePackStrings(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePackStrings:@"de" keys:@[@"lang_name", @7, @"cancel"] completion:^(NSDictionary *strings) {
+	[client tdGetLanguagePackStringsWithLanguagePackId:@"de" keys:@[@"lang_name", @"cancel"] completion:^(TDLanguagePackStrings *result, TDError *error) {
 	}];
 	return client.tgTestSentRequests;
 }
 
 static NSArray *TGTypedRequestsSentByLanguagePackStringsWithoutKeys(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client languagePackStrings:@"de" keys:@[] completion:^(NSDictionary *strings) {
+	[client tdGetLanguagePackStringsWithLanguagePackId:@"de" keys:@[] completion:^(TDLanguagePackStrings *result, TDError *error) {
 	}];
 	return client.tgTestSentRequests;
 }
@@ -309,25 +291,24 @@ static NSArray *TGTypedRequestsSentBySpeechTranscript(void) {
 
 static NSArray *TGTypedRequestsSentByRateSpeechRecognition(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client rateSpeechRecognitionForMessage:77 inChat:1001 good:YES];
+	[client tdRateSpeechRecognitionWithChatId:1001 messageId:77 isGood:YES completion:nil];
 	return client.tgTestSentRequests;
 }
 
 static NSArray *TGTypedRequestsSentByRateSpeechRecognitionNotGood(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client rateSpeechRecognitionForMessage:77 inChat:1001 good:NO];
+	[client tdRateSpeechRecognitionWithChatId:1001 messageId:77 isGood:NO completion:nil];
 	return client.tgTestSentRequests;
 }
 
 static const TGTypedRequestsCase kTGTypedRequestsCases[] = {
 	{"translateMessageText", TGTypedRequestsLegacyTranslateMessageText, TGTypedRequestsSentByTranslateMessageText, 0},
-	{"translateMessageText with an empty language and no tone", TGTypedRequestsLegacyTranslateMessageTextDefaults, TGTypedRequestsSentByTranslateMessageTextDefaults, 0},
+	{"translateMessageText with no tone", TGTypedRequestsLegacyTranslateMessageTextDefaults, TGTypedRequestsSentByTranslateMessageTextDefaults, 0},
 	{"translateText", TGTypedRequestsLegacyTranslateText, TGTypedRequestsSentByTranslateText, 0},
 	{"translateText without entities", TGTypedRequestsLegacyTranslateTextWithoutEntities, TGTypedRequestsSentByTranslateTextWithoutEntities, 0},
 	{"toggleChatIsTranslatable on", TGTypedRequestsLegacyToggleChatTranslatable, TGTypedRequestsSentByToggleChatTranslatable, 0},
 	{"toggleChatIsTranslatable off", TGTypedRequestsLegacyToggleChatNotTranslatable, TGTypedRequestsSentByToggleChatNotTranslatable, 0},
 	{"getLocalizationTargetInfo only_local NO", TGTypedRequestsLegacyLocalizationTargetRemote, TGTypedRequestsSentByLanguagePacks, 0},
-	{"getLocalizationTargetInfo only_local YES", TGTypedRequestsLegacyLocalizationTargetLocal, TGTypedRequestsSentByLanguagePacksAfterEmptyRemote, 1},
 	{"getOption language_pack_id", TGTypedRequestsLegacyGetOption, TGTypedRequestsSentByLanguagePacksAfterRemotePacks, 1},
 	{"synchronizeLanguagePack", TGTypedRequestsLegacySynchronizeLanguagePack, TGTypedRequestsSentBySynchronizeLanguagePack, 0},
 	{"getLanguagePackStrings", TGTypedRequestsLegacyLanguagePackStrings, TGTypedRequestsSentByLanguagePackStrings, 0},

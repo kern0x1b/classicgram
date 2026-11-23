@@ -1,6 +1,5 @@
 #import "TGStoryPostOptions.h"
-
-#import "TGStoryPostOptionsScreen.h"
+#import "TGStoryPostOptionsContent.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
@@ -30,8 +29,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	return TGStr_Story_Privacy_CategoryEveryone();
 }
 
-@interface TGStoryPostOptions () <TGStoryPostOptionsScreenSource>
-
+@interface TGStoryPostOptions () <TGStoryPostOptionsBridge>
 @end
 
 @implementation TGStoryPostOptions {
@@ -41,26 +39,36 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 }
 
 - (instancetype)init {
-	__block __weak TGStoryPostOptions *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryPostOptionsScreenBuild(source); } style:TGStoryPostOptionsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
+	self = [super init];
+	if (self)
+		self.bridge = self;
 	return self;
 }
 
-#pragma mark - the screen's getters
+#pragma mark - the screen's content
 
-- (UIImage *)previewImage {
-	return self.preview;
+- (TGStoryPostOptionsContent *)content {
+	TGStoryPostOptionsContent *content = [[TGStoryPostOptionsContent alloc] init];
+	content.previewImage = self.preview;
+	content.caption = self.caption;
+	content.showsChat = self.chatTitle.length > 0;
+	content.chatTitle = self.chatTitle;
+	content.showsPrivacy = self.showsPrivacy;
+	content.privacyDetail = [self privacyDetail];
+	content.showsPrivacyExceptions = TGStoryAudienceAllowsExceptions(self.privacy);
+	content.privacyExceptDetail = [self privacyExceptDetail];
+	content.periodDetail = [self periodDetail];
+	content.periodFooter = self.premium ? nil : TGStr_Story_DurationsOtherThan24HoursNeedPremium();
+	content.areasDetail = [self areasDetail];
+	content.areasFooter = TGStr_Story_Areas_Footer();
+	content.pageFooter = TGStr_Story_KeepsOnPageAfterExpires();
+	content.toProfile = self.toProfile;
+	return content;
 }
 
-- (BOOL)showsChat {
-	return self.chatTitle.length > 0;
-}
-
-- (BOOL)showsPrivacyExceptions {
-	return TGStoryAudienceAllowsExceptions(self.privacy);
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	if (completion)
+		completion(nil);
 }
 
 - (NSString *)privacyDetail {
@@ -79,22 +87,10 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	return TGStoryPeriodTitle(self.period);
 }
 
-- (NSString *)periodFooter {
-	return self.premium ? nil : TGStr_Story_DurationsOtherThan24HoursNeedPremium();
-}
-
 - (NSString *)areasDetail {
 	return self.areas.count
 		? TGStr_Story_Areas_LuAdded((unsigned long)self.areas.count)
 		: TGStr_GroupInfo_SharedMediaNone();
-}
-
-- (NSString *)areasFooter {
-	return TGStr_Story_Areas_Footer();
-}
-
-- (NSString *)pageFooter {
-	return TGStr_Story_KeepsOnPageAfterExpires();
 }
 
 #pragma mark - the busy overlay
@@ -189,6 +185,14 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 		self.onPost();
 }
 
+- (void)changeCaption:(NSString *)value {
+	self.caption = value;
+}
+
+- (void)changeToProfile:(BOOL)value {
+	self.toProfile = value;
+}
+
 - (void)changeChat {
 	if (self.onChangeChat != nil)
 		self.onChangeChat();
@@ -234,14 +238,14 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 						 [TGStoryContactPicker presentFrom:strongSelf
 													 title:TGStr_Story_Privacy_CategorySelectedContacts()
 											   preselected:strongSelf.userIds
-													picked:^(NSArray *userIds) {
-														TGStoryPostOptions *innerSelf = weakSelf;
-														if (innerSelf == nil || userIds.count == 0)
-															return;
-														innerSelf.privacy = @"selected";
-														innerSelf.userIds = userIds;
-														[innerSelf refreshScreen];
-													}];
+													 picked:^(NSArray *userIds) {
+													 TGStoryPostOptions *innerSelf = weakSelf;
+													 if (innerSelf == nil || userIds.count == 0)
+														 return;
+													 innerSelf.privacy = @"selected";
+													 innerSelf.userIds = userIds;
+													 [innerSelf refreshScreen];
+												 }];
 					 }
 						  target:self];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
@@ -296,9 +300,9 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 							 TGAlertView *premiumAlert = [TGAlertView alloc];
 							 premiumAlert = [premiumAlert initWithTitle:nil
 																message:TGStr_Story_Editor_TooltipPremiumExpiration()
-													  cancelButtonTitle:TGStr_Common_OK()
-														  okButtonTitle:nil
-														completionBlock:nil];
+														  cancelButtonTitle:TGStr_Common_OK()
+															  okButtonTitle:nil
+															completionBlock:nil];
 							 [premiumAlert show];
 							 return;
 						 }

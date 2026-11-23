@@ -1,5 +1,11 @@
 #import "TGChecklistTasks.h"
 
+TGChecklistTaskMenuOutcome TGChecklistTaskMenuOutcomeFor(BOOL answerFailed, BOOL canBeEdited) {
+	if (answerFailed)
+		return TGChecklistTaskMenuOutcomeFailed;
+	return canBeEdited ? TGChecklistTaskMenuOutcomeOffer : TGChecklistTaskMenuOutcomeHide;
+}
+
 int32_t TGNextChecklistTaskId(NSArray *tasks) {
 	int32_t nextId = 1;
 	for (id item in tasks) {
@@ -13,7 +19,7 @@ int32_t TGNextChecklistTaskId(NSArray *tasks) {
 }
 
 static NSDictionary *TGChecklistTask(id taskId, NSString *text) {
-	return @{@"id" : taskId ?: @0, @"text" : text ?: @""};
+	return @{@"id" : taskId, @"text" : text};
 }
 
 NSArray *TGChecklistTasksByReplacingTaskId(NSArray *tasks, int32_t taskId, NSString *text) {

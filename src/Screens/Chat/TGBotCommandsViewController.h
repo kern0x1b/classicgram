@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGBotCommandsController.h"
 
-@interface TGBotCommandsViewController : TGTableScreenController
+@interface TGBotCommandsViewController : TGBotCommandsController
 
 - (instancetype)initWithCommands:(NSArray *)commands onPick:(void (^)(NSString *command))onPick;
 

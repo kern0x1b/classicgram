@@ -1,14 +1,14 @@
 #import "tg_archive_chat_list_settings_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGArchiveChatListSettings.h"
 #import "TDArchiveChatListSettings.h"
 
 static NSDictionary *TGArchiveChatListSettingsTestWire(BOOL unknownSenders, BOOL unmutedChats, BOOL folderChats) {
-	return @{
-		@"@type" : @"archiveChatListSettings",
+	return TDFixtureJSON(@"archiveChatListSettings", @{
 		@"archive_and_mute_new_chats_from_unknown_users" : @(unknownSenders),
 		@"keep_unmuted_chats_archived" : @(unmutedChats),
 		@"keep_chats_from_folders_archived" : @(folderChats),
-	};
+	});
 }
 
 TGTestOutcome TGArchiveChatListSettingsTestDecodeReadsEveryField(void) {

@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGChatFolderLinkPreviewController.h"
 
-@interface TGChatFolderLinkPreviewViewController : TGTableScreenController
+@interface TGChatFolderLinkPreviewViewController : TGChatFolderLinkPreviewController
 
 @property (nonatomic, copy) NSString *inviteLink;
 @property (nonatomic, copy) NSString *folderTitle;

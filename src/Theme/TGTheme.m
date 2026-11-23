@@ -1,14 +1,18 @@
 #import "TGRowColours.h"
+#import "TGNotificationCatalog.h"
+#import "TGPreferences.h"
 #import "TGGroupedCaption.h"
 #import "TGTheme.h"
 #import "TGGroupedMetrics.h"
 #import "TGHexColour.h"
 #import "TGLocalization.h"
+#import "TGMessageFontSize.h"
 
 #import <objc/runtime.h>
 #import "TGThemeGeometry.h"
+#import "TGImageRender.h"
 
-NSString *const TGThemeChangedNotification = @"TGThemeChanged";
+NSString *const TGThemeChangedNotification = @"TGThemeChangedNotification";
 
 UIImage *TGBoxBlurredImage(UIImage *image) {
 	CGSize size = image.size;
@@ -19,20 +23,18 @@ UIImage *TGBoxBlurredImage(UIImage *image) {
 	if (small.width < 1 || small.height < 1)
 		return image;
 
-	UIGraphicsBeginImageContextWithOptions(small, YES, 1.0f);
-	[image drawInRect:CGRectMake(0, 0, small.width, small.height)];
-	UIImage *shrunk = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *shrunk = TGRenderImage(small, YES, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, small.width, small.height)];
+	});
 	if (!shrunk)
 		return image;
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (context)
-		CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
-	[shrunk drawInRect:CGRectMake(0, 0, size.width, size.height)];
-	UIImage *blurred = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *blurred = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		if (context)
+			CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+		[shrunk drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	});
 	return blurred ?: image;
 }
 
@@ -45,57 +47,48 @@ UIImage *TGCompositeWallpaperPattern(UIImage *fill, UIImage *pattern, NSInteger 
 	CGRect fillRect = CGRectMake(0, 0, size.width, size.height);
 	CGRect patternRect = CGRectMake(0, 0, pattern.size.width, pattern.size.height);
 
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context) {
-		UIGraphicsEndImageContext();
-		return fill;
-	}
+	UIImage *result = TGRenderImage(size, YES, 1.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		if (isInverted) {
+			CGContextSetFillColorWithColor(context, [UIColor blackColor].CGColor);
+			CGContextFillRect(context, fillRect);
 
-	if (isInverted) {
-		CGContextSetFillColorWithColor(context, [UIColor blackColor].CGColor);
-		CGContextFillRect(context, fillRect);
+			UIImage *maskedFill = TGRenderImage(pattern.size, NO, pattern.scale, ^{
+				CGContextRef maskContext = UIGraphicsGetCurrentContext();
+				if (maskContext) {
+					CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
+					[fill drawInRect:patternRect];
+				}
+			});
 
-		UIGraphicsBeginImageContextWithOptions(pattern.size, NO, pattern.scale);
-		CGContextRef maskContext = UIGraphicsGetCurrentContext();
-		if (maskContext) {
-			CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
-			[fill drawInRect:patternRect];
-		}
-		UIImage *maskedFill = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
-
-		if (maskedFill) {
-			CGContextSaveGState(context);
-			CGContextSetAlpha(context, alpha > 0.0f ? alpha : 1.0f);
-			[maskedFill drawInRect:fillRect];
-			CGContextRestoreGState(context);
-		}
-	} else {
-		[fill drawInRect:fillRect];
-
-		if (alpha > 0.0f) {
-			UIGraphicsBeginImageContextWithOptions(pattern.size, NO, pattern.scale);
-			CGContextRef maskContext = UIGraphicsGetCurrentContext();
-			if (maskContext) {
-				CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
-				CGContextSetFillColorWithColor(maskContext, [UIColor blackColor].CGColor);
-				CGContextFillRect(maskContext, patternRect);
-			}
-			UIImage *tinted = UIGraphicsGetImageFromCurrentImageContext();
-			UIGraphicsEndImageContext();
-
-			if (tinted) {
+			if (maskedFill) {
 				CGContextSaveGState(context);
-				CGContextSetAlpha(context, alpha);
-				[tinted drawInRect:fillRect];
+				CGContextSetAlpha(context, alpha > 0.0f ? alpha : 1.0f);
+				[maskedFill drawInRect:fillRect];
 				CGContextRestoreGState(context);
 			}
-		}
-	}
+		} else {
+			[fill drawInRect:fillRect];
 
-	UIImage *result = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+			if (alpha > 0.0f) {
+				UIImage *tinted = TGRenderImage(pattern.size, NO, pattern.scale, ^{
+					CGContextRef maskContext = UIGraphicsGetCurrentContext();
+					if (maskContext) {
+						CGContextClipToMask(maskContext, patternRect, pattern.CGImage);
+						CGContextSetFillColorWithColor(maskContext, [UIColor blackColor].CGColor);
+						CGContextFillRect(maskContext, patternRect);
+					}
+				});
+
+				if (tinted) {
+					CGContextSaveGState(context);
+					CGContextSetAlpha(context, alpha);
+					[tinted drawInRect:fillRect];
+					CGContextRestoreGState(context);
+				}
+			}
+		}
+	});
 	return result ?: fill;
 }
 
@@ -118,10 +111,6 @@ static const char kTGStyleGenerationKey = 0;
 
 @end
 
-static NSString *const kFontKey = @"messageFontSize";
-static NSString *const kBuiltinKey = @"themeBuiltinWallpaper";
-static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
-
 @implementation TGTheme {
 	UIImage *_wallpaper;
 	NSUInteger _styleGeneration;
@@ -136,16 +125,11 @@ static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
 }
 
 + (NSArray *)messageFontSizes {
-	static NSArray *sizes = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		sizes = @[ @14.0f, @15.0f, @16.0f, @17.0f, @19.0f, @23.0f, @26.0f ];
-	});
-	return sizes;
+	return [TGMessageFontSize sizes];
 }
 
 + (CGFloat)defaultMessageFontSize {
-	return 16.0f;
+	return [TGMessageFontSize defaultSize];
 }
 
 + (UIColor *)folderTagColourForColourId:(NSInteger)colourId {
@@ -157,12 +141,7 @@ static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
 }
 
 - (CGFloat)messageFontSize {
-	CGFloat stored = [NSUserDefaults.standardUserDefaults floatForKey:kFontKey];
-	if (stored <= 0)
-		return [TGTheme defaultMessageFontSize];
-	NSArray *sizes = [TGTheme messageFontSizes];
-	return MAX([sizes.firstObject floatValue],
-		MIN([sizes.lastObject floatValue], stored));
+	return [TGMessageFontSize storedSize];
 }
 
 - (NSUInteger)messageFontStep {
@@ -177,8 +156,6 @@ static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
 
 - (void)setMessageFontStep:(NSUInteger)step {
 	NSArray *sizes = [TGTheme messageFontSizes];
-	if (step >= sizes.count)
-		step = sizes.count - 1;
 	self.messageFontSize = [sizes[step] floatValue];
 }
 
@@ -188,11 +165,10 @@ static NSString *const kDefaultBackgroundIdKey = @"themeDefaultBackgroundId";
 }
 
 - (void)setMessageFontSize:(CGFloat)size {
-	[NSUserDefaults.standardUserDefaults setFloat:size forKey:kFontKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGMessageFontSize setSize:size];
 	[self noteStyleChanged];
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 }
 
 #pragma mark - wallpaper
@@ -217,10 +193,9 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	if (scale >= 1.0f)
 		return image;
 	CGSize size = CGSizeMake(image.size.width * scale, image.size.height * scale);
-	UIGraphicsBeginImageContextWithOptions(size, YES, 1);
-	[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
-	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *scaled = TGRenderImage(size, YES, 1, ^{
+		[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
+	});
 	return scaled;
 }
 
@@ -240,39 +215,31 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	self.builtinWallpaperName = nil;
 	[self noteStyleChanged];
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 }
 
 - (NSString *)builtinWallpaperName {
 	if (![[NSFileManager defaultManager] fileExistsAtPath:[self wallpaperPath]])
 		return nil;
-	return [NSUserDefaults.standardUserDefaults stringForKey:kBuiltinKey];
+	return [TGPreferences builtinWallpaperName];
 }
 
 - (void)setBuiltinWallpaperName:(NSString *)name {
-	if (name.length)
-		[NSUserDefaults.standardUserDefaults setObject:name forKey:kBuiltinKey];
-	else
-		[NSUserDefaults.standardUserDefaults removeObjectForKey:kBuiltinKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences setBuiltinWallpaperName:name.length ? name : nil];
 }
 
 - (NSString *)defaultBackgroundId {
-	return [NSUserDefaults.standardUserDefaults stringForKey:kDefaultBackgroundIdKey];
+	return [TGPreferences defaultBackgroundId];
 }
 
 - (void)setDefaultBackgroundId:(NSString *)backgroundId {
-	if (backgroundId.length)
-		[NSUserDefaults.standardUserDefaults setObject:backgroundId forKey:kDefaultBackgroundIdKey];
-	else
-		[NSUserDefaults.standardUserDefaults removeObjectForKey:kDefaultBackgroundIdKey];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences setDefaultBackgroundId:backgroundId.length ? backgroundId : nil];
 }
 
 + (void)resetDefaultBackgroundIdForAccountSwitch {
-	[NSUserDefaults.standardUserDefaults removeObjectForKey:kDefaultBackgroundIdKey];
+	[TGPreferences setDefaultBackgroundId:nil];
 	[[TGTheme shared] setWallpaperImage:nil];
-	[NSUserDefaults.standardUserDefaults synchronize];
+	[TGPreferences flush];
 }
 
 - (BOOL)applyBuiltinWallpaperNamed:(NSString *)name {
@@ -285,7 +252,7 @@ static UIImage *TGThemeScaledWallpaper(UIImage *image) {
 	[self storeWallpaperImage:image];
 	self.builtinWallpaperName = name;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	[centre postNotificationName:TGThemeChangedNotification object:nil];
+	[TGThemeChanged postObject:nil];
 	return YES;
 }
 

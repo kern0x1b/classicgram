@@ -1,0 +1,15 @@
+import type { ScreenContract } from "uigen";
+import { Screen, Section, TextInput } from "uigen";
+
+export const contract: ScreenContract = {
+  content: {label: "text"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen {{screen_title}} fidelity="settings_grouped" tableStyle="grouped">
+    <Section>
+      <TextInput value={dto.label} onChangeText={delegate.setLabel} maxLength={64} fill />
+    </Section>
+  </Screen>
+);

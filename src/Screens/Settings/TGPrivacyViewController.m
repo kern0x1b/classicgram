@@ -1,15 +1,23 @@
-#import "TGPrivacyViewController.h"
-#import "TDLib.h"
-#import "TGNetworkDerivation.h"
-#import "TGPrivacyScreen.h"
+#import "TGPasswordCheckOutcome.h"
 #import "TGAlertView.h"
+#import "TGPrivacyViewController.h"
+#import "TGNetworkDerivation.h"
+#import "TGPrivacyListBridge.h"
+#import "TGPrivacyRowModel.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
-#import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
-#import "TGCloseFriendsViewController.h"
+#import "TGPrivacyRule.h"
+#import "TGAccountInfoService.h"
+#import "TGPasswordService.h"
+#import "TGPrivacyService.h"
+#import "TGSettingsService.h"
+#import "TGStarsService.h"
+#import "TGCloseFriendsController.h"
+#import "TGCloseFriendsScreenBridge.h"
 #import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGConnectedWebsitesViewController.h"
 #import "TGHiddenStoriesViewController.h"
 #import "TGPasscodeLock.h"
@@ -17,8 +25,10 @@
 #import "TGStrings.h"
 #import "TGTableOption.h"
 #import "TGTableRow.h"
+#import "TDLib.h"
 
-@interface TGPrivacyViewController () <TGPrivacyScreenSource>
+@interface TGPrivacyViewController () <TGPrivacyListHandler>
+@property (nonatomic, strong) TGPrivacyListBridge *list;
 @property (nonatomic, strong) NSMutableDictionary *ruleValues;
 @property (nonatomic, assign) BOOL passwordOn;
 @property (nonatomic, assign) BOOL passwordLoaded;
@@ -29,6 +39,7 @@
 @property (nonatomic, assign) BOOL newChatsLoaded;
 @property (nonatomic, assign) BOOL readDateShown;
 @property (nonatomic, assign) BOOL readDateLoaded;
+@property (nonatomic, assign) BOOL sensitiveOn;
 @property (nonatomic, assign) NSInteger accountTtlDays;
 @property (nonatomic, assign) BOOL accountTtlLoaded;
 @property (nonatomic, strong) NSString *loginEmailPattern;
@@ -37,11 +48,13 @@
 @implementation TGPrivacyViewController
 
 - (instancetype)init {
-	__block __weak TGPrivacyViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrivacyScreenBuild(source); } style:TGPrivacyScreenStyle()];
+	TGPrivacyListBridge *list = [[TGPrivacyListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		self.list = list;
+		list.handler = self;
 		_ruleValues = [NSMutableDictionary dictionary];
+		_sensitiveOn = [TGPrivacyService ignoresSensitiveContentRestrictions];
 	}
 	return self;
 }
@@ -51,10 +64,16 @@
 	[self reload];
 }
 
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	[self reload];
+	completion([self buildRowModels], nil);
+}
+
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
+	self.sensitiveOn = [TGPrivacyService ignoresSensitiveContentRestrictions];
 	for (NSString *setting in [TGClient privacySettingNames]) {
-		[[TGClient shared] privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
+		[TGPrivacyService privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
@@ -62,11 +81,11 @@
 				strongSelf.ruleValues[setting] = rule.value;
 			else
 				[strongSelf.ruleValues removeObjectForKey:setting];
-			[strongSelf refreshScreen];
+			[strongSelf updateRows];
 		}];
 	}
 
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -76,44 +95,44 @@
 		NSString *pattern = info.loginEmailAddressPattern;
 		strongSelf.loginEmailPattern =
 			pattern.length ? pattern : nil;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 	}];
 
-	[[TGClient shared] defaultAutoDeleteSecondsWithCompletion:^(NSInteger seconds, BOOL failed) {
+	[TGPrivacyService defaultAutoDeleteSecondsWithCompletion:^(NSInteger seconds, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.autoDeleteLoaded = !failed;
 		strongSelf.autoDeleteFailed = failed;
 		strongSelf.autoDeleteSeconds = failed ? strongSelf.autoDeleteSeconds : seconds;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 	}];
 
-	[[TGClient shared] newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
+	[TGStarsService newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
 		strongSelf.newChatsLoaded = YES;
 		strongSelf.newChatsFromEverybody = settings.allowNewChatsFromUnknownUsers;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 	}];
 
-	[[TGClient shared] accountTtlWithCompletion:^(BOOL ok, NSInteger days) {
+	[TGSettingsService accountTtlWithCompletion:^(BOOL ok, NSInteger days) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !ok)
 			return;
 		strongSelf.accountTtlLoaded = YES;
 		strongSelf.accountTtlDays = days;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 	}];
 
-	[[TGClient shared] readDatePrivacyShowWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+	[TGPrivacyService readDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
 		strongSelf.readDateLoaded = YES;
 		strongSelf.readDateShown = settings.showReadDate;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 	}];
 }
 
@@ -129,6 +148,31 @@
 	if ([value isEqualToString:@"nobody"])
 		return TGStr_PrivacySettings_LastSeenNobody();
 	return TGStr_PrivacySettings_LastSeenEverybody();
+}
+
+- (NSArray *)buildRowModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSString *setting in self.settings) {
+		[models addObject:[TGPrivacyRowModel ruleWithSetting:setting
+													   title:[TGClient titleForPrivacySetting:setting]
+													  detail:[self shortTitleForValue:self.ruleValues[setting]]]];
+	}
+	NSInteger newChatsCurrent = (self.newChatsLoaded && self.newChatsFromEverybody) ? 1 : 0;
+	[models addObject:[TGPrivacyRowModel newChatsWithCurrent:newChatsCurrent
+													 detail:self.newChatsLoaded ? nil : @"..."
+													enabled:self.newChatsLoaded]];
+	[models addObject:[TGPrivacyRowModel readDateWithOn:(self.readDateLoaded && self.readDateShown)
+											   enabled:self.readDateLoaded]];
+	[models addObject:[TGPrivacyRowModel closeFriends]];
+	[models addObject:[TGPrivacyRowModel hiddenStories]];
+	[models addObject:[TGPrivacyRowModel sensitiveWithOn:self.sensitiveOn
+											   enabled:[TGPrivacyService canIgnoreSensitiveContentRestrictions]]];
+	return models;
+}
+
+- (void)updateRows {
+	self.list.models = [self buildRowModels];
+	[self refreshScreen];
 }
 
 #pragma mark - descriptor source
@@ -149,32 +193,54 @@
 	return self.loginEmailPattern ?: TGStr_PrivacySettings_PasscodeOff();
 }
 
-- (UIViewController *)blockedUsersController {
-	return [[TGBlockedUsersViewController alloc] init];
+- (NSInteger)autoDeleteSeconds {
+	return _autoDeleteSeconds;
 }
 
-- (UIViewController *)connectedWebsitesController {
-	return [[TGConnectedWebsitesViewController alloc] init];
+- (NSInteger)accountTtlDays {
+	return _accountTtlDays;
 }
 
-- (UIViewController *)passcodeController {
-	return [[TGPasscodeViewController alloc] init];
+- (void)openBlockedUsers {
+	[self.navigationController pushViewController:[[TGBlockedUsersViewController alloc] init] animated:YES];
 }
 
-- (UIViewController *)twoStepController {
-	return [[TGTwoStepViewController alloc] init];
+- (void)openConnectedWebsites {
+	[self.navigationController pushViewController:[[TGConnectedWebsitesViewController alloc] init] animated:YES];
+}
+
+- (void)openPasscode {
+	[self.navigationController pushViewController:[[TGPasscodeViewController alloc] init] animated:YES];
+}
+
+- (void)openTwoStep {
+	[self.navigationController pushViewController:[[TGTwoStepViewController alloc] init] animated:YES];
+}
+
+- (void)selectModel:(TGPrivacyRowModel *)model {
+	if (model.isRule) {
+		[self.navigationController pushViewController:[[TGPrivacyRuleViewController alloc] initWithSetting:model.setting] animated:YES];
+		return;
+	}
+	if (model.isCloseFriends) {
+		[self.navigationController pushViewController:[[TGCloseFriendsController alloc] initWithBridge:[[TGCloseFriendsScreenBridge alloc] init]] animated:YES];
+		return;
+	}
+	if (model.isHiddenStories)
+		[self.navigationController pushViewController:[[TGHiddenStoriesViewController alloc] init] animated:YES];
 }
 
 - (void)chooseAutoDelete:(NSInteger)picked {
 	NSInteger previous = self.autoDeleteSeconds;
 	self.autoDeleteSeconds = picked;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setDefaultAutoDeleteSeconds:picked completion:^(BOOL ok) {
+	[TGPrivacyService setDefaultMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)picked] completion:^(TDOk *result, TDError *error) {
+		BOOL ok = !error;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (ok || !strongSelf)
 			return;
 		strongSelf.autoDeleteSeconds = previous;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
@@ -185,85 +251,16 @@
 	self.accountTtlDays = days;
 	self.accountTtlLoaded = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setAccountTtlDays:days completion:^(TDError *error) {
+	[TGSettingsService setAccountTtlDays:days completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
 		strongSelf.accountTtlDays = previousDays;
 		strongSelf.accountTtlLoaded = previouslyLoaded;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
-
-- (NSArray *)privacyRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSString *setting in self.settings) {
-		NSString *name = setting;
-		NSString *identifier = [@"rule_" stringByAppendingString:setting];
-		[rows addObject:[TGTableRow disclosureRowWithIdentifier:identifier
-														  title:[TGClient titleForPrivacySetting:setting]
-														 detail:[self shortTitleForValue:self.ruleValues[setting]]
-														 action:^{
-															 TGPrivacyViewController *strongSelf = weakSelf;
-															 [strongSelf.navigationController pushViewController:[[TGPrivacyRuleViewController alloc] initWithSetting:name] animated:YES];
-														 }]];
-	}
-
-	NSArray *newChatOptions = @[ [TGTableOption optionWithTitle:TGStr_PrivacySettings_LastSeenEverybody() value:1],
-		[TGTableOption optionWithTitle:TGStr_PrivacySettings_LastSeenContacts() value:0] ];
-	TGTableRow *newChats = [TGTableRow choiceRowWithIdentifier:@"new_chats"
-														 title:TGStr_Privacy_Messages_SectionTitle()
-													   current:(self.newChatsLoaded && self.newChatsFromEverybody) ? 1 : 0
-													   options:newChatOptions
-														choose:^(NSInteger value) {
-															[weakSelf applyNewChatsFromEverybody:value == 1];
-														}];
-	newChats.enabled = self.newChatsLoaded;
-	if (!self.newChatsLoaded)
-		newChats.detail = @"...";
-	[rows addObject:newChats];
-
-	TGTableRow *readDate = [TGTableRow switchRowWithIdentifier:@"read_date"
-														 title:TGStr_Settings_Privacy_ReadTime()
-															on:self.readDateLoaded && self.readDateShown
-													   changed:^(BOOL on) {
-														   [weakSelf applyReadDateShown:on];
-													   }];
-	readDate.enabled = self.readDateLoaded;
-	[rows addObject:readDate];
-
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"close_friends"
-													  title:TGStr_Story_Privacy_CategoryCloseFriends()
-													 detail:@""
-													 action:^{
-														 TGPrivacyViewController *strongSelf = weakSelf;
-														 [strongSelf.navigationController pushViewController:[[TGCloseFriendsViewController alloc] init] animated:YES];
-													 }]];
-
-	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"hidden_stories"
-													  title:TGStr_Story_Privacy_HideMyStoriesFrom()
-													 detail:@""
-													 action:^{
-														 TGPrivacyViewController *strongSelf = weakSelf;
-														 [strongSelf.navigationController pushViewController:[[TGHiddenStoriesViewController alloc] init] animated:YES];
-													 }]];
-
-	TGTableRow *sensitive = [TGTableRow switchRowWithIdentifier:@"sensitive_content"
-														  title:TGStr_SensitiveContent_ShowInChats()
-															 on:[TGClient shared].ignoresSensitiveContentRestrictions
-														changed:^(BOOL on) {
-															[TGClient shared].ignoresSensitiveContentRestrictions = on;
-															[[TGClient shared] setOptionNamed:@"ignore_sensitive_content_restrictions"
-																						value:TGNetworkOptionBoolean(on)];
-														}];
-	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
-	[rows addObject:sensitive];
-	return rows;
-}
-
-#pragma mark - flows
 
 - (void)applyReadDateShown:(BOOL)shown {
 	if (shown == self.readDateShown && self.readDateLoaded)
@@ -272,57 +269,76 @@
 	BOOL previouslyLoaded = self.readDateLoaded;
 	self.readDateShown = shown;
 	self.readDateLoaded = YES;
-	[self refreshScreen];
+	[self updateRows];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setReadDatePrivacyShow:shown completion:^(TDError *error) {
+	[TGPrivacyService setReadDatePrivacySettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:shown] completion:^(TDOk *ok, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
 		strongSelf.readDateShown = previous;
 		strongSelf.readDateLoaded = previouslyLoaded;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
 
-- (void)applyNewChatsFromEverybody:(BOOL)fromEverybody {
+- (void)applyNewChatsFromEverybody:(NSInteger)value {
+	BOOL fromEverybody = value == 1;
 	if (fromEverybody == self.newChatsFromEverybody && self.newChatsLoaded)
 		return;
 	BOOL previous = self.newChatsFromEverybody;
 	BOOL previouslyLoaded = self.newChatsLoaded;
 	self.newChatsFromEverybody = fromEverybody;
 	self.newChatsLoaded = YES;
-	[self refreshScreen];
+	[self updateRows];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(TDError *error) {
+	[TGPrivacyService setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
 		strongSelf.newChatsFromEverybody = previous;
 		strongSelf.newChatsLoaded = previouslyLoaded;
-		[strongSelf refreshScreen];
+		[strongSelf updateRows];
 		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
+
+- (void)setSensitiveContent:(BOOL)on {
+	BOOL previous = self.sensitiveOn;
+	self.sensitiveOn = on;
+	__weak typeof(self) weakSelf = self;
+	[TGSettingsService setOptionNamed:@"ignore_sensitive_content_restrictions" value:TGNetworkOptionBoolean(on) completion:^(__unused TDOk *ok, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (error) {
+			strongSelf.sensitiveOn = previous;
+			[strongSelf updateRows];
+			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		[TGClient shared].ignoresSensitiveContentRestrictions = on;
+	}];
+}
+
+#pragma mark - flows
 
 - (void)confirmAccountDeletion {
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
 													message:TGStr_DeleteAccount_ConfirmationAlertText()
-										  cancelButtonTitle:TGStr_Common_Cancel()
-											okButtonTitle:TGStr_Common_Delete()
-										 completionBlock:^(bool okButtonPressed) {
-											 if (okButtonPressed)
-												 [weakSelf beginAccountDeletion];
-										 }];
+											  cancelButtonTitle:TGStr_Common_Cancel()
+													okButtonTitle:TGStr_Common_Delete()
+												 completionBlock:^(bool okButtonPressed) {
+													 if (okButtonPressed)
+														 [weakSelf beginAccountDeletion];
+												 }];
 	[alert show];
 }
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
+	[TGPasswordService passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -361,9 +377,7 @@
 }
 
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
-	[[TGClient shared] deleteAccountWithReason:@"Deleted from Settings"
-									  password:password
-									completion:^(TDError *error) {
+	[TGAccountInfoService deleteAccountWithReason:@"Deleted from Settings" password:password completion:^(__unused TDOk *ok, TDError *error) {
 		if (!error)
 			return;
 		if (step)
@@ -390,7 +404,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] setLoginEmailAddress:text
+		[TGAccountInfoService setLoginEmailAddress:text
 									 completion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf)
@@ -423,7 +437,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkLoginEmailAddressCode:text completion:^(TDError *error) {
+		[TGAccountInfoService checkLoginEmailAddressCode:text completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -436,7 +450,7 @@
 		}];
 	};
 	step.onSkip = ^{
-		[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:
+		[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:
 				^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 					TGPrivacyComplain(!error && info.emailAddressPattern.length
 							? TGStr_TwoStepAuth_SetupResendEmailCodeAlert()

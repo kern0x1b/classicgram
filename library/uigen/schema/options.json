@@ -1,0 +1,62 @@
+{
+  "additionalProperties": false,
+  "options": [
+    {
+      "name": "generator",
+      "flag": "--generator",
+      "type": "string",
+      "default": "objc",
+      "values": ["objc", "swift"],
+      "description": "Target generator. Selects the template set templates/<generator>/screen and the statement builders of that target; swift covers the forms the toy uses and refuses the rest."
+    },
+    {
+      "name": "prefix",
+      "flag": "--prefix",
+      "type": "string",
+      "default": "UG",
+      "description": "Class prefix written in place of UG in every generated name and line."
+    },
+    {
+      "name": "screens",
+      "flag": "--screens",
+      "type": "string",
+      "default": "screens",
+      "description": "Directory of UI specs relative to the root, read as <screens>/<group>/<screen>.tsx."
+    },
+    {
+      "name": "output",
+      "flag": "--out",
+      "type": "string",
+      "default": "build/generated/uigen_screens",
+      "description": "Directory for the generated files. Relative paths are taken from the root."
+    },
+    {
+      "name": "templateDir",
+      "flag": "--template-dir",
+      "type": "string",
+      "default": "",
+      "description": "Directory of template overrides relative to the root. A file named like a template replaces that template; the rest come from the template set."
+    },
+    {
+      "name": "fidelityModule",
+      "flag": "--fidelity-module",
+      "type": "string",
+      "default": "",
+      "description": "Module relative to the root whose tokens() returns the fidelity presets that the specs name."
+    },
+    {
+      "name": "typeMappings",
+      "flag": "",
+      "type": "object",
+      "default": {},
+      "description": "Maps a spec type (text, bool, int, int64, double, object) to the type it is declared as in the target: an Objective-C type for objc, a Swift type for swift."
+    },
+    {
+      "name": "nameMappings",
+      "flag": "",
+      "type": "object",
+      "default": {},
+      "description": "Maps a spec file stem to the screen name used in the generated class names, in place of CamelCase of the stem."
+    }
+  ]
+}

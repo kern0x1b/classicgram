@@ -14,8 +14,8 @@
 		return nil;
 
 	_kind = kind;
-	_labelText = [labelText copy] ?: @"";
-	_valueText = [valueText copy] ?: @"";
+	_labelText = [labelText copy];
+	_valueText = [valueText copy];
 	_valueTextColor = valueTextColor;
 	_showsDisclosure = showsDisclosure;
 	_selectable = isSelectable;

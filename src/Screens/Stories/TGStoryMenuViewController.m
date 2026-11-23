@@ -1,18 +1,20 @@
 #import "TGStoryMenuViewController.h"
-#import "TGStoryMenuScreen.h"
+#import "TGStoryService.h"
 #import "TGStoryListViewController.h"
 #import "TGStorySettingsViewController.h"
 #import "TGClient+Stories.h"
 #import "TGBusinessLocationPickerViewController.h"
 #import "TGSnackbar.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
+#import "TGStoryMenuListBridge.h"
+#import "TGStoryMenuRowModel.h"
 
 #import <CoreLocation/CoreLocation.h>
 
-@interface TGStoryMenuViewController () <TGStoryMenuScreenSource>
+@interface TGStoryMenuViewController () <TGStoryMenuListHandler>
+@property (nonatomic, strong) TGStoryMenuListBridge *list;
 @property (nonatomic, assign) NSInteger archiveTotal;
 @property (nonatomic, assign) NSInteger profileTotal;
 @property (nonatomic, assign) NSInteger albumCount;
@@ -34,23 +36,19 @@
 }
 
 - (instancetype)init {
-	__block __weak TGStoryMenuViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryMenuScreenBuild(source); } style:TGStoryMenuScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
+	TGStoryMenuListBridge *list = [[TGStoryMenuListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self loadCounts];
 }
 
 - (void)loadCounts {
 	__weak TGStoryMenuViewController *weakSelf = self;
 	int64_t chatId = self.chatId;
-	[[TGClient shared] archivedStoriesInChat:chatId
+	[TGStoryService archivedStoriesInChat:chatId
 								 fromStoryId:0
 									   limit:1
 								  completion:^(NSArray *stories, NSInteger total, TDError *error) {
@@ -61,9 +59,9 @@
 									  if (error != nil)
 										  return;
 									  strongSelf.archiveTotal = total;
-									  [strongSelf refreshScreen];
+									  [strongSelf refreshModels];
 								  }];
-	[[TGClient shared] profileStoriesInChat:chatId
+	[TGStoryService profileStoriesInChat:chatId
 								fromStoryId:0
 									  limit:1
 								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total, TDError *error) {
@@ -73,16 +71,16 @@
 									 if (strongSelf == nil)
 										 return;
 									 if (error != nil)
-									 return;
+										 return;
 									 strongSelf.profileTotal = total;
-									 [strongSelf refreshScreen];
+									 [strongSelf refreshModels];
 								 }];
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
+	[TGStoryService storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
 		TGStoryMenuViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || error != nil)
 			return;
 		strongSelf.albumCount = (NSInteger)albums.count;
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
@@ -90,46 +88,59 @@
 	return self.title;
 }
 
-- (NSArray *)libraryRows {
-	__weak TGStoryMenuViewController *weakSelf = self;
+- (NSArray *)builtLibraryModels {
+	NSString *archive = [NSString stringWithFormat:@"%d", (int)self.archiveTotal];
+	NSString *saved = [NSString stringWithFormat:@"%d", (int)self.profileTotal];
+	NSString *albums = [NSString stringWithFormat:@"%d", (int)self.albumCount];
 	return @[
-		[TGTableRow disclosureRowWithIdentifier:@"archive"
+		[TGStoryMenuRowModel modelWithIdentifier:@"archive"
 										  title:TGStr_ChatList_Context_Archive()
-										 detail:[NSString stringWithFormat:@"%d", (int)self.archiveTotal]
-										 action:^{
-											 [weakSelf openArchive];
-										 }],
-		[TGTableRow disclosureRowWithIdentifier:@"saved"
+										 detail:archive],
+		[TGStoryMenuRowModel modelWithIdentifier:@"saved"
 										  title:TGStr_StoryList_TitleSaved()
-										 detail:[NSString stringWithFormat:@"%d", (int)self.profileTotal]
-										 action:^{
-											 [weakSelf openSaved];
-										 }],
-		[TGTableRow disclosureRowWithIdentifier:@"albums"
+										 detail:saved],
+		[TGStoryMenuRowModel modelWithIdentifier:@"albums"
 										  title:TGStr_SearchImages_Title()
-										 detail:[NSString stringWithFormat:@"%d", (int)self.albumCount]
-										 action:^{
-											 [weakSelf openAlbums];
-										 }],
-		[TGTableRow disclosureRowWithIdentifier:@"location"
+										 detail:albums],
+		[TGStoryMenuRowModel modelWithIdentifier:@"location"
 										  title:TGStr_Stories_SearchByLocation()
-										 detail:@""
-										 action:^{
-											 [weakSelf promptSearchByLocation];
-										 }],
+										 detail:@""],
 	];
 }
 
-- (NSArray *)settingsRows {
-	__weak TGStoryMenuViewController *weakSelf = self;
+- (NSArray *)builtSettingsModels {
 	return @[
-		[TGTableRow disclosureRowWithIdentifier:@"settings"
+		[TGStoryMenuRowModel modelWithIdentifier:@"settings"
 										  title:TGStr_Stories_StorySettings()
-										 detail:@""
-										 action:^{
-											 [weakSelf openStorySettings];
-										 }],
+										 detail:@""],
 	];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	[self loadCounts];
+	completion(@{@"library": [self builtLibraryModels], @"settings": [self builtSettingsModels]}, nil);
+}
+
+- (void)refreshModels {
+	self.list.libraryModels = [self builtLibraryModels];
+	self.list.settingsModels = [self builtSettingsModels];
+	[self refreshScreen];
+}
+
+- (void)selectLibraryModel:(TGStoryMenuRowModel *)model {
+	if ([model.identifier isEqualToString:@"archive"])
+		[self openArchive];
+	else if ([model.identifier isEqualToString:@"saved"])
+		[self openSaved];
+	else if ([model.identifier isEqualToString:@"albums"])
+		[self openAlbums];
+	else if ([model.identifier isEqualToString:@"location"])
+		[self promptSearchByLocation];
+}
+
+- (void)selectSettingsModel:(TGStoryMenuRowModel *)model {
+	(void)model;
+	[self openStorySettings];
 }
 
 - (void)openArchive {
@@ -194,9 +205,11 @@
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
 		list.mode = TGStoryListLocation;
 		list.locationCountryCode = placemark.ISOcountryCode;
-		list.locationState = placemark.administrativeArea;
+		if (placemark.administrativeArea != nil)
+			list.locationState = placemark.administrativeArea;
 		list.locationCity = placemark.locality;
-		list.locationStreet = placemark.thoroughfare;
+		if (placemark.thoroughfare != nil)
+			list.locationStreet = placemark.thoroughfare;
 		list.title = placemark.locality;
 		[strongSelf.navigationController pushViewController:list animated:YES];
 	}];

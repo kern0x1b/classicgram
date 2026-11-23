@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -83,7 +85,7 @@
 
 - (void)logOutAndReturnToPhoneStep {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService logOutWithCompletion:^(TDError *error) {
+	[TGLoginService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || !error)
 			return;
@@ -113,7 +115,14 @@
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall:
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeMissedCall:
 			return YES;
-		default:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSms:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFragment:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseAndroid:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseIos:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage:
+		case TDAuthenticationCodeTypeKindUnknown:
 			return NO;
 	}
 }
@@ -254,7 +263,7 @@
 
 	if (self.currentStep == TGLoginStepEmailCode) {
 		[self setBusy:YES];
-		[TGLoginService resetAuthenticationEmailAddressWithCompletion:^(TDError *error) {
+		[TGLoginService resetAuthenticationEmailAddressWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;

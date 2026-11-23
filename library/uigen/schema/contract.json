@@ -1,0 +1,69 @@
+{
+  "keys": ["content", "item", "load", "save", "derived", "sheets", "list", "lists", "choices", "targets"],
+  "pending": ["input", "select", "observe", "navigate"],
+  "content": {
+    "text": "string",
+    "bool": "boolean",
+    "int": "number",
+    "int64": "number",
+    "double": "number",
+    "texts": "string[]",
+    "object": "Record<string, unknown>"
+  },
+  "item_reserved": ["id", "class", "description", "hash", "selected"],
+  "events": {
+    "select": "{ select: boolean }",
+    "pick": "{ pick: boolean }",
+    "toggle": "{ toggle: boolean }",
+    "accessory": "{ accessory: boolean }",
+    "longPress": "{ longPress: boolean }",
+    "display": "{ display: boolean }",
+    "change": "{ change: boolean }",
+    "mark": "{ mark: boolean }",
+    "focus": "{ focus: boolean }",
+    "dismiss": "{ dismiss: boolean }",
+    "endDisplay": "{ endDisplay: boolean }",
+    "remove": "{ remove: boolean }",
+    "choose": "{ choose: string }",
+    "navigate": "{ navigate: { to: string; params?: Record<string, unknown>; onResult?: EventHandler }; off?: EventHandler }",
+    "alert": "{ alert: Record<string, unknown> }",
+    "request": "{ request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; resultTitle?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } }"
+  },
+  "generated": {"canSave": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
+  "sections": {
+    "load": {
+      "bridge": {"type": "string", "required": true},
+      "failed": {"type": "unknown"}
+    },
+    "save": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"},
+      "guard": {"type": "unknown"},
+      "success": {"type": "unknown"},
+      "failure": {"type": "unknown"}
+    },
+    "derived": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"}
+    },
+    "sheet": {
+      "bridge": {"type": "string", "required": true},
+      "args": {"type": "string[]"}
+    },
+    "list": {
+      "items": {"type": "string"},
+      "model": {"type": "string", "required": true},
+      "access": {"type": "\"dictionary\" | \"object\"", "required": true},
+      "loading": {"type": "string"},
+      "failed": {"type": "string"},
+      "imports": {"type": "string[]"},
+      "fields": {"type": "Record<string, { from: string | string[]; via?: string } | { position: true }>", "required": true}
+    },
+    "target": {
+      "class": {"type": "string", "required": true},
+      "init": {"type": "string[]", "required": true},
+      "params": {"type": "string[]", "required": true},
+      "result": {"type": "{ selector: string; args: string[] }", "required": true}
+    }
+  }
+}

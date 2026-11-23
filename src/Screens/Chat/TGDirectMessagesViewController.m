@@ -1,52 +1,31 @@
 #import "TGDirectMessagesViewController.h"
-#import "TGDirectMessagesScreen.h"
+#import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
+#import "TGChatService.h"
 #import "TGClient+DirectMessages.h"
-#import "TGClient+Notifications.h"
 #import "TDLib.h"
-#import "TGDirectMessagesDerivation.h"
-#import "TGUserDisplayNameStore.h"
-#import "TGTableRow.h"
 #import "TGActionSheet.h"
-#import "TGDateUtils.h"
+#import "TGDirectMessagesFields.h"
+#import "TGDirectMessagesListBridge.h"
 
-static NSString *TGDMTopicDate(NSTimeInterval unix) {
-	if (unix <= 0)
-		return @"";
-	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
-}
-
-static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
-	TDMessageSender *sender = topic.senderId;
-	int64_t senderChatId = [sender isKindOfClass:TDMessageSenderChat.class]
-		? ((TDMessageSenderChat *)sender).chatId
-		: 0;
-	if (senderChatId)
-		return [[TGClient shared] titleForChatId:senderChatId];
-	int64_t senderUserId = [sender isKindOfClass:TDMessageSenderUser.class]
-		? ((TDMessageSenderUser *)sender).userId
-		: 0;
-	return [TGUserDisplayNameStore nameForUserId:senderUserId];
-}
-
-@interface TGDirectMessagesViewController () <TGDirectMessagesScreenSource>
-@property (nonatomic, strong) NSArray *topics;
-@property (nonatomic, assign) BOOL loaded;
+@interface TGDirectMessagesViewController () <TGDirectMessagesListHandler>
+@property (nonatomic, strong) TGDirectMessagesListBridge *list;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) id topicsChangedObserverToken;
+@property (nonatomic, copy) void (^pendingLoad)(NSArray *models, NSError *error);
 @end
 
 @implementation TGDirectMessagesViewController
 
 - (instancetype)init {
-	__block __weak TGDirectMessagesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGDirectMessagesScreenBuild(source); } style:TGDirectMessagesScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	_topics = @[];
+	TGDirectMessagesListBridge *list = [[TGDirectMessagesListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
 	return self;
 }
 
@@ -60,40 +39,45 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	self.topicsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGDirectMessagesChatTopicsUpdatedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf topicsChanged:note];
-				}];
+	self.topicsChangedObserverToken = [TGDirectMessagesChatTopicsUpdated observeOnMainQueue:^(TGDirectMessagesChatTopicsUpdatedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf topicsChanged:payload];
+	}];
+}
 
-	NSArray *cached = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
-	self.loaded = cached.count > 0;
-	[self reloadFromCache];
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.pendingLoad = completion;
+	NSArray *cached = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
+	if (cached.count)
+		[self finishLoadWithTopics:cached];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
-	[[TGClient shared] directMessagesTopicsForChat:self.chatId completion:nil];
+	[TGChatService loadDirectMessagesChatTopicsWithChatId:self.chatId limit:100 completion:nil];
+}
+
+- (void)finishLoadWithTopics:(NSArray *)topics {
+	if (!self.pendingLoad)
+		return;
+	void (^completion)(NSArray *models, NSError *error) = self.pendingLoad;
+	self.pendingLoad = nil;
+	completion(topics, nil);
 }
 
 - (void)loadTimedOut {
-	self.loaded = YES;
-	[self reloadFromCache];
+	[self finishLoadWithTopics:[TGChatService cachedDirectMessagesTopicsForChat:self.chatId]];
 }
 
-- (void)topicsChanged:(NSNotification *)note {
-	if ([note.object isKindOfClass:NSNumber.class] &&
-		[note.object longLongValue] != self.chatId)
+- (void)topicsChanged:(TGDirectMessagesChatTopicsUpdatedPayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(loadTimedOut) object:nil];
-	self.loaded = YES;
-	[self reloadFromCache];
-}
-
-- (void)reloadFromCache {
-	self.topics = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
+	NSArray *topics = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
+	if (self.pendingLoad) {
+		[self finishLoadWithTopics:topics];
+		return;
+	}
+	self.list.models = topics;
 	[self refreshScreen];
 }
 
@@ -101,44 +85,12 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	return self.chatTitle.length ? self.chatTitle : TGStr_Chat_Monoforum_Subtitle();
 }
 
-- (BOOL)isLoading {
-	return !self.loaded;
+- (void)selectModel:(TDDirectMessagesChatTopic *)model {
+	[self openTopic:model];
 }
 
-- (NSArray *)topicRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.topics enumerateObjectsUsingBlock:^(TDDirectMessagesChatTopic *topic, NSUInteger index, BOOL *stop) {
-		NSString *name = TGDMTopicPartnerName(topic);
-		if (!name.length)
-			name = TGStr_Community_Request_UnknownRequester();
-
-		NSInteger unread = topic.unreadCount;
-		BOOL markedUnread = topic.isMarkedAsUnread;
-		NSString *title = (unread > 0 || markedUnread)
-			? [NSString stringWithFormat:@"%@ (%ld)", name, (long)MAX(unread, 1)]
-			: name;
-
-		NSString *preview = TGDirectMessagesPreviewText(topic.lastMessage);
-		NSString *date = TGDMTopicDate(topic.lastMessage.date);
-		NSString *subtitle = preview.length && date.length
-			? [NSString stringWithFormat:@"%@ · %@", preview, date]
-			: (preview.length ? preview : date);
-
-		NSString *identifier = [NSString stringWithFormat:@"topic.%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
-														  title:title
-													   subtitle:subtitle
-														 action:^{ [weakSelf openTopic:topic]; }];
-		row.titleStyle = TGTableTextStyleBold17;
-		row.detailStyle = TGTableTextStyleRegular12;
-		row.detailLines = 1;
-		row.accessoryAction = ^(NSIndexPath *indexPath) {
-			[weakSelf presentMenuForTopic:topic atIndexPath:indexPath];
-		};
-		[rows addObject:row];
-	}];
-	return rows;
+- (void)accessoryModel:(TDDirectMessagesChatTopic *)model atIndexPath:(NSIndexPath *)indexPath {
+	[self presentMenuForTopic:model atIndexPath:indexPath];
 }
 
 - (void)openTopic:(TDDirectMessagesChatTopic *)topic {
@@ -146,7 +98,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	if (topicId == 0)
 		return;
 
-	NSString *name = TGDMTopicPartnerName(topic);
+	NSString *name = TGDirectMessagesTopicPartnerName(topic);
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = self.chatId;
 	vc.directMessagesTopicId = topicId;
@@ -155,9 +107,7 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 	[self.navigationController pushViewController:vc animated:YES];
 
 	if (topic.unreadCount > 0 || topic.isMarkedAsUnread)
-		[[TGClient shared] setDirectMessagesTopicInChat:self.chatId topic:topicId
-										 markedAsUnread:NO
-											 completion:nil];
+		[TGChatService setDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:self.chatId topicId:topicId isMarkedAsUnread:NO completion:nil];
 }
 
 - (void)presentMenuForTopic:(TDDirectMessagesChatTopic *)topic atIndexPath:(NSIndexPath *)indexPath {
@@ -196,21 +146,12 @@ static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
 			  if (!topicId || [action isEqualToString:@"cancel"])
 				  return;
 
-			  TGClient *client = [TGClient shared];
 			  if ([action isEqualToString:@"toggleRead"]) {
 				  BOOL nowUnread = !topic.isMarkedAsUnread && topic.unreadCount == 0;
-				  [client setDirectMessagesTopicInChat:strongSelf.chatId
-												 topic:topicId
-										markedAsUnread:nowUnread
-											completion:nil];
+				  [TGChatService setDirectMessagesChatTopicIsMarkedAsUnreadWithChatId:strongSelf.chatId topicId:topicId isMarkedAsUnread:nowUnread completion:nil];
 			  } else if ([action isEqualToString:@"toggleUnpaid"]) {
 				  BOOL nowCanSendUnpaid = !topic.canSendUnpaidMessages;
-				  [client
-					  toggleDirectMessagesTopicInChat:strongSelf.chatId
-												topic:topicId
-								canSendUnpaidMessages:nowCanSendUnpaid
-									   refundPayments:NO
-										   completion:nil];
+				  [TGChatService toggleDirectMessagesChatTopicCanSendUnpaidMessagesWithChatId:strongSelf.chatId topicId:topicId canSendUnpaidMessages:nowCanSendUnpaid refundPayments:NO completion:nil];
 			  }
 		  }
 			   target:self];

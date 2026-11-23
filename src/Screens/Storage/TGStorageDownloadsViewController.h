@@ -1,5 +1,6 @@
-#import "TGTableScreenController.h"
+#import <UIKit/UIKit.h>
+#import "TGStorageDownloadsController.h"
 
-@interface TGStorageDownloadsViewController : TGTableScreenController <UIActionSheetDelegate>
+@interface TGStorageDownloadsViewController : TGStorageDownloadsController <UIActionSheetDelegate>
 @property (nonatomic, copy) void (^didChange)(void);
 @end

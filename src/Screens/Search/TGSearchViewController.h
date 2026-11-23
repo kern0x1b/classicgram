@@ -1,7 +1,8 @@
-#import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGSearchController.h"
 
-@interface TGSearchViewController : TGTableScreenController
+@interface TGSearchViewController : TGSearchController
+
 @property (nonatomic, assign) BOOL archiveOnly;
 @property (nonatomic, copy) NSString *presetQuery;
+
 @end

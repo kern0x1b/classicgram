@@ -1,14 +1,15 @@
 #import "tg_flatten_files_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenFiles.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 static TDPhotoSize *TGFlattenFilesTestPhotoSize(int32_t fileId, int32_t width) {
-	return [TDPhotoSize objectWithJSON:@{@"@type" : @"photoSize",
+	return [TDPhotoSize objectWithJSON:TDFixtureJSON(@"photoSize", @{
 		@"type" : @"s",
 		@"width" : @(width),
 		@"height" : @(width),
-		@"photo" : @{@"@type" : @"file", @"id" : @(fileId)}}];
+		@"photo" : TDFixtureJSON(@"file", @{ @"id" : @(fileId)})})];
 }
 
 TGTestOutcome TGFlattenFilesTestBase64DecodeValidInput(void) {
@@ -126,20 +127,18 @@ TGTestOutcome TGFlattenFilesTestBestPhotoSizeInSizesForWidthScaleHandlesSingleEn
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailAcceptsJpegAndPng(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDThumbnail *jpeg = [TDThumbnail objectWithJSON:@{
-		@"@type" : @"thumbnail",
-		@"format" : @{@"@type" : @"thumbnailFormatJpeg"},
-		@"file" : @{@"@type" : @"file", @"id" : @30},
+	TDThumbnail *jpeg = [TDThumbnail objectWithJSON:TDFixtureJSON(@"thumbnail", @{
+		@"format" : TDFixtureJSON(@"thumbnailFormatJpeg", @{}),
+		@"file" : TDFixtureJSON(@"file", @{ @"id" : @30}),
 		@"width" : @90,
 		@"height" : @90,
-	}];
-	TDThumbnail *png = [TDThumbnail objectWithJSON:@{
-		@"@type" : @"thumbnail",
-		@"format" : @{@"@type" : @"thumbnailFormatPng"},
-		@"file" : @{@"@type" : @"file", @"id" : @31},
+	})];
+	TDThumbnail *png = [TDThumbnail objectWithJSON:TDFixtureJSON(@"thumbnail", @{
+		@"format" : TDFixtureJSON(@"thumbnailFormatPng", @{}),
+		@"file" : TDFixtureJSON(@"file", @{ @"id" : @31}),
 		@"width" : @90,
 		@"height" : @90,
-	}];
+	})];
 
 	TGTestExpectEqualInteger(&outcome, TGDecodableThumbnailFile(jpeg).identifier, 30,
 		"a thumbnailFormatJpeg thumbnail must be decodable, and its file must be the thumbnail's file");
@@ -152,11 +151,10 @@ TGTestOutcome TGFlattenFilesTestDecodableThumbnailAcceptsJpegAndPng(void) {
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailRejectsUnsupportedFormat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDThumbnail *webp = [TDThumbnail objectWithJSON:@{
-		@"@type" : @"thumbnail",
-		@"format" : @{@"@type" : @"thumbnailFormatWebp"},
-		@"file" : @{@"@type" : @"file", @"id" : @32},
-	}];
+	TDThumbnail *webp = [TDThumbnail objectWithJSON:TDFixtureJSON(@"thumbnail", @{
+		@"format" : TDFixtureJSON(@"thumbnailFormatWebp", @{}),
+		@"file" : TDFixtureJSON(@"file", @{ @"id" : @32}),
+	})];
 
 	TGTestExpectTrue(&outcome, TGDecodableThumbnailFile(webp) == nil,
 		"a thumbnail whose format isn't jpeg or png must not be reported as decodable, since the client "
@@ -168,10 +166,9 @@ TGTestOutcome TGFlattenFilesTestDecodableThumbnailRejectsUnsupportedFormat(void)
 TGTestOutcome TGFlattenFilesTestDecodableThumbnailReturnsNilForMissingFile(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDThumbnail *noFile = [TDThumbnail objectWithJSON:@{
-		@"@type" : @"thumbnail",
-		@"format" : @{@"@type" : @"thumbnailFormatJpeg"},
-	}];
+	TDThumbnail *noFile = [TDThumbnail objectWithJSON:TDFixtureJSON(@"thumbnail", @{
+		@"format" : TDFixtureJSON(@"thumbnailFormatJpeg", @{}),
+	})];
 
 	TGTestExpectTrue(&outcome, TGDecodableThumbnailFile(noFile) == nil,
 		"a thumbnail with a supported format but no file object must compose to nil, not crash");

@@ -1,7 +1,11 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGClient+Private.h"
+#import "TGChatOpenAnchor.h"
 #import "TGStickerDerivation.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Contacts.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGDisappearingMedia.h"
@@ -13,6 +17,9 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGContactsService.h"
+#import "TGChatService.h"
+#import "TGFriendlyError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Files.h"
@@ -20,6 +27,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGProfileViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -31,22 +39,25 @@
 #import "TGClient+Stickers.h"
 #import "TGLiveLocationExpiry.h"
 #import "TGBurnLabelLine.h"
+#import "TGImageRender.h"
+#import "TGFileDownloadService.h"
+#import "TGSettingsService.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
 @implementation TGChatViewController (Geometry)
 
-- (NSString *)quoteTextFor:(NSDictionary *)m {
-	NSNumber *replyId = m[@"replyId"];
+- (NSString *)quoteTextFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
 	if (![replyId isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *fetched = self.quotes[replyId];
-	return TGQuoteBodyText(m[@"replyText"], fetched[@"text"],
+	return TGQuoteBodyText(m.replyText, [TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()].text,
 		[self.quotesMissing containsObject:replyId]);
 }
 
-- (NSString *)quoteAuthorFor:(NSDictionary *)m {
-	NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+- (NSString *)quoteAuthorFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return nil;
 	NSDictionary *original = self.quotes[replyId];
@@ -55,14 +66,12 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			return TGStr_DialogList_You();
 		int64_t senderChatId = TGMessageSenderChatId(original);
 		NSString *known = senderChatId != 0
-			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(original)];
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:TGMessageSenderUserId(original)];
 		if (known.length)
 			return known;
 	}
-	NSString *carried = [m[@"replyAuthor"] isKindOfClass:NSString.class]
-		? m[@"replyAuthor"]
-		: nil;
+	NSString *carried = m.replyAuthor;
 	return carried.length ? carried : nil;
 }
 
@@ -97,15 +106,13 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if ([kind isEqualToString:@"messageInvoice"])
 		return TGStr_Watch_Message_Invoice();
 	if ([kind isEqualToString:@"messageRichMessage"]) {
-		NSString *title = [original[@"richTitle"] isKindOfClass:NSString.class]
-			? original[@"richTitle"]
-			: @"";
+		NSString *title = TGRichMessageTitle(TGMessageModel(original).content);
 		return title.length ? title : TGStr_Attachment_Article();
 	}
 	if ([kind hasPrefix:@"messageExpired"])
 		return TGStr_Chat_ExpiredMediaQuoteLabel();
 	if ([kind isEqualToString:@"messageAudio"]) {
-		TGMessageMedia *media = [TGMessageMedia mediaOf:original];
+		TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(original)];
 		NSString *title = media.title;
 		NSString *performer = media.performer;
 		if (title.length && performer.length)
@@ -115,72 +122,63 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return TGStr_RichTextPreview_Music();
 	}
 	if ([kind isEqualToString:@"messageDocument"]) {
-		NSString *name = [TGMessageMedia mediaOf:original].fileName;
+		NSString *name = [TGMessageMedia mediaOf:TGMessageModel(original)].fileName;
 		return name.length ? name : TGStr_Message_File();
 	}
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"]) {
-		NSString *text = original[@"text"];
-		return [text isKindOfClass:NSString.class] && text.length
+		NSString *text = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()].text;
+		return text.length
 			? TGStr_Message_StickerText(text)
 			: TGStr_Message_Sticker();
 	}
 	return nil;
 }
 
-- (NSString *)quoteDisplayTextFor:(NSDictionary *)m {
-	NSString *fragment = [m[@"replyText"] isKindOfClass:NSString.class]
-		? m[@"replyText"]
-		: nil;
+- (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m {
+	NSString *fragment = m.replyText;
 	if (fragment.length)
 		return TGFoldLineBreaks(fragment);
 
-	NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+	NSNumber *replyId = m.replyId;
 	NSDictionary *original = replyId ? self.quotes[replyId] : nil;
 	if (original) {
-		NSString *caption = [original[@"captionText"] isKindOfClass:NSString.class]
-			? original[@"captionText"]
-			: @"";
+		TGMessagePresentation *quote = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()];
+		NSString *caption = quote.captionText;
 		if (caption.length)
 			return TGFoldLineBreaks(caption);
 		NSString *label = [self quoteKindLabelFor:original];
 		if (label.length)
 			return label;
-		NSString *text = [original[@"text"] isKindOfClass:NSString.class]
-			? original[@"text"]
-			: @"";
+		NSString *text = quote.text;
 		if (text.length)
 			return TGFoldLineBreaks(text);
 	}
 
-	NSString *carried = [m[@"replyKindLabel"] isKindOfClass:NSString.class]
-		? m[@"replyKindLabel"]
-		: nil;
+	NSString *carried = m.replyKindLabel;
 	if (carried.length)
 		return carried;
 	return [self quoteTextFor:m];
 }
 
-- (NSArray *)quoteEntitiesFor:(NSDictionary *)m {
-	NSString *fragment = [m[@"replyText"] isKindOfClass:NSString.class]
-		? m[@"replyText"]
-		: nil;
+- (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m {
+	NSString *fragment = m.replyText;
 	if (!fragment.length)
 		return nil;
-	NSArray *entities = TGMessageReplyEntities(TGMessageModel(m));
+	NSArray *entities = TGMessageReplyEntities(m.message);
 	return entities.count ? entities : nil;
 }
 
-- (BOOL)quoteIsVideoNoteFor:(NSDictionary *)m {
-	NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+- (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return NO;
 	NSDictionary *original = self.quotes[replyId];
 	return [original[@"kind"] isEqualToString:@"messageVideoNote"];
 }
 
-- (UIImage *)quoteThumbnailFor:(NSDictionary *)m {
-	NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
+- (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
 	if (!replyId)
 		return nil;
 	NSDictionary *original = self.quotes[replyId];
@@ -188,13 +186,13 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return nil;
 	NSString *kind = [original[@"kind"] isKindOfClass:NSString.class]
 		? original[@"kind"]
-		: @"";
+		: nil;
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
 		return nil;
-	NSNumber *fileId = [TGMessageMedia mediaOf:original].thumbnailFileId;
+	NSNumber *fileId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
 	UIImage *loaded = fileId ? self.images[fileId] : nil;
-	return loaded ?: [self minithumbnailImageFor:original];
+	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
 }
 
 static NSString *TGCompactCount(long long count) {
@@ -213,10 +211,10 @@ static NSString *TGCompactCount(long long count) {
 	return [NSString stringWithFormat:@"%lld", count];
 }
 
-- (NSString *)viewCountTextFor:(NSDictionary *)m {
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
-	long long views = fresherViews ? fresherViews.longLongValue : TGMessageModel(m).interactionInfo.viewCount;
+	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
 	return views > 0 ? TGCompactCount(views) : nil;
 }
 
@@ -238,21 +236,19 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(w, h), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetRGBStrokeColor(ctx, r, g, b, a);
-	CGContextSetRGBFillColor(ctx, r, g, b, a);
-	CGContextSetLineWidth(ctx, 1.0f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
+	UIImage *eye = TGRenderImage(CGSizeMake(w, h), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, r, g, b, a);
+		CGContextSetRGBFillColor(ctx, r, g, b, a);
+		CGContextSetLineWidth(ctx, 1.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
 
-	CGContextMoveToPoint(ctx, 0.5f, h / 2);
-	CGContextAddCurveToPoint(ctx, w * 0.3f, 0.5f, w * 0.7f, 0.5f, w - 0.5f, h / 2);
-	CGContextAddCurveToPoint(ctx, w * 0.7f, h - 0.5f, w * 0.3f, h - 0.5f, 0.5f, h / 2);
-	CGContextStrokePath(ctx);
-	CGContextFillEllipseInRect(ctx, CGRectMake(w / 2 - 1.5f, h / 2 - 1.5f, 3, 3));
-
-	UIImage *eye = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGContextMoveToPoint(ctx, 0.5f, h / 2);
+		CGContextAddCurveToPoint(ctx, w * 0.3f, 0.5f, w * 0.7f, 0.5f, w - 0.5f, h / 2);
+		CGContextAddCurveToPoint(ctx, w * 0.7f, h - 0.5f, w * 0.3f, h - 0.5f, 0.5f, h / 2);
+		CGContextStrokePath(ctx);
+		CGContextFillEllipseInRect(ctx, CGRectMake(w / 2 - 1.5f, h / 2 - 1.5f, 3, 3));
+	});
 	if (eye)
 		cache[key] = eye;
 	return eye;
@@ -307,13 +303,13 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	return plate;
 }
 
-- (NSString *)stampFor:(NSDictionary *)m {
+- (NSString *)stampFor:(TGMessagePresentation *)m {
 	static NSMutableDictionary *stamps = nil;
 	if (!stamps)
 		stamps = [NSMutableDictionary dictionary];
 
-	BOOL edited = TGMessageModel(m).editDate > 0;
-	long long minute = (long long)floor(TGMessageModel(m).date / 60.0);
+	BOOL edited = m.message.editDate > 0;
+	long long minute = (long long)floor(m.message.date / 60.0);
 	NSNumber *key = @(edited ? -minute - 1 : minute);
 	NSString *known = stamps[key];
 	if (known)
@@ -328,8 +324,8 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	return stamp;
 }
 
-- (CGFloat)stampGutterWidthFor:(NSDictionary *)m {
-	BOOL mine = TGMessageModel(m).isOutgoing;
+- (CGFloat)stampGutterWidthFor:(TGMessagePresentation *)m {
+	BOOL mine = m.message.isOutgoing;
 
 	static CGFloat widestTick = 0;
 	if (mine && widestTick < 1) {
@@ -359,41 +355,40 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	return floor(width * (kBubbleBudgetAtReference / kBubbleReferenceWidth)) - kBubbleTailOverhang;
 }
 
-- (BOOL)forwardOriginIsReachable:(NSDictionary *)m {
-	if ([m[@"forward"] length] == 0)
+- (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
+	if (m.forwardFrom.length == 0)
 		return NO;
 
-	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
+	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
 		return NO;
 
-	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
-		return [m[@"forwardChatId"] longLongValue] != 0 &&
-			[m[@"forwardMessageId"] longLongValue] != 0;
+	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
+		return m.forwardChatId != 0 && m.forwardMessageId != 0;
 
-	if ([m[@"forwardUserId"] longLongValue] != 0)
+	if (m.forwardUserId != 0)
 		return YES;
 
-	return [m[@"forwardChatId"] longLongValue] != 0;
+	return m.forwardChatId != 0;
 }
 
-- (BOOL)rowCarriesForwardAvatar:(NSDictionary *)m {
-	if (![m[@"forward"] length])
+- (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m {
+	if (!m.forwardFrom.length)
 		return NO;
-	if (self.chatId != [[TGClient shared] savedMessagesChatId])
+	if (self.chatId != [TGSettingsService savedMessagesChatId])
 		return NO;
-	return [m[@"forwardUserId"] longLongValue] != 0 || [m[@"forwardChatId"] longLongValue] != 0;
+	return m.forwardUserId != 0 || m.forwardChatId != 0;
 }
 
-- (CGFloat)maxBubbleWidthFor:(NSDictionary *)m {
+- (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m {
 	CGFloat w = [self bubbleWidthBudget];
-	if (TGMessageModel(m).isOutgoing) {
+	if (m.message.isOutgoing) {
 		w -= kBubbleOutgoingTrim;
 	} else if (self.group) {
 		int64_t senderChatId = TGMessageSenderChatId(m);
-		BOOL isChannelPost = TGMessageModel(m).isChannelPost;
+		BOOL isChannelPost = m.message.isChannelPost;
 		NSString *senderName = (senderChatId != 0 && !isChannelPost)
-			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 		if (senderName.length)
 			w -= kBubbleAvatarTrim;
 	} else if ([self rowCarriesForwardAvatar:m]) {
@@ -418,31 +413,35 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [TGContactsService nameForUserId:userId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error) {
 			[strongSelf showAlertTitle:@""
 							   message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
-		[TGProfileViewController showProfileForChatId:chatId
+		[TGProfileViewController showProfileForChatId:chat.identifier
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
 
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !chatId)
+		if (!strongSelf)
 			return;
-		[strongSelf openChatId:chatId
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			return;
+		}
+		[strongSelf openChatId:chat.identifier
 				   title:(title.length ? title : TGStr_ChatList_UnnamedChat())
 			isGroup:NO
 			focusMessage:0];
@@ -453,7 +452,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 						title:(NSString *)title
 					  message:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *name, TDError *error) {
+	[TGChatService titleForChatId:chatId completion:^(NSString *name, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -472,43 +471,42 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 - (void)openCommentsForRow:(NSInteger)row {
 	if (self.selecting)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] threadForMessage:messageId
-								 inChat:self.chatId
-							 completion:^(NSDictionary *thread) {
-								 TGChatViewController *strongSelf = weakSelf;
-								 if (!strongSelf)
-									 return;
-								 int64_t discussionChatId = [thread[@"chatId"] longLongValue];
-								 if (!discussionChatId) {
-									 [strongSelf showAlertTitle:@""
-										 message:TGStr_Conversation_CommentsNoLongerAvailable()];
-									 return;
-								 }
-								 TGChatViewController *controller = [[TGChatViewController alloc] init];
-								 controller.chatId = discussionChatId;
-								 controller.chatTitle = TGStr_Conversation_TitleNoComments();
-								 controller.group = YES;
-								 controller.threadId = [thread[@"threadId"] longLongValue];
-								 [strongSelf.navigationController pushViewController:controller animated:YES];
-							 }];
+	[TGMessageService messageThreadWithChatId:self.chatId
+									messageId:messageId
+								   completion:^(TDMessageThreadInfo *thread, TDError *error) {
+									   TGChatViewController *strongSelf = weakSelf;
+									   if (!strongSelf)
+										   return;
+									   if (error != nil || thread == nil || thread.chatId == 0) {
+										   [strongSelf showAlertTitle:@""
+											   message:TGStr_Conversation_CommentsNoLongerAvailable()];
+										   return;
+									   }
+									   TGChatViewController *controller = [[TGChatViewController alloc] init];
+									   controller.chatId = thread.chatId;
+									   controller.chatTitle = TGStr_Conversation_TitleNoComments();
+									   controller.group = YES;
+									   controller.threadId = thread.messageThreadId;
+									   [strongSelf.navigationController pushViewController:controller animated:YES];
+								   }];
 }
 
 - (void)openForwardOriginForRow:(NSInteger)row {
 	if (self.selecting)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t forwardChatId = [m[@"forwardChatId"] longLongValue];
-	int64_t forwardMessageId = [m[@"forwardMessageId"] longLongValue];
-	int64_t forwardUserId = [m[@"forwardUserId"] longLongValue];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t forwardChatId = m.forwardChatId;
+	int64_t forwardMessageId = m.forwardMessageId;
+	int64_t forwardUserId = m.forwardUserId;
 	NSString *originTitle = forwardChatId
-		? [[TGClient shared] cachedTitleForChatId:forwardChatId]
+		? [TGChatService cachedTitleForChatId:forwardChatId]
 		: nil;
-	NSString *title = originTitle.length ? originTitle : m[@"forward"];
+	NSString *title = originTitle.length ? originTitle : m.forwardFrom;
 
 	if (forwardChatId) {
 		[self openForwardOriginChat:forwardChatId title:title message:forwardMessageId];
@@ -546,15 +544,15 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	return NO;
 }
 
-- (NSInteger)largeEmojiCountFor:(NSDictionary *)m {
-	if (![TGPreferenceFlags stickersLargeEmojiEnabled])
+- (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
+	if (![TGPreferences stickersLargeEmojiEnabled])
 		return 0;
-	if (![TGMessageModel(m).content.typeName isEqualToString:@"messageText"] &&
+	if (![m.message.content.typeName isEqualToString:@"messageText"] &&
 		![self animatedEmojiWithoutSticker:m])
 		return 0;
-	if ([m[@"service"] boolValue])
+	if (m.isService)
 		return 0;
-	NSString *text = [([self textOf:m] ?: @"")
+	NSString *text = [[self textOf:m]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!text.length || text.length > kLargeEmojiTextLimit)
 		return 0;
@@ -575,7 +573,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	if (!onlyEmoji || count == 0)
 		return 0;
 
-	if ([self quoteTextFor:m] || [m[@"forward"] length])
+	if ([self quoteTextFor:m] || m.forwardFrom.length)
 		return 0;
 	if ([self previewSizeFor:m].height > 0)
 		return 0;
@@ -592,20 +590,20 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return floor(94.0f * multiplier);
 }
 
-- (UIFont *)bodyFontFor:(NSDictionary *)m {
+- (UIFont *)bodyFontFor:(TGMessagePresentation *)m {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
 		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(emoji)];
-	if ([m[@"kind"] isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
+	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
 		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
 
-- (NSString *)liveLocationLineFor:(NSDictionary *)m {
-	NSInteger period = [m[@"livePeriod"] integerValue];
+- (NSString *)liveLocationLineFor:(TGMessagePresentation *)m {
+	NSInteger period = m.livePeriod;
 	if (period <= 0)
 		return nil;
-	NSTimeInterval expiresAt = [m[@"liveExpiresAt"] doubleValue];
+	NSTimeInterval expiresAt = m.liveExpiresAt;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (TGLiveLocationHasExpired(period, expiresAt, now))
 		return TGStr_Chat_LiveLocationEnded();
@@ -614,51 +612,48 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return TGStr_Chat_LiveLocationUntil([TGDateUtils stringForShortTime:(int)since1970]);
 }
 
-- (BOOL)messageBurnsOnOpening:(NSDictionary *)m {
-	if (TGMessageModel(m).selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(TGMessageModel(m).content))
+- (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m {
+	if (m.message.selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(m.message.content))
 		return NO;
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageVideoNote"] ||
 		[kind isEqualToString:@"messageVoiceNote"];
 }
 
-- (NSString *)burnLabelFor:(NSDictionary *)m {
+- (NSString *)burnLabelFor:(TGMessagePresentation *)m {
 	if (![self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSInteger timer = TGMessageDestructTimer(m);
-	NSString *line = TGBurnLabelLineForKind(kind, TGMessageModel(m).isOutgoing, timer);
+	NSString *line = TGBurnLabelLineForKind(kind, m.message.isOutgoing, timer);
 
-	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : nil;
+	NSString *caption = m.text;
 	if (!caption.length)
 		return line;
 	return [NSString stringWithFormat:@"%@\n%@", line, caption];
 }
 
-- (BOOL)bubbleTextUsesPlainMessageText:(NSDictionary *)m {
+- (BOOL)bubbleTextUsesPlainMessageText:(TGMessagePresentation *)m {
 	if ([self burnLabelFor:m].length)
 		return NO;
 	if ([self messageIsSticker:m])
 		return NO;
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageLocation"])
+	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
 		return NO;
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"] &&
+	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"] &&
 		[self liveLocationLineFor:m].length)
 		return NO;
 	return YES;
 }
 
-- (NSString *)factCheckTextFor:(NSDictionary *)m {
-	NSString *text = [m[@"factCheckText"] isKindOfClass:NSString.class]
-		? m[@"factCheckText"]
-		: nil;
-	return text.length ? text : nil;
+- (NSString *)factCheckTextFor:(TGMessagePresentation *)m {
+	return m.factCheckText.length ? m.factCheckText : nil;
 }
 
 - (NSString *)appendingFactCheckTo:(NSString *)base
-						forMessage:(NSDictionary *)m
+						forMessage:(TGMessagePresentation *)m
 						quoteRange:(NSRange *)outRange {
 	NSString *factCheck = [self factCheckTextFor:m];
 	if (!factCheck.length) {
@@ -670,11 +665,13 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSString *quoteBody = [NSString stringWithFormat:@"%@\n%@", TGStr_Message_FactCheck(), factCheck];
 	if (outRange)
 		*outRange = NSMakeRange(base.length + separator.length, quoteBody.length);
-	return [NSString stringWithFormat:@"%@%@%@", base ?: @"", separator, quoteBody];
+	if (!base.length)
+		return quoteBody;
+	return [NSString stringWithFormat:@"%@%@%@", base, separator, quoteBody];
 }
 
-- (NSString *)suggestedPostLineFor:(NSDictionary *)m {
-	TDSuggestedPostInfo *info = TGMessageModel(m).suggestedPostInfo;
+- (NSString *)suggestedPostLineFor:(TGMessagePresentation *)m {
+	TDSuggestedPostInfo *info = m.message.suggestedPostInfo;
 	TDSuggestedPostStateKind state = info.state.kind;
 	NSString *label = state == TDSuggestedPostStateKindSuggestedPostStatePending
 		? TGStr_Chat_SuggestedPostAwaitingApproval()
@@ -696,7 +693,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 }
 
 - (NSString *)appendingSuggestedPostTo:(NSString *)base
-							forMessage:(NSDictionary *)m
+							forMessage:(TGMessagePresentation *)m
 							quoteRange:(NSRange *)outRange {
 	NSString *line = [self suggestedPostLineFor:m];
 	if (!line.length) {
@@ -704,21 +701,23 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 			*outRange = NSMakeRange(NSNotFound, 0);
 		return base;
 	}
-	NSString *separator = base.length ? @"\n\n" : @"";
+	NSString *separator = base.length ? @"\n\n" : nil;
 	if (outRange)
 		*outRange = NSMakeRange(base.length + separator.length, line.length);
-	return [NSString stringWithFormat:@"%@%@%@", base ?: @"", separator, line];
+	if (!base.length)
+		return line;
+	return [NSString stringWithFormat:@"%@%@%@", base, separator, line];
 }
 
-- (NSString *)bubbleTextFor:(NSDictionary *)m {
+- (NSString *)bubbleTextFor:(TGMessagePresentation *)m {
 	NSString *burn = [self burnLabelFor:m];
 	if (burn.length)
 		return burn;
 	if ([self messageIsSticker:m])
 		return nil;
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageLocation"])
+	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
 		return nil;
-	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"]) {
+	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"]) {
 		NSString *countdown = [self liveLocationLineFor:m];
 		NSString *caption = [self textOf:m];
 		if (countdown.length)
@@ -729,15 +728,15 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return [self appendingSuggestedPostTo:withFactCheck forMessage:m quoteRange:NULL];
 }
 
-- (NSArray<TDTextEntity *> *)entitiesOf:(NSDictionary *)m {
+- (NSArray<TDTextEntity *> *)entitiesOf:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (messageId && self.aiSummaries[messageId])
 		return nil;
 	if (messageId && self.translations[messageId])
-		return self.translationEntities[messageId] ?: nil;
-	NSArray *entities = TGMessageTextEntities(TGMessageModel(m), m[@"text"]);
+		return self.translationEntities[messageId];
+	NSArray *entities = TGMessageTextEntities(m.message, m.text);
 	NSArray *base = entities.count ? entities : nil;
 
 	if (![self bubbleTextUsesPlainMessageText:m])
@@ -758,7 +757,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
 		NSInteger factCheckStart = quoteRange.location
 			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
-		NSArray *factCheckEntities = TGMessageFactCheckEntities(TGMessageModel(m));
+		NSArray *factCheckEntities = TGMessageFactCheckEntities(m.message);
 		[out addObjectsFromArray:TGShiftedTypedEntities(factCheckEntities, factCheckStart)];
 	}
 	if (postRange.location != NSNotFound) {
@@ -768,7 +767,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return out;
 }
 
-- (TGRichTextPalette *)bodyPaletteFor:(NSDictionary *)m {
+- (TGRichTextPalette *)bodyPaletteFor:(TGMessagePresentation *)m {
 	TGTheme *theme = [TGTheme shared];
 	UIColor *ink = TGMessageBodyColour();
 	UIColor *accent = TGActiveChatThemeAccentColour(self.chatId) ?: [theme accentColour];
@@ -783,8 +782,8 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 
 static const CGFloat kCaptionMinWrapWidth = 120.0f;
 
-- (CGFloat)captionWidthCapFor:(NSDictionary *)m {
-	NSString *kind = m[@"kind"];
+- (CGFloat)captionWidthCapFor:(TGMessagePresentation *)m {
+	NSString *kind = m.kind;
 	BOOL captioned = [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageAnimation"];
@@ -794,11 +793,11 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return width >= kCaptionMinWrapWidth ? width : 0;
 }
 
-- (TGRichTextLayout *)bodyLayoutFor:(NSDictionary *)m {
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m {
 	NSArray *entities = [self entitiesOf:m];
 	if (!entities.count)
 		return nil;
-	NSString *text = [self bubbleTextFor:m] ?: @"";
+	NSString *text = [self bubbleTextFor:m];
 	if (!text.length)
 		return nil;
 
@@ -806,7 +805,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	CGFloat cap = [self captionWidthCapFor:m];
 	if (cap > 0)
 		maxW = MIN(maxW, cap);
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
 	NSString *key = [NSString stringWithFormat:@"%@|%.0f|%.1f|%d|%lu|%lu",
@@ -842,7 +841,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return layout;
 }
 
-- (UIImage *)imageFor:(NSDictionary *)m {
+- (UIImage *)imageFor:(TGMessagePresentation *)m {
 	if ([self messageCarriesMapCard:m])
 		return [self mapCardFor:m];
 	if ([self messageBurnsOnOpening:m])
@@ -851,8 +850,8 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return fileId ? self.images[fileId] : nil;
 }
 
-- (NSString *)pictureKindOf:(NSDictionary *)m {
-	return [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+- (NSString *)pictureKindOf:(TGMessagePresentation *)m {
+	return [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 }
 
 - (CGFloat)mediaMaxSide {
@@ -871,7 +870,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return CGSizeMake(floor(source.width * scale), floor(source.height * scale));
 }
 
-- (CGSize)drawnPointSizeFor:(NSDictionary *)m {
+- (CGSize)drawnPointSizeFor:(TGMessagePresentation *)m {
 	CGSize tile = [self tileSizeForMessage:m];
 	if (tile.width >= 1 && tile.height >= 1)
 		return tile;
@@ -886,7 +885,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return [self reservedPictureSizeFor:m];
 }
 
-- (CGFloat)decodeLimitFor:(NSDictionary *)m {
+- (CGFloat)decodeLimitFor:(TGMessagePresentation *)m {
 	CGSize drawn = [self drawnPointSizeFor:m];
 	if (drawn.width < 1 || drawn.height < 1)
 		return [self pictureDecodeLimit];
@@ -904,8 +903,8 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return MIN([self pictureDecodeLimit], ceil(side));
 }
 
-- (NSNumber *)pictureFileIdFor:(NSDictionary *)m {
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+- (NSNumber *)pictureFileIdFor:(TGMessagePresentation *)m {
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSNumber *fileId = media.thumbnailFileId;
 	if (!fileId)
 		return nil;
@@ -928,7 +927,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return fileId;
 }
 
-- (BOOL)messageCarriesPicture:(NSDictionary *)m {
+- (BOOL)messageCarriesPicture:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return NO;
 	if (![self pictureFileIdFor:m])
@@ -942,26 +941,26 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 		[kind isEqualToString:@"messageAnimatedEmoji"];
 }
 
-- (CGSize)declaredPixelSizeFor:(NSDictionary *)m {
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+- (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m {
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.width.floatValue < 1 || media.height.floatValue < 1)
 		return CGSizeZero;
 	return CGSizeMake(media.width.floatValue, media.height.floatValue);
 }
 
-- (TGFileStatusKind)mediaStatusKindFor:(NSDictionary *)m
+- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m
 								 state:(NSDictionary *)state {
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue])
 		return TGFileStatusKindProgress;
-	if ([state[@"local"] boolValue] || ([TGMessageModel(m).content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)TGMessageModel(m).content).video.supportsStreaming))
+	if ([state[@"local"] boolValue] || ([m.message.content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)m.message.content).video.supportsStreaming))
 		return TGFileStatusKindPlay;
 	if ([state[@"size"] longLongValue] > 0)
 		return TGFileStatusKindDownload;
 	return TGFileStatusKindPlay;
 }
 
-- (NSString *)mediaBadgeTextFor:(NSDictionary *)m {
-	NSString *kind = m[@"kind"];
+- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m {
+	NSString *kind = m.kind;
 	BOOL isGif = [kind isEqualToString:@"messageAnimation"];
 	if (!isGif && ![kind isEqualToString:@"messageVideo"])
 		return nil;
@@ -970,7 +969,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	if (isGif) {
 		[parts addObject:TGStr_Message_Animation()];
 	} else {
-		NSInteger seconds = [TGMessageMedia mediaOf:m].duration;
+		NSInteger seconds = [TGMessageMedia mediaOf:m.message].duration;
 		if (seconds > 0)
 			[parts addObject:TGDurationText(seconds)];
 	}
@@ -991,23 +990,23 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	return [parts componentsJoinedByString:@", "];
 }
 
-- (BOOL)animatedEmojiWithoutSticker:(NSDictionary *)m {
-	if (![m[@"kind"] isEqualToString:@"messageAnimatedEmoji"])
+- (BOOL)animatedEmojiWithoutSticker:(TGMessagePresentation *)m {
+	if (![m.kind isEqualToString:@"messageAnimatedEmoji"])
 		return NO;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.thumbnailFileId || media.fileId)
 		return NO;
 	return [self textOf:m].length > 0;
 }
 
-- (BOOL)messageDiceHasFinalArtwork:(NSDictionary *)m {
-	if (![m[@"kind"] isEqualToString:@"messageDice"])
+- (BOOL)messageDiceHasFinalArtwork:(TGMessagePresentation *)m {
+	if (![m.kind isEqualToString:@"messageDice"])
 		return NO;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return media.thumbnailFileId != nil || media.fileId != nil;
 }
 
-- (BOOL)messageIsSticker:(NSDictionary *)m {
+- (BOOL)messageIsSticker:(TGMessagePresentation *)m {
 	if ([self animatedEmojiWithoutSticker:m])
 		return NO;
 	NSString *kind = [self pictureKindOf:m];
@@ -1026,7 +1025,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		floor(source.height * scale));
 }
 
-- (CGSize)reservedPictureSizeFor:(NSDictionary *)m {
+- (CGSize)reservedPictureSizeFor:(TGMessagePresentation *)m {
 	NSString *kind = [self pictureKindOf:m];
 	if ([kind isEqualToString:@"messageVideoNote"])
 		return CGSizeMake(178, 178);
@@ -1035,7 +1034,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	return [self drawnSizeForImageSize:CGSizeMake(800, 600)];
 }
 
-- (CGSize)imageSizeFor:(NSDictionary *)m {
+- (CGSize)imageSizeFor:(TGMessagePresentation *)m {
 	if ([self messageCarriesMapCard:m])
 		return [self drawnSizeForImageSize:CGSizeMake(kMapCardW, kMapCardH)];
 	if ([self messageBurnsOnOpening:m])
@@ -1058,8 +1057,8 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	return CGSizeZero;
 }
 
-- (UIImage *)minithumbnailImageFor:(NSDictionary *)m {
-	NSNumber *key = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (UIImage *)minithumbnailImageFor:(TGMessagePresentation *)m {
+	NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!key)
 		return nil;
 	id cached = self.minithumbnails[key];
@@ -1068,10 +1067,10 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 
 - (void)warmMinithumbnailsFor:(NSArray *)messages {
 	NSMutableArray *pending = [NSMutableArray array];
-	for (NSDictionary *m in messages) {
-		NSNumber *key = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		id raw = m[@"minithumbnail"];
-		if (!key || !raw || raw == [NSNull null] || self.minithumbnails[key])
+	for (TGMessagePresentation *m in messages) {
+		NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+		id raw = m.minithumbnail;
+		if (!key || !raw || self.minithumbnails[key])
 			continue;
 		self.minithumbnails[key] = [NSNull null];
 		[pending addObject:@[ key, raw ]];
@@ -1084,7 +1083,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 			id raw = entry[1];
 			NSData *data = [raw isKindOfClass:NSData.class]
 				? raw
-				: [[TGClient shared] minithumbnailData:raw];
+				: [TGFileDownloadService minithumbnailData:raw];
 			UIImage *image = data.length ? [UIImage imageWithData:data] : nil;
 			if (image)
 				self.minithumbnails[entry[0]] = image;
@@ -1100,7 +1099,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 				id raw = entry[1];
 				NSData *data = [raw isKindOfClass:NSData.class]
 					? raw
-					: [[TGClient shared] minithumbnailData:raw];
+					: [TGFileDownloadService minithumbnailData:raw];
 				UIImage *image = data.length ? [UIImage imageWithData:data] : nil;
 				if (image)
 					decoded[entry[0]] = image;
@@ -1118,7 +1117,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	});
 }
 
-- (BOOL)pictureFailedFor:(NSDictionary *)m {
+- (BOOL)pictureFailedFor:(TGMessagePresentation *)m {
 	NSNumber *fileId = [self pictureFileIdFor:m];
 	return fileId && [self.photoFilesFailed containsObject:fileId];
 }
@@ -1132,27 +1131,26 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	if (cached)
 		return cached;
 
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.45f].CGColor);
-	CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
-	CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextSetLineWidth(ctx, 2.0f);
-	CGFloat inset = side * 0.28f;
-	CGRect arc = CGRectMake(inset, inset, side - 2 * inset, side - 2 * inset);
-	CGContextAddArc(ctx, CGRectGetMidX(arc), CGRectGetMidY(arc),
-		arc.size.width / 2, (CGFloat)(-M_PI_2), (CGFloat)(M_PI), 0);
-	CGContextStrokePath(ctx);
-	CGFloat tip = CGRectGetMidX(arc);
-	CGFloat top = CGRectGetMinY(arc);
-	CGContextMoveToPoint(ctx, tip - 4, top);
-	CGContextAddLineToPoint(ctx, tip + 4, top);
-	CGContextAddLineToPoint(ctx, tip, top + 5);
-	CGContextClosePath(ctx);
-	CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
-	CGContextFillPath(ctx);
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *glyph = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetFillColorWithColor(ctx, [UIColor colorWithWhite:0 alpha:0.45f].CGColor);
+		CGContextFillEllipseInRect(ctx, CGRectMake(0, 0, side, side));
+		CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGFloat inset = side * 0.28f;
+		CGRect arc = CGRectMake(inset, inset, side - 2 * inset, side - 2 * inset);
+		CGContextAddArc(ctx, CGRectGetMidX(arc), CGRectGetMidY(arc),
+			arc.size.width / 2, (CGFloat)(-M_PI_2), (CGFloat)(M_PI), 0);
+		CGContextStrokePath(ctx);
+		CGFloat tip = CGRectGetMidX(arc);
+		CGFloat top = CGRectGetMinY(arc);
+		CGContextMoveToPoint(ctx, tip - 4, top);
+		CGContextAddLineToPoint(ctx, tip + 4, top);
+		CGContextAddLineToPoint(ctx, tip, top + 5);
+		CGContextClosePath(ctx);
+		CGContextSetFillColorWithColor(ctx, [UIColor whiteColor].CGColor);
+		CGContextFillPath(ctx);
+	});
 	if (glyph)
 		cache[key] = glyph;
 	return glyph;
@@ -1162,7 +1160,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	return [UIColor colorWithWhite:0 alpha:0.10f];
 }
 
-- (UIImage *)picture:(UIImage *)image forMessage:(NSDictionary *)m
+- (UIImage *)picture:(UIImage *)image forMessage:(TGMessagePresentation *)m
 			  atSize:(CGSize)points {
 	if (!image || points.width < 1 || points.height < 1)
 		return image;
@@ -1216,19 +1214,19 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	return image;
 }
 
-- (void)applyPictureTo:(UIImageView *)view message:(NSDictionary *)m {
+- (void)applyPictureTo:(UIImageView *)view message:(TGMessagePresentation *)m {
 	[self applyPictureTo:view message:m atSize:CGSizeZero];
 }
 
-- (BOOL)mediaSpoilerActiveForMessage:(NSDictionary *)m {
-	if (![m[@"hasSpoiler"] boolValue])
+- (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m {
+	if (!m.hasSpoiler)
 		return NO;
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return !messageId || ![self.revealedMediaSpoilers containsObject:messageId];
 }
 
 - (void)applyPictureTo:(UIImageView *)view
-			   message:(NSDictionary *)m
+			   message:(TGMessagePresentation *)m
 				atSize:(CGSize)points {
 	BOOL spoilerActive = [self mediaSpoilerActiveForMessage:m];
 
@@ -1282,13 +1280,13 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		sub.center = CGPointMake(CGRectGetMidX(cover.bounds), CGRectGetMidY(cover.bounds));
 }
 
-- (UIImage *)stickerOutlineImageForMessage:(NSDictionary *)m atSize:(CGSize)points {
-	NSString *kind = m[@"kind"];
+- (UIImage *)stickerOutlineImageForMessage:(TGMessagePresentation *)m atSize:(CGSize)points {
+	NSString *kind = m.kind;
 	BOOL isSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"];
 	if (!isSticker)
 		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSNumber *fileId = media.thumbnailFileId;
 	if (!fileId)
 		return nil;
@@ -1310,11 +1308,13 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerOutlineForFileId:fileId.longLongValue completion:^(NSArray *paths) {
+	[TGStickerCatalogService stickerOutlineWithStickerFileId:(int32_t)fileId.longLongValue completion:^(TDOutline *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		UIImage *outline = [strongSelf renderStickerOutlinePaths:paths width:width height:height fitSize:points];
+		if (error)
+			return;
+		UIImage *outline = [strongSelf renderStickerOutlinePaths:TGStickerOutlinePaths(result) width:width height:height fitSize:points];
 		if (!outline)
 			return;
 		strongSelf.stickerOutlineImages[key] = outline;
@@ -1360,34 +1360,33 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 
 	UIImage *result = nil;
 	@autoreleasepool {
-		UIGraphicsBeginImageContextWithOptions(target, NO, [UIScreen mainScreen].scale);
-		[[self picturePlaceholderColour] setFill];
-		[bezier fill];
-		result = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		result = TGRenderImage(target, NO, [UIScreen mainScreen].scale, ^{
+			[[self picturePlaceholderColour] setFill];
+			[bezier fill];
+		});
 	}
 	return result;
 }
 
-- (long)dayOrdinalForMessage:(NSDictionary *)m {
-	time_t stamp = (time_t)TGMessageModel(m).date;
+- (long)dayOrdinalForMessage:(TGMessagePresentation *)m {
+	time_t stamp = (time_t)m.message.date;
 	struct tm parts;
 	localtime_r(&stamp, &parts);
 	return (long)parts.tm_year * 512 + parts.tm_yday;
 }
 
-- (NSString *)dayStringForMessage:(NSDictionary *)m {
-	return [TGDateUtils stringForDayDivider:(int)TGMessageModel(m).date];
+- (NSString *)dayStringForMessage:(TGMessagePresentation *)m {
+	return [TGDateUtils stringForDayDivider:(int)m.message.date];
 }
 
 - (BOOL)rowOpensNewDay:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	if (!m || !TGMessageModel(m).date)
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (!m || !m.message.date)
 		return NO;
 	if (row == 0)
 		return YES;
-	NSDictionary *prev = [self messageAtRow:row - 1];
-	if (!TGMessageModel(prev).date)
+	TGMessagePresentation *prev = [self messageAtRow:row - 1];
+	if (!prev.message.date)
 		return NO;
 	return [self dayOrdinalForMessage:prev] != [self dayOrdinalForMessage:m];
 }
@@ -1395,30 +1394,26 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 - (NSInteger)firstRowPastTheReadMark {
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
-		NSDictionary *m = [self messageAtRow:i];
-		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
+		TGMessagePresentation *m = [self messageAtRow:i];
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
-			continue;
-		if (TGMessageModel(m).identifier > self.lastReadInboxOnOpen)
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
 			return i;
 	}
 	return NSNotFound;
 }
 
-- (NSInteger)rowCountingBackTheUnreadOnes {
-	NSInteger remaining = self.unreadOnOpen;
-	NSInteger row = NSNotFound;
-	for (NSInteger i = [self displayRowCount] - 1; i >= 0; i--) {
-		NSDictionary *m = [self messageAtRow:i];
-		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
+- (NSInteger)unreadCountLoadedAtOpen {
+	NSInteger unread = 0;
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
-		row = i;
-		remaining -= (NSInteger)[self messagesAtRow:i].count;
-		if (remaining <= 0)
-			break;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			unread++;
 	}
-	return (row == 0) ? NSNotFound : row;
+	return unread;
 }
 
 - (NSInteger)unreadDividerRow {
@@ -1426,9 +1421,9 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		return NSNotFound;
 	if (self.messages && self.cachedUnreadKey == self.messages)
 		return self.cachedUnreadRow;
-	NSInteger row = self.lastReadInboxOnOpen != 0
-		? [self firstRowPastTheReadMark]
-		: [self rowCountingBackTheUnreadOnes];
+	NSInteger row = NSNotFound;
+	if (TGChatUnreadStartIsLoaded(self.lastReadInboxOnOpen, self.unreadOnOpen, [self unreadCountLoadedAtOpen]))
+		row = [self firstRowPastTheReadMark];
 	self.cachedUnreadKey = self.messages;
 	self.cachedUnreadRow = row;
 	return row;

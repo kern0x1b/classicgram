@@ -1,7 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDEmojiStatus;
-@class TDSticker;
+@class TDEmojiStatuses;
 @class TDUserStatus;
 @class TDVerificationStatus;
 
@@ -22,25 +22,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-@interface TGEmojiBadge : NSObject
-
-@property (nonatomic, readonly) int64_t customEmojiId;
-@property (nonatomic, readonly) int32_t expires;
-@property (nonatomic, readonly, copy) NSString *giftTitle;
-@property (nonatomic, readonly, copy) NSString *emoji;
-@property (nonatomic, readonly) int64_t thumbFileId;
-@property (nonatomic, readonly) int64_t stickerFileId;
-@property (nonatomic, readonly) BOOL isTgs;
-@property (nonatomic, copy, nullable) NSString *botName;
-@property (nonatomic, copy, nullable) NSString *verificationDescription;
-
-+ (instancetype)badgeWithCustomEmojiId:(int64_t)customEmojiId
-							   expires:(int32_t)expires
-							 giftTitle:(nullable NSString *)giftTitle
-							   sticker:(nullable TDSticker *)sticker;
-
-@end
-
 @interface TGPeerBadges : NSObject
 
 @property (nonatomic, readonly) BOOL isVerified;
@@ -53,6 +34,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (instancetype)badgesWithVerified:(BOOL)isVerified scam:(BOOL)isScam fake:(BOOL)isFake premium:(BOOL)isPremium;
 
 @end
+
+int64_t TGEmojiStatusCustomEmojiId(TDEmojiStatus *_Nullable status);
+NSString *_Nullable TGEmojiStatusGiftTitle(TDEmojiStatus *_Nullable status);
+NSArray<NSNumber *> *TGEmojiStatusesCustomEmojiIds(TDEmojiStatuses *statuses);
+TDEmojiStatus *_Nullable TGEmojiStatusForCustomEmoji(int64_t customEmojiId, int32_t expirationDate);
 
 NSArray<NSNumber *> *TGUserStatusMergePickableEmojiIds(NSArray<NSNumber *> *themedIds,
 	NSArray<NSNumber *> *recentIds,

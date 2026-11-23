@@ -1,25 +1,30 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFriendlyError.h"
-#import "TGTopicsScreen.h"
+#import "TGForumTopicService.h"
+#import "TGTopicsListBridge.h"
+#import "TGTopicRowModel.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TGCustomEmojiCache.h"
 #import "TGHexColour.h"
 
-@interface TGTopicsViewController () <TGTopicsScreenSource>
-
+@interface TGTopicsViewController () <TGTopicsListHandler>
+@property (nonatomic, strong) TGTopicsListBridge *list;
 @end
 
 @implementation TGTopicsViewController
 
 - (instancetype)init {
-	__block __weak TGTopicsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTopicsScreenBuild(source); } style:TGTopicsScreenStyle()];
+	TGTopicsListBridge *list = [[TGTopicsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	_list = list;
+	list.handler = self;
 	_topics = @[];
 	_pinnedRowList = @[];
 	_topicRowList = @[];
@@ -27,6 +32,41 @@
 	_canManageTopics = YES;
 	_canDeleteTopics = YES;
 	return self;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"pinned": self.pinnedRowList ?: @[], @"topics": self.topicRowList ?: @[]}, nil);
+}
+
+- (void)refreshModels {
+	[self rebuildTopicModels];
+	self.list.pinnedModels = self.pinnedRowList;
+	self.list.topicsModels = self.topicRowList;
+	[self refreshScreen];
+}
+
+- (void)selectPinnedModel:(TGTopicRowModel *)model {
+	[self openTopic:model.topic];
+}
+
+- (void)selectTopicsModel:(TGTopicRowModel *)model {
+	[self openTopic:model.topic];
+}
+
+- (void)removePinnedModel:(TGTopicRowModel *)model {
+	[self confirmDeleteTopic:model.topic];
+}
+
+- (void)removeTopicsModel:(TGTopicRowModel *)model {
+	[self confirmDeleteTopic:model.topic];
+}
+
+- (void)longPressPinnedModel:(TGTopicRowModel *)model {
+	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
+}
+
+- (void)longPressTopicsModel:(TGTopicRowModel *)model {
+	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 
 - (void)dealloc {
@@ -52,46 +92,36 @@
 	[self loadRights];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicDefaultIconsWithCompletion:^(NSArray *icons, TDError *error) {
+	[TGForumTopicService forumTopicDefaultIconsWithCompletion:^(TDStickers *result, TDError *error) {
 		if (error) {
 			[weakSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		weakSelf.iconChoices = icons;
+		weakSelf.iconChoices = result.stickers;
 	}];
 
-	self.themeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGThemeChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf themeChanged];
-				}];
+	self.themeChangedObserverToken = [TGThemeChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf themeChanged];
+	}];
 
-	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCustomEmojiImagesDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf customEmojiChanged];
-				}];
+	self.customEmojiObserverToken = [TGCustomEmojiImagesDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf customEmojiChanged];
+	}];
 
-	self.forumTopicObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGForumTopicDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf forumTopicChanged:note];
-				}];
+	self.forumTopicObserverToken = [TGForumTopicDidChange observe:^(TGForumTopicDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (payload.chatId != self.chatId)
+			return;
+		[strongSelf loadFirstPage];
+	}];
 
 	[self loadFirstPage];
 }
@@ -125,14 +155,6 @@
 
 - (BOOL)showsPinnedSection {
 	return self.searchResults == nil && self.pinnedRowList.count > 0;
-}
-
-- (NSArray *)pinnedRows {
-	return self.pinnedRowList;
-}
-
-- (NSArray *)topicRows {
-	return self.topicRowList;
 }
 
 - (BOOL)hasMoreTopics {
@@ -297,15 +319,7 @@
 }
 
 - (void)customEmojiChanged {
-	[self rebuildTopicRows];
-	[self refreshScreen];
-}
-
-- (void)forumTopicChanged:(NSNotification *)note {
-	int64_t chatId = [note.userInfo[TGForumTopicChatIdKey] longLongValue];
-	if (chatId != self.chatId)
-		return;
-	[self loadFirstPage];
+	[self refreshModels];
 }
 
 @end

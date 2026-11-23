@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGSeenByController.h"
 
-@interface TGSeenByViewController : TGTableScreenController
+@interface TGSeenByViewController : TGSeenByController
 
 - (id)initWithMessageId:(int64_t)messageId chatId:(int64_t)chatId;
 

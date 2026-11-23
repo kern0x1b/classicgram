@@ -1,41 +1,38 @@
 #import "tg_gifs_tests.h"
+#import "TDFixtures.h"
 #import "TDAnimation.h"
 #import "TDFile.h"
 #import "TDMinithumbnail.h"
 #import "../../src/TDLibClient/TGGifDerivation.h"
 
 static NSDictionary *TGGifsTestThumbnail(NSString *formatType) {
-	return @{
-		@"@type" : @"thumbnail",
+	return TDFixtureJSON(@"thumbnail", @{
 		@"format" : @{@"@type" : formatType},
 		@"width" : @160,
 		@"height" : @90,
-		@"file" : @{
-			@"@type" : @"file",
+		@"file" : TDFixtureJSON(@"file", @{
 			@"id" : @2002,
 			@"size" : @0,
 			@"expected_size" : @0,
-			@"remote" : @{@"@type" : @"remoteFile", @"id" : @"CCC", @"unique_id" : @"CCCDDD"},
-		},
-	};
+			@"remote" : TDFixtureJSON(@"remoteFile", @{ @"id" : @"CCC", @"unique_id" : @"CCCDDD"}),
+		}),
+	});
 }
 
 static TDAnimation *TGGifsTestAnimation(NSDictionary *thumbnail) {
-	NSMutableDictionary *json = [@{
-		@"@type" : @"animation",
+	NSMutableDictionary *json = [TDFixtureJSON(@"animation", @{
 		@"duration" : @3,
 		@"width" : @480,
 		@"height" : @360,
 		@"file_name" : @"funny.webm",
 		@"mime_type" : @"video/webm",
-		@"animation" : @{
-			@"@type" : @"file",
+		@"animation" : TDFixtureJSON(@"file", @{
 			@"id" : @1001,
 			@"size" : @0,
 			@"expected_size" : @0,
-			@"remote" : @{@"@type" : @"remoteFile", @"id" : @"AAA", @"unique_id" : @"AAABBB"},
-		},
-	} mutableCopy];
+			@"remote" : TDFixtureJSON(@"remoteFile", @{ @"id" : @"AAA", @"unique_id" : @"AAABBB"}),
+		}),
+	}) mutableCopy];
 	if (thumbnail)
 		json[@"thumbnail"] = thumbnail;
 	return [TDAnimation objectWithJSON:json];
@@ -106,16 +103,15 @@ TGTestOutcome TGGifsTestMissingThumbnailHasNoPreview(void) {
 TGTestOutcome TGGifsTestMinithumbnailDecodesBase64Data(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSMutableDictionary *json = [@{
-		@"@type" : @"animation",
+	NSMutableDictionary *json = [TDFixtureJSON(@"animation", @{
 		@"duration" : @1,
 		@"width" : @16,
 		@"height" : @16,
 		@"file_name" : @"blur.mp4",
 		@"mime_type" : @"video/mp4",
-		@"minithumbnail" : @{@"@type" : @"minithumbnail", @"width" : @4, @"height" : @4, @"data" : @"AQID"},
-		@"animation" : @{@"@type" : @"file", @"id" : @1001, @"size" : @0, @"expected_size" : @0},
-	} mutableCopy];
+		@"minithumbnail" : TDFixtureJSON(@"minithumbnail", @{ @"width" : @4, @"height" : @4, @"data" : @"AQID"}),
+		@"animation" : TDFixtureJSON(@"file", @{ @"id" : @1001, @"size" : @0, @"expected_size" : @0}),
+	}) mutableCopy];
 	TDAnimation *animation = [TDAnimation objectWithJSON:json];
 
 	TGTestExpectEqualInteger(&outcome, animation.minithumbnail.data.length, 3,

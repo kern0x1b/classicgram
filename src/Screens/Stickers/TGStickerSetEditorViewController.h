@@ -1,9 +1,9 @@
-#import "TGTableScreenController.h"
+#import "TGStickerSetEditorController.h"
 
 @class TDStickerSet;
 @class TDStickerSetInfo;
 
-@interface TGStickerSetEditorViewController : TGTableScreenController
+@interface TGStickerSetEditorViewController : TGStickerSetEditorController
 
 @property (nonatomic, assign) int64_t userId;
 

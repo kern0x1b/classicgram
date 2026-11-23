@@ -1,7 +1,11 @@
-#import "TGClient+Messages.h"
+#import "TGClient.h"
+#import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
-#import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
+#import "TGReactionService.h"
+#import "TGMessageService.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -15,6 +19,7 @@
 #import "TGStickerDerivation.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGSettingsService.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
@@ -58,6 +63,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self uninstallSet:set];
 	else if ([action isEqualToString:@"clearRecent"])
 		[self clearRecent];
+		else if ([action isEqualToString:@"clearRecentReactions"])
+			[self clearRecentReactions];
 	else if ([action isEqualToString:@"removeFavourite"])
 		[self removeCurrentFavourite];
 	else if ([action isEqualToString:@"openArchive"])
@@ -92,7 +99,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
+	[TGStickerCatalogService stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -112,7 +119,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
+	[TGStickerCatalogService stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -126,11 +133,26 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		TGForwardPicker *picker = [[TGForwardPicker alloc] init];
 		picker.onPicked = ^(NSArray *chatIds) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
+			dispatch_group_t group = dispatch_group_create();
+			__block TDError *failure = nil;
 			for (NSNumber *chatId in chatIds) {
-				if ([chatId longLongValue] != 0)
-					[[TGClient shared] sendText:link toChat:[chatId longLongValue]];
+				if ([chatId longLongValue] == 0)
+					continue;
+				dispatch_group_enter(group);
+				[TGMessageService sendText:link
+									toChat:[chatId longLongValue]
+								clearDraft:NO
+								completion:^(TDMessage *message, TDError *error) {
+					if (error != nil)
+						failure = error;
+					dispatch_group_leave(group);
+				}];
 			}
 			[innerSelf dismissViewControllerAnimated:YES completion:nil];
+			dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+				if (failure != nil)
+					[innerSelf showAlertWithTitle:TGFriendlyErrorText(failure.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+			});
 		};
 		UINavigationController *navigation =
 			[[UINavigationController alloc] initWithRootViewController:picker];
@@ -147,7 +169,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	if (!favourite) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+		[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -159,7 +181,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -174,7 +196,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	self.actionSheetSticker = nil;
 	if (!sticker)
 		return;
-	[[TGClient shared] removeRecentStickerWithFileId:TGStickerFileId(sticker)];
+	[TGStickerCatalogService removeRecentStickerWithFileId:TGStickerFileId(sticker)];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];
 	[remaining removeObject:sticker];
@@ -188,8 +210,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)applySuggestMode:(TGStickerSuggestMode)mode {
-	[[NSUserDefaults standardUserDefaults] setInteger:mode forKey:TGStickerSuggestModeKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersSuggestMode:mode];
 	[self refreshScreen];
 }
 
@@ -205,13 +226,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)largeEmojiChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLargeEmojiKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLargeEmojiEnabled:on];
 }
 
 - (void)loopAnimatedChanged:(BOOL)on {
-	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLoopAnimatedKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setStickersLoopAnimatedEnabled:on];
 }
 
 - (void)presentSetSheetAtIndex:(NSInteger)index {
@@ -270,7 +289,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	BOOL recent = ((NSInteger)self.page == kStickersPageRecent);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
+	[TGStickerCatalogService isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.actionSheetSticker != sticker)
 			return;
@@ -320,7 +339,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self.sets removeObjectAtIndex:index];
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveStickerSet:set.identifier completion:^(TDError *error) {
+	[TGStickerCatalogService archiveStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -352,7 +371,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self refreshScreen];
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] uninstallStickerSet:set.identifier completion:^(TDError *error) {
+	[TGStickerCatalogService uninstallStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -378,7 +397,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installStickerSet:identifier completion:^(TDError *error) {
+	[TGStickerCatalogService installStickerSet:identifier completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -453,9 +472,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	};
 
 	if (installed)
-		[[TGClient shared] uninstallStickerSet:identifier completion:done];
+		[TGStickerCatalogService uninstallStickerSet:identifier completion:done];
 	else
-		[[TGClient shared] installStickerSet:identifier completion:done];
+		[TGStickerCatalogService installStickerSet:identifier completion:done];
 }
 
 - (void)shareCurrentSet {
@@ -467,17 +486,38 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!self.set)
 		return;
 	TGStickerSetEditorViewController *editor = [[TGStickerSetEditorViewController alloc] init];
-	editor.userId = [[TGClient shared].me[@"id"] longLongValue];
+	editor.userId = [[TGSettingsService me][@"id"] longLongValue];
 	editor.set = self.set;
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
 - (void)clearRecent {
-	[[TGClient shared] clearRecentStickers];
+	[TGStickerCatalogService clearRecentStickers];
 
 	self.stickers = [NSMutableArray array];
 	self.recentCount = 0;
 	[self refreshScreen];
+}
+
+- (void)clearRecentReactionsTapped {
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_ClearRecentReactions() action:@"clearRecentReactions"
+											  type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+											  type:TGActionSheetActionTypeCancel]
+	];
+	[self presentSheetWithTitle:nil actions:actions];
+}
+
+- (void)clearRecentReactions {
+	__weak typeof(self) weakSelf = self;
+	[TGReactionService clearRecentReactionsWithCompletion:^(TDOk *result, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			[strongSelf showAlertWithTitle:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+	}];
 }
 
 - (void)removeCurrentFavourite {
@@ -486,7 +526,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!sticker)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeFavoriteStickerWithFileId:TGStickerFileId(sticker) completion:^(TDError *error) {
+	[TGStickerCatalogService removeFavoriteStickerWithFileId:TGStickerFileId(sticker) completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -545,11 +585,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[strongSelf refreshScreen];
 	};
 	if ([self isMaskPage])
-		[[TGClient shared] reorderInstalledMaskStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledMaskStickerSets:ids completion:done];
 	else if ([self isEmojiListPage])
-		[[TGClient shared] reorderInstalledEmojiStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledEmojiStickerSets:ids completion:done];
 	else
-		[[TGClient shared] reorderInstalledStickerSets:ids completion:done];
+		[TGStickerCatalogService reorderInstalledStickerSets:ids completion:done];
 }
 
 #pragma mark - search
@@ -574,7 +614,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)searchTextChanged:(NSString *)text {
-	self.searchText = text ?: @"";
+	self.searchText = text;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runSearch)
 											   object:nil];
@@ -606,20 +646,20 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (![[strongSelf trimmedQuery] isEqualToString:query])
 			return;
 		strongSelf.searchFailed = (sets == nil);
-		strongSelf.sets = [NSMutableArray arrayWithArray:(sets ?: @[])];
+		strongSelf.sets = [NSMutableArray arrayWithArray:(sets)];
 		[strongSelf refreshScreen];
 	};
 
 	if ([self isMaskPage])
-		[[TGClient shared] searchInstalledMaskStickerSets:query limit:kSearchLimit
+		[TGStickerCatalogService searchInstalledMaskStickerSets:query limit:kSearchLimit
 											   completion:done];
 	else if (self.page == TGStickersPageRoot)
-		[[TGClient shared] searchInstalledStickerSets:query limit:kSearchLimit
+		[TGStickerCatalogService searchInstalledStickerSets:query limit:kSearchLimit
 										   completion:done];
 	else if (self.page == TGStickersPageTrending)
-		[[TGClient shared] searchStickerSets:query completion:done];
+		[TGStickerCatalogService searchStickerSets:query completion:done];
 	else
-		[[TGClient shared] searchEmojiStickerSets:query completion:done];
+		[TGStickerCatalogService searchEmojiStickerSets:query completion:done];
 }
 
 #pragma mark - navigation

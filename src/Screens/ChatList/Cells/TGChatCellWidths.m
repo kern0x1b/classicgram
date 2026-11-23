@@ -1,4 +1,5 @@
 #import "TGChatCellWidths.h"
+#import "TGNotificationCatalog.h"
 #import "TGChatListViewController.h"
 #import "TGDiskCache.h"
 #import "TGEmoji.h"
@@ -90,22 +91,20 @@ void TGChatCellWidthsLoad(void) {
 	TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
 	TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
 	TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
-	[[NSNotificationCenter defaultCenter] addObserverForName:TGDiskCacheAccountScopeChangedNotification
-		object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *__unused note) {
-			__sync_add_and_fetch(&TGChatCellWidthsGeneration, 1);
-			TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
-			TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
-			TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
-		}];
+	[TGDiskCacheAccountScopeChanged observeOnMainQueue:^{
+		__sync_add_and_fetch(&TGChatCellWidthsGeneration, 1);
+		TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
+		TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
+		TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
+	}];
 	int32_t generation = TGChatCellWidthsGeneration;
-	__block id token = [[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
-		object:nil queue:nil usingBlock:^(NSNotification *__unused note) {
-			[[NSNotificationCenter defaultCenter] removeObserver:token];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					TGChatCellWidthsVerify(generation);
-				});
-		}];
+	__block id token = [TGChatListFirstLayoutCommitted observe:^{
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				TGChatCellWidthsVerify(generation);
+			});
+	}];
 }
 
 CGSize TGChatCellMeasure(NSString *text, UIFont *font, CGSize limit, NSLineBreakMode mode, NSInteger maxLines) {

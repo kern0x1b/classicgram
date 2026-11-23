@@ -2,12 +2,14 @@
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Search.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGSearchDerivation.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageTopic.h"
+#import "TGStrings.h"
 #import "TDLib.h"
 #import "TGChatSummary.h"
 
@@ -67,6 +69,10 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	if (chatIsForum)
 		return [[TDMessageTopicForum alloc] initWithForumTopicId:(int32_t)threadId];
 	return [[TDMessageTopicThread alloc] initWithMessageThreadId:threadId];
+}
+
+static TDError *TGSearchMissingResultError(void) {
+	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
 }
 
 @implementation TGClient (Search)
@@ -247,54 +253,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 				 completion:completion];
 }
 
-#pragma mark - global public-post search
-
-- (NSDictionary *)tgs_publicPostSearchLimitsFromLimits:(TDPublicPostSearchLimits *)limits {
-	return @{
-		@"dailyFreeQueryCount" : @(limits.dailyFreeQueryCount),
-		@"remainingFreeQueryCount" : @(limits.remainingFreeQueryCount),
-		@"nextFreeQueryIn" : @(limits.nextFreeQueryIn),
-		@"starCount" : @(limits.starCount),
-		@"isCurrentQueryFree" : @(limits.isCurrentQueryFree),
-	};
-}
-
-- (void)publicPostSearchLimitsForQuery:(NSString *)query
-							completion:(void (^)(NSDictionary *limits))completion {
-	[self sendFunction:[[TDGetPublicPostSearchLimits alloc] initWithQuery:[self tgs_string:query]]
-		typedCompletion:^(TDPublicPostSearchLimits *limits, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			completion([self tgs_publicPostSearchLimitsFromLimits:limits]);
-		}];
-}
-
-- (void)searchPublicPostsWithQuery:(NSString *)query
-							offset:(NSString *)offset
-						 starCount:(NSInteger)starCount
-							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *, NSString *, NSDictionary *, BOOL, NSString *))completion {
-	TDSearchPublicPosts *request = [[TDSearchPublicPosts alloc] initWithQuery:[self tgs_string:query]
-																	   offset:[self tgs_string:offset]
-																		limit:(int32_t)limit
-																	starCount:starCount];
-	[self sendFunction:request typedCompletion:^(TDFoundPublicPosts *result, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion([NSArray array], @"", nil, NO, error.message);
-			return;
-		}
-		NSDictionary *limits = result.searchLimits ? [self tgs_publicPostSearchLimitsFromLimits:result.searchLimits] : nil;
-		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset, limits,
-			result.areLimitsExceeded, nil);
-	}];
-}
-
 #pragma mark - hashtags
 
 - (void)searchHashtagsWithPrefix:(NSString *)prefix
@@ -309,16 +267,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 					   completion:(void (^)(NSArray<NSString *> *, TDError *))completion {
 	[self tgs_hashtags:[[TDGetSearchedForTags alloc] initWithTagPrefix:prefix limit:(int32_t)limit]
 			completion:completion];
-}
-
-- (void)removeSearchedForTag:(NSString *)tag {
-	if (!tag.length)
-		return;
-	[self sendFunction:[[TDRemoveSearchedForTag alloc] initWithTag:tag] typedCompletion:nil];
-}
-
-- (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags {
-	[self sendFunction:[[TDClearSearchedForTags alloc] initWithClearCashtags:cashtags] typedCompletion:nil];
 }
 
 #pragma mark - public chats
@@ -466,6 +414,21 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
+- (void)searchOwnChatsWithQuery:(NSString *)query
+						  limit:(NSInteger)limit
+					 completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	[self sendFunction:[[TDSearchChats alloc] initWithQuery:query typeFilter:nil limit:(int32_t)limit]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			[self tgs_summariesForChatIds:chats.chatIds completion:completion];
+		}];
+}
+
 #pragma mark - recents
 
 - (void)recentlyFoundChatsWithQuery:(NSString *)query
@@ -500,7 +463,37 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
+- (void)messageInSavedTopic:(int64_t)savedTopicId
+			  closestToDate:(NSInteger)date
+				 completion:(void (^)(int64_t, TDError *))completion {
+	[self tdGetSavedMessagesTopicMessageByDateWithSavedMessagesTopicId:savedTopicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(message.identifier, nil);
+	}];
+}
+
+- (void)messageInDirectMessagesTopic:(int64_t)topicId
+							  inChat:(int64_t)chatId
+					   closestToDate:(NSInteger)date
+						  completion:(void (^)(int64_t, TDError *))completion {
+	[self tdGetDirectMessagesChatTopicMessageByDateWithChatId:chatId topicId:topicId date:(int32_t)date completion:^(TDMessage *message, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(message.identifier, nil);
+	}];
+}
+
 - (void)messageCalendarForChat:(int64_t)chatId
+						 topic:(TDMessageTopic *)topic
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
 					completion:(void (^)(TDMessageCalendar *, TDError *))completion {
@@ -510,7 +503,7 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			completion(nil, TGSearchFailure(@"has an unknown filter"));
 		return;
 	}
-	[self sendFunction:[[TDGetChatMessageCalendar alloc] initWithChatId:chatId topicId:nil filter:searchFilter fromMessageId:fromMessageId]
+	[self sendFunction:[[TDGetChatMessageCalendar alloc] initWithChatId:chatId topicId:topic filter:searchFilter fromMessageId:fromMessageId]
 		typedCompletion:^(TDMessageCalendar *calendar, TDError *error) {
 			if (!completion)
 				return;
@@ -586,35 +579,13 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
-- (void)sharedMediaInChat:(int64_t)chatId
-				  topicId:(int64_t)topicId
-					query:(NSString *)query
-			   filterName:(NSString *)filterName
-			fromMessageId:(int64_t)fromMessageId
-					limit:(NSInteger)limit
-			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
-	[self sharedMessagesInChat:chatId topicId:topicId query:query filterName:filterName fromMessageId:fromMessageId limit:limit
-					completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
-						if (!completion)
-							return;
-						if (!messages) {
-							completion(nil, 0);
-							return;
-						}
-						NSMutableArray *raw = [NSMutableArray array];
-						for (TDMessage *message in messages)
-							[raw addObject:message.rawJSON];
-						completion(@{@"messages" : raw}, nextFromMessageId);
-					}];
-}
-
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId
 					   query:(NSString *)query
 				  filterName:(NSString *)filterName
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion {
+				  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error))completion {
 	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
 	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
 																		 topicId:topic
@@ -628,21 +599,15 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		if (!completion)
 			return;
 		if (error) {
-			completion(nil, 0);
+			completion(nil, 0, error);
 			return;
 		}
-		completion(result.messages ?: @[], result.nextFromMessageId);
+		if (!result.messages) {
+			completion(nil, 0, TGSearchMissingResultError());
+			return;
+		}
+		completion(result.messages, result.nextFromMessageId, nil);
 	}];
-}
-
-- (void)rawMessageWithId:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *rawMessage))completion {
-	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (completion)
-				completion(error ? nil : message.rawJSON);
-		}];
 }
 
 @end

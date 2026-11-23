@@ -1,6 +1,10 @@
 #import "TGChatDerivation.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
+#import "TGClient+TDSenders.h"
 #import "TGNotificationManager.h"
+#import "TGNotificationPushText.h"
+#import "TGNotificationTone.h"
 #import "TGFlattenChatState.h"
 #import "TGNetworkDerivation.h"
 #import "TGLocalization.h"
@@ -12,15 +16,11 @@
 #import "TGClient+Forums.h"
 #import "TDLib.h"
 #import "TGPasscodeLock.h"
-#import "TGInAppNotificationPreferences.h"
+#import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGAccountManager.h"
 #import "TGTheme.h"
 #import <AudioToolbox/AudioToolbox.h>
-
-NSString *const TGNotificationManagerDidRequestOpenChatNotification =
-	@"TGNotificationManagerDidRequestOpenChatNotification";
-NSString *const TGNotificationManagerChatIdKey = @"chatId";
 
 @interface TGInAppBannerView : UIView
 @property (nonatomic, assign) int64_t chatId;
@@ -109,8 +109,185 @@ static NSString *TGNotificationLockedText(void) {
 	return TGStr_PUSH_LOCKED_MESSAGE(@"");
 }
 
-static NSString *const TGNotificationToneKey = @"TGNotificationToneId";
-static const long long TGNotificationToneSystem = -1;
+static BOOL TGNotifMessageContentIsSelfNarrating(TDMessageContentKind kind) {
+	switch (kind) {
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessagePinMessage:
+			return YES;
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindUnknown:
+			return NO;
+	}
+}
+
+static BOOL TGNotificationAlertText(TGClient *tg, TDNotification *notification, NSString *chatName,
+		NSString **outTitle, NSString **outBody) {
+	TDNotificationType *type = notification.type;
+	if (!type)
+		return NO;
+
+	NSString *title = @"Telegram";
+	if (chatName.length)
+		title = chatName;
+	NSString *body = nil;
+
+	switch (type.kind) {
+		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
+			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *)type;
+			NSString *sender = push.senderName;
+			if (sender.length && !chatName.length)
+				title = sender;
+			body = TGPushNotificationText(push.content, sender);
+			if (sender.length && chatName.length && ![sender isEqualToString:chatName] &&
+				!TGPushNotificationIsSelfNarrating(push.content))
+				body = [NSString stringWithFormat:@"%@: %@", sender, body];
+			break;
+		}
+		case TDNotificationTypeKindNotificationTypeNewMessage: {
+			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *)type;
+			TDMessage *message = newMessage.message;
+			if (!message)
+				break;
+			int64_t senderId = 0;
+			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
+				senderId = ((TDMessageSenderUser *)message.senderId).userId;
+			NSString *name = nil;
+			if (senderId)
+				name = [tg nameForUserId:senderId];
+			if (!newMessage.showPreview) {
+				title = @"Telegram";
+				body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+				break;
+			}
+			NSString *preview = [tg previewTextForMessageContent:message.content actorName:name];
+			body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+			if (preview.length)
+				body = preview;
+			if (name.length && chatName.length && ![name isEqualToString:chatName] &&
+				!TGNotifMessageContentIsSelfNarrating(message.content.kind))
+				body = [NSString stringWithFormat:@"%@: %@", name, body];
+			else if (name.length && !chatName.length)
+				title = name;
+			break;
+		}
+		case TDNotificationTypeKindNotificationTypeNewSecretChat:
+			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
+			break;
+		case TDNotificationTypeKindNotificationTypeNewCall:
+			body = TGStr_Notification_CallIncoming();
+			break;
+		case TDNotificationTypeKindUnknown:
+			break;
+	}
+
+	if (!body.length)
+		return NO;
+	*outTitle = title;
+	*outBody = body;
+	return YES;
+}
 
 static NSString *TGNotificationToneFileName(long long toneId, NSString *extension) {
 	if (toneId < 0)
@@ -132,7 +309,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (fromServer)
 		return fromServer;
 
-	NSString *chosen = TGNotificationToneFileName([TGNotificationManager selectedToneId], @"caf");
+	NSString *chosen = TGNotificationToneFileName([TGNotificationTone selectedToneId], @"caf");
 	if (chosen)
 		return chosen;
 
@@ -192,33 +369,26 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (!self.started) {
 		self.started = YES;
 		[self requestAlertPermission];
-		NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 		__weak typeof(self) weakSelf = self;
-		self.clientUpdateObserverToken = [center
-			addObserverForName:TGNotificationUpdateNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
+		self.clientUpdateObserverToken = [TGNotificationUpdate
+			observeObject:nil
+					queue:nil
+					block:^(TGNotificationUpdatePayload *payload) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf handleClientUpdate:note];
+						[strongSelf handleClientUpdate:payload];
 					}];
-		self.scopeUpdateObserverToken = [center
-			addObserverForName:TGScopeNotificationSettingsDidChangeNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						__strong typeof(weakSelf) strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						[strongSelf handleScopeNotificationSettingsChange:note];
-					}];
+		self.scopeUpdateObserverToken = [TGScopeNotificationSettingsDidChange observe:^(TGScopeNotificationSettingsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf handleScopeNotificationSettingsChange:payload];
+		}];
 	}
 
-	TGClient *tg = [TGClient shared];
-	[tg setOptionNamed:@"notification_group_count_max" value:TGNetworkOptionInteger(kNotificationGroupCountMax)];
-	[tg setOptionNamed:@"notification_group_size_max" value:TGNetworkOptionInteger(kNotificationGroupSizeMax)];
+	[TGSettingsService setOptionNamed:@"notification_group_count_max" value:TGNetworkOptionInteger(kNotificationGroupCountMax) completion:nil];
+	[TGSettingsService setOptionNamed:@"notification_group_size_max" value:TGNetworkOptionInteger(kNotificationGroupSizeMax) completion:nil];
 }
 
 - (void)requestAlertPermission {
@@ -273,36 +443,25 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 #pragma mark - updates
 
-- (void)handleClientUpdate:(NSNotification *)note {
-	NSDictionary *update = note.object;
-	if (![update isKindOfClass:[NSDictionary class]])
-		return;
-	NSString *type = TGTDLibTypeOf(update);
-	if (!type.length)
-		return;
-
-	if ([type isEqualToString:@"updateNotificationGroup"])
-		[self applyNotificationGroup:(TDUpdateNotificationGroup *)[TDUpdate objectWithJSON:update]];
-	else if ([type isEqualToString:@"updateActiveNotifications"])
-		[self applyActiveNotifications:update[@"groups"]];
-	else if ([type isEqualToString:@"updateChatReadInbox"])
-		[self applyReadInbox:update];
-	else if ([type isEqualToString:@"updateChatNotificationSettings"])
-		[self applyChatNotificationSettings:update];
-	else if ([type isEqualToString:@"updateUnreadMessageCount"])
-		[self applyUnreadMessageCount:update];
+- (void)handleClientUpdate:(TGNotificationUpdatePayload *)payload {
+	TDUpdate *update = payload.update;
+	if ([update isKindOfClass:[TDUpdateNotificationGroup class]])
+		[self applyNotificationGroup:(TDUpdateNotificationGroup *)update];
+	else if ([update isKindOfClass:[TDUpdateActiveNotifications class]])
+		[self applyActiveNotifications:(TDUpdateActiveNotifications *)update];
+	else if ([update isKindOfClass:[TDUpdateChatReadInbox class]])
+		[self applyReadInbox:(TDUpdateChatReadInbox *)update];
+	else if ([update isKindOfClass:[TDUpdateChatNotificationSettings class]])
+		[self applyChatNotificationSettings:(TDUpdateChatNotificationSettings *)update];
+	else if ([update isKindOfClass:[TDUpdateUnreadMessageCount class]])
+		[self applyUnreadMessageCount:(TDUpdateUnreadMessageCount *)update];
 }
 
-- (void)applyActiveNotifications:(NSArray *)groups {
-	if (![groups isKindOfClass:[NSArray class]])
-		return;
-	for (NSDictionary *group in groups) {
-		if (![group isKindOfClass:[NSDictionary class]])
+- (void)applyActiveNotifications:(TDUpdateActiveNotifications *)update {
+	for (TDNotificationGroup *group in update.groups) {
+		if (!group.chatId)
 			continue;
-		int64_t chatId = [group[@"chat_id"] longLongValue];
-		if (!chatId)
-			continue;
-		self.chatIdByGroup[@([group[@"id"] integerValue])] = @(chatId);
+		self.chatIdByGroup[@(group.identifier)] = @(group.chatId);
 	}
 }
 
@@ -343,32 +502,29 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 }
 
-- (void)applyReadInbox:(NSDictionary *)update {
-	if ([update[@"unread_count"] integerValue] != 0)
+- (void)applyReadInbox:(TDUpdateChatReadInbox *)update {
+	if (update.unreadCount != 0)
 		return;
-	[self clearNotificationsForChat:[update[@"chat_id"] longLongValue]];
+	[self clearNotificationsForChat:update.chatId];
 }
 
-- (void)applyChatNotificationSettings:(NSDictionary *)update {
-	NSDictionary *settings = update[@"notification_settings"];
-	if (![settings isKindOfClass:[NSDictionary class]])
+- (void)applyChatNotificationSettings:(TDUpdateChatNotificationSettings *)update {
+	TDChatNotificationSettings *settings = update.notificationSettings;
+	if (!settings)
 		return;
-	int64_t chatId = [update[@"chat_id"] longLongValue];
+	int64_t chatId = update.chatId;
 	TGClient *tg = [TGClient shared];
 	TDChat *chat = [tg chatInfoForId:chatId];
 	if (!chat)
 		return;
 	NSNumber *scopeDefault = tg.scopeMuteForByScope[TGChatNotificationScope(chat)];
-	if (!TGEffectiveChatMuted([settings[@"use_default_mute_for"] boolValue],
-			[settings[@"mute_for"] longLongValue], scopeDefault.longLongValue))
+	if (!TGEffectiveChatMuted(settings.useDefaultMuteFor, settings.muteFor, scopeDefault.longLongValue))
 		return;
 	[self clearNotificationsForChat:chatId];
 }
 
-- (void)handleScopeNotificationSettingsChange:(NSNotification *)note {
-	NSString *scope = note.userInfo[@"scope"];
-	if (![scope isKindOfClass:[NSString class]])
-		return;
+- (void)handleScopeNotificationSettingsChange:(TGScopeNotificationSettingsDidChangePayload *)payload {
+	NSString *scope = payload.scope;
 	TGClient *tg = [TGClient shared];
 	NSNumber *scopeDefault = tg.scopeMuteForByScope[scope];
 	for (TDChat *chat in [tg.chatsById.allValues copy]) {
@@ -382,14 +538,16 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 }
 
-- (void)applyUnreadMessageCount:(NSDictionary *)update {
-	NSDictionary *list = update[@"chat_list"];
-	NSString *listType = TGTDLibTypeOf(list);
-	if (![listType isEqualToString:@"chatListMain"] &&
-		![listType isEqualToString:@"chatListArchive"])
+- (void)applyUnreadMessageCount:(TDUpdateUnreadMessageCount *)update {
+	NSString *listType = nil;
+	if ([update.chatList isKindOfClass:[TDChatListMain class]])
+		listType = @"chatListMain";
+	else if ([update.chatList isKindOfClass:[TDChatListArchive class]])
+		listType = @"chatListArchive";
+	if (!listType)
 		return;
 
-	self.unreadByList[listType] = @([update[@"unread_unmuted_count"] integerValue]);
+	self.unreadByList[listType] = @(update.unreadUnmutedCount);
 
 	NSInteger total = 0;
 	for (NSNumber *count in [self.unreadByList allValues])
@@ -424,8 +582,9 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 	TGClient *tg = [TGClient shared];
 	NSString *chatName = [tg titleForChatId:chatId];
-	NSDictionary *alert = [tg alertForNotification:notification chatName:chatName];
-	if (!alert)
+	NSString *contentTitle = nil;
+	NSString *contentBody = nil;
+	if (!TGNotificationAlertText(tg, notification, chatName, &contentTitle, &contentBody))
 		return;
 
 	TDNotificationType *type = notification.type;
@@ -435,8 +594,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		(type.kind == TDNotificationTypeKindNotificationTypeNewMessage &&
 			!((TDNotificationTypeNewMessage *)type).showPreview);
 
-	NSString *title = locked ? nil : alert[@"title"];
-	NSString *body = alert[@"body"];
+	NSString *title = locked ? nil : contentTitle;
+	NSString *body = contentBody;
 	BOOL isAggregate = batchCount >= kNotificationAggregateThreshold;
 	if (isAggregate)
 		body = TGNotificationAggregateText(batchCount);
@@ -512,12 +671,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 							  body:(NSString *)body
 							silent:(BOOL)silent {
 	if (!silent) {
-		if ([TGInAppNotificationPreferences inAppSoundsEnabled])
-			[TGNotificationManager previewToneId:[TGNotificationManager selectedToneId]];
-		if ([TGInAppNotificationPreferences inAppVibrateEnabled])
+		if ([TGPreferences inAppSoundsEnabled])
+			[TGNotificationManager previewToneId:[TGNotificationTone selectedToneId]];
+		if ([TGPreferences inAppVibrateEnabled])
 			AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
 	}
-	if (![TGInAppNotificationPreferences inAppPreviewEnabled])
+	if (![TGPreferences inAppPreviewEnabled])
 		return;
 	[self showInAppBannerChatId:chatId title:title body:body];
 }
@@ -605,10 +764,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	[self dismissInAppBanner];
 	if (!chatId)
 		return;
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGNotificationManagerDidRequestOpenChatNotification
-					  object:self
-					userInfo:@{TGNotificationManagerChatIdKey : @(chatId)}];
+	[TGNotificationManagerDidRequestOpenChat postObject:self chatId:chatId];
 }
 
 - (BOOL)consumeBudget {
@@ -712,51 +868,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 }
 
 #pragma mark - tones
-
-+ (NSArray *)builtInToneIds {
-	return @[ @0, @3, @4, @5, @6, @7, @8, @9 ];
-}
-
-+ (NSArray *)builtInToneNames {
-	return @[
-		TGStr_NotificationsSound_Tritone(),
-		TGStr_NotificationsSound_Tremolo(),
-		TGStr_NotificationsSound_Alert(),
-		TGStr_NotificationsSound_Bell(),
-		TGStr_NotificationsSound_Calypso(),
-		TGStr_NotificationsSound_Chime(),
-		TGStr_NotificationsSound_Glass(),
-		TGStr_NotificationsSound_Telegraph(),
-	];
-}
-
-+ (NSString *)nameForToneId:(long long)toneId {
-	NSInteger index = [[self builtInToneIds] indexOfObject:@(toneId)];
-	if (index == NSNotFound)
-		return TGStr_UserInfo_NotificationsDefault();
-	return [self builtInToneNames][index];
-}
-
-+ (long long)selectedToneId {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:[TGAccountManager defaultsKey:TGNotificationToneKey]];
-	if (![stored isKindOfClass:[NSNumber class]])
-		return TGNotificationToneSystem;
-	long long toneId = [stored longLongValue];
-	if (![[self builtInToneIds] containsObject:@(toneId)])
-		return TGNotificationToneSystem;
-	return toneId;
-}
-
-+ (void)setSelectedToneId:(long long)toneId {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSString *key = [TGAccountManager defaultsKey:TGNotificationToneKey];
-	if ([[self builtInToneIds] containsObject:@(toneId)])
-		[defaults setObject:@(toneId) forKey:key];
-	else
-		[defaults removeObjectForKey:key];
-	[defaults synchronize];
-}
 
 + (void)previewToneId:(long long)toneId {
 	NSString *stem = [NSString stringWithFormat:@"%lld", toneId];

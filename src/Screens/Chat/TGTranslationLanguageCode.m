@@ -13,7 +13,7 @@ static NSDictionary *TGTranslationLanguageCodeOverrides(void) {
 
 NSString *TGTranslationLanguageCodeForLocaleIdentifier(NSString *localeIdentifier) {
 	if (![localeIdentifier isKindOfClass:[NSString class]] || !localeIdentifier.length)
-		return @"en";
+		return nil;
 
 	NSString *primary = localeIdentifier;
 	NSRange dash = [localeIdentifier rangeOfString:@"-"];
@@ -28,5 +28,5 @@ NSString *TGTranslationLanguageCodeForLocaleIdentifier(NSString *localeIdentifie
 	if (lowered.length >= 2)
 		return [lowered substringToIndex:2];
 
-	return @"en";
+	return nil;
 }

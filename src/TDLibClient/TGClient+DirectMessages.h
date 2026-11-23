@@ -2,6 +2,7 @@
 
 @class TDDirectMessagesChatTopic;
 @class TDMessage;
+@class TDUpdateDirectMessagesChatTopic;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -18,25 +19,7 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 
 #pragma mark - topics
 
-- (void)directMessagesTopicsForChat:(int64_t)chatId
-						 completion:(void (^ _Nullable)(NSArray *topics))completion;
-
 - (NSArray<TDDirectMessagesChatTopic *> *)cachedDirectMessagesTopicsForChat:(int64_t)chatId;
-
-- (void)directMessagesTopic:(int64_t)topicId
-					 inChat:(int64_t)chatId
-				 completion:(void (^_Nullable)(TDDirectMessagesChatTopic *_Nullable topic))completion;
-
-- (void)setDirectMessagesTopicInChat:(int64_t)chatId
-							   topic:(int64_t)topicId
-					  markedAsUnread:(BOOL)markedAsUnread
-						  completion:(void (^ _Nullable)(BOOL success))completion;
-
-- (void)toggleDirectMessagesTopicInChat:(int64_t)chatId
-								  topic:(int64_t)topicId
-				  canSendUnpaidMessages:(BOOL)canSendUnpaid
-						 refundPayments:(BOOL)refundPayments
-							 completion:(void (^ _Nullable)(BOOL success))completion;
 
 #pragma mark - sending inside a topic
 
@@ -51,7 +34,7 @@ extern NSString *const TGDirectMessagesChatTopicsUpdatedNotification;
 
 #pragma mark - live updates
 
-- (void)handleDirectMessagesTopicUpdate:(NSDictionary *)obj;
+- (void)handleDirectMessagesTopicUpdate:(TDUpdateDirectMessagesChatTopic *)update;
 
 #pragma mark - account switch
 

@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGScreenSchemaProfilePermissionsTestShape(void);
-TGTestOutcome TGScreenSchemaProfilePermissionsTestToggleRouting(void);
+TGTestOutcome TGScreenSchemaProfilePermissionsTestEveryFlagHasTitle(void);
 
 #endif

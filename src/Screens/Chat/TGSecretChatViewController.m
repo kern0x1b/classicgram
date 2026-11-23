@@ -1,39 +1,45 @@
-#import "TGClient+ChatManagement.h"
+#import "TGBase64.h"
+#import "TGNotificationCatalog.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
-#import "TGSecretChatScreen.h"
+#import "TGSecretChatContent.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
+#import "TGClient+ChatState.h"
 #import "TGClient+SecretChats.h"
+#import "TGPrivacyService.h"
+#import "TGProfileService.h"
+#import "TGSecretChatDerivation.h"
+#import "TGSecretChatService.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
-#import "TGTableRow.h"
 #import "TGTableFingerprintData.h"
-
-static const NSInteger kSecretChatFingerprintRowHeight = 210;
+#import "TGAlertView.h"
+#import "TGImageRender.h"
+#import "TGContactsService.h"
 
 static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (![cells isKindOfClass:NSArray.class] || cells.count < 144)
 		return nil;
 	static const int palette[4] = {0xffffff, 0xd5e6f3, 0x2d5775, 0x2f99c9};
 	CGFloat side = 8.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side * 12, side * 12), YES, 0.0f);
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	for (NSInteger i = 0; i < 144; i++) {
-		id value = cells[(NSUInteger)i];
-		NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
-		CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
-		CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
-	}
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *image = TGRenderImage(CGSizeMake(side * 12, side * 12), YES, 0.0f, ^{
+		CGContextRef context = UIGraphicsGetCurrentContext();
+		for (NSInteger i = 0; i < 144; i++) {
+			id value = cells[(NSUInteger)i];
+			NSInteger index = [value isKindOfClass:NSNumber.class] ? ([value intValue] & 3) : 0;
+			CGContextSetFillColorWithColor(context, TGColourFromHex(palette[index]).CGColor);
+			CGContextFillRect(context, CGRectMake((i % 12) * side, (i / 12) * side, side, side));
+		}
+	});
 	return image;
 }
 
-@interface TGSecretChatViewController () <TGSecretChatScreenSource>
+@interface TGSecretChatViewController () <TGSecretChatBridge>
 @property (nonatomic, strong) id secretChatStateChangedObserverToken;
 @property (nonatomic, strong) id autoDeleteTimeChangedObserverToken;
 @property (nonatomic, strong) TGTableFingerprintData *fingerprintData;
@@ -42,12 +48,34 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 @implementation TGSecretChatViewController
 
 - (id)init {
-	__block __weak TGSecretChatViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSecretChatScreenBuild(source); } style:TGSecretChatScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
+	self.bridge = self;
 	return self;
+}
+
+- (TGSecretChatContent *)content {
+	TGSecretChatContent *content = [[TGSecretChatContent alloc] init];
+	content.screenTitle = [self screenTitle];
+	content.stateHeader = [self stateHeader];
+	content.stateFooter = [self stateFooter];
+	content.stateText = self.stateText;
+	content.autodeleteHeader = [self autodeleteHeader];
+	content.autodeleteFooter = [self autodeleteFooter];
+	content.ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
+	content.defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
+		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
+	content.openDetail = @"";
+	content.hasFingerprint = self.fingerprintData != nil;
+	content.fingerprintImage = self.fingerprintData.image;
+	content.fingerprintCaption = self.fingerprintData.caption;
+	content.fingerprintHash = self.fingerprintData.fingerprint;
+	return content;
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
 - (void)viewDidLoad {
@@ -56,26 +84,18 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	self.sendText = @"";
 	self.ladder = [TGClient autoDeleteLadder];
 	__weak typeof(self) weakSelf = self;
-	self.secretChatStateChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSecretChatStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf secretChatStateChanged:note];
-				}];
-	self.autoDeleteTimeChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatMessageAutoDeleteTimeDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf autoDeleteTimeChanged:note];
-				}];
+	self.secretChatStateChangedObserverToken = [TGSecretChatStateDidChange observe:^(TGSecretChatStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf secretChatStateChanged:payload];
+	}];
+	self.autoDeleteTimeChangedObserverToken = [TGChatMessageAutoDeleteTimeDidChange observe:^(TGChatMessageAutoDeleteTimeDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf autoDeleteTimeChanged:payload];
+	}];
 	[self reloadState];
 	[self reloadTimers];
 	[self reloadKey];
@@ -89,86 +109,76 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.autoDeleteTimeChangedObserverToken];
 }
 
-- (void)secretChatStateChanged:(NSNotification *)note {
-	if (self.secretChatId == 0 ||
-		![note.object respondsToSelector:@selector(intValue)] ||
-		[(NSNumber *)note.object intValue] != self.secretChatId)
+- (void)secretChatStateChanged:(TGSecretChatStateDidChangePayload *)payload {
+	if (self.secretChatId == 0 || payload.secretChatId != self.secretChatId)
 		return;
 	[self reloadState];
 	[self reloadKey];
 }
 
-- (void)autoDeleteTimeChanged:(NSNotification *)note {
-	if (self.chatId == 0 ||
-		![note.object respondsToSelector:@selector(longLongValue)] ||
-		[(NSNumber *)note.object longLongValue] != self.chatId)
+- (void)autoDeleteTimeChanged:(TGChatMessageAutoDeleteTimeDidChangePayload *)payload {
+	if (self.chatId == 0 || payload.chatId != self.chatId)
 		return;
 	[self reloadTimers];
 }
 
-- (NSString *)wordingForState:(NSString *)state {
-	if ([state isEqualToString:@"ready"])
-		return TGStr_SecretChat_StateReady();
-	if ([state isEqualToString:@"pending"])
-		return TGStr_SecretChat_StateWaiting();
-	if ([state isEqualToString:@"closed"])
-		return TGStr_SecretChat_StateCancelled();
-	return state.length ? state : TGStr_SecretChat_StateUnknown();
+- (NSString *)wordingForState:(TDSecretChatStateKind)kind {
+	switch (kind) {
+		case TDSecretChatStateKindSecretChatStateReady:
+			return TGStr_SecretChat_StateReady();
+		case TDSecretChatStateKindSecretChatStatePending:
+			return TGStr_SecretChat_StateWaiting();
+		case TDSecretChatStateKindSecretChatStateClosed:
+			return TGStr_SecretChat_StateCancelled();
+		case TDSecretChatStateKindUnknown:
+			return TGStr_SecretChat_StateUnknown();
+	}
+	return TGStr_SecretChat_StateUnknown();
 }
 
 - (void)reloadState {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGSecretChatService secretChatForChatId:self.chatId completion:^(TDSecretChat *secret, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
 			strongSelf.stateText = TGStr_SecretChat_Unavailable();
+			strongSelf.sendText = TGStr_SecretChat_Unavailable();
 			[strongSelf refreshScreen];
 			return;
 		}
-		NSNumber *secretId = [info[@"secretChatId"] isKindOfClass:NSNumber.class]
-			? info[@"secretChatId"]
-			: nil;
-		strongSelf.secretChatId = secretId ? secretId.intValue : 0;
-		NSString *state = [info[@"state"] isKindOfClass:NSString.class] ? info[@"state"] : @"";
-		strongSelf.rawState = state;
-		strongSelf.stateText = [strongSelf wordingForState:state];
+		strongSelf.secretChatId = secret.identifier;
+		strongSelf.secretChatReady = secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
+		strongSelf.stateText = [strongSelf wordingForState:secret.state.kind];
+		strongSelf.sendText = strongSelf.secretChatReady ? @"" : TGStr_SecretChat_CannotSendYet();
 		if (!strongSelf.peerName.length) {
-			NSString *name = [info[@"name"] isKindOfClass:NSString.class] ? info[@"name"] : nil;
+			NSString *name = [TGContactsService nameForUserId:secret.userId];
 			if (name.length)
 				strongSelf.peerName = name;
 		}
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] canSendInSecretChat:self.chatId
-								completion:^(BOOL canSend, NSString *state, TDError *error) {
-									TGSecretChatViewController *strongSelf = weakSelf;
-									if (!strongSelf)
-										return;
-									strongSelf.sendText = error != nil ? TGStr_SecretChat_Unavailable() : (canSend ? @"" : TGStr_SecretChat_CannotSendYet());
-									[strongSelf refreshScreen];
-								}];
 }
 
 - (void)reloadTimers {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] autoDeleteTimeForChat:self.chatId completion:^(NSInteger seconds, TDError *error) {
+	[TGSecretChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error == nil) {
-			strongSelf.ttl = seconds;
-		strongSelf.ttlKnown = YES;
+			strongSelf.ttl = chat.messageAutoDeleteTime;
+			strongSelf.ttlKnown = YES;
 		}
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] defaultAutoDeleteTimeWithCompletion:^(NSInteger seconds, TDError *error) {
-		BOOL failed = error != nil;
+	[TGPrivacyService defaultMessageAutoDeleteTimeWithCompletion:^(TDMessageAutoDeleteTime *autoDelete, TDError *error) {
+		BOOL failed = error != nil || autoDelete == nil;
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.defaultTtl = failed ? strongSelf.defaultTtl : seconds;
+		strongSelf.defaultTtl = failed ? strongSelf.defaultTtl : autoDelete.time;
 		strongSelf.defaultTtlKnown = !failed;
 		strongSelf.defaultTtlFailed = failed;
 		[strongSelf refreshScreen];
@@ -177,23 +187,19 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (void)reloadKey {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] encryptionKeyGridForChat:self.chatId completion:^(NSArray *cells, TDError *error) {
+	[TGSecretChatService secretChatForChatId:self.chatId completion:^(TDSecretChat *secret, TDError *error) {
 		if (error != nil)
 			return;
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		NSArray *cells = TGSecretKeyGridCells(secret.keyHash);
+		if (!cells)
+			return;
 		UIImage *image = TGSecretKeyImage(cells);
 		if (!image)
 			return;
-		[[TGClient shared] encryptionKeyHashForChat:strongSelf.chatId completion:^(NSString *base64, TDError *error) {
-			if (error != nil)
-				return;
-			TGSecretChatViewController *innerSelf = weakSelf;
-			if (!innerSelf)
-				return;
-			[innerSelf showKeyImage:image hash:base64];
-		}];
+		[strongSelf showKeyImage:image hash:TGBase64Encode(secret.keyHash)];
 	}];
 }
 
@@ -201,7 +207,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	NSString *peerName = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
 	self.fingerprintData = [TGTableFingerprintData dataWithImage:image
 														 caption:TGStr_EncryptionKey_Description(peerName, peerName)
-													 fingerprint:[base64 isKindOfClass:NSString.class] ? base64 : @""];
+													 fingerprint:base64];
 	[self refreshScreen];
 }
 
@@ -225,54 +231,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	return TGStr_AutoremoveSetup_TimerInfoChat();
 }
 
-- (NSArray *)stateRows {
-	__weak typeof(self) weakSelf = self;
-	TGTableRow *status = [TGTableRow valueRowWithIdentifier:@"status"
-													  title:TGStr_SecretChat_Status()
-													 detail:self.stateText ?: @""
-												   copyable:NO];
-	TGTableRow *open = [TGTableRow disclosureRowWithIdentifier:@"open"
-														 title:TGStr_SavedMessages_OpenChat()
-														detail:@""
-														action:^{ [weakSelf openChat]; }];
-	return @[ status, open ];
-}
-
-- (NSArray *)autodeleteRows {
-	__weak typeof(self) weakSelf = self;
-	NSString *ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
-	TGTableRow *ttl = [TGTableRow disclosureRowWithIdentifier:@"ttl"
-														title:TGStr_AutoremoveSetup_Title()
-													   detail:ttlDetail
-													   action:^{ [weakSelf chooseTTL]; }];
-	NSString *defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
-		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
-	TGTableRow *defaults = [TGTableRow disclosureRowWithIdentifier:@"default"
-															 title:TGStr_SecretChat_DefaultForNewChats()
-															detail:defaultDetail
-															action:^{ [weakSelf chooseDefaultTTL]; }];
-	return @[ ttl, defaults ];
-}
-
-- (NSArray *)terminateRows {
-	__weak typeof(self) weakSelf = self;
-	return @[ [TGTableRow destructiveRowWithIdentifier:@"terminate"
-												title:TGStr_SecretChat_Terminate()
-											  enabled:YES
-											   action:^{ [weakSelf confirmTerminate]; }] ];
-}
-
-- (NSArray *)keyRows {
-	if (!self.fingerprintData)
-		return @[];
-	return @[ [TGTableRow componentRowWithIdentifier:@"fingerprint"
-											  height:kSecretChatFingerprintRowHeight
-												data:self.fingerprintData] ];
-}
-
 - (void)chooseTTL {
-	if (![self.rawState isEqualToString:@"ready"]) {
-		[[[UIAlertView alloc] initWithTitle:nil
+	if (!self.secretChatReady) {
+		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_SecretChat_CannotChangeTimerNow()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -287,7 +248,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)confirmTerminate {
-	UIActionSheet *sheet = [[UIActionSheet alloc]
+	TGActionSheet *sheet = [[TGActionSheet alloc]
 				 initWithTitle:TGStr_ChatList_DeleteSecretChatConfirmation(self.peerName.length ? self.peerName : TGStr_SecretChat_Title())
 					  delegate:self
 			 cancelButtonTitle:nil
@@ -300,7 +261,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title {
-	UIActionSheet *sheet = [UIActionSheet alloc];
+	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title
 						delegate:self
 			   cancelButtonTitle:nil
@@ -326,7 +287,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	}
 	if (self.secretChatId == 0) {
-		[[[UIAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:nil
 									message:TGStr_Contacts_ThisSecretChatIsNotAvailable()
 								   delegate:nil
 						  cancelButtonTitle:TGStr_Common_OK()
@@ -334,19 +295,19 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openSecretChatId:self.secretChatId completion:^(int64_t chatId, TDError *error) {
+	[TGSecretChatService openSecretChatWithSecretChatId:self.secretChatId completion:^(TDChat *chat, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Contacts_CouldNotOpenThisSecretChat()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
-		strongSelf.chatId = chatId;
+		strongSelf.chatId = chat.identifier;
 		[strongSelf openChat];
 	}];
 }
@@ -357,9 +318,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (sheet.tag == 3) {
 		BOOL deleteHistory = (index != sheet.destructiveButtonIndex);
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] closeSecretChatForChat:self.chatId
-									deleteHistory:deleteHistory
-									   completion:^(TDError *error) {
+		[TGSecretChatService closeSecretChatForChatId:self.chatId
+									   deleteHistory:deleteHistory
+										  completion:^(TDError *error) {
 			TGSecretChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -381,7 +342,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	NSInteger seconds = [entry[@"seconds"] integerValue];
 	if (sheet.tag == 1) {
-		if (![self.rawState isEqualToString:@"ready"]) {
+		if (!self.secretChatReady) {
 			[self reloadState];
 			return;
 		}
@@ -391,14 +352,14 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		[self refreshScreen];
 
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
+		[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 			TGSecretChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (error) {
 				strongSelf.ttl = previous;
 				[strongSelf refreshScreen];
-				[[[UIAlertView alloc] initWithTitle:nil
+				[[[TGAlertView alloc] initWithTitle:nil
 											message:TGStr_SecretChat_TimerCouldNotBeChanged()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
@@ -416,15 +377,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setDefaultAutoDeleteTime:seconds
-									 completion:^(TDError *error) {
+	[TGPrivacyService setDefaultAutoDeleteTime:seconds
+									completion:^(TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
 			strongSelf.defaultTtl = previousDefault;
 			[strongSelf refreshScreen];
-			[[[UIAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()

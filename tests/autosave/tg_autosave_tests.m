@@ -1,4 +1,5 @@
 #import "tg_autosave_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Screens/Chat/TGAutosaveDecision.h"
 #import "TDAutosaveSettings.h"
 #import "TDAutosaveSettingsException.h"
@@ -134,20 +135,19 @@ TGTestOutcome TGAutosaveTestNilExceptionFallsBackToScopeSettings(void) {
 TGTestOutcome TGAutosaveTestDecodesScopesAndExceptions(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAutosaveSettings *settings = [TDAutosaveSettings objectWithJSON:@{
-		@"@type" : @"autosaveSettings",
-		@"private_chat_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @YES,
-			@"autosave_videos" : @NO, @"max_video_file_size" : @(5242880)},
-		@"group_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)},
-		@"channel_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-			@"autosave_videos" : @YES, @"max_video_file_size" : @(20971520)},
+	TDAutosaveSettings *settings = [TDAutosaveSettings objectWithJSON:TDFixtureJSON(@"autosaveSettings", @{
+		@"private_chat_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @YES,
+			@"autosave_videos" : @NO, @"max_video_file_size" : @(5242880)}),
+		@"group_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)}),
+		@"channel_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+			@"autosave_videos" : @YES, @"max_video_file_size" : @(20971520)}),
 		@"exceptions" : @[
-			@{@"@type" : @"autosaveSettingsException", @"chat_id" : @(42),
-				@"settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-					@"autosave_videos" : @YES, @"max_video_file_size" : @(1048576)}},
+			TDFixtureJSON(@"autosaveSettingsException", @{ @"chat_id" : @(42),
+				@"settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+					@"autosave_videos" : @YES, @"max_video_file_size" : @(1048576)})}),
 		],
-	}];
+	})];
 	TGTestExpectTrue(&outcome, settings != nil, "a well-formed autosaveSettings object must decode");
 	TGTestExpectTrue(&outcome, settings.privateChatSettings.autosavePhotos,
 			"the private chat scope must decode its photo switch");
@@ -166,20 +166,19 @@ TGTestOutcome TGAutosaveTestDecodesScopesAndExceptions(void) {
 TGTestOutcome TGAutosaveTestDecodedExceptionOverridesDecodedScope(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDAutosaveSettings *settings = [TDAutosaveSettings objectWithJSON:@{
-		@"@type" : @"autosaveSettings",
-		@"private_chat_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @YES,
-			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)},
-		@"group_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)},
-		@"channel_settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)},
+	TDAutosaveSettings *settings = [TDAutosaveSettings objectWithJSON:TDFixtureJSON(@"autosaveSettings", @{
+		@"private_chat_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @YES,
+			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)}),
+		@"group_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)}),
+		@"channel_settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+			@"autosave_videos" : @NO, @"max_video_file_size" : @(0)}),
 		@"exceptions" : @[
-			@{@"@type" : @"autosaveSettingsException", @"chat_id" : @(42),
-				@"settings" : @{@"@type" : @"scopeAutosaveSettings", @"autosave_photos" : @NO,
-					@"autosave_videos" : @NO, @"max_video_file_size" : @(0)}},
+			TDFixtureJSON(@"autosaveSettingsException", @{ @"chat_id" : @(42),
+				@"settings" : TDFixtureJSON(@"scopeAutosaveSettings", @{ @"autosave_photos" : @NO,
+					@"autosave_videos" : @NO, @"max_video_file_size" : @(0)})}),
 		],
-	}];
+	})];
 	TDScopeAutosaveSettings *exception = settings.exceptions[0].settings;
 	TGTestExpectTrue(&outcome,
 			!TGShouldAutosaveFile(settings.privateChatSettings, exception, TGAutosaveCategoryPhoto, 1000),

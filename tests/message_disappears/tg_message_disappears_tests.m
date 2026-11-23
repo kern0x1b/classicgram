@@ -1,18 +1,19 @@
 #import "tg_message_disappears_tests.h"
+#import "TDFixtures.h"
 
 #import "../../src/Wire/Flatten/TGDisappearingMedia.h"
 #import "TDMessageContent.h"
 #import "TDMessage.h"
-#import "../../src/Wire/Flatten/TGFlattenSavedMessages.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 
 #import <Foundation/Foundation.h>
 
 static NSDictionary *TGTestSelfDestructing(NSString *kind, NSString *caption) {
 	return @{
 		@"id" : @11,
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeImmediately", @{}),
 		@"content" : @{@"@type" : kind,
-			@"caption" : @{@"@type" : @"formattedText", @"text" : caption ?: @""}},
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : caption ?: @""})},
 	};
 }
 
@@ -33,7 +34,7 @@ TGTestOutcome TGMessageDisappearsTestContentStillCounts(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *secret = @{@"id" : @12,
-		@"content" : @{@"@type" : @"messageVideo", @"is_secret" : @YES}};
+		@"content" : TDFixtureJSON(@"messageVideo", @{ @"is_secret" : @YES})};
 
 	TGTestExpectTrue(&outcome, TGMessageDisappears(secret),
 			"the blur-until-tapped flag on the content is still enough on its own");
@@ -44,10 +45,10 @@ TGTestOutcome TGMessageDisappearsTestContentStillCounts(void) {
 TGTestOutcome TGMessageDisappearsTestAnOrdinaryMessageStays(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *ordinary = @{@"@type" : @"message",
+	NSDictionary *ordinary = TDFixtureJSON(@"message", @{
 		@"id" : @13,
-		@"content" : @{@"@type" : @"messagePhoto",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the harbour"}}};
+		@"content" : TDFixtureJSON(@"messagePhoto", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the harbour"})})});
 
 	TGTestExpectTrue(&outcome, !TGMessageDisappears(ordinary),
 			"an ordinary photo is not disappearing media");
@@ -61,14 +62,13 @@ TGTestOutcome TGMessageDisappearsTestAnOrdinaryMessageStays(void) {
 TGTestOutcome TGMessageDisappearsTestAVoiceNoteOnATimerIsNamed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *voice = @{
-		@"@type" : @"message",
+	NSDictionary *voice = TDFixtureJSON(@"message", @{
 		@"id" : @14,
-		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer",
-			@"self_destruct_time" : @60},
-		@"content" : @{@"@type" : @"messageVoiceNote",
-			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the address is"}},
-	};
+		@"self_destruct_type" : TDFixtureJSON(@"messageSelfDestructTypeTimer", @{
+			@"self_destruct_time" : @60}),
+		@"content" : TDFixtureJSON(@"messageVoiceNote", @{
+			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the address is"})}),
+	});
 
 	TGTestExpectTrue(&outcome,
 		[TGSavedPreview([TDMessage objectWithJSON:voice]) isEqualToString:@"Disappearing Voice Message"],

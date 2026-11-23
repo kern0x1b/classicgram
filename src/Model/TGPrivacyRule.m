@@ -20,7 +20,14 @@ static BOOL TGPrivacyRuleKindIsBase(TDUserPrivacySettingRuleKind kind) {
 		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictAll:
 		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictContacts:
 			return YES;
-		default:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowBots:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowPremiumUsers:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowUsers:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowChatMembers:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictBots:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictUsers:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictChatMembers:
+		case TDUserPrivacySettingRuleKindUnknown:
 			return NO;
 	}
 }
@@ -65,7 +72,11 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 			if (!rule.allowPremiumUsers)
 				return nil;
 			return [[TDUserPrivacySettingRuleAllowPremiumUsers alloc] init];
-		default:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowAll:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowContacts:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictAll:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictContacts:
+		case TDUserPrivacySettingRuleKindUnknown:
 			return nil;
 	}
 }
@@ -140,7 +151,7 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 				if (!value)
 					value = @"nobody";
 				break;
-			default:
+			case TDUserPrivacySettingRuleKindUnknown:
 				break;
 		}
 	}

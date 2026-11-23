@@ -1,0 +1,14 @@
+#ifndef TG_HOST_TESTS_CLOSE_FRIENDS_BRIDGE_TESTS_H
+#define TG_HOST_TESTS_CLOSE_FRIENDS_BRIDGE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGCloseFriendsBridgeTestEverySuccessfulAnswerFinishesTheLoad(void);
+TGTestOutcome TGCloseFriendsBridgeTestA404ForACloseFriendFailsTheLoad(void);
+TGTestOutcome TGCloseFriendsBridgeTestAnEmptyCloseListFinishesTheLoad(void);
+TGTestOutcome TGCloseFriendsBridgeTestAFailedCloseListFailsTheLoad(void);
+TGTestOutcome TGCloseFriendsBridgeTestTheRealContactsLoadFinishesWithItsCaption(void);
+TGTestOutcome TGCloseFriendsBridgeTestA404ForAContactFailsTheRealLoadWithItsCaption(void);
+TGTestOutcome TGCloseFriendsBridgeTestTheLastNotificationCarriesTheFinishedCaption(void);
+
+#endif

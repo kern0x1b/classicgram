@@ -1,17 +1,21 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGNotificationCatalog.h"
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
-#import "TGClient+Files.h"
 #import "TGClient+Messages.h"
-#import "TGClient+SecretChats.h"
-#import "TGClient+Stickers.h"
+#import "TGContactsService.h"
+#import "TGFileDownloadService.h"
+#import "TGMessageService.h"
+#import "TGStickerCatalogService.h"
 #import "TGForwardPicker.h"
+#import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "UIImage+WebP.h"
+#import "TGAlertView.h"
 
 @implementation TGMediaFullscreenController (Actions)
 
@@ -22,7 +26,7 @@
 }
 
 - (void)showMessage:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
@@ -49,9 +53,9 @@
 	int64_t chatId = self.chatId;
 	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId
-									 inChat:chatId
-								 completion:^(NSDictionary *properties) {
+	[TGMessageService messagePropertiesWithChatId:chatId
+									 messageId:messageId
+								 completion:^(TDMessageProperties *properties, TDError *error) {
 									 dispatch_async(dispatch_get_main_queue(), ^{
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
@@ -60,10 +64,10 @@
 										 if (
 											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
 											 return;
-										 BOOL canForward = [properties isKindOfClass:NSDictionary.class] &&
-											 [properties[@"canForward"] boolValue];
-										 BOOL canSave = [properties isKindOfClass:NSDictionary.class] &&
-											 [properties[@"canSave"] boolValue];
+										 BOOL canForward = !error &&
+											 properties.canBeForwarded;
+										 BOOL canSave = !error &&
+											 properties.canBeSaved;
 										 [strongSelf presentActionsSheetWithItem:stillItem canForward:canForward canSave:canSave hasFile:hasFile];
 									 });
 								 }];
@@ -120,9 +124,9 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId
-									 inChat:chatId
-								 completion:^(NSDictionary *properties) {
+	[TGMessageService messagePropertiesWithChatId:chatId
+									 messageId:messageId
+								 completion:^(TDMessageProperties *properties, TDError *error) {
 									 dispatch_async(dispatch_get_main_queue(), ^{
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
@@ -131,15 +135,15 @@
 										 if (
 											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
 											 return;
-										 BOOL canDeleteForEveryone = [properties isKindOfClass:NSDictionary.class] &&
-											 [properties[@"canDeleteForEveryone"] boolValue];
+										 BOOL canDeleteForEveryone = !error &&
+											 properties.canBeDeletedForAllUsers;
 										 [strongSelf presentDeleteSheetForItem:stillItem canDeleteForEveryone:canDeleteForEveryone];
 									 });
 								 }];
 }
 
 - (void)presentDeleteSheetForItem:(NSDictionary *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone {
-	BOOL secret = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secret = [TGContactsService isSecretChat:self.chatId];
 	BOOL offerForEveryone = !secret && canDeleteForEveryone;
 
 	NSString *singleTitle = [item[@"isVideo"] boolValue]
@@ -195,7 +199,7 @@
 	else if ([action isEqualToString:@"forward"])
 		[self forwardCurrentItem];
 	else if ([action isEqualToString:@"delete"])
-		[self deleteCurrentItemForEveryone:[[TGClient shared] isSecretChat:self.chatId]];
+		[self deleteCurrentItemForEveryone:[TGContactsService isSecretChat:self.chatId]];
 	else if ([action isEqualToString:@"deleteForEveryone"])
 		[self deleteCurrentItemForEveryone:YES];
 	else if ([action isEqualToString:@"deleteForMe"])
@@ -214,11 +218,12 @@
 
 	[_spinner startAnimating];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] attachedStickerSetsForFileId:[fileId longLongValue] completion:^(NSArray *sets) {
+	[TGStickerCatalogService attachedStickerSetsForFileId:[fileId longLongValue] completion:^(TDStickerSets *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[strongSelf.spinner stopAnimating];
+		NSArray *sets = error ? nil : result.sets;
 		if (![sets isKindOfClass:[NSArray class]] || sets.count == 0)
 			return;
 		if (sets.count == 1) {
@@ -280,7 +285,7 @@
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -358,18 +363,18 @@
 	__weak typeof(self) weakSelf = self;
 	picker.onPicked = ^(NSArray *chatIds) {
 		for (NSNumber *targetChatId in chatIds)
-			[[TGClient shared] forwardMessages:@[ @(messageId) ]
+			[TGMessageService forwardMessages:@[ @(messageId) ]
 									  fromChat:fromChat
 										toChat:[targetChatId longLongValue]
 										thread:0
 										asCopy:asCopy
 								removeCaptions:removeCaptions
 										silent:NO
-									completion:^(NSArray *forwarded) {
+									completion:^(TDMessages *forwarded, TDError *error) {
 										TGMediaFullscreenController *strongSelf = weakSelf;
-										if (!strongSelf || forwarded.count)
+										if (!strongSelf || (!error && forwarded.messages.count))
 											return;
-										[strongSelf showMessage:TGStr_Toast_CouldNotForwardMessages()];
+										[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
 									}];
 	};
 
@@ -388,10 +393,10 @@
 	NSInteger index = _currentIndex;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteMessages:@[ messageId ]
-							   inChat:self.chatId
-						  forEveryone:forEveryone
-						   completion:^(TDError *error) {
+	[TGMessageService deleteMessagesWithChatId:self.chatId
+							   messageIds:@[ messageId ]
+						  revoke:forEveryone
+						   completion:^(TDOk *result, TDError *error) {
 							   typeof(self) strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
@@ -433,16 +438,12 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	_backgroundObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					typeof(self) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf stopInlinePlayer];
-				}];
+	_backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+		typeof(self) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf stopInlinePlayer];
+	}];
 }
 
 - (void)removeBackgroundObserver {

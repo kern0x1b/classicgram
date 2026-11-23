@@ -1,6 +1,8 @@
 #import "TGSavedMessagesText.h"
 #import "TDLib.h"
-#import "TGFlattenMessage.h"
+#import "TGMessagePreview.h"
+#import "TGMessagePresentation.h"
+#import "TGClient+Private.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
@@ -52,7 +54,7 @@ NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 
 NSString *TGSavedKindLabel(NSString *kind) {
 	if (![kind isKindOfClass:NSString.class])
-		return @"";
+		return nil;
 	if ([kind isEqualToString:@"messagePhoto"])
 		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
@@ -69,11 +71,11 @@ NSString *TGSavedKindLabel(NSString *kind) {
 		return TGStr_Message_Animation();
 	if ([kind isEqualToString:@"messageSticker"])
 		return TGStr_Message_Sticker();
-	return TGMessageKindLabel(kind) ?: @"";
+	return TGMessageKindLabel(kind);
 }
 
 NSString *TGSavedShortText(NSDictionary *message, NSUInteger limit) {
-	NSString *text = message[@"text"];
+	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text;
 	if (![text isKindOfClass:NSString.class] || !text.length)
 		text = TGStr_SharedMedia_CategoryMedia();
 	if (text.length > limit)
@@ -97,7 +99,8 @@ NSString *TGSavedTopicKind(TDSavedMessagesTopic *topic) {
 			return @"myNotes";
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
 			return @"authorHidden";
-		default:
+		case TDSavedMessagesTopicTypeKindUnknown:
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeSavedFromChat:
 			return @"";
 	}
 }

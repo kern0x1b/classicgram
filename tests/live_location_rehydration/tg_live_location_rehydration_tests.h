@@ -9,6 +9,5 @@ TGTestOutcome TGLiveLocationRehydrationTestOwnExpiredShareIsIgnored(void);
 TGTestOutcome TGLiveLocationRehydrationTestNoLiveLocationMessagesReturnsZero(void);
 TGTestOutcome TGLiveLocationRehydrationTestOwnStaticLocationIsIgnored(void);
 TGTestOutcome TGLiveLocationRehydrationTestMultipleOwnSharesPicksTheMostRecent(void);
-TGTestOutcome TGLiveLocationRehydrationTestNonDictionaryEntriesDoNotCrash(void);
 
 #endif

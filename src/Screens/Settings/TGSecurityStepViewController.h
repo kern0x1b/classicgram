@@ -1,10 +1,10 @@
-#import "TGTableScreenController.h"
+#import "TGSecurityStepController.h"
 
 @class TGSecurityStepViewController;
 
 typedef void (^TGSecurityStepBlock)(TGSecurityStepViewController *step, NSString *text);
 
-@interface TGSecurityStepViewController : TGTableScreenController
+@interface TGSecurityStepViewController : TGSecurityStepController
 @property (nonatomic, strong) NSString *stepTitle;
 @property (nonatomic, strong) NSString *stepCaption;
 @property (nonatomic, strong) NSString *footerText;
@@ -16,6 +16,7 @@ typedef void (^TGSecurityStepBlock)(TGSecurityStepViewController *step, NSString
 @property (nonatomic, assign) BOOL email;
 @property (nonatomic, copy) TGSecurityStepBlock onSubmit;
 @property (nonatomic, copy) dispatch_block_t onSkip;
+@property (nonatomic, copy) dispatch_block_t onCancel;
 - (NSString *)text;
 - (void)setBusy:(BOOL)busy;
 - (void)refuseWithMessage:(NSString *)message;

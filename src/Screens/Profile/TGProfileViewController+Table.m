@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGProfileViewController.h"
@@ -6,7 +9,7 @@
 #import "TGTableSection.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
@@ -18,7 +21,7 @@
 #import "TGClient+ChatState.h"
 #import "TGFileDownloadService.h"
 #import "TGSettingsService.h"
-#import "TGClient+WebLinks.h"
+#import "TGWebLinkService.h"
 #import "TGWebViewController.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -67,30 +70,10 @@
 	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
 		return;
 	self.groupedInset = inset;
-	[self layoutHeaderForInset:inset];
 	__weak typeof(self) weakSelf = self;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[weakSelf refreshScreen];
 	});
-}
-
-- (void)layoutHeaderForInset:(CGFloat)inset {
-	if (!self.avatarView)
-		return;
-	CGRect avatar = self.avatarView.frame;
-	avatar.origin.x = inset;
-	self.avatarView.frame = avatar;
-	self.avatarOverlayView.frame = avatar;
-
-	CGFloat width = self.tableView.bounds.size.width;
-	CGFloat labelLeft = inset + kProfileAvatarSide + [self headerNameGap];
-	CGFloat available = MAX(40, width - labelLeft - inset);
-	CGRect name = self.nameLabel.frame;
-	name.origin.x = labelLeft;
-	name.size.width = available;
-	self.nameLabel.frame = name;
-	self.statusLabel.frame = [self headerStatusFrameForLeft:labelLeft width:available];
-	[self layoutNameBadge];
 }
 
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex {
@@ -128,7 +111,7 @@
 	TGMediaViewController *media =
 		[[TGMediaViewController alloc] initWithChatId:self.chatId];
 	media.topicId = self.threadId;
-	media.chatTitle = TGProfileText(self.name) ?: @"";
+	media.chatTitle = TGProfileText(self.name);
 	[self.navigationController pushViewController:media animated:YES];
 }
 
@@ -149,7 +132,7 @@
 - (void)deleteContactConfirmed {
 	if (!self.userId)
 		return;
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService removeContacts:@[ @(self.userId) ] completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
@@ -161,7 +144,7 @@
 		}
 		strongSelf.contact = NO;
 		[strongSelf rebuildDetailRows];
-		[strongSelf showToast:TGStr_Conversation_DeletedFromContacts(name)];
+		[strongSelf showToast:TGStr_Conversation_DeletedFromContacts(name.length ? name : TGStr_User_DeletedAccount())];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	}];
 }
@@ -172,7 +155,7 @@
 		return;
 	NSString *caption = TGStr_Profile_ScanCodeToOpenFormat(username);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
+	[TGWebLinkService publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.navigationController)
 			return;
@@ -201,8 +184,13 @@
 	if (![application canOpenURL:[NSURL URLWithString:@"tel://"]])
 		scheme = @"facetime:";
 	NSURL *url = [NSURL URLWithString:[scheme stringByAppendingString:digits]];
+#ifdef TG_DEMO
+	if (url)
+		TGDemoRefuseOutwardAction();
+#else
 	if (url)
 		[application openURL:url];
+#endif
 }
 
 - (void)showCollectibleInfoForUsername:(NSString *)username {
@@ -218,14 +206,14 @@
 	if (!userId || userId == self.userId)
 		return;
 	NSString *storedName = TGProfileText([TGUserDisplayNameStore nameForUserId:userId]);
-	NSString *name = TGProfileText(member[@"name"]) ?: (storedName ?: @"");
+	NSString *name = TGProfileText(member[@"name"]) ?: storedName;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
@@ -244,13 +232,13 @@
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+	NSString *name = [TGContactsService nameForUserId:userId];
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		if (!chatId)
 			return;
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
-												title:name
+												title:name.length ? name : TGStr_User_DeletedAccount()
 										 inNavigation:navigation];
 	}];
 }
@@ -259,7 +247,7 @@
 	if (!username.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
+	[TGWebLinkService publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf && link.length)
 			[TGWebViewController openURLString:link fromViewController:strongSelf];
@@ -267,7 +255,7 @@
 }
 
 - (void)openBioEntityIfAny {
-	NSString *text = self.profileBio ?: @"";
+	NSString *text = self.profileBio;
 	for (TDTextEntity *entity in self.profileBioEntities) {
 		if (![entity isKindOfClass:TDTextEntity.class])
 			continue;
@@ -280,7 +268,7 @@
 				return;
 			}
 		} else if (kind == TDTextEntityTypeKindTextEntityTypeTextUrl) {
-			NSString *url = ((TDTextEntityTypeTextUrl *)type).url ?: @"";
+			NSString *url = ((TDTextEntityTypeTextUrl *)type).url;
 			if (url.length) {
 				[TGWebViewController openURLString:url fromViewController:self];
 				return;

@@ -33,7 +33,7 @@ static const CGFloat kNameRowHeight = 44;
 	if (self) {
 		_linkIdentifier = link.link;
 		_linkName = link.title;
-		_initialText = link.text.text ?: @"";
+		_initialText = link.text.text;
 		_initialFormattedText = link.text;
 	}
 	return self;
@@ -127,7 +127,7 @@ static const CGFloat kNameRowHeight = 44;
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Common_Save(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.linkName ?: @"";
+	[alert textFieldAtIndex:0].text = self.linkName;
 	alert.tag = kNameAlertTag;
 	[alert show];
 }
@@ -146,7 +146,7 @@ static const CGFloat kNameRowHeight = 44;
 }
 
 - (void)save {
-	NSString *text = self.textView.text ?: @"";
+	NSString *text = self.textView.text;
 	self.saveItem.enabled = NO;
 	NSString *name = self.linkName;
 	__weak typeof(self) weakSelf = self;

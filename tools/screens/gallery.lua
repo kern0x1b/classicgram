@@ -177,7 +177,7 @@ local function description(lib)
         section_list = SAMPLE_GETTER.sections,
         section_index = SAMPLE_GETTER.index_titles,
         segmented = {items = SAMPLE_GETTER.segment_items, selected = SAMPLE_GETTER.segment_selected,
-            select = "gallerySelectSegment:"},
+            select = "gallerySelectSegment:", touch = "up", style = "buttonGroup"},
         bottom_button = {title = "galleryBottomTitle", action = "galleryBottomPressed", enabled = SAMPLE_GETTER.enabled,
             visible = SAMPLE_GETTER.on},
     }
@@ -241,6 +241,7 @@ end
 
 function outputs(root)
     local lib = library.load_library(root)
+    library.add_fixtures(lib, root)
     local english = describe.english_table(io.readfile(path.join(root, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
     local presets = describe.fidelity_presets(lib.tokens.fidelity)
     local source = library.expand(description(lib), lib, "gallery")

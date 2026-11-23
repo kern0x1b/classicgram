@@ -1,5 +1,6 @@
 #import "TGDayCalendarView.h"
 #import "TGDateUtils.h"
+#import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -7,9 +8,11 @@
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGMessageCalendarService.h"
+#import "TGMessageTopic.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGDevice.h"
+#import "TGImageRender.h"
 
 static const CGFloat kCalendarHeaderHeight = 44.0f;
 static const CGFloat kCalendarWeekdayHeight = 24.0f;
@@ -57,49 +60,47 @@ static UIColor *TGCalendarQuietDayColour(void) {
 
 static UIImage *TGCalendarChevronImage(BOOL pointsLeft, BOOL faded) {
 	CGFloat side = 26.0f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	if (faded)
-		CGContextSetAlpha(ctx, 0.35f);
+	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		if (faded)
+			CGContextSetAlpha(ctx, 0.35f);
 
-	CGRect disc = CGRectMake(0, 0, side, side);
-	static const CGFloat faceColours[8] = {
-		222 / 255.0f, 229 / 255.0f, 237 / 255.0f, 1.0f,
-		198 / 255.0f, 207 / 255.0f, 219 / 255.0f, 1.0f};
+		CGRect disc = CGRectMake(0, 0, side, side);
+		static const CGFloat faceColours[8] = {
+			222 / 255.0f, 229 / 255.0f, 237 / 255.0f, 1.0f,
+			198 / 255.0f, 207 / 255.0f, 219 / 255.0f, 1.0f};
 
-	CGContextSaveGState(ctx);
-	CGContextAddEllipseInRect(ctx, disc);
-	CGContextClip(ctx);
-	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-	CGGradientRef face = CGGradientCreateWithColorComponents(space, faceColours, NULL, 2);
-	CGContextDrawLinearGradient(ctx, face, CGPointMake(0, 0), CGPointMake(0, side), 0);
-	CGGradientRelease(face);
-	CGColorSpaceRelease(space);
-	CGContextRestoreGState(ctx);
+		CGContextSaveGState(ctx);
+		CGContextAddEllipseInRect(ctx, disc);
+		CGContextClip(ctx);
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGGradientRef face = CGGradientCreateWithColorComponents(space, faceColours, NULL, 2);
+		CGContextDrawLinearGradient(ctx, face, CGPointMake(0, 0), CGPointMake(0, side), 0);
+		CGGradientRelease(face);
+		CGColorSpaceRelease(space);
+		CGContextRestoreGState(ctx);
 
-	CGContextSetLineWidth(ctx, 1.0f);
-	CGContextSetRGBStrokeColor(ctx, 0x8b / 255.0f, 0x99 / 255.0f, 0xab / 255.0f, 1.0f);
-	CGContextStrokeEllipseInRect(ctx, CGRectInset(disc, 0.5f, 0.5f));
+		CGContextSetLineWidth(ctx, 1.0f);
+		CGContextSetRGBStrokeColor(ctx, 0x8b / 255.0f, 0x99 / 255.0f, 0xab / 255.0f, 1.0f);
+		CGContextStrokeEllipseInRect(ctx, CGRectInset(disc, 0.5f, 0.5f));
 
-	CGFloat mid = side / 2;
-	CGFloat arm = side * 0.17f;
-	CGContextSetRGBStrokeColor(ctx, 0x5c / 255.0f, 0x70 / 255.0f, 0x8b / 255.0f, 1.0f);
-	CGContextSetLineWidth(ctx, MAX(1.5f, side * 0.055f));
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	if (pointsLeft) {
-		CGContextMoveToPoint(ctx, mid + arm * 0.5f, mid - arm);
-		CGContextAddLineToPoint(ctx, mid - arm * 0.55f, mid);
-		CGContextAddLineToPoint(ctx, mid + arm * 0.5f, mid + arm);
-	} else {
-		CGContextMoveToPoint(ctx, mid - arm * 0.5f, mid - arm);
-		CGContextAddLineToPoint(ctx, mid + arm * 0.55f, mid);
-		CGContextAddLineToPoint(ctx, mid - arm * 0.5f, mid + arm);
-	}
-	CGContextStrokePath(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		CGFloat mid = side / 2;
+		CGFloat arm = side * 0.17f;
+		CGContextSetRGBStrokeColor(ctx, 0x5c / 255.0f, 0x70 / 255.0f, 0x8b / 255.0f, 1.0f);
+		CGContextSetLineWidth(ctx, MAX(1.5f, side * 0.055f));
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		if (pointsLeft) {
+			CGContextMoveToPoint(ctx, mid + arm * 0.5f, mid - arm);
+			CGContextAddLineToPoint(ctx, mid - arm * 0.55f, mid);
+			CGContextAddLineToPoint(ctx, mid + arm * 0.5f, mid + arm);
+		} else {
+			CGContextMoveToPoint(ctx, mid - arm * 0.5f, mid - arm);
+			CGContextAddLineToPoint(ctx, mid + arm * 0.55f, mid);
+			CGContextAddLineToPoint(ctx, mid - arm * 0.5f, mid + arm);
+		}
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -213,10 +214,10 @@ static UIImage *TGCalendarChevronImage(BOOL pointsLeft, BOOL faded) {
 
 static NSMutableDictionary *sCalendarCachesByChat = nil;
 
-static TGDayCalendarChatCache *TGCalendarCacheForChat(int64_t chatId) {
+static TGDayCalendarChatCache *TGCalendarCacheForScope(int64_t chatId, int64_t savedTopicId, int64_t directMessagesTopicId) {
 	if (!sCalendarCachesByChat)
 		sCalendarCachesByChat = [NSMutableDictionary dictionary];
-	NSNumber *key = [NSNumber numberWithLongLong:chatId];
+	NSString *key = [NSString stringWithFormat:@"%lld/%lld/%lld", chatId, savedTopicId, directMessagesTopicId];
 	TGDayCalendarChatCache *cache = [sCalendarCachesByChat objectForKey:key];
 	if (!cache) {
 		cache = [[TGDayCalendarChatCache alloc] init];
@@ -231,6 +232,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 
 @implementation TGDayCalendarView {
 	int64_t _chatId;
+	int64_t _savedTopicId;
+	int64_t _directMessagesTopicId;
 	void (^_pick)(NSTimeInterval, NSTimeInterval);
 
 	NSCalendar *_calendar;
@@ -270,6 +273,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 }
 
 + (void)showForChat:(int64_t)chatId
+	   savedTopicId:(int64_t)savedTopicId
+directMessagesTopicId:(int64_t)directMessagesTopicId
 		 aroundDate:(NSTimeInterval)date
 		loadedDates:(NSArray *)loadedMessageDates
 	 reachesPresent:(BOOL)reachesPresent
@@ -282,6 +287,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 	CGRect bounds = [[UIScreen mainScreen] bounds];
 	TGDayCalendarView *view = [[TGDayCalendarView alloc] initWithFrame:bounds];
 	view->_chatId = chatId;
+	view->_savedTopicId = savedTopicId;
+	view->_directMessagesTopicId = directMessagesTopicId;
 	view->_pick = [pick copy];
 	[view buildAroundDate:date loadedDates:loadedMessageDates reachesPresent:reachesPresent];
 
@@ -302,16 +309,12 @@ static UIWindow *sPreviousKeyWindow = nil;
 	sOpenCalendar = view;
 
 	__weak TGDayCalendarView *weakView = view;
-	view->_backgroundDismissObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong TGDayCalendarView *strongView = weakView;
-					if (!strongView)
-						return;
-					[strongView externalDismiss];
-				}];
+	view->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong TGDayCalendarView *strongView = weakView;
+		if (!strongView)
+			return;
+		[strongView externalDismiss];
+	}];
 	[view present];
 }
 
@@ -446,7 +449,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 - (void)buildAroundDate:(NSTimeInterval)date loadedDates:(NSArray *)loadedMessageDates
 		 reachesPresent:(BOOL)reachesPresent {
 	_calendar = [NSCalendar currentCalendar];
-	_cache = TGCalendarCacheForChat(_chatId);
+	_cache = TGCalendarCacheForScope(_chatId, _savedTopicId, _directMessagesTopicId);
 	_dayButtons = [NSMutableArray array];
 	_weekdayLabels = [NSMutableArray array];
 
@@ -747,7 +750,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 		strongSelf->_loading = NO;
 		[strongSelf refreshChrome];
 	};
-	[TGMessageCalendarService messageCalendarForChat:_chatId filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
+	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
 }
 
 - (void)applyCalendarBatch:(NSArray<TDMessageCalendarDay *> *)days {

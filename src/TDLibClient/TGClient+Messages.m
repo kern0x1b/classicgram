@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -8,7 +9,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+SecretChats.h"
-#import "TGFlattenMessage.h"
+#import "TGFlattenMessages.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGFlattenMessages.h"
@@ -19,46 +20,8 @@
 #import "TGClient+TDSenders.h"
 #import "TGMessagesDerivation.h"
 
-static TDError *TGMessagesFailure(NSString *message) {
-	return [[TDError alloc] initWithCode:400 message:message];
-}
-
-static NSString *TGMsgStringOf(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static BOOL TGMsgChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
-}
-
-static TDChatAction *TGMsgChatActionFor(NSString *action) {
-	if ([action isEqualToString:@"typing"])
-		return [[TDChatActionTyping alloc] init];
-	if ([action isEqualToString:@"recordingVoice"])
-		return [[TDChatActionRecordingVoiceNote alloc] init];
-	if ([action isEqualToString:@"uploadingVoice"])
-		return [[TDChatActionUploadingVoiceNote alloc] initWithProgress:0];
-	if ([action isEqualToString:@"recordingVideo"])
-		return [[TDChatActionRecordingVideo alloc] init];
-	if ([action isEqualToString:@"uploadingVideo"])
-		return [[TDChatActionUploadingVideo alloc] initWithProgress:0];
-	if ([action isEqualToString:@"recordingVideoNote"])
-		return [[TDChatActionRecordingVideoNote alloc] init];
-	if ([action isEqualToString:@"uploadingVideoNote"])
-		return [[TDChatActionUploadingVideoNote alloc] initWithProgress:0];
-	if ([action isEqualToString:@"uploadingPhoto"])
-		return [[TDChatActionUploadingPhoto alloc] initWithProgress:0];
-	if ([action isEqualToString:@"uploadingDocument"])
-		return [[TDChatActionUploadingDocument alloc] initWithProgress:0];
-	if ([action isEqualToString:@"choosingSticker"])
-		return [[TDChatActionChoosingSticker alloc] init];
-	if ([action isEqualToString:@"choosingLocation"])
-		return [[TDChatActionChoosingLocation alloc] init];
-	if ([action isEqualToString:@"choosingContact"])
-		return [[TDChatActionChoosingContact alloc] init];
-	if ([action isEqualToString:@"cancel"])
-		return [[TDChatActionCancel alloc] init];
-	return nil;
 }
 
 static TDLinkPreviewOptions *TGMsgDefaultLinkPreviewOptions(void) {
@@ -96,30 +59,6 @@ static NSMutableDictionary *TGQuickReplyMessagesStore(void) {
 	return store;
 }
 
-static NSArray *TGMsgBriefListOfMessages(NSArray<TDMessage *> *messages) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessage *message in messages) {
-		NSDictionary *flat = TGMsgBrief(message.rawJSON);
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
-}
-
-static TDMessageSource *TGMsgReadSource(NSString *source) {
-	if ([source isEqualToString:@"thread"])
-		return [[TDMessageSourceMessageThreadHistory alloc] init];
-	if ([source isEqualToString:@"forum_topic"])
-		return [[TDMessageSourceForumTopicHistory alloc] init];
-	if ([source isEqualToString:@"search"])
-		return [[TDMessageSourceSearch alloc] init];
-	if ([source isEqualToString:@"notification"])
-		return [[TDMessageSourceNotification alloc] init];
-	if ([source isEqualToString:@"screenshot"])
-		return [[TDMessageSourceScreenshot alloc] init];
-	return [[TDMessageSourceChatHistory alloc] init];
-}
-
 static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^completion)(NSString *, BOOL)) {
 	if (!completion)
 		return;
@@ -128,22 +67,6 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		return;
 	}
 	completion(result.link.length ? result.link : nil, result.isPublic);
-}
-
-static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
-	NSMutableArray *out = [NSMutableArray array];
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		return out;
-	TGFlattenContext *context = TGCurrentFlattenContext();
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *flat = TGFlattenMessage(m, context);
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
 }
 
 @implementation TGClient (Messages)
@@ -221,54 +144,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (void)sendText:(NSString *)text
-			toChat:(int64_t)chatId
-	replyToMessage:(int64_t)messageId
-		  fromChat:(int64_t)sourceChatId
-		completion:(void (^)(NSDictionary *))completion {
-	TDInputMessageReplyToExternalMessage *replyTo = [[TDInputMessageReplyToExternalMessage alloc]
-		 initWithChatId:sourceChatId
-			  messageId:messageId
-				  quote:nil
-		checklistTaskId:0
-		   pollOptionId:@""];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:nil
-													 replyTo:replyTo
-													 options:TGMsgSendOptions(nil)
-												 replyMarkup:nil
-										 inputMessageContent:TGMessagesTextContent(text, nil, YES)]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
-		}];
-}
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			completion:(void (^)(NSArray *))completion {
-	[self resendMessages:messageIds inChat:chatId dropQuote:NO completion:completion];
-}
-
-- (void)resendMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			 dropQuote:(BOOL)dropQuote
-			completion:(void (^)(NSArray *))completion {
-	[self resendMessages:messageIds inChat:chatId dropQuote:dropQuote paidStarCount:0 completion:completion];
-}
-
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 			 dropQuote:(BOOL)dropQuote
 		 paidStarCount:(int64_t)paidStarCount
-			completion:(void (^)(NSArray *))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-
+			completion:(void (^)(TDMessages *, TDError *))completion {
 	TDInputTextQuote *quote = dropQuote
 		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
 		: nil;
@@ -277,109 +157,12 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 														  quote:quote
 										   paidMessageStarCount:paidStarCount]
 		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
-		}];
-}
-
-- (void)sendingStateOfMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-				   completion:(void (^)(NSString *, BOOL))completion {
-	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@"failed", NO);
-				return;
-			}
-			TDMessageSendingState *state = message.sendingState;
-			if (!state) {
-				completion(@"sent", NO);
-				return;
-			}
-			if ([state isKindOfClass:TDMessageSendingStateFailed.class]) {
-				completion(@"failed", ((TDMessageSendingStateFailed *)state).canRetry);
-				return;
-			}
-			completion(@"pending", NO);
+			if (completion)
+				completion(result, error);
 		}];
 }
 
 #pragma mark - editing
-
-- (void)propertiesOfMessage:(int64_t)messageId
-					 inChat:(int64_t)chatId
-				 completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetMessageProperties alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessageProperties *properties, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(@{});
-				return;
-			}
-
-			NSMutableDictionary *out = [@{
-				@"canEdit" : @(properties.canBeEdited),
-				@"canEditMedia" : @(properties.canEditMedia),
-				@"canDeleteForMe" : @(properties.canBeDeletedOnlyForSelf),
-				@"canDeleteForEveryone" : @(properties.canBeDeletedForAllUsers),
-				@"canForward" : @(properties.canBeForwarded),
-				@"canCopy" : @(properties.canBeCopied),
-				@"canPin" : @(properties.canBePinned),
-				@"canReply" : @(properties.canBeReplied),
-				@"canReplyInAnotherChat" : @(properties.canBeRepliedInAnotherChat),
-				@"canGetLink" : @(properties.canGetLink),
-				@"canGetEmbeddingCode" : @(properties.canGetEmbeddingCode),
-				@"canGetViewers" : @(properties.canGetViewers),
-				@"canGetAuthor" : @(properties.canGetAuthor),
-				@"canGetReadDate" : @(properties.canGetReadDate),
-				@"canGetThread" : @(properties.canGetMessageThread),
-				@"canEditSchedulingState" : @(properties.canEditSchedulingState),
-				@"canReport" : @(properties.canReportChat),
-				@"canSave" : @(properties.canBeSaved),
-				@"canDeleteReactions" : @(properties.canDeleteReactions),
-				@"canReportReactions" : @(properties.canReportReactions),
-				@"canReportSpam" : @(properties.canReportSupergroupSpam),
-				@"canRecognizeSpeech" : @(properties.canRecognizeSpeech),
-				@"canGetStatistics" : @(properties.canGetStatistics),
-				@"canGetPollVoteStatistics" : @(properties.canGetPollVoteStatistics),
-				@"canSetFactCheck" : @(properties.canSetFactCheck),
-				@"canApproveSuggestedPost" : @(properties.canBeApproved),
-				@"canDeclineSuggestedPost" : @(properties.canBeDeclined),
-				@"canAddOffer" : @(properties.canAddOffer),
-				@"canEditSuggestedPostInfo" : @(properties.canEditSuggestedPostInfo),
-			} mutableCopy];
-
-			BOOL canSelect = properties.canBeCopied ||
-				properties.canBeForwarded ||
-				properties.canBeDeletedOnlyForSelf ||
-				properties.canBeDeletedForAllUsers;
-			out[@"canSelect"] = @(canSelect);
-
-			[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-				typedCompletion:^(TDMessage *message, TDError *messageError) {
-					NSDictionary *raw = message.rawJSON ?: @{};
-					NSDictionary *flat = messageError ? nil : TGMsgBrief(raw);
-					NSString *text = [flat[@"text"] isKindOfClass:NSString.class]
-						? flat[@"text"]
-						: @"";
-					out[@"canTranslate"] = @(text.length > 0 && ![self isSecretChat:chatId]);
-					out[@"canSetAsNotificationSound"] = @(TGMsgNotificationSoundPathFromRaw(raw) != nil);
-
-					[self sendFunction:[[TDGetMessageAvailableReactions alloc] initWithChatId:chatId
-																					messageId:messageId
-																					  rowSize:7]
-						typedCompletion:^(TDAvailableReactions *reactions, TDError *reactionsError) {
-							NSDictionary *reactionsJSON = reactionsError ? @{} : (reactions.rawJSON ?: @{});
-							out[@"canReactTo"] = @(TGMsgCanReactTo(reactionsJSON));
-							completion(out);
-						}];
-				}];
-		}];
-}
 
 - (void)notificationSoundPathForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId
@@ -410,7 +193,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				completion(nil, TGStr_NotificationSound_NeedsMp3());
 				return;
 			}
-			NSString *path = TGMsgNotificationSoundPathFromRaw(message.rawJSON ?: @{});
+			NSString *path = TGMsgNotificationSoundPath(message);
 			if (!path.length) {
 				completion(nil, TGStr_NotificationSound_StillDownloading());
 				return;
@@ -420,27 +203,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 #pragma mark - suggested posts
-
-- (void)approveSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDApproveSuggestedPost alloc] initWithChatId:chatId messageId:messageId sendDate:0]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)declineSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-					 comment:(NSString *)comment
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeclineSuggestedPost alloc] initWithChatId:chatId messageId:messageId comment:comment ?: @""]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
 
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
@@ -468,40 +230,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - pinning a message
 
-- (void)pinMessage:(int64_t)messageId
-			inChat:(int64_t)chatId
-		  silently:(BOOL)silently
-		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDPinChatMessage alloc] initWithChatId:chatId
-													  messageId:messageId
-											disableNotification:silently
-													onlyForSelf:onlyForMe]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)unpinMessage:(int64_t)messageId
-			  inChat:(int64_t)chatId
-		  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDUnpinChatMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDUnpinAllChatMessages alloc] initWithChatId:chatId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
 			 completion:(void (^)(BOOL pinned, TDError *error))completion {
@@ -519,43 +247,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - deleting
 
-- (void)deleteMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-		   forEveryone:(BOOL)forEveryone
-			completion:(void (^)(TDError *error))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(TGMessagesFailure(@"No messages to delete"));
-		return;
-	}
-
-	[self sendFunction:[[TDDeleteMessages alloc] initWithChatId:chatId messageIds:messageIds revoke:forEveryone]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
 					completion:(void (^)(TDError *error))completion {
 	[self sendFunction:[[TDDeleteChatMessagesBySender alloc] initWithChatId:chatId
 																   senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)deleteMessagesInChat:(int64_t)chatId
-					fromDate:(NSTimeInterval)minDate
-					  toDate:(NSTimeInterval)maxDate
-				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeleteChatMessagesByDate alloc] initWithChatId:chatId
-																  minDate:(int32_t)minDate
-																  maxDate:(int32_t)maxDate
-																   revoke:forEveryone]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -571,13 +267,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				 asCopy:(BOOL)asCopy
 		 removeCaptions:(BOOL)removeCaptions
 				 silent:(BOOL)silent
-			 completion:(void (^)(NSArray *))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(@[]);
-		return;
-	}
-
+			 completion:(void (^)(TDMessages *, TDError *))completion {
 	[self sendFunction:[[TDForwardMessages alloc] initWithChatId:toChatId
 														 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, toChatId))
 													  fromChatId:fromChatId
@@ -586,9 +276,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 														sendCopy:asCopy
 												   removeCaption:removeCaptions]
 		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
+			if (completion)
+				completion(result, error);
 		}];
 }
 
@@ -722,63 +411,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (void)rescheduleMessage:(int64_t)messageId
-				   inChat:(int64_t)chatId
-				 sendDate:(NSTimeInterval)sendDate
-			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^)(TDError *error))completion {
-	TDMessageSchedulingState *state = TGMessagesSchedulingState(whenOnline, sendDate);
-	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:state]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)sendScheduledMessageNow:(int64_t)messageId
-						 inChat:(int64_t)chatId
-					 completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:nil]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 #pragma mark - read state
-
-- (void)markRead:(NSArray *)messageIds
-		  inChat:(int64_t)chatId
-		  source:(NSString *)source {
-	if (!messageIds.count)
-		return;
-
-	[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId
-												   messageIds:messageIds
-													   source:TGMsgReadSource(source)
-													forceRead:YES]
-		typedCompletion:nil];
-}
-
-- (void)readAllMentionsInChat:(int64_t)chatId {
-	[self tdReadAllChatMentionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
-	if (topicId == 0) {
-		[self readAllMentionsInChat:chatId];
-		return;
-	}
-	[self tdReadAllForumTopicMentionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
-}
-
-- (void)readAllReactionsInChat:(int64_t)chatId {
-	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
-}
-
-- (void)readAllPollVotesInChat:(int64_t)chatId {
-	[self tdReadAllChatPollVotesWithChatId:chatId completion:nil];
-}
 
 - (void)readDateOfMessage:(int64_t)messageId
 				   inChat:(int64_t)chatId
@@ -845,25 +478,10 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (void)sendViewMetricsForMessage:(int64_t)messageId
-						   inChat:(int64_t)chatId
-					 timeInViewMs:(int32_t)timeInViewMs
-			   activeTimeInViewMs:(int32_t)activeTimeInViewMs
-			  heightRatioPerMille:(int32_t)heightRatioPerMille
-				seenRangePerMille:(int32_t)seenRangePerMille {
-	[self sendFunction:[[TDSendMessageViewMetrics alloc] initWithChatId:chatId
-															  messageId:messageId
-														   timeInViewMs:timeInViewMs
-													 activeTimeInViewMs:activeTimeInViewMs
-										  heightToViewportRatioPerMille:heightRatioPerMille
-												 seenRangeRatioPerMille:seenRangePerMille]
-		typedCompletion:nil];
-}
-
 #pragma mark - typing indicator
 
 - (void)sendChatAction:(NSString *)action toChat:(int64_t)chatId thread:(int64_t)threadId {
-	TDChatAction *type = TGMsgChatActionFor(action);
+	TDChatAction *type = TGMessagesChatAction(action);
 	if (!type)
 		return;
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId));
@@ -892,44 +510,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (void)linkForMessage:(int64_t)messageId
-				inChat:(int64_t)chatId
-		  pollOptionId:(NSString *)pollOptionId
-			completion:(void (^)(NSString *, BOOL))completion {
-	[self sendFunction:[[TDGetMessageLink alloc] initWithChatId:chatId
-													  messageId:messageId
-												 mediaTimestamp:0
-												checklistTaskId:0
-												   pollOptionId:pollOptionId ?: @""
-													   forAlbum:NO
-												inMessageThread:NO]
-		typedCompletion:^(TDMessageLink *result, TDError *error) {
-			TGMsgLinkCompletion(result, error, completion);
-		}];
-}
-
-#pragma mark - threads
-
-- (void)threadForMessage:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *))completion {
-	[self sendFunction:[[TDGetMessageThread alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessageThreadInfo *result, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"chatId" : @(result.chatId),
-				@"threadId" : @(result.messageThreadId),
-				@"replies" : @(result.replyInfo.replyCount),
-				@"unread" : @(result.unreadMessageCount),
-			});
-		}];
-}
-
 #pragma mark - translation
 
 - (void)translateText:(NSString *)text
@@ -941,9 +521,15 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		return;
 	}
 
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+
 	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:[NSArray array]];
 	[self sendFunction:[[TDTranslateText alloc] initWithText:formatted
-											  toLanguageCode:languageCode ?: @"en"
+											  toLanguageCode:languageCode
 														tone:@"neutral"]
 		typedCompletion:^(TDFormattedText *result, TDError *error) {
 			if (!completion)
@@ -958,130 +544,13 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - bot buttons
 
-#pragma mark - reporting
-
-- (void)reportMessages:(NSArray *)messageIds
-				inChat:(int64_t)chatId
-			  optionId:(NSString *)optionId
-				  text:(NSString *)text
-			completion:(void (^)(NSDictionary *))completion {
-	[self reportChat:chatId
-		  messageIds:messageIds
-			optionId:optionId
-				text:text
-		  completion:^(NSDictionary *result) {
-			  if (!completion)
-				  return;
-			  if (!result) {
-				  completion(@{@"status" : @"error"});
-				  return;
-			  }
-
-			  NSString *status = [result[@"status"] isKindOfClass:NSString.class]
-				  ? result[@"status"]
-				  : @"";
-
-			  if ([status isEqualToString:@"options"]) {
-				  completion(@{@"status" : @"chooseOption",
-					  @"title" : result[@"title"] ?: @"",
-					  @"options" : result[@"options"] ?: @[]});
-				  return;
-			  }
-
-			  if ([status isEqualToString:@"text"]) {
-				  completion(@{@"status" : @"needText",
-					  @"optionId" : result[@"optionId"] ?: @"",
-					  @"optional" : result[@"optional"] ?: @NO});
-				  return;
-			  }
-
-			  if ([status isEqualToString:@"messages"]) {
-				  completion(@{@"status" : @"messagesRequired"});
-				  return;
-			  }
-
-			  completion(@{@"status" : [status isEqualToString:@"ok"] ? @"ok" : @"error"});
-		  }];
-}
-
 #pragma mark - quick replies
 
 - (void)resetQuickReplyCachesForAccountSwitch {
 	[TGQuickReplyStore() removeAllObjects];
 	[TGQuickReplyOrder() removeAllObjects];
 	[TGQuickReplyMessagesStore() removeAllObjects];
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-					  object:nil];
-}
-
-- (void)addQuickReplyShortcutNamed:(NSString *)name
-							  text:(NSString *)text
-						  entities:(NSArray *)entities
-						completion:(void (^)(BOOL))completion {
-	if (!name.length || !text.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self sendFunction:[[TDAddQuickReplyShortcutMessage alloc] initWithShortcutName:name
-																   replyToMessageId:0
-																inputMessageContent:TGMessagesTextContent(text, entities, NO)]
-		typedCompletion:^(TDQuickReplyMessage *result, TDError *error) {
-			if (completion)
-				completion(error == nil);
-		}];
-}
-
-- (void)editQuickReplyMessage:(int64_t)messageId
-				   inShortcut:(NSInteger)shortcutId
-						 text:(NSString *)text
-					 entities:(NSArray *)entities
-				   completion:(void (^)(BOOL))completion {
-	if (!text.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self sendFunction:[[TDEditQuickReplyMessage alloc] initWithShortcutId:(int32_t)shortcutId
-																 messageId:messageId
-													   inputMessageContent:TGMessagesTextContent(text, entities, NO)]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error == nil);
-		}];
-}
-
-- (void)sendQuickReplyShortcut:(NSInteger)shortcutId
-						toChat:(int64_t)chatId
-					completion:(void (^)(NSArray *, BOOL))completion {
-	[self sendFunction:[[TDSendQuickReplyShortcutMessages alloc] initWithChatId:chatId
-																	 shortcutId:(int32_t)shortcutId
-																	  sendingId:0]
-		typedCompletion:^(TDMessages *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages), !error);
-		}];
-}
-
-- (void)loadQuickReplyShortcuts {
-	[self tdLoadQuickReplyShortcutsWithCompletion:nil];
-}
-
-- (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^)(BOOL valid))completion {
-	if (!name.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDCheckQuickReplyShortcutName alloc] initWithName:name]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
 - (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts {
@@ -1105,147 +574,59 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	return ordered;
 }
 
-- (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId {
-	[self tdLoadQuickReplyShortcutMessagesWithShortcutId:(int32_t)shortcutId completion:nil];
-}
-
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId {
 	NSArray *cached = TGQuickReplyMessagesStore()[@(shortcutId)];
 	return [cached isKindOfClass:NSArray.class] ? cached : nil;
 }
 
-- (void)deleteQuickReplyShortcutMessages:(NSArray *)messageIds
-							  inShortcut:(NSInteger)shortcutId
-							  completion:(void (^)(BOOL))completion {
-	if (!messageIds.count) {
-		if (completion)
-			completion(NO);
+- (void)removeQuickReplyShortcutWithId:(NSInteger)shortcutId {
+	[TGQuickReplyStore() removeObjectForKey:@(shortcutId)];
+	[TGQuickReplyOrder() removeObject:@(shortcutId)];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
+}
+
+- (void)removeQuickReplyShortcutMessages:(NSArray *)messageIds inShortcut:(NSInteger)shortcutId {
+	NSArray *cached = TGQuickReplyMessagesStore()[@(shortcutId)];
+	if (!cached)
 		return;
-	}
-	[self sendFunction:[[TDDeleteQuickReplyShortcutMessages alloc] initWithShortcutId:(int32_t)shortcutId
-																		   messageIds:messageIds]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				NSMutableArray *remaining = [(TGQuickReplyMessagesStore()[@(shortcutId)] ?: @[]) mutableCopy];
-				NSSet *removed = [NSSet setWithArray:messageIds];
-				NSPredicate *keep = [NSPredicate
-					predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
-						return ![removed containsObject:m[@"id"]];
-					}];
-				[remaining filterUsingPredicate:keep];
-				TGQuickReplyMessagesStore()[@(shortcutId)] = remaining;
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGQuickReplyShortcutMessagesUpdatedNotification
-								  object:@(shortcutId)];
-			}
-			if (completion)
-				completion(ok);
+	NSSet *removed = [NSSet setWithArray:messageIds];
+	NSPredicate *keep = [NSPredicate
+		predicateWithBlock:^BOOL(NSDictionary *m, NSDictionary *bindings) {
+			return ![removed containsObject:@(TGQuickReplyMessageOf(m).identifier)];
 		}];
+	TGQuickReplyMessagesStore()[@(shortcutId)] = [cached filteredArrayUsingPredicate:keep];
+	[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId];
 }
 
-- (void)retryQuickReplyShortcutMessages:(NSArray *)messageIds
-						   shortcutName:(NSString *)shortcutName
-							 completion:(void (^)(BOOL))completion {
-	if (!messageIds.count || !shortcutName.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDReaddQuickReplyShortcutMessages alloc] initWithShortcutName:shortcutName
-																			messageIds:messageIds]
-		typedCompletion:^(TDQuickReplyMessages *result, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
+- (void)setQuickReplyShortcutOrder:(NSArray *)orderedShortcutIds {
+	[TGQuickReplyOrder() removeAllObjects];
+	[TGQuickReplyOrder() addObjectsFromArray:orderedShortcutIds];
 }
 
-- (void)setQuickReplyShortcutName:(NSInteger)shortcutId
-							 name:(NSString *)name
-					   completion:(void (^)(BOOL))completion {
-	if (!name.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self sendFunction:[[TDSetQuickReplyShortcutName alloc] initWithShortcutId:(int32_t)shortcutId name:name]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(!error);
-		}];
-}
-
-- (void)reorderQuickReplyShortcuts:(NSArray *)orderedShortcutIds
-						completion:(void (^)(BOOL))completion {
-	[self sendFunction:[[TDReorderQuickReplyShortcuts alloc] initWithShortcutIds:orderedShortcutIds ?: @[]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				[TGQuickReplyOrder() removeAllObjects];
-				[TGQuickReplyOrder() addObjectsFromArray:orderedShortcutIds ?: @[]];
-			}
-			if (completion)
-				completion(ok);
-		}];
-}
-
-- (void)deleteQuickReplyShortcut:(NSInteger)shortcutId
-					  completion:(void (^)(BOOL))completion {
-	[self sendFunction:[[TDDeleteQuickReplyShortcut alloc] initWithShortcutId:(int32_t)shortcutId]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			BOOL ok = !error;
-			if (ok) {
-				[TGQuickReplyStore() removeObjectForKey:@(shortcutId)];
-				[TGQuickReplyOrder() removeObject:@(shortcutId)];
-			}
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-							  object:nil];
-			if (completion)
-				completion(ok);
-		}];
-}
-
-- (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type {
-	TDUpdateKind updateKind = TDUpdateKindForTypeName(type);
+- (void)handleQuickReplyUpdate:(TDUpdate *)update {
+	TDUpdateKind updateKind = update.kind;
 	if (updateKind == TDUpdateKindUpdateQuickReplyShortcuts) {
-		NSArray<NSNumber *> *ids = [TDUpdateQuickReplyShortcuts objectWithJSON:obj].shortcutIds;
+		NSArray<NSNumber *> *ids = ((TDUpdateQuickReplyShortcuts *)update).shortcutIds;
 		NSSet *keep = [NSSet setWithArray:ids];
 		for (NSNumber *known in [TGQuickReplyStore().allKeys copy])
 			if (![keep containsObject:known])
 				[TGQuickReplyStore() removeObjectForKey:known];
 		[TGQuickReplyOrder() setArray:ids];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcut) {
-		TDQuickReplyShortcut *shortcut = [TDUpdateQuickReplyShortcut objectWithJSON:obj].shortcut;
+		TDQuickReplyShortcut *shortcut = ((TDUpdateQuickReplyShortcut *)update).shortcut;
 		if (shortcut)
 			TGQuickReplyStore()[@(shortcut.identifier)] = shortcut;
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutDeleted) {
-		NSNumber *shortcutId = @([TDUpdateQuickReplyShortcutDeleted objectWithJSON:obj].shortcutId);
+		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutDeleted *)update).shortcutId);
 		[TGQuickReplyStore() removeObjectForKey:shortcutId];
 		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
-		NSNumber *shortcutId = obj[@"shortcut_id"];
-		if ([shortcutId isKindOfClass:NSNumber.class])
-			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenedQuickReplyMessageList(obj);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGQuickReplyShortcutMessagesUpdatedNotification
-						  object:shortcutId];
+		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutMessages *)update).shortcutId);
+		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(update.rawJSON);
+		[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId.longLongValue];
 		return;
 	}
-	[[NSNotificationCenter defaultCenter]
-		postNotificationName:TGQuickReplyShortcutsUpdatedNotification
-					  object:nil];
-}
-
-- (void)repliedMessageOf:(int64_t)messageId
-				  inChat:(int64_t)chatId
-			  completion:(void (^)(int64_t repliedMessageId))completion {
-	[self sendFunction:[[TDGetRepliedMessage alloc] initWithChatId:chatId messageId:messageId]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (!completion)
-				return;
-			completion(error ? 0 : result.identifier);
-		}];
+	[TGQuickReplyShortcutsUpdated postObject:nil];
 }
 
 #pragma mark - moved from TGClient.m core
@@ -1305,26 +686,10 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 - (void)messageWithId:(int64_t)messageId
 			   inChat:(int64_t)chatId
 		   completion:(void (^)(TGMessagePresentation *))completion {
-	[self fetchMessageId:messageId inChat:chatId
-			  completion:^(NSDictionary *message, BOOL confirmedNotFound) {
-				  (void)confirmedNotFound;
-				  if (completion)
-					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message] : nil);
-			  }];
-}
-
-- (void)fetchMessageId:(int64_t)messageId
-				inChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *, BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		typedCompletion:^(TDMessage *message, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error.code == 404);
-				return;
-			}
-			completion(TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()), NO);
+			if (completion)
+				completion(error ? nil : [TGClient presentationOfMessage:message]);
 		}];
 }
 
@@ -1345,84 +710,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			if (completion)
 				completion(out);
 		}];
-}
-
-- (void)sendStickerWithFileId:(long long)fileId
-					   toChat:(int64_t)chatId
-					   thread:(int64_t)threadId
-				   savedTopic:(int64_t)savedTopicId
-					  replyTo:(int64_t)replyToId
-					  options:(NSDictionary *)options {
-	TDInputSticker *sticker = [[TDInputSticker alloc] initWithSticker:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
-															thumbnail:nil
-																width:0
-															   height:0];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
-													 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
-													 options:TGMsgSendOptions(options)
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageSticker alloc] initWithSticker:sticker emoji:@""]]
-		typedCompletion:nil];
-}
-
-- (void)sendVoiceAtPath:(NSString *)path duration:(NSInteger)seconds
-			   waveform:(NSData *)waveform
-				 toChat:(int64_t)chatId
-				 thread:(int64_t)threadId
-			 savedTopic:(int64_t)savedTopicId
-				options:(NSDictionary *)options {
-	if (!path.length)
-		return;
-
-	NSDictionary *attributes = [[NSFileManager defaultManager]
-		attributesOfItemAtPath:path
-						 error:nil];
-	NSLog(@"TGClient: sending voice %@ (%llu bytes, %lds) to %lld",
-		path.lastPathComponent, [attributes fileSize], (long)seconds, chatId);
-
-	TDInputVoiceNote *voiceNote = [[TDInputVoiceNote alloc] initWithVoiceNote:[[TDInputFileLocal alloc] initWithPath:path]
-																	 duration:(int32_t)seconds
-																	 waveform:waveform];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
-													 replyTo:nil
-													 options:TGMsgSendOptions(options)
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageVoiceNote alloc] initWithVoiceNote:voiceNote
-																										caption:nil
-																							   selfDestructType:nil]]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (error)
-				NSLog(@"TGClient: voice rejected: %d %@", error.code, error.message);
-			else
-				NSLog(@"TGClient: voice accepted, message %lld", (long long)result.identifier);
-		}];
-}
-
-- (void)sendVideoAtPath:(NSString *)path toChat:(int64_t)chatId {
-	if (!path.length)
-		return;
-	TDInputVideo *video = [[TDInputVideo alloc] initWithVideo:[[TDInputFileLocal alloc] initWithPath:path]
-													thumbnail:nil
-														cover:nil
-											   startTimestamp:0
-										  addedStickerFileIds:@[]
-													 duration:0
-														width:0
-													   height:0
-											supportsStreaming:NO];
-	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
-													 topicId:nil
-													 replyTo:nil
-													 options:nil
-												 replyMarkup:nil
-										 inputMessageContent:[[TDInputMessageVideo alloc] initWithVideo:video
-																								caption:nil
-																				  showCaptionAboveMedia:NO
-																					   selfDestructType:nil
-																							 hasSpoiler:NO]]
-		typedCompletion:nil];
 }
 
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary *)options {
@@ -1478,98 +765,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 																				  showCaptionAboveMedia:NO
 																					   selfDestructType:nil
 																							 hasSpoiler:NO]]
-		typedCompletion:nil];
-}
-
-- (void)votePoll:(int64_t)messageId
-		  inChat:(int64_t)chatId
-		 options:(NSArray *)optionIds
-	  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDSetPollAnswer alloc] initWithChatId:chatId messageId:messageId optionIds:optionIds]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)addPollOptionText:(NSString *)text
-				inMessage:(int64_t)messageId
-					 chat:(int64_t)chatId
-			   completion:(void (^)(TDError *error))completion {
-	if (!text.length) {
-		if (completion)
-			completion(TGMessagesFailure(@"Empty poll option"));
-		return;
-	}
-	TDInputPollOption *option = [[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(text) media:nil];
-	[self sendFunction:[[TDAddPollOption alloc] initWithChatId:chatId messageId:messageId option:option]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)markChecklistTask:(int32_t)taskId
-					 done:(BOOL)done
-				inMessage:(int64_t)messageId
-					 chat:(int64_t)chatId
-			   completion:(void (^)(TDError *error))completion {
-	NSArray<NSNumber *> *markedAsDone = done ? @[ @(taskId) ] : @[];
-	NSArray<NSNumber *> *markedAsNotDone = done ? @[] : @[ @(taskId) ];
-	[self sendFunction:[[TDMarkChecklistTasksAsDone alloc] initWithChatId:chatId
-																messageId:messageId
-													  markedAsDoneTaskIds:markedAsDone
-												   markedAsNotDoneTaskIds:markedAsNotDone]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)addChecklistTaskId:(int32_t)taskId
-					  text:(NSString *)text
-				 inMessage:(int64_t)messageId
-					  chat:(int64_t)chatId
-				completion:(void (^)(TDError *error))completion {
-	TDInputChecklistTask *task = [[TDInputChecklistTask alloc] initWithIdentifier:taskId text:TGMessagesPlainFormattedText(text)];
-	[self sendFunction:[[TDAddChecklistTasks alloc] initWithChatId:chatId messageId:messageId tasks:@[ task ]]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)replaceChecklistTasks:(NSArray *)tasks
-						title:(NSString *)title
-				 othersCanAdd:(BOOL)othersCanAdd
-				othersCanMark:(BOOL)othersCanMark
-					inMessage:(int64_t)messageId
-						 chat:(int64_t)chatId
-				   completion:(void (^)(TDError *error))completion {
-	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(tasks);
-	if (!inputTasks) {
-		if (completion)
-			completion(TGMessagesFailure(@"Malformed checklist task"));
-		return;
-	}
-	TDInputChecklist *checklist = [[TDInputChecklist alloc] initWithTitle:TGMessagesPlainFormattedText(title)
-																	tasks:inputTasks
-														othersCanAddTasks:othersCanAdd
-												 othersCanMarkTasksAsDone:othersCanMark];
-	[self sendFunction:[[TDEditMessageChecklist alloc] initWithChatId:chatId
-															messageId:messageId
-														  replyMarkup:nil
-															checklist:checklist]
-		typedCompletion:^(TDMessage *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
-- (void)markRead:(NSArray *)messageIds inChat:(int64_t)chatId {
-	if (!messageIds.count)
-		return;
-	[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId messageIds:messageIds source:nil forceRead:YES]
 		typedCompletion:nil];
 }
 

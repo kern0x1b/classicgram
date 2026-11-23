@@ -14,12 +14,14 @@
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGTopicsViewController.h"
 #import "TGDirectMessagesViewController.h"
 #import "TGClient+ChatList.h"
+#import "TGChatService.h"
 #import "TGClient+Notifications.h"
-#import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
+#import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGSingleLinePreview.h"
 #import "TGIcons.h"
@@ -36,6 +38,8 @@
 #import "TGAccountManager.h"
 #import "TGTableSection.h"
 #import "TGTableRow.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 @implementation TGChatListViewController (Search)
 
@@ -59,7 +63,7 @@
 		return self.searchResults;
 
 	BOOL hideSaved = [[self headerRows] containsObject:@"saved"];
-	int64_t saved = hideSaved ? [[TGClient shared] savedMessagesChatId] : 0;
+	int64_t saved = hideSaved ? [TGSettingsService savedMessagesChatId] : 0;
 	if (!hideSaved && !self.chatsPendingDeletion.count)
 		return self.chats;
 
@@ -92,7 +96,7 @@
 	NSArray *chats = [self visibleChats];
 	NSInteger first = NSIntegerMax;
 	NSInteger last = -1;
-	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
+	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows])) {
 		TDChat *held = [self chatAtIndexPath:path];
 		if (!held)
 			continue;
@@ -133,7 +137,7 @@
 }
 
 - (NSArray *)swipeActionsForChat:(TDChat *)chat {
-	BOOL muted = [[TGClient shared] effectiveMutedForChat:chat];
+	BOOL muted = [TGChatService effectiveMutedForChat:chat];
 	NSArray *kinds = TGChatSwipeActionKinds(chat, muted, self.searchResults != nil,
 		self.multiSelecting, self.showsArchive);
 	if (!kinds.count)
@@ -178,7 +182,7 @@
 
 	if ([kind isEqualToString:@"unmute"]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChat:chatId
+		[TGChatService setChat:chatId
 					muteForSeconds:0
 						completion:^(TDError *error) {
 							TGChatListViewController *strongSelf = weakSelf;
@@ -188,7 +192,6 @@
 								[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 								return;
 							}
-							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
 							[strongSelf reload];
 						}];
 	} else if ([kind isEqualToString:@"mute"]) {
@@ -231,7 +234,7 @@
 		[self.avatarsRequested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
-			[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
@@ -263,23 +266,23 @@
 	int64_t chatId = c.identifier;
 	if (!chatId)
 		return;
-	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferenceFlags savedMessagesShowsTopics]) {
+	if (chatId == [TGSettingsService savedMessagesChatId] && [TGPreferences savedMessagesShowsTopics]) {
 		[self openSavedMessages];
 		return;
 	}
-	if ([[TGClient shared] isForumChat:c]) {
+	if ([TGChatService isForumChat:c]) {
 		TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+		topics.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
 
-	if ([[TGClient shared] isAdministeredDirectMessagesChat:c]) {
+	if ([TGChatService isAdministeredDirectMessagesChat:c]) {
 		TGDirectMessagesViewController *topics =
 			[[TGDirectMessagesViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+		topics.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
@@ -288,7 +291,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+	vc.chatTitle = TGChatTitle(c, [TGSettingsService savedMessagesChatId]);
 	vc.group = TGChatIsGroup(c);
 	[self presentChatController:vc];
 }
@@ -317,7 +320,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(TDError *error) {
+	[TGChatService setPinnedChats:ids inList:[self currentListId] completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -336,15 +339,14 @@ static const NSInteger kTGOpenHistoryPageLimit = 60;
 static const NSInteger kTGOpenUnreadContextRows = 12;
 static const NSInteger kTGOpenRestoreContextRows = 25;
 static const NSInteger kTGOpenUnreadSlack = 4;
-static NSString *const kTGChatScrollPositionsKey = @"TGChatScrollPositions";
+extern NSString *const TGChatScrollPositionsKey;
 
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId {
 	if (!chatId)
 		return;
 
-	TGClient *client = [TGClient shared];
-	NSInteger unreadOnOpen = [client unreadCountInChat:chatId];
-	long long lastReadInbox = [client lastReadIncomingMessageInChat:chatId];
+	NSInteger unreadOnOpen = [TGChatService unreadCountInChat:chatId];
+	long long lastReadInbox = [TGMessageService lastReadIncomingMessageInChat:chatId];
 
 	int64_t anchorMessageId = 0;
 	NSInteger newerWanted = 0;
@@ -357,7 +359,7 @@ static NSString *const kTGChatScrollPositionsKey = @"TGChatScrollPositions";
 		newerWanted = newer;
 	} else {
 		NSDictionary *known = [[NSUserDefaults standardUserDefaults]
-			dictionaryForKey:[TGAccountManager defaultsKey:kTGChatScrollPositionsKey]];
+			dictionaryForKey:[TGAccountManager defaultsKey:TGChatScrollPositionsKey]];
 		NSDictionary *stored = known[[NSString stringWithFormat:@"%lld", chatId]];
 		int64_t remembered = [stored[@"m"] longLongValue];
 		if (remembered != 0) {
@@ -366,7 +368,7 @@ static NSString *const kTGChatScrollPositionsKey = @"TGChatScrollPositions";
 		}
 	}
 
-	[client prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
+	[TGMessageService prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
 								  newer:newerWanted
 								  limit:kTGOpenHistoryPageLimit];
 }

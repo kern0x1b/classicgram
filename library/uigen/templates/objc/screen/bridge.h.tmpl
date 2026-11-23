@@ -1,0 +1,24 @@
+#import <Foundation/Foundation.h>
+{{#has_image_delegate}}#import <UIKit/UIKit.h>
+{{/has_image_delegate}}#import "{{name}}Content.h"
+
+{{#has_items}}
+@protocol {{name}}Item <NSObject>
+
+{{#item_properties}}
+@property (nonatomic, readonly, {{attribute}}) {{declaration}};
+{{/item_properties}}
+{{#item_selected}}
+@property (nonatomic, readonly, assign) BOOL selected;
+{{/item_selected}}
+
+@end
+
+{{/has_items}}
+@protocol {{name}}Bridge <NSObject>
+
+{{#members}}
+{{.}}
+{{/members}}
+
+@end

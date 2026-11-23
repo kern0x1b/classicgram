@@ -1,47 +1,31 @@
 #import "TGFrozenAccountViewController.h"
-#import "TGFrozenAccountDataSource.h"
-#import "TGFrozenAccountScreen.h"
-#import "TGClient.h"
-#import "TGClient+Account.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
+#import "TGFrozenAccountContent.h"
+#import "TGNotificationCatalog.h"
+#import "TGSettingsService.h"
+#import "TGWebViewController.h"
 
-@interface TGFrozenAccountViewController ()
-@property (nonatomic, strong) TGFrozenAccountDataSource *source;
+@interface TGFrozenAccountViewController () <TGFrozenAccountBridge>
+
 @end
 
 @implementation TGFrozenAccountViewController
 
 - (instancetype)init {
-	TGFrozenAccountDataSource *source = [[TGFrozenAccountDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGFrozenAccountScreenBuild(source); } style:TGFrozenAccountScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
+	self = [super init];
+	if (self)
+		self.bridge = self;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-									   target:self
-									   action:@selector(doneTapped)];
-
 	__weak typeof(self) weakSelf = self;
-	self.frozenStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFreezeStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf frozenStateChanged];
-				}];
+	self.frozenStateObserverToken = [TGFreezeStateDidChange observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf frozenStateChanged];
+	}];
 }
 
 - (void)dealloc {
@@ -50,15 +34,34 @@
 }
 
 - (void)frozenStateChanged {
-	if (![[TGClient shared] frozen]) {
+	if (![TGSettingsService isFrozen]) {
 		[self dismissViewControllerAnimated:YES completion:nil];
 		return;
 	}
 	[self refreshScreen];
 }
 
-- (void)doneTapped {
-	[self dismissViewControllerAnimated:YES completion:nil];
+- (TGFrozenAccountContent *)content {
+	return [[TGFrozenAccountContent alloc] init];
+}
+
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	if (completion)
+		completion(nil);
+}
+
+- (long long)deletionDate {
+	return [TGSettingsService freezeDeletionDate];
+}
+
+- (BOOL)hasAppealLink {
+	return [TGSettingsService freezeAppealLink].length > 0;
+}
+
+- (void)appealPressed {
+	NSString *link = [TGSettingsService freezeAppealLink];
+	if (link.length)
+		[TGWebViewController openURLString:link fromViewController:self];
 }
 
 @end

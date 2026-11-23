@@ -3,17 +3,25 @@
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGClient.h"
+#import "TGMessageService.h"
 #import "UIImage+WebP.h"
 #import "TGLazyFramework.h"
 #import "TGLottieView.h"
+#import "TGMessageService.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
+#import "TGPremiumService.h"
+#import "TGPremiumDerivation.h"
+#import "TGDateUtils.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
-#import "TGFlattenMessage.h"
+#import "TGSnackbar.h"
+#import "TGStrings.h"
+#import "TGFlattenContext.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGLocalization.h"
@@ -33,17 +41,18 @@
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import <MobileCoreServices/MobileCoreServices.h>
+#import "TGChatService.h"
 
 @implementation TGChatViewController (Taps)
 
 - (void)simulateTapOnRow:(NSInteger)row {
-	NSDictionary *tapped = [self messageAtRow:row];
+	TGMessagePresentation *tapped = [self messageAtRow:row];
 	if (!tapped) {
 		NSLog(@"tap: row %ld out of range (%ld)",
 			(long)row, (long)[self displayRowCount]);
 		return;
 	}
-	NSLog(@"tap: row %ld, kind %@", (long)row, tapped[@"kind"]);
+	NSLog(@"tap: row %ld, kind %@", (long)row, tapped.kind);
 	[self tableView:self.table
 		didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 }
@@ -62,8 +71,8 @@
 	NSLog(@"dayplate: no day header on screen");
 }
 
-- (void)openPhotoMessage:(NSDictionary *)m {
-	NSNumber *fileId = [TGMessageMedia mediaOf:m].thumbnailFileId;
+- (void)openPhotoMessage:(TGMessagePresentation *)m {
+	NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 	if (!fileId)
 		return;
 	[self.photoFilesFailed removeObject:fileId];
@@ -71,8 +80,8 @@
 	[self showGalleryForMessage:m];
 }
 
-- (void)playMovieMessage:(NSDictionary *)m {
-	NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+- (void)playMovieMessage:(TGMessagePresentation *)m {
+	NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 	if (!docId)
 		return;
 	[self beginDownloadHUDForFile:[docId longLongValue]];
@@ -91,10 +100,10 @@
 	}];
 }
 
-- (BOOL)revealMediaSpoilerIfActiveForMessage:(NSDictionary *)m row:(NSInteger)row {
+- (BOOL)revealMediaSpoilerIfActiveForMessage:(TGMessagePresentation *)m row:(NSInteger)row {
 	if (![self mediaSpoilerActiveForMessage:m])
 		return NO;
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return NO;
 	[self.revealedMediaSpoilers addObject:messageId];
@@ -104,10 +113,10 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:NO];
-	NSDictionary *m = [self messageAtRow:indexPath.row];
+	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
 		return;
-	NSString *kind = m[@"kind"];
+	NSString *kind = m.kind;
 
 	if (self.selecting) {
 		[self toggleSelectionOfRow:indexPath.row];
@@ -120,10 +129,10 @@
 	if ([self revealMediaSpoilerIfActiveForMessage:m row:indexPath.row])
 		return;
 
-	if (TGMessageModel(m).isOutgoing &&
+	if (m.message.isOutgoing &&
 		[self canResendMessage:m] &&
-		[m[@"id"] isKindOfClass:NSNumber.class]) {
-		[self offerResendOfMessage:TGMessageModel(m).identifier];
+		[m.messageId isKindOfClass:NSNumber.class]) {
+		[self offerResendOfMessage:m.message.identifier];
 		return;
 	}
 
@@ -139,15 +148,15 @@
 	}
 
 	if ([kind isEqualToString:@"messagePremiumGiftCode"] &&
-			[m[@"giftCode"] isKindOfClass:NSString.class] && [m[@"giftCode"] length]) {
+			m.giftCode.length) {
 		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
 		[self.navigationController pushViewController:premium animated:YES];
-		[premium checkCode:m[@"giftCode"]];
+		[premium checkCode:m.giftCode];
 		return;
 	}
 
 	if (([kind isEqualToString:@"messageGiveaway"] || [kind isEqualToString:@"messageGiveawayWinners"]) &&
-			[m[@"id"] isKindOfClass:NSNumber.class]) {
+			[m.messageId isKindOfClass:NSNumber.class]) {
 		[self showGiveawayStatusForMessage:m];
 		return;
 	}
@@ -157,7 +166,7 @@
 		return;
 
 	if ([kind isEqualToString:@"messageCall"] && !self.group) {
-		[self confirmCallBackWithVideo:((TDMessageCall *)TGMessageModel(m).content).isVideo];
+		[self confirmCallBackWithVideo:((TDMessageCall *)m.message.content).isVideo];
 		return;
 	}
 
@@ -169,25 +178,25 @@
 		return;
 	}
 
-	int64_t stickerSetId = [TGMessageMedia mediaOf:m].stickerSetId;
+	int64_t stickerSetId = [TGMessageMedia mediaOf:m.message].stickerSetId;
 	if ([kind isEqualToString:@"messageSticker"] && stickerSetId != 0) {
 		[self openStickerSetWithId:stickerSetId];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageInvoice"] && [m[@"id"] isKindOfClass:NSNumber.class]) {
-		int64_t messageId = TGMessageModel(m).identifier;
-		if ([TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
-			((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0)
+	if ([kind isEqualToString:@"messageInvoice"] && [m.messageId isKindOfClass:NSNumber.class]) {
+		int64_t messageId = m.message.identifier;
+		if ([m.message.content isKindOfClass:TDMessageInvoice.class] &&
+			((TDMessageInvoice *)m.message.content).receiptMessageId != 0)
 			[TGStarsViewController presentReceiptForMessage:messageId chat:self.chatId fromViewController:self];
 		else
 			[TGStarsViewController presentInvoiceForMessage:messageId chat:self.chatId fromViewController:self];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(TGMessageModel(m).content)) {
-		int64_t paidMessageId = TGMessageModel(m).identifier;
-		int64_t stars = ((TDMessagePaidMedia *)TGMessageModel(m).content).starCount;
+	if ([kind isEqualToString:@"messagePaidMedia"] && [m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
+		int64_t paidMessageId = m.message.identifier;
+		int64_t stars = ((TDMessagePaidMedia *)m.message.content).starCount;
 		[TGStarsViewController
 			presentPaidMediaUnlockForMessage:paidMessageId
 										chat:self.chatId
@@ -199,22 +208,21 @@
 	if ([kind isEqualToString:@"messageVoiceNote"] || [kind isEqualToString:@"messageAudio"] ||
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
-		if ([m[@"id"] isKindOfClass:NSNumber.class])
-			[[TGClient shared] openContentOfMessage:TGMessageModel(m).identifier
-											 inChat:self.chatId];
+		if ([m.messageId isKindOfClass:NSNumber.class])
+			[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
 	}
 
-	if ([m[@"id"] isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
-		[self playAnimatedEmojiEffectFor:TGMessageModel(m).identifier];
+	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
+		[self playAnimatedEmojiEffectFor:m.message.identifier];
 		return;
 	}
 
 	if ([kind isEqualToString:@"messageDocument"]) {
-		TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		NSNumber *docId = media.fileId;
 		if (!docId)
 			return;
-		NSNumber *documentMessageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *documentMessageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!documentMessageId)
 			return;
 		NSString *name = media.fileName.length ? media.fileName : @"file";
@@ -239,13 +247,13 @@
 			[strongSelf refreshFileStatusForFile:docId];
 			if (!path)
 				return;
-			[[TGClient shared] propertiesOfMessage:documentMessageId.longLongValue
-											 inChat:strongSelf.chatId
-										 completion:^(NSDictionary *properties) {
+			[TGMessageService messagePropertiesWithChatId:strongSelf.chatId
+												messageId:documentMessageId.longLongValue
+											   completion:^(TDMessageProperties *properties, TDError *error) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
-				if (![properties[@"canSave"] boolValue]) {
+				if (error != nil || !properties.canBeSaved) {
 					[TGSnackbar showInView:innerSelf.view
 									   text:TGStr_Toast_SavingContentRestricted()
 									seconds:3 onCommit:nil];
@@ -254,7 +262,7 @@
 				NSString *documents = [NSSearchPathForDirectoriesInDomains(
 					NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
 				NSString *savedName = name.lastPathComponent;
-				NSString *docExtension = [TGMessageMedia mediaOf:m].fileExtension;
+				NSString *docExtension = [TGMessageMedia mediaOf:m.message].fileExtension;
 				if (docExtension.length && [[savedName pathExtension] length] == 0)
 					savedName = [savedName stringByAppendingPathExtension:docExtension];
 				NSString *saved = [documents stringByAppendingPathComponent:savedName];
@@ -273,7 +281,7 @@
 	}
 
 	if ([kind isEqualToString:@"messageVideoNote"]) {
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return;
 		[self beginDownloadHUDForFile:[docId longLongValue]];
@@ -303,7 +311,7 @@
 	}
 
 	if ([kind isEqualToString:@"messageContact"]) {
-		int64_t contactId = ((TDMessageContact *)TGMessageModel(m).content).contact.userId;
+		int64_t contactId = ((TDMessageContact *)m.message.content).contact.userId;
 		if (contactId != 0) {
 			[self openProfileForUserId:contactId];
 			return;
@@ -315,8 +323,8 @@
 		CGPoint where = [self.table convertPoint:CGPointMake(CGRectGetMidX(rowRect), CGRectGetMidY(rowRect))
 										   toView:self.view];
 		[self showPhoneMenuFor:phone atPoint:where
-					 firstName:((TDMessageContact *)TGMessageModel(m).content).contact.firstName
-					  lastName:((TDMessageContact *)TGMessageModel(m).content).contact.lastName];
+					 firstName:((TDMessageContact *)m.message.content).contact.firstName
+					  lastName:((TDMessageContact *)m.message.content).contact.lastName];
 		return;
 	}
 
@@ -361,42 +369,42 @@
 		self.documentInteraction = nil;
 }
 
-- (void)tapFellThroughOnMessage:(NSDictionary *)m {
-	NSNumber *replyTo = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-	int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+- (void)tapFellThroughOnMessage:(TGMessagePresentation *)m {
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId) &&
 		[self scrollToMessageId:replyTo.longLongValue])
 		return;
 	[self touchedMessageBackground];
 }
 
-- (void)jumpToPinnedMessageBehind:(NSDictionary *)m {
-	NSNumber *replyTo = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-	int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+- (void)jumpToPinnedMessageBehind:(TGMessagePresentation *)m {
+	NSNumber *replyTo = m.replyId;
+	int64_t replyChatId = m.replyChatId;
 	if (replyTo && (!replyChatId || replyChatId == self.chatId) &&
 		[self scrollToMessageId:replyTo.longLongValue])
 		return;
-	if (![m[@"id"] isKindOfClass:NSNumber.class]) {
+	if (![m.messageId isKindOfClass:NSNumber.class]) {
 		[self touchedMessageBackground];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] repliedMessageOf:TGMessageModel(m).identifier
-								 inChat:self.chatId
-							 completion:^(int64_t pinned) {
-								 TGChatViewController *strongSelf = weakSelf;
-								 if (!strongSelf)
-									 return;
-								 if (!pinned || ![strongSelf scrollToMessageId:pinned])
-									 [strongSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
-							 }];
+	[TGMessageService repliedMessageWithChatId:self.chatId
+									  messageId:m.message.identifier
+									 completion:^(TDMessage *replied, TDError *error) {
+										 TGChatViewController *strongSelf = weakSelf;
+										 if (!strongSelf)
+											 return;
+										 if (error || !replied || ![strongSelf scrollToMessageId:replied.identifier])
+											 [strongSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
+									 }];
 }
 
 - (void)offerResendOfMessage:(int64_t)messageId {
 	self.failedMessageId = messageId;
 	NSInteger row = [self rowForMessageId:messageId];
-	NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-	NSString *title = TGFailedMessageTitle(found[@"sendErrorMessage"]);
+	TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+	NSString *title = TGFailedMessageTitle(found.sendErrorMessage);
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:title
@@ -421,7 +429,7 @@
 
 	if ([chosen isEqualToString:TGStr_Common_Delete()]) {
 		NSInteger row = [self rowForMessageId:messageId];
-		NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
 		if (found)
 			[self deleteMessage:found forEveryone:NO];
 		return;
@@ -430,25 +438,31 @@
 		return;
 
 	NSInteger row = [self rowForMessageId:messageId];
-	NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-	if ([found[@"needAnotherReplyQuote"] boolValue]) {
+	TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+	if (found.needAnotherReplyQuote) {
 		[self presentQuoteOutdatedAlertForMessageIds:@[ @(messageId) ]];
 		return;
 	}
-	BOOL dropQuote = [found[@"needDropReply"] boolValue];
-	int64_t paidStarCount = [found[@"requiredPaidMessageStarCount"] longLongValue];
+	BOOL dropQuote = found.needDropReply;
+	int64_t paidStarCount = found.requiredPaidMessageStarCount;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:@[ @(messageId) ] inChat:self.chatId dropQuote:dropQuote
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   [strongSelf.sendStates removeObjectForKey:@(messageId)];
-							   [strongSelf.sendStatesRequested removeObject:@(messageId)];
-							   [strongSelf reload];
-						   }];
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:@[ @(messageId) ]
+									 dropQuote:dropQuote
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
+										TGChatViewController *strongSelf = weakSelf;
+										if (!strongSelf)
+											return;
+										if (error) {
+											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+											return;
+										}
+										[strongSelf.sendStates removeObjectForKey:@(messageId)];
+										[strongSelf.sendStatesRequested removeObject:@(messageId)];
+										[strongSelf reload];
+									}];
 }
 
 - (void)presentAnimatedEmojiLottieEffectAtPath:(NSString *)path {
@@ -515,35 +529,30 @@
 	if (self.animatedEmojiObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.animatedEmojiObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAnimatedEmojiClickedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.animatedEmojiObserverToken = [TGAnimatedEmojiClicked
+		observeOnMainQueue:^(TGAnimatedEmojiClickedPayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([note.userInfo[TGAnimatedEmojiClickedChatIdKey] longLongValue] != strongSelf.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
-		[strongSelf playAnimatedEmojiSticker:
-				[note.userInfo[TGAnimatedEmojiClickedStickerFileIdKey] longLongValue]
-								   animated:[note.userInfo[TGAnimatedEmojiClickedIsAnimatedKey] boolValue]];
+		[strongSelf playAnimatedEmojiSticker:payload.stickerFileId animated:payload.isAnimated];
 	}];
 }
 
 - (void)playAnimatedEmojiEffectFor:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client clickAnimatedEmojiInMessage:messageId inChat:self.chatId completion:^(long long stickerFileId, BOOL isAnimated) {
+	[TGMessageService clickAnimatedEmojiMessageWithChatId:self.chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		[strongSelf playAnimatedEmojiSticker:stickerFileId animated:isAnimated];
+		[strongSelf playAnimatedEmojiSticker:sticker.sticker.identifier
+									animated:sticker.format.kind == TDStickerFormatKindStickerFormatTgs];
 	}];
 }
 
-- (void)playAudioMessage:(NSDictionary *)m fromSeconds:(NSTimeInterval)seconds {
-	[[TGMusicPlayer shared] playMessage:m
+- (void)playAudioMessage:(TGMessagePresentation *)m fromSeconds:(NSTimeInterval)seconds {
+	[[TGMusicPlayer shared] playMessage:m.flat
 								 inChat:self.chatId
 							  chatTitle:self.chatTitle
 							fromSeconds:seconds];
@@ -555,7 +564,7 @@
 		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveMedia()];
 		return;
 	}
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_WebApp_Download_SavedToPhotos()
 		delegate:nil
@@ -565,22 +574,84 @@
 }
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:(title ?: @"")
-						 message:(message ?: @"")
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:title
+						 message:message
 		delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
 
-- (void)showGiveawayStatusForMessage:(NSDictionary *)m {
-	int64_t messageId = TGMessageModel(m).identifier;
+static NSString *TGChatGiveawayShortDate(NSTimeInterval seconds) {
+	if (seconds <= 0)
+		return @"";
+	return [TGDateUtils stringForFullDate:(int)seconds];
+}
+
+static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoOngoing *running) {
+	TDGiveawayParticipantStatus *status = running.status;
+	NSString *tag = TGPremiumTag(status.typeName, @"giveawayParticipantStatus");
+	NSString *channelTitle = [TGChatService titleForChatId:chatId];
+	int32_t joinedChatDate = 0;
+	int64_t adminChatId = 0;
+	if ([status isKindOfClass:[TDGiveawayParticipantStatusAlreadyWasMember class]])
+		joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
+	else if ([status isKindOfClass:[TDGiveawayParticipantStatusAdministrator class]])
+		adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
+	NSString *statusText;
+	if ([tag isEqualToString:@"alreadyWasMember"]) {
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGChatGiveawayShortDate(joinedChatDate));
+	} else if ([tag isEqualToString:@"administrator"]) {
+		NSString *adminChatTitle = adminChatId ? [TGChatService titleForChatId:adminChatId] : channelTitle;
+		if (!adminChatTitle.length)
+			return nil;
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
+	} else if ([tag isEqualToString:@"disallowedCountry"]) {
+		statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
+	} else {
+		if (!channelTitle.length)
+			return nil;
+		statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle);
+	}
+	if (running.isEnded)
+		statusText = [statusText stringByAppendingFormat:@" %@", TGStr_Chat_Giveaway_Info_AlmostOver()];
+	return statusText;
+}
+
+static NSString *TGChatGiveawayCompletedStatusText(TDGiveawayInfoCompleted *finished) {
+	BOOL winner = finished.isWinner;
+	BOOL refunded = finished.wasRefunded;
+	NSString *giftCode = finished.giftCode;
+	long long wonStars = finished.wonStarCount;
+	NSString *statusText = TGStr_Chat_Giveaway_Info_DidntWin();
+	if (refunded) {
+		statusText = TGStr_Chat_Giveaway_Info_Refunded();
+	} else if (winner && giftCode.length) {
+		statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_ViewPrize());
+	} else if (winner && wonStars > 0) {
+		NSString *starsWord = TGStr_Chat_Giveaway_Info_Stars_Stars((NSInteger)wonStars);
+		statusText = TGStr_Chat_Giveaway_Info_Won(starsWord);
+	} else if (winner) {
+		statusText = [TGStr_Chat_Giveaway_Info_Won(@"")
+			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+	}
+	return statusText;
+}
+
+static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) {
+	if ([info isKindOfClass:[TDGiveawayInfoOngoing class]])
+		return TGChatGiveawayOngoingStatusText(chatId, (TDGiveawayInfoOngoing *)info);
+	if ([info isKindOfClass:[TDGiveawayInfoCompleted class]])
+		return TGChatGiveawayCompletedStatusText((TDGiveawayInfoCompleted *)info);
+	return nil;
+}
+
+- (void)showGiveawayStatusForMessage:(TGMessagePresentation *)m {
+	int64_t messageId = m.message.identifier;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] giveawayInfoForMessage:messageId
-										inChat:chatId
-									completion:^(NSDictionary *info, TDError *error) {
+	[TGPremiumService giveawayInfoWithChatId:chatId messageId:messageId completion:^(TDGiveawayInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -589,14 +660,14 @@
 								message:TGFriendlyErrorText(error.message, TGStr_Premium_NoDetailsForThisGiveaway())];
 			return;
 		}
-		NSString *status = [info[@"statusText"] isKindOfClass:NSString.class] ? info[@"statusText"] : nil;
+		NSString *status = TGChatGiveawayStatusText(chatId, info);
 		[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGStr_Message_Giveaway())
 							message:(status.length ? status : TGStr_Premium_NoDetailsForThisGiveaway())];
 	}];
 }
 
 - (void)showRecordingFailure {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:@""
 						 message:TGStr_Chat_CouldNotStartRecording()
 						delegate:nil
@@ -605,13 +676,13 @@
 	[alert show];
 }
 
-- (NSDictionary *)galleryItemForMessage:(NSDictionary *)m {
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+- (NSDictionary *)galleryItemForMessage:(TGMessagePresentation *)m {
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	BOOL isVideo = [kind isEqualToString:@"messageVideo"];
 	if (!isVideo && ![kind isEqualToString:@"messagePhoto"])
 		return nil;
 
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSNumber *pictureId = media.thumbnailFileId;
 	NSNumber *movieId = media.fileId;
 	NSNumber *fullId = isVideo ? movieId : pictureId;
@@ -619,34 +690,36 @@
 		return nil;
 
 	NSNumber *thumbId = [self pictureFileIdFor:m] ?: (pictureId ?: fullId);
-	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
+	NSString *caption = m.text;
 	int64_t senderUserId = TGMessageSenderUserId(m);
 	int64_t senderChatId = TGMessageSenderChatId(m);
-	NSString *author = TGMessageModel(m).isOutgoing
-		? @""
+	NSString *author = m.message.isOutgoing
+		? nil
 		: (senderUserId != 0
-				  ? ([TGUserDisplayNameStore nameForUserId:senderUserId] ?: @"")
-				  : ([[TGClient shared] titleForChatId:senderChatId] ?: @""));
+				  ? [TGUserDisplayNameStore nameForUserId:senderUserId]
+				  : [TGChatService titleForChatId:senderChatId]);
 
-	NSTimeInterval destructAt = [m[@"destructAt"] doubleValue];
+	NSTimeInterval destructAt = m.destructAt;
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,
 		[NSDate timeIntervalSinceReferenceDate]);
 
 	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"fullId" : fullId,
 		@"thumbId" : thumbId,
-		@"caption" : caption,
-		@"author" : author,
-		@"date" : m[@"date"] ?: @(0),
-		@"messageId" : m[@"id"] ?: @(0),
+		@"date" : m.date ?: @(0),
+		@"messageId" : m.messageId ?: @(0),
 		@"duration" : @(media.duration),
 		@"isVideo" : @(isVideo),
 		@"burns" : @([self messageBurnsOnOpening:m]),
 		@"destructTimer" : @(TGMessageDestructTimer(m)),
 		@"destructIn" : @(remainingDestructSeconds),
 	}];
-	NSDictionary *minithumb = m[@"minithumbnail"];
-	if ([minithumb isKindOfClass:NSDictionary.class])
+	if (caption)
+		item[@"caption"] = caption;
+	if (author)
+		item[@"author"] = author;
+	NSDictionary *minithumb = m.minithumbnail;
+	if (minithumb)
 		item[@"minithumb"] = minithumb;
 	return item;
 }
@@ -656,22 +729,22 @@
 	if (index)
 		*index = 0;
 
-	for (NSDictionary *m in self.messages) {
-		if ([self messageBurnsOnOpening:m] && TGMessageModel(m).identifier != messageId)
+	for (TGMessagePresentation *m in self.messages) {
+		if ([self messageBurnsOnOpening:m] && m.message.identifier != messageId)
 			continue;
 		NSDictionary *item = [self galleryItemForMessage:m];
 		if (!item)
 			continue;
-		if (index && messageId != 0 && TGMessageModel(m).identifier == messageId)
+		if (index && messageId != 0 && m.message.identifier == messageId)
 			*index = (NSInteger)items.count;
 		[items addObject:item];
 	}
 	return items;
 }
 
-- (void)showGalleryForMessage:(NSDictionary *)m {
+- (void)showGalleryForMessage:(TGMessagePresentation *)m {
 	NSInteger index = 0;
-	NSArray *items = [self galleryItemsForMessageId:TGMessageModel(m).identifier index:&index];
+	NSArray *items = [self galleryItemsForMessageId:m.message.identifier index:&index];
 
 	if (items.count == 0) {
 		NSDictionary *only = [self galleryItemForMessage:m];
@@ -704,18 +777,14 @@
 	[self presentViewController:viewer animated:YES completion:nil];
 }
 
-- (void)showGalleryForLinkPreview:(NSDictionary *)preview {
-	NSNumber *fileId = [preview[@"photoFileId"] isKindOfClass:NSNumber.class]
-		? preview[@"photoFileId"]
-		: nil;
+- (void)showGalleryForLinkPreview:(TGLinkPreviewPresentation *)preview {
+	NSNumber *fileId = preview.photoFileId;
 	if (!fileId || [fileId longLongValue] <= 0)
 		return;
 
-	NSDictionary *item = @{
+	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
 		@"fullId" : fileId,
 		@"thumbId" : fileId,
-		@"caption" : preview[@"title"] ?: @"",
-		@"author" : @"",
 		@"date" : @(0),
 		@"messageId" : @(0),
 		@"duration" : @(0),
@@ -723,7 +792,9 @@
 		@"burns" : @NO,
 		@"destructTimer" : @0,
 		@"destructIn" : @0,
-	};
+	}];
+	if (preview.title)
+		item[@"caption"] = preview.title;
 
 	TGMediaFullscreenController *viewer = [[TGMediaFullscreenController alloc]
 		initWithItems:@[ item ]
@@ -734,8 +805,8 @@
 
 - (void)dropMessageWithId:(int64_t)messageId {
 	NSMutableArray *left = [NSMutableArray arrayWithCapacity:self.messages.count];
-	for (NSDictionary *m in self.messages) {
-		if (TGMessageModel(m).identifier == messageId)
+	for (TGMessagePresentation *m in self.messages) {
+		if (m.message.identifier == messageId)
 			continue;
 		[left addObject:m];
 	}

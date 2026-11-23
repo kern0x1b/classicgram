@@ -1,5 +1,14 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TGRootSettingsViewController.h"
+#import "TGRootListBridge.h"
+#import "TGRootFields.h"
+#import "TGNotificationCatalog.h"
+#import "TGClient.h"
 #import "TDLib.h"
+#import "TGComplaintAlert.h"
+#import "TGFriendlyError.h"
 #import "TGNetworkDerivation.h"
 
 #import "TGAccountManager.h"
@@ -12,6 +21,9 @@
 #import "TGCallsViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient+Network.h"
+#import "TGAccountInfoService.h"
+#import "TGChatService.h"
+#import "TGClient+Contacts.h"
 #import "TGDataViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGFileDownloadService.h"
@@ -22,11 +34,11 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGPreferenceFlags.h"
+#import "TGPreferences.h"
 #import "TGPremiumViewController.h"
 #import "TGPrivacyViewController.h"
 #import "TGProxyViewController.h"
 #import "TGPublicPostSearchViewController.h"
-#import "TGRootScreen.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGSessionsViewController.h"
@@ -36,15 +48,13 @@
 #import "TGStoriesViewController.h"
 #import "TGStringTruncation.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 #import "RootViewController.h"
+#import "TGAlertView.h"
+#import "TGImageRender.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
-
-static NSString *const TGSettingsArchiveSuggestionKey = @"TGArchiveSuggestionDismissed";
-static NSString *const TGSettingsLastProxyKey = @"TGLastEnabledProxyId";
 
 static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!target || ![RootViewController isSplitLayoutActive])
@@ -52,8 +62,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [RootViewController pushInDetail:target];
 }
 
-@interface TGRootSettingsViewController () <TGRootScreenSource, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
+@property (nonatomic, strong) TGRootListBridge *list;
 @property (nonatomic, strong) UIImage *accountPhoto;
 @property (nonatomic, assign) int64_t accountPhotoUserId;
 @property (nonatomic, strong) NSArray *suggestions;
@@ -72,11 +83,12 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 @implementation TGRootSettingsViewController
 
 - (instancetype)init {
-	__block __weak TGRootSettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGRootScreenBuild(source); } style:TGRootScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
+	TGRootListBridge *list = [[TGRootListBridge alloc] init];
+	self = [super initWithBridge:list];
+	if (self) {
+		self.list = list;
+		list.handler = self;
+	}
 	return self;
 }
 
@@ -91,47 +103,38 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+#ifdef TG_DEMO
+	self.tableView.tableFooterView = TGDemoFooterView(self.view.bounds.size.width);
+#endif
 
 	__weak typeof(self) weakSelf = self;
-	self.connectionStateObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGConnectionStateDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadProxyStatus];
-		}];
+	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadProxyStatus];
+	}];
 
-	self.accountSignOutFailedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountSignOutFailedNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf refreshScreen];
-			[[[UIAlertView alloc]
-				initWithTitle:nil
-				message:TGStr_Settings_SignOutFailedMessage()
-				delegate:nil
-				cancelButtonTitle:TGStr_Common_OK()
-				otherButtonTitles:nil] show];
-		}];
+	self.accountSignOutFailedObserverToken = [TGAccountSignOutFailed observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf refreshScreen];
+		[[[TGAlertView alloc]
+			initWithTitle:nil
+			message:TGStr_Settings_SignOutFailedMessage()
+			delegate:nil
+			cancelButtonTitle:TGStr_Common_OK()
+			otherButtonTitles:nil] show];
+	}];
 
-	self.accountsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGAccountsDidChangeNotification
-		object:nil
-		queue:[NSOperationQueue mainQueue]
-		usingBlock:^(NSNotification *note) {
-			TGRootSettingsViewController *strongSelf = weakSelf;
-			if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
-				return;
-			[strongSelf loadAccountPhoto];
-			[strongSelf refreshScreen];
-		}];
+	self.accountsChangedObserverToken = [TGAccountsDidChange observeOnMainQueue:^{
+		TGRootSettingsViewController *strongSelf = weakSelf;
+		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
+			return;
+		[strongSelf loadAccountPhoto];
+		[strongSelf refresh];
+	}];
 
 	[self loadRootPage];
 }
@@ -162,6 +165,99 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated {
 	[super setEditing:editing animated:animated];
 	[self refreshScreen];
+}
+
+#pragma mark - list handler
+
+- (void)refresh {
+	[self.list loadWithCompletion:^(NSError *error) {
+	}];
+}
+
+- (NSArray *)suggestionModels {
+	NSMutableArray *models = [NSMutableArray array];
+	for (NSDictionary *suggestion in self.suggestions) {
+		[models addObject:@{
+			@"key": suggestion[@"name"] ?: @"",
+			@"title": suggestion[@"title"] ?: @"",
+			@"subtitle": suggestion[@"subtitle"] ?: @"",
+			@"userId": @0,
+			@"current": @NO,
+			@"unread": @0,
+			@"removable": @NO,
+			@"isAccount": @NO,
+			@"isLink": @NO
+		}];
+	}
+	return models;
+}
+
+- (NSArray *)accountModels {
+	NSMutableArray *models = [NSMutableArray array];
+	NSInteger currentSlot = [TGAccountManager shared].currentSlot;
+	for (NSDictionary *account in [[TGAccountManager shared] accounts]) {
+		NSInteger slot = [account[@"slot"] integerValue];
+		BOOL current = slot == currentSlot;
+		[models addObject:@{
+			@"key": [NSString stringWithFormat:@"account.%ld", (long)slot],
+			@"slot": @(slot),
+			@"title": [self nameForAccount:account],
+			@"subtitle": [self subtitleForAccount:account],
+			@"userId": @([account[@"userId"] longLongValue]),
+			@"current": @(current),
+			@"unread": @([account[@"unread"] integerValue]),
+			@"removable": @(!current),
+			@"isAccount": @YES,
+			@"isLink": @NO
+		}];
+	}
+	if ([[TGAccountManager shared] canAddAccount]) {
+		[models addObject:@{
+			@"key": @"account.add",
+			@"slot": @(-1),
+			@"title": @"",
+			@"subtitle": @"",
+			@"userId": @0,
+			@"current": @NO,
+			@"unread": @0,
+			@"removable": @NO,
+			@"isAccount": @NO,
+			@"isLink": @YES
+		}];
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"suggestionRows": [self suggestionModels], @"accountRows": [self accountModels]}, nil);
+}
+
+- (NSInteger)rowOfSuggestionWithName:(NSString *)name {
+	NSUInteger index = 0;
+	for (NSDictionary *suggestion in self.suggestions) {
+		if ([suggestion[@"name"] isEqualToString:name])
+			return (NSInteger)index;
+		index++;
+	}
+	return NSNotFound;
+}
+
+- (void)selectSuggestionRowsModel:(NSDictionary *)model {
+	[self acceptSuggestionAtRow:[self rowOfSuggestionWithName:model[@"key"]]];
+}
+
+- (void)dismissSuggestionRowsModel:(NSDictionary *)model {
+	[self dismissSuggestionAtRow:[self rowOfSuggestionWithName:model[@"key"]]];
+}
+
+- (void)selectAccountRowsModel:(NSDictionary *)model {
+	if ([model[@"isAccount"] boolValue] && ![model[@"current"] boolValue])
+		[[TGAccountManager shared] switchToSlot:[model[@"slot"] integerValue]];
+}
+
+- (void)removeAccountRowsModel:(NSDictionary *)model {
+	[self presentSignOutOfSlot:[model[@"slot"] integerValue]
+		forRowWithIdentifier:[NSString stringWithFormat:@"accounts_%@", model[@"key"]]];
 }
 
 #pragma mark - header
@@ -197,7 +293,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [[TGSettingsService me][@"id"] longLongValue];
 }
 
-- (UIImage *)profileAvatar {
+- (id)profileAvatar {
 	int64_t userId = [self accountUserId];
 	if (self.accountPhoto && self.accountPhotoUserId == userId)
 		return self.accountPhoto;
@@ -242,6 +338,8 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [NSString stringWithFormat:@"%@\n%@", version, TGStr_Settings_UnofficialNotice()];
 }
 
+#pragma mark - photo
+
 - (void)changeProfilePhoto:(id)sender {
 	[self changeProfilePhoto];
 }
@@ -260,7 +358,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Privacy_ProfilePhoto()
 			message:TGStr_Settings_ThereIsNoCameraAndNo()
 			delegate:nil
@@ -300,10 +398,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
 		CGSize target = CGSizeMake(floor(size.width * scale),
 			floor(size.height * scale));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		sized = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-		UIGraphicsEndImageContext();
+		sized = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		}) ?: image;
 	}
 	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
 	NSString *path = [NSTemporaryDirectory()
@@ -407,7 +504,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmedLogOut {
-	[TGSettingsService logOutWithCompletion:^(TDError *error) {
+	[TGAccountInfoService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (error) {
+			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
 		[TGSettingsService forgetAutoDownloadSettingsMirror];
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];
@@ -421,50 +522,42 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return self.suggestions.count > 0;
 }
 
-- (NSArray *)suggestionRows {
+- (void)loadSuggestions {
+	if ([TGPreferences archiveSuggestionDismissed])
+		return;
 	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	[self.suggestions enumerateObjectsUsingBlock:^(NSDictionary *suggestion, NSUInteger index, BOOL *stop) {
-		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"suggestion.%lu", (unsigned long)index]
-			title:suggestion[@"title"]
-			subtitle:suggestion[@"subtitle"]
-			action:^{ [weakSelf acceptSuggestionAtRow:(NSInteger)index]; }];
-		row.detailLines = 2;
-		[rows addObject:[row dismissedWith:^{ [weakSelf dismissSuggestionAtRow:(NSInteger)index]; }]];
+	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
+		if (error)
+			return;
+		if (settings.archiveAndMuteNewChatsFromUnknownUsers)
+			return;
+		weakSelf.suggestions = @[ @{
+			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",
+			@"title" : TGStr_PrivacySettings_AutoArchive(),
+			@"subtitle" : TGStr_PrivacySettings_AutoArchiveInfo()
+		} ];
+		[weakSelf refresh];
 	}];
-	return rows;
 }
 
-- (NSArray *)accountRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger currentSlot = [TGAccountManager shared].currentSlot;
-	for (NSDictionary *account in [[TGAccountManager shared] accounts]) {
-		NSInteger slot = [account[@"slot"] integerValue];
-		BOOL current = slot == currentSlot;
-		NSString *identifier = [NSString stringWithFormat:@"account.%ld", (long)slot];
-		TGTableRow *row = [TGTableRow avatarRowWithIdentifier:identifier
-			title:[self nameForAccount:account]
-			subtitle:[self subtitleForAccount:account]
-			userId:[account[@"userId"] longLongValue]
-			action:^{
-				if (!current)
-					[[TGAccountManager shared] switchToSlot:slot];
-			}];
-		row = [[row checkedWhen:current] withUnreadBadge:[account[@"unread"] integerValue]];
-		if (!current) {
-			row.removeTitle = TGStr_Settings_Logout();
-			row.removeAction = ^{ [weakSelf presentSignOutOfSlot:slot forRowWithIdentifier:identifier]; };
-		}
-		[rows addObject:row];
-	}
-	if ([[TGAccountManager shared] canAddAccount]) {
-		[rows addObject:[TGTableRow linkRowWithIdentifier:@"account.add"
-			title:TGStr_Settings_AddAccount()
-			tone:TGTableRowToneAccent
-			action:^{ [[TGAccountManager shared] beginAddingAccount]; }]];
-	}
-	return rows;
+- (void)acceptSuggestionAtRow:(NSInteger)row {
+	if ((NSUInteger)row >= self.suggestions.count)
+		return;
+	[TGSettingsService acceptArchiveAndMuteSuggestion];
+	[self dismissSuggestionAtRow:row];
+}
+
+- (void)dismissSuggestionAtRow:(NSInteger)row {
+	if ((NSUInteger)row >= self.suggestions.count)
+		return;
+	NSDictionary *suggestion = self.suggestions[row];
+	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
+		[TGSettingsService hideArchiveAndMuteSuggestion];
+	[TGPreferences setArchiveSuggestionDismissed:YES];
+	NSMutableArray *rest = [self.suggestions mutableCopy];
+	[rest removeObjectAtIndex:row];
+	self.suggestions = rest;
+	[self refresh];
 }
 
 - (NSString *)nameForAccount:(NSDictionary *)account {
@@ -489,7 +582,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)presentSignOutOfSlot:(NSInteger)slot forRowWithIdentifier:(NSString *)identifier {
 	self.slotPendingSignOut = slot;
-	UIActionSheet *confirm = [[UIActionSheet alloc]
+	TGActionSheet *confirm = [[TGActionSheet alloc]
 		initWithTitle:TGStr_Settings_LogoutConfirmationText()
 		delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
@@ -500,7 +593,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmLogout {
-	UIAlertView *confirm = [[UIAlertView alloc]
+	TGAlertView *confirm = [[TGAlertView alloc]
 		initWithTitle:TGStr_LogoutOptions_Title()
 		message:TGStr_Settings_LogoutConfirmationTitle()
 		delegate:self
@@ -515,7 +608,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (BOOL)showsLogout {
-	return self.tableView.isEditing;
+	return self.isEditing;
 }
 
 #pragma mark - loading
@@ -549,9 +642,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			[weakSelf refreshScreen];
 			return;
 		}
-		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-		[defaults setInteger:proxy.identifier forKey:TGSettingsLastProxyKey];
-		[defaults synchronize];
+		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
 		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
 		if (!server.length) {
@@ -561,47 +652,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		}
 		[weakSelf refreshScreen];
 	}];
-}
-
-- (void)loadSuggestions {
-	if ([[NSUserDefaults standardUserDefaults]
-			boolForKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]])
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
-		if (error)
-			return;
-		if (settings.archiveAndMuteNewChatsFromUnknownUsers)
-			return;
-		weakSelf.suggestions = @[ @{
-			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",
-			@"title" : TGStr_PrivacySettings_AutoArchive(),
-			@"subtitle" : TGStr_PrivacySettings_AutoArchiveInfo()
-		} ];
-		[weakSelf refreshScreen];
-	}];
-}
-
-- (void)acceptSuggestionAtRow:(NSInteger)row {
-	if ((NSUInteger)row >= self.suggestions.count)
-		return;
-	[TGSettingsService acceptArchiveAndMuteSuggestion];
-	[self dismissSuggestionAtRow:row];
-}
-
-- (void)dismissSuggestionAtRow:(NSInteger)row {
-	if ((NSUInteger)row >= self.suggestions.count)
-		return;
-	NSDictionary *suggestion = self.suggestions[row];
-	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
-		[TGSettingsService hideArchiveAndMuteSuggestion];
-	[[NSUserDefaults standardUserDefaults] setBool:YES
-		forKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-	NSMutableArray *rest = [self.suggestions mutableCopy];
-	[rest removeObjectAtIndex:row];
-	self.suggestions = rest;
-	[self refreshScreen];
 }
 
 #pragma mark - actions
@@ -624,7 +674,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (UIViewController *)savedMessagesController {
 	int64_t chatId = [TGSettingsService savedMessagesChatId];
-	if ([TGPreferenceFlags savedMessagesShowsTopics] || !chatId)
+	if ([TGPreferences savedMessagesShowsTopics] || !chatId)
 		return [[TGSavedMessagesViewController alloc] init];
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
@@ -632,21 +682,29 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return chat;
 }
 
+- (void)showSupportChatCouldNotBeOpened {
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
+		message:TGStr_Settings_TheSupportChatCouldNotBe()
+		delegate:nil
+		cancelButtonTitle:TGStr_Common_OK()
+		otherButtonTitles:nil];
+	[alert show];
+}
+
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title {
 	if (!self.navigationController) {
-		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
-			message:TGStr_Settings_TheSupportChatCouldNotBe()
-			delegate:nil
-			cancelButtonTitle:TGStr_Common_OK()
-			otherButtonTitles:nil];
-		[alert show];
+		[self showSupportChatCouldNotBeOpened];
 		return;
 	}
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
 	chat.chatTitle = title.length ? title : @"Telegram Support";
 	[self openDestination:chat];
+}
+
+- (void)addAccount {
+	[[TGAccountManager shared] beginAddingAccount];
 }
 
 - (void)openMyProfile {
@@ -725,9 +783,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)openSupport {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService chatWithUsername:@"BotSupport" completion:^(int64_t chatId, NSString *title) {
-		if (!chatId)
+	[TGChatService supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
+		if (error) {
+			[weakSelf showSupportChatCouldNotBeOpened];
 			return;
+		}
 		[weakSelf openSupportChat:chatId title:title];
 	}];
 }

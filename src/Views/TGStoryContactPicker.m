@@ -1,17 +1,14 @@
-#import "TDUser.h"
-#import "TDUsernames.h"
 #import "TDError.h"
+#import "TDUser.h"
 #import "TGStoryContactPicker.h"
-#import "TGStoryContactPickerScreen.h"
-#import "TGTableRow.h"
+#import "TGStoryContactPickerListBridge.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
-#import "TGStoryHelpers.h"
 
-@interface TGStoryContactPicker () <TGStoryContactPickerScreenSource>
+@interface TGStoryContactPicker () <TGStoryContactPickerListHandler>
 @property (nonatomic, strong) NSMutableSet *selected;
-@property (nonatomic, copy) NSArray *contacts;
+@property (nonatomic, strong) TGStoryContactPickerListBridge *list;
 @end
 
 @implementation TGStoryContactPicker
@@ -32,10 +29,11 @@
 }
 
 - (instancetype)init {
-	__block __weak TGStoryContactPicker *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryContactPickerScreenBuild(source); } style:TGStoryContactPickerScreenStyle()];
+	TGStoryContactPickerListBridge *list = [[TGStoryContactPickerListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		source = self;
+		_list = list;
+		list.handler = self;
 		_selected = [[NSMutableSet alloc] init];
 	}
 	return self;
@@ -48,15 +46,6 @@
 		if ([value respondsToSelector:@selector(longLongValue)])
 			[self.selected addObject:[NSNumber numberWithLongLong:[value longLongValue]]];
 	}
-
-	__weak TGStoryContactPicker *weakSelf = self;
-	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
-		TGStoryContactPicker *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		strongSelf.contacts = [users isKindOfClass:[NSArray class]] ? [users copy] : nil;
-		[strongSelf refreshScreen];
-	}];
 }
 
 - (NSString *)pickerTitle {
@@ -82,17 +71,26 @@
 	}];
 }
 
-- (NSString *)nameForContact:(TDUser *)contact {
-	NSString *first = contact.firstName ?: @"";
-	NSString *last = contact.lastName ?: @"";
-	if (first.length > 0 && last.length > 0)
-		return [NSString stringWithFormat:@"%@ %@", first, last];
-	if (first.length > 0)
-		return first;
-	if (last.length > 0)
-		return last;
-	NSString *username = contact.usernames.activeUsernames.firstObject;
-	return username.length > 0 ? username : TGStr_Attachment_Contact();
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	__weak TGStoryContactPicker *weakSelf = self;
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
+		TGStoryContactPicker *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (error || ![users isKindOfClass:[NSArray class]]) {
+			completion(nil, [NSError errorWithDomain:@"TGStoryContactPicker" code:error ? error.code : 0 userInfo:nil]);
+			return;
+		}
+		completion([users copy], nil);
+	}];
+}
+
+- (BOOL)isSelectedModel:(TDUser *)model {
+	return [self.selected containsObject:@(model.identifier)];
+}
+
+- (void)selectModel:(TDUser *)model {
+	[self toggleContactId:@(model.identifier)];
 }
 
 - (void)toggleContactId:(NSNumber *)identifier {
@@ -101,23 +99,6 @@
 	else
 		[self.selected addObject:identifier];
 	[self refreshScreen];
-}
-
-- (NSArray *)contactRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	__weak TGStoryContactPicker *weakSelf = self;
-	for (TDUser *contact in self.contacts) {
-		NSNumber *identifier = @(contact.identifier);
-		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"contact_%@", identifier]
-			title:[self nameForContact:contact]
-			detail:nil
-			copyable:NO];
-		row.action = ^{
-			[weakSelf toggleContactId:identifier];
-		};
-		[rows addObject:[row checkedWhen:[self.selected containsObject:identifier]]];
-	}
-	return rows;
 }
 
 @end

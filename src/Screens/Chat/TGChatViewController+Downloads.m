@@ -2,8 +2,11 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+Private.h"
+#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Files.h"
+#import "TGFileDownloadService.h"
 #import "TGMessageRowCell.h"
 #import "TGMosaicTileView.h"
 #import "TGImageDecode.h"
@@ -72,19 +75,14 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 					 completion:nil];
 
 	__weak typeof(self) weakSelf = self;
-	self.fileProgressObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFileProgressDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *strongSelf = weakSelf;
-					long long updatedId = [note.userInfo[TGFileProgressFileIdKey] longLongValue];
-					if (!strongSelf || updatedId != strongSelf.downloadingFileId)
-						return;
-					float progress = [note.userInfo[TGFileProgressValueKey] floatValue];
-					strongSelf.downloadPercent.text = [NSString stringWithFormat:@"%d%%",
-						(int)(progress * 100)];
-				}];
+	self.fileProgressObserverToken = [TGFileProgressDidChange
+		observeOnMainQueue:^(TGFileProgressDidChangePayload *payload) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || payload.fileId != strongSelf.downloadingFileId)
+				return;
+			strongSelf.downloadPercent.text = [NSString stringWithFormat:@"%d%%",
+				(int)(payload.progress * 100)];
+		}];
 }
 
 - (void)endDownloadHUDForFile:(long long)fileId {
@@ -162,14 +160,14 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			if (row < (NSInteger)window.location ||
 				row >= (NSInteger)(window.location + window.length))
 				continue;
-			for (NSDictionary *m in [self messagesAtRow:row]) {
+			for (TGMessagePresentation *m in [self messagesAtRow:row]) {
 				NSNumber *fileId = [self pictureFileIdFor:m];
 				if (!fileId)
 					continue;
 				CGFloat limit = [self decodeLimitFor:m];
 				if (limit > [limits[fileId] floatValue])
 					limits[fileId] = @(limit);
-				kinds[fileId] = m[@"kind"];
+				kinds[fileId] = m.kind;
 				messagesByFileId[fileId] = m;
 				if ([wanted containsObject:fileId])
 					continue;
@@ -180,14 +178,15 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 				break;
 		}
 	}
-	for (NSDictionary *quoted in [self.quotes allValues]) {
+	for (NSDictionary *original in [self.quotes allValues]) {
+		TGMessagePresentation *quoted = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()];
 		NSNumber *fileId = [self pictureFileIdFor:quoted];
 		if (!fileId)
 			continue;
 		CGFloat limit = [self decodeLimitFor:quoted];
 		if (limit > [limits[fileId] floatValue])
 			limits[fileId] = @(limit);
-		kinds[fileId] = quoted[@"kind"];
+		kinds[fileId] = quoted.kind;
 		if (![wanted containsObject:fileId]) {
 			[wanted addObject:fileId];
 			[byProximity insertObject:fileId atIndex:0];
@@ -205,7 +204,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			continue;
 		if ([fileId longLongValue] == self.downloadingFileId)
 			continue;
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 		[self.photoFilesInFlight removeObject:fileId];
 		[self.photoFilesCancelled addObject:fileId];
 		[self.imagesRequested removeObject:fileId];
@@ -221,7 +220,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			continue;
 		NSString *kind = kinds[fileId];
 		NSString *category = TGAutoDownloadCategoryForKind(kind);
-		long long knownSize = [[[TGClient shared] knownStateOfFile:[fileId longLongValue]][@"size"] longLongValue];
+		long long knownSize = [TGFileDownloadService knownStateOfFile:[fileId longLongValue]].size;
 		if (!TGShouldAutoDownloadFile(autoDownloadSettings, category, knownSize)) {
 			if ([kind isEqualToString:@"messagePhoto"]) {
 				[self.photoFilesFailed addObject:fileId];
@@ -233,7 +232,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		[self startPictureDownload:fileId
 					   decodeLimit:limit >= 1 ? limit : [self pictureDecodeLimit]];
 		if ([kind isEqualToString:@"messagePhoto"]) {
-			NSDictionary *m = messagesByFileId[fileId];
+			TGMessagePresentation *m = messagesByFileId[fileId];
 			if (m)
 				[self autosaveMessageIfNeeded:m];
 		}
@@ -325,7 +324,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	[self.photoFilesCancelled removeObject:fileId];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -370,7 +369,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 }
 
 - (BOOL)heightDependsOnBitmapForFile:(NSNumber *)fileId {
-	for (NSDictionary *m in self.messages) {
+	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *pictureId = [self pictureFileIdFor:m];
 		if (!pictureId || ![pictureId isEqualToNumber:fileId])
 			continue;
@@ -401,7 +400,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 - (void)refreshQuotesShowingFile:(NSNumber *)fileId {
 	BOOL matched = NO;
 	for (NSDictionary *original in [self.quotes allValues]) {
-		NSNumber *photoId = [TGMessageMedia mediaOf:original].thumbnailFileId;
+		NSNumber *photoId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
 		if (!photoId || ![photoId isEqualToNumber:fileId])
 			continue;
 		NSNumber *originalId = [original[@"id"] isKindOfClass:NSNumber.class]
@@ -421,7 +420,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		NSArray *album = [self albumAtRow:path.row];
 		if (album) {
-			for (NSDictionary *member in album) {
+			for (TGMessagePresentation *member in album) {
 				NSNumber *tileId = [self pictureFileIdFor:member];
 				if (tileId && [tileId isEqualToNumber:fileId]) {
 					[stale addObject:path];
@@ -430,7 +429,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			}
 			continue;
 		}
-		NSDictionary *m = [self messageAtRow:path.row];
+		TGMessagePresentation *m = [self messageAtRow:path.row];
 		NSNumber *pictureId = m ? [self pictureFileIdFor:m] : nil;
 		if (!pictureId || ![pictureId isEqualToNumber:fileId])
 			continue;
@@ -449,21 +448,20 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 						  withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (void)fileStateChanged:(NSNotification *)note {
-	NSNumber *fileId = [note.userInfo[TGFileStateFileIdKey] isKindOfClass:NSNumber.class]
-		? note.userInfo[TGFileStateFileIdKey]
-		: nil;
+- (void)fileStateChanged:(TGFileStateDidChangePayload *)payload {
+	int64_t fileId = payload.fileId;
 	if (!fileId)
 		return;
-	[self refreshFileStatusForFile:fileId];
+	NSNumber *fileIdNum = @(fileId);
+	[self refreshFileStatusForFile:fileIdNum];
 
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageVoiceNote"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.kind isEqualToString:@"messageVoiceNote"])
 			continue;
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
-		if (!docId || ![docId isEqualToNumber:fileId])
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
+		if (!docId || ![docId isEqualToNumber:fileIdNum])
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -472,8 +470,8 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 
 - (void)refreshFileStatusForFile:(NSNumber *)fileId {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];

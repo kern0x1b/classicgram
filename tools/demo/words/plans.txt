@@ -1,0 +1,33 @@
+Are we still on for {day}?
+Running ten minutes late, sorry!
+Morning! Coffee at {time}?
+Can we move it to {day}? Same time?
+Who is in for {day} at {time}?
+Sorry, I cannot do {day}. Next week?
+Ten works. I will grab a table outside.
+Let me check my calendar and get back to you.
+Call me when you are free, I want to sort the details.
+Sure, {day} is fine. I will bring the tickets.
+Meet at {place} at {time}, bring the {item}.
+Good, see you at {place}.
+Do you still want to go on {day}, or should we wait?
+Shall we do the market on {day}, then lunch at {place}?
+Doors open at {time}, the first act starts half an hour later.
+I can take the early train, so I will be at {place} by {time}.
+Who has a free evening on {day}? I can cook for everyone.
+Let us book {place} for {time}, it fills up on weekends.
+Can you still make {day}? If not, I will reschedule the others.
+Table for four at {time}, I already called and they said yes.
+Pick you up at {time} outside the station, no need to walk.
+Plan B is the cinema if the rain comes back.
+I am free after {time}, so let us aim for {day} then.
+Who wants to split the taxi from {place}? Say yes by tonight.
+Confirmed for {day}, see you at {place} at {time}.
+Let me look at the tickets tonight and send the link tomorrow.
+Shall we move the dinner to {day}? The restaurant has space then.
+Bring a folding chair, the park has none near the lake.
+We could meet halfway, somewhere near {place}.
+Is {time} too late, or should I come earlier?
+Put it in the calendar for {day}, I will remind you the night before.
+Happy to change the plan if the weather turns.
+</content>

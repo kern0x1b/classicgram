@@ -10,19 +10,19 @@
 #import "TGPopupMenu.h"
 #import "TGMosaicLayout.h"
 #import "TGClient+Search.h"
+#import "TGMessageService.h"
 
 @implementation TGChatViewController (Albums)
 
-- (BOOL)messageCanTile:(NSDictionary *)m {
-	if ([m[@"service"] boolValue])
+- (BOOL)messageCanTile:(TGMessagePresentation *)m {
+	if (m.isService)
 		return NO;
-	NSString *album = m[@"albumId"];
-	if (![album isKindOfClass:NSString.class] || !album.length ||
-		[album isEqualToString:@"0"])
+	NSString *album = m.albumId;
+	if (!album.length)
 		return NO;
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return NO;
-	NSString *kind = m[@"kind"];
+	NSString *kind = m.kind;
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageAnimation"];
@@ -32,7 +32,7 @@
 	return (NSInteger)self.displayRows.count;
 }
 
-- (NSDictionary *)messageAtRow:(NSInteger)row {
+- (TGMessagePresentation *)messageAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.displayRows.count)
 		return nil;
 	NSInteger index = [self.displayRows[row] unsignedIntegerValue];
@@ -43,11 +43,11 @@
 	NSArray *album = [self albumAtRow:row];
 	if (album)
 		return album;
-	NSDictionary *m = [self messageAtRow:row];
-	return m ? @[ m ] : @[];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	return m ? @[ m ] : nil;
 }
 
-- (NSArray *)albumAtRow:(NSInteger)row {
+- (NSArray<TGMessagePresentation *> *)albumAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.displayRows.count)
 		return nil;
 	return self.albumsByRow[@(row)];
@@ -58,7 +58,7 @@
 	return row ? [row integerValue] : NSNotFound;
 }
 
-- (CGSize)mosaicBoundsFor:(NSDictionary *)m {
+- (CGSize)mosaicBoundsFor:(TGMessagePresentation *)m {
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
 	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kPadH;
@@ -70,11 +70,11 @@
 }
 
 - (NSDictionary *)mosaicForRow:(NSInteger)row {
-	NSArray *album = [self albumAtRow:row];
+	NSArray<TGMessagePresentation *> *album = [self albumAtRow:row];
 	if (album.count < 2)
 		return nil;
 
-	NSNumber *key = album[0][@"id"];
+	NSNumber *key = album[0].messageId;
 	if (![key isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *cached = self.mosaics[key];
@@ -102,7 +102,7 @@
 	NSMutableArray *frames = [NSMutableArray arrayWithCapacity:laid];
 	for (NSInteger i = 0; i < laid; i++) {
 		[frames addObject:[NSValue valueWithCGRect:tiles[i].frame]];
-		NSNumber *memberId = album[i][@"id"];
+		NSNumber *memberId = album[i].messageId;
 		if ([memberId isKindOfClass:NSNumber.class])
 			self.tileSizes[memberId] = [NSValue valueWithCGSize:tiles[i].frame.size];
 	}
@@ -113,8 +113,8 @@
 	return mosaic;
 }
 
-- (CGSize)tileSizeForMessage:(NSDictionary *)m {
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (CGSize)tileSizeForMessage:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return CGSizeZero;
 	NSValue *known = self.tileSizes[messageId];
@@ -129,7 +129,7 @@
 }
 
 - (CGSize)imageSizeForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	return m ? [self imageSizeFor:m] : CGSizeZero;
 }
 
@@ -160,8 +160,7 @@
 }
 
 - (BOOL)dayHeadersOpenTheCalendar {
-	return self.chatId != 0 && self.threadId == 0 && self.savedTopicId == 0 &&
-		self.directMessagesTopicId == 0 &&
+	return self.chatId != 0 && self.threadId == 0 &&
 		!self.selecting && self.messagesBeforePinnedList == nil;
 }
 
@@ -172,16 +171,18 @@
 	[self touchedMessageBackground];
 
 	NSMutableArray *loadedDates = [NSMutableArray arrayWithCapacity:self.messages.count];
-	for (NSDictionary *m in self.messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in self.messages) {
+		if (!m.flat)
 			continue;
-		NSNumber *when = [m[@"date"] isKindOfClass:NSNumber.class] ? m[@"date"] : nil;
+		NSNumber *when = [m.date isKindOfClass:NSNumber.class] ? m.date : nil;
 		if (when)
 			[loadedDates addObject:when];
 	}
 
 	__weak typeof(self) weakSelf = self;
 	[TGDayCalendarView showForChat:self.chatId
+					  savedTopicId:self.savedTopicId
+			 directMessagesTopicId:self.directMessagesTopicId
 						aroundDate:date
 					   loadedDates:loadedDates
 					reachesPresent:[self historyWindowHoldsTheNewest]
@@ -192,25 +193,29 @@
 
 - (void)jumpToDayFrom:(NSTimeInterval)seek dayStart:(NSTimeInterval)dayStart {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageInChat:self.chatId
-					   closestToDate:(NSInteger)seek
-						  completion:^(int64_t messageId, TDError *error) {
-							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (error)
-								  return;
-							  [strongSelf landOnDatedMessage:messageId dayStart:dayStart];
-						  }];
+	void (^landed)(int64_t, TDError *) = ^(int64_t messageId, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			return;
+		[strongSelf landOnDatedMessage:messageId dayStart:dayStart];
+	};
+	if (self.savedTopicId != 0)
+		[TGMessageService messageInSavedTopic:self.savedTopicId closestToDate:(NSInteger)seek completion:landed];
+	else if (self.directMessagesTopicId != 0)
+		[TGMessageService messageInDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
+	else
+		[TGMessageService messageInChat:self.chatId closestToDate:(NSInteger)seek completion:landed];
 }
 
 - (int64_t)firstLoadedMessageOnDayStartingAt:(NSTimeInterval)dayStart {
-	for (NSDictionary *m in self.messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in self.messages) {
+		if (!m.flat)
 			continue;
-		if (!TGTimestampFallsOnDayStartingAt(TGMessageModel(m).date, dayStart))
+		if (!TGTimestampFallsOnDayStartingAt(m.message.date, dayStart))
 			continue;
-		return TGMessageModel(m).identifier;
+		return m.message.identifier;
 	}
 	return 0;
 }
@@ -227,30 +232,29 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] historyForChat:self.chatId
-							   thread:self.threadId
-						aroundMessage:messageId
-								newer:kDayJumpContextRows
-								limit:kHistoryPageLimit
-							onlyLocal:NO
-							 progress:nil
-						   completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   if (messages.count) {
-								   strongSelf.messages = [strongSelf messagesMerging:messages];
-								   strongSelf.anchorToBottom = NO;
-								   [strongSelf.table reloadData];
-								   [strongSelf fetchMissingImages];
-								   [strongSelf resolveUnknownSenders];
-								   [strongSelf resolveUnknownForwardOrigins];
-								   [strongSelf fetchMissingQuotes];
-							   }
-							   if ([strongSelf scrollToDayStartingAt:dayStart orMessage:messageId])
-								   return;
-							   [strongSelf loadDeeperHistoryAndScrollTo:messageId];
-						   }];
+	void (^loaded)(NSArray *) = ^(NSArray *messages) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (messages.count) {
+			strongSelf.messages = [strongSelf messagesMerging:messages];
+			strongSelf.anchorToBottom = NO;
+			[strongSelf.table reloadData];
+			[strongSelf fetchMissingImages];
+			[strongSelf resolveUnknownSenders];
+			[strongSelf resolveUnknownForwardOrigins];
+			[strongSelf fetchMissingQuotes];
+		}
+		if ([strongSelf scrollToDayStartingAt:dayStart orMessage:messageId])
+			return;
+		[strongSelf loadDeeperHistoryAndScrollTo:messageId];
+	};
+	if (self.savedTopicId != 0)
+		[TGMessageService historyForSavedTopic:self.savedTopicId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+	else if (self.directMessagesTopicId != 0)
+		[TGMessageService historyForDirectMessagesTopic:self.directMessagesTopicId inChat:self.chatId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit completion:loaded];
+	else
+		[TGMessageService historyForChat:self.chatId thread:self.threadId aroundMessage:messageId newer:kDayJumpContextRows limit:kHistoryPageLimit onlyLocal:NO progress:nil completion:loaded];
 }
 
 @end

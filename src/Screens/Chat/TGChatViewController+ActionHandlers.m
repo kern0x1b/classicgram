@@ -9,6 +9,10 @@
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
 #import "TGClient.h"
+#import "TGGroupService.h"
+#import "TGGroupsDerivation.h"
+#import "TGMessageService.h"
+#import "TGSettingsService.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Network.h"
@@ -24,7 +28,7 @@
 #import "TGReactionPickerView.h"
 #import "TGMessageActionsSheet.h"
 #import "TGTextSelectionOverlay.h"
-#import "TGClient+Gifs.h"
+#import "TGStickerCatalogService.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Groups.h"
@@ -40,15 +44,19 @@
 #import "TGAssetPicker.h"
 #import "TGSeenByViewController.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+TDSenders.h"
 #import "TGForwardChunking.h"
+#import "TGContactsService.h"
+#import "TGProfileService.h"
+#import "TGChatService.h"
 
 @implementation TGChatViewController (ActionHandlers)
 
 - (void)performMessageAction:(NSString *)action {
-	NSDictionary *m = self.actionMessage;
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	TGMessagePresentation *m = self.actionMessage;
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 	NSString *bodyText = [self originalTextOf:m];
 	__weak typeof(self) weakSelf = self;
 
@@ -61,7 +69,7 @@
 			TGSeenByViewController *seenBy = [[TGSeenByViewController alloc] initWithMessageId:messageId chatId:self.chatId];
 			[self.navigationController pushViewController:seenBy animated:YES];
 		} else if (self.actionsSheet.canGetReadDate) {
-			[[TGClient shared] readDateOfMessage:messageId
+			[TGMessageService readDateOfMessage:messageId
 										   inChat:self.chatId
 									   completion:^(NSString *status, NSTimeInterval when) {
 										   TGChatViewController *strongSelf = weakSelf;
@@ -83,8 +91,7 @@
 		}
 
 	} else if ([action isEqualToString:TGMessageActionViewAuthor]) {
-		TGClient *client = [TGClient shared];
-		[client actualAuthorOfMessage:messageId
+		[TGMessageService actualAuthorOfMessage:messageId
 							   inChat:self.chatId
 						   completion:^(NSString *name, int64_t userId) {
 							   TGChatViewController *strongSelf = weakSelf;
@@ -97,20 +104,19 @@
 	} else if ([action isEqualToString:TGMessageActionReply]) {
 		[self setComposeMode:TGComposeModeReply messageId:messageId];
 		[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
-		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m[@"kind"] ?: TGStr_Call_Message()))];
+		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m.kind ?: TGStr_Call_Message()))];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionEdit] ||
 		[action isEqualToString:TGMessageActionSuggestPostEditMessage]) {
 		[self setComposeMode:TGComposeModeEdit messageId:messageId];
 		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m[@"kind"]];
-		self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
-		self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-			? m[@"linkPreviewOptions"] : nil;
+			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.kind];
+		self.editingCaptionAboveMedia = m.captionAboveMedia;
+		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
 		[self seedPendingStyleEntitiesFromMessage:m];
-		self.input.text = bodyText ?: @"";
+		self.input.text = bodyText;
 		[self inputChanged];
 		[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
 		[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];
@@ -124,7 +130,7 @@
 		[self beginTextSelectionForMessage:m];
 
 	} else if ([action isEqualToString:TGMessageActionCopyLink]) {
-		[[TGClient shared] linkForMessage:messageId inChat:self.chatId inThread:(self.threadId != 0)
+		[TGMessageService linkForMessage:messageId inChat:self.chatId inThread:(self.threadId != 0)
 							   completion:^(NSString *link, BOOL isPublic) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
@@ -147,13 +153,13 @@
 		[self saveMediaMessageToCameraRoll:m];
 
 	} else if ([action isEqualToString:TGMessageActionSaveGif]) {
-		NSNumber *fileId = [TGMessageMedia mediaOf:m].fileId;
+		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (fileId) {
-			[[TGClient shared] saveGifWithFileId:[fileId longLongValue] completion:^(BOOL ok) {
+			[TGStickerCatalogService saveGifWithFileId:[fileId longLongValue] completion:^(TDError *error) {
 				TGChatViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				if (!ok) {
+				if (error != nil) {
 					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 					return;
 				}
@@ -162,8 +168,7 @@
 		}
 
 	} else if ([action isEqualToString:TGMessageActionSetNotificationSound]) {
-		TGClient *client = [TGClient shared];
-		[client notificationSoundPathForMessage:messageId
+		[TGMessageService notificationSoundPathForMessage:messageId
 										  inChat:self.chatId
 									  completion:^(NSString *path, NSString *error) {
 										  TGChatViewController *strongSelf = weakSelf;
@@ -172,7 +177,7 @@
 										  (void)error;
 										  if (!path.length)
 											  return;
-										  [client addSavedNotificationSoundAtPath:path completion:^(TDNotificationSound *sound, TDError *soundError) {
+										  [TGSettingsService addSavedNotificationSoundAtPath:path completion:^(TDNotificationSound *sound, TDError *soundError) {
 											  TGChatViewController *innerSelf = weakSelf;
 											  if (!innerSelf)
 												  return;
@@ -200,8 +205,7 @@
 		[self showPinOptionsForMessage:messageId];
 
 	} else if ([action isEqualToString:TGMessageActionUnpin]) {
-		[[TGClient shared] unpinMessage:messageId inChat:self.chatId
-							 completion:^(TDError *error) {
+		[TGMessageService unpinChatMessageWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
@@ -217,20 +221,20 @@
 
 	} else if ([action isEqualToString:TGMessageActionReport]) {
 		self.reportMessageIds = @[ @(messageId) ];
-		[self reportMessages:@[ @(messageId) ] optionId:nil];
+		[self reportMessages:@[ @(messageId) ] optionId:[NSData data]];
 
 	} else if ([action isEqualToString:TGMessageActionDeleteForMe]) {
-		[self deleteMessage:m forEveryone:[[TGClient shared] isSecretChat:self.chatId]];
+		[self deleteMessage:m forEveryone:[TGContactsService isSecretChat:self.chatId]];
 
 	} else if ([action isEqualToString:TGMessageActionDeleteForEveryone]) {
 		[self deleteMessage:m forEveryone:YES];
 
 	} else if ([action isEqualToString:TGMessageActionFactCheck]) {
 		[self showFactCheckPromptForMessage:messageId
-								   existing:m[@"factCheckText"]];
+								   existing:m.factCheckText];
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
-		NSString *senderName = [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+		NSString *senderName = [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 		[self confirmApproveSuggestedPost:messageId price:TGMessageSuggestedPostPrice(m) senderName:senderName];
 
 	} else if ([action isEqualToString:TGMessageActionDeclinePost]) {
@@ -245,8 +249,8 @@
 - (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName {
 	NSString *message = price.length
 		? TGStr_Chat_PostApproval_WillPay(price)
-		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : @"");
-	UIAlertView *confirmAlloc = [UIAlertView alloc];
+		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : TGStr_Notification_ForwardFromUnknownUser());
+	TGAlertView *confirmAlloc = [TGAlertView alloc];
 	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
 											   message:message
 											  delegate:self
@@ -263,7 +267,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(TDError *error) {
+	[TGMessageService approveSuggestedPostWithChatId:chatId messageId:messageId sendDate:0 completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -311,7 +315,7 @@
 }
 
 - (void)showSuggestPostTimingSheet {
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_SuggestPost_SetTimeFormat_Any(),
@@ -337,8 +341,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client addOfferForMessage:messageId
+	[TGMessageService addOfferForMessage:messageId
 						inChat:chatId
 					 starCount:starCount
 					  sendDate:sendDate
@@ -360,8 +363,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] declineSuggestedPost:messageId inChat:chatId comment:comment
-								 completion:^(TDError *error) {
+	[TGMessageService declineSuggestedPostWithChatId:chatId messageId:messageId comment:comment completion:^(__unused TDOk *ok, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -403,16 +405,13 @@
 		return;
 
 	BOOL isRemove = alertView.numberOfButtons == 3 && buttonIndex == 1;
-	NSString *text = isRemove ? @""
-							  : ([alertView respondsToSelector:@selector(textFieldAtIndex:)]
-										? [alertView textFieldAtIndex:0].text ?: @""
-										: @"");
+	NSString *text = isRemove ? @"" : [alertView textFieldAtIndex:0].text;
 	if (!isRemove && !text.length)
 		return;
 
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setFactCheck:text forMessage:messageId inChat:chatId
+	[TGMessageService setFactCheck:text forMessage:messageId inChat:chatId
 						 completion:^(BOOL ok) {
 							 TGChatViewController *strongSelf = weakSelf;
 							 if (!strongSelf)
@@ -425,8 +424,8 @@
 						 }];
 }
 
-- (void)deleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone {
-	BOOL isPaidSuggestedPost = TGMessageModel(m).isPaidStarSuggestedPost || TGMessageModel(m).isPaidGramSuggestedPost;
+- (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone {
+	BOOL isPaidSuggestedPost = m.message.isPaidStarSuggestedPost || m.message.isPaidGramSuggestedPost;
 	if (!isPaidSuggestedPost) {
 		[self performDeleteMessage:m forEveryone:forEveryone];
 		return;
@@ -434,9 +433,9 @@
 
 	self.pendingDeleteMessage = m;
 	self.pendingDeleteForEveryone = forEveryone;
-	NSTimeInterval sentAt = TGMessageModel(m).date;
+	NSTimeInterval sentAt = m.message.date;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
+	[TGSettingsService optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -444,13 +443,13 @@
 		NSTimeInterval lifetimeMin = lifetime ? [lifetime doubleValue] : -1;
 		NSTimeInterval elapsed = [[NSDate date] timeIntervalSince1970] - sentAt;
 		if (lifetimeMin >= 0 && sentAt > 0 && elapsed >= lifetimeMin) {
-			NSDictionary *readyMessage = strongSelf.pendingDeleteMessage;
+			TGMessagePresentation *readyMessage = strongSelf.pendingDeleteMessage;
 			BOOL readyForEveryone = strongSelf.pendingDeleteForEveryone;
 			strongSelf.pendingDeleteMessage = nil;
 			[strongSelf performDeleteMessage:readyMessage forEveryone:readyForEveryone];
 			return;
 		}
-		UIAlertView *warn = [UIAlertView alloc];
+		TGAlertView *warn = [TGAlertView alloc];
 		warn = [warn initWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Title()
 							message:TGStr_Chat_PostApproval_DeleteWarning_Text()
 						   delegate:strongSelf
@@ -461,8 +460,8 @@
 	}];
 }
 
-- (void)performDeleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone {
-	int64_t messageId = TGMessageModel(m).identifier;
+- (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone {
+	int64_t messageId = m.message.identifier;
 	int64_t chatId = self.chatId;
 
 	NSMutableArray *without = [self.messages mutableCopy];
@@ -477,9 +476,10 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
-											forEveryone:forEveryone
-											 completion:^(TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId
+													messageIds:@[ @(messageId) ]
+														revoke:forEveryone
+													completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
@@ -495,8 +495,8 @@
 	[self offerModerationForMessage:m];
 }
 
-- (void)offerModerationForMessage:(NSDictionary *)m {
-	if (!self.group || TGMessageModel(m).isOutgoing)
+- (void)offerModerationForMessage:(TGMessagePresentation *)m {
+	if (!self.group || m.message.isOutgoing)
 		return;
 	int64_t senderId = TGMessageSenderUserId(m);
 	if (senderId <= 0)
@@ -505,35 +505,35 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client myAdministratorRightsInGroup:self.chatId
-							  completion:^(NSDictionary *rights, NSString *status, TDError *error) {
+	[TGGroupService myMemberInGroup:self.chatId
+							  completion:^(TDChatMember *member, TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf || !rights || !strongSelf.view.window)
+								  if (!strongSelf || !member || !strongSelf.view.window)
 									  return;
-								  BOOL isCreator = [status isEqualToString:@"creator"];
+								  NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
+								  BOOL isCreator = member.status.kind == TDChatMemberStatusKindChatMemberStatusCreator;
 								  BOOL canRestrict = [rights[@"can_restrict_members"] boolValue] || isCreator;
 								  BOOL canDeleteMessages = [rights[@"can_delete_messages"] boolValue] || isCreator;
 								  if (!canRestrict && !canDeleteMessages)
 									  return;
 
-								  [client groupInfoForChat:strongSelf.chatId
-												 completion:^(NSDictionary *info, TDError *error) {
+								  [TGGroupService groupInfoForChatId:strongSelf.chatId
+												 completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, __unused TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
 													 TGChatViewController *innerSelf = weakSelf;
 													 if (!innerSelf || !innerSelf.view.window)
 														 return;
-													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && [info[@"isSupergroup"] boolValue];
+													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && supergroup != nil;
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 
-													 NSString *name = [client nameForUserId:senderId];
+													 NSString *name = [TGContactsService nameForUserId:senderId];
 													 if (!name.length)
 														 name = TGStr_Notification_ForwardFromUnknownUser();
 													 innerSelf.moderationUserId = senderId;
 													 innerSelf.moderationName = name;
-													 innerSelf.moderationMessageIds = ([m[@"id"] isKindOfClass:NSNumber.class]
-															 ? @[ m[@"id"] ]
-															 : @[]);
+													 innerSelf.moderationMessageIds = [m.messageId isKindOfClass:NSNumber.class]
+															 ? @[ m.messageId ]
+															 : nil;
 
 													 NSMutableArray *titles = [NSMutableArray array];
 													 if (canDeleteAllFromUser)
@@ -543,7 +543,7 @@
 														 [titles addObject:TGStr_Conversation_ReportSpam()];
 													 }
 
-													 UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+													 TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 													 UIActionSheet *sheet =
 														 [sheetAlloc initWithTitle:name
 																	   delegate:innerSelf
@@ -588,8 +588,7 @@
 
 	if ([action isEqualToString:TGStr_Chat_AdminActionSheet_DeleteAllMessages()]) {
 		__weak typeof(self) weakSelf = self;
-		TGClient *client = [TGClient shared];
-		[client deleteMessagesFromUser:userId
+		[TGGroupService deleteMessagesFromUser:userId
 								inChat:self.chatId
 							completion:^(TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
@@ -605,8 +604,7 @@
 	}
 	if ([action isEqualToString:TGStr_Conversation_ContextMenuBanFull()]) {
 		__weak typeof(self) weakSelf = self;
-		TGClient *client = [TGClient shared];
-		[client banMember:userId
+		[TGGroupService banMember:userId
 				   inGroup:self.chatId
 				 untilDate:0
 			revokeMessages:NO
@@ -621,7 +619,7 @@
 	}
 	if ([action isEqualToString:TGStr_Conversation_ReportSpam()] && self.moderationMessageIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
+		[TGGroupService reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
 									completion:^(TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
@@ -635,7 +633,7 @@
 
 - (void)showPinOptionsForMessage:(int64_t)messageId {
 	self.pinMessageId = messageId;
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Conversation_PinOlderMessageAlertTitle()
 											delegate:self
 								   cancelButtonTitle:nil
@@ -660,9 +658,7 @@
 	BOOL onlyForMe = [chosen isEqualToString:TGStr_Conversation_PinMessagesForMe()];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pinMessage:messageId inChat:self.chatId
-						 silently:silently
-						onlyForMe:onlyForMe completion:^(TDError *error) {
+	[TGMessageService pinChatMessageWithChatId:self.chatId messageId:messageId disableNotification:silently onlyForSelf:onlyForMe completion:^(__unused TDOk *ok, TDError *error) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
@@ -678,7 +674,7 @@
 	NSString *title = (self.forwardIds.count > 1)
 		? TGStr_Conversation_ForwardOptions_ForwardTitle((NSInteger)self.forwardIds.count)
 		: TGStr_Conversation_ForwardOptions_ForwardTitleSingle();
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
 								   cancelButtonTitle:nil
@@ -759,24 +755,25 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forwardMessages:idChunks[chunkIndex]
+	[TGMessageService forwardMessages:idChunks[chunkIndex]
 							  fromChat:self.chatId
 								toChat:toChatId
 								thread:0
 								asCopy:asCopy
 						removeCaptions:removeCaptions
 								silent:silent
-							completion:^(NSArray *forwarded) {
+							completion:^(TDMessages *forwarded, TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
+								NSUInteger forwardedNow = error ? 0 : forwarded.messages.count;
 								[strongSelf forwardChunks:idChunks
 												  atIndex:chunkIndex + 1
 												   toChat:toChatId
 												   asCopy:asCopy
 										   removeCaptions:removeCaptions
 												   silent:silent
-												forwarded:forwardedSoFar + forwarded.count
+												forwarded:forwardedSoFar + forwardedNow
 											   completion:completion];
 							}];
 }
@@ -789,7 +786,7 @@
 		NSDictionary *info = problemTargets.firstObject;
 		int64_t chatId = [info[@"chatId"] longLongValue];
 		NSUInteger forwarded = [info[@"forwarded"] unsignedIntegerValue];
-		NSString *name = [[TGClient shared] cachedTitleForChatId:chatId];
+		NSString *name = [TGChatService cachedTitleForChatId:chatId];
 		if (!forwarded) {
 			NSString *message = name.length
 				? TGStr_Toast_CouldNotForwardToChatFormat(name)
@@ -813,7 +810,7 @@
 		totalForwarded += forwarded;
 		if (forwarded > 0)
 			anyPartial = YES;
-		NSString *name = [[TGClient shared] cachedTitleForChatId:[info[@"chatId"] longLongValue]];
+		NSString *name = [TGChatService cachedTitleForChatId:[info[@"chatId"] longLongValue]];
 		if (name.length)
 			[failedNames addObject:name];
 		else
@@ -837,8 +834,8 @@
 					onCommit:nil];
 }
 
-- (void)pickQuoteFromMessage:(NSDictionary *)m {
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+- (void)pickQuoteFromMessage:(TGMessagePresentation *)m {
+	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	if (![self messageHasQuotableText:m])
 		return;
@@ -847,10 +844,10 @@
 		return;
 
 	NSArray *entities = [self originalEntitiesOf:m];
-	int64_t messageId = TGMessageModel(m).identifier;
-	NSString *author = TGMessageModel(m).isOutgoing
+	int64_t messageId = m.message.identifier;
+	NSString *author = m.message.isOutgoing
 		? TGStr_DialogList_You()
-		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
+		: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
 
 	TGQuotePickerViewController *picker =
 		[[TGQuotePickerViewController alloc] initWithText:whole entities:entities author:author];
@@ -870,15 +867,15 @@
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
-- (BOOL)messageCanBeTranscribed:(NSDictionary *)m {
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+- (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m {
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if (![kind isEqualToString:@"messageVoiceNote"] && ![kind isEqualToString:@"messageVideoNote"])
 		return NO;
 	return ![self messageBurnsOnOpening:m];
 }
 
-- (NSString *)transcriptFor:(NSDictionary *)m {
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (NSString *)transcriptFor:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return nil;
 	NSString *text = self.transcripts[messageId];
@@ -898,10 +895,10 @@
 		return;
 
 	TDSpeechRecognitionResult *syncedTranscript = nil;
-	for (NSDictionary *m in self.messages) {
-		if (TGMessageModel(m).identifier != messageId)
+	for (TGMessagePresentation *m in self.messages) {
+		if (m.message.identifier != messageId)
 			continue;
-		syncedTranscript = TGTranscriptOfMessage(TGMessageModel(m));
+		syncedTranscript = TGTranscriptOfMessage(m.message);
 		break;
 	}
 	if (syncedTranscript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
@@ -918,23 +915,20 @@
 	[self.table reloadData];
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client recognizeSpeechInMessage:messageId
-							  inChat:self.chatId
-						  completion:^(TDError *error) {
-							  TGChatViewController *strongSelf = weakSelf;
-							  if (!strongSelf)
-								  return;
-							  if (error != nil) {
-								  [strongSelf.transcriptsPending removeObject:key];
-								  [strongSelf.transcripts removeObjectForKey:key];
-								  [strongSelf tg_invalidateLayoutForMessageId:messageId];
-								  [strongSelf.table reloadData];
-								  [strongSelf showTranscriptionFailureAlertFor:error.message];
-								  return;
-							  }
-							  [strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
-						  }];
+	[TGMessageService recognizeSpeechWithChatId:self.chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error != nil) {
+			[strongSelf.transcriptsPending removeObject:key];
+			[strongSelf.transcripts removeObjectForKey:key];
+			[strongSelf tg_invalidateLayoutForMessageId:messageId];
+			[strongSelf.table reloadData];
+			[strongSelf showTranscriptionFailureAlertFor:error.message];
+			return;
+		}
+		[strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];
+	}];
 }
 
 - (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId {
@@ -946,8 +940,7 @@
 			if (!strongSelf || ![strongSelf.transcriptsPending containsObject:key])
 				return;
 
-			TGClient *client = [TGClient shared];
-			[client speechTranscriptForMessage:messageId
+			[TGMessageService speechTranscriptForMessage:messageId
 										inChat:strongSelf.chatId
 									completion:^(TDSpeechRecognitionResult *transcript) {
 										TGChatViewController *innerSelf = weakSelf;
@@ -1007,10 +1000,14 @@
 
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
+	if (!language.length) {
+		[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+		return;
+	}
 	NSNumber *generation = @(++self.translationRequestGeneration);
 	self.translationsPending[key] = generation;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] translateMessage:messageId
+	[TGMessageService translateMessage:messageId
 								 inChat:self.chatId
 							 toLanguage:language
 								   tone:nil
@@ -1038,13 +1035,13 @@
 }
 
 - (void)autoTranslateMessagesIfNeeded:(NSArray *)messages {
-	if (!self.chatId || ![[TGClient shared] isChatTranslatable:self.chatId])
+	if (!self.chatId || ![TGProfileService isChatTranslatable:self.chatId])
 		return;
 
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in messages) {
+		if (!m.flat)
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || !messageId.longLongValue)
 			continue;
 		if (self.translations[messageId] || self.translationsPending[messageId])
@@ -1084,8 +1081,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client summarizeMessage:messageId
+	[TGMessageService summarizeMessage:messageId
 						 inChat:self.chatId
 		translateToLanguageCode:@""
 						   tone:@""
@@ -1111,44 +1107,52 @@
 	return [errorMessage rangeOfString:@"PREMIUM" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSString *)optionId {
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId {
 	[self reportMessages:messageIds optionId:optionId text:@""];
 }
 
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSString *)optionId text:(NSString *)text {
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId text:(NSString *)text {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client reportMessages:messageIds
-					inChat:self.chatId
-				  optionId:optionId
-					  text:(text ?: @"")
-		completion:^(NSDictionary *result) {
+	[TGMessageService reportChatWithChatId:self.chatId
+								  optionId:optionId
+								messageIds:messageIds
+									  text:text
+								completion:^(TDReportChatResult *result, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *status = result[@"status"];
-			if ([status isEqualToString:@"chooseOption"] && [result[@"options"] count]) {
+			if (error != nil || result == nil) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+				return;
+			}
+			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
+				TDReportChatResultOptionRequired *required = (TDReportChatResultOptionRequired *)result;
+				if (!required.options.count) {
+					[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+					return;
+				}
 				strongSelf.reportMessageIds = messageIds;
-				strongSelf.reportOptions = result[@"options"];
-				UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+				strongSelf.reportOptions = required.options;
+				TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 				UIActionSheet *sheet =
-					[sheetAlloc initWithTitle:(result[@"title"] ?: TGStr_ReportPeer_Report())
+					[sheetAlloc initWithTitle:required.title
 									  delegate:strongSelf
 							 cancelButtonTitle:nil
 						destructiveButtonTitle:nil
 							 otherButtonTitles:nil];
-				for (NSDictionary *option in strongSelf.reportOptions)
-					[sheet addButtonWithTitle:(option[@"text"] ?: @"")];
+				for (TDReportOption *option in strongSelf.reportOptions)
+					[sheet addButtonWithTitle:option.text];
 				sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 				sheet.tag = kReportSheetTag;
 				UIView *anchor = [strongSelf bubbleViewForMessageId:[messageIds.firstObject longLongValue]];
 				[sheet tg_showFromRect:anchor.bounds inView:anchor];
 				return;
 			}
-			if ([status isEqualToString:@"needText"]) {
+			if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
+				TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
 				strongSelf.reportMessageIds = messageIds;
-				strongSelf.reportTextOptionId = result[@"optionId"] ?: optionId;
-				strongSelf.reportTextOptional = [result[@"optional"] boolValue];
+				strongSelf.reportTextOptionId = required.optionId;
+				strongSelf.reportTextOptional = required.isOptional;
 				UIAlertView *askAlloc = [TGAlertView alloc];
 				UIAlertView *ask = strongSelf.reportTextOptional
 					? [askAlloc initWithTitle:TGStr_ReportPeer_Report()
@@ -1167,7 +1171,7 @@
 				[ask show];
 				return;
 			}
-			if ([status isEqualToString:@"messagesRequired"]) {
+			if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
 				strongSelf.reportSelectionOptionId = optionId;
 				[TGSnackbar showInView:strongSelf.view
 								   text:TGStr_Report_SelectMessages()
@@ -1176,10 +1180,11 @@
 				[strongSelf beginSelectionWithMessage:[messageIds.firstObject longLongValue]];
 				return;
 			}
-			[strongSelf showAlertTitle:@""
-					   message:([status isEqualToString:@"ok"]
-									   ? TGStr_Report_Succeed()
-									   : TGStr_Report_Failed())];
+			if ([result isKindOfClass:TDReportChatResultOk.class]) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Report_Succeed()];
+				return;
+			}
+			[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
 		}];
 }
 

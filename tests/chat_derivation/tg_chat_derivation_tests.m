@@ -1,16 +1,18 @@
 #import "tg_chat_derivation_tests.h"
+#import "TDFixtures.h"
 #import "TDLib.h"
+#import "TDObject+Decode.h"
+#import "TGDecodeFault.h"
 #import "../../src/TDLibClient/TGChatDerivation.h"
 #import "TGStrings.h"
 
 static TDChat *TGChatDerivationTestChat(NSString *type, NSDictionary *extra) {
-	NSMutableDictionary *json = [@{
-		@"@type" : @"chat",
+	NSMutableDictionary *json = [TDFixtureJSON(@"chat", @{
 		@"id" : @5,
 		@"title" : @"Group",
 		@"type" : @{@"@type" : type, @"supergroup_id" : @9, @"basic_group_id" : @9, @"is_channel" : @NO},
 		@"positions" : @[],
-	} mutableCopy];
+	}) mutableCopy];
 	[json addEntriesFromDictionary:extra];
 	return [TDChat objectWithJSON:json];
 }
@@ -26,13 +28,12 @@ TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void) {
 	TGTestExpectTrue(&outcome, [TGChatNotificationScope(group) isEqualToString:@"groups"],
 		"a group must use the groups notification scope");
 
-	TDChat *channelType = [TDChat objectWithJSON:@{
-		@"@type" : @"chat",
+	TDChat *channelType = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 		@"id" : @6,
 		@"title" : @"Channel",
-		@"type" : @{@"@type" : @"chatTypeSupergroup", @"supergroup_id" : @10, @"is_channel" : @YES},
+		@"type" : TDFixtureJSON(@"chatTypeSupergroup", @{ @"supergroup_id" : @10, @"is_channel" : @YES}),
 		@"positions" : @[],
-	}];
+	})];
 	TGTestExpectTrue(&outcome, TGChatIsChannel(channelType),
 		"a supergroup marked as channel must be a channel");
 	TGTestExpectTrue(&outcome, [TGChatNotificationScope(channelType) isEqualToString:@"channels"],
@@ -58,10 +59,9 @@ TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void) {
 TGTestOutcome TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : @{
-		@"@type" : @"chatPhotoInfo",
-		@"small" : @{@"@type" : @"file", @"id" : @77},
-	},
+	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : TDFixtureJSON(@"chatPhotoInfo", @{
+		@"small" : TDFixtureJSON(@"file", @{ @"id" : @77}),
+	}),
 	});
 	TGTestExpectTrue(&outcome, [TGChatTitle(chat, 5) isEqualToString:TGStr_Settings_SavedMessages()],
 		"the saved messages chat must read the saved messages title");
@@ -81,14 +81,14 @@ TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"positions" : @[
-		@{@"@type" : @"chatPosition",
-			@"list" : @{@"@type" : @"chatListMain"},
+		TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListMain", @{}),
 			@"order" : @100,
-			@"is_pinned" : @YES},
-		@{@"@type" : @"chatPosition",
-			@"list" : @{@"@type" : @"chatListArchive"},
+			@"is_pinned" : @YES}),
+		TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListArchive", @{}),
 			@"order" : @7,
-			@"is_pinned" : @NO},
+			@"is_pinned" : @NO}),
 	],
 	});
 	TGTestExpectEqualLongLong(&outcome, TGChatMainListOrder(chat), 100,
@@ -112,31 +112,28 @@ TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void) {
 TGTestOutcome TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *useDefault = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
-		@"@type" : @"chatNotificationSettings",
+	TDChat *useDefault = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{
 		@"use_default_mute_for" : @YES,
 		@"mute_for" : @0,
-	},
+	}),
 	});
 	TGTestExpectTrue(&outcome, TGChatIsMuted(useDefault, 60),
 		"a chat on the default must follow a muted scope default");
 	TGTestExpectTrue(&outcome, !TGChatIsMuted(useDefault, 0),
 		"a chat on the default must follow an unmuted scope default");
 
-	TDChat *own = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
-		@"@type" : @"chatNotificationSettings",
+	TDChat *own = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{
 		@"use_default_mute_for" : @NO,
 		@"mute_for" : @30,
-	},
+	}),
 	});
 	TGTestExpectTrue(&outcome, TGChatIsMuted(own, 0),
 		"a chat with its own mute must be muted whatever the scope default");
 
-	TDChat *unmuted = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
-		@"@type" : @"chatNotificationSettings",
+	TDChat *unmuted = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : TDFixtureJSON(@"chatNotificationSettings", @{
 		@"use_default_mute_for" : @NO,
 		@"mute_for" : @0,
-	},
+	}),
 	});
 	TGTestExpectTrue(&outcome, !TGChatIsMuted(unmuted, 60),
 		"a chat with its own zero mute must not be muted whatever the scope default");
@@ -147,21 +144,17 @@ TGTestOutcome TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault(void) {
 TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : @{
-		@"@type" : @"chatPhotoInfo",
-		@"small" : @{
-			@"@type" : @"file",
+	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : TDFixtureJSON(@"chatPhotoInfo", @{
+		@"small" : TDFixtureJSON(@"file", @{
 			@"id" : @77,
-			@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"abc"},
-		},
-	},
-		@"draft_message" : @{
-			@"@type" : @"draftMessage",
-			@"content" : @{
-				@"@type" : @"draftMessageContentText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : @"hello"},
-			},
-		},
+			@"remote" : TDFixtureJSON(@"remoteFile", @{ @"unique_id" : @"abc"}),
+		}),
+	}),
+		@"draft_message" : TDFixtureJSON(@"draftMessage", @{
+			@"content" : TDFixtureJSON(@"draftMessageContentText", @{
+				@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"hello"}),
+			}),
+		}),
 	});
 	TGTestExpectTrue(&outcome, [TGChatPhotoKey(chat) isEqualToString:@"abc"],
 		"the photo key must be the remote unique id of the small photo");
@@ -180,24 +173,22 @@ TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void) {
 TGTestOutcome TGChatDerivationTestNewChatUpdateYieldsTypedChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *update = @{
-		@"@type" : @"updateNewChat",
-		@"chat" : @{
-			@"@type" : @"chat",
+	NSDictionary *update = TDFixtureJSON(@"updateNewChat", @{
+		@"chat" : TDFixtureJSON(@"chat", @{
 			@"id" : @77,
 			@"title" : @"Fresh",
-			@"type" : @{@"@type" : @"chatTypeBasicGroup", @"basic_group_id" : @3},
+			@"type" : TDFixtureJSON(@"chatTypeBasicGroup", @{ @"basic_group_id" : @3}),
 			@"positions" : @[],
-		},
-	};
-	TDChat *chat = TGChatFromNewChatUpdate(update);
+		}),
+	});
+	TDChat *chat = [TDUpdateNewChat decodeJSON:update source:TGDecodeSourceUpdate].chat;
 	TGTestExpectTrue(&outcome, [chat isKindOfClass:TDChat.class],
 		"a new chat from updateNewChat must arrive as a typed TDChat, not a dictionary");
 	TGTestExpectTrue(&outcome, chat.identifier == 77 && [chat.title isEqualToString:@"Fresh"],
 		"the typed chat must keep the id and title of the update");
 	TGTestExpectTrue(&outcome, TGChatBasicGroupId(chat) == 3,
 		"the typed chat must keep its basic group");
-	TGTestExpectTrue(&outcome, TGChatFromNewChatUpdate(@{@"@type" : @"updateNewChat"}) == nil,
+	TGTestExpectTrue(&outcome, [TDUpdateNewChat decodeJSON:TDFixtureJSON(@"updateNewChat", @{}) source:TGDecodeSourceUpdate].chat == nil,
 		"an update without a chat must yield no chat");
 
 	return outcome;

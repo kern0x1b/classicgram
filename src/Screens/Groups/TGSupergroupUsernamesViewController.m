@@ -1,15 +1,16 @@
 #import "TDError.h"
 #import "TGSupergroupUsernamesViewController.h"
-#import "TGSupergroupUsernamesScreen.h"
+#import "TGSupergroupUsernamesListBridge.h"
+#import "TGSupergroupUsernameFields.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGClient+Groups.h"
+#import "TGGroupService.h"
 #import "TGFriendlyError.h"
 #import "TGSectionHeaderTitle.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 
-@interface TGSupergroupUsernamesViewController () <TGSupergroupUsernamesScreenSource>
+@interface TGSupergroupUsernamesViewController () <TGSupergroupUsernamesListHandler>
+@property (nonatomic, strong) TGSupergroupUsernamesListBridge *list;
 @property (nonatomic, strong) TGActionSheet *usernameSheet;
 @end
 
@@ -19,16 +20,33 @@
 	  activeUsernames:(NSArray *)active
 	disabledUsernames:(NSArray *)disabled
 	 editableUsername:(NSString *)editableUsername {
-	__block __weak TGSupergroupUsernamesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSupergroupUsernamesScreenBuild(source); } style:TGSupergroupUsernamesScreenStyle()];
+	TGSupergroupUsernamesListBridge *list = [[TGSupergroupUsernamesListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.chatId = chatId;
 	self.active = [NSMutableArray arrayWithArray:active];
 	self.disabled = [NSMutableArray arrayWithArray:disabled];
 	self.editableUsername = editableUsername.length ? editableUsername : nil;
 	return self;
+}
+
+- (NSArray *)modelsForUsernames:(NSArray *)usernames active:(BOOL)active {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:usernames.count];
+	NSUInteger index = 0;
+	for (NSString *username in usernames) {
+		BOOL editable = active && self.editableUsername.length && [username isEqualToString:self.editableUsername];
+		[models addObject:@{@"username": username, @"editable": @(editable), @"position": @(index)}];
+		index++;
+	}
+	return models;
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	completion(@{@"active": [self modelsForUsernames:self.active active:YES],
+				 @"disabled": [self modelsForUsernames:self.disabled active:NO]}, nil);
 }
 
 - (NSString *)activeHeader {
@@ -43,42 +61,19 @@
 	return self.disabled.count > 0;
 }
 
-- (NSArray *)activeRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSString *username in self.active) {
-		NSString *name = username;
-		NSInteger row = index;
-		TGTableRow *tableRow = [TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"active_%ld", (long)index]
-														   title:[NSString stringWithFormat:@"@%@", name]
-															tone:TGTableRowToneNormal
-														  action:^{
-															  [weakSelf showActionsForActiveUsername:name atRow:row];
-														  }];
-		if (self.editableUsername.length && [name isEqualToString:self.editableUsername])
-			tableRow.detail = TGStr_GroupInfo_PublicLink();
-		[rows addObject:tableRow];
-		index++;
-	}
-	return rows;
+- (void)selectActiveModel:(NSDictionary *)model {
+	NSString *username = [model objectForKey:@"username"];
+	if (![username isKindOfClass:[NSString class]] || !username.length)
+		return;
+	NSInteger row = [[model objectForKey:@"position"] integerValue];
+	[self showActionsForActiveUsername:username atRow:row];
 }
 
-- (NSArray *)disabledRows {
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger index = 0;
-	for (NSString *username in self.disabled) {
-		NSString *name = username;
-		[rows addObject:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"disabled_%ld", (long)index]
-													title:[NSString stringWithFormat:@"@%@", name]
-													 tone:TGTableRowToneNormal
-												   action:^{
-													   [weakSelf enableUsername:name];
-												   }]];
-		index++;
-	}
-	return rows;
+- (void)selectDisabledModel:(NSDictionary *)model {
+	NSString *username = [model objectForKey:@"username"];
+	if (![username isKindOfClass:[NSString class]] || !username.length)
+		return;
+	[self enableUsername:username];
 }
 
 - (void)showActionsForActiveUsername:(NSString *)username atRow:(NSInteger)row {
@@ -104,7 +99,7 @@
 													  else if ([action isEqualToString:@"disable"])
 														  [weakSelf disableUsername:username];
 												  }
-													   target:self];
+												   target:self];
 	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 	[self.usernameSheet tg_showFromRect:cell.frame inView:self.tableView];
 }
@@ -121,7 +116,7 @@
 - (void)disableUsername:(NSString *)username {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:NO completion:^(TDError *error) {
+	[TGGroupService setUsername:username active:NO forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -142,7 +137,7 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:YES completion:^(TDError *error) {
+	[TGGroupService setUsername:username active:YES forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -161,7 +156,7 @@
 - (void)applyReorder:(NSArray *)order {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderUsernames:order forGroup:self.chatId completion:^(TDError *error) {
+	[TGGroupService reorderUsernames:order forChatId:self.chatId completion:^(TDOk *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -176,6 +171,8 @@
 }
 
 - (void)reloadAndNotify {
+	self.list.activeModels = [self modelsForUsernames:self.active active:YES];
+	self.list.disabledModels = [self modelsForUsernames:self.disabled active:NO];
 	[self refreshScreen];
 	if (self.onChanged)
 		self.onChanged([self.active copy], [self.disabled copy]);

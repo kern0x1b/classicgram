@@ -65,7 +65,7 @@ compared; check it with `-fsyntax-only` against the base commit instead.
 ## What it covers, and why these files
 
 `src/Layout/TGChatMessageLayout.m`, the `TGMessageLayoutBuilder` family under
-`src/Screens/Chat/Layout/`, and `src/Wire/Flatten/TGFlattenMessage.m` are pure in the sense the host
+`src/Screens/Chat/Layout/`, and `src/Wire/Flatten/TGMessagePreview.m` are pure in the sense the host
 tests need: a value in, an immutable value out, no `UIKit`, no `[TGClient shared]`, no ambient
 state. Everything the chat screen draws is derived from what the flattener and the layout builder
 return, so a case here catches a whole screen's worth of wrong pixels before a build reaches a
@@ -92,7 +92,7 @@ device.
 
 The rest of `tests/` covers pure logic found elsewhere in `src/` by the same "value in, value out,
 no ambient state" bar, some of it always host-testable and some of it extracted out of an otherwise
-impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.m` originally:
+impure file the same way the flatten code was split out of `TGClient.m` originally:
 
 - `tests/mosaic_layout/` (18 cases) exercises `TGMosaicLayoutTiles` — the photo-album/mosaic tile
   geometry solver, same caliber of bug surface as the chat-bubble layout tests but for a different
@@ -142,25 +142,25 @@ A second extraction pass pulled the same shape of logic out of every remaining `
 category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits next to the category
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
-- `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
+- `tests/flatten_network/` (8),
   `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (9), `tests/flatten_payments/` (6),
-  `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
-  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
+  `tests/flatten_storage/` (11), `tests/flatten_search/` (14),  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
   `tests/flatten_message_content/` (19), `tests/forums_derivation/` (18),
-  `tests/flatten_saved_messages/` (21) extract from
+  extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
 - `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
-  minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
+  minithumbnail decode.
 - `tests/direct_messages/` (18 cases) exercises `TGDirectMessagesPreviewText`, the preview of a direct-messages topic's
   last message read from `TDMessage`, and the typed decode of a topic payload.
-- `tests/stickers/` (9 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
+- `tests/stickers/` (11 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
-  results, sticker file identifiers, the sticker format helpers, and the thumbnail and custom emoji ids of a typed sticker.
+  results, sticker file identifiers, the sticker format helpers, the thumbnail and custom emoji ids of a typed sticker,
+  the preview file id, and the custom emoji id order.
 - `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
 - `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
@@ -174,12 +174,12 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
   peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
   cells cut from a key hash.
-- `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+- `tests/web_link_derivation/` (4 cases) exercises `TGWebLinkDerivation` and `TGLinkPreviewPresentation`: the internal link
   kinds and their fields, the deep link text, the link
-  preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
-- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
-  directions, the start link info, the inline query results and their file identifiers, the verification target and
-  parameters, the user summary, and the callback answer.
+  preview fields and the photo each kind takes, the page blocks with their rich text, and the instant view built from a web page.
+- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`, `TGBotStartLink` and `TGInlineResultItem`: the bot
+  commands, the admin rights in both directions, the start link kinds and fields, the inline query result items and
+  their file identifiers, the verification targets and private user ids, the user summary, and the bot failure error.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.
@@ -187,8 +187,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 A third pass swept the last handful of category files a prior survey hadn't reached:
 
 - `tests/flatten_chat_state/` (8 cases) extracts `TGScopeType`/`TGPacksFrom` from
-  `TGClient+ChatState.m` plus `TGFlattenFileObjectState` — a `+stateOfFileObject:` class method
-  pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
+  `TGClient+ChatState.m` plus a file-state helper — a `+stateOfFileObject:` class method
+  pulled out of `TGClient+UpdateHandling.m`, since replaced by the typed `TGFileState` and covered
+  by `typed_files/`; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
 - `tests/flatten_files/` (10 cases) extracts `TGFilesDataFromBase64` from
@@ -281,7 +282,7 @@ Roughly 236 of the 725 sources carry no impurity marker at all (no `[TGClient sh
 
 ## Fuzzing the TDLib JSON boundary
 
-`src/Wire/Flatten/TGFlattenMessage.m` is the only place raw TDLib JSON becomes an app-level message
+`TGFlattenMessage()` in `src/Wire/Flatten/TGFlattenMessages.m` is the only place raw TDLib JSON becomes an app-level message
 — every field read out of a dictionary that came over the wire is untyped until this function
 touches it. The thirteen hand-built cases in `tests/flatten_message/` prove it does the right thing
 with well-formed input; the fuzzer's job is to throw malformed and adversarial input at it instead

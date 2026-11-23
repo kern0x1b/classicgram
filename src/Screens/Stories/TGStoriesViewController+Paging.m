@@ -1,4 +1,5 @@
 #import "TGStoriesViewController.h"
+#import "TGSnackbar.h"
 #import "TGLocalization.h"
 #import "TGLazyFramework.h"
 
@@ -7,7 +8,13 @@
 
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
+#import "TGClient+TDSenders.h"
+#import "TGFileDownloadService.h"
+#import "TGStoryService.h"
+#import "TGFriendlyError.h"
+#import "TGStrings.h"
 #import "TDLib.h"
+#import "TGStoryDerivation.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -29,6 +36,16 @@
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 
+static void TGStoryShowViewError(TDError *error) {
+	if (error == nil)
+		return;
+	[[[TGAlertView alloc] initWithTitle:nil
+		message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+		cancelButtonTitle:TGStr_Common_OK()
+		okButtonTitle:nil
+		completionBlock:nil] show];
+}
+
 @implementation TGStoriesViewController (Paging)
 
 #pragma mark - paging
@@ -41,7 +58,12 @@
 		NSInteger storyId = [self currentStoryId];
 		if (storyId != 0) {
 			_openStoryId = storyId;
-			[[TGClient shared] openStory:storyId inChat:_chatId];
+			NSInteger openingId = storyId;
+			[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
+				if (error != nil && self->_openStoryId == openingId)
+					self->_openStoryId = 0;
+				TGStoryShowViewError(error);
+			}];
 		}
 	}
 	_onScreen = YES;
@@ -79,7 +101,7 @@
 		if (fileId == nil)
 			continue;
 		page.photoFileId = nil;
-		[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+		[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 	}
 }
 
@@ -99,7 +121,7 @@
 	}
 
 	NSNumber *key = [self currentStoryKey];
-	NSDictionary *keep = key != nil ? [_stories objectForKey:key] : nil;
+	TDStory *keep = key != nil ? [_stories objectForKey:key] : nil;
 	[_stories removeAllObjects];
 	if (keep != nil)
 		[_stories setObject:keep forKey:key];
@@ -107,7 +129,15 @@
 
 - (void)closeCurrent {
 	if (_openStoryId != 0) {
-		[[TGClient shared] closeStory:_openStoryId inChat:_chatId];
+		__weak TGStoriesViewController *weakSelf = self;
+		[TGStoryService closeStoryWithStoryPosterChatId:_chatId storyId:(int32_t)_openStoryId completion:^(__unused TDOk *ok, TDError *error) {
+			if (error == nil)
+				return;
+			TGStoriesViewController *strongSelf = weakSelf;
+			if (strongSelf == nil || !strongSelf.isViewLoaded || strongSelf.view.window == nil)
+				return;
+			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+		}];
 		_openStoryId = 0;
 	}
 }
@@ -229,7 +259,12 @@
 
 	[_seen addObject:key];
 	_openStoryId = [key integerValue];
-	[[TGClient shared] openStory:_openStoryId inChat:_chatId];
+	NSInteger openingId = _openStoryId;
+	[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
+		if (error != nil && self->_openStoryId == openingId)
+			self->_openStoryId = 0;
+		TGStoryShowViewError(error);
+	}];
 
 	[self resetTimeline];
 	[self updateChrome];
@@ -240,10 +275,10 @@
 	if (key == nil)
 		return;
 
-	NSDictionary *known = [_stories objectForKey:key];
+	TDStory *known = [_stories objectForKey:key];
 	if (known != nil) {
-		[page setCaption:TGStoryString(known, @"caption")];
-		[page setAreas:[known objectForKey:@"areas"]];
+		[page setCaption:known.caption.text];
+		[page setAreas:known.areas];
 		[self loadPhotoForPage:page story:known];
 		[self loadVideoForPage:page story:known];
 		return;
@@ -252,9 +287,9 @@
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	__weak TGStoryPage *weakPage = page;
-	[[TGClient shared] storyWithId:[key integerValue]
-							inChat:chatId
-						completion:^(NSDictionary *story, TDError *error) {
+	[TGStoryService storyWithPosterChatId:chatId
+								  storyId:(int32_t)[key integerValue]
+							   completion:^(TDStory *story, TDError *error) {
 							TGStoriesViewController *strongSelf = weakSelf;
 							TGStoryPage *strongPage = weakPage;
 							if (strongSelf == nil || strongSelf->_chatId != chatId)
@@ -269,8 +304,8 @@
 								[strongSelf updateChrome];
 							if (strongPage == nil || ![strongPage.itemId isEqual:key])
 								return;
-							[strongPage setCaption:TGStoryString(story, @"caption")];
-							[strongPage setAreas:[story objectForKey:@"areas"]];
+							[strongPage setCaption:story.caption.text];
+							[strongPage setAreas:story.areas];
 							[strongSelf loadPhotoForPage:strongPage story:story];
 							[strongSelf loadVideoForPage:strongPage story:story];
 						}];
@@ -291,7 +326,7 @@
 	if (fileId == nil)
 		return;
 	page.photoFileId = nil;
-	[[TGClient shared] cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
+	[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
 }
 
 - (void)cancelAllPhotoLoads {
@@ -299,9 +334,9 @@
 		[self cancelPhotoForPage:page];
 }
 
-- (void)loadPhotoForPage:(TGStoryPage *)page story:(NSDictionary *)story {
-	NSNumber *photoId = [story objectForKey:@"photoId"];
-	if (![photoId isKindOfClass:[NSNumber class]]) {
+- (void)loadPhotoForPage:(TGStoryPage *)page story:(TDStory *)story {
+	NSNumber *photoId = TGStoryPhotoFileIdOf(story);
+	if (photoId == nil) {
 		[self cancelPhotoForPage:page];
 		[page setStoryImage:nil animated:NO];
 		return;
@@ -319,7 +354,7 @@
 	NSNumber *key = page.itemId;
 	__weak TGStoryPage *weakPage = page;
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] downloadFile:[photoId longLongValue]
+	[TGFileDownloadService downloadFile:[photoId longLongValue]
 							 offset:0
 							  limit:0
 						 completion:^(TDFile *file) {
@@ -361,15 +396,15 @@
 						 }];
 }
 
-- (void)loadVideoForPage:(TGStoryPage *)page story:(NSDictionary *)story {
-	if (![TGStoryString(story, @"kind") isEqualToString:@"video"]) {
+- (void)loadVideoForPage:(TGStoryPage *)page story:(TDStory *)story {
+	if (!TGStoryIsVideo(story)) {
 		[page stopVideo];
 		page.videoFileId = nil;
 		return;
 	}
 
-	NSNumber *videoId = [story objectForKey:@"videoId"];
-	if (![videoId isKindOfClass:[NSNumber class]])
+	NSNumber *videoId = TGStoryVideoFileIdOf(story);
+	if (videoId == nil)
 		return;
 
 	if (page.videoFileId != nil && [page.videoFileId isEqualToNumber:videoId])
@@ -378,7 +413,7 @@
 	page.videoFileId = videoId;
 	NSNumber *key = page.itemId;
 	__weak TGStoryPage *weakPage = page;
-	[[TGClient shared] downloadFile:[videoId longLongValue]
+	[TGFileDownloadService downloadFile:[videoId longLongValue]
 							 offset:0
 							  limit:0
 						 completion:^(TDFile *file) {

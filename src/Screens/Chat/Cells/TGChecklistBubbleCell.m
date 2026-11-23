@@ -96,7 +96,7 @@
 				? [self.delegate bubbleCell:self
 					  checklistTaskTitleAtIndex:row.index
 										  atRow:self.appliedRow]
-				: @"";
+				: nil;
 			BOOL checked = [self.delegate respondsToSelector:
 								   @selector(bubbleCell:checklistTaskIsCheckedAtIndex:atRow:)]
 				? [self.delegate bubbleCell:self
@@ -108,7 +108,7 @@
 				? [self.delegate bubbleCell:self
 					  checklistTaskCompletedByAtIndex:row.index
 											  atRow:self.appliedRow]
-				: @"";
+				: nil;
 			[task setChecked:checked title:title completedByName:completedBy];
 			visibleTasks++;
 		} else if (row.kind == TGMessageLayoutRowChecklistAdd) {

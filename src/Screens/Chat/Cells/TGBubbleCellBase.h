@@ -35,6 +35,6 @@
 - (UILabel *)signatureLabel;
 - (TGReactionChipsView *)reactionChips;
 
-- (NSString *)tg_accessibilityLabelWithParts:(NSArray<NSString *> *)parts;
+- (NSString *)tg_accessibilityLabelWithParts:(NSArray *)parts;
 
 @end

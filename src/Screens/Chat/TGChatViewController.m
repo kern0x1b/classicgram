@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
 #import "TDMessageEffect.h"
@@ -66,6 +67,7 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+Reactions.h"
 #import "TGQuotePickerViewController.h"
 #import "TGScheduledMessagesViewController.h"
@@ -77,6 +79,9 @@
 #import "TGActionSheet.h"
 #import "TGDayCalendarView.h"
 #import "TGPlateMetrics.h"
+#import "TGImageRender.h"
+#import "TGSettingsService.h"
+#import "TGChatService.h"
 
 const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
@@ -88,8 +93,8 @@ const NSInteger kPinnedBannerHighlightTag = 991;
 const NSInteger kPinnedBannerCaptionTag = 992;
 const NSInteger kPinnedBannerBodyTag = 993;
 static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
-	NSMutableSet *transcriptsPending, NSNumber *messageId, NSDictionary *message) {
-	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(TGMessageModel(message));
+	NSMutableSet *transcriptsPending, NSNumber *messageId, TGMessagePresentation *message) {
+	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(message.message);
 	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
 		NSString *text = TGTranscriptText(transcript);
 		transcripts[messageId] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
@@ -208,18 +213,17 @@ UIImage *TGUnreadArrowImage(void) {
 	if (image)
 		return image;
 	CGSize size = CGSizeMake(11, 8);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0.0f);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 2.0f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
-	CGContextMoveToPoint(ctx, 1.5f, 1.5f);
-	CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
-	CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
-	CGContextStrokePath(ctx);
-	image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
+		CGContextMoveToPoint(ctx, 1.5f, 1.5f);
+		CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
+		CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -253,10 +257,9 @@ UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
 	if (source.size.width * source.scale <= points.width * screen &&
 		source.size.height * source.scale <= points.height * screen)
 		return source;
-	UIGraphicsBeginImageContextWithOptions(points, NO, 0.0f);
-	[source drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	UIImage *smaller = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	UIImage *smaller = TGRenderImage(points, NO, 0.0f, ^{
+		[source drawInRect:CGRectMake(0, 0, points.width, points.height)];
+	});
 	return smaller ?: source;
 }
 
@@ -308,7 +311,7 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self resolveOpenAnchor];
 
 	if (self.chatId != 0 && self.savedTopicId == 0 &&
-		self.chatId == [[TGClient shared] savedMessagesChatId])
+		self.chatId == [TGSettingsService savedMessagesChatId])
 		self.chatTitle = TGSavedMessagesTitle();
 
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -454,189 +457,124 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self prefetchRecentInlineBots];
 	[self loadScheduledMessages];
 
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
 	__weak typeof(self) weakSelf = self;
 
-	self.hasScheduledMessagesObserverToken = [centre
-		addObserverForName:TGChatHasScheduledMessagesDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf hasScheduledMessagesChanged:note];
-				}];
+	self.hasScheduledMessagesObserverToken = [TGChatHasScheduledMessagesDidChange
+		observeOnMainQueue:^(TGChatHasScheduledMessagesDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			[strongSelf hasScheduledMessagesChanged:payload];
+		}];
 
-	self.keyboardWillShowObserverToken = [centre
-		addObserverForName:UIKeyboardWillShowNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillShow:note];
-				}];
-	self.keyboardWillHideObserverToken = [centre
-		addObserverForName:UIKeyboardWillHideNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillHide:note];
-				}];
-	self.keyboardWillChangeFrameObserverToken = [centre
-		addObserverForName:UIKeyboardWillChangeFrameNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf keyboardWillChangeFrame:note];
-				}];
+	self.keyboardWillShowObserverToken = [TGKeyboardWillShow observe:^(TGKeyboardWillShowPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillShow:payload];
+	}];
+	self.keyboardWillHideObserverToken = [TGKeyboardWillHide observe:^(TGKeyboardWillHidePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillHide:payload];
+	}];
+	self.keyboardWillChangeFrameObserverToken = [TGKeyboardWillChangeFrame observe:^(TGKeyboardWillChangeFramePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf keyboardWillChangeFrame:payload];
+	}];
 
-	self.backgroundFlushDraftObserverToken = [centre
-		addObserverForName:UIApplicationDidEnterBackgroundNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf flushDraftOnAppState:note];
-				}];
-	self.terminateFlushDraftObserverToken = [centre
-		addObserverForName:UIApplicationWillTerminateNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf flushDraftOnAppState:note];
-				}];
-	self.chatDraftObserverToken = [centre
-		addObserverForName:TGChatDraftDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf chatDraftChanged:note];
-				}];
+	self.backgroundFlushDraftObserverToken = [TGApplicationDidEnterBackground observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf flushDraftOnAppState];
+	}];
+	self.terminateFlushDraftObserverToken = [TGApplicationWillTerminate observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf flushDraftOnAppState];
+	}];
+	self.chatDraftObserverToken = [TGChatDraftDidChange observe:^(TGChatDraftDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf chatDraftChanged:payload];
+	}];
 
-	self.musicPlayerStateObserverToken = [centre
-		addObserverForName:TGMusicPlayerStateChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf musicPlayerStateChanged];
-				}];
-	self.musicPlayerProgressObserverToken = [centre
-		addObserverForName:TGMusicPlayerProgressNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf musicPlayerProgressed];
-				}];
-	self.audioMetadataObserverToken = [centre
-		addObserverForName:TGAudioMetadataChangedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf audioTagsArrived:note];
-				}];
+	self.musicPlayerStateObserverToken = [TGMusicPlayerStateChanged observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf musicPlayerStateChanged];
+	}];
+	self.musicPlayerProgressObserverToken = [TGMusicPlayerProgress observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf musicPlayerProgressed];
+	}];
+	self.audioMetadataObserverToken = [TGAudioMetadataChanged observe:^(TGAudioMetadataChangedPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf audioTagsArrived:payload];
+	}];
 
-	self.interactionInfoObserverToken = [centre
-		addObserverForName:TGMessageInteractionInfoDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf interactionInfoChanged:note];
-				}];
-	self.customReactionEmojiObserverToken = [centre
-		addObserverForName:TGReactionCustomEmojiResolvedNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf customReactionEmojiResolved];
-				}];
-	self.mentionsUpdateObserverToken = [centre
-		addObserverForName:TGChatUnreadMentionsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf unreadMentionsUpdateReceived:note];
-				}];
-	self.reactionsUpdateObserverToken = [centre
-		addObserverForName:TGChatUnreadReactionsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf unreadReactionsUpdateReceived:note];
-				}];
-	self.fileStateObserverToken = [centre
-		addObserverForName:TGFileStateDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf fileStateChanged:note];
-				}];
-	self.savedMessagesTagsObserverToken = [centre
-		addObserverForName:TGSavedMessagesTagsDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					if (strongSelf.chatId != [[TGClient shared] savedMessagesChatId])
-						return;
-					int64_t changedTopicId = [note.userInfo[TGSavedMessagesTagsTopicIdKey] longLongValue];
-					if (changedTopicId != 0 && strongSelf.savedTopicId != 0 &&
-						changedTopicId != strongSelf.savedTopicId)
-						return;
-					[strongSelf savedMessagesTagLabelsChanged];
-				}];
+	self.interactionInfoObserverToken = [TGMessageInteractionInfoDidChange observe:^(TGMessageInteractionInfoDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf interactionInfoChanged:payload];
+	}];
+	self.customReactionEmojiObserverToken = [TGReactionCustomEmojiResolved observe:^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf customReactionEmojiResolved];
+	}];
+	self.mentionsUpdateObserverToken = [TGChatUnreadMentionsDidChange observe:^(TGChatUnreadMentionsDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf unreadMentionsUpdateReceived:payload];
+	}];
+	self.reactionsUpdateObserverToken = [TGChatUnreadReactionsDidChange observe:^(TGChatUnreadReactionsDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf unreadReactionsUpdateReceived:payload];
+	}];
+	self.fileStateObserverToken = [TGFileStateDidChange observe:^(TGFileStateDidChangePayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf fileStateChanged:payload];
+	}];
+	self.savedMessagesTagsObserverToken = [TGSavedMessagesTagsDidChange
+		observe:^(TGSavedMessagesTagsDidChangePayload *payload) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (strongSelf.chatId != [TGSettingsService savedMessagesChatId])
+				return;
+			if (payload.topicId != 0 && strongSelf.savedTopicId != 0 &&
+				payload.topicId != strongSelf.savedTopicId)
+				return;
+			[strongSelf savedMessagesTagLabelsChanged];
+		}];
 	if (self.backButtonView)
-		self.unreadCounterObserverToken = [centre
-			addObserverForName:TGNotificationUpdateNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
+		self.unreadCounterObserverToken = [TGNotificationUpdate
+			observeObject:nil
+					queue:nil
+					block:^(TGNotificationUpdatePayload *payload) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf unreadCounterRelevantUpdateReceived:note];
+						[strongSelf unreadCounterRelevantUpdateReceived:payload];
 					}];
 
 	TGBeginOpenTiming();
@@ -670,7 +608,7 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self installPollHandler];
 	[TGAssetPicker warmAvailability];
 	[[TGMusicPlayer shared] chatOpened:self.chatId];
-	[[TGClient shared] openChat:self.chatId];
+	[TGChatService openChat:self.chatId];
 	[self updateBackButtonUnreadBadge];
 	if (TGChatIsPad() && self.masterRevealItem &&
 		self.navigationItem.leftBarButtonItem != self.masterRevealItem)
@@ -687,24 +625,21 @@ NSString *TGFormatByteCount(long long bytes) {
 	if (self.pollObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.pollObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPollDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.pollObserverToken = [TGPollDidChange
+		observeOnMainQueue:^(TGPollDidChangePayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSIndexSet *changed = nil;
 		NSArray *merged = TGMessagesWithUpdatedPoll(strongSelf.messages,
-				note.userInfo[TGPollDataKey], &changed);
+				payload.poll, &changed);
 		if (!changed.count)
 			return;
 		strongSelf.messages = [merged mutableCopy];
 		[changed enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
 			(void)stop;
-			NSDictionary *message = strongSelf.messages[index];
-			[strongSelf tg_invalidateLayoutForMessageId:TGMessageModel(message).identifier];
+			TGMessagePresentation *message = strongSelf.messages[index];
+			[strongSelf tg_invalidateLayoutForMessageId:message.message.identifier];
 		}];
 		[strongSelf.table reloadData];
 	}];
@@ -714,39 +649,36 @@ NSString *TGFormatByteCount(long long bytes) {
 	if (self.messageObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGMessageDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
+	self.messageObserverToken = [TGMessageDidChange
+		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
-		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
-		if (!strongSelf || chatId != strongSelf.chatId)
+		if (!strongSelf || payload.chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
-		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
+		TGMessagePresentation *message = payload.message;
+		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
 
-		if (TGMessageModel(message).schedulingState)
+		if (message && message.message.schedulingState)
 			return;
 
-		if (TGMessageIsChatUpgradeMarker(message))
+		if (message && TGMessageIsChatUpgradeMarker(message))
 			return;
 
 		if (strongSelf.chatSearchBar) {
-			NSMutableArray *behind = [(strongSelf.messagesBeforeSearch ?: @[]) mutableCopy];
+			NSArray *before = strongSelf.messagesBeforeSearch;
+			NSMutableArray *behind = before ? [before mutableCopy] : [NSMutableArray array];
 			if (deletedId != 0) {
 				NSUInteger staleIndex = [behind indexOfObjectPassingTest:
-						^BOOL(NSDictionary *candidate, NSUInteger idx, BOOL *stop) {
-							return TGMessageModel(candidate).identifier == deletedId;
+						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
+							return candidate.message.identifier == deletedId;
 						}];
 				if (staleIndex != NSNotFound)
 					[behind removeObjectAtIndex:staleIndex];
 			}
 			if (message) {
-				NSNumber *newId = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+				NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
 				NSUInteger existingIndex = newId ? [behind indexOfObjectPassingTest:
-						^BOOL(NSDictionary *candidate, NSUInteger idx, BOOL *stop) {
-					return [candidate[@"id"] isEqual:newId];
+						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
+					return candidate.message.identifier == newId.longLongValue;
 				}] : NSNotFound;
 				if (existingIndex != NSNotFound)
 					[behind replaceObjectAtIndex:existingIndex withObject:message];
@@ -758,7 +690,7 @@ NSString *TGFormatByteCount(long long bytes) {
 		}
 
 		if (message) {
-			NSNumber *newId = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+			NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
 			if (deletedId && newId) {
 				strongSelf.liveLocationMessageId = TGRemappedLiveLocationMessageId(
 						strongSelf.liveLocationMessageId, deletedId, newId.longLongValue);
@@ -766,10 +698,10 @@ NSString *TGFormatByteCount(long long bytes) {
 				[strongSelf.sendStatesRequested removeObject:@(deletedId)];
 				[strongSelf.sendStates removeObjectForKey:newId];
 				[strongSelf.sendStatesRequested removeObject:newId];
-				NSMutableArray *swapped = [strongSelf.messages mutableCopy];
+				NSMutableArray<TGMessagePresentation *> *swapped = [strongSelf.messages mutableCopy];
 				BOOL found = NO;
 				for (NSInteger i = 0; i < swapped.count; i++) {
-					if ([swapped[i][@"id"] longLongValue] != deletedId)
+					if (swapped[i].message.identifier != deletedId)
 						continue;
 					[swapped replaceObjectAtIndex:i withObject:message];
 					found = YES;
@@ -787,12 +719,12 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf invalidateMapCacheForMessage:message];
 					[strongSelf invalidateLinkPreviewForMessage:message];
 					[strongSelf fetchMissingImages];
-					NSArray *swappedChips = [TGClient reactionChipsFromMessage:message chatId:strongSelf.chatId];
+					NSArray *swappedChips = message.reactionChips;
 					if (swappedChips.count) {
 						strongSelf.reactionChips[newId] = swappedChips;
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested addObject:newId];
-					} else if (![message[@"reactions"] length]) {
+					} else if (!message.reactions.length) {
 						[strongSelf.reactionChips removeObjectForKey:newId];
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested removeObject:newId];
@@ -806,7 +738,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				if ([newId longLongValue] == deletedId)
 					return;
 			}
-			NSArray *liveChips = [TGClient reactionChipsFromMessage:message chatId:strongSelf.chatId];
+			NSArray *liveChips = message.reactionChips;
 			if (newId && liveChips.count) {
 				strongSelf.reactionChips[newId] = liveChips;
 				[strongSelf.chipsRowSizes removeObjectForKey:newId];
@@ -845,13 +777,13 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (strongSelf.savedTopicId != 0)
 				return;
 			if ([strongSelf historyStopsShortOfTheNewest]) {
-				if (TGMessageModel(message).isOutgoing)
+				if (message.message.isOutgoing)
 					[strongSelf loadNewestHistoryAndShowIt];
 				else
 					[strongSelf updateScrollDownButton];
 				return;
 			}
-			BOOL follow = TGMessageModel(message).isOutgoing || [strongSelf historyIsAtBottom];
+			BOOL follow = message.message.isOutgoing || [strongSelf historyIsAtBottom];
 			NSMutableArray *next = [strongSelf.messages mutableCopy];
 			[next addObject:message];
 			strongSelf.messages = next;
@@ -862,12 +794,12 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf setNeedsFetchMissingImages];
 			[strongSelf fetchMissingQuotes];
 			if (newId && follow)
-				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
-			if (follow && !TGMessageModel(message).isOutgoing) {
-				int64_t effectId = [message[@"effectId"] longLongValue];
+				[TGMessageService markMessagesReadWithChatId:strongSelf.chatId messageIds:@[ newId ] source:nil];
+			if (follow && !message.message.isOutgoing) {
+				int64_t effectId = message.effectId;
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
-					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
+					[TGMessageService messageEffect:effectId completion:^(TDMessageEffect *effect) {
 						TGChatViewController *inner = weakMe;
 						NSString *emoji = [TGClient emojiOfMessageEffect:effect];
 						if (inner && emoji.length)
@@ -880,8 +812,8 @@ NSString *TGFormatByteCount(long long bytes) {
 		if (deletedId) {
 			[strongSelf purgeDeletedPinnedMessageId:deletedId];
 			NSMutableArray *left = [NSMutableArray arrayWithCapacity:strongSelf.messages.count];
-			for (NSDictionary *existing in strongSelf.messages)
-				if (TGMessageModel(existing).identifier != deletedId)
+			for (TGMessagePresentation *existing in strongSelf.messages)
+				if (existing.message.identifier != deletedId)
 					[left addObject:existing];
 			if (left.count == strongSelf.messages.count)
 				return;
@@ -908,15 +840,15 @@ NSString *TGFormatByteCount(long long bytes) {
 
 	NSInteger index = 0;
 	while (index < messages.count) {
-		NSDictionary *head = messages[index];
+		TGMessagePresentation *head = messages[index];
 		NSInteger run = 1;
 		if ([self messageCanTile:head]) {
-			NSString *album = head[@"albumId"];
+			NSString *album = head.albumId;
 			while (index + run < messages.count && run < kMosaicMaxItems) {
-				NSDictionary *next = messages[index + run];
+				TGMessagePresentation *next = messages[index + run];
 				if (![self messageCanTile:next] ||
-					![next[@"albumId"] isEqualToString:album] ||
-					TGMessageModel(next).isOutgoing != TGMessageModel(head).isOutgoing)
+					![next.albumId isEqualToString:album] ||
+					next.message.isOutgoing != head.message.isOutgoing)
 					break;
 				run++;
 			}
@@ -927,11 +859,11 @@ NSString *TGFormatByteCount(long long bytes) {
 		if (run > 1) {
 			NSArray *members = [messages subarrayWithRange:NSMakeRange(index, run)];
 			albums[row] = members;
-			for (NSDictionary *member in members)
-				if ([member[@"id"] isKindOfClass:NSNumber.class])
-					rowById[member[@"id"]] = row;
-		} else if ([head[@"id"] isKindOfClass:NSNumber.class]) {
-			rowById[head[@"id"]] = row;
+			for (TGMessagePresentation *member in members)
+				if ([member.messageId isKindOfClass:NSNumber.class])
+					rowById[member.messageId] = row;
+		} else if ([head.messageId isKindOfClass:NSNumber.class]) {
+			rowById[head.messageId] = row;
 		}
 		index += run;
 	}

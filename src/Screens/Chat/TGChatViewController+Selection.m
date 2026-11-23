@@ -1,4 +1,8 @@
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGGroupInfo.h"
+#import "TGProfileService.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -8,6 +12,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGFileDownloadService.h"
+#import "TGMessageService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -19,23 +24,26 @@
 #import "TGClient+SecretChats.h"
 #import "TGMessageInfoViewController.h"
 #import "UIImage+WebP.h"
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Storage.h"
 #import "TGMessageRowCell.h"
 #import "TGAutosaveDecision.h"
+#import "TGImageRender.h"
+#import "TGContactsService.h"
+#import "TGSettingsService.h"
 
 @implementation TGChatViewController (Selection)
 
 #pragma mark - selection
 
 - (void)configureSelectionForCell:(TGMessageRowCell *)cell atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	BOOL nonForwardable = [m[@"id"] isKindOfClass:NSNumber.class] &&
-		[self.nonForwardableMessageIds containsObject:m[@"id"]];
-	BOOL hidden = !self.selecting || [m[@"service"] boolValue] || nonForwardable;
-	BOOL checked = !hidden && [m[@"id"] isKindOfClass:NSNumber.class] &&
-		[self.selectedIds containsObject:m[@"id"]];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	BOOL nonForwardable = [m.messageId isKindOfClass:NSNumber.class] &&
+		[self.nonForwardableMessageIds containsObject:m.messageId];
+	BOOL hidden = !self.selecting || m.isService || nonForwardable;
+	BOOL checked = !hidden && [m.messageId isKindOfClass:NSNumber.class] &&
+		[self.selectedIds containsObject:m.messageId];
 	[cell setSelectionChecked:checked
 						image:(hidden ? nil : [self selectionGlyphChecked:checked])
 		hidden:hidden
@@ -85,14 +93,14 @@
 }
 
 - (void)toggleSelectionOfRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	if (!m || [m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (!m || m.isService || ![m.messageId isKindOfClass:NSNumber.class])
 		return;
-	if ([self.nonForwardableMessageIds containsObject:m[@"id"]])
+	if ([self.nonForwardableMessageIds containsObject:m.messageId])
 		return;
-	BOOL picked = [self.selectedIds containsObject:m[@"id"]];
-	for (NSDictionary *member in [self messagesAtRow:row]) {
-		NSNumber *messageId = member[@"id"];
+	BOOL picked = [self.selectedIds containsObject:m.messageId];
+	for (TGMessagePresentation *member in [self messagesAtRow:row]) {
+		NSNumber *messageId = member.messageId;
 		if (![messageId isKindOfClass:NSNumber.class])
 			continue;
 		if (picked)
@@ -142,7 +150,7 @@
 	NSArray *titles;
 	if (self.reportSelectionOptionId.length)
 		titles = @[ TGStr_ReportPeer_Report() ];
-	else if ([[TGClient shared] isSecretChat:self.chatId])
+	else if ([TGContactsService isSecretChat:self.chatId])
 		titles = @[ TGStr_Common_More(), TGStr_Common_Delete() ];
 	else
 		titles = @[ TGStr_Conversation_ContextMenuForward(),
@@ -239,19 +247,14 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	self.protectedContentObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatProtectedContentDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					TGChatViewController *strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.chatId != chatId)
-						return;
-					if ([note.userInfo[@"chatId"] longLongValue] != chatId)
-						return;
-					[strongSelf adoptProtectedContentFlag:
-							[note.userInfo[@"hasProtectedContent"] boolValue]];
-				}];
+	self.protectedContentObserver = [TGChatProtectedContentDidChange observeOnMainQueue:^(TGChatProtectedContentDidChangePayload *payload) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId != chatId)
+			return;
+		if (payload.chatId != chatId)
+			return;
+		[strongSelf adoptProtectedContentFlag:payload.hasProtectedContent];
+	}];
 }
 
 - (void)adoptProtectedContentFlag:(BOOL)hasProtectedContent {
@@ -272,11 +275,11 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[self installProtectedContentObserver];
-	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
+	[TGProfileService managementInfoForChat:chatId completion:^(TGGroupInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId != chatId || error)
 			return;
-		[strongSelf adoptProtectedContentFlag:[info[@"hasProtectedContent"] boolValue]];
+		[strongSelf adoptProtectedContentFlag:info.chat.hasProtectedContent];
 	}];
 }
 
@@ -299,49 +302,48 @@
 
 - (void)fetchMissingSelectionPermissions {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		if (!messageId || [m[@"service"] boolValue] || [self.selectionPermissionsRequested containsObject:messageId])
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+		if (!messageId || m.isService || [self.selectionPermissionsRequested containsObject:messageId])
 			continue;
 		[self.selectionPermissionsRequested addObject:messageId];
 
 		int64_t chatId = self.chatId;
-		[[TGClient shared] propertiesOfMessage:messageId.longLongValue inChat:chatId
-									 completion:^(NSDictionary *properties) {
-										 TGChatViewController *strongSelf = weakSelf;
-										 if (!strongSelf || strongSelf.chatId != chatId)
-											 return;
-										 [strongSelf.forwardPermissionKnownMessageIds addObject:messageId];
-										 if (![properties[@"canSave"] boolValue]) {
-											 [strongSelf.nonSaveableMessageIds addObject:messageId];
-											 [strongSelf updateSelectionSaveAvailability];
-										 }
-										 if (![properties[@"canCopy"] boolValue]) {
-											 [strongSelf.nonCopyableMessageIds addObject:messageId];
-											 [strongSelf updateSelectionCopyAvailability];
-										 }
-										 if (![properties[@"canDeleteForEveryone"] boolValue])
-											 [strongSelf.nonDeletableForEveryoneMessageIds addObject:messageId];
-										 if (![properties[@"canForward"] boolValue]) {
-											 [strongSelf.nonForwardableMessageIds addObject:messageId];
-											 if ([strongSelf.selectedIds containsObject:messageId]) {
-												 [strongSelf.selectedIds removeObject:messageId];
-												 if (!strongSelf.selectedIds.count)
-													 [strongSelf endSelection];
-												 else
-													 [strongSelf updateSelectionChrome];
-											 }
-											 [strongSelf.table reloadData];
-										 }
-										 [strongSelf updateSelectionForwardAvailability];
-									 }];
+		[TGMessageService messagePropertiesWithChatId:chatId messageId:messageId.longLongValue completion:^(TDMessageProperties *properties, TDError *error) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || strongSelf.chatId != chatId)
+				return;
+			[strongSelf.forwardPermissionKnownMessageIds addObject:messageId];
+			if (error != nil || !properties.canBeSaved) {
+				[strongSelf.nonSaveableMessageIds addObject:messageId];
+				[strongSelf updateSelectionSaveAvailability];
+			}
+			if (error != nil || !properties.canBeCopied) {
+				[strongSelf.nonCopyableMessageIds addObject:messageId];
+				[strongSelf updateSelectionCopyAvailability];
+			}
+			if (error != nil || !properties.canBeDeletedForAllUsers)
+				[strongSelf.nonDeletableForEveryoneMessageIds addObject:messageId];
+			if (error != nil || !properties.canBeForwarded) {
+				[strongSelf.nonForwardableMessageIds addObject:messageId];
+				if ([strongSelf.selectedIds containsObject:messageId]) {
+					[strongSelf.selectedIds removeObject:messageId];
+					if (!strongSelf.selectedIds.count)
+						[strongSelf endSelection];
+					else
+						[strongSelf updateSelectionChrome];
+				}
+				[strongSelf.table reloadData];
+			}
+			[strongSelf updateSelectionForwardAvailability];
+		}];
 	}
 }
 
 - (void)selectionButtonTapped:(UIButton *)button {
 	if (!self.selectedIds.count)
 		return;
-	NSString *title = button.currentTitle ?: @"";
+	NSString *title = button.currentTitle;
 	if (self.reportSelectionOptionId.length) {
 		[self submitReportSelection];
 		return;
@@ -360,7 +362,7 @@
 
 - (void)submitReportSelection {
 	NSArray *messageIds = [self.selectedIds copy];
-	NSString *optionId = self.reportSelectionOptionId;
+	NSData *optionId = self.reportSelectionOptionId;
 	self.reportSelectionOptionId = nil;
 	[self endSelection];
 	if (!messageIds.count)
@@ -373,7 +375,7 @@
 		[self openInfoForMessageId:[[self.selectedIds firstObject] longLongValue]];
 		return;
 	}
-	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
@@ -392,10 +394,10 @@
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {
 		NSInteger row = [self rowForMessageId:messageId.longLongValue];
-		NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-		needAnotherReplyQuote = needAnotherReplyQuote || [found[@"needAnotherReplyQuote"] boolValue];
-		needDropReply = needDropReply || [found[@"needDropReply"] boolValue];
-		paidStarCount += [found[@"requiredPaidMessageStarCount"] longLongValue];
+		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+		needAnotherReplyQuote = needAnotherReplyQuote || found.needAnotherReplyQuote;
+		needDropReply = needDropReply || found.needDropReply;
+		paidStarCount += found.requiredPaidMessageStarCount;
 	}
 	if (needAnotherReplyQuote) {
 		[self presentQuoteOutdatedAlertForMessageIds:messageIds];
@@ -403,15 +405,19 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:needDropReply
-						 paidStarCount:paidStarCount
-						completion:^(NSArray *messages) {
-							   TGChatViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   [strongSelf endSelection];
-							   [strongSelf reload];
-						   }];
+	[TGMessageService resendMessagesWithChatId:self.chatId
+									messageIds:messageIds
+									 dropQuote:needDropReply
+								 paidStarCount:paidStarCount
+									completion:^(__unused TDMessages *messages, TDError *error) {
+										TGChatViewController *strongSelf = weakSelf;
+										if (!strongSelf)
+											return;
+										if (error)
+											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+										[strongSelf endSelection];
+										[strongSelf reload];
+									}];
 }
 
 - (void)openInfoForMessageId:(int64_t)messageId {
@@ -419,10 +425,10 @@
 }
 
 - (void)openInfoForMessageId:(int64_t)messageId section:(NSString *)section {
-	NSDictionary *found = nil;
-	for (NSDictionary *m in self.messages) {
-		if ([m[@"id"] isKindOfClass:NSNumber.class] &&
-			TGMessageModel(m).identifier == messageId) {
+	TGMessagePresentation *found = nil;
+	for (TGMessagePresentation *m in self.messages) {
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
+			m.message.identifier == messageId) {
 			found = m;
 			break;
 		}
@@ -433,7 +439,8 @@
 	TGMessageInfoViewController *info = [[TGMessageInfoViewController alloc] init];
 	info.chatId = self.chatId;
 	info.messageId = messageId;
-	info.message = found;
+	info.message = found.flat;
+	info.presentation = found;
 	info.group = self.group;
 	info.canResend = [self canResendMessage:found];
 	info.focusSection = section;
@@ -464,10 +471,10 @@
 		return;
 	}
 	NSMutableArray *lines = [NSMutableArray array];
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"id"] isKindOfClass:NSNumber.class] ||
-			![self.selectedIds containsObject:m[@"id"]] ||
-			[self.nonCopyableMessageIds containsObject:m[@"id"]])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class] ||
+			![self.selectedIds containsObject:m.messageId] ||
+			[self.nonCopyableMessageIds containsObject:m.messageId])
 			continue;
 		NSString *body = [self originalTextOf:m];
 		if (body.length)
@@ -477,15 +484,15 @@
 	[self endSelection];
 }
 
-- (BOOL)saveMediaMessageToCameraRoll:(NSDictionary *)m {
+- (BOOL)saveMediaMessageToCameraRoll:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return NO;
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	if ([kind isEqualToString:@"messagePhoto"]) {
-		NSNumber *fileId = [TGMessageMedia mediaOf:m].thumbnailFileId;
+		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
 			return NO;
 		__weak typeof(self) weakForPhoto = self;
@@ -512,7 +519,7 @@
 	}
 	if ([kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageVideoNote"]) {
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -533,49 +540,48 @@
 	return NO;
 }
 
-- (void)autosaveMessageIfNeeded:(NSDictionary *)m {
-	if (TGMessageModel(m).isOutgoing)
+- (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
+	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : @"";
+	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : nil;
 	NSString *category = TGAutosaveCategoryForKind(kind);
 	if (!category)
 		return;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSNumber *fileId = [category isEqualToString:TGAutosaveCategoryPhoto] ? media.thumbnailFileId : media.fileId;
 	if (!fileId)
 		return;
 
-	long long knownSize = [[[TGClient shared] knownStateOfFile:fileId.longLongValue][@"size"] longLongValue];
-	TDAutosaveSettingsScopeKind scope = [[TGClient shared] autosaveScopeForChat:self.chatId];
-	TDScopeAutosaveSettings *scopeSettings = [[TGClient shared] autosaveSettingsForScope:scope];
-	TDScopeAutosaveSettings *exception = [[TGClient shared] autosaveExceptionForChat:self.chatId];
+	long long knownSize = [TGFileDownloadService knownStateOfFile:fileId.longLongValue].size;
+	TDAutosaveSettingsScopeKind scope = [TGSettingsService autosaveScopeForChat:self.chatId];
+	TDScopeAutosaveSettings *scopeSettings = [TGSettingsService autosaveSettingsForScope:scope];
+	TDScopeAutosaveSettings *exception = [TGSettingsService autosaveExceptionForChat:self.chatId];
 	if (!TGShouldAutosaveFile(scopeSettings, exception, category, knownSize))
 		return;
 
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (!messageId)
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] propertiesOfMessage:messageId.longLongValue inChat:chatId
-								 completion:^(NSDictionary *properties) {
-									 TGChatViewController *strongSelf = weakSelf;
-									 if (!strongSelf || strongSelf.chatId != chatId)
-										 return;
-									 if (![properties[@"canSave"] boolValue])
-										 return;
-									 [strongSelf saveMediaMessageToCameraRoll:m];
-								 }];
+	[TGMessageService messagePropertiesWithChatId:chatId messageId:messageId.longLongValue completion:^(TDMessageProperties *properties, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.chatId != chatId)
+			return;
+		if (error != nil || !properties.canBeSaved)
+			return;
+		[strongSelf saveMediaMessageToCameraRoll:m];
+	}];
 }
 
 - (void)saveSelectedToCameraRoll {
 	NSMutableArray *wanted = [NSMutableArray array];
-	for (NSDictionary *m in self.messages)
-		if ([m[@"id"] isKindOfClass:NSNumber.class] &&
-			[self.selectedIds containsObject:m[@"id"]])
+	for (TGMessagePresentation *m in self.messages)
+		if ([m.messageId isKindOfClass:NSNumber.class] &&
+			[self.selectedIds containsObject:m.messageId])
 			[wanted addObject:m];
 
-	for (NSDictionary *m in wanted)
+	for (TGMessagePresentation *m in wanted)
 		[self saveMediaMessageToCameraRoll:m];
 
 	[self endSelection];
@@ -591,7 +597,7 @@
 }
 
 - (void)confirmDeleteSelected {
-	BOOL secret = [[TGClient shared] isSecretChat:self.chatId];
+	BOOL secret = [TGContactsService isSecretChat:self.chatId];
 	BOOL allDeletableForEveryone = YES;
 	for (NSNumber *messageId in self.selectedIds) {
 		if ([self.nonDeletableForEveryoneMessageIds containsObject:messageId]) {
@@ -602,7 +608,7 @@
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
 	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
 	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
 								   cancelButtonTitle:nil
@@ -623,8 +629,8 @@
 	int64_t chatId = self.chatId;
 
 	NSMutableArray *left = [NSMutableArray array];
-	for (NSDictionary *m in self.messages)
-		if (![m[@"id"] isKindOfClass:NSNumber.class] || ![ids containsObject:m[@"id"]])
+	for (TGMessagePresentation *m in self.messages)
+		if (![m.messageId isKindOfClass:NSNumber.class] || ![ids containsObject:m.messageId])
 			[left addObject:m];
 	self.messages = left;
 	[self endSelection];
@@ -636,17 +642,18 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteMessages:ids inChat:chatId
-											forEveryone:forEveryone
-											 completion:^(TDError *error) {
-												 TGChatViewController *strongSelf = weakSelf;
-												 if (!strongSelf)
-													 return;
-												 if (error) {
-													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
-													 [strongSelf reload];
-												 }
-											 }];
+					  [TGMessageService deleteMessagesWithChatId:chatId
+													  messageIds:ids
+														  revoke:forEveryone
+													  completion:^(__unused TDOk *ok, TDError *error) {
+														  TGChatViewController *strongSelf = weakSelf;
+														  if (!strongSelf)
+															  return;
+														  if (error) {
+															  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
+															  [strongSelf reload];
+														  }
+													  }];
 				  }];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
@@ -654,32 +661,30 @@
 
 - (UIImage *)selectionGlyphChecked:(BOOL)checked {
 	CGSize size = CGSizeMake(26, 26);
-	UIGraphicsBeginImageContextWithOptions(size, NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGRect ring = CGRectMake(1.5f, 1.5f, size.width - 3, size.height - 3);
+	UIImage *glyph = TGRenderImage(size, NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGRect ring = CGRectMake(1.5f, 1.5f, size.width - 3, size.height - 3);
 
-	if (checked) {
-		CGContextSetFillColorWithColor(ctx, [[TGTheme shared] accentColour].CGColor);
-		CGContextFillEllipseInRect(ctx, ring);
-		CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
-		CGContextSetLineWidth(ctx, 2.0f);
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextMoveToPoint(ctx, 7.5f, 13.5f);
-		CGContextAddLineToPoint(ctx, 11.5f, 17.5f);
-		CGContextAddLineToPoint(ctx, 18.5f, 9.0f);
-		CGContextStrokePath(ctx);
-	} else {
-		CGContextSetFillColorWithColor(ctx,
-			[UIColor colorWithWhite:1.0f alpha:0.85f].CGColor);
-		CGContextFillEllipseInRect(ctx, ring);
-		CGContextSetStrokeColorWithColor(ctx,
-			[UIColor colorWithWhite:0.62f alpha:1.0f].CGColor);
-		CGContextSetLineWidth(ctx, 1.0f);
-		CGContextStrokeEllipseInRect(ctx, ring);
-	}
-
-	UIImage *glyph = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		if (checked) {
+			CGContextSetFillColorWithColor(ctx, [[TGTheme shared] accentColour].CGColor);
+			CGContextFillEllipseInRect(ctx, ring);
+			CGContextSetStrokeColorWithColor(ctx, [UIColor whiteColor].CGColor);
+			CGContextSetLineWidth(ctx, 2.0f);
+			CGContextSetLineCap(ctx, kCGLineCapRound);
+			CGContextMoveToPoint(ctx, 7.5f, 13.5f);
+			CGContextAddLineToPoint(ctx, 11.5f, 17.5f);
+			CGContextAddLineToPoint(ctx, 18.5f, 9.0f);
+			CGContextStrokePath(ctx);
+		} else {
+			CGContextSetFillColorWithColor(ctx,
+				[UIColor colorWithWhite:1.0f alpha:0.85f].CGColor);
+			CGContextFillEllipseInRect(ctx, ring);
+			CGContextSetStrokeColorWithColor(ctx,
+				[UIColor colorWithWhite:0.62f alpha:1.0f].CGColor);
+			CGContextSetLineWidth(ctx, 1.0f);
+			CGContextStrokeEllipseInRect(ctx, ring);
+		}
+	});
 	return glyph;
 }
 

@@ -1,3 +1,4 @@
+#import "TGNotificationCatalog.h"
 #import "TGViewRecycler.h"
 
 static const NSUInteger kViewRecyclerMaxPoolSize = 32;
@@ -23,26 +24,18 @@ static const NSUInteger kViewRecyclerMaxTotalPoolSize = 96;
 			if (!strongSelf)
 				return;
 			NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-			strongSelf.memoryWarningObserverToken = [centre
-				addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
-							object:nil
-							 queue:nil
-						usingBlock:^(NSNotification *note) {
-							__strong typeof(weakSelf) innerSelf = weakSelf;
-							if (!innerSelf)
-								return;
-							[innerSelf didReceiveMemoryWarning];
-						}];
-			strongSelf.backgroundObserverToken = [centre
-				addObserverForName:UIApplicationDidEnterBackgroundNotification
-							object:nil
-							 queue:nil
-						usingBlock:^(NSNotification *note) {
-							__strong typeof(weakSelf) innerSelf = weakSelf;
-							if (!innerSelf)
-								return;
-							[innerSelf didReceiveMemoryWarning];
-						}];
+			strongSelf.memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
+				__strong typeof(weakSelf) innerSelf = weakSelf;
+				if (!innerSelf)
+					return;
+				[innerSelf didReceiveMemoryWarning];
+			}];
+			strongSelf.backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
+				__strong typeof(weakSelf) innerSelf = weakSelf;
+				if (!innerSelf)
+					return;
+				[innerSelf didReceiveMemoryWarning];
+			}];
 		});
 		self.reusableViews = [[NSMutableDictionary alloc] init];
 	}

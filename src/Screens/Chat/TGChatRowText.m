@@ -1,20 +1,20 @@
 #import "TGChatRowText.h"
 #import "TGDurationText.h"
-#import "TGFlattenMessage.h"
+#import "TGServiceLine.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
+#import "TGMessagePresentation.h"
 
-NSString *TGPinnedDescriptor(NSDictionary *target) {
-	NSString *kind = [target isKindOfClass:[NSDictionary class]] ? target[@"kind"] : nil;
-	NSString *descriptor = TGPinnedDescriptorForContentKind(kind);
+NSString *TGPinnedDescriptor(TGMessagePresentation *target) {
+	NSString *descriptor = TGPinnedDescriptorForContentKind(target.kind);
 	if (descriptor.length)
 		return descriptor;
 
-	NSString *body = [target[@"text"] isKindOfClass:NSString.class]
-		? target[@"text"]
-		: @"";
-	body = [[body componentsSeparatedByCharactersInSet:
+	NSString *text = target.text;
+	if (!text.length)
+		return TGStr_Chat_PinnedDescriptor_Message();
+	NSString *body = [[text componentsSeparatedByCharactersInSet:
 			[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
 	body = [body stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceCharacterSet]];

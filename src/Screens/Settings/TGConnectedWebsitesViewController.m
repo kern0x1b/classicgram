@@ -1,71 +1,93 @@
 #import "TGConnectedWebsitesViewController.h"
-#import "TGConnectedWebsitesDataSource.h"
-#import "TGConnectedWebsitesScreen.h"
-#import "TGClient+Privacy.h"
+#import "TGConnectedWebsitesListBridge.h"
+#import "TGConnectedWebsiteFields.h"
+#import "TGConnectedWebsitesItem.h"
+#import "TGConnectedWebsitesItemBuilder.h"
+#import "TGSessionsService.h"
+#import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TDLib.h"
 #import "TGUserDisplayNameStore.h"
-#import "TGStrings.h"
 
-@interface TGConnectedWebsitesViewController ()
-@property (nonatomic, strong) TGConnectedWebsitesDataSource *source;
+@interface TGConnectedWebsitesViewController () <TGConnectedWebsitesListHandler>
+@property (nonatomic, strong) TGConnectedWebsitesListBridge *list;
 @property (nonatomic, assign) NSUInteger loadGeneration;
 @end
 
 @implementation TGConnectedWebsitesViewController
 
 - (instancetype)init {
-	TGConnectedWebsitesDataSource *source = [[TGConnectedWebsitesDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGConnectedWebsitesScreenBuild(source); } style:TGConnectedWebsitesScreenStyle()];
+	TGConnectedWebsitesListBridge *list = [[TGConnectedWebsitesListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		source.botNameForUserId = ^(int64_t userId) {
-				return [TGUserDisplayNameStore nameForUserId:userId];
-			};
-			__weak TGConnectedWebsitesViewController *weakSelf = self;
-		source.onRemove = ^(TDConnectedWebsite *site) {
-			[weakSelf disconnectSite:site];
-		};
-		source.onDisconnectAll = ^(void (^completion)(BOOL success)) {
-			[weakSelf disconnectAllWithCompletion:completion];
-		};
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	[self reload];
-}
-
 - (void)reload {
-	self.loadGeneration++;
-	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] connectedWebsitesWithCompletion:^(NSArray<TDConnectedWebsite *> *websites, BOOL failed) {
+	[self.list loadWithCompletion:^(NSError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.loadGeneration != generation)
-			return;
-		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = failed;
-		strongSelf.source.websites = websites;
-		[strongSelf refreshScreen];
+		if (strongSelf)
+			[strongSelf refreshScreen];
 	}];
 }
 
-- (void)disconnectSite:(TDConnectedWebsite *)site {
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	self.loadGeneration++;
+	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disconnectWebsite:site.identifier completion:^(BOOL ok) {
-		if (!ok)
+	[TGSessionsService connectedWebsitesWithCompletion:^(NSArray<TDConnectedWebsite *> *websites, BOOL failed) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.loadGeneration != generation)
+			return;
+		if (failed) {
+			completion(@[], [NSError errorWithDomain:@"TGConnectedWebsites" code:0 userInfo:nil]);
+			return;
+		}
+		NSMutableArray *items = [NSMutableArray arrayWithCapacity:websites.count];
+		for (TDConnectedWebsite *site in websites) {
+			NSString *botName = [TGUserDisplayNameStore nameForUserId:site.botUserId];
+			[items addObject:[TGConnectedWebsitesItemBuilder itemFromSite:site botName:botName]];
+		}
+		completion(items, nil);
+	}];
+}
+
+- (NSString *)headerText {
+	return TGConnectedWebsiteHeaderText(self.list.models.count);
+}
+
+- (NSString *)footerText {
+	return TGConnectedWebsiteFooterText(self.list.loaded, self.list.loadFailed, self.list.models.count);
+}
+
+- (BOOL)hasWebsites {
+	return self.list.models.count > 0;
+}
+
+- (void)disconnectSiteAt:(NSInteger)value {
+	NSArray *items = self.list.models;
+	if (value < 0 || (NSUInteger)value >= items.count)
+		return;
+	TGConnectedWebsitesItem *item = items[(NSUInteger)value];
+	__weak typeof(self) weakSelf = self;
+	[TGSessionsService disconnectWebsiteWithWebsiteId:item.siteId completion:^(TDOk *result, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (error)
 			TGPrivacyComplain(TGStr_AuthSessions_WebsiteDisconnectFailed());
-		[weakSelf reload];
+		[strongSelf reload];
 	}];
 }
 
 - (void)disconnectAllWithCompletion:(void (^)(BOOL success))completion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disconnectAllWebsitesWithCompletion:^(BOOL ok) {
-		[weakSelf reload];
+	[TGSessionsService disconnectAllWebsitesWithCompletion:^(TDOk *result, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		BOOL ok = !error;
+		[strongSelf reload];
 		completion(ok);
 	}];
 }

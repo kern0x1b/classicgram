@@ -12,7 +12,7 @@
 	view.backgroundColor = [UIColor clearColor];
 	view.textColor = [[TGTheme shared] primaryTextColour];
 	view.font = [UIFont systemFontOfSize:15];
-	view.text = self.text ?: @"";
+	view.text = self.text;
 	[self.view addSubview:view];
 }
 

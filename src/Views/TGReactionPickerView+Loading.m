@@ -2,6 +2,7 @@
 #import "TGReactionPickerViewInternal.h"
 
 #import "TGReactionService.h"
+#import "TGStarsService.h"
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -138,7 +139,7 @@
 			[strongSelf finishPaidLookupAllowed:NO balance:0];
 			return;
 		}
-		[TGReactionService starBalanceWithCompletion:^(long long stars, TDError *error) {
+		[TGStarsService starBalanceWithCompletion:^(long long stars, TDError *error) {
 			TGReactionPickerView *innerSelf = weakSelf;
 			if (innerSelf == nil || innerSelf->_dismissed || !innerSelf->_paidPending)
 				return;

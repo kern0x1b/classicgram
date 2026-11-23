@@ -22,11 +22,10 @@ TGTestOutcome TGStarsActionTestADestructiveActionSaysSo(void) {
 TGTestOutcome TGStarsActionTestAnActionWithNoValue(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *plain = TGStarsAction(nil, @"", NO, NULL);
+	NSDictionary *plain = TGStarsAction(@"Report", @"", NO, NULL);
 
-	TGTestExpectTrue(&outcome, [plain[@"title"] isEqualToString:@""],
-			"an action with no title of its own is given an empty one rather than nothing, so "
-			"a row never draws (null)");
+	TGTestExpectTrue(&outcome, [plain[@"title"] isEqualToString:@"Report"],
+			"an action keeps the title it was given");
 	TGTestExpectTrue(&outcome, plain[@"value"] == nil,
 			"an empty value is no value at all");
 	TGTestExpectTrue(&outcome, plain[@"destructive"] == nil,

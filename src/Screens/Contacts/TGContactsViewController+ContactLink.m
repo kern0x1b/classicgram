@@ -1,3 +1,6 @@
+#ifdef TG_DEMO
+#import "TGDemoSupport.h"
+#endif
 #import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -21,8 +24,7 @@
 #import "TGAlertView.h"
 #import "TGQRCodeViewController.h"
 #import "TGActionSheet.h"
-#import "TGClient.h"
-#import "TGClient+WebLinks.h"
+#import "TGWebLinkService.h"
 
 @implementation TGContactsViewController (ContactLink)
 
@@ -69,7 +71,7 @@
 			[strongSelf reloadTableSoon];
 			return;
 		}
-		[[TGClient shared] publicLinkForUsername:pick completion:^(NSString *link, TDError *error) {
+		[TGWebLinkService publicLinkForUsername:pick completion:^(NSString *link, TDError *error) {
 			TGContactsViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -173,10 +175,14 @@
 		return;
 	}
 	if (index == 1) {
+#ifdef TG_DEMO
+		TGDemoRefuseOutwardAction();
+#else
 		UIActivityViewController *share = [[UIActivityViewController alloc]
 			initWithActivityItems:@[ link ]
 			applicationActivities:nil];
 		[self presentViewController:share animated:YES completion:nil];
+#endif
 	}
 }
 

@@ -10,6 +10,7 @@
 #import "TGSnackbar.h"
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
+#import "TGContactsService.h"
 
 @implementation TGInviteLinksViewController (LinkActions)
 
@@ -261,7 +262,7 @@
 		return;
 	self.pendingRequest = request;
 
-	NSString *name = [[TGClient shared] nameForUserId:request.userId];
+	NSString *name = [TGContactsService nameForUserId:request.userId];
 
 	TGActionSheetAction *approveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_RequestApprove() action:@"approve"];
 	TGActionSheetAction *declineAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Call_Decline() action:@"decline" type:TGActionSheetActionTypeDestructive];
@@ -299,7 +300,7 @@
 	self.requests = remaining;
 	if (self.requestTotal > 0)
 		self.requestTotal -= 1;
-	[self refreshScreen];
+	[self refreshModels];
 
 	__weak typeof(self) weakSelf = self;
 	void (^processed)(TDError *) = ^(TDError *error) {

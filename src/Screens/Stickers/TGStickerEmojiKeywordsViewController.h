@@ -1,8 +1,8 @@
-#import "TGTableScreenController.h"
+#import "TGEmojiKeywordsController.h"
 
 @class TDEmojiCategory;
 
-@interface TGStickerEmojiKeywordsViewController : TGTableScreenController
+@interface TGStickerEmojiKeywordsViewController : TGEmojiKeywordsController
 
 @property (nonatomic, strong) TDEmojiCategory *category;
 

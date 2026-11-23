@@ -1,14 +1,14 @@
 #import "TGAutoDownloadViewController.h"
-#import "TGAutoDownloadScreen.h"
+#import "TGAutoDownloadListBridge.h"
+#import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
-#import "TGSettingsDefaults.h"
+#import "TGPreferences.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableRow.h"
 
 static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDownloadSettings *settings, BOOL useLess) {
 	TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:settings];
@@ -16,40 +16,30 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 	return [draft settings];
 }
 
-@interface TGAutoDownloadViewController () <TGAutoDownloadScreenSource>
+@interface TGAutoDownloadViewController () <TGAutoDownloadListHandler>
+
+@property (nonatomic, strong) TGAutoDownloadListBridge *list;
 
 @end
 
 @implementation TGAutoDownloadViewController
 
 - (instancetype)init {
-	__block __weak TGAutoDownloadViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAutoDownloadScreenBuild(source); } style:TGAutoDownloadScreenStyle()];
+	TGAutoDownloadListBridge *list = [[TGAutoDownloadListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	return self;
 }
 
-- (NSArray *)networkRows {
-	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
-	NSArray *titles = [TGAutoDownloadPresets networkTitles];
-	__weak typeof(self) weakSelf = self;
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSUInteger i = 0; i < kinds.count; i++) {
-		NSString *kind = kinds[i];
-		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:[@"network." stringByAppendingString:kind]
-			title:titles[i]
-			detail:[TGAutoDownloadPresets detailForNetwork:kind]
-			action:^{
-				[weakSelf openNetworkKind:kind];
-			}];
-		[rows addObject:[row styledWithTitleStyle:TGTableTextStyleBold17
-			detailStyle:TGTableTextStyleSystem
-			detailLines:1
-			disclosed:YES]];
-	}
-	return rows;
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([TGAutoDownloadPresets networkKinds], nil);
+}
+
+- (void)selectModel:(NSString *)kind {
+	[self openNetworkKind:kind];
 }
 
 - (void)openNetworkKind:(NSString *)kind {
@@ -57,14 +47,12 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 }
 
 - (BOOL)useLessDataForCalls {
-	return [[NSUserDefaults standardUserDefaults] boolForKey:TGSettingsLessCallDataKey];
+	return [TGPreferences useLessDataForCalls];
 }
 
 - (void)setUseLessDataForCalls:(BOOL)useLess {
 	BOOL previous = [self useLessDataForCalls];
-	[[NSUserDefaults standardUserDefaults] setBool:useLess
-											forKey:TGSettingsLessCallDataKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
+	[TGPreferences setUseLessDataForCalls:useLess];
 
 	__weak typeof(self) weakSelf = self;
 	[self writeLessCallData:useLess completion:^(TDError *error) {
@@ -73,9 +61,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[[NSUserDefaults standardUserDefaults] setBool:previous
-												forKey:TGSettingsLessCallDataKey];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		[TGPreferences setUseLessDataForCalls:previous];
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()

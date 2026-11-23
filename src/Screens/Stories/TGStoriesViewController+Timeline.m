@@ -14,6 +14,8 @@
 #import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryDerivation.h"
+#import "TDLib.h"
 #import "TGStoryTextViewController.h"
 
 #import "TGStoryContactPicker.h"
@@ -60,12 +62,9 @@
 }
 
 - (NSTimeInterval)currentStoryDuration {
-	NSDictionary *story = [self currentStory];
-	if ([TGStoryString(story, @"kind") isEqualToString:@"video"]) {
-		NSTimeInterval videoDuration = [[story objectForKey:@"duration"] doubleValue];
-		if (videoDuration > 0.0)
-			return videoDuration;
-	}
+	TDStoryVideo *video = TGStoryVideoOf([self currentStory]);
+	if (video != nil && video.duration > 0.0)
+		return video.duration;
 	return kStoryDuration;
 }
 

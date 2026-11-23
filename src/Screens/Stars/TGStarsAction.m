@@ -5,7 +5,7 @@ NSDictionary *TGStarsAction(NSString *title,
 	BOOL destructive,
 	void (^block)(void)) {
 	NSMutableDictionary *action = [NSMutableDictionary dictionary];
-	action[@"title"] = title ?: @"";
+	action[@"title"] = title;
 	if (value.length)
 		action[@"value"] = value;
 	if (destructive)

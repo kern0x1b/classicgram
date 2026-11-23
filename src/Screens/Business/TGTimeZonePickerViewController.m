@@ -1,45 +1,65 @@
 #import "TGTimeZonePickerViewController.h"
-#import "TGTimeZonePickerDataSource.h"
-#import "TGTimeZonePickerScreen.h"
+#import "TGTimeZonePickerContent.h"
 
-@interface TGTimeZonePickerViewController ()
-@property (nonatomic, strong) TGTimeZonePickerDataSource *source;
+@interface TGTimeZonePickerRow : NSObject <TGTimeZonePickerItem>
+
+@property (nonatomic, copy) NSString *zoneId;
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, copy) NSString *detail;
+@property (nonatomic, assign) BOOL selected;
+
 @end
 
-@implementation TGTimeZonePickerViewController {
-	BOOL _picked;
+@implementation TGTimeZonePickerRow
+
+@end
+
+static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
+	NSInteger seconds = zone.secondsFromGMT;
+	NSInteger hours = seconds / 3600;
+	NSInteger minutes = labs(seconds % 3600) / 60;
+	return minutes == 0
+		? [NSString stringWithFormat:@"UTC%+ld", (long)hours]
+		: [NSString stringWithFormat:@"UTC%+ld:%02ld", (long)hours, (long)minutes];
 }
 
-- (instancetype)init {
-	TGTimeZonePickerDataSource *source = [[TGTimeZonePickerDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGTimeZonePickerScreenBuild(source); } style:TGTimeZonePickerScreenStyle()];
-	if (self) {
-		self.source = source;
-		__weak typeof(self) weakSelf = self;
-		source.onPick = ^(NSString *timeZoneId) {
-			[weakSelf pickTimeZone:timeZoneId];
-		};
-	}
+@interface TGTimeZonePickerViewController () <TGTimeZonePickerBridge>
+
+@property (nonatomic, copy) NSString *selectedTimeZoneId;
+@property (nonatomic, strong) NSArray *zoneIds;
+
+@end
+
+@implementation TGTimeZonePickerViewController
+
+- (instancetype)initWithSelectedTimeZoneId:(NSString *)timeZoneId {
+	self = [super init];
+	if (!self)
+		return nil;
+	self.bridge = self;
+	self.selectedTimeZoneId = [timeZoneId copy];
+	self.zoneIds = [[NSTimeZone knownTimeZoneNames] sortedArrayUsingSelector:@selector(compare:)];
 	return self;
 }
 
-- (void)viewDidLoad {
-	[self syncSource];
-	[super viewDidLoad];
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
-- (void)syncSource {
-	self.source.selectedTimeZoneId = self.selectedTimeZoneId;
-}
-
-- (void)pickTimeZone:(NSString *)timeZoneId {
-	if (_picked)
-		return;
-	_picked = YES;
-	void (^picked)(NSString *) = self.onPicked;
-	[self.navigationController popViewControllerAnimated:YES];
-	if (picked)
-		picked(timeZoneId);
+- (TGTimeZonePickerContent *)content {
+	NSMutableArray *zones = [NSMutableArray arrayWithCapacity:self.zoneIds.count];
+	for (NSString *identifier in self.zoneIds) {
+		NSTimeZone *zone = [NSTimeZone timeZoneWithName:identifier];
+		TGTimeZonePickerRow *row = [[TGTimeZonePickerRow alloc] init];
+		row.zoneId = identifier;
+		row.title = identifier;
+		row.detail = zone ? TGTimeZoneOffsetText(zone) : nil;
+		row.selected = [identifier isEqualToString:self.selectedTimeZoneId];
+		[zones addObject:row];
+	}
+	TGTimeZonePickerContent *content = [[TGTimeZonePickerContent alloc] init];
+	content.zones = zones;
+	return content;
 }
 
 @end

@@ -22,7 +22,7 @@ NSString *TGAccountCodeDescription(TDAuthenticationCodeType *type, NSString *pho
 			return TGStr_Login_Account_FlashCallNotice();
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFragment:
 			return TGStr_Login_EnterCodeFragmentText(TGFlattenLength(phone) ? phone : TGStr_Login_Account_YourPhone());
-		default:
+		case TDAuthenticationCodeTypeKindUnknown:
 			return type ? TGStr_Login_Account_EnterCodeReceived() : @"";
 	}
 }
@@ -41,7 +41,9 @@ NSString *TGAccountNextTitle(TDAuthenticationCodeType *type) {
 			return TGStr_Login_GetCodeViaFragment();
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage:
 			return TGStr_Login_Account_SendCodeViaTelegram();
-		default:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseAndroid:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseIos:
+		case TDAuthenticationCodeTypeKindUnknown:
 			return type ? TGStr_Login_Account_SendCodeAgain() : @"";
 	}
 }
@@ -62,19 +64,16 @@ NSInteger TGAccountCodeLength(TDAuthenticationCodeType *type) {
 			return ((TDAuthenticationCodeTypeSms *)type).length;
 		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage:
 			return ((TDAuthenticationCodeTypeTelegramMessage *)type).length;
-		default:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall:
+		case TDAuthenticationCodeTypeKindUnknown:
 			return 0;
 	}
 }
 
 TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSString *> *active, NSArray<NSString *> *disabled) {
-	return [TDUsernames objectWithJSON:@{
-		@"@type" : @"usernames",
-		@"active_usernames" : active,
-		@"disabled_usernames" : disabled,
-		@"editable_username" : usernames.editableUsername ?: @"",
-		@"collectible_usernames" : usernames.collectibleUsernames ?: @[],
-	}];
+	return [[TDUsernames alloc] initWithActiveUsernames:active disabledUsernames:disabled editableUsername:usernames.editableUsername ?: @"" collectibleUsernames:usernames.collectibleUsernames ?: @[]];
 }
 
 NSArray<TDReceivedGift *> *TGAccountGiftsPinnedFirst(TDReceivedGifts *gifts) {

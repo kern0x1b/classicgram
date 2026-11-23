@@ -30,6 +30,9 @@ static inline UIEdgeInsets UIEdgeInsetsMake(CGFloat top, CGFloat left,
 	return insets;
 }
 
+@protocol UIScrollViewDelegate <NSObject>
+@end
+
 @class UIColor;
 @class UILabel;
 @class UIImageView;
@@ -236,8 +239,33 @@ NSData *UIImagePNGRepresentation(UIImage *image);
 
 extern NSString *const UIApplicationDidReceiveMemoryWarningNotification;
 extern NSString *const UIApplicationDidEnterBackgroundNotification;
+extern NSString *const UIApplicationDidBecomeActiveNotification;
+extern NSString *const UIApplicationDidChangeStatusBarOrientationNotification;
+extern NSString *const UIApplicationWillChangeStatusBarOrientationNotification;
+extern NSString *const UIApplicationWillEnterForegroundNotification;
+extern NSString *const UIApplicationWillTerminateNotification;
+extern NSString *const UIKeyboardWillChangeFrameNotification;
+extern NSString *const UIKeyboardWillHideNotification;
+extern NSString *const UIKeyboardWillShowNotification;
 
 @interface UIBarButtonItem : NSObject
+@end
+
+@class UINavigationController;
+
+@interface UIViewController : NSObject
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, strong) UINavigationController *navigationController;
+@property (nonatomic, strong) UIViewController *presentingViewController;
+- (UIView *)view;
+- (void)viewDidLoad;
+- (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion;
+@end
+
+@interface UINavigationController : UIViewController
+@end
+
+@interface UITableViewController : UIViewController
 @end
 
 @interface UITableView : UIView

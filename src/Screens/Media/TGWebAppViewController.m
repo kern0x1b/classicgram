@@ -1,6 +1,6 @@
 #import "TGWebAppViewController.h"
 #import "TGWebAppBridge.h"
-#import "TGClient+WebApps.h"
+#import "TGWebAppService.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGIcons.h"
@@ -183,7 +183,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 		return;
 	self.closed = YES;
 	if (self.launchId)
-		[[TGClient shared] closeWebAppLaunch:self.launchId];
+		[TGWebAppService closeWebAppLaunch:self.launchId];
 	[self dismissModalViewControllerAnimated:YES];
 }
 

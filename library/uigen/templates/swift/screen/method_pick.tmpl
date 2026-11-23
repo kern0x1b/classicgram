@@ -1,0 +1,5 @@
+    private func pickItem(_ item: {{name}}Item) {
+        let pick = onPick
+        navigationController?.popViewController(animated: true)
+        pick?(item)
+    }

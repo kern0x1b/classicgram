@@ -1,17 +1,8 @@
 #import "TGDirectMessagesSettingsDataSource.h"
-#import "TDLib.h"
-#import "TGNetworkDerivation.h"
+#import "TGDirectMessagesSettingsContent.h"
 #import "TGStrings.h"
-#import "TGClient.h"
-#import "TGClient+Network.h"
-#import "TGDirectMessagesSettingsViewController.h"
-#import "TGLocalization.h"
 
 static const NSInteger kTGDMDefaultCommissionPercent = 85;
-
-@interface TGDirectMessagesSettingsDataSource ()
-@property (nonatomic, assign) NSInteger commissionPercent;
-@end
 
 @implementation TGDirectMessagesSettingsDataSource
 
@@ -22,97 +13,70 @@ static const NSInteger kTGDMDefaultCommissionPercent = 85;
 	return self;
 }
 
-- (void)loadCommission {
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"paid_message_earnings_per_mille" completion:^(TDOptionValue *value, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		NSNumber *earnings = error ? nil : TGNetworkOptionNumber(value);
-		if (!strongSelf || !earnings)
-			return;
-		NSInteger percent = [earnings integerValue] / 10;
-		if (percent <= 0)
-			return;
-		strongSelf.commissionPercent = percent;
-		[strongSelf.controller refreshScreen];
-	}];
+- (TGDirectMessagesSettingsContent *)content {
+	TGDirectMessagesSettingsContent *content = [[TGDirectMessagesSettingsContent alloc] init];
+	content.screenTitle = self.chatTitle.length ? self.chatTitle
+												: TGStr_Chat_Monoforum_Subtitle();
+	content.isEnabled = self.messagesEnabled;
+	content.hasDetailSection = self.messagesEnabled;
+	content.hasTopicsChat = self.topicsChatId != 0;
+	content.priceFooterText = TGStr_ChannelMessages_PriceSectionFooterValue([@(self.commissionPercent) stringValue]);
+	content.priceRowDetailText = self.starCount > 0
+		? TGStr_Privacy_Messages_Stars(self.starCount)
+		: TGStr_Chat_PostSuggestion_PriceFree();
+	content.starCountText = self.starCount > 0
+		? [NSString stringWithFormat:@"%ld", (long)self.starCount]
+		: @"0";
+	return content;
 }
 
-- (NSString *)screenTitle {
-	return self.controller.chatTitle.length ? self.controller.chatTitle
-										   : TGStr_Chat_Monoforum_Subtitle();
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
 }
 
-- (BOOL)isEnabled {
-	return self.controller.enabled;
+- (void)requestScreenRefresh {
+	if (self.screenChanged)
+		self.screenChanged();
 }
 
 - (void)setEnabled:(BOOL)on {
-	TGDirectMessagesSettingsViewController *controller = self.controller;
-	BOOL previous = controller.enabled;
-	controller.enabled = on;
-	[controller refreshScreen];
-	if (!controller.onChange)
+	BOOL previous = self.messagesEnabled;
+	self.messagesEnabled = on;
+	if (!self.onChange)
 		return;
 	__weak typeof(self) weakSelf = self;
-	controller.onChange(on, controller.starCount, ^(BOOL ok) {
+	self.onChange(on, self.starCount, ^(BOOL ok) {
 		TGDirectMessagesSettingsDataSource *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
-		strongSelf.controller.enabled = previous;
-		[strongSelf.controller refreshScreen];
+		strongSelf.messagesEnabled = previous;
+		[strongSelf requestScreenRefresh];
 	});
 }
 
-- (BOOL)hasDetailSection {
-	return self.controller.enabled;
-}
-
-- (BOOL)hasTopicsChat {
-	return self.controller.topicsChatId != 0;
-}
-
-- (NSString *)priceFooterText {
-	return TGStr_ChannelMessages_PriceSectionFooterValue([@(self.commissionPercent) stringValue]);
-}
-
-- (NSString *)priceRowDetailText {
-	NSInteger starCount = self.controller.starCount;
-	return starCount > 0
-		? TGStr_Privacy_Messages_Stars(starCount)
-		: TGStr_Chat_PostSuggestion_PriceFree();
-}
-
-- (NSString *)starCountText {
-	NSInteger starCount = self.controller.starCount;
-	return starCount > 0
-		? [NSString stringWithFormat:@"%ld", (long)starCount]
-		: @"0";
-}
-
 - (void)setStarCount:(NSString *)value completion:(void (^)(BOOL success))completion {
-	TGDirectMessagesSettingsViewController *controller = self.controller;
-	NSInteger previous = controller.starCount;
+	NSInteger previous = self.starCount;
 	NSInteger newStarCount = MAX(0, [value integerValue]);
-	controller.starCount = newStarCount;
-	[controller refreshScreen];
-	if (!controller.onChange) {
+	self.starCount = newStarCount;
+	[self requestScreenRefresh];
+	if (!self.onChange) {
 		completion(YES);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	controller.onChange(controller.enabled, newStarCount, ^(BOOL ok) {
+	self.onChange(self.messagesEnabled, newStarCount, ^(BOOL ok) {
 		TGDirectMessagesSettingsDataSource *strongSelf = weakSelf;
 		if (strongSelf && !ok) {
-			strongSelf.controller.starCount = previous;
-			[strongSelf.controller refreshScreen];
+			strongSelf.starCount = previous;
+			[strongSelf requestScreenRefresh];
 		}
 		completion(ok);
 	});
 }
 
 - (void)openTopics {
-	if (self.controller.onOpenTopics)
-		self.controller.onOpenTopics();
+	if (self.onOpenTopics)
+		self.onOpenTopics();
 }
 
 @end

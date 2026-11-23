@@ -2,8 +2,8 @@ setTdlibParameters | not implemented: account
 checkAuthenticationPremiumPurchase | not implemented: premium
 setAuthenticationPremiumPurchaseTransaction | not implemented: premium
 requestQrCodeAuthentication | not implemented: account
-getAuthenticationPasskeyParameters | not implemented: account
-checkAuthenticationPasskey | not implemented: account
+getAuthenticationPasskeyParameters | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+checkAuthenticationPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 checkAuthenticationWebToken | not implemented: account
 sendAuthenticationFirebaseSms | not implemented: account
 checkAuthenticationBotToken | not implemented: account
@@ -11,26 +11,20 @@ destroy | not implemented: account
 getCurrentState | not implemented: account
 setDatabaseEncryptionKey | not implemented: account
 isLoginEmailAddressRequired | not implemented: account
-cancelRecoveryEmailAddressVerification | not implemented: account
 createTemporaryPassword | not implemented: account
 getTemporaryPasswordState | not implemented: account
 getMessageLocally | not implemented: messages
 getMessages | not implemented: messages
 getPollOptionProperties | not implemented: settings
-getMessageAuthor | not implemented: messages
-searchChats | not implemented: chats
-getRecommendedChats | not implemented: chats
-getChatSimilarChatCount | not implemented: chats
+getRecommendedChats | deliberately not implemented: no UI in the iOS client's channel profile (the similar channels list covers it)
 getBotSimilarBotCount | not implemented: bots
-getRecentlyOpenedChats | not implemented: chats
+getRecentlyOpenedChats | deliberately not implemented: the empty-query Recent section already matches the original client, and this list has no removal call, so a row the user removed from Recent would come back
 checkCreatedPublicChatsLimit | not implemented: chats
-getDirectMessagesChatTopicMessageByDate | not implemented: messages
 deleteDirectMessagesChatTopicHistory | not implemented: messages
 deleteDirectMessagesChatTopicMessagesByDate | not implemented: messages
 unpinAllDirectMessagesChatTopicMessages | not implemented: messages
 readAllDirectMessagesChatTopicReactions | not implemented: messages
 getDirectMessagesChatTopicRevenue | not implemented: payments
-getSavedMessagesTopicMessageByDate | not implemented: messages
 loadCommunityFullInfo | not implemented: groups
 createCommunity | not implemented: groups
 setCommunityName | not implemented: groups
@@ -50,7 +44,6 @@ clickVideoMessageAdvertisement | deliberately never implemented: no advertising,
 reportVideoMessageAdvertisement | deliberately never implemented: no advertising, see AGENTS.md
 removeNotification | not implemented: settings
 getMessageEmbeddingCode | not implemented: messages
-getMessageLinkInfo | not implemented: messages
 createTextCompositionStyle | not implemented: messages
 editTextCompositionStyle | not implemented: messages
 deleteTextCompositionStyle | not implemented: messages
@@ -60,11 +53,8 @@ addTextCompositionStyle | not implemented: messages
 removeTextCompositionStyle | not implemented: messages
 translateRichMessage | not implemented: messages
 translateMessageRichMessage | not implemented: messages
-summarizeMessage | not implemented: messages
-composeTextWithAi | not implemented: messages
 composeRichMessageWithAi | not implemented: messages
 createRichMessageWithAi | not implemented: messages
-fixTextWithAi | not implemented: messages
 fixRichMessageWithAi | not implemented: messages
 sendEphemeralMessage | not implemented: messages
 addLocalMessage | not implemented: messages
@@ -77,14 +67,12 @@ addChatWelcomeMessage | not implemented: messages
 editChatWelcomeMessage | not implemented: messages
 deleteChatWelcomeMessage | not implemented: messages
 deleteAllChatWelcomeMessages | not implemented: messages
-getPasskeyParameters | not implemented: account
-addLoginPasskey | not implemented: account
-getLoginPasskeys | not implemented: account
-removeLoginPasskey | not implemented: account
+getPasskeyParameters | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+addLoginPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+getLoginPasskeys | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+removeLoginPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 getCustomEmojiReactionAnimations | not implemented: messages
-clearRecentReactions | not implemented: messages
 setPaidMessageReactionType | not implemented: payments
-getTextEntities | not implemented: messages
 parseTextEntities | not implemented: messages
 getMarkdownText | not implemented: messages
 getCountryFlagEmoji | not implemented: account
@@ -95,8 +83,6 @@ getJsonValue | not implemented: other
 getJsonString | not implemented: other
 getThemeParametersJsonString | not implemented: settings
 deletePollOption | not implemented: settings
-getPollVoters | not implemented: messages
-stopPoll | not implemented: messages
 getPreparedInlineMessage | not implemented: messages
 getPreparedKeyboardButton | not implemented: bots
 getGrossingWebAppBots | not implemented: bots
@@ -109,14 +95,11 @@ sendWebAppData | not implemented: bots
 checkWebAppFileDownload | not implemented: bots
 deleteChatReplyMarkup | not implemented: messages
 stopPendingMessage | not implemented: messages
-openMessageContent | not implemented: messages
-clickAnimatedEmojiMessage | not implemented: messages
 getLinkWebBrowserType | not implemented: bots
 createBasicGroupChat | not implemented: groups
 createSupergroupChat | not implemented: groups
 getGiftChatThemes | not implemented: payments
 processChatHasProtectedContentDisableRequest | not implemented: chats
-toggleChatViewAsTopics | not implemented: chats
 toggleChatDefaultDisableNotification | not implemented: settings
 setChatAvailableReactions | not implemented: messages
 setChatClientData | not implemented: chats
@@ -128,7 +111,6 @@ startLiveStory | not implemented: stories
 getAttachmentMenuBot | not implemented: bots
 toggleBotIsAddedToAttachmentMenu | not implemented: bots
 getUpgradedGiftEmojiStatuses | not implemented: payments
-clearRecentEmojiStatuses | not implemented: chats
 preliminaryUploadFile | not implemented: files
 cancelPreliminaryUploadFile | not implemented: files
 writeGeneratedFilePart | not implemented: files
@@ -204,7 +186,6 @@ getDefaultChatPhotoCustomEmojiStickers | not implemented: chats
 getDefaultProfilePhotoCustomEmojiStickers | not implemented: users
 getDefaultBackgroundCustomEmojiStickers | not implemented: settings
 getOwnedBots | not implemented: bots
-removeRecentHashtag | not implemented: chats
 setMainProfileTab | not implemented: users
 toggleHasSponsoredMessagesEnabled | deliberately never implemented: no advertising, see AGENTS.md
 sendPhoneNumberFirebaseSms | not implemented: account
@@ -250,7 +231,6 @@ sendGiftPurchaseOffer | not implemented: payments
 processGiftPurchaseOffer | not implemented: payments
 getGiftsForCrafting | not implemented: payments
 getUpgradedGiftsPromotionalAnimation | not implemented: payments
-getSupportUser | not implemented: users
 searchBackground | not implemented: settings
 setCustomLanguagePack | not implemented: settings
 editCustomLanguagePackInfo | not implemented: settings
@@ -268,10 +248,8 @@ getStarWithdrawalUrl | not implemented: payments
 getStarAdAccountUrl | not implemented: payments
 getGramRevenueStatistics | not implemented: payments
 getGramWithdrawalUrl | not implemented: payments
-getMessagePublicForwards | not implemented: messages
 getDatabaseStatistics | not implemented: account
 addNetworkStatistics | not implemented: network
-getBankCardInfo | not implemented: other
 getPassportElement | not implemented: account
 getAllPassportElements | not implemented: account
 setPassportElement | not implemented: account
@@ -283,7 +261,6 @@ uploadStickerFile | not implemented: files
 replaceStickerInSet | not implemented: stickers
 setCustomEmojiStickerSetThumbnail | not implemented: files
 setStickerMaskPosition | not implemented: stickers
-getMapThumbnailFile | not implemented: files
 getPremiumStickerExamples | not implemented: premium
 clickPremiumSubscriptionButton | not implemented: premium
 getPremiumGiveawayPaymentOptions | not implemented: premium
@@ -337,3 +314,8 @@ pageBlockTable | not implemented
 pageBlockMap | not implemented
 pageBlockButtonRow | not implemented
 pageBlockUnsupported | not implemented
+setChatActiveStoriesList | not implemented: stories
+setReactionNotificationSettings | not implemented: notifications
+toggleSupergroupJoinToSendMessages | not implemented: groups
+toggleSupergroupJoinByRequest | not implemented: groups
+toggleDownloadIsPaused | not implemented: no caller

@@ -1,16 +1,20 @@
 #import "TGChatViewController.h"
 #import "TDError.h"
+#import "TGBotService.h"
+#import "TGContactsService.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Bots.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+DirectMessages.h"
-#import "TGClient+Gifs.h"
+#import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInlineQueryResultStrip.h"
+#import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
+#import "TGMessageService.h"
 
 static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
@@ -29,7 +33,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 }
 
 - (BOOL)updateInlineBotQueryTrigger {
-	NSString *text = self.input.text ?: @"";
+	NSString *text = self.input.text;
 	NSRange usernameRange = TGInlineBotUsernameRangeInText(text);
 	if (usernameRange.location == NSNotFound) {
 		[self clearInlineBotQuery];
@@ -80,7 +84,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 	self.inlineQueryResolvingUsername = username;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userIdForUsername:username completion:^(int64_t userId, TDError *error) {
+	[TGContactsService userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -91,7 +95,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			return;
 		}
 
-		[[TGClient shared] businessBotEligibilityForUserId:userId
+		[TGContactsService businessBotEligibilityForUserId:userId
 												  completion:^(BOOL isBot, BOOL canConnectToBusiness, TDError *error) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
@@ -103,7 +107,8 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 				return;
 			}
 
-			NSMutableArray *cache = [(innerSelf.recentInlineBotList ?: @[]) mutableCopy];
+			NSArray *recent = innerSelf.recentInlineBotList;
+			NSMutableArray *cache = recent ? [recent mutableCopy] : [NSMutableArray array];
 			[cache addObject:@{ @"id" : @(userId), @"username" : username }];
 			innerSelf.recentInlineBotList = cache;
 
@@ -120,7 +125,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.inlineQueryGeneration)
 				return;
-			[strongSelf runInlineQueryForBot:botId query:query offset:nil];
+			[strongSelf runInlineQueryForBot:botId query:query offset:@""];
 		});
 }
 
@@ -170,7 +175,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		UIViewAutoresizingFlexibleTopMargin;
 
 	__weak typeof(self) weakSelf = self;
-	strip.onResultPicked = ^(NSDictionary *result) {
+	strip.onResultPicked = ^(TGInlineResultItem *result) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -186,10 +191,10 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.inlineQueryBotId)
 			return;
-		[[TGClient shared] startBot:strongSelf.inlineQueryBotId
-							  inChat:strongSelf.chatId
-						   parameter:strongSelf.inlineQueryButtonParameter
-						  completion:^(TDError *error) {
+		[TGBotService startBotWithBotUserId:strongSelf.inlineQueryBotId
+							  chatId:strongSelf.chatId
+						   parameter:(strongSelf.inlineQueryButtonParameter ?: @"")
+						  completion:^(TDMessage *message, TDError *error) {
 							  TGChatViewController *innerSelf = weakSelf;
 							  if (!innerSelf || !error)
 								  return;
@@ -208,13 +213,19 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	self.inlineQueryStrip = strip;
 }
 
-- (void)sendInlineQueryResult:(NSDictionary *)result {
-	if ([result[@"kind"] isEqualToString:@"animation"]) {
-		long long fileId = [result[@"fileId"] longLongValue];
-		if (fileId != 0)
-			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
+- (void)sendInlineQueryResult:(TGInlineResultItem *)result {
+	if (result.kind == TDInlineQueryResultKindInlineQueryResultAnimation) {
+		long long fileId = result.fileId.longLongValue;
+		if (fileId != 0) {
+			__weak typeof(self) weakSelf = self;
+			[TGStickerCatalogService saveGifWithFileId:fileId completion:^(TDError *error) {
+				TGChatViewController *strongSelf = weakSelf;
+				if (strongSelf && error != nil)
+					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+			}];
+		}
 	}
-	[[TGClient shared] sendInlineResult:result[@"id"]
+	[TGMessageService sendInlineResult:result.identifier
 								queryId:self.inlineQueryId
 								 toChat:self.chatId
 								 thread:self.threadId

@@ -15,6 +15,7 @@
 #import "TGMapBubbleCell.h"
 #import "TGAudioMetadata.h"
 #import "TGLinkPreviewView.h"
+#import "TGLinkPreviewPresentation.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGMusicPlayer.h"
@@ -27,9 +28,9 @@ static UIColor *TGBitmapDiscColour(void) {
 
 @implementation TGChatViewController (LayoutBitmaps)
 
-- (void)tg_configureBaseBitmapsForCell:(TGBubbleCellBase *)cell message:(NSDictionary *)m {
+- (void)tg_configureBaseBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	if (!cell.senderAvatar.hidden) {
-		NSString *forwardName = m[@"forward"];
+		NSString *forwardName = m.forwardFrom;
 		NSString *avatarName = forwardName.length ? forwardName : cell.sender.text;
 		cell.senderAvatar.image = cell.avatarChatId != 0
 			? [self avatarForChat:cell.avatarChatId name:avatarName]
@@ -40,15 +41,15 @@ static UIColor *TGBitmapDiscColour(void) {
 	[self tg_configureQuoteBitmapForCell:cell message:m];
 }
 
-- (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(NSDictionary *)m {
-	NSDictionary *preview = [self previewFor:m];
-	BOOL isRichMessage = [TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"];
+- (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
+	TGLinkPreviewPresentation *preview = [self previewFor:m];
+	BOOL isRichMessage = [m.message.content.typeName isEqualToString:@"messageRichMessage"];
 	if (!preview)
 		return;
-	if (!isRichMessage && ![preview[@"url"] length])
+	if (!isRichMessage && !preview.url.length)
 		return;
 
-	BOOL mine = TGMessageModel(m).isOutgoing;
+	BOOL mine = m.message.isOutgoing;
 	__weak typeof(self) weakSelf = self;
 	cell.linkPreview.buttonTitleOverride = isRichMessage
 		? TGStr_Conversation_ReadMore()
@@ -58,7 +59,7 @@ static UIColor *TGBitmapDiscColour(void) {
 								  outgoing:mine
 								  maxWidth:cell.linkPreview.frame.size.width];
 	if (isRichMessage) {
-		NSDictionary *capturedMessage = m;
+		TGMessagePresentation *capturedMessage = m;
 		void (^openReader)(NSString *) = ^(NSString *unusedUrl) {
 			(void)unusedUrl;
 			[weakSelf openRichMessage:capturedMessage];
@@ -67,10 +68,10 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.linkPreview.onInstantView = openReader;
 		cell.linkPreview.onOpenMedia = nil;
 	} else {
-		NSDictionary *capturedPreview = preview;
+		TGLinkPreviewPresentation *capturedPreview = preview;
 		cell.linkPreview.onOpen = ^(NSString *url) { [weakSelf openLink:url]; };
 		cell.linkPreview.onInstantView = ^(NSString *url) { [weakSelf openInstantView:url]; };
-		cell.linkPreview.onOpenMedia = [capturedPreview[@"photoFileId"] isKindOfClass:NSNumber.class]
+		cell.linkPreview.onOpenMedia = capturedPreview.photoFileId
 			? ^(NSString *unusedUrl) {
 				(void)unusedUrl;
 				[weakSelf showGalleryForLinkPreview:capturedPreview];
@@ -79,7 +80,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 }
 
-- (void)tg_configureQuoteBitmapForCell:(TGBubbleCellBase *)cell message:(NSDictionary *)m {
+- (void)tg_configureQuoteBitmapForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	TGQuoteBadgeView *badge = cell.quoteBadge;
 	if (badge.hidden || badge.thumbnail.hidden)
 		return;
@@ -98,7 +99,7 @@ static UIColor *TGBitmapDiscColour(void) {
 		: UIViewContentModeScaleAspectFill;
 }
 
-- (void)tg_configurePhotoBitmapsForCell:(TGPhotoBubbleCell *)cell message:(NSDictionary *)m {
+- (void)tg_configurePhotoBitmapsForCell:(TGPhotoBubbleCell *)cell message:(TGMessagePresentation *)m {
 	if (!cell.picture.hidden)
 		[self applyPictureTo:cell.picture message:m atSize:cell.picture.bounds.size];
 
@@ -115,27 +116,27 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 }
 
-- (void)tg_configureMapBitmapsForCell:(TGMapBubbleCell *)cell message:(NSDictionary *)m {
+- (void)tg_configureMapBitmapsForCell:(TGMapBubbleCell *)cell message:(TGMessagePresentation *)m {
 	if (!cell.picture.hidden)
 		[self applyPictureTo:cell.picture message:m atSize:cell.picture.bounds.size];
 }
 
-- (void)tg_configureStickerBitmapsForCell:(TGStickerBubbleCell *)cell message:(NSDictionary *)m {
+- (void)tg_configureStickerBitmapsForCell:(TGStickerBubbleCell *)cell message:(TGMessagePresentation *)m {
 	if (!cell.picture.hidden)
 		[self applyPictureTo:cell.picture message:m atSize:cell.picture.bounds.size];
 }
 
-- (void)tg_configureServiceBitmapsForCell:(TGServiceRowCell *)cell message:(NSDictionary *)m {
+- (void)tg_configureServiceBitmapsForCell:(TGServiceRowCell *)cell message:(TGMessagePresentation *)m {
 	if (!cell.picture.hidden)
 		[self applyPictureTo:cell.picture message:m atSize:cell.picture.bounds.size];
 }
 
-- (void)tg_configureFileBitmapsForCell:(TGFileBubbleCell *)cell message:(NSDictionary *)m {
+- (void)tg_configureFileBitmapsForCell:(TGFileBubbleCell *)cell message:(TGMessagePresentation *)m {
 	TGTheme *theme = [TGTheme shared];
-	NSString *kind = m[@"kind"];
+	NSString *kind = m.kind;
 	BOOL isContact = [kind isEqualToString:@"messageContact"];
 	BOOL isAudio = [kind isEqualToString:@"messageAudio"];
-	BOOL mine = TGMessageModel(m).isOutgoing;
+	BOOL mine = m.message.isOutgoing;
 	BOOL hasThumb = [self fileCellShowsThumbnailFor:m];
 
 	UIImage *cover = isAudio
@@ -148,7 +149,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 	if (!cell.picture.hidden) {
 		if (isContact) {
-			int64_t contactId = ((TDMessageContact *)TGMessageModel(m).content).contact.userId;
+			int64_t contactId = ((TDMessageContact *)m.message.content).contact.userId;
 			NSString *name = [self contactNameFor:m];
 			UIImage *avatar = [self avatarForUser:contactId name:name];
 			cell.picture.image = avatar;
@@ -169,7 +170,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	if (!cell.fileStatus.hidden) {
 		NSDictionary *state = [self fileStateFor:m];
 		BOOL playing = isAudio &&
-			TGMessageModel(m).identifier == [self playingMessageId] &&
+			m.message.identifier == [self playingMessageId] &&
 			[TGMusicPlayer shared].playing;
 		TGFileStatusKind statusKind = [self statusKindForFileState:state playable:isAudio playing:playing];
 		if (hasCover) {
@@ -187,12 +188,12 @@ static UIColor *TGBitmapDiscColour(void) {
 		}
 		cell.fileStatus.extensionText = (hasThumb || statusKind != TGFileStatusKindFile)
 			? nil
-			: [TGMessageMedia mediaOf:m].fileExtension;
+			: [TGMessageMedia mediaOf:m.message].fileExtension;
 		[cell.fileStatus setKind:statusKind progress:[state[@"progress"] floatValue]];
 	}
 
 	if (!cell.audioTime.hidden) {
-		BOOL current = TGMessageModel(m).identifier == [self playingMessageId];
+		BOOL current = m.message.identifier == [self playingMessageId];
 		cell.audioTime.textColor = [theme fileMetaColour];
 		cell.audioTime.text = [self audioClockTextFor:m current:current];
 
@@ -205,12 +206,12 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 }
 
-- (void)tg_configureVideoNoteBitmapsForCell:(TGVideoNoteBubbleCell *)cell message:(NSDictionary *)m {
+- (void)tg_configureVideoNoteBitmapsForCell:(TGVideoNoteBubbleCell *)cell message:(TGMessagePresentation *)m {
 	[self applyPictureTo:cell.picture message:m atSize:cell.picture.bounds.size];
 }
 
-- (void)tg_configureVoiceBitmapsForCell:(TGVoiceBubbleCell *)cell message:(NSDictionary *)m {
-	int64_t messageId = TGMessageModel(m).identifier;
+- (void)tg_configureVoiceBitmapsForCell:(TGVoiceBubbleCell *)cell message:(TGMessagePresentation *)m {
+	int64_t messageId = m.message.identifier;
 	BOOL playing = messageId != 0 && messageId == [self playingMessageId];
 	NSDictionary *state = [self fileStateFor:m];
 	BOOL local = [state[@"local"] boolValue];
@@ -228,7 +229,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	}
 
 	if (!cell.wave.hidden) {
-		NSData *waveform = [TGMessageMedia mediaOf:m].waveform;
+		NSData *waveform = [TGMessageMedia mediaOf:m.message].waveform;
 		cell.waveformData = waveform;
 		CGFloat played = playing ? [self playedFraction] : 0;
 		cell.wave.image = [TGIcons waveform:waveform
@@ -255,7 +256,7 @@ static UIColor *TGBitmapDiscColour(void) {
 }
 
 - (void)configureBitmapsForCell:(TGMessageRowCell *)cell atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return;
 

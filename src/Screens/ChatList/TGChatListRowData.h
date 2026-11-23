@@ -6,6 +6,8 @@
 
 @interface TGChatListRowData : NSObject <TGTableSlotData>
 
++ (instancetype)dataWithModel:(TGChatListRowData *)model;
+
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, copy) NSString *headerKind;
 @property (nonatomic, copy) NSString *title;

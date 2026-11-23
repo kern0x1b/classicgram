@@ -1,9 +1,6 @@
-#import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGWallpaperController.h"
 
-@interface TGWallpaperViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGWallpaperViewController : TGWallpaperController
 
 + (NSArray *)wallpaperColourNames;
 + (NSArray *)wallpaperColourValues;

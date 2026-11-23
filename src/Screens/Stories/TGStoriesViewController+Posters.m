@@ -10,6 +10,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -30,6 +31,7 @@
 #import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
+#import "TGSettingsService.h"
 
 @implementation TGStoriesViewController (Posters)
 
@@ -51,7 +53,7 @@
 	[_posterList addObject:[self posterEntryForCurrentChat]];
 	_posterIndex = 0;
 
-	NSArray *chats = [[TGClient shared] chats];
+	NSArray *chats = [TGSettingsService chats];
 	if (![chats isKindOfClass:[NSArray class]] || chats.count == 0)
 		return;
 	if (chats.count > 25)
@@ -66,9 +68,9 @@
 		if (chatId == 0 || chatId == _chatId)
 			continue;
 
-		NSString *title = TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
+		NSString *title = TGChatTitle(chat, [TGSettingsService savedMessagesChatId]);
 		pending++;
-		[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
+		[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			pending--;
 			if (strongSelf == nil)

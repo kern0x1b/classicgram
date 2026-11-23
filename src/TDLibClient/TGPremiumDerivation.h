@@ -3,6 +3,7 @@
 @class TDPremiumFeature;
 @class TDBusinessFeature;
 @class TDPremiumLimit;
+@class TDGiveawayPrize;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,5 +23,8 @@ NSString *TGPremiumBusinessSubtitle(NSString *_Nullable tag);
 NSString *TGPremiumFeatureTag(TDPremiumFeature *_Nullable feature);
 NSString *TGPremiumBusinessFeatureTag(TDBusinessFeature *_Nullable feature);
 NSString *TGPremiumLimitTag(TDPremiumLimit *_Nullable limit);
+
+int32_t TGPremiumPrizeMonths(TDGiveawayPrize *_Nullable prize);
+int64_t TGPremiumPrizeStars(TDGiveawayPrize *_Nullable prize);
 
 NS_ASSUME_NONNULL_END

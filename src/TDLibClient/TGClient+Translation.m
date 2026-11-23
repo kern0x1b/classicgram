@@ -4,8 +4,10 @@
 #import "TGClient+Translation.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGFlattenMessage.h"
+#import "TGClient+TDSenders.h"
+#import "TGLanguagePackDerivation.h"
 #import "TDLib.h"
 
 static NSString *TGTrString(id value) {
@@ -25,26 +27,6 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	return packs;
 }
 
-static id TGTrStringValue(TDLanguagePackStringValue *value) {
-	if ([value isKindOfClass:TDLanguagePackStringValueOrdinary.class])
-		return ((TDLanguagePackStringValueOrdinary *)value).value;
-	if (![value isKindOfClass:TDLanguagePackStringValuePluralized.class])
-		return nil;
-	TDLanguagePackStringValuePluralized *plural = (TDLanguagePackStringValuePluralized *)value;
-	NSDictionary *forms = @{@"zero" : plural.zeroValue ?: @"",
-		@"one" : plural.oneValue ?: @"",
-		@"two" : plural.twoValue ?: @"",
-		@"few" : plural.fewValue ?: @"",
-		@"many" : plural.manyValue ?: @"",
-		@"other" : plural.otherValue ?: @""};
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	for (NSString *form in forms) {
-		if (((NSString *)forms[form]).length)
-			out[form] = forms[form];
-	}
-	return out.count ? out : nil;
-}
-
 @implementation TGClient (Translation)
 
 #pragma mark - translating text
@@ -54,9 +36,14 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 			  toLanguage:(NSString *)languageCode
 					tone:(NSString *)tone
 			  completion:(void (^)(NSString *, NSArray *, NSString *))completion {
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil, nil, TGStr_Login_UnknownError());
+		return;
+	}
 	TDTranslateMessageText *request = [[TDTranslateMessageText alloc] initWithChatId:chatId
 																		   messageId:messageId
-																	  toLanguageCode:languageCode.length ? languageCode : @"en"
+																	  toLanguageCode:languageCode
 																				tone:tone ?: @""];
 	[self sendFunction:request completion:^(NSDictionary *result) {
 		if (!completion)
@@ -82,9 +69,15 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 		return;
 	}
 
+	if (!languageCode.length) {
+		if (completion)
+			completion(nil, nil, TGStr_Login_UnknownError());
+		return;
+	}
+
 	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:entities ?: @[]];
 	TDTranslateText *request = [[TDTranslateText alloc] initWithText:formatted
-													  toLanguageCode:languageCode.length ? languageCode : @"en"
+													  toLanguageCode:languageCode
 																tone:tone ?: @""];
 	[self sendFunction:request typedCompletion:^(TDFormattedText *answer, TDError *error) {
 		if (!completion)
@@ -126,7 +119,7 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 					completion:^(NSDictionary *option) {
 						NSString *current = TGTrString(TGTrDict(option)[@"value"]);
 						if (!current.length)
-							current = @"en";
+							current = [TGLocalization defaultLanguagePackId];
 						completion(packs ?: [NSArray array], current, failed);
 					}];
 	};
@@ -134,18 +127,7 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
 	[self sendFunction:remoteRequest
 		typedCompletion:^(TDLocalizationTargetInfo *target, TDError *error) {
-			NSArray *packs = TGTrPacks(target);
-			if (packs.count) {
-				answer(packs, NO);
-				return;
-			}
-			BOOL remoteFailed = error != nil;
-			TDGetLocalizationTargetInfo *localRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:YES];
-			[weakSelf sendFunction:localRequest
-				   typedCompletion:^(TDLocalizationTargetInfo *local, TDError *localError) {
-					   NSArray *localPacks = TGTrPacks(local);
-					   answer(localPacks, localPacks.count ? NO : remoteFailed || localError != nil);
-				   }];
+			answer(TGTrPacks(target), error != nil);
 		}];
 }
 
@@ -154,39 +136,6 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 		return;
 	TDSynchronizeLanguagePack *request = [[TDSynchronizeLanguagePack alloc] initWithLanguagePackId:packId];
 	[self sendFunction:request completion:nil];
-}
-
-- (void)languagePackStrings:(NSString *)packId
-					   keys:(NSArray *)keys
-				 completion:(void (^)(NSDictionary *))completion {
-	if (!completion)
-		return;
-	if (!packId.length) {
-		completion([NSDictionary dictionary]);
-		return;
-	}
-
-	NSMutableArray *wanted = [NSMutableArray array];
-	for (id key in keys) {
-		if ([key isKindOfClass:NSString.class])
-			[wanted addObject:key];
-	}
-
-	TDGetLanguagePackStrings *request = [[TDGetLanguagePackStrings alloc] initWithLanguagePackId:packId keys:wanted];
-	[self sendFunction:request
-		typedCompletion:^(TDLanguagePackStrings *result, TDError *error) {
-			if (error) {
-				completion(nil);
-				return;
-			}
-			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			for (TDLanguagePackString *item in result.strings) {
-				id value = TGTrStringValue(item.value);
-				if (item.key.length && value)
-					[out setObject:value forKey:item.key];
-			}
-			completion(out);
-		}];
 }
 
 - (void)deleteLanguagePack:(NSString *)packId
@@ -270,13 +219,13 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 			BOOL rtl = info.isRtl;
 			[innerSelf setLanguage:packId];
 			[innerSelf synchronizeLanguagePack:packId];
-			[innerSelf languagePackStrings:packId keys:nil completion:^(NSDictionary *strings) {
-				if (!strings) {
+			[innerSelf tdGetLanguagePackStringsWithLanguagePackId:packId keys:@[] completion:^(TDLanguagePackStrings *result, TDError *error) {
+				if (error != nil) {
 					if (completion)
 						completion(NO, NO);
 					return;
 				}
-				[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
+				[[TGLocalization shared] installPackId:packId strings:TGLanguagePackRuntimeStrings(result) pluralCode:pluralCode rtl:rtl];
 				if (completion)
 					completion(YES, NO);
 			}];
@@ -300,13 +249,6 @@ static id TGTrStringValue(TDLanguagePackStringValue *value) {
 			}
 			completion(TGTranscriptOfMessage(message));
 		}];
-}
-
-- (void)rateSpeechRecognitionForMessage:(int64_t)messageId
-								 inChat:(int64_t)chatId
-								   good:(BOOL)good {
-	TDRateSpeechRecognition *request = [[TDRateSpeechRecognition alloc] initWithChatId:chatId messageId:messageId isGood:good];
-	[self sendFunction:request completion:nil];
 }
 
 @end

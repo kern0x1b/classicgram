@@ -1,6 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGForumTopicService.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
@@ -14,16 +15,14 @@
 	self.actionTopic = nil;
 	self.reordering = YES;
 	self.orderDirty = NO;
-	[self rebuildTopicRows];
-	[self refreshScreen];
+	[self refreshModels];
 	[self.tableView setEditing:YES animated:YES];
 }
 
 - (void)endReordering {
 	self.reordering = NO;
 	[self.tableView setEditing:NO animated:YES];
-	[self rebuildTopicRows];
-	[self refreshScreen];
+	[self refreshModels];
 
 	BOOL remoteChangeWhileReordering = self.reloadPendingAfterReorder;
 	self.reloadPendingAfterReorder = NO;
@@ -46,7 +45,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] forumTopicsForChat:self.chatId
+	[TGForumTopicService forumTopicsForChat:self.chatId
 									query:nil
 							   offsetDate:0
 						  offsetMessageId:0
@@ -83,17 +82,16 @@
 	[ordered insertObject:topic atIndex:target];
 	self.topics = ordered;
 	self.orderDirty = YES;
-	[self rebuildTopicRows];
+	[self rebuildTopicModels];
 }
 
 - (void)sendPinnedTopicOrder:(NSArray *)ids {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedForumTopicsInChat:self.chatId topicIds:ids
-									   completion:^(TDError *error) {
-										   if (error)
-											   [weakSelf showError:TGStr_Topics_CouldNotReorder()];
-										   [weakSelf loadFirstPage];
-									   }];
+	[TGForumTopicService setPinnedForumTopicsWithChatId:self.chatId forumTopicIds:ids completion:^(__unused TDOk *ok, TDError *error) {
+		if (error)
+			[weakSelf showError:TGStr_Topics_CouldNotReorder()];
+		[weakSelf loadFirstPage];
+	}];
 }
 
 - (NSArray *)pinnedTopicIdsFromTopics:(NSArray *)topics {

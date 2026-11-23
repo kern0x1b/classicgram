@@ -1,23 +1,23 @@
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGReactionListViewController.h"
-#import "TGReactionListScreen.h"
+#import "TGReactionListListBridge.h"
 #import "TGReactionRowData.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionService.h"
+#import "TGContactsService.h"
 #import "TGReactionModels.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
 #import "TGClient.h"
-#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 
-@interface TGReactionListViewController () <TGReactionListScreenSource> {
+@interface TGReactionListViewController () <TGReactionListListHandler> {
 	int64_t _chatId;
 	int64_t _messageId;
 	NSArray *_filters;
@@ -37,16 +37,22 @@
 	id _customEmojiObserverToken;
 }
 
+@property (nonatomic, strong) TGReactionListListBridge *list;
+
+- (NSArray *)buildModels;
+- (void)refreshIfLoaded;
+
 @end
 
 @implementation TGReactionListViewController
 
 - (id)initWithMessage:(int64_t)messageId chatId:(int64_t)chatId chips:(NSArray *)chips {
-	__block __weak TGReactionListViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGReactionListScreenBuild(source); } style:TGReactionListScreenStyle()];
+	TGReactionListListBridge *list = [[TGReactionListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self == nil)
 		return nil;
-	source = self;
+	_list = list;
+	list.handler = self;
 
 	_messageId = messageId;
 	_chatId = chatId;
@@ -147,7 +153,7 @@
 	_nextOffset = nil;
 	_exhausted = NO;
 	_totalCount = 0;
-	[self refreshScreen];
+	[self refreshIfLoaded];
 	[self loadMore];
 }
 
@@ -156,7 +162,7 @@
 	if (resolved == _rows)
 		return;
 	[_rows setArray:resolved];
-	[self refreshScreen];
+	[self refreshIfLoaded];
 }
 
 - (void)loadMore {
@@ -164,7 +170,7 @@
 		return;
 	_loading = YES;
 	if (_rows.count == 0)
-		[self refreshScreen];
+		[self refreshIfLoaded];
 
 	NSInteger generation = _generation;
 	__weak TGReactionListViewController *weakSelf = self;
@@ -189,7 +195,7 @@
 										 if (strongSelf->_nextOffset.length == 0 || reactors.count == 0)
 											 strongSelf->_exhausted = YES;
 
-										 [strongSelf refreshScreen];
+										 [strongSelf refreshIfLoaded];
 										 [strongSelf fetchPhotos];
 									 }];
 }
@@ -240,7 +246,7 @@
 }
 
 - (void)reloadNow {
-	[self refreshScreen];
+	[self refreshIfLoaded];
 }
 
 #pragma mark screen source
@@ -277,37 +283,41 @@
 	return TGStr_Reactions_UnknownReactor();
 }
 
-- (NSArray *)reactorRows {
-	NSMutableArray *rows = [[NSMutableArray alloc] init];
-	__weak TGReactionListViewController *weakSelf = self;
-	for (NSUInteger index = 0; index < _rows.count; index++) {
-		TGReactionReactor *raw = [_rows objectAtIndex:index];
+- (NSArray *)buildModels {
+	NSMutableArray *models = [NSMutableArray arrayWithCapacity:_rows.count];
+	for (TGReactionReactor *raw in _rows) {
 		int64_t senderId = raw.senderId;
-		NSString *name = [self nameForRow:raw];
-
-		TGReactionRowData *data = [[TGReactionRowData alloc] init];
-		data.name = name;
-		data.emoji = raw.emoji;
-		data.senderId = senderId;
-		data.photo = [_photos objectForKey:[NSNumber numberWithLongLong:senderId]];
-
-		NSString *identifier = [NSString stringWithFormat:@"reactor.%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
-														  height:(NSInteger)kListRowHeight
-															data:data];
-		if (senderId != 0) {
-			row.action = ^{
-				TGReactionListViewController *strongSelf = weakSelf;
-				[strongSelf openProfileForSender:senderId name:name];
-			};
-			row.longPressAction = ^{
-				TGReactionListViewController *strongSelf = weakSelf;
-				[strongSelf showModerationForSender:senderId name:name];
-			};
-		}
-		[rows addObject:row];
+		[models addObject:[TGReactionRowData dataWithName:[self nameForRow:raw]
+													emoji:raw.emoji
+												 senderId:senderId
+													photo:[_photos objectForKey:[NSNumber numberWithLongLong:senderId]]]];
 	}
-	return rows;
+	return models;
+}
+
+- (void)refreshIfLoaded {
+	if (!self.isViewLoaded)
+		return;
+	self.list.models = [self buildModels];
+	[self refreshScreen];
+}
+
+#pragma mark list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+	completion([self buildModels], nil);
+}
+
+- (void)selectModel:(TGReactionRowData *)model {
+	if (model.senderId == 0)
+		return;
+	[self openProfileForSender:model.senderId name:model.name];
+}
+
+- (void)longPressModel:(TGReactionRowData *)model {
+	if (model.senderId == 0)
+		return;
+	[self showModerationForSender:model.senderId name:model.name];
 }
 
 - (void)openProfileForSender:(int64_t)senderId name:(NSString *)name {
@@ -321,7 +331,7 @@
 	}
 
 	TGReactionOpenProfileBlock onOpenProfile = self.onOpenProfile;
-	[[TGClient shared] privateChatWithUser:senderId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:senderId completion:^(int64_t chatId, TDError *error) {
 		onOpenProfile(chatId, senderId, name, nav);
 	}];
 }
@@ -417,7 +427,7 @@
 	[_rows setArray:kept];
 	if (_totalCount >= removed)
 		_totalCount -= removed;
-	[self refreshScreen];
+	[self refreshIfLoaded];
 }
 
 @end

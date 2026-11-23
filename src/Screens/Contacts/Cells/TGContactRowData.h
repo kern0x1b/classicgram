@@ -18,5 +18,12 @@
 @property (nonatomic, assign) BOOL closeFriend;
 @property (nonatomic, strong) UIImage *avatar;
 @property (nonatomic, strong) NSNumber *photoFileId;
+@property (nonatomic, copy) NSString *sectionTitle;
+@property (nonatomic, assign) NSInteger groupIndex;
+@property (nonatomic, assign) BOOL removable;
+
++ (instancetype)dataWithRow:(TGContactRowData *)row;
 
 @end
+
+TGContactRowData *TGContactRowDataOfRow(TGContactRowData *row);

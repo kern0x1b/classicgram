@@ -1,0 +1,91 @@
+#import "{{name}}Controller.h"
+#import "{{name}}Content.h"
+#import "UGStrings.h"
+#import "UGTableEnvironment.h"
+#import "UGTableKit.h"
+#import "UGTableRow.h"
+#import "UGTableScreen.h"
+#import "UGTableSection.h"
+#import "UGTableBarItem.h"
+{{#has_map}}
+#import "UGTableLocationMapData.h"
+{{/has_map}}
+{{#has_format}}
+#import "UGTableFormat.h"
+{{/has_format}}
+{{#has_option}}
+#import "UGTableOption.h"
+{{/has_option}}
+{{#has_bar}}
+#import "UGChipsStrip.h"
+#import "UGTitledButton.h"
+#import "UGBarSlot.h"
+{{/has_bar}}
+{{#has_avatar_picker}}
+#import "UGAvatarPicker.h"
+{{/has_avatar_picker}}
+{{#has_profile_header}}
+#import "UGProfileHeader.h"
+{{/has_profile_header}}
+{{#has_photo_viewer}}
+#import "UGPhotoViewer.h"
+{{/has_photo_viewer}}
+{{#navigation_classes}}
+#import "{{.}}.h"
+{{/navigation_classes}}
+
+@interface {{name}}Controller ()
+
+@property (nonatomic, strong) id<{{name}}Bridge> ownedBridge;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saving;
+
+- (UGTableScreen *)buildScreen;
+- (BOOL)canSave;
+- (void)loadContent;
+{{#has_save}}
+- (void)save;
+{{/has_save}}
+{{#open_names}}
+- (void)open{{.}};
+{{/open_names}}
+{{#has_picks}}
+- (void)pickItem:(id<{{name}}Item>)item;
+{{/has_picks}}
+
+@end
+
+@implementation {{name}}Controller
+
+- (instancetype)init {
+	return [self initWithBridge:nil];
+}
+
+- (instancetype)initWithBridge:(id<{{name}}Bridge>)bridge {
+	__block __weak {{name}}Controller *controller = nil;
+	self = [super initWithBuilder:^{ return [controller buildScreen]; } style:{{table_style}}];
+	if (!self)
+		return nil;
+	controller = self;
+	self.ownedBridge = bridge;
+	self.bridge = bridge;
+	return self;
+}
+
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	if (self.bridge == nil)
+		[NSException raise:NSInternalInconsistencyException format:@"%@ has no bridge: pass one to initWithBridge:, or set bridge in init", NSStringFromClass([self class])];
+	[self loadContent];
+}
+
+- (BOOL)canSave {
+	return !self.saving && self.loaded && !self.loadFailed;
+}
+{{#methods}}
+
+{{.}}
+{{/methods}}
+
+@end

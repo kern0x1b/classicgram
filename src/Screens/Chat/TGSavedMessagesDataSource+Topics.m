@@ -12,12 +12,16 @@
 #import "TGSavedMessagesText.h"
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
+#import "TGSettingsService.h"
+#import "TGProfileService.h"
+#import "TGMessageService.h"
 
 @implementation TGSavedMessagesDataSource (Topics)
 
 - (BOOL)topicsCanLoadMore {
 	return !self.reordering && !self.loading && !self.query.length
-		&& (NSInteger)self.topics.count < [[TGClient shared] savedMessagesTopicCount];
+		&& (NSInteger)self.topics.count < [TGMessageService savedMessagesTopicCount];
 }
 
 - (void)reloadTopics {
@@ -28,7 +32,7 @@
 		[self redraw];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] loadSavedMessagesTopicsWithLimit:kSavedTopicPage
+	[TGMessageService loadSavedMessagesTopicsWithLimit:kSavedTopicPage
 											 completion:^(NSArray<TDSavedMessagesTopic *> *topics) {
 												 TGSavedMessagesDataSource *strongSelf = weakSelf;
 												 if (!strongSelf)
@@ -40,7 +44,7 @@
 }
 
 - (void)applyCachedTopics {
-	[self applyTopics:[[TGClient shared] cachedSavedMessagesTopics]];
+	[self applyTopics:[TGMessageService cachedSavedMessagesTopics]];
 }
 
 - (void)applyTopics:(NSArray *)topics {
@@ -111,7 +115,7 @@
 			continue;
 
 		NSNumber *chatKey = @(chatId);
-		NSNumber *fileId = self.chatFileIds[chatKey] ?: [[TGClient shared] photoFileIdForChat:chatId];
+		NSNumber *fileId = self.chatFileIds[chatKey] ?: [TGProfileService photoFileIdForChat:chatId];
 		if (fileId && fileId.longLongValue > 0) {
 			self.chatFileIds[chatKey] = fileId;
 			[self downloadTopicAvatarFileId:fileId];
@@ -122,7 +126,7 @@
 			continue;
 		[self.avatarChatIdsRequested addObject:chatKey];
 
-		[[TGClient shared] photoFileIdForChat:chatId completion:^(NSNumber *fetchedFileId) {
+		[TGSettingsService resolvePhotoFileIdForChatId:chatId completion:^(NSNumber *fetchedFileId) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -141,13 +145,13 @@
 	int64_t chatId = TGSavedOriginChatId(topic);
 	if (!chatId)
 		return nil;
-	NSNumber *fileId = self.chatFileIds[@(chatId)] ?: [[TGClient shared] photoFileIdForChat:chatId];
+	NSNumber *fileId = self.chatFileIds[@(chatId)] ?: [TGProfileService photoFileIdForChat:chatId];
 	return fileId ? self.avatars[fileId] : nil;
 }
 
 - (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic {
-	NSString *draft = [[TGClient shared] draftTextForSavedMessagesTopic:topic];
-	NSString *text = [[TGClient shared] previewForSavedMessagesTopic:topic];
+	NSString *draft = [TGMessageService draftTextForSavedMessagesTopic:topic];
+	NSString *text = [TGMessageService previewForSavedMessagesTopic:topic];
 	if (draft.length)
 		return TGSingleLinePreviewText([NSString stringWithFormat:@"%@ %@", TGStr_DialogList_Draft(), draft]);
 	if (text.length)
@@ -211,7 +215,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedSavedMessagesTopics:ids completion:^(BOOL ok) {
+	[TGMessageService setPinnedSavedMessagesTopics:ids completion:^(BOOL ok) {
 		TGSavedMessagesDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -288,7 +292,7 @@
 	if ([key isEqualToString:@"pin"]) {
 		BOOL pin = !topic.isPinned;
 		self.actionTopic = nil;
-		[[TGClient shared] setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
+		[TGMessageService setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -314,7 +318,7 @@
 
 	if ([key isEqualToString:@"delete"]) {
 		NSString *message = TGStr_ChatList_DeleteSavedPeerConfirmation(TGSavedTopicTitle(topic));
-		UIAlertView *alert = [UIAlertView alloc];
+		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 							 message:message
 							delegate:self
@@ -330,7 +334,7 @@
 		return;
 
 	int64_t topicId = topic.identifier;
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!topicId || !chatId)
 		return;
 

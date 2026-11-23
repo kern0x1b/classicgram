@@ -2,6 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-int64_t TGOwnActiveLiveLocationMessageId(NSArray<NSDictionary *> *messages, NSTimeInterval now);
+@class TGMessagePresentation;
+
+int64_t TGOwnActiveLiveLocationMessageId(NSArray<TGMessagePresentation *> *messages, NSTimeInterval now);
 
 NS_ASSUME_NONNULL_END

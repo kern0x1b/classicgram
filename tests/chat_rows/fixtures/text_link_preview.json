@@ -1,26 +1,120 @@
 {
   "@type": "message",
   "id": 3145728,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000002
+  },
   "chat_id": 7000000002,
   "is_outgoing": true,
   "date": 1700000200,
   "content": {
     "@type": "messageText",
-    "text": {"@type": "formattedText", "text": "Read this https://example.com/article", "entities": [{"@type": "textEntity", "offset": 10, "length": 25, "type": {"@type": "textEntityTypeUrl"}}]},
+    "text": {
+      "@type": "formattedText",
+      "text": "Read this https://example.com/article",
+      "entities": [
+        {
+          "@type": "textEntity",
+          "offset": 10,
+          "length": 25,
+          "type": {
+            "@type": "textEntityTypeUrl"
+          }
+        }
+      ]
+    },
     "link_preview": {
       "@type": "linkPreview",
       "url": "https://example.com/article",
       "display_url": "example.com/article",
       "site_name": "Example",
       "title": "An article",
-      "description": {"@type": "formattedText", "text": "Short description", "entities": []},
+      "description": {
+        "@type": "formattedText",
+        "text": "Short description",
+        "entities": []
+      },
       "author": "",
-      "type": {"@type": "linkPreviewTypeArticle", "photo": {"@type": "photo", "has_stickers": false, "minithumbnail": null, "sizes": [{"@type": "photoSize", "type": "x", "photo": {"@type": "file", "id": 501, "size": 2048, "expected_size": 2048, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AgACAgQ", "unique_id": "AQAD501", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 2048}}, "width": 320, "height": 180, "progressive_sizes": []}]}},
+      "type": {
+        "@type": "linkPreviewTypeArticle",
+        "photo": {
+          "@type": "photo",
+          "has_stickers": false,
+          "sizes": [
+            {
+              "@type": "photoSize",
+              "type": "x",
+              "photo": {
+                "@type": "file",
+                "id": 501,
+                "size": 2048,
+                "expected_size": 2048,
+                "local": {
+                  "@type": "localFile",
+                  "path": "",
+                  "can_be_downloaded": true,
+                  "can_be_deleted": false,
+                  "is_downloading_active": false,
+                  "is_downloading_completed": false,
+                  "download_offset": 0,
+                  "downloaded_prefix_size": 0,
+                  "downloaded_size": 0
+                },
+                "remote": {
+                  "@type": "remoteFile",
+                  "id": "AgACAgQ",
+                  "unique_id": "AQAD501",
+                  "is_uploading_active": false,
+                  "is_uploading_completed": true,
+                  "uploaded_size": 2048
+                }
+              },
+              "width": 320,
+              "height": 180,
+              "progressive_sizes": []
+            }
+          ]
+        }
+      },
       "has_large_media": true,
       "show_large_media": true,
-      "show_media_above_description": false
+      "show_media_above_description": false,
+      "skip_confirmation": false,
+      "show_above_text": false,
+      "instant_view_version": 0
     },
-    "link_preview_options": {"@type": "linkPreviewOptions", "is_disabled": false, "url": "https://example.com/article", "force_small_media": false, "force_large_media": false, "show_above_text": false}
-  }
+    "link_preview_options": {
+      "@type": "linkPreviewOptions",
+      "is_disabled": false,
+      "url": "https://example.com/article",
+      "force_small_media": false,
+      "force_large_media": false,
+      "show_above_text": false
+    }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

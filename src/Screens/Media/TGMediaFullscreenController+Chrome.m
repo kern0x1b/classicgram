@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
+#import "TGNotificationCatalog.h"
 
 @implementation TGMediaFullscreenController (Chrome)
 
@@ -378,17 +379,13 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	_fileProgressObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGFileProgressDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					typeof(self) strongSelf = weakSelf;
-					long long fileId = [note.userInfo[TGFileProgressFileIdKey] longLongValue];
-					if (!strongSelf || ![strongSelf.ringFileId isEqual:@(fileId)])
-						return;
-					strongSelf.progressRing.progress = [note.userInfo[TGFileProgressValueKey] floatValue];
-				}];
+	_fileProgressObserverToken = [TGFileProgressDidChange
+		observeOnMainQueue:^(TGFileProgressDidChangePayload *payload) {
+			typeof(self) strongSelf = weakSelf;
+			if (!strongSelf || ![strongSelf.ringFileId isEqual:@(payload.fileId)])
+				return;
+			strongSelf.progressRing.progress = payload.progress;
+		}];
 }
 
 - (void)removeProgressHook {
@@ -425,8 +422,8 @@
 	[self updateBurnCountdownForItem:item];
 	NSString *caption = item[@"caption"];
 	NSString *author = item[@"author"];
-	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : @"";
-	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : @"";
+	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : nil;
+	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : nil;
 	_dateLabel.text = TGMediaDayForDate(((TDMessage *)item[@"message"]).date);
 	_dateLabel.frame = CGRectMake(_dateLabel.frame.origin.x,
 		_authorLabel.text.length > 0 ? 23.0f : 14.0f,

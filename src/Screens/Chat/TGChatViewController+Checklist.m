@@ -1,8 +1,7 @@
-#import "TGClient+Messages.h"
+#import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGClient.h"
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -16,19 +15,19 @@
 - (NSString *)bubbleCell:(TGMessageRowCell *)__unused cell
 	checklistTaskTitleAtIndex:(NSUInteger)index
 						atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	NSArray *tasks = m[@"checklistTasks"];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSArray *tasks = m.checklistTasks;
 	if (index >= tasks.count)
-		return @"";
+		return nil;
 	id text = tasks[index][@"text"];
-	return [text isKindOfClass:NSString.class] ? text : @"";
+	return [text isKindOfClass:NSString.class] ? text : nil;
 }
 
 - (BOOL)bubbleCell:(TGMessageRowCell *)__unused cell
 	checklistTaskIsCheckedAtIndex:(NSUInteger)index
 							atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	NSArray *tasks = m[@"checklistTasks"];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSArray *tasks = m.checklistTasks;
 	if (index >= tasks.count)
 		return NO;
 	return [tasks[index][@"done"] boolValue];
@@ -37,19 +36,19 @@
 - (NSString *)bubbleCell:(TGMessageRowCell *)__unused cell
 	checklistTaskCompletedByAtIndex:(NSUInteger)index
 							   atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	if (![m[@"checklistOthersCanMark"] boolValue])
-		return @"";
-	NSArray *tasks = m[@"checklistTasks"];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (!m.checklistOthersCanMark)
+		return nil;
+	NSArray *tasks = m.checklistTasks;
 	if (index >= tasks.count)
-		return @"";
+		return nil;
 	id name = tasks[index][@"completedByName"];
-	return [name isKindOfClass:NSString.class] ? name : @"";
+	return [name isKindOfClass:NSString.class] ? name : nil;
 }
 
 - (void)promptAddChecklistTaskForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return;
 
@@ -67,9 +66,9 @@
 }
 
 - (void)toggleChecklistTaskAtIndex:(NSUInteger)index atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
-	NSArray *tasks = m[@"checklistTasks"];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
+	NSArray *tasks = m.checklistTasks;
 	if (!messageId || index >= tasks.count)
 		return;
 	NSDictionary *task = tasks[index];
@@ -77,11 +76,11 @@
 	BOOL currentlyDone = [task[@"done"] boolValue];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] markChecklistTask:taskId
-									done:!currentlyDone
-							   inMessage:messageId
-									chat:self.chatId
-							  completion:^(TDError *error) {
+	[TGMessageService setChecklistTaskDoneWithChatId:self.chatId
+										   messageId:messageId
+											  taskId:taskId
+												done:!currentlyDone
+										  completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -105,15 +104,15 @@
 	if (!text.length)
 		return;
 
-	NSDictionary *m = [self messageAtRow:[self rowForMessageId:messageId]];
-	int32_t nextId = TGNextChecklistTaskId(m[@"checklistTasks"]);
+	TGMessagePresentation *m = [self messageAtRow:[self rowForMessageId:messageId]];
+	int32_t nextId = TGNextChecklistTaskId(m.checklistTasks);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addChecklistTaskId:nextId
-									 text:text
-								inMessage:messageId
-									 chat:self.chatId
-							   completion:^(TDError *error) {
+	[TGMessageService addChecklistTaskWithChatId:self.chatId
+									  messageId:messageId
+										 taskId:nextId
+										   text:text
+									 completion:^(__unused TDOk *ok, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -129,22 +128,46 @@
 }
 
 - (void)showChecklistTaskMenuAtIndex:(NSUInteger)index atRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = TGMessageModel(m).identifier;
-	NSArray *tasks = m[@"checklistTasks"];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	int64_t messageId = m.message.identifier;
+	NSArray *tasks = m.checklistTasks;
 	if (!messageId || index >= tasks.count)
-		return;
-	if (![m[@"canBeEdited"] boolValue])
 		return;
 
 	NSDictionary *task = tasks[index];
+	int32_t taskId = [task[@"id"] intValue];
 	id text = task[@"text"];
+	NSString *taskText = [text isKindOfClass:NSString.class] ? text : nil;
 
+	__weak typeof(self) weakSelf = self;
+	[TGMessageService messagePropertiesWithChatId:self.chatId
+										messageId:messageId
+									   completion:^(TDMessageProperties *properties, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		switch (TGChecklistTaskMenuOutcomeFor(error != nil || !properties, properties.canBeEdited)) {
+			case TGChecklistTaskMenuOutcomeOffer:
+				[strongSelf presentChecklistTaskMenuForMessage:messageId taskId:taskId text:taskText];
+				break;
+			case TGChecklistTaskMenuOutcomeHide:
+				break;
+			case TGChecklistTaskMenuOutcomeFailed:
+				[TGSnackbar showInView:strongSelf.view
+								   text:TGStr_Toast_CouldNotEditChecklistTask()
+								seconds:3
+							   onCommit:nil];
+				break;
+		}
+	}];
+}
+
+- (void)presentChecklistTaskMenuForMessage:(int64_t)messageId taskId:(int32_t)taskId text:(NSString *)text {
 	self.checklistMenuMessageId = messageId;
-	self.checklistMenuTaskId = [task[@"id"] intValue];
-	self.checklistMenuTaskText = [text isKindOfClass:NSString.class] ? text : @"";
+	self.checklistMenuTaskId = taskId;
+	self.checklistMenuTaskText = text;
 
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
 											delegate:self
 								   cancelButtonTitle:nil
@@ -153,7 +176,7 @@
 		TGStr_Chat_Todo_ContextMenu_DeleteTask(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kChecklistTaskMenuSheetTag;
-	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
+	NSIndexPath *path = [NSIndexPath indexPathForRow:[self rowForMessageId:messageId] inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 	[sheet tg_showFromRect:cell.frame inView:self.table];
 }
@@ -195,7 +218,7 @@
 }
 
 - (void)promptDeleteChecklistTask {
-	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
+	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
 											delegate:self
 								   cancelButtonTitle:TGStr_Common_Cancel()
@@ -219,20 +242,28 @@
 	if (!text.length)
 		return;
 
-	NSDictionary *m = [self messageAtRow:[self rowForMessageId:messageId]];
+	TGMessagePresentation *m = [self messageAtRow:[self rowForMessageId:messageId]];
 	if (!m)
 		return;
 
-	NSArray *updated = TGChecklistTasksByReplacingTaskId(m[@"checklistTasks"], taskId, text);
+	NSString *title = m.checklistTitle;
+	if (!title) {
+		[TGSnackbar showInView:self.view
+						   text:TGStr_Toast_CouldNotEditChecklistTask()
+						seconds:3
+					   onCommit:nil];
+		return;
+	}
+	NSArray *updated = TGChecklistTasksByReplacingTaskId(m.checklistTasks, taskId, text);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] replaceChecklistTasks:updated
-									   title:(m[@"checklistTitle"] ?: @"")
-		othersCanAdd:[m[@"checklistOthersCanAdd"] boolValue]
-							   othersCanMark:[m[@"checklistOthersCanMark"] boolValue]
-								   inMessage:messageId
-										chat:self.chatId
-								  completion:^(TDError *error) {
+	[TGMessageService replaceChecklistTasksWithChatId:self.chatId
+											messageId:messageId
+												tasks:updated
+												title:title
+										 othersCanAdd:m.checklistOthersCanAdd
+										othersCanMark:m.checklistOthersCanMark
+										   completion:^(__unused TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -255,20 +286,28 @@
 	if (!messageId)
 		return;
 
-	NSDictionary *m = [self messageAtRow:[self rowForMessageId:messageId]];
+	TGMessagePresentation *m = [self messageAtRow:[self rowForMessageId:messageId]];
 	if (!m)
 		return;
 
-	NSArray *updated = TGChecklistTasksByRemovingTaskId(m[@"checklistTasks"], taskId);
+	NSString *title = m.checklistTitle;
+	if (!title) {
+		[TGSnackbar showInView:self.view
+						   text:TGStr_Toast_CouldNotDeleteChecklistTask()
+						seconds:3
+					   onCommit:nil];
+		return;
+	}
+	NSArray *updated = TGChecklistTasksByRemovingTaskId(m.checklistTasks, taskId);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] replaceChecklistTasks:updated
-									   title:(m[@"checklistTitle"] ?: @"")
-		othersCanAdd:[m[@"checklistOthersCanAdd"] boolValue]
-							   othersCanMark:[m[@"checklistOthersCanMark"] boolValue]
-								   inMessage:messageId
-										chat:self.chatId
-								  completion:^(TDError *error) {
+	[TGMessageService replaceChecklistTasksWithChatId:self.chatId
+											messageId:messageId
+												tasks:updated
+												title:title
+										 othersCanAdd:m.checklistOthersCanAdd
+										othersCanMark:m.checklistOthersCanMark
+										   completion:^(__unused TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

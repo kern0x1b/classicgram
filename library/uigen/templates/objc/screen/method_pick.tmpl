@@ -1,0 +1,6 @@
+- (void)pickItem:(id<{{name}}Item>)item {
+	void (^pick)(id<{{name}}Item>) = self.onPick;
+	[self.navigationController popViewControllerAnimated:YES];
+	if (pick)
+		pick(item);
+}

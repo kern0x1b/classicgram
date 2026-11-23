@@ -5,12 +5,13 @@ set_policy("package.librarydeps.strict_compatibility", true)
 
 local revenant = os.getenv("REVENANT_PATH") or ""
 if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
-    os.raise("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s", revenant == "" and "unset" or revenant)
+    printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
 end
 add_repositories("revenant " .. revenant)
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "frameworks", "Backports"))
 on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
@@ -473,24 +474,6 @@ package("tgcalls")
     end)
 package_end()
 
-package("quirc")
-    set_homepage("https://github.com/dlbeer/quirc")
-    set_description("quirc, a QR-code recognition library, built by its own Makefile")
-    set_license("ISC")
-    revision("2")
-    add_urls("https://github.com/dlbeer/quirc.git")
-    add_versions("1.2+7.g927d680", "927d680904dc95fdff4cd9d022eb374b438ff8f2")
-    on_install(function (package)
-        import("package.tools.make").build(package, {"libquirc.a", "SDL_CFLAGS=", "OPENCV_CFLAGS="})
-        os.cp("libquirc.a", package:installdir("lib"))
-        os.cp("lib/quirc.h", package:installdir("include"))
-        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE"}})
-    end)
-    on_test(function (package)
-        assert(package:has_cfuncs("quirc_new", {includes = "quirc.h"}))
-    end)
-package_end()
-
 package("qrcodegen")
     set_homepage("https://github.com/nayuki/QR-Code-generator")
     set_description("Project Nayuki's QR Code generator, its C library, compiled by its own Makefile and archived")
@@ -523,19 +506,19 @@ local dependencies = {
     {"libwebm", "1.0.0.32+7.g6184f44"},
     {"libyuv", "1971+2dd4257"},
     {"tdlib", "1.8.67"},
-    {"quirc", "1.2+7.g927d680"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
     {"openssl", "4.0.2", "revenant@"},
-    {"libcxx", "23.1.1", "revenant@"},
+    {"libcxx", "23.1.1", "revenant@", {packaged = true}},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
-    add_requires((dependency[3] or "") .. dependency[1] .. " " .. dependency[2], {alias = dependency[1]})
+    add_requires((dependency[3] or "") .. dependency[1] .. " " .. dependency[2], {alias = dependency[1], configs = dependency[4]})
     table.insert(packages, dependency[1])
 end
+add_requireconfs("**.libcxx", {configs = {packaged = true}})
 
 local function source_include_dirs()
     local skipped = {"src/Resources/images", "src/Resources/AppIcon", "src/Resources/Localization", "src/CallsEngine"}
@@ -570,12 +553,32 @@ target("TGCallsEngine")
     add_shflags("-Wl,-dead_strip", "-nostdlib++", "-Wl,-exported_symbol,_OBJC_CLASS_$_TGCallsEngineSession", "-Wl,-exported_symbol,_OBJC_METACLASS_$_TGCallsEngineSession", {force = true})
 target_end()
 
-local function telegram_application(harness)
+target("tdjson-mock")
+    add_rules("@addon/revenant/library")
+    set_default(false)
+    set_basename("tdjson")
+    add_files("demo/mock/tdjson.m", "demo/mock/tg_demo_session.m", "demo/mock/tg_demo_index.m", "tools/tdlib/fake/runtime/tg_demo_query.m")
+    add_includedirs("demo/mock", "tools/tdlib/fake/runtime")
+    add_frameworks("Foundation")
+    add_mflags("-fobjc-arc", "-fvisibility=hidden", "-Wall", "-Wno-unused-parameter")
+    on_load(function (target)
+        local generated = path.join(os.projectdir(), "build", "generated", "demo")
+        import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), generated)
+        target:add("files", path.join(generated, "TGDemoScenario.m"))
+        target:add("files", path.join(generated, "tg_demo_responder.m"))
+        target:add("files", path.join(generated, "tg_demo_typed.m"))
+        target:add("files", path.join(generated, "tg_demo_catalog.m"))
+        target:add("includedirs", generated)
+    end)
+target_end()
+
+local function telegram_application(harness, demo)
     add_rules("@addon/revenant/app")
-    set_basename("Telegram")
-    if harness then
+    set_basename(demo and "TelegramDemo" or "Telegram")
+    if harness or demo then
         set_default(false)
-        set_targetdir("$(builddir)/harness")
+        set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
+        add_defines("TG_INTERNAL_BUILD")
         add_files("src/**.m|Resources/**|CallsEngine/**", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
@@ -584,32 +587,42 @@ local function telegram_application(harness)
         set_values("revenant.control", "packaging/control")
         add_values("revenant.licenses", "LICENSE", "NOTICE")
     end
+    if demo then
+        add_defines("TG_DEMO")
+        add_includedirs(path.join(os.scriptdir(), "demo", "config"))
+        add_files("demo/app/*.m")
+        add_includedirs(path.join(os.scriptdir(), "demo", "app"))
+        add_values("app.plist", "CFBundleIdentifier=com.kern0x1b.telegram.demo", "CFBundleDisplayName=Telegram DEMO")
+        add_values("app.resources", "build/generated/demo/media")
+        add_deps("tdjson-mock", {inherit = false})
+    end
     add_includedirs(source_include_dirs())
     local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error"}
     add_cxflags(table.unpack(common))
     add_mxflags(table.unpack(table.join(common, {"-Wobjc-missing-super-calls", "-fobjc-arc"})))
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
-    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
+    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
+    add_deps("AVFoundationBackports", "GraphicsBackports", "FoundationBackports")
     add_syslinks("z", "pthread")
-    add_packages(table.unpack(packages))
-    set_values("app.plist-file", "src/Resources/Info.plist")
+    local shipped = {}
+    for _, name in ipairs(packages) do
+        if not (demo and name == "tdlib") then
+            table.insert(shipped, name)
+        end
+    end
+    add_packages(table.unpack(shipped))
+    set_values("app.plist-file", demo and "build/generated/demo/Info.plist" or "src/Resources/Info.plist")
     add_values("app.resources", "src/Resources/images", "build/generated/localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
-    add_values("app.frameworks", "libcxx", "tdlib", "TGCallsEngine")
-    set_values("revenant.entitlements", "src/Resources/entitlements.plist")
+    add_values("app.frameworks", "libcxx", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
+    set_values("revenant.entitlements", demo and "build/generated/demo/entitlements.plist" or "src/Resources/entitlements.plist")
     set_values("revenant.strip", "-S -x")
-    set_values("revenant.waive.weak-imports",
-        "libTGCallsEngine.dylib weakly imports five symbols iOS 6 does not export, and every use " ..
-        "is behind a check: AVAudioSessionMediaServicesWereLostNotification (iOS 7) and " ..
-        "AVAudioSessionSilenceSecondaryAudioHintNotification (iOS 8) are read only inside " ..
-        "if (&symbol != NULL) in patches/tgcalls/audio-session-on-ios-6.patch; " ..
-        "AVAudioSessionSilenceSecondaryAudioHintTypeKey is read only by the handler of that " ..
-        "second notification, which is never registered when the notification is absent; " ..
-        "__darwin_check_fd_set_overflow is called by the SDK's own __darwin_check_fd_set inline, " ..
-        "which compares its address with zero first; and __availability_version_check is reached " ..
-        "only through compiler-rt's os_version_check, which looks the symbol up before calling it")
+    set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
     on_load(function (target)
+        if demo then
+            import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), path.join(os.projectdir(), "build", "generated", "demo"))
+        end
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
         local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
         import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), senders_dir = senders, encode_all = true})
@@ -620,6 +633,10 @@ local function telegram_application(harness)
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        local controllers = path.join(os.projectdir(), "build", "generated", "screen_controllers")
+        import("tools.screens.generate", {rootdir = os.projectdir()}).generate_controllers(os.projectdir(), controllers)
+        target:add("files", path.join(controllers, "*.m"))
+        target:add("includedirs", controllers)
         local registry = path.join(os.projectdir(), "build", "generated", "registry")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate_registry(os.projectdir(), registry)
         target:add("files", path.join(registry, "*.m"))
@@ -629,9 +646,33 @@ local function telegram_application(harness)
         target:add("includedirs", strings)
         local localization = path.join(os.projectdir(), "build", "generated", "localization")
         import("tools.localization.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), localization)
+        local chat_events = path.join(os.projectdir(), "build", "generated", "chat_events")
+        import("tools.chat_events.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), chat_events)
+        target:add("files", path.join(chat_events, "*.m"))
+        local services = path.join(os.projectdir(), "build", "generated", "services")
+        import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
+        target:add("files", path.join(services, "*.m"))
+        target:add("includedirs", services)
+        local notifications = path.join(os.projectdir(), "build", "generated", "notifications")
+        import("tools.notifications.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), notifications)
+        target:add("files", path.join(notifications, "*.m"))
+        target:add("includedirs", notifications)
+        local preferences = path.join(os.projectdir(), "build", "generated", "preferences")
+        import("tools.preferences.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), preferences)
+        target:add("files", path.join(preferences, "*.m"))
+        target:add("includedirs", preferences)
+        local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
+        import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
+        target:add("files", path.join(uigen, "*.m"))
+        target:add("includedirs", uigen)
+        local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
+        local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
+        uigen_generate.generate_manifest(path.join(os.projectdir(), "uigen.app.json"))
+        target:add("files", path.join(uigen_screens, "*.m"))
+        target:add("includedirs", uigen_screens)
     end)
     on_config(function (target)
-        if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
+        if not demo and not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
             raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run xmake lua scripts/worktree-prepare.lua in a worktree")
         end
     end)
@@ -643,6 +684,10 @@ target_end()
 
 target("Telegram-harness")
     telegram_application(true)
+target_end()
+
+target("Telegram-demo")
+    telegram_application(true, true)
 target_end()
 
 target("TelegramSystemCall")
@@ -717,7 +762,7 @@ local function check(name, script, files, opt)
     target_end()
 end
 
-check("source-comments", {"xmake", "lua", "tools/lint/lint.lua","source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c"}, {pass_files = true, needs_files = true})
+check("source-comments", {"xmake", "lua", "tools/lint/lint.lua","source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c", "tools/**.lua", "scripts/**.lua", "tests/**.lua", "screens/**.lua", "services/**.lua", "components/**.lua", "tokens/**.lua", "registry/**.lua", "tweaks/**.lua", ".claude/hooks/**.lua"}, {pass_files = true, needs_files = true})
 check("sdk-ceiling", {"xmake", "lua", "tools/lint/lint.lua","sdk-ceiling"}, sources)
 check("recursive-setters", {"xmake", "lua", "tools/lint/lint.lua","recursive-setters"}, sources)
 check("layer-imports", {"xmake", "lua", "tools/lint/lint.lua","layer-imports", "--baseline-rank", "scripts/baselines/layer-rank.txt", "--baseline-screen-wall", "scripts/baselines/layer-screen-wall.txt", "--baseline-tdlib-schema", "scripts/baselines/tdlib-schema.txt"}, sources)
@@ -730,9 +775,11 @@ check("tdlib-int64-reads", {"xmake", "lua", "tools/lint/lint.lua","tdlib-int64-r
 check("topic-threading", {"xmake", "lua", "tools/lint/lint.lua","topic-threading", "src"}, wire)
 check("text-truncation", {"xmake", "lua", "tools/lint/lint.lua","text-truncation", "src"}, implementation)
 check("navbar-buttons", {"xmake", "lua", "tools/lint/lint.lua","navbar-buttons", "src"}, implementation)
+check("raw-alerts", {"xmake", "lua", "tools/lint/lint.lua","raw-alerts", "src"}, implementation)
+check("raw-image-contexts", {"xmake", "lua", "tools/lint/lint.lua","raw-image-contexts", "src"}, implementation)
 check("grouped-background", {"xmake", "lua", "tools/lint/lint.lua","grouped-background", "src"}, implementation)
 check("row-colours", {"xmake", "lua", "tools/lint/lint.lua","row-colours", "src"}, implementation)
-check("lint-self-tests", {"xmake", "lua", "tools/lint/lint.lua", "--self-test"}, {"tools/lint/**.lua"})
+check("lint-self-tests", {"xmake", "lua", "-P", ".", "tools/lint/lint.lua", "--self-test"}, {"tools/lint/**.lua"})
 check("grouped-row-font", {"xmake", "lua", "tools/lint/lint.lua","grouped-row-font", "src"}, implementation)
 check("text-field-style", {"xmake", "lua", "tools/lint/lint.lua","text-field-style", "src"}, implementation)
 check("screen-backgrounds", {"xmake", "lua", "tools/lint/lint.lua","screen-backgrounds", "src", "scripts/baselines/screen-backgrounds.txt"}, implementation)
@@ -755,7 +802,47 @@ check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"},
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
-check("feature-coverage", {"xmake", "lua", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
+check("screens-convert-self-test", {"xmake", "lua", "tools/screens/convert_selftest.lua"}, {})
+check("screens-row-parity", {"xmake", "lua", "-P", ".", "tools/screens/row_parity.lua", "--check"}, {"tools/screens/row_parity.lua", "tools/screens/row_parity_screens.txt", "tests/uigen_golden/expected/*Controller.m"})
+check("screen-selectors",{"xmake", "lua", "tools/screens/selector_check.lua"}, {})
+check("service-facade", {"xmake", "lua", "tools/lint/lint.lua", "service-facade"}, {"src/Services/**.h", "src/Services/**.m", "src/TDLibClient/TGClient*.h", "services/**.lua", "tools/services/**.lua", "tools/lint/service_facade.lua"})
+check("feature-coverage", {"xmake", "lua", "-P", ".", "tools/coverage/coverage.lua", "--check"}, {"src/**.m", "src/**.mm", "src/**.h", "services/**.lua", "tdlib/td_api.tl", "tools/coverage/allowlist.txt"})
+check("feature-repository",{"xmake", "lua", "-P", ".", "tools/tdlib/repository.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/route_spec.lua", "tools/tdlib/routing.lua", "tools/tdlib/repository.lua", "tools/tdlib/repository_spec.lua", "tools/lib/**.lua"})
+check("feature-repository-self-test", {"xmake", "lua", "tools/tdlib/repository_selftest.lua"}, {"tools/tdlib/repository.lua", "tools/tdlib/repository_selftest.lua", "tools/tdlib/repository_spec.lua", "tools/lib/**.lua"})
+check("update-routes", {"xmake", "lua", "-P", ".", "tools/lint/lint.lua", "update-routes"}, {"tdlib/td_api.tl", "tools/tdlib/route_spec.lua", "tools/tdlib/routing.lua", "tools/lint/update_routes.lua"})
+check("tdlib-fixtures", {"xmake", "lua", "tools/tdlib/fixtures.lua", "--check"}, {"tdlib/td_api.tl", "tools/tdlib/fixtures.lua", "tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"})
+check("chat-events",{"xmake", "lua", "-P", ".", "tools/chat_events/generate.lua", "--check"},{"tdlib/td_api.tl", "tools/chat_events/**.lua", "tools/lib/**.lua", "src/Resources/Localization/en.lproj/Localizable.strings"})
+check("demo-media", {"xmake", "lua", "tools/demo/check.lua", "media"}, {"demo/media/**", "demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/templates/*"})
+check("demo-overlay", {"xmake", "lua", "tools/tdlib/fake/overlay.lua"}, {"tdlib/td_api.tl", "tdlib/fake.json", "tools/tdlib/fake/**.lua", "tools/tdlib/schema.lua"})
+check("demo-typed", {"xmake", "lua", "tools/demo/check.lua", "typed"}, {"demo/mock/*.m", "demo/mock/*.h", "tools/demo/**.lua"})
+check("demo-world", {"xmake", "lua", "tools/demo/check.lua", "world"}, {"demo/scenario/*.jsonl", "tools/demo/**.lua", "tools/demo/world/*.json", "tools/demo/words/*.txt", "tools/demo/names/*"})
+check("chat-events-self-test", {"xmake", "lua", "tools/chat_events/selftest.lua"}, {"tools/chat_events/**.lua", "tools/lib/**.lua"})
+check("notification-catalog", {"xmake", "lua", "tools/lint/lint.lua", "notification-catalog"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/notifications/**.lua", "tools/lint/notification_catalog.lua", "scripts/baselines/notification-catalog.txt"})
+check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/selftest.lua"}, {"tools/notifications/**.lua", "tools/lib/**.lua"})
+check("preferences-spec", {"xmake", "lua", "-P", ".", "tools/preferences/generate.lua", "--check"}, {"tools/preferences/**.lua", "tools/lib/**.lua"})
+check("preferences", {"xmake", "lua", "tools/lint/lint.lua", "preferences"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/preferences/**.lua", "tools/lint/preferences.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
+check("library-neutral", {"xmake", "lua", "tools/lint/lint.lua", "library-neutral"}, {"library/uigen/**.h", "library/uigen/**.m", "library/uigen/**.lua", "src/**.h", "src/**.m", "tools/lint/library_neutral.lua"})
+check("uigen-self-test", {"xmake", "lua", "library/uigen/tests/selftest.lua"}, {"library/uigen/**.h", "library/uigen/**.m", "library/uigen/**.lua"})
+check("uigen-spec-self-test", {"xmake", "lua", "library/uigen/tests/spec_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
+check("uigen-spec-checker-self-test", {"xmake", "lua", "library/uigen/tests/spec_checker_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
+check("uigen-styles-self-test", {"xmake", "lua", "library/uigen/tests/styles_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**"})
+check("uigen-registry-self-test", {"xmake", "lua", "library/uigen/tests/registry_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/generator/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
+check("uigen-screen-self-test", {"xmake", "lua", "library/uigen/tests/screen_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/generator/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**", "library/uigen/templates/**"})
+check("uigen-template-self-test", {"xmake", "lua", "library/uigen/tests/template_selftest.lua"}, {"library/uigen/template/**.lua", "library/uigen/generator/**.lua", "library/uigen/templates/**", "library/uigen/tests/**.lua"})
+check("uigen-generate-self-test", {"xmake", "lua", "library/uigen/tests/generate_selftest.lua"}, {"library/uigen/generator/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/spec/**.lua", "library/uigen/template/**.lua"})
+check("uigen-golden-self-test", {"xmake", "lua", "tests/uigen_golden/golden_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "tests/uigen_golden/**", "screens/**.tsx", "tokens/fidelity.lua", "uigen.json"})
+check("uigen-app-screens-self-test", {"xmake", "lua", "tests/uigen_golden/app_screens_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "tests/uigen_golden/**", "screens/**.tsx"})
+check("uigen-app-manifest-self-test", {"xmake", "lua", "tests/uigen_golden/app_manifest_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "tests/uigen_golden/**", "screens/**.tsx", "uigen.json", "uigen.app.json"})
+check("uigen-manifest", {"xmake", "lua", "library/uigen/generator/generate.lua", "uigen.app.json", "--check"}, {"library/uigen/**.lua", "library/uigen/schema/**", "screens/**.tsx", "uigen.app.json"})
+check("uigen-manifest-self-test", {"xmake", "lua", "library/uigen/tests/manifest_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/tests/fixtures/**"})
+check("uigen-editor-self-test", {"xmake", "lua", "library/uigen/tests/editor_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/editor/**"})
+check("uigen-editor-current", {"xmake", "lua", "library/uigen/editor/emit.lua", "--check"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/editor/**"})
+check("uigen-editor-validate-app", {"xmake", "lua", "library/uigen/editor/emit.lua", "--validate", "uigen.app.json"}, {"library/uigen/schema/**", "library/uigen/editor/**", "uigen.app.json"})
+check("uigen-editor-validate-config", {"xmake", "lua", "library/uigen/editor/emit.lua", "--validate", "uigen.json"}, {"library/uigen/schema/**", "library/uigen/editor/**", "uigen.json"})
+check("uigen-scaffold-self-test", {"xmake", "lua", "library/uigen/tests/scaffold_selftest.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/editor/**"})
+check("uigen-toy-golden", {"xmake", "lua", "library/uigen/examples/toy/tests/golden.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
+check("uigen-toy-swift-parse", {"xmake", "lua", "library/uigen/examples/toy/tests/swift.lua"}, {"library/uigen/**.lua", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
+check("uigen-toy-host", {"xmake", "lua", "library/uigen/examples/toy/tests/host.lua"}, {"library/uigen/**.lua", "library/uigen/**.h", "library/uigen/**.m", "library/uigen/schema/**", "library/uigen/templates/**", "library/uigen/examples/toy/**"})
 
 includes("tests")

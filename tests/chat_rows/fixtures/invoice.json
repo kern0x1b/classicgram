@@ -1,20 +1,61 @@
 {
   "@type": "message",
   "id": 29360128,
-  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "sender_id": {
+    "@type": "messageSenderUser",
+    "user_id": 7000000003
+  },
   "chat_id": 7000000002,
   "is_outgoing": false,
   "date": 1700002600,
   "content": {
     "@type": "messageInvoice",
-    "product_info": {"@type": "productInfo", "title": "Premium Sticker Pack", "description": {"@type": "formattedText", "text": "Twelve animated stickers", "entities": []}, "photo": null},
+    "product_info": {
+      "@type": "productInfo",
+      "title": "Premium Sticker Pack",
+      "description": {
+        "@type": "formattedText",
+        "text": "Twelve animated stickers",
+        "entities": []
+      }
+    },
     "currency": "USD",
     "total_amount": 1500,
     "start_parameter": "pack",
     "is_test": false,
     "need_shipping_address": false,
     "receipt_message_id": 0,
-    "paid_media": {"@type": "paidMediaUnsupported"},
-    "paid_media_caption": {"@type": "formattedText", "text": "", "entities": []}
-  }
+    "paid_media": {
+      "@type": "paidMediaUnsupported"
+    },
+    "paid_media_caption": {
+      "@type": "formattedText",
+      "text": "",
+      "entities": []
+    }
+  },
+  "is_pinned": false,
+  "is_from_offline": false,
+  "can_be_saved": false,
+  "has_timestamped_media": false,
+  "is_channel_post": false,
+  "is_paid_star_suggested_post": false,
+  "is_paid_gram_suggested_post": false,
+  "contains_unread_mention": false,
+  "contains_unread_poll_votes": false,
+  "edit_date": 0,
+  "unread_reactions": [],
+  "self_destruct_in": 0,
+  "auto_delete_in": 0,
+  "via_bot_user_id": 0,
+  "sender_business_bot_user_id": 0,
+  "sender_boost_count": 0,
+  "sender_tag": "",
+  "paid_message_star_count": 0,
+  "author_signature": "",
+  "media_album_id": "0",
+  "effect_id": "0",
+  "summary_language_code": "",
+  "ephemeral_message_id": 0,
+  "chat_instance": "0"
 }

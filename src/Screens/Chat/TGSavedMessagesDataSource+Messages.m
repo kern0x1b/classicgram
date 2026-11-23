@@ -9,6 +9,8 @@
 #import "TGSavedMessagesText.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
 
 static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	switch (savedScope) {
@@ -26,7 +28,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 @implementation TGSavedMessagesDataSource (Messages)
 
 - (void)reloadMessages {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId) {
 		self.messageHits = @[];
 		self.messagesLoadedOnce = YES;
@@ -43,7 +45,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 
 	NSUInteger token = ++self.searchToken;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:chatId
+	[TGMessageService searchMessagesInChat:chatId
 									  query:self.query
 							   senderUserId:0
 									 filter:TGSavedFilterForScope(kSavedScopeChats)
@@ -55,7 +57,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 			return;
 		strongSelf.messagesLoading = NO;
 		strongSelf.messagesLoadedOnce = YES;
-		strongSelf.messageHits = [messages isKindOfClass:NSArray.class] ? messages : @[];
+		strongSelf.messageHits = messages;
 		strongSelf.messagesNextId = next;
 		strongSelf.messagesCanLoadMore = next != 0;
 		[strongSelf redraw];
@@ -66,7 +68,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	if (self.messagesLoading || !self.messagesCanLoadMore || !self.messagesNextId)
 		return;
 
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId) {
 		self.messagesCanLoadMore = NO;
 		return;
@@ -76,7 +78,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	NSUInteger token = self.searchToken;
 	int64_t fromMessageId = self.messagesNextId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchMessagesInChat:chatId
+	[TGMessageService searchMessagesInChat:chatId
 									  query:self.query
 							   senderUserId:0
 									 filter:TGSavedFilterForScope(kSavedScopeChats)
@@ -87,7 +89,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 		if (!strongSelf || token != strongSelf.searchToken)
 			return;
 		strongSelf.messagesLoading = NO;
-		NSArray *appended = [messages isKindOfClass:NSArray.class] ? messages : @[];
+		NSArray *appended = messages;
 		if (appended.count)
 			strongSelf.messageHits = [strongSelf.messageHits arrayByAddingObjectsFromArray:appended];
 		strongSelf.messagesNextId = next;
@@ -111,7 +113,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 }
 
 - (void)openSharedMediaForScope:(NSInteger)savedScope {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	UINavigationController *navigation = self.controller.navigationController;
 	if (!chatId || !navigation)
 		return;
@@ -123,7 +125,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 }
 
 - (void)openMessageWithId:(int64_t)messageId {
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
+	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if (!chatId)
 		return;
 

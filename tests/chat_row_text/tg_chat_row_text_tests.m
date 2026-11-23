@@ -1,15 +1,20 @@
 #import "tg_chat_row_text_tests.h"
 #import "../../src/Screens/Chat/TGChatRowText.h"
+#import "../support/tg_flatten_message_fixture.h"
+
+static NSString *TGChatRowTextPinned(NSDictionary *flat) {
+	return TGPinnedDescriptor(TGFlattenMessageFixturePresentation(flat));
+}
 
 TGTestOutcome TGChatRowTextTestPinnedDescriptorPrefersTheContentKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messagePhoto", @"text" : @"ignore me"})
+			[TGChatRowTextPinned(@{@"kind" : @"messagePhoto", @"text" : @"ignore me"})
 					isEqualToString:@"a photo"],
 			"a pinned photo is announced by its kind: the caption must not be quoted instead");
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageVoiceNote"}) isEqualToString:@"a voice message"],
+			[TGChatRowTextPinned(@{@"kind" : @"messageVoiceNote"}) isEqualToString:@"a voice message"],
 			"each media kind gets its own descriptor");
 
 	return outcome;
@@ -19,14 +24,14 @@ TGTestOutcome TGChatRowTextTestPinnedDescriptorQuotesAndFlattensTheBody(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"hi"}) isEqualToString:@"\"hi\""],
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"hi"}) isEqualToString:@"\"hi\""],
 			"a pinned text message is quoted");
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"one\ntwo"})
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"one\ntwo"})
 					isEqualToString:@"\"one two\""],
 			"the banner is one line, so newlines in the pinned body must become spaces");
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"  padded  "})
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"  padded  "})
 					isEqualToString:@"\"padded\""],
 			"surrounding whitespace must be trimmed before quoting, or the quotes look misplaced");
 
@@ -37,15 +42,15 @@ TGTestOutcome TGChatRowTextTestPinnedDescriptorTruncatesALongBody(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"01234567890123"})
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"01234567890123"})
 					isEqualToString:@"\"01234567890123\""],
 			"a body of exactly fourteen characters is not truncated");
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"012345678901234"})
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"012345678901234"})
 					isEqualToString:@"\"01234567890123...\""],
 			"a fifteenth character trips the truncation and the ellipsis is appended inside the quotes");
 
-	NSString *emoji = TGPinnedDescriptor(@{@"kind" : @"messageText",
+	NSString *emoji = TGChatRowTextPinned(@{@"kind" : @"messageText",
 		@"text" : @"aaaaaaaaaaaaa\U0001F642bbb"});
 	TGTestExpectTrue(&outcome, [emoji hasSuffix:@"...\""],
 			"truncation must go through the surrogate-safe substring: cutting an emoji in half would produce "
@@ -58,10 +63,10 @@ TGTestOutcome TGChatRowTextTestPinnedDescriptorFallsBackForAnEmptyBody(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGPinnedDescriptor(@{@"kind" : @"messageText", @"text" : @"   "})
+			[TGChatRowTextPinned(@{@"kind" : @"messageText", @"text" : @"   "})
 					isEqualToString:@"a message"],
 			"a whitespace-only body leaves nothing to quote, so the generic wording is used");
-	TGTestExpectTrue(&outcome, [TGPinnedDescriptor(@{}) isEqualToString:@"a message"],
+	TGTestExpectTrue(&outcome, [TGChatRowTextPinned(@{}) isEqualToString:@"a message"],
 			"an unknown kind with no text falls back rather than quoting an empty string");
 	TGTestExpectTrue(&outcome, [TGPinnedDescriptor(nil) isEqualToString:@"a message"],
 			"a missing target must not crash the banner");

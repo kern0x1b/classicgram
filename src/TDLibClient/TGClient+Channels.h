@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGClient+TDSenders.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -10,9 +11,6 @@ NS_ASSUME_NONNULL_BEGIN
 @interface TGClient (Channels)
 
 #pragma mark - Signatures
-
-- (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
@@ -38,10 +36,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)canGetStatisticsForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(BOOL canGet, TDError *_Nullable error))completion;
 
-- (void)statisticsForChat:(int64_t)chatId
-				   isDark:(BOOL)isDark
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable stats, TDError *_Nullable error))completion;
-
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
@@ -52,15 +46,13 @@ NS_ASSUME_NONNULL_BEGIN
 					  isDark:(BOOL)isDark
 				  completion:(void (^ _Nullable)(NSArray *_Nullable graphs, TDError *_Nullable error))completion;
 
-- (void)pollVoteStatisticsForMessage:(int64_t)messageId
-							  inChat:(int64_t)chatId
-							  isDark:(BOOL)isDark
-						  completion:(void (^_Nullable)(TDStatisticalGraph *_Nullable graph, TDError *_Nullable error))completion;
+- (void)publicForwardsOfMessage:(int64_t)messageId
+						 inChat:(int64_t)chatId
+						 offset:(NSString *_Nullable)offset
+						  limit:(NSInteger)limit
+					 completion:(void (^ _Nullable)(NSArray *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
 
 #pragma mark - Boosts
-
-- (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)channelBoostSlotsWithCompletion:(void (^_Nullable)(NSArray<TDChatBoostSlot *> *_Nullable slots, TDError *_Nullable error))completion;
 
@@ -86,15 +78,11 @@ NS_ASSUME_NONNULL_BEGIN
 							   level:(NSInteger)level
 						  completion:(void (^_Nullable)(TDChatBoostLevelFeatures *_Nullable features, TDError *_Nullable error))completion;
 
-- (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
-							  completion:(void (^_Nullable)(NSArray<TDChatBoostLevelFeatures *> *_Nullable levels, NSDictionary *_Nullable minimums, TDError *_Nullable error))completion;
-
-#pragma mark - similar channels
-
 - (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
 
-- (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
+- (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
 @end
 

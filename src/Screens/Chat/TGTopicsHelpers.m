@@ -3,6 +3,7 @@
 #import "TGCacheTrim.h"
 #import "TGDateUtils.h"
 #import "TGStringTruncation.h"
+#import "TGImageRender.h"
 
 const CGFloat kTopicRowHeight = 73.0f;
 const CGFloat kTopicAvatar = 56.0f;
@@ -34,7 +35,7 @@ UIImage *TGTopicBadgeHighlightedImage(void) {
 NSString *TGTopicDate(NSTimeInterval unix) {
 	if (unix <= 0)
 		return @"";
-	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
+	return [TGDateUtils stringForMessageListDate:(int)unix];
 }
 
 NSString *TGTopicInitial(NSString *name) {
@@ -63,34 +64,32 @@ CGFloat TGTopicAvatarCornerRadius(CGFloat side) {
 }
 
 UIImage *TGTopicDrawAvatar(NSString *initials, CGFloat size, NSInteger rgb) {
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
+	UIImage *image = TGRenderImage(CGSizeMake(size, size), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
-	CGRect shapeRect = CGRectMake(0, 0, size, size);
-	CGFloat shapeRadius = TGTopicAvatarCornerRadius(size);
-	UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:shapeRect cornerRadius:shapeRadius];
-	CGContextSetRGBFillColor(ctx,
-		((rgb >> 16) & 0xff) / 255.0f,
-		((rgb >> 8) & 0xff) / 255.0f,
-		(rgb & 0xff) / 255.0f, 1.0f);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextFillPath(ctx);
+		CGRect shapeRect = CGRectMake(0, 0, size, size);
+		CGFloat shapeRadius = TGTopicAvatarCornerRadius(size);
+		UIBezierPath *shape = [UIBezierPath bezierPathWithRoundedRect:shapeRect cornerRadius:shapeRadius];
+		CGContextSetRGBFillColor(ctx,
+			((rgb >> 16) & 0xff) / 255.0f,
+			((rgb >> 8) & 0xff) / 255.0f,
+			(rgb & 0xff) / 255.0f, 1.0f);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextFillPath(ctx);
 
-	CGContextSaveGState(ctx);
-	CGContextAddPath(ctx, shape.CGPath);
-	CGContextClip(ctx);
+		CGContextSaveGState(ctx);
+		CGContextAddPath(ctx, shape.CGPath);
+		CGContextClip(ctx);
 
-	NSString *text = initials.length ? initials : @"?";
-	UIFont *font = [UIFont boldSystemFontOfSize:size * 0.4f];
-	CGSize textSize = [text sizeWithFont:font];
-	[[UIColor whiteColor] set];
-	[text drawAtPoint:CGPointMake((size - textSize.width) / 2,
-						  (size - textSize.height) / 2)
-			 withFont:font];
-	CGContextRestoreGState(ctx);
-
-	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+		NSString *text = initials.length ? initials : @"?";
+		UIFont *font = [UIFont boldSystemFontOfSize:size * 0.4f];
+		CGSize textSize = [text sizeWithFont:font];
+		[[UIColor whiteColor] set];
+		[text drawAtPoint:CGPointMake((size - textSize.width) / 2,
+							  (size - textSize.height) / 2)
+				 withFont:font];
+		CGContextRestoreGState(ctx);
+	});
 	return image;
 }
 

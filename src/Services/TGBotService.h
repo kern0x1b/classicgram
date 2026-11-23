@@ -1,39 +1,32 @@
 #import <Foundation/Foundation.h>
 
+@class TDBotVerificationParameters;
+@class TDCallbackQueryAnswer;
+@class TDChat;
 @class TDError;
 
 @interface TGBotService : NSObject
 
-+ (void)botVerificationParametersForBotUserId:(int64_t)botUserId
-									completion:(void (^)(NSDictionary *parameters, TDError *error))completion;
-
-+ (void)resolveBotVerificationTargetForUsername:(NSString *)username
-									  completion:(void (^)(NSDictionary *target, TDError *error))completion;
-
-+ (void)grantBotVerification:(int64_t)botUserId
-				  toTargetId:(int64_t)targetId
-				targetIsChat:(BOOL)targetIsChat
-		   customDescription:(NSString *)customDescription
-				  completion:(void (^)(TDError *error))completion;
-
-+ (void)revokeBotVerification:(int64_t)botUserId
-				fromTargetId:(int64_t)targetId
-				targetIsChat:(BOOL)targetIsChat
-				   completion:(void (^)(TDError *error))completion;
-
-+ (void)botStartLinkInfo:(NSString *)link
-			  completion:(void (^)(NSDictionary *info, TDError *error))completion;
-
 + (void)resolveBotForUsername:(NSString *)username
 				   completion:(void (^)(int64_t botUserId, TDError *error))completion;
 
-+ (void)chatsAcceptingBots:(BOOL)channelsOnly
-				completion:(void (^)(NSArray *chats))completion;
++ (void)resolveBotVerificationTargetForUsername:(NSString *)username
+									 completion:(void (^)(TDChat *_Nullable chat, TDError *_Nullable error))completion;
 
-+ (void)addBot:(int64_t)botUserId
-			toChat:(int64_t)chatId
-	administratorRights:(NSDictionary *)rights
-		 parameter:(NSString *)parameter
-		completion:(void (^)(int64_t chatId, TDError *error))completion;
++ (void)verificationParametersForBotUserId:(int64_t)botUserId
+								completion:(void (^)(TDBotVerificationParameters *_Nullable parameters, TDError *_Nullable error))completion;
+
++ (void)pressCallbackButton:(NSDictionary *)button
+					 inChat:(int64_t)chatId
+					message:(int64_t)messageId
+				 completion:(void (^)(TDCallbackQueryAnswer *_Nullable answer, TDError *_Nullable error))completion;
+
++ (void)pressCallbackButton:(NSDictionary *)button
+					 inChat:(int64_t)chatId
+					message:(int64_t)messageId
+				   password:(NSString *)password
+				 completion:(void (^)(TDCallbackQueryAnswer *_Nullable answer, TDError *_Nullable error))completion;
 
 @end
+
+#import "TGBotService+Facade.h"

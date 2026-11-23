@@ -24,6 +24,9 @@ TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInter
 TDFormattedText *_Nullable TGMessageContentText(TDMessageContent *_Nullable content);
 TDFormattedText *_Nullable TGMessageContentCaption(TDMessageContent *_Nullable content);
 
+TDMessageSource *TGMessagesReadSource(NSString *source);
+TDChatAction *TGMessagesChatAction(NSString *action);
+
 NSString *TGQuickReplyContentLabel(TDMessageContentKind kind);
 NSString *TGQuickReplyPreview(TDQuickReplyMessage *_Nullable message);
 

@@ -1,4 +1,6 @@
 #import "TGLoginViewController.h"
+#import "TGClient.h"
+#import "TGClient+TDSenders.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -13,6 +15,7 @@
 #import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
+#import "TGAlertView.h"
 
 @implementation TGLoginViewController (Steps)
 
@@ -156,7 +159,7 @@
 }
 
 - (void)applyRegistrationTerms:(TDTermsOfService *)terms {
-	NSString *text = terms.text.text ?: @"";
+	NSString *text = terms.text.text;
 	self.termsText = text;
 
 	self.termsMinUserAge = terms.minUserAge;
@@ -176,7 +179,7 @@
 		return;
 
 	[self.inputField resignFirstResponder];
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Login_TermsOfServiceHeader()
 						 message:message
 						delegate:self
@@ -393,7 +396,7 @@
 	__weak TGLoginViewController *weakSelf = self;
 
 	if (self.currentStep == TGLoginStepCode) {
-		[TGLoginService reportAuthenticationCodeMissing:nil completion:^(TDError *error) {
+		[TGLoginService reportAuthenticationCodeMissingWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
@@ -405,7 +408,7 @@
 
 	if (self.currentStep == TGLoginStepPassword) {
 		[self setBusy:YES];
-		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(TDError *error) {
+		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
@@ -450,7 +453,7 @@
 }
 
 - (void)confirmAccountDeletion {
-	UIAlertView *alert = [UIAlertView alloc];
+	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
 						 message:TGStr_DeleteAccount_ConfirmationAlertText()
 						delegate:self
@@ -463,7 +466,7 @@
 - (void)deleteAccountNow {
 	[self setBusy:YES];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService deleteAccountWithReason:@"Forgot password" password:nil completion:^(TDError *error) {
+	[TGLoginService deleteAccountAfterForgottenPasswordWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

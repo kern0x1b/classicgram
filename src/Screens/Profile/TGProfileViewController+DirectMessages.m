@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
 #import "TGBusinessOpeningDay.h"
@@ -6,8 +7,8 @@
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
 #import "TGProfilePermissionsController.h"
-#import "TGProfileStatisticsController.h"
-#import "TGProfileBoostsController.h"
+#import "TGProfileStatisticsViewController.h"
+#import "TGProfileBoostsViewController.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGSupergroupUsernamesViewController.h"
@@ -15,6 +16,8 @@
 #import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
+#import "TGSecretChatService.h"
+#import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -45,19 +48,30 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGImageRender.h"
+
+static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
+	NSInteger count = 0;
+	for (TDChatMember *member in members) {
+		TDChatMemberStatusKind kind = member.status.kind;
+		if (kind == TDChatMemberStatusKindChatMemberStatusCreator || kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
+			count++;
+	}
+	return count;
+}
 
 @implementation TGProfileViewController (DirectMessages)
 
 - (void)openOrToggleDirectMessagesGroup {
 	TGDirectMessagesSettingsViewController *settings =
 		[[TGDirectMessagesSettingsViewController alloc] init];
-	settings.topicsChatId = self.directMessagesChatId;
-	settings.chatTitle = self.groupTitle;
-	settings.enabled = self.directMessagesGroup;
-	settings.starCount = self.directMessagesStarCount;
+	settings.source.topicsChatId = self.directMessagesChatId;
+	settings.source.chatTitle = self.groupTitle;
+	settings.source.messagesEnabled = self.directMessagesGroup;
+	settings.source.starCount = self.directMessagesStarCount;
 
 	__weak typeof(self) weakSelf = self;
-	settings.onChange = ^(BOOL enabled, NSInteger starCount, void (^completion)(BOOL ok)) {
+	settings.source.onChange = ^(BOOL enabled, NSInteger starCount, void (^completion)(BOOL ok)) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
@@ -66,7 +80,7 @@
 		}
 		[strongSelf setDirectMessagesGroupEnabled:enabled starCount:starCount completion:completion];
 	};
-	settings.onOpenTopics = ^{
+	settings.source.onOpenTopics = ^{
 		TGProfileViewController *strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushDirectMessagesTopics];
@@ -92,6 +106,7 @@
 		TGProfileViewController *strongSelf = weakSelf;
 		if (strongSelf && ok) {
 			strongSelf.directMessagesGroup = enabled;
+			strongSelf.directMessagesStarCountKnown = YES;
 			strongSelf.directMessagesStarCount = starCount;
 			[strongSelf loadManagement];
 		}
@@ -226,16 +241,15 @@
 }
 
 - (void)pushStatisticsInto:(UINavigationController *)navigation {
-	TGProfileStatisticsController *stats =
-		[[TGProfileStatisticsController alloc] init];
+	TGProfileStatisticsViewController *stats =
+		[[TGProfileStatisticsViewController alloc] init];
 	stats.chatId = self.chatId;
 	stats.channelChat = self.channelChat;
 	[navigation pushViewController:stats animated:YES];
 }
 
 - (void)pushBoostsInto:(UINavigationController *)navigation {
-	TGProfileBoostsController *boosts =
-		[[TGProfileBoostsController alloc] initWithStyle:UITableViewStyleGrouped];
+	TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
 	boosts.chatId = self.chatId;
 	boosts.channel = self.channelChat;
 	[navigation pushViewController:boosts animated:YES];
@@ -258,7 +272,7 @@
 	rename.tag = 73;
 	if ([rename respondsToSelector:@selector(setAlertViewStyle:)]) {
 		rename.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[rename textFieldAtIndex:0].text = TGProfileText(self.name) ?: @"";
+		[rename textFieldAtIndex:0].text = TGProfileText(self.name);
 	}
 	[rename show];
 }
@@ -288,7 +302,7 @@
 	editor.tag = 91;
 	if ([editor respondsToSelector:@selector(setAlertViewStyle:)]) {
 		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[editor textFieldAtIndex:0].text = self.chatDescription ?: @"";
+		[editor textFieldAtIndex:0].text = self.chatDescription;
 	}
 	[editor show];
 }
@@ -307,7 +321,7 @@
 }
 
 - (void)confirmUpgradeToSupergroup {
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_GroupInfo_UpgradeButton()
 							 message:TGStr_ConvertToSupergroup_HelpText()
 							delegate:self
@@ -336,7 +350,7 @@
 		[self setForumMode:NO];
 		return;
 	}
-	UIAlertView *confirm = [UIAlertView alloc];
+	TGAlertView *confirm = [TGAlertView alloc];
 	confirm = [confirm initWithTitle:TGStr_ChatList_Search_FilterTopics()
 							 message:TGStr_PeerInfo_Topics_EnableTopicsInfo()
 							delegate:self
@@ -414,12 +428,8 @@
 - (void)removeChatPhoto {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService removePhotoForChat:self.chatId completion:^(TDError *error) {
-		if (!error) {
-			[weakSelf cancelAvatarDownload];
-			weakSelf.avatarImage = nil;
-			weakSelf.avatarIsPlaceholder = NO;
-			[weakSelf showPlaceholderAvatarPlate];
-		}
+		if (!error)
+			[weakSelf refreshScreen];
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
@@ -562,7 +572,7 @@
 							   case TDReportChatResultKindReportChatResultMessagesRequired:
 								   [weakSelf showToast:TGStr_Report_SelectMessagesInChat()];
 								   return;
-							   default:
+							   case TDReportChatResultKindUnknown:
 								   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 								   return;
 						   }
@@ -629,10 +639,9 @@
 		CGFloat factor = MIN(1.0f, maxSide / side);
 		CGSize target = CGSizeMake(floor(image.size.width * factor),
 			floor(image.size.height * factor));
-		UIGraphicsBeginImageContextWithOptions(target, YES, 1.0f);
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		scaled = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
+		scaled = TGRenderImage(target, YES, 1.0f, ^{
+			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+		});
 	}
 	NSData *data = UIImageJPEGRepresentation(scaled, 0.87f);
 	if (!data.length)
@@ -681,14 +690,7 @@
 								   completion:^(TDError *error) {
 									   if (error == nil && !suggest) {
 										   weakSelf.personalPhoto = YES;
-										   UIImage *preview = TGDecodeSquareThumbnail(personalPath,
-											   kProfileAvatarSide);
-										   if (preview) {
-											   [weakSelf cancelAvatarDownload];
-											   weakSelf.avatarImage = preview;
-											   weakSelf.avatarIsPlaceholder = NO;
-											   [weakSelf setAvatarViewImage:preview crossfade:YES];
-										   }
+										   [weakSelf refreshScreen];
 									   }
 									   if (error == nil)
 										   [weakSelf showToast:(suggest ? TGStr_Toast_PhotoSuggested() : TGStr_Toast_PhotoSet())];
@@ -716,15 +718,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
-		if (error)
-			return;
-		UIImage *preview = TGDecodeSquareThumbnail(path, kProfileAvatarSide);
-		if (!preview)
-			return;
-		[weakSelf cancelAvatarDownload];
-		weakSelf.avatarImage = preview;
-		weakSelf.avatarIsPlaceholder = NO;
-		[weakSelf setAvatarViewImage:preview crossfade:YES];
+		if (!error)
+			[weakSelf refreshScreen];
 	}];
 }
 
@@ -750,7 +745,7 @@
 	UIViewController *info = [TGContactsViewController
 		secretChatInfoForChat:self.chatId
 					   userId:self.userId
-						 name:TGProfileText(self.name) ?: @""];
+						 name:TGProfileText(self.name)];
 	[self.navigationController pushViewController:info animated:YES];
 }
 
@@ -759,7 +754,7 @@
 		return;
 	TGChatBackgroundViewController *screen = [[TGChatBackgroundViewController alloc]
 		initWithChatId:self.chatId
-				 title:TGProfileText(self.name) ?: @""];
+				 title:TGProfileText(self.name)];
 	[self.navigationController pushViewController:screen animated:YES];
 }
 
@@ -768,7 +763,7 @@
 		return;
 	TGChatThemeViewController *screen = [[TGChatThemeViewController alloc]
 		initWithChatId:self.chatId
-				 title:TGProfileText(self.name) ?: @""];
+				 title:TGProfileText(self.name)];
 	[self.navigationController pushViewController:screen animated:YES];
 }
 
@@ -776,22 +771,19 @@
 	if (!self.userId)
 		return;
 	UINavigationController *navigation = self.navigationController;
-	NSString *name = TGProfileText(self.name) ?: @"";
+	NSString *name = TGProfileText(self.name);
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService createSecretChatWithUser:self.userId
-									 completion:^(NSDictionary *info, TDError *error) {
-										 int64_t chatId = error == nil
-											 ? TGProfileInt64(info[@"chatId"])
-											 : 0;
-										 if (!chatId) {
-											 [weakSelf showToast:TGStr_Login_UnknownError()];
-											 return;
-										 }
-										 TGChatViewController *chat = [[TGChatViewController alloc] init];
-										 chat.chatId = chatId;
-										 chat.chatTitle = name;
-										 [navigation pushViewController:chat animated:YES];
-									 }];
+	[TGSecretChatService createSecretChatWithUser:self.userId
+									   completion:^(TDChat *createdChat, __unused TDSecretChat *secret, TDError *error) {
+										   if (error) {
+											   [weakSelf showToast:TGStr_Login_UnknownError()];
+											   return;
+										   }
+										   TGChatViewController *chat = [[TGChatViewController alloc] init];
+										   chat.chatId = createdChat.identifier;
+										   chat.chatTitle = name;
+										   [navigation pushViewController:chat animated:YES];
+									   }];
 }
 
 - (void)loadDetails {
@@ -817,21 +809,35 @@
 		weakSelf.members = error ? @[] : members;
 		[weakSelf refreshScreen];
 	}];
-	[TGProfileService chatProfile:self.chatId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService chatProfile:self.chatId completion:^(TGGroupInfo *info, TDError *error) {
+		if (error)
 			return;
+		NSString *about = nil;
+		NSInteger memberCount = 0;
+		NSInteger administratorCount = 0;
+		TDChatInviteLink *invite = nil;
+		if (info.supergroupFullInfo) {
+			about = TGProfileText(info.supergroupFullInfo.descriptionValue);
+			memberCount = info.supergroupFullInfo.memberCount;
+			administratorCount = info.supergroupFullInfo.administratorCount;
+			invite = info.supergroupFullInfo.inviteLink;
+		} else if (info.basicGroupFullInfo) {
+			about = TGProfileText(info.basicGroupFullInfo.descriptionValue);
+			memberCount = info.basicGroupFullInfo.members.count;
+			administratorCount = TGProfileAdministratorCount(info.basicGroupFullInfo.members);
+			invite = info.basicGroupFullInfo.inviteLink;
+		} else {
+			return;
+		}
 		NSMutableArray *rows = [NSMutableArray array];
-		NSString *about = TGProfileText(info[@"description"]);
 		weakSelf.chatDescription = about;
 		if (about)
 			[rows addObject:@[ @"about", about ]];
-		NSString *members = TGProfileNumberText(info[@"members"]);
-		if (members.integerValue > 0)
-			[rows addObject:@[ @"members", members ]];
-		NSString *admins = TGProfileNumberText(info[@"admins"]);
-		if (admins.integerValue > 0)
-			[rows addObject:@[ @"admins", admins ]];
-		NSString *link = TGProfileText(info[@"inviteLink"]);
+		if (memberCount > 0)
+			[rows addObject:@[ @"members", [NSString stringWithFormat:@"%ld", (long)memberCount] ]];
+		if (administratorCount > 0)
+			[rows addObject:@[ @"admins", [NSString stringWithFormat:@"%ld", (long)administratorCount] ]];
+		NSString *link = TGProfileText(invite.inviteLink);
 		if (link) {
 			weakSelf.primaryInviteLink = link;
 			[rows addObject:@[ @"invite link", link ]];
@@ -844,17 +850,17 @@
 
 - (void)loadUserDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userInfo:self.userId completion:^(NSDictionary *user) {
-		if (![user isKindOfClass:[NSDictionary class]])
+	[TGProfileService userInfo:self.userId completion:^(TDUser *user, TDError *error) {
+		if (error)
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
 		[weakSelf appendPhoneRowTo:rows fromUser:user];
-		weakSelf.firstName = TGProfileText(user[@"first_name"]);
-		weakSelf.lastName = TGProfileText(user[@"last_name"]);
-		weakSelf.contact = TGProfileBool(user[@"is_contact"]) || TGProfileBool(user[@"is_mutual_contact"]);
+		weakSelf.firstName = TGProfileText(user.firstName);
+		weakSelf.lastName = TGProfileText(user.lastName);
+		weakSelf.contact = user.isContact || user.isMutualContact;
 		[weakSelf applyFallbackNameFromUser];
 		[weakSelf appendUsernameRowTo:rows fromUser:user];
-		if (TGProfileBool(user[@"is_premium"]))
+		if (user.isPremium)
 			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
 		weakSelf.baseDetailRows = rows;
 		[weakSelf rebuildDetailRows];
@@ -862,13 +868,11 @@
 		[weakSelf loadFullUserProfile];
 		[weakSelf loadNoteAndCommonGroups];
 		[weakSelf loadContactFlags];
-
-		[weakSelf loadAvatarFromUserRecord:user];
 	}];
 }
 
-- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *phone = TGProfileText(user[@"phone_number"]);
+- (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *phone = TGProfileText(user.phoneNumber);
 	if (phone) {
 		[rows addObject:@[ @"mobile", [@"+" stringByAppendingString:phone] ]];
 		self.phoneNumber = phone;
@@ -889,65 +893,34 @@
 	if (!parts.count)
 		return;
 	self.name = [parts componentsJoinedByString:@" "];
-	self.nameLabel.text = self.name;
-	[self layoutNameBadge];
-	if (!self.avatarImage && !self.avatarIsPlaceholder)
-		[self showPlaceholderAvatarPlate];
+	[self refreshScreen];
 }
 
-- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(NSDictionary *)user {
-	NSString *username = nil;
-	id usernames = user[@"usernames"];
-	NSArray *collectible = nil;
-	if ([usernames isKindOfClass:[NSDictionary class]]) {
-		id active = usernames[@"active_usernames"];
-		if ([active isKindOfClass:[NSArray class]] && [active count])
-			username = TGProfileText([active objectAtIndex:0]);
-		if ([usernames[@"collectible_usernames"] isKindOfClass:[NSArray class]])
-			collectible = usernames[@"collectible_usernames"];
-	}
-	if (!username)
-		username = TGProfileText(user[@"username"]);
+- (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {
+	NSString *username = TGProfileText(user.usernames.activeUsernames.firstObject);
 	if (username) {
 		[rows addObject:@[ @"username", [@"@" stringByAppendingString:username] ]];
-		self.usernameIsCollectible = [collectible containsObject:username];
+		self.usernameIsCollectible = [user.usernames.collectibleUsernames containsObject:username];
 		self.collectibleUsername = self.usernameIsCollectible ? username : nil;
 	}
 }
 
 - (void)loadFullUserProfile {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userProfile:self.userId completion:^(NSDictionary *info, TDError *error) {
-		if (error || ![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService userProfile:self.userId completion:^(TDUserFullInfo *info, TDError *error) {
+		if (error)
 			return;
-		weakSelf.profileBio = TGProfileText(info[@"bio"]);
-		weakSelf.profileBioEntities = [info[@"bioEntities"] isKindOfClass:[NSArray class]]
-			? info[@"bioEntities"]
-			: @[];
-		weakSelf.profileBirthdayText = TGProfileText(info[@"birthday"]);
-		weakSelf.profileCommonGroupCount =
-			TGProfileNumberText(info[@"commonGroups"]).integerValue;
-		weakSelf.personalPhoto = TGProfileBool(info[@"hasPersonalPhoto"]);
-		weakSelf.canCall = TGProfileBool(info[@"canCall"]);
-		weakSelf.canVideoCall = TGProfileBool(info[@"canVideoCall"]);
-		id hours = info[@"businessHours"];
-		weakSelf.businessHours = [hours isKindOfClass:TDBusinessOpeningHours.class] ? hours : nil;
+		weakSelf.profileBio = TGProfileText(info.bio.text);
+		weakSelf.profileBioEntities = info.bio.entities;
+		weakSelf.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
+		weakSelf.profileCommonGroupCount = info.groupInCommonCount;
+		weakSelf.personalPhoto = info.personalPhoto != nil;
+		weakSelf.canCall = info.canBeCalled;
+		weakSelf.canVideoCall = info.supportsVideoCalls;
+		weakSelf.businessHours = info.businessInfo.openingHours;
 		weakSelf.fullProfileLoaded = YES;
 		[weakSelf rebuildDetailRows];
 	}];
-}
-
-- (void)loadAvatarFromUserRecord:(NSDictionary *)user {
-	id photo = user[@"profile_photo"];
-	id small = [photo isKindOfClass:[NSDictionary class]] ? photo[@"small"] : nil;
-	id photoId = [small isKindOfClass:[NSDictionary class]] ? small[@"id"] : nil;
-	if (self.avatarImage)
-		return;
-	if ([photo isKindOfClass:[NSDictionary class]])
-		[self showPlaceholderAvatarFromData:
-				[TGFileDownloadService minithumbnailData:photo[@"minithumbnail"]]];
-	if ([photoId isKindOfClass:[NSNumber class]])
-		[self loadAvatarFile:[photoId longLongValue]];
 }
 
 - (NSString *)businessHoursText {
@@ -973,7 +946,7 @@
 }
 
 - (void)rebuildDetailRows {
-	NSMutableArray *more = [(self.baseDetailRows ?: @[]) mutableCopy];
+	NSMutableArray *more = [(self.baseDetailRows) mutableCopy];
 	NSString *businessText = [self businessHoursText];
 	if (businessText.length)
 		[more addObject:@[ @"chat", businessText ]];
@@ -1027,7 +1000,7 @@
 	alert.tag = 81;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = self.profileNote ?: @"";
+		[alert textFieldAtIndex:0].text = self.profileNote;
 	}
 	[alert show];
 }
@@ -1045,7 +1018,7 @@
 	__weak typeof(self) weakSelf = self;
 	if (self.userId) {
 		[TGProfileService giftsForUser:self.userId completion:^(NSArray<TDReceivedGift *> *gifts, TDError *error) {
-			weakSelf.gifts = gifts ?: @[];
+			weakSelf.gifts = gifts;
 			[weakSelf refreshScreen];
 		}];
 		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked, TDError *error) {

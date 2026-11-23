@@ -1,0 +1,33 @@
+We should do the coast trip in the spring.
+Agreed. I will look up the train times tonight.
+Check the train times for the coast trip.
+Book the guesthouse, the other one is full.
+Saturday hike: the ridge route, about 9 km, bring water.
+Who is bringing the tent? I can take the stove.
+Trail map is in the car, photos of the signs are in the chat.
+Weather says rain on {day}, shall we move the hike?
+Meet at {place} at {time}, we start walking at once.
+Itinerary is attached, check the times before you book.
+Picnic list: bread, cheese, the good apples, and the {item}.
+The hut is at {place}, the last bus leaves at {time}.
+Sorting the trip photos tonight, the ones from the ridge.
+Passports are in the drawer by the front door, check the dates.
+The ferry leaves at {time} on {day}, so we need to be at the port early.
+Hostel is booked for three nights, the room has a view of the lake.
+Pack light: one bag each, and a rain jacket that folds small.
+Which valley do you want, the north one or the east one?
+Charging cables for everyone, the power bank is in the blue bag.
+We could stop for lunch at {place}, halfway along the route.
+Insurance form is due before we leave, print it at {place}.
+The trail closes on {day}, so we should go the other way round.
+Tickets for the cable car are cheaper online, book them tonight.
+Sunrise walk on {day}, we need to leave the hut at {time}.
+Snacks for the bus: nuts, oranges and the good chocolate.
+Camp stove needs a new gas canister, buy one at {place}.
+Who has the map case? I think I left it in the hut.
+Rental car is confirmed, pick up at {place} on {day}.
+Fill up the water bottles before the last section, the stream is dry.
+Take a photo of the timetable before you leave the station.
+The weather for the trip looks clear, just cold at night.
+Money for the trip is in the shared pot, add your share by {day}.
+</content>

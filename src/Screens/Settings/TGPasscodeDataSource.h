@@ -1,10 +1,14 @@
 #import <Foundation/Foundation.h>
-#import "TGPasscodeScreen.h"
+#import "TGPasscodeBridge.h"
 
-@class TGTableScreenController;
+@interface TGPasscodeDataSource : NSObject <TGPasscodeBridge>
 
-@interface TGPasscodeDataSource : NSObject <TGPasscodeScreenSource>
-
-@property (nonatomic, weak) TGTableScreenController *controller;
+@property (nonatomic, assign) BOOL passcodeSet;
+@property (nonatomic, assign) BOOL simple;
+@property (nonatomic, assign) NSInteger autoLockSeconds;
+@property (nonatomic, copy) void (^onSetPasscodeLock)(BOOL on);
+@property (nonatomic, copy) void (^onSetSimplePasscode)(BOOL on);
+@property (nonatomic, copy) void (^onSetAutoLockSeconds)(NSInteger seconds);
+@property (nonatomic, copy) void (^onChangePasscode)(void);
 
 @end

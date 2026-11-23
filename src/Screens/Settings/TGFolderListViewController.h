@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGFolderListController.h"
 
-@interface TGFolderListViewController : TGTableScreenController
+@interface TGFolderListViewController : TGFolderListController
 
 - (instancetype)init;
 

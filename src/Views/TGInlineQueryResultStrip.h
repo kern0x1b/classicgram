@@ -1,8 +1,10 @@
 #import <UIKit/UIKit.h>
 
+@class TGInlineResultItem;
+
 @interface TGInlineQueryResultStrip : UIView
 
-@property (nonatomic, copy) void (^onResultPicked)(NSDictionary *result);
+@property (nonatomic, copy) void (^onResultPicked)(TGInlineResultItem *result);
 
 @property (nonatomic, copy) void (^onVisibilityChanged)(BOOL visible);
 

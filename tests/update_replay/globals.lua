@@ -16,7 +16,8 @@ local IMPORTS = {
     "#import \"TGClient+Bots.h\"",
     "#import \"TGClient+UpdateHandling.h\"",
     "#import \"TGFlattenChatState.h\"",
-    "#import \"TGFlattenMessage.h\"",
+    "#import \"TGFlattenContext.h\"",
+    "#import \"TGFlattenMessages.h\"",
     "#import \"TGMessagePresentation.h\"",
     "#import \"TGFlattenFiles.h\"",
     "#import \"TGFloodWaitMessage.h\"",
@@ -27,9 +28,7 @@ local IMPORTS = {
 }
 
 local FUNCTIONS = {
-    "NSString *TGSavedMessagesChatIdKey(void) {",
     "NSString *TGActiveUsername(TDUser *user) {",
-    "NSDictionary *TGChatActionBarInfo(id actionBar) {",
     "NSInteger TGResultErrorCode(NSDictionary *result) {",
     "NSString *TGResultErrorMessage(NSDictionary *result) {",
     "NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {",

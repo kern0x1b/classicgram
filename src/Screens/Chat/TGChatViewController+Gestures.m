@@ -1,5 +1,7 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -12,6 +14,9 @@
 #import "TGRichText.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGBotDerivation.h"
+#import "TGContactsService.h"
+#import "TGFriendlyError.h"
 #import "TGForwardPicker.h"
 #import "TGClient+Bots.h"
 #import "TGReactionPickerView.h"
@@ -23,6 +28,7 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
+#import "TGImageRender.h"
 
 @implementation TGChatViewController (Gestures)
 
@@ -52,22 +58,21 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return image;
 	const CGFloat s = 28.0f;
 	const CGFloat m = s * 0.18f;
-	UIGraphicsBeginImageContextWithOptions(CGSizeMake(s, s), NO, 0);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextSetLineWidth(ctx, 1.8f);
-	CGContextSetLineCap(ctx, kCGLineCapRound);
-	CGContextSetLineJoin(ctx, kCGLineJoinRound);
-	CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
-	CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
-	CGContextAddLineToPoint(ctx, m, s * 0.45f);
-	CGContextAddLineToPoint(ctx, m + 5, s * 0.60f);
-	CGContextStrokePath(ctx);
-	CGContextMoveToPoint(ctx, m, s * 0.45f);
-	CGContextAddLineToPoint(ctx, s - m - 5, s * 0.45f);
-	CGContextAddArc(ctx, s - m - 5, s * 0.62f, s * 0.17f, -M_PI_2, 0, 0);
-	CGContextStrokePath(ctx);
-	image = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
+	image = TGRenderImage(CGSizeMake(s, s), NO, 0, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 1.8f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 1);
+		CGContextMoveToPoint(ctx, m + 5, s * 0.30f);
+		CGContextAddLineToPoint(ctx, m, s * 0.45f);
+		CGContextAddLineToPoint(ctx, m + 5, s * 0.60f);
+		CGContextStrokePath(ctx);
+		CGContextMoveToPoint(ctx, m, s * 0.45f);
+		CGContextAddLineToPoint(ctx, s - m - 5, s * 0.45f);
+		CGContextAddArc(ctx, s - m - 5, s * 0.62f, s * 0.17f, -M_PI_2, 0, 0);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 
@@ -75,9 +80,9 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	if (userId <= 0 || self.selecting)
 		return;
 	self.peerMenuUserId = userId;
-	self.peerMenuName = [[TGClient shared] nameForUserId:userId] ?: @"";
+	self.peerMenuName = [TGContactsService nameForUserId:userId];
 	UIActionSheet *sheet =
-		[[UIActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
+		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
 									delegate:self
 						   cancelButtonTitle:nil
 					  destructiveButtonTitle:nil
@@ -106,11 +111,15 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	}
 	if ([chosen isEqualToString:TGStr_UserInfo_SendMessage()]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+		[TGContactsService privateChatWithUserId:userId completion:^(TDChat *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || !chatId)
+			if (!strongSelf)
 				return;
-			[strongSelf openChatId:chatId title:(name.length ? name : @"Chat")isGroup:NO];
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+				return;
+			}
+			[strongSelf openChatId:chat.identifier title:(name.length ? name : @"Chat")isGroup:NO];
 		}];
 		return;
 	}
@@ -120,9 +129,9 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userInfo:userId completion:^(NSDictionary *user) {
+	[TGContactsService userWithUserId:userId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		NSString *username = [strongSelf publicUsernameIn:user];
 		NSString *mentionText = nil;
@@ -136,7 +145,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		if (insert.length < 2)
 			return;
 
-		NSString *text = strongSelf.input.text ?: @"";
+		NSString *text = strongSelf.input.text;
 		NSString *padding = (text.length && ![text hasSuffix:@" "]) ? @" " : @"";
 		NSInteger insertionStart = (NSInteger)(text.length + padding.length);
 		NSRange trigger = NSMakeRange(text.length, 0);
@@ -159,23 +168,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	}];
 }
 
-- (NSString *)publicUsernameIn:(NSDictionary *)user {
-	if (![user isKindOfClass:NSDictionary.class])
-		return nil;
-	NSString *plain = user[@"username"];
-	if ([plain isKindOfClass:NSString.class] && plain.length)
-		return plain;
-	NSDictionary *usernames = user[@"usernames"];
-	if (![usernames isKindOfClass:NSDictionary.class])
-		return nil;
-	NSArray *active = usernames[@"active_usernames"];
-	if ([active isKindOfClass:NSArray.class]) {
-		NSString *first = [active firstObject];
-		if ([first isKindOfClass:NSString.class] && first.length)
-			return first;
-	}
-	NSString *editable = usernames[@"editable_username"];
-	return ([editable isKindOfClass:NSString.class] && editable.length) ? editable : nil;
+- (NSString *)publicUsernameIn:(TDUser *)user {
+	NSString *active = user.usernames.activeUsernames.firstObject;
+	if (active.length)
+		return active;
+	NSString *editable = user.usernames.editableUsername;
+	return editable.length ? editable : nil;
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
@@ -232,12 +230,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 }
 
 - (BOOL)canReplyToRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return NO;
-	if ([m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
+	if (m.isService || ![m.messageId isKindOfClass:NSNumber.class])
 		return NO;
-	return (TGMessageModel(m).identifier != 0);
+	return (m.message.identifier != 0);
 }
 
 - (void)attachReplySwipeToRowCell:(UITableViewCell<TGReplySwipeCell> *)cell {
@@ -286,14 +284,14 @@ static UIImage *TGReplySwipeArrowImage(void) {
 }
 
 - (CGFloat)replySwipeTriggerForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingTrigger
+	TGMessagePresentation *m = [self messageAtRow:row];
+	return m.message.isOutgoing ? kReplySwipeOutgoingTrigger
 										: kReplySwipeIncomingTrigger;
 }
 
 - (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingInset
+	TGMessagePresentation *m = [self messageAtRow:row];
+	return m.message.isOutgoing ? kReplySwipeOutgoingInset
 										: kReplySwipeIncomingInset;
 }
 
@@ -462,27 +460,31 @@ static UIImage *TGReplySwipeArrowImage(void) {
 - (void)beginReplyToRow:(NSInteger)row {
 	if (![self canReplyToRow:row])
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	[self setComposeMode:TGComposeModeReply messageId:TGMessageModel(m).identifier];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	[self setComposeMode:TGComposeModeReply messageId:m.message.identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] viaBotForMessage:m completion:^(NSString *username, TDError *error) {
+	int64_t viaBotId = m.message.viaBotUserId;
+	if (!viaBotId)
+		return;
+	[TGContactsService userWithUserId:viaBotId completion:^(TDUser *user, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || !username.length || strongSelf.replyToId != TGMessageModel(m).identifier)
+		NSString *username = TGBotUsername(user);
+		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
-		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m.kind ?: @"message"))];
 	}];
 }
 
 - (UIView *)bubbleViewForMessageId:(int64_t)messageId {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || ![m[@"id"] isKindOfClass:NSNumber.class] ||
-			TGMessageModel(m).identifier != messageId)
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		if (!m || ![m.messageId isKindOfClass:NSNumber.class] ||
+			m.message.identifier != messageId)
 			continue;
 		UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 		if ([cell isKindOfClass:TGBubbleCellBase.class])

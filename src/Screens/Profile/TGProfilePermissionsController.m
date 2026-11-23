@@ -1,79 +1,58 @@
+#import "TDLib.h"
 #import "TGProfilePermissionsController.h"
-#import "TGProfilePermissionsDataSource.h"
-#import "TGProfilePermissionsScreen.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGGroupPermissionsListBridge.h"
+#import "TGGroupService.h"
 
-@interface TGProfilePermissionsController ()
-@property (nonatomic, assign) BOOL saving;
-@property (nonatomic, strong) UIButton *doneButton;
-@property (nonatomic, strong) TGProfilePermissionsDataSource *source;
+@interface TGProfilePermissionsController () <TGGroupPermissionsListHandler>
+@property (nonatomic, strong) TGGroupPermissionsListBridge *list;
+@property (nonatomic, strong) NSMutableDictionary *permissions;
 @end
 
 @implementation TGProfilePermissionsController
 
 - (instancetype)init {
-	TGProfilePermissionsDataSource *source = [[TGProfilePermissionsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGProfilePermissionsScreenBuild(source); } style:TGProfilePermissionsScreenStyle()];
+	TGGroupPermissionsListBridge *list = [[TGGroupPermissionsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = self;
+		self.permissions = [NSMutableDictionary dictionary];
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(saveTapped)];
-	done.enabled = NO;
-	self.doneButton = done;
-	if (done)
-		self.navigationItem.rightBarButtonItem =
-			[[UIBarButtonItem alloc] initWithCustomView:done];
-
+- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self.source loadWithCompletion:^(TDError *error) {
+	[TGGroupService permissionsForChat:self.chatId completion:^(TDChatPermissions *permissions, TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadPermissions()
-						   seconds:2
-						  onCommit:nil];
+			completion(nil, [NSError errorWithDomain:@"TGProfilePermissions" code:error.code userInfo:nil]);
 			return;
 		}
-		strongSelf.doneButton.enabled = YES;
-		[strongSelf refreshScreen];
+		strongSelf.permissions = [[permissions flagDictionary] mutableCopy];
+		NSMutableArray *models = [NSMutableArray array];
+		for (NSString *flag in [TDChatPermissions flagNames])
+			[models addObject:@{@"key" : flag}];
+		completion(models, nil);
 	}];
 }
 
-- (void)saveTapped {
-	if (!self.source.loaded || self.saving)
-		return;
-	self.saving = YES;
-	self.doneButton.enabled = NO;
-	__weak typeof(self) weakSelf = self;
-	[self.source saveWithCompletion:^(TDError *error) {
-		TGProfilePermissionsController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			strongSelf.saving = NO;
-			strongSelf.doneButton.enabled = YES;
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotSavePermissions()
-						   seconds:2
-						  onCommit:nil];
-			return;
-		}
-		[strongSelf.navigationController popViewControllerAnimated:YES];
-	}];
+- (BOOL)isSelectedModel:(NSDictionary *)model {
+	return [self.permissions[model[@"key"]] boolValue];
+}
+
+- (void)setModel:(NSDictionary *)model on:(BOOL)on {
+	self.permissions[model[@"key"]] = @(on);
+}
+
+- (void)commit:(void (^)(NSError *error))completion {
+	[TGGroupService setPermissions:[TDChatPermissions objectWithFlags:self.permissions]
+						   forChat:self.chatId
+						completion:^(TDError *error) {
+							completion(error ? [NSError errorWithDomain:@"TGProfilePermissions" code:error.code userInfo:nil] : nil);
+						}];
 }
 
 @end

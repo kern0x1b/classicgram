@@ -1,5 +1,6 @@
 local specifiers = import("specifiers", {rootdir = os.scriptdir()})
 local strings_file = import("strings_file", {rootdir = os.scriptdir()})
+local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local PLURAL_SUFFIXES = {"_1", "_any"}
 
@@ -47,7 +48,7 @@ function build(parsed)
             problem(base, "a plural family cannot also have text of its own")
         end
     end
-    table.sort(keys, strings_file.byte_less)
+    table.sort(keys, byte_less)
 
     local by_key, names = {}, {}
     for _, key in ipairs(keys) do

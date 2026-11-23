@@ -3965,3 +3965,15 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Gift.View.LoadFailed" = "The gift details could not be loaded.";
 "Premium.DetailsLoadFailed" = "Telegram Premium details could not be loaded.";
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
+"Stats.PublicForwards" = "Public Forwards";
+"TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";
+"EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
+"EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";
+"Stickers.ClearRecentReactions" = "Clear Recent Reactions";
+"Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
+"Topics.ViewAsTopics" = "View as Topics";
+"ChatEvents.UnknownMemberName" = "a member";
+"Music.PlaybackSpeed" = "Playback Speed";
+"Toast.SettingReset" = "Setting %@ was invalid and has been reset";
+"Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";
+"Account.ResetSelection" = "Reset account selection";

@@ -8,6 +8,17 @@ static BOOL TGTableEventTextEqual(NSString *left, NSString *right) {
 
 @implementation TGTableEventRowData
 
++ (instancetype)dataWithTitle:(NSString *)title body:(NSString *)body date:(NSString *)date initials:(NSString *)initials colourId:(int64_t)colourId selectable:(BOOL)selectable {
+	TGTableEventRowData *data = [[TGTableEventRowData alloc] init];
+	data.title = title;
+	data.body = body;
+	data.date = date;
+	data.initials = initials;
+	data.colourId = colourId;
+	data.selectable = selectable;
+	return data;
+}
+
 - (Class)slotCellClass {
 	return [TGTableEventRowCell class];
 }

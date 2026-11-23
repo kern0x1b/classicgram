@@ -1,10 +1,9 @@
 #import "TGStickerSetEditorViewController.h"
-#import "TGStickerSetEditorScreen.h"
-#import "TGStickerRowData.h"
-#import "TGTableRow.h"
+#import "TGStickerSetEditorListBridge.h"
+#import "TGStickerSetEditorRowModel.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGClient+Stickers.h"
+#import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
@@ -14,8 +13,6 @@
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
-
-static const CGFloat kStickerRowHeight = 51.0f;
 
 static const NSInteger kAlertEmoji = 1;
 static const NSInteger kAlertKeywords = 2;
@@ -27,10 +24,11 @@ static const NSInteger kAlertChooseLink = 6;
 static const NSInteger kSheetNavActions = 10;
 static const NSInteger kSheetStickerActions = 20;
 
-@interface TGStickerSetEditorViewController () <TGStickerSetEditorScreenSource,
+@interface TGStickerSetEditorViewController () <TGStickerSetEditorListHandler,
 	UIAlertViewDelegate, UIActionSheetDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
+@property (nonatomic, strong) TGStickerSetEditorListBridge *list;
 @property (nonatomic, strong) NSMutableArray *stickers;
 @property (nonatomic, strong) NSString *pendingTitle;
 @property (nonatomic, strong) NSString *pendingName;
@@ -72,27 +70,32 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (instancetype)init {
-	__block __weak TGStickerSetEditorViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStickerSetEditorScreenBuild(source); } style:TGStickerSetEditorScreenStyle()];
+	TGStickerSetEditorListBridge *list = [[TGStickerSetEditorListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self == nil)
 		return nil;
-	source = self;
+	self.list = list;
+	list.handler = self;
 	self.stickers = [NSMutableArray array];
 	return self;
 }
 
 - (void)viewDidLoad {
-	if ([self isCreated] && self.set.stickers.count)
-		[self.stickers addObjectsFromArray:self.set.stickers];
 	[super viewDidLoad];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+}
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	if ([self isCreated] && self.set.stickers.count && self.stickers.count == 0)
+		[self.stickers addObjectsFromArray:self.set.stickers];
 	if ([self isCreated])
 		[self refreshFromServer];
+	completion(@{@"fields": [self builtFieldModels], @"stickers": [self builtStickerModels]}, nil);
 }
 
 - (NSString *)screenTitle {
 	if ([self isCreated])
-		return [self currentSetTitle] ?: @"";
+		return [self currentSetTitle];
 	return TGStr_MediaEditor_CreateNewPack();
 }
 
@@ -119,74 +122,98 @@ static long long TGStickerSetEditorFileId(id item) {
 	if (!name.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetWithName:name completion:^(TDStickerSet *set) {
+	[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !set)
 			return;
 		strongSelf.set = set;
 		strongSelf.title = set.title;
 		strongSelf.stickers = [set.stickers mutableCopy];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
 #pragma mark - rows
 
-- (NSArray *)fieldRows {
+- (NSArray *)builtFieldModels {
 	if (![self isCreated])
 		return @[];
-	TGTableRow *title = [TGTableRow valueRowWithIdentifier:@"title"
-													 title:TGStr_Stickers_PackTitle()
-													detail:[self currentSetTitle] ?: @""
-												  copyable:NO];
-	TGTableRow *link = [TGTableRow valueRowWithIdentifier:@"name"
-													title:TGStr_Channel_Edit_LinkItem()
-												   detail:[NSString stringWithFormat:@"t.me/addstickers/%@", [self currentSetName] ?: @""]
-												 copyable:NO];
+	TGStickerSetEditorRowModel *title = [[TGStickerSetEditorRowModel alloc] init];
+	title.identifier = @"title";
+	title.title = TGStr_Stickers_PackTitle();
+	title.detail = [self currentSetTitle];
+	TGStickerSetEditorRowModel *link = [[TGStickerSetEditorRowModel alloc] init];
+	link.identifier = @"name";
+	link.title = TGStr_Channel_Edit_LinkItem();
+	link.detail = [NSString stringWithFormat:@"t.me/addstickers/%@", [self currentSetName] ?: @""];
 	return @[title, link];
 }
 
-- (NSArray *)stickerRows {
-	NSMutableArray *rows = [[NSMutableArray alloc] init];
-	__weak typeof(self) weakSelf = self;
-	for (NSUInteger index = 0; index < self.stickers.count; index++) {
-		id item = self.stickers[index];
-		TGStickerRowData *data = [[TGStickerRowData alloc] init];
+- (NSArray *)builtStickerModels {
+	NSMutableArray *models = [[NSMutableArray alloc] init];
+	for (id item in self.stickers) {
+		TGStickerSetEditorRowModel *model = [[TGStickerSetEditorRowModel alloc] init];
+		model.isSticker = YES;
 		if (TGStickerSetEditorIsPending(item)) {
-			data.emoji = ((TDNewSticker *)item).emojis;
-			data.pending = YES;
-			data.path = TGStickerSetEditorPendingPath(item);
+			model.emoji = ((TDNewSticker *)item).emojis;
+			model.pending = YES;
+			model.path = TGStickerSetEditorPendingPath(item);
+			model.identifier = [@"pending." stringByAppendingString:model.path ?: @""];
 		} else {
-			data.emoji = ((TDSticker *)item).emoji;
-			data.uniqueId = TGStickerUniqueId(item);
-			data.thumbFileId = TGStickerThumbId(item) ?: TGStickerFileId(item);
+			model.emoji = ((TDSticker *)item).emoji;
+			model.uniqueId = TGStickerPreviewUniqueId(item);
+			model.thumbFileId = TGStickerPreviewFileId(item);
+			model.identifier = [@"sticker." stringByAppendingString:model.uniqueId ?: @""];
 		}
-
-		NSString *identifier = [NSString stringWithFormat:@"sticker.%lu", (unsigned long)index];
-		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
-														  height:(NSInteger)kStickerRowHeight
-															data:data];
-		row.action = ^{
-			TGStickerSetEditorViewController *strongSelf = weakSelf;
-			[strongSelf stickerRowTappedAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:1]];
-		};
-		[rows addObject:row];
+		[models addObject:model];
 	}
-	[rows addObject:[TGTableRow actionRowWithIdentifier:@"add"
-												  title:TGStr_StickerPack_AddSticker()
-												enabled:YES
-												 action:^{
-		TGStickerSetEditorViewController *strongSelf = weakSelf;
-		[strongSelf addStickerTapped];
-	}]];
-	return rows;
+	TGStickerSetEditorRowModel *add = [[TGStickerSetEditorRowModel alloc] init];
+	add.identifier = @"add";
+	add.isAdd = YES;
+	[models addObject:add];
+	return models;
 }
 
-- (void)moveSticker:(NSInteger)from to:(NSInteger)to {
+- (NSInteger)stickerIndexForModel:(TGStickerSetEditorRowModel *)model {
+	if (!model.isSticker)
+		return NSNotFound;
+	for (NSUInteger index = 0; index < self.stickers.count; index++) {
+		id item = self.stickers[index];
+		NSString *identifier = TGStickerSetEditorIsPending(item)
+			? [@"pending." stringByAppendingString:TGStickerSetEditorPendingPath(item)]
+			: [@"sticker." stringByAppendingString:TGStickerPreviewUniqueId(item) ?: @""];
+		if ([identifier isEqualToString:model.identifier])
+			return (NSInteger)index;
+	}
+	return NSNotFound;
+}
+
+- (void)refreshModels {
+	self.list.fieldsModels = [self builtFieldModels];
+	self.list.stickersModels = [self builtStickerModels];
+	[self refreshScreen];
+}
+
+- (void)selectFieldsModel:(TGStickerSetEditorRowModel *)model {
+	(void)model;
+}
+
+- (void)selectStickersModel:(TGStickerSetEditorRowModel *)model {
+	if (model.isAdd) {
+		[self addStickerTapped];
+		return;
+	}
+	NSInteger index = [self stickerIndexForModel:model];
+	if (index == NSNotFound)
+		return;
+	[self stickerRowTappedAtIndexPath:[NSIndexPath indexPathForRow:index inSection:1]];
+}
+
+- (void)move:(NSInteger)from to:(NSInteger)to {
 	NSInteger count = (NSInteger)self.stickers.count;
 	if (from < 0 || from >= count || TGStickerSetEditorIsPending(self.stickers[from])) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[self refreshScreen];
+			[self refreshModels];
 		});
 		return;
 	}
@@ -198,7 +225,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 	long long fileId = TGStickerSetEditorFileId(moved);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -223,7 +250,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.pendingTitle ?: @"";
+	[alert textFieldAtIndex:0].text = self.pendingTitle;
 	[alert textFieldAtIndex:0].placeholder = TGStr_ImportStickerPack_NamePlaceholder();
 	alert.tag = kAlertChooseName;
 	[alert show];
@@ -237,7 +264,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.pendingName ?: @"";
+	[alert textFieldAtIndex:0].text = self.pendingName;
 	alert.tag = kAlertChooseLink;
 	[alert show];
 }
@@ -252,10 +279,9 @@ static long long TGStickerSetEditorFileId(id item) {
 	}
 
 	self.busy = YES;
-	[self refreshScreen];
+	[self refreshModels];
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client createStickerSetForUser:self.userId
+	[TGStickerCatalogService createStickerSetForUser:self.userId
 							  title:title
 							   name:name
 						   stickers:pendingStickers
@@ -265,7 +291,7 @@ static long long TGStickerSetEditorFileId(id item) {
 								 return;
 							 strongSelf.busy = NO;
 							 if (!set) {
-								 [strongSelf refreshScreen];
+								 [strongSelf refreshModels];
 								 NSString *failed = TGStr_Stickers_CouldNotCreate();
 								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								 return;
@@ -277,7 +303,7 @@ static long long TGStickerSetEditorFileId(id item) {
 							 strongSelf.set = set;
 							 strongSelf.title = set.title;
 							 strongSelf.stickers = [set.stickers mutableCopy];
-							 [strongSelf refreshScreen];
+							 [strongSelf refreshModels];
 						 }];
 }
 
@@ -321,12 +347,8 @@ static long long TGStickerSetEditorFileId(id item) {
 
 - (void)beginReordering {
 	self.tableView.editing = YES;
-	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithTitle:TGStr_Common_Done()
-						 style:UIBarButtonItemStyleDone
-						target:self
-						action:@selector(finishReordering)];
-	self.navigationItem.rightBarButtonItem = done;
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
+		target:self action:@selector(finishReordering)];
 }
 
 - (void)finishReordering {
@@ -347,7 +369,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)promptDelete {
-	UIAlertView *alert = [[UIAlertView alloc]
+	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_StickerPack_Delete_Title()
 				  message:TGStr_StickerPack_Delete_Text()
 				 delegate:self
@@ -422,8 +444,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client setThumbnailForStickerSetNamed:name
+	[TGStickerCatalogService setThumbnailForStickerSetNamed:name
 									userId:self.userId
 									atPath:path
 								completion:^(TDError *error) {
@@ -458,14 +479,13 @@ static long long TGStickerSetEditorFileId(id item) {
 - (void)addPendingSticker:(NSString *)path emoji:(NSString *)emoji {
 	if (![self isCreated]) {
 		[self.stickers addObject:TGStickerNewStickerObject(path, emoji)];
-		[self refreshScreen];
+		[self refreshModels];
 		return;
 	}
 
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client addStickerForUser:self.userId
+	[TGStickerCatalogService addStickerForUser:self.userId
 				   toSetNamed:[self currentSetName]
 			  stickerFilePath:path
 						emoji:emoji
@@ -543,7 +563,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	if (TGStickerSetEditorIsPending(sticker)) {
 		[[NSFileManager defaultManager] removeItemAtPath:TGStickerSetEditorPendingPath(sticker) error:NULL];
 		[self.stickers removeObjectAtIndex:indexPath.row];
-		[self refreshScreen];
+		[self refreshModels];
 		return;
 	}
 
@@ -552,7 +572,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	self.busy = YES;
 	long long fileId = TGStickerFileId(sticker);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeStickerWithFileId:fileId completion:^(TDError *error) {
+	[TGStickerCatalogService removeStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -563,7 +583,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		}
 		if ((NSUInteger)indexPath.row < strongSelf.stickers.count)
 			[strongSelf.stickers removeObjectAtIndex:indexPath.row];
-		[strongSelf refreshScreen];
+		[strongSelf refreshModels];
 	}];
 }
 
@@ -596,13 +616,13 @@ static long long TGStickerSetEditorFileId(id item) {
 		if (TGStickerSetEditorIsPending(sticker)) {
 			[self.stickers replaceObjectAtIndex:self.actionIndexPath.row
 									 withObject:TGStickerNewStickerObject(TGStickerSetEditorPendingPath(sticker), emoji)];
-			[self refreshScreen];
+			[self refreshModels];
 			return;
 		}
 		long long fileId = TGStickerFileId(sticker);
 		NSIndexPath *indexPath = self.actionIndexPath;
 		__weak typeof(self) weakEmojiSelf = self;
-		[[TGClient shared] setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
+		[TGStickerCatalogService setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakEmojiSelf) strongSelf = weakEmojiSelf;
 			if (!strongSelf)
 				return;
@@ -622,12 +642,12 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		self.pendingTitle = title;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] suggestedStickerSetNameForTitle:title completion:^(NSString *name) {
+		[TGStickerCatalogService suggestedStickerSetNameWithTitle:title completion:^(TDText *text, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (name.length)
-				strongSelf.pendingName = name;
+			if (error == nil && text.text.length)
+				strongSelf.pendingName = text.text;
 			[strongSelf promptChooseLink];
 		}];
 		return;
@@ -640,7 +660,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		self.pendingName = name;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] checkStickerSetNameAvailability:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
+		[TGStickerCatalogService checkStickerSetNameWithName:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -674,7 +694,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			if (trimmed.length)
 				[keywords addObject:trimmed];
 		}
-		[[TGClient shared] setKeywords:keywords forStickerWithFileId:fileId completion:nil];
+		[TGStickerCatalogService setKeywords:keywords forStickerWithFileId:fileId completion:nil];
 		return;
 	}
 
@@ -685,7 +705,7 @@ static long long TGStickerSetEditorFileId(id item) {
 			return;
 		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] renameStickerSetNamed:name title:title completion:^(TDError *error) {
+		[TGStickerCatalogService setStickerSetTitleWithName:name title:title completion:^(__unused TDOk *ok, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -704,7 +724,7 @@ static long long TGStickerSetEditorFileId(id item) {
 		self.busy = YES;
 		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] deleteStickerSetNamed:name completion:^(TDError *error) {
+		[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -759,7 +779,7 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message delegate:nil
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];

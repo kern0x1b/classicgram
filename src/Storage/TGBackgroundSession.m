@@ -1,7 +1,10 @@
 #import "TGBackgroundSession.h"
+#import "TGPreferences.h"
 #import "TGClient+Private.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Network.h"
 #import "TDLib.h"
+#import "TGProxyService.h"
 #import "TGReachabilityMonitor.h"
 
 #include <dlfcn.h>
@@ -23,8 +26,6 @@ static const NSTimeInterval kHealthIntervalNight = 60.0 * 60.0;
 static const NSTimeInterval kHealthProbeTimeout = 8.0;
 static const NSTimeInterval kColdLaunchLeaseCap = 120.0;
 static const int kTcpKeepAliveIdleSeconds = 60;
-
-static NSString *const TGBackgroundSessionDefaultsKey = @"backgroundDeliveryEnabled";
 
 static CFReadStreamRef TGVoipReadStream = NULL;
 static CFWriteStreamRef TGVoipWriteStream = NULL;
@@ -144,9 +145,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 #pragma mark - gate
 
 + (BOOL)enabled {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id stored = [defaults objectForKey:TGBackgroundSessionDefaultsKey];
-	return stored == nil ? YES : [stored boolValue];
+	return [TGPreferences backgroundDeliveryEnabled];
 }
 
 - (BOOL)isLegacySystem {
@@ -170,7 +169,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 	self.hookInstalled = YES;
 	if (![TGBackgroundSession enabled]) {
 		setter(NULL);
-		NSLog(@"BGSESSION disabled by user default %@", TGBackgroundSessionDefaultsKey);
+		NSLog(@"BGSESSION disabled by user default backgroundDeliveryEnabled");
 		return;
 	}
 
@@ -338,7 +337,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 		application.backgroundTimeRemaining);
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[TGProxyService pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		BOOL failed = error != nil;
 		[weakSelf finishHealthCheck:generation
 							 reason:failed ? @"ping_failed" : @"ping_ok"
@@ -397,7 +396,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 
 - (void)runDiagnosticProbe {
 	NSTimeInterval started = CFAbsoluteTimeGetCurrent();
-	[[TGClient shared] pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
+	[TGProxyService pingProxy:nil completion:^(TDSeconds *seconds, TDError *error) {
 		NSLog(@"BGSESSION probe %@ after %.0f ms",
 			error ? @"failed" : @"ok",
 			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);

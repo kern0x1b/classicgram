@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGSearchBarPin.h"
 #import "TGFriendlyError.h"
@@ -11,8 +12,14 @@
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Stories.h"
+#import "TGStoryService.h"
+#import "TGStoryDerivation.h"
 #import "TGClient+Sessions.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Contacts.h"
+#import "TGContactsService.h"
+#import "TGFolderService.h"
+#import "TGSessionsService.h"
 #import "TDLib.h"
 #import "TGClient+Network.h"
 #import "TGClient+SecretChats.h"
@@ -48,8 +55,13 @@
 #pragma mark - controller
 
 #import "TGChatListViewControllerInternal.h"
-#import "TGChatListDataSource.h"
+#import "TGChatListListBridge.h"
+#import "TGChatListRowModel.h"
+#import "TGChatListViewController+RowModels.h"
 #import "TGChatListRowCell.h"
+#import "TGSettingsService.h"
+#import "TGMessageService.h"
+#import "TGChatService.h"
 
 NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLayoutCommittedNotification";
 
@@ -61,8 +73,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
 			TGMarkLaunchStage([NSString stringWithFormat:@"first layout commit done: +%.1f ms",
 				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
-			[[NSNotificationCenter defaultCenter] postNotificationName:TGChatListFirstLayoutCommittedNotification
-																object:nil];
+			[TGChatListFirstLayoutCommitted postObject:nil];
 		});
 	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
 	CFRelease(committed);
@@ -71,11 +82,11 @@ static void TGMarkFirstLayoutCommit(void) {
 @implementation TGChatListViewController
 
 - (instancetype)init {
-	TGChatListDataSource *source = [[TGChatListDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGChatListScreenBuild(source); } style:TGChatListScreenStyle()];
+	TGChatListListBridge *list = [[TGChatListListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		_source = source;
-		source.controller = self;
+		_list = list;
+		list.handler = self;
 		[self buildRowCaches];
 	}
 	return self;
@@ -88,6 +99,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)refreshScreen {
+	self.list.models = [self rowModels];
 	[super refreshScreen];
 	[self updateEmptyState];
 }
@@ -104,7 +116,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.storyPostersById = [NSMutableDictionary dictionary];
 	self.secretStatuses = [NSMutableDictionary dictionary];
 	self.secretStatusesRequested = [NSMutableSet set];
-	self.muteRemaining = [NSMutableDictionary dictionary];
+	self.secretStatusesFailed = [NSMutableSet set];
 	self.foldersPumped = [NSMutableSet set];
 	self.chatsPendingDeletion = [NSMutableSet set];
 	self.folderLimit = 60;
@@ -147,7 +159,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	self.title = [self defaultTitle];
 	if (!self.showsArchive)
-		[[TGClient shared] loadActiveStoriesArchived:NO];
+		[self loadActiveStoriesForPosters];
 
 	[self installComposeButton];
 	[self updateEditingChrome];
@@ -186,91 +198,63 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installThemeObserver {
 	__weak typeof(self) weakSelf = self;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	self.themeObserver = [centre addObserverForName:TGThemeChangedNotification
-											 object:nil
-											  queue:[NSOperationQueue mainQueue]
-										 usingBlock:^(NSNotification *note) {
-											 [TGIcons flush];
-											 TGTheme *theme = [TGTheme shared];
-											 [theme styleNavigationBar:weakSelf.navigationController.navigationBar];
-											 weakSelf.tableView.backgroundColor = [theme listBackgroundColour];
-											 weakSelf.view.layer.backgroundColor = [theme listBackgroundColour].CGColor;
-											 weakSelf.tableView.separatorColor = [theme separatorColour];
-											 [weakSelf applySeparatorStyle];
-											 [theme styleTabBar:weakSelf.tabBarController.tabBar];
-											 [weakSelf styleSearchBar];
-											 [weakSelf applyTitleView];
-											 [weakSelf updateEditingChrome];
-											 [weakSelf rebuildTableHeader];
-											 [weakSelf refreshScreen];
-										 }];
+	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
+		[TGIcons flush];
+		TGTheme *theme = [TGTheme shared];
+		[theme styleNavigationBar:weakSelf.navigationController.navigationBar];
+		weakSelf.tableView.backgroundColor = [theme listBackgroundColour];
+		weakSelf.view.layer.backgroundColor = [theme listBackgroundColour].CGColor;
+		weakSelf.tableView.separatorColor = [theme separatorColour];
+		[weakSelf applySeparatorStyle];
+		[theme styleTabBar:weakSelf.tabBarController.tabBar];
+		[weakSelf styleSearchBar];
+		[weakSelf applyTitleView];
+		[weakSelf updateEditingChrome];
+		[weakSelf rebuildTableHeader];
+		[weakSelf refreshScreen];
+	}];
 }
 
 - (void)installFolderObserver {
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.folderObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatFoldersDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf foldersChanged];
-				}];
-	[[TGClient shared] beginObservingFolderChanges];
+	self.folderObserver = [TGChatFoldersDidChange observeOnMainQueue:^{
+		[weakSelf foldersChanged];
+	}];
+	[TGFolderService beginObservingFolderChanges];
 
-	self.folderLayoutObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPreferenceChatListLayoutChangedNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf folderLayoutChanged];
-				}];
+	self.folderLayoutObserver = [TGPreferenceChatListLayoutChanged observeOnMainQueue:^{
+		[weakSelf folderLayoutChanged];
+	}];
 }
 
 - (void)installUnreadMessageCountObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unreadMessageCountObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnreadMessageCountDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleUnreadMessageCountUpdate:note.userInfo];
-				}];
+	self.unreadMessageCountObserver = [TGUnreadMessageCountDidChange observeObject:nil queue:[NSOperationQueue mainQueue] block:^(TGUnreadMessageCountDidChangePayload *payload) {
+		[weakSelf handleUnreadMessageCountUpdate:payload];
+	}];
 }
 
 - (void)installUnreadChatCountObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unreadChatCountObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnreadChatCountDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleUnreadChatCountUpdate:note.userInfo];
-				}];
+	self.unreadChatCountObserver = [TGUnreadChatCountDidChange observeObject:nil queue:[NSOperationQueue mainQueue] block:^(TGUnreadChatCountDidChangePayload *payload) {
+		[weakSelf handleUnreadChatCountUpdate:payload];
+	}];
 }
 
 - (void)installUnconfirmedSessionObserver {
 	__weak typeof(self) weakSelf = self;
-	self.unconfirmedSessionObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGUnconfirmedSessionDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf fetchUnconfirmedSession];
-				}];
+	self.unconfirmedSessionObserver = [TGUnconfirmedSessionDidChange observeOnMainQueue:^(TGUnconfirmedSessionDidChangePayload *payload) {
+		[weakSelf fetchUnconfirmedSession];
+	}];
 }
 
 - (void)installSecretChatStateObserver {
 	__weak typeof(self) weakSelf = self;
-	self.secretChatStateObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGSecretChatStateDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf secretChatStateNotificationReceived:note];
-				}];
+	self.secretChatStateObserver = [TGSecretChatStateDidChange observeOnMainQueue:^(TGSecretChatStateDidChangePayload *payload) {
+		[weakSelf secretChatStateNotificationReceived:payload];
+	}];
 }
 
 - (void)folderLayoutChanged {
@@ -296,29 +280,25 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installStoryObserver {
 	__weak typeof(self) weakSelf = self;
-	self.storyObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGStoryUpdateNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					[weakSelf handleStoryUpdate:note.object];
-				}];
+	self.storyObserver = [TGStoryUpdate observeOnMainQueue:^(TGStoryUpdatePayload *payload) {
+		[weakSelf handleStoryUpdate:payload];
+	}];
 }
 
-- (void)handleStoryUpdate:(id)update {
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload {
 	if (self.showsArchive)
 		return;
 
-	NSDictionary *object = TGReplyDictionary(update);
-	NSString *type = TGTDLibTypeOf(object);
+	TDUpdateKind kind = payload.update.kind;
 	int64_t chatId = 0;
-	if ([type isEqualToString:@"updateChatActiveStories"])
-		chatId = [TGReplyDictionary(object[@"active_stories"])[@"chat_id"] longLongValue];
-	else if ([type isEqualToString:@"updateStoryPostSucceeded"] ||
-		[type isEqualToString:@"updateStory"])
-		chatId = [TGReplyDictionary(object[@"story"])[@"poster_chat_id"] longLongValue];
-	else if ([type isEqualToString:@"updateStoryDeleted"])
-		chatId = [object[@"story_poster_chat_id"] longLongValue];
+	if (kind == TDUpdateKindUpdateChatActiveStories)
+		chatId = ((TDUpdateChatActiveStories *)payload.update).activeStories.chatId;
+	else if (kind == TDUpdateKindUpdateStoryPostSucceeded)
+		chatId = ((TDUpdateStoryPostSucceeded *)payload.update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStory)
+		chatId = ((TDUpdateStory *)payload.update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStoryDeleted)
+		chatId = ((TDUpdateStoryDeleted *)payload.update).storyPosterChatId;
 	if (chatId == 0)
 		return;
 
@@ -328,9 +308,9 @@ static void TGMarkFirstLayoutCommit(void) {
 - (NSString *)storyTitleForChat:(int64_t)chatId {
 	for (TDChat *chat in self.chats) {
 		if (chat.identifier == chatId)
-			return chat.title ?: @"";
+			return chat.title;
 	}
-	NSString *name = chatId > 0 ? [[TGClient shared] nameForUserId:chatId] : nil;
+	NSString *name = chatId > 0 ? [TGContactsService nameForUserId:chatId] : nil;
 	return name.length ? name : @"Story";
 }
 
@@ -338,7 +318,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	for (TDChat *chat in self.chats) {
 		if (chat.identifier != chatId)
 			continue;
-		id fileId = TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId]);
+		id fileId = TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId]);
 		return [fileId isKindOfClass:[NSNumber class]] ? fileId : nil;
 	}
 	return nil;
@@ -357,7 +337,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *reply, TDError *error) {
+	[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.showsArchive || strongSelf.storyProbesPending > 0)
 			return;
@@ -366,11 +346,9 @@ static void TGMarkFirstLayoutCommit(void) {
 
 		if (error != nil)
 			return;
-		NSDictionary *active = TGReplyDictionary(reply);
-		NSArray *stories = TGReplyArray(active[@"stories"]);
 		NSNumber *key = @(chatId);
 
-		if (!stories.count || [active[@"archived"] boolValue]) {
+		if (active.stories.count == 0 || TGStoryActiveIsArchived(active)) {
 			if (!strongSelf.storyPostersById[key])
 				return;
 			[strongSelf.storyPostersById removeObjectForKey:key];
@@ -381,9 +359,8 @@ static void TGMarkFirstLayoutCommit(void) {
 		NSMutableDictionary *poster = [NSMutableDictionary dictionary];
 		poster[@"chatId"] = key;
 		poster[@"title"] = [strongSelf storyTitleForChat:chatId];
-		poster[@"stories"] = stories;
-		poster[@"order"] = active[@"order"] ?: @0;
-		poster[@"unread"] = active[@"unread"] ?: @NO;
+		poster[@"order"] = @(active.order);
+		poster[@"unread"] = @(TGStoryActiveHasUnread(active));
 		NSNumber *fileId = [strongSelf storyPhotoFileIdForChat:chatId];
 		if (fileId)
 			poster[@"photoFileId"] = fileId;
@@ -466,63 +443,43 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.chatsChangedObserver)
 		return;
 	__weak typeof(self) weakSelf = self;
-	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
-	self.chatsChangedObserver = [centre addObserverForName:TGChatsDidChangeNotification
-													object:nil
-													 queue:[NSOperationQueue mainQueue]
-												usingBlock:^(NSNotification *note) {
-													[weakSelf reload];
-													TGChatListViewController *strongSelf = weakSelf;
-													if ([strongSelf.tabBarController isKindOfClass:[RootViewController class]])
-														[(RootViewController *)strongSelf.tabBarController updateUnreadBadge];
-												}];
-	self.unreadBadgesObserver = [centre addObserverForName:TGChatUnreadMentionsDidChangeNotification
-													object:nil
-													 queue:[NSOperationQueue mainQueue]
-												usingBlock:^(NSNotification *note) {
-													[weakSelf reload];
-												}];
-	self.unreadReactionsObserver = [centre addObserverForName:TGChatUnreadReactionsDidChangeNotification
-													   object:nil
-														queue:[NSOperationQueue mainQueue]
-												   usingBlock:^(NSNotification *note) {
-													   [weakSelf reload];
-												   }];
-	self.archiveChangedObserver = [centre addObserverForName:TGArchivedChatsDidChangeNotification
-													  object:nil
-													   queue:[NSOperationQueue mainQueue]
-												  usingBlock:^(NSNotification *note) {
-													  TGChatListViewController *strongSelf = weakSelf;
-													  if (!strongSelf)
-														  return;
-													  if (strongSelf.showsArchive)
-														  [strongSelf reload];
-													  else
-														  [strongSelf rebuildTableHeader];
-													  [strongSelf refreshScreen];
-												  }];
-	self.connectionStateObserver = [centre addObserverForName:TGConnectionStateDidChangeNotification
-													   object:nil
-														queue:[NSOperationQueue mainQueue]
-												   usingBlock:^(NSNotification *note) {
-													   TGChatListViewController *strongSelf = weakSelf;
-													   id rawText = note.userInfo[TGConnectionStateTitleKey];
-													   NSString *line = [rawText isKindOfClass:NSString.class] ? rawText : nil;
-													   strongSelf.connectionText = line.length ? line : nil;
-													   [strongSelf applyTitleView];
-													   [strongSelf updateEmptyState];
-												   }];
-	self.accountSwitchObserver = [centre addObserverForName:TGAccountDidSwitchNotification
-													 object:nil
-													  queue:[NSOperationQueue mainQueue]
-												 usingBlock:^(NSNotification *note) {
-													 TGChatListViewController *strongSelf = weakSelf;
-													 if (!strongSelf)
-														 return;
-													 [strongSelf buildRowCaches];
-													 [strongSelf rebuildTableHeader];
-													 [strongSelf reload];
-												 }];
+	self.chatsChangedObserver = [TGChatsDidChange observeOnMainQueue:^{
+		[weakSelf reload];
+		TGChatListViewController *strongSelf = weakSelf;
+		if ([strongSelf.tabBarController isKindOfClass:[RootViewController class]])
+			[(RootViewController *)strongSelf.tabBarController updateUnreadBadge];
+	}];
+	self.unreadBadgesObserver = [TGChatUnreadMentionsDidChange observeOnMainQueue:^(TGChatUnreadMentionsDidChangePayload *payload) {
+		[weakSelf reload];
+	}];
+	self.unreadReactionsObserver = [TGChatUnreadReactionsDidChange observeOnMainQueue:^(TGChatUnreadReactionsDidChangePayload *payload) {
+		[weakSelf reload];
+	}];
+	self.archiveChangedObserver = [TGArchivedChatsDidChange observeOnMainQueue:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (strongSelf.showsArchive)
+			[strongSelf reload];
+		else
+			[strongSelf rebuildTableHeader];
+		[strongSelf refreshScreen];
+	}];
+	self.connectionStateObserver = [TGConnectionStateDidChange
+		observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
+			TGChatListViewController *strongSelf = weakSelf;
+			strongSelf.connectionText = payload.title;
+			[strongSelf applyTitleView];
+			[strongSelf updateEmptyState];
+		}];
+	self.accountSwitchObserver = [TGAccountDidSwitch observeOnMainQueue:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf buildRowCaches];
+		[strongSelf rebuildTableHeader];
+		[strongSelf reload];
+	}];
 }
 
 - (NSString *)defaultTitle {
@@ -539,7 +496,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSArray *)folderList {
-	return TGReplyArray([TGClient shared].folders) ?: @[];
+	return TGReplyArray([TGSettingsService folders]);
 }
 
 - (BOOL)hasFolders {
@@ -578,7 +535,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		[self.titleStatusContainer addSubview:self.titleStatusIndicator];
 	}
 
-	self.titleStatusLabel.text = self.connectionText ?: @"";
+	self.titleStatusLabel.text = self.connectionText;
 	[self.titleStatusLabel sizeToFit];
 	CGRect holder = self.titleStatusContainer.bounds;
 	CGRect label = self.titleStatusLabel.frame;
@@ -919,7 +876,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			@"button" : TGStr_ChatList_EmptyChatListEditFilter(),
 		};
 	}
-	if ([TGClient shared].connectionState != TGConnectionStateReady) {
+	if ([TGSettingsService connectionState] != TGConnectionStateReady) {
 		return @{
 			@"title" : TGStr_Channel_NotificationLoading(),
 			@"text" : @"",
@@ -1004,7 +961,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		width = self.view.bounds.size.width;
 	if (width < 1)
 		width = [UIScreen mainScreen].applicationFrame.size.width;
-	NSInteger archivedCount = [TGClient shared].archivedChats.count;
+	NSInteger archivedCount = [TGSettingsService archivedChats].count;
 	BOOL hasArchive = !self.showsArchive && self.folderId == 0 && archivedCount > 0;
 	if (!hasArchive)
 		self.archiveRevealed = NO;
@@ -1024,7 +981,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	CGFloat stripHeight = showStrip ? kFolderStripHeight : 0;
 	CGFloat rowsTop = kSearchBarHeight + loginHeight + folderBannerHeight + birthdayHeight + trayHeight + stripHeight;
 	CGFloat height = rowsTop + (showArchive ? kRowHeight : 0);
-	TDChat *topArchivedChat = [TGClient shared].archivedChats.firstObject;
+	TDChat *topArchivedChat = [TGSettingsService archivedChats].firstObject;
 
 	NSMutableString *signature = [NSMutableString stringWithFormat:
 			@"%.1f|%lu|%d%d%d%d%d%d%d|%ld",
@@ -1046,8 +1003,8 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (showArchive)
 		[signature appendFormat:@"|top:%lld:%@:%@:%@:%ld",
 			topArchivedChat.identifier,
-			[[TGClient shared] previewTextForChat:topArchivedChat] ?: @"",
-			[[TGClient shared] chatActionPhraseForChatId:topArchivedChat.identifier],
+			[TGMessageService previewTextForChat:topArchivedChat],
+			[TGChatService chatActionPhraseForChatId:topArchivedChat.identifier],
 			TGChatDraftText(topArchivedChat),
 			(long)topArchivedChat.lastMessage.date];
 
@@ -1142,7 +1099,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	row = [row initWithStyle:UITableViewCellStyleDefault
 			 reuseIdentifier:nil];
 	row.frame = CGRectMake(0, top, width, kRowHeight);
-	[row configureWithSlotData:[self.source dataForHeaderKind:@"archive" plain:NO]];
+	[row configureWithSlotData:[self dataForHeaderKind:@"archive" plain:NO]];
 	NSInteger archiveUnread = [self.listUnread[@(TGChatListArchive)] integerValue];
 	if (archiveUnread > 0) {
 		row.badge.text = archiveUnread < 1000
@@ -1284,7 +1241,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+	[TGSessionsService activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -1310,7 +1267,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmSession:previousSession.identifier completion:^(BOOL ok) {
+	[TGSessionsService confirmSessionWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1330,7 +1287,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] terminateSession:previousSession.identifier completion:^(BOOL ok) {
+	[TGSessionsService terminateSessionWithSessionId:previousSession.identifier completion:^(BOOL ok, __unused TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1363,7 +1320,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	lastFolder = folderId;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] newChatsInFolder:folderId completion:^(NSArray *reply, TDError *error) {
+	[TGFolderService newChatsInFolder:folderId completion:^(NSArray *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.folderId != folderId || error)
 			return;
@@ -1445,7 +1402,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[[TGClient shared] addNewChats:(picked.count ? picked : nil) toFolder:folderId
+		[TGFolderService addNewChats:(picked.count ? picked : nil) toFolder:folderId
 							completion:^(TDError *error) {
 								TGChatListViewController *innerSelf = weakSelf;
 								if (!innerSelf)
@@ -1474,7 +1431,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!folderId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addNewChats:nil
+	[TGFolderService addNewChats:nil
 						  toFolder:folderId
 						completion:^(TDError *error) {
 							TGChatListViewController *strongSelf = weakSelf;
@@ -1487,14 +1444,9 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)installBirthdayObserver {
 	__weak typeof(self) weakSelf = self;
-	self.birthdayObserver = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGCloseBirthdaysDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					(void)note;
-					[weakSelf handleCloseBirthdaysUpdate];
-				}];
+	self.birthdayObserver = [TGCloseBirthdaysDidChange observeOnMainQueue:^{
+		[weakSelf handleCloseBirthdaysUpdate];
+	}];
 }
 
 - (void)handleCloseBirthdaysUpdate {
@@ -1503,7 +1455,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (NSArray *)todaysBirthdayUsers {
 	NSMutableArray *today = [NSMutableArray array];
-	for (NSDictionary *user in [TGClient shared].closeBirthdayUsers) {
+	for (NSDictionary *user in [TGContactsService closeBirthdayUsers]) {
 		if (TGBirthdateIsToday(user[@"birthdate"]))
 			[today addObject:user];
 	}
@@ -1531,7 +1483,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	BOOL single = (count == 1);
 	if (single) {
 		int64_t userId = [[users.firstObject objectForKey:@"userId"] longLongValue];
-		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
+		NSString *name = [TGContactsService nameForUserId:userId];
 		title.text = TGStr_ChatList_BirthdaySingleTitle(name);
 	} else {
 		title.text = TGStr_ChatList_BirthdayMultipleTitle((NSInteger)count);
@@ -1564,8 +1516,20 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)dismissBirthdayBanner {
-	[[TGClient shared] hideContactCloseBirthdays];
-	[self rebuildTableHeader];
+	__weak typeof(self) weakSelf = self;
+	[TGContactsService hideContactCloseBirthdaysWithCompletion:^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+						 seconds:2
+						onCommit:nil];
+			return;
+		}
+		[strongSelf rebuildTableHeader];
+	}];
 }
 
 - (void)openBirthdayChat {
@@ -1576,13 +1540,13 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !chatId)
 			return;
 		TGChatViewController *vc = [[TGChatViewController alloc] init];
 		vc.chatId = chatId;
-		vc.chatTitle = [[TGClient shared] nameForUserId:userId]
+		vc.chatTitle = [TGContactsService nameForUserId:userId]
 			?: TGStr_ChatList_UnnamedChat();
 		vc.group = NO;
 		[strongSelf presentChatController:vc];

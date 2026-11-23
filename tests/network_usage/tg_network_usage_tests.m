@@ -1,4 +1,5 @@
 #import "tg_network_usage_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Utilities/TGNetworkUsage.h"
 #import "../../src/Utilities/TGStorageKindName.h"
 #import "TDNetworkStatistics.h"
@@ -7,22 +8,21 @@
 #import "TGStrings.h"
 
 static TDNetworkStatistics *TGNetworkUsageTestStatistics(void) {
-	return [TDNetworkStatistics objectWithJSON:@{
-		@"@type" : @"networkStatistics",
+	return [TDNetworkStatistics objectWithJSON:TDFixtureJSON(@"networkStatistics", @{
 		@"since_date" : @(1700000000),
 		@"entries" : @[
-			@{@"@type" : @"networkStatisticsEntryCall", @"network_type" : @{@"@type" : @"networkTypeWiFi"},
-				@"sent_bytes" : @(100), @"received_bytes" : @(200), @"duration" : @(3.5)},
-			@{@"@type" : @"networkStatisticsEntryFile", @"file_type" : @{@"@type" : @"fileTypePhoto"},
-				@"network_type" : @{@"@type" : @"networkTypeMobile"}, @"sent_bytes" : @(1000), @"received_bytes" : @(3000)},
-			@{@"@type" : @"networkStatisticsEntryFile", @"file_type" : @{@"@type" : @"fileTypeVideo"},
-				@"network_type" : @{@"@type" : @"networkTypeWiFi"}, @"sent_bytes" : @(5000), @"received_bytes" : @(0)},
-			@{@"@type" : @"networkStatisticsEntryFile", @"file_type" : @{@"@type" : @"fileTypeSticker"},
-				@"network_type" : @{@"@type" : @"networkTypeNone"}, @"sent_bytes" : @(0), @"received_bytes" : @(7)},
-			@{@"@type" : @"networkStatisticsEntryFile", @"file_type" : @{@"@type" : @"fileTypeAnimation"},
-				@"network_type" : @{@"@type" : @"networkTypeMobileRoaming"}, @"sent_bytes" : @(0), @"received_bytes" : @(0)},
+			TDFixtureJSON(@"networkStatisticsEntryCall", @{ @"network_type" : TDFixtureJSON(@"networkTypeWiFi", @{}),
+				@"sent_bytes" : @(100), @"received_bytes" : @(200), @"duration" : @(3.5)}),
+			TDFixtureJSON(@"networkStatisticsEntryFile", @{ @"file_type" : TDFixtureJSON(@"fileTypePhoto", @{}),
+				@"network_type" : TDFixtureJSON(@"networkTypeMobile", @{}), @"sent_bytes" : @(1000), @"received_bytes" : @(3000)}),
+			TDFixtureJSON(@"networkStatisticsEntryFile", @{ @"file_type" : TDFixtureJSON(@"fileTypeVideo", @{}),
+				@"network_type" : TDFixtureJSON(@"networkTypeWiFi", @{}), @"sent_bytes" : @(5000), @"received_bytes" : @(0)}),
+			TDFixtureJSON(@"networkStatisticsEntryFile", @{ @"file_type" : TDFixtureJSON(@"fileTypeSticker", @{}),
+				@"network_type" : TDFixtureJSON(@"networkTypeNone", @{}), @"sent_bytes" : @(0), @"received_bytes" : @(7)}),
+			TDFixtureJSON(@"networkStatisticsEntryFile", @{ @"file_type" : TDFixtureJSON(@"fileTypeAnimation", @{}),
+				@"network_type" : TDFixtureJSON(@"networkTypeMobileRoaming", @{}), @"sent_bytes" : @(0), @"received_bytes" : @(0)}),
 		],
-	}];
+	})];
 }
 
 static TGNetworkUsageBucket *TGNetworkUsageTestBucket(NSArray<TGNetworkUsageBucket *> *buckets, NSString *title) {
@@ -146,11 +146,10 @@ TGTestOutcome TGNetworkUsageTestNetworksKeepOnlyNonEmptyRowsAndSkipNone(void) {
 TGTestOutcome TGNetworkUsageTestEmptyStatisticsKeepTheFixedMediaRowsAtZero(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDNetworkStatistics *statistics = [TDNetworkStatistics objectWithJSON:@{
-		@"@type" : @"networkStatistics",
+	TDNetworkStatistics *statistics = [TDNetworkStatistics objectWithJSON:TDFixtureJSON(@"networkStatistics", @{
 		@"since_date" : @(0),
 		@"entries" : @[],
-	}];
+	})];
 	TGNetworkUsage *usage = [TGNetworkUsage usageFromStatistics:statistics];
 	TGTestExpectTrue(&outcome, usage != nil, "statistics with no entries must still derive a usage");
 	TGTestExpectEqualLongLong(&outcome, usage.sent, 0, "no entries must mean no sent bytes");

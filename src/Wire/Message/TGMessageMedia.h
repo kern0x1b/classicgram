@@ -36,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL isDownloading;
 @property (nonatomic, readonly, copy) NSString *localPath;
 
-+ (instancetype)mediaOf:(nullable id)message;
++ (instancetype)mediaOf:(nullable TDMessage *)message;
 
 @end
 

@@ -2,11 +2,14 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TDLib.h"
 #import "TDError.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
+#import "TGAppSettingsBackground.h"
+#import "TGChatService.h"
 
-static NSMutableDictionary *TGChatThemeColoursCache(void) {
+static NSMutableDictionary *TGChatThemeSettingsCache(void) {
 	static NSMutableDictionary *cache = nil;
 	if (!cache)
 		cache = [[NSMutableDictionary alloc] init];
@@ -14,24 +17,27 @@ static NSMutableDictionary *TGChatThemeColoursCache(void) {
 }
 
 UIColor *TGActiveChatThemeBubbleMineColour(int64_t chatId) {
-	NSNumber *value = TGChatThemeColoursCache()[@(chatId)][@"bubbleMineColour"];
-	return [value isKindOfClass:NSNumber.class] ? TGColourFromHex((unsigned int)[value unsignedIntValue]) : nil;
+	int32_t top = 0;
+	int32_t bottom = 0;
+	NSInteger rotation = 0;
+	TDThemeSettings *settings = TGChatThemeSettingsCache()[@(chatId)];
+	return TGASFillEnds(settings.outgoingMessageFill, &top, &bottom, &rotation) ? TGColourFromHex((unsigned int)top) : nil;
 }
 
 UIColor *TGActiveChatThemeAccentColour(int64_t chatId) {
-	NSNumber *value = TGChatThemeColoursCache()[@(chatId)][@"accentColour"];
-	return [value isKindOfClass:NSNumber.class] ? TGColourFromHex((unsigned int)[value unsignedIntValue]) : nil;
+	TDThemeSettings *settings = TGChatThemeSettingsCache()[@(chatId)];
+	return settings ? TGColourFromHex((unsigned int)settings.accentColor) : nil;
 }
 
 void TGResetActiveChatThemeCachesForAccountSwitch(void) {
-	[TGChatThemeColoursCache() removeAllObjects];
+	[TGChatThemeSettingsCache() removeAllObjects];
 }
 
 @implementation TGChatViewController (Theme)
 
 - (void)loadChatTheme {
 	if (!self.chatId) {
-		[TGChatThemeColoursCache() removeObjectForKey:@(self.chatId)];
+		[TGChatThemeSettingsCache() removeObjectForKey:@(self.chatId)];
 		self.chatThemeBackgroundRow = nil;
 		self.chatThemeUnresolved = NO;
 		return;
@@ -40,18 +46,18 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 	int64_t chatId = self.chatId;
 	NSUInteger generation = ++self.chatThemeLoadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeColoursForChat:chatId
-									 completion:^(NSDictionary *colours, TDError *error) {
+	[TGChatService chatThemeSettingsForChat:chatId
+									 completion:^(TDThemeSettings *settings, BOOL unresolved, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatThemeLoadGeneration != generation)
 											 return;
-										 if (colours.count > 0)
-											 TGChatThemeColoursCache()[@(chatId)] = colours;
+										 if (settings)
+											 TGChatThemeSettingsCache()[@(chatId)] = settings;
 										 else
-											 [TGChatThemeColoursCache() removeObjectForKey:@(chatId)];
-										 strongSelf.chatThemeUnresolved = [colours[@"unresolved"] boolValue];
+											 [TGChatThemeSettingsCache() removeObjectForKey:@(chatId)];
+										 strongSelf.chatThemeUnresolved = unresolved;
 
-										 TDBackground *backgroundRow = colours[@"backgroundRow"];
+										 TDBackground *backgroundRow = settings.background;
 										 BOOL hadThemeBackground = strongSelf.chatThemeBackgroundRow != nil;
 										 strongSelf.chatThemeBackgroundRow = backgroundRow;
 										 if (backgroundRow) {
@@ -65,13 +71,13 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 									 }];
 }
 
-- (void)chatThemeChanged:(NSNotification *)note {
-	if (note.object && ![note.object isEqual:@(self.chatId)])
+- (void)chatThemeChanged:(TGChatThemeDidChangePayload *)payload {
+	if (payload.chatId != self.chatId)
 		return;
 	[self loadChatTheme];
 }
 
-- (void)chatThemeCatalogChanged:(NSNotification *)note {
+- (void)chatThemeCatalogChanged {
 	if (!self.chatThemeUnresolved)
 		return;
 	[self loadChatTheme];

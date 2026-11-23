@@ -1,40 +1,511 @@
 #import "TGSessionsViewController.h"
-#import "TGSessionsDataSource.h"
-#import "TGSessionsScreen.h"
+#import "TGSessionsListBridge.h"
+#import "TGSessionFields.h"
+#import "TGSessionDetailViewController.h"
+#import "TGNotificationCatalog.h"
+#import "TGActionSheet.h"
+#import "TGQRViewController.h"
+#import "TGSnackbar.h"
+#import "TGAlertView.h"
+#import "TGLoginLinkRecognition.h"
+#import "TGSessionsService.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
+#import "TDLib.h"
 
-@interface TGSessionsViewController ()
-
-@property (nonatomic, strong) TGSessionsDataSource *source;
-
+@interface TGSessionsViewController () <TGSessionsListHandler, TGSessionDetailDelegate>
+@property (nonatomic, strong) TGSessionsListBridge *list;
+@property (nonatomic, strong) NSArray *sessions;
+@property (nonatomic, strong) TGActionSheet *currentActionSheet;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL failed;
+@property (nonatomic, assign) BOOL refreshing;
+@property (nonatomic, assign) NSInteger ttlDays;
+@property (nonatomic, weak) TGQRViewController *scanner;
+@property (nonatomic, weak) UIView *loginToastView;
+@property (nonatomic, assign) int64_t loginToastSessionId;
+@property (nonatomic, strong) id unconfirmedSessionObserver;
 @end
 
 @implementation TGSessionsViewController
 
 - (instancetype)init {
-	TGSessionsDataSource *source = [[TGSessionsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGSessionsScreenBuild(source); } style:TGSessionsScreenStyle()];
+	TGSessionsListBridge *list = [[TGSessionsListBridge alloc] init];
+	self = [super initWithBridge:list];
 	if (self) {
-		self.source = source;
-		source.controller = self;
+		self.list = list;
+		list.handler = self;
 	}
 	return self;
 }
 
+- (void)dealloc {
+	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+	if (self.unconfirmedSessionObserver)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.unconfirmedSessionObserver];
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	[self.source reload];
+	__weak typeof(self) weakSelf = self;
+	self.unconfirmedSessionObserver = [TGUnconfirmedSessionDidChange observeOnMainQueue:^(TGUnconfirmedSessionDidChangePayload *payload) {
+		[weakSelf refresh];
+	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	[self.source appear];
+	if (self.loaded)
+		[self refresh];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[self.source disappear];
+	if (self.currentActionSheet) {
+		NSInteger cancelIndex = self.currentActionSheet.cancelButtonIndex;
+		[self.currentActionSheet dismissWithClickedButtonIndex:cancelIndex animated:NO];
+		self.currentActionSheet = nil;
+	}
+	[self dismissLoginToastAnimated:NO];
+	[NSObject cancelPreviousPerformRequestsWithTarget:self
+											 selector:@selector(refresh)
+											   object:nil];
+}
+
+- (TDSession *)currentSession {
+	for (TDSession *session in self.sessions)
+		if (session.isCurrent)
+			return session;
+	return nil;
+}
+
+- (NSArray *)othersOnly {
+	NSMutableArray *others = [NSMutableArray array];
+	for (TDSession *session in self.sessions)
+		if (!session.isCurrent)
+			[others addObject:session];
+	return others;
+}
+
+- (NSArray *)currentModels {
+	TDSession *session = [self currentSession];
+	return session ? [NSArray arrayWithObject:session] : [NSArray array];
+}
+
+- (NSArray *)otherModels {
+	return [self othersOnly];
+}
+
+- (NSArray *)ttlOptions {
+	return [NSArray arrayWithObjects:
+			[NSNumber numberWithInteger:7],
+		[NSNumber numberWithInteger:30],
+		[NSNumber numberWithInteger:90],
+		[NSNumber numberWithInteger:180], nil];
+}
+
+- (NSString *)ttlTitleForDays:(NSInteger)days {
+	if (days <= 0)
+		return TGStr_AuthSessions_TerminateIfAwayNever();
+	if (days <= 7)
+		return TGStr_AuthSessions_TerminateIfAwayOneWeek();
+	if (days <= 30)
+		return TGStr_AuthSessions_TerminateIfAwayOneMonth();
+	if (days <= 90)
+		return TGStr_AuthSessions_TerminateIfAwayThreeMonths();
+	return TGStr_AuthSessions_TerminateIfAwaySixMonths();
+}
+
+- (UIView *)sheetHostView {
+	if (self.navigationController.view)
+		return self.navigationController.view;
+	return self.view;
+}
+
+- (void)applyModels {
+	self.list.currentRowsModels = [self currentModels];
+	self.list.otherRowsModels = [self otherModels];
+	[self refreshScreen];
+}
+
+- (void)refresh {
+	[self.list loadWithCompletion:^(NSError *error) {
+	}];
+}
+
+#pragma mark - list handler
+
+- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+	if (self.refreshing) {
+		completion(@{@"currentRows": [self currentModels], @"otherRows": [self otherModels]}, nil);
+		return;
+	}
+	self.refreshing = YES;
+	__weak typeof(self) weakSelf = self;
+	[TGSessionsService activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.refreshing = NO;
+		strongSelf.loaded = YES;
+		strongSelf.failed = error != nil;
+		strongSelf.sessions = error ? [NSArray array] : sessions.sessions;
+		if (!error)
+			strongSelf.ttlDays = sessions.inactiveSessionTtlDays;
+		completion(@{@"currentRows": [strongSelf currentModels], @"otherRows": [strongSelf otherModels]},
+			error ? [NSError errorWithDomain:@"TGSessions" code:error.code userInfo:nil] : nil);
+	}];
+}
+
+- (void)selectCurrentRowsModel:(TDSession *)model {
+}
+
+- (void)selectOtherRowsModel:(TDSession *)model {
+	TGSessionDetailViewController *detail = [[TGSessionDetailViewController alloc] initWithSession:model];
+	detail.detailDelegate = self;
+	[self.navigationController pushViewController:detail animated:YES];
+}
+
+- (BOOL)hasCurrent {
+	return [self currentSession] != nil;
+}
+
+- (BOOL)hasOthers {
+	return [self othersOnly].count > 0;
+}
+
+- (BOOL)isLoading {
+	return !self.loaded;
+}
+
+- (BOOL)loadFailed {
+	return self.failed;
+}
+
+- (BOOL)isLoaded {
+	return self.loaded && !self.failed;
+}
+
+- (NSString *)othersTitle {
+	return [self hasOthers] ? TGStr_AuthSessions_OtherSessions() : nil;
+}
+
+- (NSString *)ttlTitle {
+	return [self ttlTitleForDays:self.ttlDays];
+}
+
+- (void)terminateRowAt:(NSInteger)index {
+	NSArray *others = [self othersOnly];
+	if (index < 0 || index >= (NSInteger)others.count)
+		return;
+	[self terminateSessions:[NSArray arrayWithObject:others[(NSUInteger)index]]];
+}
+
+- (void)terminateSessions:(NSArray *)targets {
+	if (!targets.count)
+		return;
+
+	__weak typeof(self) weakSelf = self;
+	for (TDSession *session in targets) {
+		[TGSessionsService terminateSessionWithSessionId:session.identifier completion:^(BOOL ok, __unused TDError *error) {
+			TGSessionsViewController *strongSelf = weakSelf;
+			if (!ok) {
+				[strongSelf refresh];
+				if (strongSelf)
+					[TGSnackbar showInView:[strongSelf sheetHostView]
+									  text:TGStr_AuthSessions_TerminateSessionFailed()
+								   seconds:2
+								  onCommit:nil];
+			}
+		}];
+	}
+	[self removeSessionsFromListLocally:targets];
+}
+
+- (void)removeSessionsFromListLocally:(NSArray *)targets {
+	if (!targets.count)
+		return;
+
+	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.sessions ?: [NSArray array]];
+	[remaining removeObjectsInArray:targets];
+	self.sessions = remaining;
+	[self applyModels];
+
+	[NSObject cancelPreviousPerformRequestsWithTarget:self
+											 selector:@selector(refresh)
+											   object:nil];
+	[self performSelector:@selector(refresh) withObject:nil afterDelay:1.0];
+}
+
+- (void)performTerminateAll {
+	TDSession *current = [self currentSession];
+	self.sessions = current ? [NSArray arrayWithObject:current] : [NSArray array];
+	[self applyModels];
+
+	__weak typeof(self) weakSelf = self;
+	[TGSessionsService terminateAllOtherSessionsWithCompletion:^(BOOL ok, __unused TDError *error) {
+		TGSessionsViewController *strongSelf = weakSelf;
+		[strongSelf refresh];
+		if (!ok && strongSelf)
+			[TGSnackbar showInView:[strongSelf sheetHostView]
+							  text:TGStr_AuthSessions_TerminateAllSessionsFailed()
+						   seconds:2
+						  onCommit:nil];
+	}];
+}
+
+- (void)confirmTerminateAll {
+	if (![self hasOthers])
+		return;
+
+	__weak typeof(self) weakSelf = self;
+	UIAlertView *confirm = [[TGAlertView alloc]
+			initWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmTitle()
+				  message:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
+			cancelButtonTitle:TGStr_Common_Cancel()
+				okButtonTitle:TGStr_AuthSessions_TerminateOtherSessions()
+			  completionBlock:^(bool okButtonPressed) {
+				  __strong typeof(weakSelf) strongSelf = weakSelf;
+				  if (!strongSelf || !okButtonPressed)
+					  return;
+				  [strongSelf performTerminateAll];
+			  }];
+	[confirm show];
+}
+
+- (void)showTtlPicker {
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSNumber *option in [self ttlOptions]) {
+		NSInteger days = [option integerValue];
+		NSString *title = [self ttlTitleForDays:days];
+		if (days == self.ttlDays)
+			title = [NSString stringWithFormat:@"%@ ✓", title];
+		[actions addObject:[[TGActionSheetAction alloc]
+							   initWithTitle:title
+									  action:[NSString stringWithFormat:@"ttl%d", (int)days]]];
+	}
+	[actions addObject:[[TGActionSheetAction alloc]
+						   initWithTitle:TGStr_Common_Cancel()
+								  action:@"cancel"
+									type:TGActionSheetActionTypeCancel]];
+
+	__weak typeof(self) weakSelf = self;
+	self.currentActionSheet = [[TGActionSheet alloc]
+		initWithTitle:TGStr_AuthSessions_TerminateIfAwayFor()
+			  actions:actions
+		  actionBlock:^(__unused id target, NSString *action) {
+			  __strong typeof(weakSelf) strongSelf = weakSelf;
+			  strongSelf.currentActionSheet = nil;
+			  if (![action hasPrefix:@"ttl"])
+				  return;
+			  NSInteger days = [[action substringFromIndex:3] integerValue];
+			  if (days <= 0 || days == strongSelf.ttlDays)
+				  return;
+			  NSInteger previous = strongSelf.ttlDays;
+			  strongSelf.ttlDays = days;
+			  [strongSelf refreshScreen];
+			  [TGSessionsService setInactiveSessionTtlDays:(int32_t)days completion:^(BOOL ok, __unused TDError *error) {
+				  __strong typeof(weakSelf) innerSelf = weakSelf;
+				  if (ok || !innerSelf)
+					  return;
+				  innerSelf.ttlDays = previous;
+				  [innerSelf refreshScreen];
+				  [TGSnackbar showInView:[innerSelf sheetHostView]
+									text:TGStr_Toast_CouldNotChangeSessionTimeout()
+								 seconds:2
+								onCommit:nil];
+			  }];
+		  }
+			   target:self];
+	UIView *hostView = [self sheetHostView];
+	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(hostView.bounds), CGRectGetMidY(hostView.bounds), 1, 1)
+									  inView:hostView];
+}
+
+- (void)rejectNonLoginQrCode {
+	[self.scanner resumeScanning];
+	TGAlertView *notALoginCode = [[TGAlertView alloc]
+			initWithTitle:nil
+				  message:TGStr_AuthSessions_AddDevice_NotALoginCode()
+				 delegate:nil
+		cancelButtonTitle:TGStr_Common_OK()
+		otherButtonTitles:nil];
+	[notALoginCode show];
+}
+
+- (void)confirmLoginLink:(NSString *)link {
+	if (!link.length) {
+		[self.scanner resumeScanning];
+		return;
+	}
+
+	__weak typeof(self) weakSelf = self;
+	UIAlertView *confirm = [[TGAlertView alloc]
+			initWithTitle:TGStr_AuthSessions_AddDevice_ConfirmTitle()
+				  message:TGStr_AuthSessions_AddDevice_ConfirmText()
+			cancelButtonTitle:TGStr_Common_Cancel()
+				okButtonTitle:TGStr_AuthConfirmation_LogIn()
+			  completionBlock:^(bool okButtonPressed) {
+				  __strong typeof(weakSelf) strongSelf = weakSelf;
+				  if (!strongSelf)
+					  return;
+				  if (!okButtonPressed) {
+					  [strongSelf.scanner resumeScanning];
+					  return;
+				  }
+				  [strongSelf performLoginLinkConfirmation:link];
+			  }];
+	[confirm show];
+}
+
+- (void)performLoginLinkConfirmation:(NSString *)link {
+	__weak typeof(self) weakSelf = self;
+	[TGSessionsService confirmQrCodeAuthenticationWithLink:link completion:^(TDSession *session, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error || !session) {
+			[strongSelf.scanner resumeScanning];
+			TGAlertView *stale = [[TGAlertView alloc]
+					initWithTitle:nil
+						  message:TGStr_AuthSessions_AddDevice_InvalidQRCode()
+						 delegate:nil
+				cancelButtonTitle:TGStr_Common_OK()
+				otherButtonTitles:nil];
+			[stale show];
+			return;
+		}
+		[strongSelf.navigationController popToViewController:strongSelf animated:YES];
+		[strongSelf refresh];
+		[strongSelf showLoginSuccessToastForSession:session];
+	}];
+}
+
+- (void)showLoginSuccessToastForSession:(TDSession *)session {
+	if (!self.isViewLoaded)
+		return;
+	[self dismissLoginToastAnimated:NO];
+
+	UIView *host = [self sheetHostView];
+	if (!host)
+		return;
+
+	NSString *appName = session.applicationName;
+	if (!appName.length)
+		appName = session.deviceModel;
+	if (!appName.length)
+		appName = TGStr_Settings_Devices();
+	BOOL passwordPending = session.isPasswordPending;
+
+	CGFloat width = host.bounds.size.width - 24;
+	UIView *toast = [[UIView alloc] initWithFrame:CGRectZero];
+	toast.bounds = CGRectMake(0, 0, width, 64);
+	toast.center = CGPointMake(host.bounds.size.width / 2, host.bounds.size.height - 44);
+	toast.autoresizingMask = UIViewAutoresizingFlexibleTopMargin |
+		UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
+	toast.backgroundColor = [UIColor colorWithWhite:0 alpha:0.85f];
+	toast.layer.cornerRadius = 10;
+	toast.clipsToBounds = YES;
+	toast.alpha = 0;
+
+	UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 9, width - 100, 20)];
+	title.text = passwordPending
+		? TGStr_AuthSessions_PasswordPendingTitle()
+		: TGStr_AuthSessions_AddedDeviceTitle();
+	title.font = [UIFont boldSystemFontOfSize:14];
+	title.textColor = [UIColor whiteColor];
+	title.backgroundColor = [UIColor clearColor];
+	[toast addSubview:title];
+
+	UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(14, 31, width - 100, 20)];
+	subtitle.text = passwordPending
+		? TGStr_AuthSessions_PasswordPendingText()
+		: appName;
+	subtitle.font = [UIFont systemFontOfSize:13];
+	subtitle.textColor = [UIColor colorWithWhite:1 alpha:0.7f];
+	subtitle.backgroundColor = [UIColor clearColor];
+	[toast addSubview:subtitle];
+
+	UIButton *terminate = [UIButton buttonWithType:UIButtonTypeCustom];
+	terminate.frame = CGRectMake(width - 84, 0, 84, toast.bounds.size.height);
+	terminate.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
+	[terminate setTitle:TGStr_AuthSessions_AddedDeviceTerminate() forState:UIControlStateNormal];
+	[terminate setTitleColor:[UIColor colorWithRed:1.0f green:0.27f blue:0.23f alpha:1.0f]
+					 forState:UIControlStateNormal];
+	terminate.titleLabel.font = [UIFont boldSystemFontOfSize:14];
+	[terminate addTarget:self action:@selector(loginToastTerminateTapped)
+		forControlEvents:UIControlEventTouchUpInside];
+	[toast addSubview:terminate];
+
+	[host addSubview:toast];
+	self.loginToastView = toast;
+	self.loginToastSessionId = session.identifier;
+
+	[UIView animateWithDuration:0.2 animations:^{ toast.alpha = 1; }];
+	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:5.0];
+}
+
+- (void)autoDismissLoginToast {
+	[self dismissLoginToastAnimated:YES];
+}
+
+- (void)dismissLoginToastAnimated:(BOOL)animated {
+	UIView *toast = self.loginToastView;
+	if (!toast)
+		return;
+	self.loginToastView = nil;
+	self.loginToastSessionId = 0;
+	[NSObject cancelPreviousPerformRequestsWithTarget:self
+											 selector:@selector(autoDismissLoginToast)
+											   object:nil];
+	if (!animated) {
+		[toast removeFromSuperview];
+		return;
+	}
+	[UIView animateWithDuration:0.2
+		animations:^{ toast.alpha = 0; }
+		completion:^(BOOL done) { [toast removeFromSuperview]; }];
+}
+
+- (void)loginToastTerminateTapped {
+	int64_t sessionId = self.loginToastSessionId;
+	[self dismissLoginToastAnimated:YES];
+	if (!sessionId)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[TGSessionsService terminateSessionWithSessionId:sessionId completion:^(__unused BOOL ok, __unused TDError *error) {
+		[weakSelf refresh];
+	}];
+}
+
+- (void)scanLoginCode {
+	TGQRViewController *scanner = [[TGQRViewController alloc] init];
+	scanner.deviceLinkSubject = YES;
+	__weak typeof(self) weakSelf = self;
+	scanner.onCode = ^BOOL(NSString *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return NO;
+		if (!TGTextIsLoginConfirmationLink(payload)) {
+			[strongSelf rejectNonLoginQrCode];
+			return YES;
+		}
+		[strongSelf confirmLoginLink:payload];
+		return YES;
+	};
+	self.scanner = scanner;
+	[self.navigationController pushViewController:scanner animated:YES];
+}
+
+#pragma mark - TGSessionDetailDelegate
+
+- (void)sessionDetailDidChangeSessions:(__unused TGSessionDetailViewController *)controller {
+	[self refresh];
+}
+
+- (void)sessionDetail:(__unused TGSessionDetailViewController *)controller didTerminateSession:(TDSession *)session {
+	[self removeSessionsFromListLocally:[NSArray arrayWithObject:session]];
 }
 
 @end

@@ -1,12 +1,12 @@
 #import "TGClient+ChatManagement.h"
+#import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Messages.h"
 #import "TGClient+TDSenders.h"
-#import "TGFlattenSavedMessages.h"
-#import "TGSavedMessagesRoute.h"
+#import "TGMessageModel.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import "TDLib.h"
@@ -108,58 +108,35 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 		NSLog(@"TGClient: %@ failed: %@", operation, error.message);
 }
 
-@interface TGClient (SavedMessagesSwizzle)
-- (void)handleUpdate:(NSDictionary *)obj;
-- (void)tgsm_handleUpdate:(NSDictionary *)obj;
-@end
-
 @implementation TGClient (SavedMessages)
 
-+ (void)load {
-	Method original = class_getInstanceMethod(self, @selector(handleUpdate:));
-	Method replacement = class_getInstanceMethod(self, @selector(tgsm_handleUpdate:));
-	if (original && replacement)
-		method_exchangeImplementations(original, replacement);
-}
-
-- (void)tgsm_handleUpdate:(NSDictionary *)obj {
-	if ([obj isKindOfClass:NSDictionary.class] && ![obj[@"@extra"] isKindOfClass:NSString.class]) {
-		switch (TGSavedMessagesUpdateForTypeName(obj[@"@type"])) {
-			case TGSavedMessagesUpdateTopic: {
-				TDSavedMessagesTopic *topic = [TDUpdateSavedMessagesTopic objectWithJSON:obj].topic;
-				if (topic) {
-					BOOL isEmptyAndUnpinned = topic.order == 0 && !topic.isPinned;
-					if (isEmptyAndUnpinned)
-						[TGSavedTopics() removeObjectForKey:@(topic.identifier)];
-					else
-						[TGSavedTopics() setObject:topic forKey:@(topic.identifier)];
-					if (TGSavedTopicsChanged)
-						TGSavedTopicsChanged();
-					if (!isEmptyAndUnpinned)
-						TGSavedResolveTopicTitle(topic);
-				}
-				break;
-			}
-			case TGSavedMessagesUpdateTopicCount: {
-				TGSavedTopicCount = [TDUpdateSavedMessagesTopicCount objectWithJSON:obj].topicCount;
-				if (TGSavedTopicsChanged)
-					TGSavedTopicsChanged();
-				break;
-			}
-			case TGSavedMessagesUpdateTags: {
-				TDUpdateSavedMessagesTags *update = [TDUpdateSavedMessagesTags objectWithJSON:obj];
-				TGSavedUpdateTagLabelsCache(update.tags.tags, update.savedMessagesTopicId);
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGSavedMessagesTagsDidChangeNotification
-								  object:self
-								userInfo:@{TGSavedMessagesTagsTopicIdKey : @(update.savedMessagesTopicId)}];
-				break;
-			}
-			case TGSavedMessagesUpdateNone:
-				break;
+- (void)applySavedMessagesUpdate:(TDUpdate *)update {
+	if ([update isKindOfClass:TDUpdateSavedMessagesTopic.class]) {
+		TDSavedMessagesTopic *topic = ((TDUpdateSavedMessagesTopic *)update).topic;
+		if (topic) {
+			BOOL isEmptyAndUnpinned = topic.order == 0 && !topic.isPinned;
+			if (isEmptyAndUnpinned)
+				[TGSavedTopics() removeObjectForKey:@(topic.identifier)];
+			else
+				[TGSavedTopics() setObject:topic forKey:@(topic.identifier)];
+			if (TGSavedTopicsChanged)
+				TGSavedTopicsChanged();
+			if (!isEmptyAndUnpinned)
+				TGSavedResolveTopicTitle(topic);
 		}
+		return;
 	}
-	[self tgsm_handleUpdate:obj];
+	if ([update isKindOfClass:TDUpdateSavedMessagesTopicCount.class]) {
+		TGSavedTopicCount = ((TDUpdateSavedMessagesTopicCount *)update).topicCount;
+		if (TGSavedTopicsChanged)
+			TGSavedTopicsChanged();
+		return;
+	}
+	if ([update isKindOfClass:TDUpdateSavedMessagesTags.class]) {
+		TDUpdateSavedMessagesTags *tags = (TDUpdateSavedMessagesTags *)update;
+		TGSavedUpdateTagLabelsCache(tags.tags.tags, tags.savedMessagesTopicId);
+		[TGSavedMessagesTagsDidChange postObject:self topicId:tags.savedMessagesTopicId];
+	}
 }
 
 #pragma mark - topics list
@@ -185,10 +162,11 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 			return TGStr_DialogList_MyNotes();
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
 			return TGStr_ChatList_AuthorHidden();
-		default: {
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeSavedFromChat:
+		case TDSavedMessagesTopicTypeKindUnknown: {
 			int64_t chatId = TGSavedOriginChatId(topic);
 			NSString *known = chatId ? [self cachedTitleForChatId:chatId] : nil;
-			return known.length ? known : @"";
+			return known.length ? known : TGStr_Contacts_UnknownName();
 		}
 	}
 }
@@ -319,66 +297,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 	return label.length ? label : nil;
 }
 
-#pragma mark - pinned message inside Saved Messages
-
-- (void)unpinAllMessagesInSavedTopic:(int64_t)topicId completion:(void (^)(TDError *error))completion {
-	int64_t chatId = [self savedMessagesChatId];
-	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		if (!pinned.count) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		dispatch_group_t group = dispatch_group_create();
-		__block TDError *firstError = nil;
-		for (NSDictionary *message in [pinned valueForKey:@"flat"]) {
-			int64_t messageId = [message[@"id"] longLongValue];
-			if (!messageId)
-				continue;
-			dispatch_group_enter(group);
-			[self unpinMessage:messageId inChat:chatId completion:^(TDError *unpinError) {
-				if (unpinError)
-					firstError = firstError ?: unpinError;
-				dispatch_group_leave(group);
-			}];
-		}
-		dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-			if (completion)
-				completion(firstError);
-		});
-	}];
-}
-
 #pragma mark - per-topic drafts
-
-- (void)setSavedMessagesTopic:(int64_t)topicId
-					draftText:(NSString *)text
-				   completion:(void (^)(BOOL))completion {
-	TDDraftMessage *draft = nil;
-	if (text.length) {
-		TDDraftMessageContentText *content = [[TDDraftMessageContentText alloc]
-				  initWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
-			linkPreviewOptions:nil];
-		draft = [[TDDraftMessage alloc] initWithReplyTo:nil
-												   date:(int32_t)[[NSDate date] timeIntervalSince1970]
-												content:content
-											   effectId:0
-									  suggestedPostInfo:nil];
-	}
-	[self tdSetChatDraftMessageWithChatId:[self savedMessagesChatId]
-								  topicId:[[TDMessageTopicSavedMessages alloc] initWithSavedMessagesTopicId:topicId]
-							 draftMessage:draft
-							   completion:^(TDOk *ok, TDError *error) {
-								   TGSavedReportFailure(error, @"setChatDraftMessage");
-								   if (completion)
-									   completion(!error);
-							   }];
-}
 
 #pragma mark - links
 

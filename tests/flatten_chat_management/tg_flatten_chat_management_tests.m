@@ -1,4 +1,5 @@
 #import "tg_flatten_chat_management_tests.h"
+#import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenChatManagement.h"
 #import "../../src/TDLibClient/TGChatManagementDerivation.h"
 #import "../../src/Wire/TD/TDObject.h"
@@ -8,9 +9,10 @@
 #import "TDChatPermissions.h"
 #import "TGStrings.h"
 #import <Foundation/Foundation.h>
+#include "TGChatEventCoverageRows.inc"
 
 static TDChatAdministratorRights *TGFlattenChatManagementTestRights(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"chatAdministratorRights"} mutableCopy];
+	NSMutableDictionary *json = [TDFixtureJSON(@"chatAdministratorRights", @{}) mutableCopy];
 	[json addEntriesFromDictionary:fields];
 	return (TDChatAdministratorRights *)[TDObject objectWithJSON:json];
 }
@@ -73,10 +75,9 @@ TGTestOutcome TGFlattenChatManagementTestRightsOwnerIsEveryFlagButHasNoRightsObj
 TGTestOutcome TGFlattenChatManagementTestRightsAdministratorExposesItsRightsObject(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatMemberStatus *admin = (TDChatMemberStatus *)[TDObject objectWithJSON:@{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"rights" : @{@"@type" : @"chatAdministratorRights", @"can_pin_messages" : @YES, @"can_invite_users" : @YES},
-	}];
+	TDChatMemberStatus *admin = (TDChatMemberStatus *)[TDObject objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{
+		@"rights" : TDFixtureJSON(@"chatAdministratorRights", @{ @"can_pin_messages" : @YES, @"can_invite_users" : @YES}),
+	})];
 	TGTestExpectTrue(&outcome, !TGChatMemberIsOwner(admin), "an administrator must not be reported as the owner");
 	TGTestExpectTrue(&outcome, TGChatMemberIsAdministrator(admin), "an administrator must be reported as an administrator");
 	TGTestExpectTrue(&outcome, TGChatMemberIsMember(admin), "an administrator must also be reported as a member");
@@ -131,24 +132,19 @@ TGTestOutcome TGFlattenChatManagementTestSlowModeSecondsLeftRoundsUpAndClamps(vo
 }
 
 static TDChatEventAction *TGFlattenChatManagementTestPromotion(NSDictionary *oldRights, NSDictionary *newRights) {
-	NSDictionary *oldStatus = @{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"custom_title" : @"",
+	NSDictionary *oldStatus = TDFixtureJSON(@"chatMemberStatusAdministrator", @{
 		@"can_be_edited" : @YES,
 		@"rights" : TGFlattenChatManagementTestRights(oldRights).rawJSON,
-	};
-	NSDictionary *newStatus = @{
-		@"@type" : @"chatMemberStatusAdministrator",
-		@"custom_title" : @"",
+	});
+	NSDictionary *newStatus = TDFixtureJSON(@"chatMemberStatusAdministrator", @{
 		@"can_be_edited" : @YES,
 		@"rights" : TGFlattenChatManagementTestRights(newRights).rawJSON,
-	};
-	return (TDChatEventAction *)[TDObject objectWithJSON:@{
-		@"@type" : @"chatEventMemberPromoted",
+	});
+	return (TDChatEventAction *)[TDObject objectWithJSON:TDFixtureJSON(@"chatEventMemberPromoted", @{
 		@"user_id" : @7,
 		@"old_status" : oldStatus,
 		@"new_status" : newStatus,
-	}];
+	})];
 }
 
 TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyChanged(void) {
@@ -168,6 +164,76 @@ TGTestOutcome TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyCha
 			[TGCMEventText(TGFlattenChatManagementTestPromotion(pinningAndInviting, pinning), @"Actor", @"Target") isEqualToString:
 				TGCMEventText(TGFlattenChatManagementTestPromotion(@{}, pinning), @"Actor", @"Target")],
 			"a single right changing in either direction must produce the same counted change");
+
+	return outcome;
+}
+
+static NSString *TGFlattenChatManagementTestExpectedText(NSDictionary *row, NSString *target) {
+	NSMutableArray *arguments = [NSMutableArray array];
+	if ([row[@"actor"] boolValue])
+		[arguments addObject:@"Actor"];
+	if ([row[@"target"] boolValue])
+		[arguments addObject:target];
+	if (row[@"text"])
+		[arguments addObject:row[@"text"]];
+	NSString *format = TGLocalizedString([@"ChatEvents." stringByAppendingString:row[@"key"]]);
+	switch (arguments.count) {
+		case 1: return [NSString stringWithFormat:format, arguments[0]];
+		case 2: return [NSString stringWithFormat:format, arguments[0], arguments[1]];
+		case 3: return [NSString stringWithFormat:format, arguments[0], arguments[1], arguments[2]];
+		default: return format;
+	}
+}
+
+TGTestOutcome TGFlattenChatManagementTestEveryCoveredActionMapsToItsKey(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray *rows = TGChatEventCoverageRows();
+	TGTestExpectTrue(&outcome, rows.count > 0, "the coverage table must list the covered chat event actions");
+	for (NSDictionary *row in rows) {
+		TDChatEventAction *action = (TDChatEventAction *)[TDObject objectWithJSON:row[@"action"]];
+		NSString *expected = TGFlattenChatManagementTestExpectedText(row, @"Target");
+		NSString *actual = TGCMEventText(action, @"Actor", @"Target");
+		if (![actual isEqualToString:expected])
+			fprintf(stdout, "       %s renders \"%s\", expected \"%s\"\n",
+					[row[@"action"][@"@type"] UTF8String], [actual UTF8String], [expected UTF8String]);
+		TGTestExpectTrue(&outcome, [actual isEqualToString:expected],
+				"a covered chat event action must render the text of the key the spec names for it");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatManagementTestUnresolvedTargetShowsTheDeclaredMemberText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *unresolved = TGStr_ChatEvents_UnknownMemberName();
+	for (NSDictionary *row in TGChatEventCoverageRows()) {
+		if (![row[@"target"] boolValue])
+			continue;
+		TDChatEventAction *action = (TDChatEventAction *)[TDObject objectWithJSON:row[@"action"]];
+		NSString *expected = TGFlattenChatManagementTestExpectedText(row, unresolved);
+		TGTestExpectTrue(&outcome, [TGCMEventText(action, @"Actor", nil) isEqualToString:expected],
+				"an event whose target is not resolved must render the declared unknown-member text in its target place");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatManagementTestUnsupportedAndFutureActionsShowTheDeclaredUnknownText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *unknownText = TGStr_ChatEvents_UnknownAction();
+	for (NSDictionary *row in TGChatEventCoverageRows()) {
+		if (![row[@"key"] isEqualToString:@"UnknownAction"])
+			continue;
+		TDChatEventAction *action = (TDChatEventAction *)[TDObject objectWithJSON:row[@"action"]];
+		TGTestExpectTrue(&outcome, [TGCMEventText(action, @"Actor", @"Target") isEqualToString:unknownText],
+				"an action listed as unsupported in tools/chat_events/spec.lua must render the declared unknown-action text");
+	}
+	TDChatEventAction *future = (TDChatEventAction *)[TDObject objectWithJSON:@{@"@type" : @"chatEventSomeFutureAction"}];
+	TGTestExpectTrue(&outcome, [TGCMEventText(future, @"Actor", @"Target") isEqualToString:unknownText],
+			"a chat event action this build does not know must render the declared unknown-action text");
 
 	return outcome;
 }
