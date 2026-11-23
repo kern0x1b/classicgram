@@ -14,6 +14,12 @@ Two real jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id
   a backboardd kill is a respring in all but name. A respring locks the screen and forces the user
   to type their passcode by hand; this has already happened once from an agent running
   `killall backboardd`.
+- **Never `rm` an installed app file without a verified backup.** On 2026-11-23 a deploy removed the
+  owner's baseline binary after its backup commands failed silently, and nothing could restore it.
+  Replace app files only with `tools/device/swap_app_files.lua`; it downloads the installed file twice,
+  compares the bytes, stages the new file and checks its size before any `rm`, and restores the
+  backup when a replacement fails. Manual `scp`/`rm` of app files is forbidden. Keep the backup folder
+  until a separate check confirms the installed files.
 - **Never `killall -9 Telegram`.** TDLib flushes its binlog on the way out. A hard kill mid-write
   can corrupt the binlog; TDLib then starts a clean session, which on-device means the user is
   logged out and has to re-authenticate. This happened once, on the iPad, during an ordinary
@@ -26,12 +32,12 @@ Two real jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id
 - **Never overwrite the binary in place.** The kernel caches a Mach-O's code signature and
   entitlements against the file's *vnode*. `scp` over the same path keeps the same inode, so the
   device goes on enforcing the OLD signature — measured on the iPad: same bytes, same path,
-  opposite entitlement behavior depending only on whether the inode changed. Always `rm` first so
-  the copy lands on a fresh inode:
+  opposite entitlement behavior depending only on whether the inode changed. The verified swap
+  script does `rm` before `mv` and then `chown`/`chmod`, so every replacement lands on a fresh
+  inode; never run those commands by hand or re-sign a binary on the phone. Re-sign the local
+  build before the swap:
   ```
-  rm -f /Applications/Telegram.app/Telegram
-  # scp the new binary into place
-  ldid -S/tmp/entitlements.plist /Applications/Telegram.app/Telegram
+  ldid -S<entitlements file> build/harness/Telegram.app/Telegram
   ```
 - **Never delete the whole `.app` bundle.** Deleting `Telegram.app` unregisters it with
   SpringBoard; the debug URL scheme then launches nothing until the shell restarts, which locks
@@ -84,10 +90,19 @@ pipe through the missing ones — use `ls -t` and read output directly instead o
    identifier installed on *that* device; the two devices differ. `ldid` rewrites the binary in
    place, so a size mismatch against the local pre-sign copy proves nothing about whether resigning
    worked.
-3. `rm` the installed binary, then `scp` the new one over (see the inode rule above). The bundle's
-   `Frameworks/` folder - `libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib` - has to be on the
-   device too: copy it the same way (`rm` each file first) whenever those libraries changed. The
-   executable loads the C++ runtime from there, not from the system.
+3. Replace app files only through `tools/device/swap_app_files.lua`, as
+   `$REVENANT_PATH/xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`.
+   Claim the phone first as the device-session skill says; the script checks the claim, downloads each
+   installed file twice to the backup folder and compares the bytes, stages each new file in the
+   holder's scratch folder and checks its size, and only then removes and replaces each file with a
+   fresh inode (`rm && mv && chown root:admin && chmod 755`). A failed replacement restores the
+   backup. Manual `scp`/`rm` of files inside `/Applications/<Name>.app/` is forbidden. The bundle's
+   `Frameworks/` folder - `libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib` - needs the same
+   treatment whenever those libraries change: the executable loads the C++ runtime from there, not
+   from the system. Keep the backup folder the script prints; delete it only after a separate check.
+   For your own intermediate builds pass `--intermediate --drop-backup`: the script marks that
+   backup and removes it only after a verified swap. A backup of the owner's installed binary is
+   never dropped; `--drop-backup` without `--intermediate` raises.
 4. Stop and relaunch: `killall Telegram; sleep 3; killall -9 Telegram` (only if still alive), then
    relaunch via `uiopen telegramdev://` over SSH, or by tapping the icon.
 

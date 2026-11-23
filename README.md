@@ -327,27 +327,30 @@ A jailbreak is required — there is no signed distribution of this app anywhere
 
 The app's `.deb` from `"$REVENANT_PATH/xmakew" deb -P . -y` installs through any package manager, and
 `"$REVENANT_PATH/xmakew" device -P . install` installs it on the phone `device.env` names, refusing to replace an app with another bundle
-identifier. To copy the bundle by hand instead:
+identifier. Do not copy the bundle or its files with `scp`; a fresh install uses the package install.
 
 1. `"$REVENANT_PATH/xmakew" build -P . -y` to produce `build/iphoneos/armv7/release/Telegram.app`, signed with
    `src/Resources/entitlements.plist`.
-2. Copy the `.app` bundle onto the device (`scp`, over SSH, to a jailbroken device with OpenSSH
-   installed — e.g. from Cydia).
-3. The build signs it already. If the device's installed copy uses a different bundle identifier,
-   re-sign the executable with [`ldid`](https://github.com/ProcursusTeam/ldid) and an entitlements
-   file whose `application-identifier` and `keychain-access-groups` name that identifier:
+2. The build signs it already. If the device's installed copy uses a different bundle identifier,
+   re-sign the LOCAL executable before the swap with [`ldid`](https://github.com/ProcursusTeam/ldid)
+   and an entitlements file whose `application-identifier` and `keychain-access-groups` name that identifier:
    ```
-   ldid -S/path/to/entitlements.plist /path/to/Telegram.app/Telegram
+   ldid -S/path/to/entitlements.plist build/iphoneos/armv7/release/Telegram.app/Telegram
    ```
-4. Register the bundle with SpringBoard (`uicache`, or reinstalling through a package manager) so
+3. Register the bundle with SpringBoard (`uicache`, or reinstalling through a package manager) so
    the icon appears.
 
-If you are replacing an already-installed copy, delete the old binary first rather than copying
-over it in place — the kernel caches a Mach-O's code signature against the file's inode, so copying
-over the same path silently keeps enforcing the *old* signature. Replace the binary, not the whole
-bundle, unless bundled resources changed too. Stop the app with SIGTERM and give it a moment before
-resorting to SIGKILL: TDLib flushes its local database on the way out, and a hard kill mid-write can
-cost the session and force a fresh login.
+To replace files of an already-installed copy, claim the phone and use only
+`"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
+from the project root, with each remote inside `/Applications/<Name>.app/`. The script downloads the
+installed file twice to the backup folder and compares the bytes, stages the new file in the
+holder's scratch folder and checks its size, and only then removes and moves each file onto a fresh
+inode — the kernel caches a Mach-O's code signature against the vnode, so copying over the same path
+silently keeps enforcing the *old* signature. Replace the binary, not the whole bundle, unless
+bundled resources changed too. The backup folder is kept until a separate check; only a backup of
+your own intermediate build may be dropped, with `--intermediate --drop-backup`. Stop the app with
+SIGTERM and give it a moment before resorting to SIGKILL: TDLib flushes its local database on the way
+out, and a hard kill mid-write can cost the session and force a fresh login.
 
 Four further pieces are optional, not part of the app binary itself, each installed separately:
 
