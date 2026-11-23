@@ -108,6 +108,11 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return self;
 }
 
+- (void)dealloc {
+	if (self.starBalanceObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.starBalanceObserverToken];
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])

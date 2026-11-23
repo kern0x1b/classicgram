@@ -30,7 +30,7 @@ static UIColor *TGWebAppColourOf(NSNumber *value) {
 }
 
 static BOOL TGWebAppIsPolicyCancel(NSError *error) {
-	return error.code == NSURLErrorCancelled || [error.domain isEqualToString:@"WebKitErrorDomain"];
+	return error.code == NSURLErrorCancelled || ([error.domain isEqualToString:@"WebKitErrorDomain"] && (error.code == 102 || error.code == 204));
 }
 
 @interface TGWebAppViewController ()
