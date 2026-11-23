@@ -4,12 +4,13 @@ cd "${0:A:h}/../.." || exit 1
 : ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache} REVENANT_PREBUILT=${REVENANT_PREBUILT:-kern0x1b/revenant} REVENANT_PREBUILT_ONLY=${REVENANT_PREBUILT_ONLY:-llvm,swift,ld64}
 X=$REVENANT_PATH/xmakew
-BUDGET_CLASS=${GATE_BUDGET_CLASS:-critical}
+BUDGET_CLASS=${GATE_BUDGET_CLASS:-normal}
 H=$(git rev-parse HEAD)
 GATE=$PWD/build/.gate
 MEMO=$GATE/memo
 LOGS=$GATE/logs
 mkdir -p $MEMO $LOGS
+echo $BUDGET_CLASS > $GATE/budget-class
 rm -f $GATE/progress $GATE/status $GATE/times $LOGS/*.log $LOGS/*.rc
 
 [ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > $GATE/status; exit 1; }

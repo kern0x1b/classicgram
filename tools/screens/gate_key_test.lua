@@ -81,6 +81,17 @@ function main()
     assert(all_lint ~= all_src, "a lint commit did not invalidate KEY_ALL")
     assert(scoped_lint == scoped_src, "a lint commit invalidated KEY_APP")
 
+    local function seeded_class(extra)
+        local envs = {GATE_SEED = "1"}
+        if extra then
+            envs.GATE_BUDGET_CLASS = extra
+        end
+        os.iorunv("/bin/zsh", {"tools/screens/gate.zsh"}, {envs = envs})
+        return io.readfile(path.join(os.projectdir(), "build", ".gate", "budget-class")):trim()
+    end
+    assert(seeded_class() == "normal", "the gate claims critical priority by default")
+    assert(seeded_class("critical") == "critical", "GATE_BUDGET_CLASS does not select critical")
+
     os.rm(scratch)
     print("gate-key test: passed")
 end
