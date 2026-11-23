@@ -101,6 +101,7 @@ the currently selected tab, or inside the topmost presented modal if one is up.
 | `telegramdev://touch/X/Y` | Synthesizes a tap via `hitTest:` + `sendActionsForControlEvents:`. Only reaches actual `UIControl` subclasses — buttons, bar items, switches. Silently no-ops on a plain `UITableViewCell` row (not a `UIControl`). |
 | `telegramdev://tap/N` or `tap/S/R` | The correct way to select a table row; drives `didSelectRowAtIndexPath:` directly. Bare `tap/N` means row N of section 0. |
 | `telegramdev://tab/N` | Switches the tab bar to index N and pops that tab's nav stack to root first. |
+| `telegramdev://stickers` | Opens the Sticker sets screen (`TGStickersViewController` with `TGStickersPageRoot`) in the Settings tab's navigation stack, leaving that tab active. Safe next to rows with irreversible actions. Logs `PERF open stickers screen` before the push and the time to the first frame through `TGMarkOpenFrame`. |
 | `telegramdev://hold/X/Y/MS` | Like `touch/` but holds for MS milliseconds (press-and-hold controls, e.g. the mic button). |
 | `telegramdev://type/TEXT` | Types into whichever text field/view is first responder. |
 | `telegramdev://clearpositions` | Removes the account's saved chat scroll positions (`TGChatScrollPositions`) and writes what it removed to `positions.txt` in Caches. A chat with unread messages opens at its first unread message whatever is saved, so this changes only chats with nothing unread. Passcode-locked like the other commands. |

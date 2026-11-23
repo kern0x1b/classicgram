@@ -583,7 +583,7 @@ local function telegram_application(harness, demo)
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
         add_values("apple.architectures", "armv7", "arm64")
-        add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
+        add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m|App/TGDebugHarnessRoute.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         set_values("revenant.control", "packaging/control")
         add_values("revenant.licenses", "LICENSE", "NOTICE")
     end

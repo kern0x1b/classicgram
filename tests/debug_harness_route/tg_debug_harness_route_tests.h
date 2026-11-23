@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_DEBUG_HARNESS_ROUTE_TESTS_H
+#define TG_HOST_TESTS_DEBUG_HARNESS_ROUTE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGDebugHarnessRouteTestOpensTheStickersScreen(void);
+TGTestOutcome TGDebugHarnessRouteTestRejectsUnknownHostsCaseAndExtraSegments(void);
+TGTestOutcome TGDebugHarnessRouteTestKeepsEveryExistingCommand(void);
+
+#endif

@@ -40,6 +40,8 @@
 #import "TGImageRender.h"
 #import "TGChatService.h"
 #import "TGSettingsService.h"
+#import "TGDebugHarnessRoute.h"
+#import "TGStickersViewController.h"
 
 @implementation AppDelegate (DebugHarness)
 
@@ -149,6 +151,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (BOOL)handleDebugHarnessURL:(NSURL *)url {
+	TGDebugHarnessRoute route = TGDebugHarnessRouteForURL(url);
 	NSString *host = url.host;
 	NSString *arg = [url.path stringByReplacingOccurrencesOfString:@"/" withString:@""];
 
@@ -899,14 +902,21 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		return YES;
 	}
 
-	if ([host isEqualToString:@"stickers"]) {
+	if (route == TGDebugHarnessRouteOpenStickers) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UITabBarController *tabs = [self tabControllerForHarness];
-			if (!tabs)
+			if (!tabs || kTabIndexSettings >= (NSInteger)tabs.viewControllers.count)
 				return;
-			UIViewController *top = [self topControllerOnScreen];
-			if ([top respondsToSelector:@selector(toggleStickerPanel)])
-				[top performSelector:@selector(toggleStickerPanel)];
+			tabs.selectedIndex = kTabIndexSettings;
+			UIViewController *settings = tabs.viewControllers[kTabIndexSettings];
+			if (![settings isKindOfClass:UINavigationController.class])
+				return;
+			UINavigationController *nc = (UINavigationController *)settings;
+			[nc popToRootViewControllerAnimated:NO];
+			NSLog(@"PERF open stickers screen");
+			TGBeginOpenTimingFromTap();
+			[nc pushViewController:[[TGStickersViewController alloc] initWithPage:TGStickersPageRoot] animated:NO];
+			TGMarkOpenFrame(@"stickers");
 		});
 		return YES;
 	}
