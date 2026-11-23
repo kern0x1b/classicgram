@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "TGStickersViewController.h"
+#import "TGStickersVisibleLists.h"
 #import "TGStickerCoverSource.h"
 #import "TGActionSheet.h"
 #import "TGStickerCatalogService.h"
@@ -30,20 +31,10 @@ extern const NSInteger kTrendingPageSize;
 extern const NSUInteger kCoverCacheLimit;
 extern const NSUInteger kCoverCacheByteLimit;
 
-extern const NSInteger kStickersPageMasks;
-extern const NSInteger kStickersPageEmoji;
-extern const NSInteger kStickersPageEmojiTrending;
-extern const NSInteger kStickersPageEmojiArchived;
-extern const NSInteger kStickersPageMasksArchived;
-extern const NSInteger kStickersPageRecent;
-extern const NSInteger kStickersPagePremium;
-extern const NSInteger kStickersPageGreeting;
-
 extern const NSInteger kSearchLimit;
 extern const NSInteger kPremiumLimit;
 
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode);
-BOOL TGStickersPageIsGrid(NSInteger page);
 NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @interface TGStickersViewController ()

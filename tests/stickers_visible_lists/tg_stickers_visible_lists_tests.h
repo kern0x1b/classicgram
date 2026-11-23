@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_STICKERS_VISIBLE_LISTS_TESTS_H
+#define TG_HOST_TESTS_STICKERS_VISIBLE_LISTS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStickersVisibleListsTestRootShowsSettingsPagesAndSets(void);
+TGTestOutcome TGStickersVisibleListsTestRootSearchShowsOnlySearchSets(void);
+TGTestOutcome TGStickersVisibleListsTestTrendingPageShowsOnlyTrend(void);
+TGTestOutcome TGStickersVisibleListsTestArchivePagesShowOnlyArchive(void);
+TGTestOutcome TGStickersVisibleListsTestGridPagesShowOnlyTiles(void);
+TGTestOutcome TGStickersVisibleListsTestTwoSectionPagesShowSubpagesAndSets(void);
+
+#endif
