@@ -86,12 +86,6 @@ function build_plan(spec, scratch)
     return {backup = backup, stage = stage, replace = replace, verify = verify}
 end
 
-function can_remove(state, remote)
-    local saved = state.backups[remote]
-    local staged = state.staged[remote]
-    return saved ~= nil and saved.verified == true and staged ~= nil and staged.size_ok == true
-end
-
 local function shell_quote(value)
     if value:match("^[%w%._%-%+/]+$") then
         return value
