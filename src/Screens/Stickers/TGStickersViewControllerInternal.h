@@ -145,7 +145,6 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)coverLoaded;
 - (NSUInteger)byteCostOfImage:(UIImage *)image;
 - (void)storeCover:(UIImage *)image forKey:(NSString *)key;
-- (UIImage *)scale:(UIImage *)image toSide:(CGFloat)side;
 - (UIImage *)imageForFileId:(long long)fileId side:(CGFloat)side;
 - (UIImage *)thumbnailForFileId:(long long)thumbId uniqueId:(NSString *)uniqueId side:(CGFloat)side;
 - (UIImage *)imageForSource:(TGStickerCoverSource *)source side:(CGFloat)side;

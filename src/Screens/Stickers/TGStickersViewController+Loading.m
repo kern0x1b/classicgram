@@ -16,7 +16,6 @@
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerCoverSource.h"
 #import "TGImageRender.h"
-#import "TGWebPDecode.h"
 #import "TGWebPCoverLoader.h"
 
 @implementation TGStickersViewController (Loading)
@@ -456,20 +455,6 @@
 		[self.covers removeObjectForKey:oldest];
 		[self.coverOrder removeObjectAtIndex:0];
 	}
-}
-
-- (UIImage *)scale:(UIImage *)image toSide:(CGFloat)side {
-	if (!image)
-		return nil;
-	CGFloat scale = [UIScreen mainScreen].scale;
-	CGSize target = TGWebPScaledSize(image.size, side);
-	if (CGSizeEqualToSize(target, CGSizeZero))
-		return nil;
-
-	UIImage *result = TGRenderImage(target, NO, scale, ^{
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	});
-	return result;
 }
 
 - (void)coverLoaded {
