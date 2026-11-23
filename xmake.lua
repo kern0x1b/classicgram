@@ -822,6 +822,7 @@ check("notification-catalog-self-test", {"xmake", "lua", "tools/notifications/se
 check("preferences-spec", {"xmake", "lua", "-P", ".", "tools/preferences/generate.lua", "--check"}, {"tools/preferences/**.lua", "tools/lib/**.lua"})
 check("preferences", {"xmake", "lua", "tools/lint/lint.lua", "preferences"}, {"src/**.m", "src/**.mm", "src/**.h", "tools/preferences/**.lua", "tools/lint/preferences.lua"})
 check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
+check("swap-app-files-self-test", {"xmake", "lua", "-P", ".", "tools/device/swap_app_files.lua", "--self-test"}, {"tools/device/swap_app_files.lua"})
 check("library-neutral", {"xmake", "lua", "tools/lint/lint.lua", "library-neutral"}, {"library/uigen/**.h", "library/uigen/**.m", "library/uigen/**.lua", "src/**.h", "src/**.m", "tools/lint/library_neutral.lua"})
 check("uigen-self-test", {"xmake", "lua", "library/uigen/tests/selftest.lua"}, {"library/uigen/**.h", "library/uigen/**.m", "library/uigen/**.lua"})
 check("uigen-spec-self-test", {"xmake", "lua", "library/uigen/tests/spec_selftest.lua"}, {"library/uigen/spec/**.lua", "library/uigen/tests/**.lua", "library/uigen/tests/fixtures/**", "library/uigen/schema/**"})
