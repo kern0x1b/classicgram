@@ -298,6 +298,8 @@ ignores.
 - Copy one file to the phone: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
   Run it from the project root, where `device.iphone.env` lives.
   The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
+   This copies staging files only; files inside an installed `.app` are replaced only by
+   `tools/device/swap_app_files.lua` (section 4.2), never by this command.
 
 Mac side, once per build:
 
@@ -333,12 +335,14 @@ First install (no `TelegramDemo` on the device yet):
 Update, binary only (the bundle's resources are unchanged; the scenario is compiled into the binary):
 
 1. Stop the demo.
-2. `device run 'rm -f /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo'`. Remove the file first: the kernel caches a Mach-O's
-   signature against its inode, and a copy over the same path keeps that inode (`device-deploy`).
-3. Copy the binary to a staging path, then move it into place as a new file:
-   `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/demo/TelegramDemo.app/TelegramDemo /var/tmp/TelegramDemo`, then
-   `device run 'mv /var/tmp/TelegramDemo /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo && chmod 755 /var/stash/TelegramDemo/TelegramDemo.app/TelegramDemo'`.
-4. Launch by tapping the icon.
+2. Claim the phone as above, then replace the executable through the registered symlink with the
+   verified swap tool, never with `rm`/`scp` by hand:
+   `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> /Applications/TelegramDemo.app/TelegramDemo=build/demo/TelegramDemo.app/TelegramDemo`
+   It backs up the installed binary twice, compares the bytes, stages the new binary in the holder's
+   scratch folder and only then removes and moves it onto a fresh inode, which the kernel needs for
+   the new code signature. Keep the backup folder; pass `--intermediate --drop-backup` only for a
+   backup of your own demo build, never for the owner's installed binary.
+3. Launch by tapping the icon.
 
 Update with resources changed (a media file or the bundle layout changed). Do not delete the registered bundle:
 `device-deploy` says a deleted registration costs a lock. Use a new version directory:

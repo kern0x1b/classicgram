@@ -1,4 +1,5 @@
-local USAGE = "usage: xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> [<remote2>=<local2> ...]"
+local USAGE = "usage: xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...]"
+local MARKER = ".swap-app-intermediate"
 
 function check_remote(remote)
     local name, rest = remote:match("^/Applications/([^/]+%.app)/(.+)$")
@@ -17,7 +18,7 @@ function check_remote(remote)
 end
 
 function parse_args(args)
-    local backup, items = nil, {}
+    local backup, items, intermediate, drop = nil, {}, false, false
     for _, arg in ipairs(args) do
         if arg:startswith("--backup-dir=") then
             if backup then
@@ -27,6 +28,16 @@ function parse_args(args)
             if backup == "" then
                 raise("--backup-dir needs a folder on the Mac")
             end
+        elseif arg == "--intermediate" then
+            if intermediate then
+                raise("--intermediate was given twice")
+            end
+            intermediate = true
+        elseif arg == "--drop-backup" then
+            if drop then
+                raise("--drop-backup was given twice")
+            end
+            drop = true
         else
             local remote, localfile = arg:match("^([^=]+)=(.+)$")
             if not remote or remote == "" or localfile == "" then
@@ -44,7 +55,10 @@ function parse_args(args)
     if not backup or #items == 0 then
         raise("--backup-dir and at least one <remote>=<local> pair are required; %s", USAGE)
     end
-    return {backup_dir = backup, items = items}
+    if drop and not intermediate then
+        raise("--drop-backup needs --intermediate; the backup of the owner's installed binary is never dropped")
+    end
+    return {backup_dir = backup, items = items, intermediate = intermediate, drop_backup = drop}
 end
 
 function build_plan(spec, scratch)
@@ -176,12 +190,29 @@ local function verify_file(settings, device, step, state)
     print("swapped: " .. step.remote .. " (" .. size .. " bytes)")
 end
 
+local function mark_intermediate(spec)
+    if not spec.intermediate then
+        return
+    end
+    local names = {}
+    for _, item in ipairs(spec.items) do
+        names[#names + 1] = item.remote
+    end
+    local marker = io.open(path.join(spec.backup_dir, MARKER), "wb")
+    marker:write(os.date("!%Y-%m-%dT%H:%M:%SZ", os.time()) .. "\n" .. table.concat(names, "\n") .. "\n")
+    marker:close()
+end
+
 function swap(spec, settings, device, scratch)
+    if spec.drop_backup and not spec.intermediate and not os.isfile(path.join(spec.backup_dir, MARKER)) then
+        raise("--drop-backup needs an intermediate backup marker; the owner's installed binary is never dropped")
+    end
     local plan = build_plan(spec, scratch)
     local state = {backups = {}, staged = {}}
     for _, step in ipairs(plan.backup) do
         backup_file(settings, device, step, state)
     end
+    mark_intermediate(spec)
     for _, step in ipairs(plan.stage) do
         stage_file(settings, device, step, state)
     end
@@ -190,6 +221,15 @@ function swap(spec, settings, device, scratch)
     end
     for _, step in ipairs(plan.verify) do
         verify_file(settings, device, step, state)
+    end
+    if spec.drop_backup then
+        local marker = path.join(spec.backup_dir, MARKER)
+        if not os.isfile(marker) then
+            raise("%s has no %s marker; only intermediate backups are dropped", spec.backup_dir, MARKER)
+        end
+        os.rm(spec.backup_dir)
+        print("intermediate backup removed after a verified swap: " .. spec.backup_dir)
+        return
     end
     print("backup kept at " .. spec.backup_dir .. "; delete it only after a separate verification of the installed files")
 end
@@ -356,6 +396,45 @@ function self_test()
         end
     end
     assert(restored, "a failed mv must restore the installed file from the backup")
+
+    local plain_backup = path.join(folder, "plain-backup")
+    write_file(path.join(plain_backup, "keep"), "owner binary")
+    assert(refused(function ()
+        parse_args({"--backup-dir=" .. plain_backup, "--drop-backup", remote .. "=" .. localfile})
+    end), "--drop-backup without --intermediate must be refused")
+    local plain_spec = {backup_dir = plain_backup, items = {{remote = remote, localfile = localfile}}, intermediate = false, drop_backup = true}
+    state = new_state({[remote] = "0123456789"})
+    assert(refused(function () swap(plain_spec, {}, fake_device(state), "/var/root/revenant-scratch/t") end),
+        "--drop-backup without a marker must be refused before any device work")
+    assert(os.isfile(path.join(plain_backup, "keep")) and #state.fetches == 0 and #state.commands == 0,
+        "a refused drop must leave the owner's backup and the phone untouched")
+
+    local marked_backup = path.join(folder, "marked-backup")
+    local marked_spec = parse_args({"--backup-dir=" .. marked_backup, "--intermediate", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    swap(marked_spec, {}, fake_device(state), "/var/root/revenant-scratch/t")
+    local marker = path.join(marked_backup, ".swap-app-intermediate")
+    assert(os.isfile(marker) and os.isfile(path.join(marked_backup, path.filename(remote))),
+        "--intermediate marks the backup and still keeps it")
+    local marker_file = io.open(marker, "rb")
+    local marker_text = marker_file:read("*a")
+    marker_file:close()
+    assert(marker_text:find(remote, 1, true), "the marker names the backed-up file")
+
+    local dropped_backup = path.join(folder, "dropped-backup")
+    local dropped_spec = parse_args({"--backup-dir=" .. dropped_backup, "--intermediate", "--drop-backup", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    swap(dropped_spec, {}, fake_device(state), "/var/root/revenant-scratch/t")
+    assert(not os.isdir(dropped_backup), "an intermediate backup is removed only after a verified swap")
+
+    local failed_backup = path.join(folder, "failed-backup")
+    local failed_spec = parse_args({"--backup-dir=" .. failed_backup, "--intermediate", "--drop-backup", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    state.fail_replace = true
+    assert(refused(function () swap(failed_spec, {}, fake_device(state), "/var/root/revenant-scratch/t") end),
+        "a failed replacement must still raise with --drop-backup")
+    assert(os.isdir(failed_backup) and os.isfile(path.join(failed_backup, path.filename(remote))),
+        "a failed replacement must keep the intermediate backup")
 
     local source = io.open(path.join(os.scriptdir(), "swap_app_files.lua"), "rb")
     local text = source:read("*a")

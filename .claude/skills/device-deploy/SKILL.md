@@ -32,12 +32,12 @@ Two real jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id
 - **Never overwrite the binary in place.** The kernel caches a Mach-O's code signature and
   entitlements against the file's *vnode*. `scp` over the same path keeps the same inode, so the
   device goes on enforcing the OLD signature — measured on the iPad: same bytes, same path,
-  opposite entitlement behavior depending only on whether the inode changed. Always `rm` first so
-  the copy lands on a fresh inode:
+  opposite entitlement behavior depending only on whether the inode changed. The verified swap
+  script does `rm` before `mv` and then `chown`/`chmod`, so every replacement lands on a fresh
+  inode; never run those commands by hand or re-sign a binary on the phone. Re-sign the local
+  build before the swap:
   ```
-  rm -f /Applications/Telegram.app/Telegram
-  # scp the new binary into place
-  ldid -S/tmp/entitlements.plist /Applications/Telegram.app/Telegram
+  ldid -S<entitlements file> build/harness/Telegram.app/Telegram
   ```
 - **Never delete the whole `.app` bundle.** Deleting `Telegram.app` unregisters it with
   SpringBoard; the debug URL scheme then launches nothing until the shell restarts, which locks
@@ -100,6 +100,9 @@ pipe through the missing ones — use `ls -t` and read output directly instead o
    `Frameworks/` folder - `libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib` - needs the same
    treatment whenever those libraries change: the executable loads the C++ runtime from there, not
    from the system. Keep the backup folder the script prints; delete it only after a separate check.
+   For your own intermediate builds pass `--intermediate --drop-backup`: the script marks that
+   backup and removes it only after a verified swap. A backup of the owner's installed binary is
+   never dropped; `--drop-backup` without `--intermediate` raises.
 4. Stop and relaunch: `killall Telegram; sleep 3; killall -9 Telegram` (only if still alive), then
    relaunch via `uiopen telegramdev://` over SSH, or by tapping the icon.
 
