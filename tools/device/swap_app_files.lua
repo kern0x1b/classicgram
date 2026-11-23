@@ -9,6 +9,9 @@ function check_remote(remote)
     if name == ".app" or name:find("%c") then
         raise("%s is not an app bundle path under /Applications", remote)
     end
+    if remote:find("=", 1, true) then
+        raise("%s must not contain '='; use exactly one '=' between <remote> and <local>", remote)
+    end
     for part in rest:gmatch("[^/]+") do
         if part == "." or part == ".." then
             raise("%s contains a relative path component", remote)
@@ -56,7 +59,7 @@ function parse_args(args)
         raise("--backup-dir and at least one <remote>=<local> pair are required; %s", USAGE)
     end
     if drop and not intermediate then
-        raise("--drop-backup needs --intermediate; the backup of the owner's installed binary is never dropped")
+        raise("--drop-backup needs --intermediate; the script cannot tell an owner backup from an intermediate one")
     end
     return {backup_dir = backup, items = items, intermediate = intermediate, drop_backup = drop}
 end
@@ -227,17 +230,30 @@ local function replace_command(step)
            " && chown root:admin " .. shell_quote(step.remote) .. " && chmod 755 " .. shell_quote(step.remote)
 end
 
-local function mark_intermediate(spec)
-    if not spec.intermediate then
+local function mark_intermediate(spec, plan)
+    if not spec.intermediate or spec.drop_backup then
         return
     end
     local names = {}
-    for _, item in ipairs(spec.items) do
-        names[#names + 1] = item.remote
+    for _, step in ipairs(plan.backup) do
+        names[#names + 1] = path.filename(step.backup) .. "=" .. step.remote
     end
     local marker = io.open(path.join(spec.backup_dir, MARKER), "wb")
     marker:write(os.date("!%Y-%m-%dT%H:%M:%SZ", os.time()) .. "\n" .. table.concat(names, "\n") .. "\n")
     marker:close()
+end
+
+local function drop_backups(spec, plan)
+    remove_if_present(path.join(spec.backup_dir, MARKER))
+    for _, step in ipairs(plan.backup) do
+        remove_if_present(step.backup)
+    end
+    if #os.files(path.join(spec.backup_dir, "*")) == 0 and #os.dirs(path.join(spec.backup_dir, "*")) == 0 then
+        os.rm(spec.backup_dir)
+        print("intermediate backup removed after a verified swap: " .. spec.backup_dir)
+        return
+    end
+    print("intermediate backups of this run removed; other files remain in " .. spec.backup_dir)
 end
 
 function swap(spec, settings, device, scratch)
@@ -249,7 +265,6 @@ function swap(spec, settings, device, scratch)
     for _, step in ipairs(plan.backup) do
         backup_file(settings, device, step, state)
     end
-    mark_intermediate(spec)
     for _, step in ipairs(plan.stage) do
         stage_file(settings, device, step, state)
     end
@@ -275,9 +290,9 @@ function swap(spec, settings, device, scratch)
         end
         print("swapped: " .. step.remote .. " (" .. size .. " bytes)")
     end
+    mark_intermediate(spec, plan)
     if spec.drop_backup then
-        os.rm(spec.backup_dir)
-        print("intermediate backup removed after a verified swap: " .. spec.backup_dir)
+        drop_backups(spec, plan)
         return
     end
     print("backup kept at " .. spec.backup_dir .. "; delete it only after a separate verification of the installed files")
@@ -326,6 +341,9 @@ local function fake_device(state)
                 local size = state.remote[target] or state.staged[target]
                 if not size then
                     error("no such file on the phone: " .. tostring(target))
+                end
+                if state.wrong_size == target then
+                    size = size + 1
                 end
                 return "-rwxr-xr-x 1 root admin " .. size .. " Jan  1 00:00 " .. target .. "\n"
             end
@@ -440,6 +458,16 @@ function self_test()
     assert(refused(function () parse_args({remote .. "=" .. localfile}) end), "a missing backup dir must be refused")
     assert(refused(function () check_remote("/usr/lib/libTelegram.dylib") end), "a path outside an app bundle must be refused")
     assert(refused(function () check_remote("/Applications/Telegram.app/../Other.app/Telegram") end), "a relative component must be refused")
+    local eq_message = raised_message(function () check_remote("/Applications/Telegram.app/A=B") end)
+    assert(eq_message and eq_message:find("must not contain '='", 1, true),
+        "a remote path with '=' must be refused with a clear message")
+    local eq_pair = raised_message(function ()
+        parse_args({"--backup-dir=" .. backup, "/Applications/Telegram.app/A=B=" .. localfile})
+    end)
+    assert(eq_pair and eq_pair:find("must not contain '='", 1, true),
+        "a pair whose remote contains '=' must be refused at the last separator")
+    assert(refused(function () parse_args({"--backup-dir=" .. backup, remote .. "=" .. path.join(folder, "a=b")}) end),
+        "a local path with '=' must be refused by the single-separator syntax")
 
     local state = new_state({[remote] = "0123456789", [remote_two] = "abcdefghij"})
     state.fetch_queue = {"0123456789", "DIFFERENT!"}
@@ -580,9 +608,34 @@ function self_test()
     local marked_spec = parse_args({"--backup-dir=" .. marked_backup, "--intermediate", remote .. "=" .. localfile})
     state = new_state({[remote] = "0123456789"})
     swap(marked_spec, {}, fake_device(state), scratch)
-    local marker = path.join(marked_backup, ".swap-app-intermediate")
-    assert(os.isfile(marker) and backup_file_of(marked_backup) ~= nil,
+    local marker = path.join(marked_backup, MARKER)
+    local marked_file = backup_file_of(marked_backup)
+    assert(os.isfile(marker) and marked_file ~= nil,
         "--intermediate marks the backup and still keeps it")
+    local marker_file = io.open(marker, "rb")
+    local marker_text = marker_file:read("*a")
+    marker_file:close()
+    assert(marker_text:find(path.filename(marked_file), 1, true) and marker_text:find(remote, 1, true),
+        "the marker names exactly the backup of this run")
+
+    local unmarked_backup = path.join(folder, "unmarked-backup")
+    local unmarked_spec = parse_args({"--backup-dir=" .. unmarked_backup, "--intermediate", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    state.fail_replace = true
+    assert(refused(function () swap(unmarked_spec, {}, fake_device(state), scratch) end),
+        "a failed intermediate swap must raise")
+    assert(not os.isfile(path.join(unmarked_backup, MARKER)),
+        "a failed intermediate swap must not write a marker")
+    assert(backup_file_of(unmarked_backup) ~= nil, "a failed intermediate swap must keep its backup")
+
+    local verify_backup = path.join(folder, "verify-backup")
+    local verify_spec = parse_args({"--backup-dir=" .. verify_backup, "--intermediate", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    state.wrong_size = remote
+    assert(refused(function () swap(verify_spec, {}, fake_device(state), scratch) end),
+        "a failed size check after the swap must raise")
+    assert(not os.isfile(path.join(verify_backup, MARKER)),
+        "a failed size check must not write a marker")
 
     local dropped_backup = path.join(folder, "dropped-backup")
     local dropped_spec = parse_args({"--backup-dir=" .. dropped_backup, "--intermediate", "--drop-backup", remote .. "=" .. localfile})
@@ -598,6 +651,20 @@ function self_test()
         "a failed replacement must still raise with --drop-backup")
     assert(os.isdir(failed_backup) and backup_file_of(failed_backup) ~= nil,
         "a failed replacement must keep the intermediate backup")
+    assert(not os.isfile(path.join(failed_backup, MARKER)),
+        "a failed replacement with --drop-backup must not write a marker")
+
+    local partial_drop = path.join(folder, "partial-drop")
+    write_file(path.join(partial_drop, "owner-backup"), "owner bytes")
+    local partial_spec = parse_args({"--backup-dir=" .. partial_drop, "--intermediate", "--drop-backup", remote .. "=" .. localfile})
+    state = new_state({[remote] = "0123456789"})
+    swap(partial_spec, {}, fake_device(state), scratch)
+    local run_part = state.fetches[1].target
+    assert(os.isdir(partial_drop), "a drop must keep the folder when unrelated files remain")
+    assert(bytes_of(path.join(partial_drop, "owner-backup")) == "owner bytes",
+        "a drop must not remove backup files that are not from this run")
+    assert(not os.isfile(path.join(partial_drop, MARKER)) and not os.isfile(run_part:sub(1, #run_part - 6)),
+        "a drop must remove this run's marker and backups")
 
     local source = io.open(path.join(os.scriptdir(), "swap_app_files.lua"), "rb")
     local text = source:read("*a")

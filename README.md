@@ -347,8 +347,10 @@ installed file twice to the backup folder and compares the bytes, stages the new
 holder's scratch folder and checks its size, and only then removes and moves each file onto a fresh
 inode — the kernel caches a Mach-O's code signature against the vnode, so copying over the same path
 silently keeps enforcing the *old* signature. Replace the binary, not the whole bundle, unless
-bundled resources changed too. The backup folder is kept until a separate check; only a backup of
-your own intermediate build may be dropped, with `--intermediate --drop-backup`. Stop the app with
+bundled resources changed too. The backup folder is kept until a separate check. The script does not
+distinguish the owner's backup from an intermediate one: the owner's backup survives only because it
+was made without `--intermediate`. With `--intermediate --drop-backup` the marker is written only
+after a verified swap, and the drop removes only that run's backups and the marker. Stop the app with
 SIGTERM and give it a moment before resorting to SIGKILL: TDLib flushes its local database on the way
 out, and a hard kill mid-write can cost the session and force a fresh login.
 

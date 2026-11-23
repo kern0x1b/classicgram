@@ -16,10 +16,11 @@ Two real jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id
   `killall backboardd`.
 - **Never `rm` an installed app file without a verified backup.** On 2026-11-23 a deploy removed the
   owner's baseline binary after its backup commands failed silently, and nothing could restore it.
-  Replace app files only with `tools/device/swap_app_files.lua`; it downloads the installed file twice,
-  compares the bytes, stages the new file and checks its size before any `rm`, and restores the
-  backup when a replacement fails. Manual `scp`/`rm` of app files is forbidden. Keep the backup folder
-  until a separate check confirms the installed files.
+  Replace app files only with `tools/device/swap_app_files.lua`; it downloads the installed file twice
+  to temporary names, compares the bytes, stages the new file and checks its size before any `rm`,
+  and restores every replaced file from its backup when a replacement or size check fails. Manual
+  `scp`/`rm` of app files is forbidden. Keep the backup folder until a separate check confirms the
+  installed files.
 - **Never `killall -9 Telegram`.** TDLib flushes its binlog on the way out. A hard kill mid-write
   can corrupt the binlog; TDLib then starts a clean session, which on-device means the user is
   logged out and has to re-authenticate. This happened once, on the iPad, during an ordinary
@@ -100,9 +101,11 @@ pipe through the missing ones — use `ls -t` and read output directly instead o
    `Frameworks/` folder - `libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib` - needs the same
    treatment whenever those libraries change: the executable loads the C++ runtime from there, not
    from the system. Keep the backup folder the script prints; delete it only after a separate check.
-   For your own intermediate builds pass `--intermediate --drop-backup`: the script marks that
-   backup and removes it only after a verified swap. A backup of the owner's installed binary is
-   never dropped; `--drop-backup` without `--intermediate` raises.
+   For your own intermediate builds pass `--intermediate --drop-backup`: the marker is written only
+   after a verified swap, and a drop removes only that run's backups and the marker, leaving the
+   folder in place if anything else is inside. The script cannot tell an owner backup from an
+   intermediate one: the owner's backup survives only because it was made without `--intermediate`.
+   `--drop-backup` without `--intermediate` raises.
 4. Stop and relaunch: `killall Telegram; sleep 3; killall -9 Telegram` (only if still alive), then
    relaunch via `uiopen telegramdev://` over SSH, or by tapping the icon.
 
