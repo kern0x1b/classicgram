@@ -1,6 +1,7 @@
 #import "TGPageBlocks.h"
 #import "TGMessageModel.h"
 #import "TDLib.h"
+#import <objc/runtime.h>
 
 NSString *const TGPageAnchorLinkScheme = @"tg-instant-view-anchor:";
 
@@ -509,7 +510,12 @@ NSNumber *TGPageMediaFileId(TDPageBlock *block) {
 	}
 }
 
-void TGPageMediaSize(TDPageBlock *block, NSInteger *width, NSInteger *height) {
+typedef struct {
+	NSInteger width;
+	NSInteger height;
+} TGPageMediaDimensions;
+
+static void TGPageMediaSizeCompute(TDPageBlock *block, NSInteger *width, NSInteger *height) {
 	TDPageBlock *media = TGPageBlockMedia(block);
 	switch (media.kind) {
 		case TDPageBlockKindPageBlockPhoto: {
@@ -564,4 +570,31 @@ void TGPageMediaSize(TDPageBlock *block, NSInteger *width, NSInteger *height) {
 			*height = 0;
 			return;
 	}
+}
+
+void TGPageMediaSize(TDPageBlock *block, NSInteger *width, NSInteger *height) {
+	if (!block) {
+		TGPageMediaSizeCompute(block, width, height);
+		return;
+	}
+
+	static char cacheKey;
+	NSValue *cached = objc_getAssociatedObject(block, &cacheKey);
+	if (cached) {
+		TGPageMediaDimensions dimensions;
+		[cached getValue:&dimensions];
+		*width = dimensions.width;
+		*height = dimensions.height;
+		return;
+	}
+
+	NSInteger computedWidth = 0;
+	NSInteger computedHeight = 0;
+	TGPageMediaSizeCompute(block, &computedWidth, &computedHeight);
+	TGPageMediaDimensions dimensions = { computedWidth, computedHeight };
+	objc_setAssociatedObject(block, &cacheKey,
+		[NSValue valueWithBytes:&dimensions objCType:@encode(TGPageMediaDimensions)],
+		OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	*width = computedWidth;
+	*height = computedHeight;
 }

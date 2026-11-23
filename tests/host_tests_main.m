@@ -224,6 +224,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "business_opening_days/tg_business_opening_days_tests.h"
 #import "quick_reply_trigger/tg_quick_reply_trigger_tests.h"
 #import "bubble_reuse_identifier/tg_bubble_reuse_identifier_tests.h"
+#import "chat_layout_hot_path/tg_chat_layout_hot_path_tests.h"
 #import "quote_body_text/tg_quote_body_text_tests.h"
 #import "disappearing_media/tg_disappearing_media_tests.h"
 #import "user_display_name/tg_user_display_name_tests.h"
@@ -2124,6 +2125,10 @@ int main(void) {
 				TGBubbleReuseIdentifierTestEveryKindLandsOnItsOwnCell},
 			{"bubble_reuse_identifier_burning_media_keeps_its_label",
 				TGBubbleReuseIdentifierTestBurningMediaKeepsItsLabel},
+			{"chat_layout_hot_path_cached_results_match_uncached",
+				TGChatLayoutHotPathTestCachedResultsMatchUncached},
+			{"chat_layout_hot_path_repeated_calls_cost_less",
+				TGChatLayoutHotPathTestRepeatedCallsCostLess},
 			{"quote_body_text_a_reply_to_a_deleted_message_still_says_so",
 				TGQuoteBodyTextTestAReplyToADeletedMessageStillSaysSo},
 			{"disappearing_media_every_preview_agrees_on_what_burns",
