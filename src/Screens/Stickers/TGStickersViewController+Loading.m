@@ -13,10 +13,10 @@
 #import "TGIcons.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
-#import "UIImage+WebP.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerCoverSource.h"
 #import "TGImageRender.h"
+#import "TGWebPDecode.h"
 
 @implementation TGStickersViewController (Loading)
 
@@ -461,13 +461,8 @@
 	if (!image)
 		return nil;
 	CGFloat scale = [UIScreen mainScreen].scale;
-	CGFloat width = image.size.width;
-	CGFloat height = image.size.height;
-	if (width <= 0 || height <= 0)
-		return nil;
-	CGFloat factor = MIN(side / width, side / height);
-	CGSize target = CGSizeMake(floor(width * factor), floor(height * factor));
-	if (target.width < 1 || target.height < 1)
+	CGSize target = TGWebPScaledSize(image.size, side);
+	if (CGSizeEqualToSize(target, CGSizeZero))
 		return nil;
 
 	UIImage *result = TGRenderImage(target, NO, scale, ^{
@@ -509,15 +504,14 @@
 		[strongSelf.coversInFlight removeObject:key];
 		if (!path)
 			return;
-		UIImage *small = nil;
-		@autoreleasepool {
-			UIImage *decoded = [UIImage convertFromWebP:path compressedData:nil error:nil];
-			small = [strongSelf scale:decoded toSide:side];
-		}
-		if (!small)
-			return;
-		[strongSelf storeCover:small forKey:key];
-		[strongSelf coverLoaded];
+		CGFloat scale = [UIScreen mainScreen].scale;
+		TGWebPDecodeAndScale(path, side, scale, ^(UIImage *small) {
+			__strong typeof(weakSelf) decoderSelf = weakSelf;
+			if (!decoderSelf || !small)
+				return;
+			[decoderSelf storeCover:small forKey:key];
+			[decoderSelf coverLoaded];
+		});
 	}];
 	return nil;
 }
