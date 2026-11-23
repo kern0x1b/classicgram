@@ -84,6 +84,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "list_state_text/tg_list_state_text_tests.h"
 #import "sticker_favourite_action/tg_sticker_favourite_action_tests.h"
 #import "sticker_cover_source/tg_sticker_cover_source_tests.h"
+#import "stickers_visible_lists/tg_stickers_visible_lists_tests.h"
 #import "password_check_outcome/tg_password_check_outcome_tests.h"
 #import "call_peer_state/tg_call_peer_state_tests.h"
 #import "device_table/tg_device_table_tests.h"
@@ -937,6 +938,18 @@ int main(void) {
 				TGClockMarkerTestBodyKeepsTheTimeAndDropsTheSpace},
 			{"clock_marker_missing_input_is_handled",
 				TGClockMarkerTestMissingInputIsHandled},
+			{"stickers_visible_lists_root_shows_settings_pages_and_sets",
+				TGStickersVisibleListsTestRootShowsSettingsPagesAndSets},
+			{"stickers_visible_lists_root_search_shows_only_search_sets",
+				TGStickersVisibleListsTestRootSearchShowsOnlySearchSets},
+			{"stickers_visible_lists_trending_page_shows_only_trend",
+				TGStickersVisibleListsTestTrendingPageShowsOnlyTrend},
+			{"stickers_visible_lists_archive_pages_show_only_archive",
+				TGStickersVisibleListsTestArchivePagesShowOnlyArchive},
+			{"stickers_visible_lists_grid_pages_show_only_tiles",
+				TGStickersVisibleListsTestGridPagesShowOnlyTiles},
+			{"stickers_visible_lists_two_section_pages_show_subpages_and_sets",
+				TGStickersVisibleListsTestTwoSectionPagesShowSubpagesAndSets},
 			{"sticker_tab_title_short_title_is_left_alone",
 				TGStickerTabTitleTestShortTitleIsLeftAlone},
 			{"sticker_tab_title_long_ascii_title_is_cut_and_uppercased",
