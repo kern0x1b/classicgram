@@ -4,6 +4,7 @@ cd "${0:A:h}/../.." || exit 1
 : ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache} REVENANT_PREBUILT=${REVENANT_PREBUILT:-kern0x1b/revenant} REVENANT_PREBUILT_ONLY=${REVENANT_PREBUILT_ONLY:-llvm,swift,ld64}
 X=$REVENANT_PATH/xmakew
+BUDGET_CLASS=${GATE_BUDGET_CLASS:-critical}
 H=$(git rev-parse HEAD)
 GATE=$PWD/build/.gate
 MEMO=$GATE/memo
@@ -37,7 +38,7 @@ run_step() {
     return 0
   fi
   local start=$SECONDS
-  nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
+  $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 6 --min 2 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
   local rc=$?
   echo "$name $((SECONDS - start))s rc=$rc" >> $GATE/times
   echo $rc > $LOGS/$name.rc
