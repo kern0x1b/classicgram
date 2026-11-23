@@ -255,6 +255,7 @@ function swap(spec, settings, device, scratch)
         raise("--drop-backup needs an intermediate backup marker; the owner's installed binary is never dropped")
     end
     local plan = build_plan(spec, scratch)
+    os.mkdir(spec.backup_dir)
     local state = {backups = {}, staged = {}}
     for _, step in ipairs(plan.backup) do
         backup_file(settings, device, step, state)
@@ -303,8 +304,7 @@ function main(...)
         raise("REVENANT_PATH must name the revenant checkout")
     end
     local device = import("device", {rootdir = path.join(revenant, "toolchain", "modules")})
-    local root = path.absolute(path.join(os.scriptdir(), "..", ".."))
-    local settings = device.bind(root)
+    local settings = device.bind(path.absolute(revenant))
     if not device.held(settings) then
         raise("claim the phone as holder %s before swapping app files", device.holder_name() or "")
     end
