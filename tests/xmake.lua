@@ -435,6 +435,7 @@ local host_tests = {
     "business_opening_days/tg_business_opening_days_tests.m",
     "quick_reply_trigger/tg_quick_reply_trigger_tests.m",
     "bubble_reuse_identifier/tg_bubble_reuse_identifier_tests.m",
+    "chat_layout_hot_path/tg_chat_layout_hot_path_tests.m",
     "quote_body_text/tg_quote_body_text_tests.m",
     "disappearing_media/tg_disappearing_media_tests.m",
     "user_display_name/tg_user_display_name_tests.m",

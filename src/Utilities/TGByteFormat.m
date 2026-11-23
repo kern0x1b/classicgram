@@ -3,7 +3,7 @@
 #import "TGStrings.h"
 #import <math.h>
 
-NSString *TGMediaFormatBytes(long long bytes) {
+static NSString *TGMediaFormatBytesCompute(long long bytes) {
 	if (bytes < 1024)
 		return TGStr_FileSize_B([NSString stringWithFormat:@"%lld", bytes]);
 
@@ -19,6 +19,26 @@ NSString *TGMediaFormatBytes(long long bytes) {
 
 	double gb = bytes / (1024.0 * 1024.0 * 1024.0);
 	return TGStr_FileSize_GB([NSString stringWithFormat:@"%.2f", gb]);
+}
+
+NSString *TGMediaFormatBytes(long long bytes) {
+	static NSMutableDictionary<NSNumber *, NSString *> *cache;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		cache = [[NSMutableDictionary alloc] init];
+	});
+
+	NSNumber *key = @(bytes);
+	@synchronized (cache) {
+		NSString *cached = cache[key];
+		if (cached)
+			return cached;
+		NSString *result = TGMediaFormatBytesCompute(bytes);
+		if (cache.count >= 512)
+			[cache removeAllObjects];
+		cache[key] = result;
+		return result;
+	}
 }
 
 NSString *TGUsageFormatBytes(long long bytes) {
