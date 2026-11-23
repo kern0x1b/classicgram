@@ -2,6 +2,7 @@
 #import "TGWebAppBridge.h"
 #import "TGWebAppService.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -265,11 +266,11 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self.spinner stopAnimating];
 	if (TGWebAppIsPolicyCancel(error))
 		return;
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
 													message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError())
-												   delegate:nil
 										  cancelButtonTitle:TGStr_Common_Done()
-										  otherButtonTitles:nil];
+										  otherButtonTitles:nil
+											completionBlock:nil];
 	[alert show];
 }
 
