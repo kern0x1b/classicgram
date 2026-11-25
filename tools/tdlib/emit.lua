@@ -60,6 +60,10 @@ local function strict_declaration()
     return "+ (nullable instancetype)objectWithJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;"
 end
 
+local function validate_declaration()
+    return "+ (BOOL)validateJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;"
+end
+
 local function value_kind(field)
     return "TDValueKind" .. field.kind
 end
@@ -72,11 +76,11 @@ local function class_argument(field)
 end
 
 local function strict_field_statement(field, objc)
-    return string.format('\tif (!TDStrictValidateField(json, @"%s", %s, %d, %s, @"%s", error)) return nil;', field.json, value_kind(field), field.depth, class_argument(field), objc)
+    return string.format('\tif (!TDStrictValidateField(json, @"%s", %s, %d, %s, @"%s", error)) return NO;', field.json, value_kind(field), field.depth, class_argument(field), objc)
 end
 
 local function strict_variant_statement(objc, item)
-    return string.format('\tif (!TDStrictValidateVariant(json, @"%s", @"%s", error)) return nil;', objc, item.name)
+    return string.format('\tif (!TDStrictValidateVariant(json, @"%s", @"%s", error)) return NO;', objc, item.name)
 end
 
 local function read_expression(field)
@@ -192,6 +196,7 @@ function abstract_header(m, class_name, members)
     table.insert(lines, "")
     table.insert(lines, string.format("@interface %s : TDObject", objc))
     table.insert(lines, strict_declaration())
+    table.insert(lines, validate_declaration())
     table.insert(lines, "")
     table.insert(lines, string.format("@property (nonatomic, readonly) %sKind kind;", objc))
     table.insert(lines, "")
@@ -251,9 +256,16 @@ function abstract_implementation(m, class_name, members)
     for _, line in ipairs({
         string.format("@implementation %s", objc),
         "",
+        "+ (BOOL)validateJSON:(id)json error:(TDError **)error {",
+        "\tClass target = TDStrictVariantClass(json, self, error);",
+        "\treturn target ? [target validateJSON:json error:error] : NO;",
+        "}",
+        "",
         "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {",
         "\tClass target = TDStrictVariantClass(json, self, error);",
-        "\treturn target ? [target objectWithJSON:json error:error] : nil;",
+        "\tif (!target || ![target validateJSON:json error:error])",
+        "\t\treturn nil;",
+        "\treturn [[target alloc] initWithJSON:json];",
         "}",
         "",
         "+ (BOOL)isAbstract {",
@@ -317,6 +329,7 @@ function header(m, item, is_function)
     table.insert(lines, string.format("@interface %s : %s", objc, super))
     if not is_function and m.decode[item.name] then
         table.insert(lines, strict_declaration())
+        table.insert(lines, validate_declaration())
     end
     table.insert(lines, "")
     for _, field in ipairs(fields) do
@@ -367,11 +380,17 @@ function implementation(m, item, is_function)
         table.insert(lines, "")
     end
     if not is_function and m.decode[item.name] then
-        table.insert(lines, "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {")
+        table.insert(lines, "+ (BOOL)validateJSON:(id)json error:(TDError **)error {")
         table.insert(lines, strict_variant_statement(objc, item))
         for _, field in ipairs(fields) do
             table.insert(lines, strict_field_statement(field, objc))
         end
+        table.insert(lines, "\treturn YES;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {")
+        table.insert(lines, "\tif (![self validateJSON:json error:error])")
+        table.insert(lines, "\t\treturn nil;")
         table.insert(lines, "\treturn [[self alloc] initWithJSON:json];")
         table.insert(lines, "}")
         table.insert(lines, "")

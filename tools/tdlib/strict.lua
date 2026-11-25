@@ -12,6 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface TDObject (StrictDecode)
 
 + (nullable instancetype)objectWithJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;
++ (BOOL)validateJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;
 
 @end
 
@@ -137,7 +138,7 @@ static BOOL TDStrictAccepts(id value, TDValueKind kind, Class base, NSString *ow
 	if (kind != TDValueKindObject)
 		return YES;
 	TDError *nested = nil;
-	if ([base objectWithJSON:value error:&nested])
+	if ([base validateJSON:value error:&nested])
 		return YES;
 	if (error) *error = TDStrictNested(owner, path, nested);
 	return NO;
@@ -184,6 +185,11 @@ BOOL TDStrictValidateField(NSDictionary *json, NSString *key, TDValueKind kind, 
 + (instancetype)objectWithJSON:(id)json error:(TDError **)error {
 	if (error) *error = TDStrictFailure([NSStringFromClass(self) stringByAppendingString:@" has no strict decoder"]);
 	return nil;
+}
+
++ (BOOL)validateJSON:(id)json error:(TDError **)error {
+	if (error) *error = TDStrictFailure([NSStringFromClass(self) stringByAppendingString:@" has no strict decoder"]);
+	return NO;
 }
 
 @end

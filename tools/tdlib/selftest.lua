@@ -57,6 +57,26 @@ local function expect(condition, message)
     assert(condition, message)
 end
 
+local function method_body(text, signature)
+    local start = text:find(signature, 1, true)
+    expect(start ~= nil, "the generated source has " .. signature)
+    local finish = text:find("\n}", start, true)
+    expect(finish ~= nil, "the generated method body is closed")
+    return text:sub(start, finish + 2)
+end
+
+local function count_of(text, needle)
+    local count, from = 0, 1
+    while true do
+        local hit = text:find(needle, from, true)
+        if not hit then
+            return count
+        end
+        count = count + 1
+        from = hit + 1
+    end
+end
+
 
 function main()
     local parsed = schema.parse(SNIPPET)
@@ -132,6 +152,13 @@ function main()
     expect(contains(implementation_text, 'TDStrictValidateField(json, @"id", TDValueKindInt64, 0, Nil, @"TDShapeCircle", error)'), "a strict decoder validates each field with its kind, depth and class")
     expect(contains(implementation_text, 'TDStrictValidateField(json, @"tags", TDValueKindString, 1, Nil, @"TDShapeCircle", error)'), "a strict decoder validates a vector at its depth")
     expect(contains(implementation_text, "return [[self alloc] initWithJSON:json];"), "a strict decoder builds the object only after every field validates")
+    expect(contains(header_text, "+ (BOOL)validateJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;"), "every decodable class declares a validator that builds nothing")
+    local validation = method_body(implementation_text, "+ (BOOL)validateJSON:(id)json error:(TDError **)error {")
+    local construction = method_body(implementation_text, "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {")
+    expect(contains(validation, 'TDStrictValidateVariant(json, @"TDShapeCircle", @"shapeCircle", error)'), "validation checks the variant")
+    expect(contains(validation, 'TDStrictValidateField(json, @"radius", TDValueKindDouble, 0, Nil, @"TDShapeCircle", error)'), "validation checks every field")
+    expect(not contains(validation, "initWithJSON") and not contains(validation, "objectWithJSON"), "validation never constructs an object")
+    expect(count_of(construction, "initWithJSON") == 1 and contains(construction, "[self validateJSON:json error:error]"), "a strict decoder validates once, then constructs once")
     expect(not contains(implementation_text, "+ (instancetype)objectWithJSON:(id)json {"), "the lenient entry point is inherited, not regenerated")
     expect(contains(implementation_text, 'TDReadDouble(json, @"radius")'), "a double must be read with its reader")
     expect(contains(implementation_text, 'TDReadInt64(json, @"id")'), "an int64 must be read from the id key")
@@ -148,12 +175,16 @@ function main()
     expect(contains(base_text, "TDShapeKindUnknown = 0,") and contains(base_text, "TDShapeKindShapeBox,"), "an abstract type must list every variant in its kind")
     local base_implementation = emit.abstract_implementation(m, "Shape", {parsed.by_name.shapeCircle, parsed.by_name.shapeBox})
     expect(contains(base_implementation, "TDStrictVariantClass(json, self, error)"), "abstract strict decoding answers an explicit error for an unknown variant")
+    expect(contains(method_body(base_implementation, "+ (BOOL)validateJSON:(id)json error:(TDError **)error {"), "[target validateJSON:json error:error]"), "an abstract validator checks the chosen variant without building it")
+    expect(contains(method_body(base_implementation, "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {"), "[[target alloc] initWithJSON:json]"), "an abstract strict decoder validates once, then builds the variant")
     expect(contains(base_implementation, 'TDShapeKind TDShapeKindForTypeName(NSString *typeName) {'), "an abstract type must look its kind up by name")
     expect(contains(base_implementation, 'if (![typeName isKindOfClass:NSString.class])'), "a kind lookup must answer the unknown kind for a value that is not a string, such as a JSON null")
     expect(base_implementation:find('{"shapeBox", TDShapeKindShapeBox},', 1, true) < base_implementation:find('{"shapeCircle", TDShapeKindShapeCircle},', 1, true), "the lookup table must be sorted by byte order for the binary search")
     local registry_text = emit.registry(m, {{"holder", "TDHolder"}})
     expect(contains(registry_text, '{"holder", "TDHolder"}'), "the registry must map a type name to its class")
     expect(contains(strict.strict_header(), "TDStrictValidateField") and contains(strict.strict_header(), "TDStrictVariantClass"), "the strict runtime exposes the generated validators")
+    expect(contains(strict.strict_header(), "+ (BOOL)validateJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;"), "the strict runtime declares validation as separate from construction")
+    expect(contains(strict.strict_implementation(), "[base validateJSON:value error:&nested]") and not contains(strict.strict_implementation(), "[base objectWithJSON:value error:&nested]"), "nested validation checks a field without constructing its object")
     expect(contains(strict.strict_implementation(), "kind == TDValueKindObject && (!value || value == NSNull.null)"), "a missing or null object field is absent, as TDLib writes it")
     expect(contains(strict.strict_implementation(), "is missing field"), "a missing field fails the decode, it is never defaulted")
     expect(contains(strict.strict_implementation(), "has no strict decoder"), "a class without a strict decoder answers an explicit error")
