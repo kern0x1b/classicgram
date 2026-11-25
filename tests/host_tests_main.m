@@ -1649,6 +1649,8 @@ int main(void) {
 				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
 			{"td_models_kind_lookup_rejects_an_embedded_nul",
 				TGTDModelsTestKindLookupRejectsAnEmbeddedNul},
+			{"td_models_class_lookup_rejects_names_outside_the_schema",
+				TGTDModelsTestClassLookupRejectsNamesOutsideTheSchema},
 			{"groups_derivation_decodes_chat_permissions_from_wire",
 				TGGroupsDerivationTestDecodesChatPermissionsFromWire},
 			{"groups_derivation_decodes_member_status_with_restrictions",

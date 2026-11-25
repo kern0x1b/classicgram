@@ -251,6 +251,29 @@ TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void) {
 	return outcome;
 }
 
+TGTestOutcome TGTDModelsTestClassLookupRejectsNamesOutsideTheSchema(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TDClassForTypeName(@"messageText") isSubclassOfClass:[TDMessageContent class]],
+			"a registered name must give its class");
+	NSString *withNul = [@"messageText" stringByAppendingFormat:@"%C%@", (unichar)0, @"junk"];
+	NSArray *strangers = @[ @"", @"messageTex", @"messageTextual", @"MessageText", @"zzzNotInTheSchema", @"ümessage", withNul ];
+	NSInteger resolved = 0;
+	for (NSString *name in strangers)
+		if (TDClassForTypeName(name))
+			resolved++;
+	TGTestExpectEqualInteger(&outcome, resolved, 0, "a name outside the schema must give no class");
+
+	NSArray *names = TDAllTypeNames();
+	NSInteger outOfOrder = 0;
+	for (NSUInteger index = 1; index < names.count; index++)
+		if ([names[index - 1] compare:names[index] options:NSLiteralSearch] != NSOrderedAscending)
+			outOfOrder++;
+	TGTestExpectEqualInteger(&outcome, outOfOrder, 0, "the type table must be strictly ascending for the search");
+
+	return outcome;
+}
+
 TGTestOutcome TGTDModelsTestKindLookupRejectsAnEmbeddedNul(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

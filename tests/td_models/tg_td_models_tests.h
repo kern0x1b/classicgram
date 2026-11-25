@@ -16,5 +16,6 @@ TGTestOutcome TGTDModelsTestDecodesAnUpdateAndAnError(void);
 TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void);
 TGTestOutcome TGTDModelsTestKindIsKnownFromTheTypeNameAlone(void);
 TGTestOutcome TGTDModelsTestKindLookupRejectsAnEmbeddedNul(void);
+TGTestOutcome TGTDModelsTestClassLookupRejectsNamesOutsideTheSchema(void);
 
 #endif
