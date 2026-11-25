@@ -291,6 +291,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "typed_files/tg_typed_files_tests.h"
 #import "update_dispatch/tg_update_dispatch_tests.h"
 #import "update_inbox_decode/tg_update_inbox_decode_tests.h"
+#import "update_inbox_queue/tg_update_inbox_queue_tests.h"
 #import "flatten_groups/tg_flatten_groups_tests.h"
 #import "flatten_translation/tg_flatten_translation_tests.h"
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
@@ -2811,6 +2812,16 @@ int main(void) {
 				TGUpdateInboxDecodePreparesOffMainAndRoutesWithoutRedecode},
 			{"update_inbox_decode_fault_reporting_is_thread_safe",
 				TGUpdateInboxDecodeFaultReportingIsThreadSafe},
+			{"update_inbox_queue_enqueued_items_keep_order_and_prepared_typed_updates",
+				TGUpdateInboxQueueTestEnqueuedItemsKeepOrderAndPreparedTypedUpdates},
+			{"update_inbox_queue_only_first_enqueue_schedules_until_drained_empty",
+				TGUpdateInboxQueueTestOnlyFirstEnqueueSchedulesUntilDrainedEmpty},
+			{"update_inbox_queue_batch_limit_and_more_flag",
+				TGUpdateInboxQueueTestBatchLimitAndMoreFlag},
+			{"update_inbox_queue_depth_tracks_pending_items",
+				TGUpdateInboxQueueTestDepthTracksPendingItems},
+			{"update_inbox_queue_clear_paths_differ_in_scheduling_reset",
+				TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset},
 			{"flatten_files_base64_decode_valid_input",
 				TGFlattenFilesTestBase64DecodeValidInput},
 			{"flatten_files_base64_decode_empty_input",

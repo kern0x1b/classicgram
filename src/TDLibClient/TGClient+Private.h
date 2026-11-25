@@ -6,6 +6,7 @@
 @class TDChat;
 @class TDSupergroup;
 @class TDUser;
+@class TGUpdateInbox;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -66,9 +67,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, assign) BOOL parametersSent;
 @property (nonatomic, strong, nullable) NSMutableArray *preInitRequests;
 @property (nonatomic, strong) NSLock *outboxLock;
-@property (nonatomic, strong) NSMutableArray *inbox;
-@property (nonatomic, strong) NSLock *inboxLock;
-@property (nonatomic, assign) BOOL inboxScheduled;
+@property (nonatomic, strong) TGUpdateInbox *updateInbox;
 @property (nonatomic, assign) NSTimeInterval lastBridgeActivity;
 @property (nonatomic, assign) NSUInteger chatsAtLastLoad;
 @property (nonatomic, assign) BOOL chatListComplete;

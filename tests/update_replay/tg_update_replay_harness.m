@@ -4,6 +4,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+UpdateHandling.h"
+#import "TGUpdateInbox.h"
 
 static NSDictionary *TGReplayParseLine(NSString *line) {
 	NSData *data = [line dataUsingEncoding:NSUTF8StringEncoding];
@@ -87,8 +88,7 @@ TGClient *TGReplayNewClient(void) {
 	client.fileStatesOrder = [NSMutableArray array];
 	client.downloadPriorityHints = [NSMutableDictionary dictionary];
 	client.outboxLock = [[NSLock alloc] init];
-	client.inbox = [NSMutableArray array];
-	client.inboxLock = [[NSLock alloc] init];
+	client.updateInbox = [[TGUpdateInbox alloc] init];
 	client.bridgeSendCounts = [NSMutableDictionary dictionary];
 	client.bridgeRecvCounts = [NSMutableDictionary dictionary];
 	client.bridgeCountsLock = [[NSLock alloc] init];

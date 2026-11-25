@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_UPDATE_INBOX_QUEUE_TESTS_H
+#define TG_HOST_TESTS_UPDATE_INBOX_QUEUE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGUpdateInboxQueueTestEnqueuedItemsKeepOrderAndPreparedTypedUpdates(void);
+TGTestOutcome TGUpdateInboxQueueTestOnlyFirstEnqueueSchedulesUntilDrainedEmpty(void);
+TGTestOutcome TGUpdateInboxQueueTestBatchLimitAndMoreFlag(void);
+TGTestOutcome TGUpdateInboxQueueTestDepthTracksPendingItems(void);
+TGTestOutcome TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset(void);
+
+#endif

@@ -9,6 +9,7 @@
 #import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGUpdateDecode.h"
+#import "TGUpdateInbox.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
@@ -165,8 +166,7 @@ static TGClient *gSharedInstanceOverride = nil;
 		s.fileStatesOrder = [NSMutableArray array];
 		s.downloadPriorityHints = [NSMutableDictionary dictionary];
 		s.outboxLock = [[NSLock alloc] init];
-		s.inbox = [NSMutableArray array];
-		s.inboxLock = [[NSLock alloc] init];
+		s.updateInbox = [[TGUpdateInbox alloc] init];
 		s.bridgeSendCounts = [NSMutableDictionary dictionary];
 		s.bridgeRecvCounts = [NSMutableDictionary dictionary];
 		s.bridgeCountsLock = [[NSLock alloc] init];
@@ -328,9 +328,7 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	[self failPendingRequests:@"account switched"];
 
-	[self.inboxLock lock];
-	[self.inbox removeAllObjects];
-	[self.inboxLock unlock];
+	[self.updateInbox clear];
 
 	[self invalidateAllChatActionTimers];
 	[self.chatsById removeAllObjects];
@@ -415,10 +413,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self.outbox removeAllObjects];
 	[self.outboxLock unlock];
 
-	[self.inboxLock lock];
-	[self.inbox removeAllObjects];
-	self.inboxScheduled = NO;
-	[self.inboxLock unlock];
+	[self.updateInbox clearAndResetScheduling];
 
 	if (self.td_destroy)
 		self.td_destroy(client);
@@ -482,8 +477,6 @@ static const double kRecvBusyTimeout = 0.005;
 static const double kRecvQuietTimeout = 0.01;
 static const double kRecvIdleTimeout = 0.05;
 static const double kRecvBackgroundTimeout = 1.0;
-static const NSUInteger kInboxBatch = 48;
-static const NSUInteger kInboxHighWater = 512;
 
 - (double)receiveTimeout {
 	if (self.idlePolling)
@@ -529,38 +522,19 @@ static const NSUInteger kInboxHighWater = 512;
 }
 
 - (void)enqueueUpdate:(NSDictionary *)obj {
-	TGInboxItem *item = TGPrepareInboxItem(obj);
-	BOOL schedule = NO;
 	NSInteger depth = 0;
-	[self.inboxLock lock];
-	[self.inbox addObject:item];
-	depth = self.inbox.count;
-	if (!self.inboxScheduled) {
-		self.inboxScheduled = YES;
-		schedule = YES;
-	}
-	[self.inboxLock unlock];
+	BOOL schedule = [self.updateInbox enqueue:obj depth:&depth];
 
 	if (schedule)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });
 
-	if (depth >= kInboxHighWater)
+	if (depth >= TGUpdateInboxHighWater)
 		[NSThread sleepForTimeInterval:kRecvBusyTimeout];
 }
 
 - (void)drainInbox {
-	NSArray *batch = nil;
 	BOOL more = NO;
-	[self.inboxLock lock];
-	NSInteger take = MIN(self.inbox.count, kInboxBatch);
-	if (take) {
-		batch = [self.inbox subarrayWithRange:NSMakeRange(0, take)];
-		[self.inbox removeObjectsInRange:NSMakeRange(0, take)];
-	}
-	more = self.inbox.count > 0;
-	if (!more)
-		self.inboxScheduled = NO;
-	[self.inboxLock unlock];
+	NSArray *batch = [self.updateInbox takeBatch:&more];
 
 	NSTimeInterval batchSlowStart = TGPerfSlowBegin();
 	NSMutableDictionary *slowTypes = batchSlowStart > 0 ? [NSMutableDictionary dictionary] : nil;
