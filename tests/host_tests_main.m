@@ -137,6 +137,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
 #import "sticker_answer_decode/tg_sticker_answer_decode_tests.h"
+#import "trending_decode_cost/tg_trending_decode_cost_tests.h"
 #import "chat_list_name_lookup/tg_chat_list_name_lookup_tests.h"
 #import "chat_open_anchor/tg_chat_open_anchor_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
@@ -1733,6 +1734,8 @@ int main(void) {
 				TGStickerAnswerDecodeTestLargeAnswerDecodesOffMain},
 			{"sticker_answer_decode_large_answers_keep_order_and_errors",
 				TGStickerAnswerDecodeTestLargeAnswersKeepOrderAndErrors},
+			{"trending_decode_cost_builds_each_point_once",
+				TGTrendingDecodeCostTestBuildsEachPointOnce},
 			{"chat_list_failed_name_lookup_schedules_no_rebuild",
 				TGChatListNameLookupTestFailedAnswerSchedulesNoRebuild},
 			{"chat_list_undecodable_user_schedules_no_rebuild",

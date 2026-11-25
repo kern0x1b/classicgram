@@ -553,6 +553,7 @@ local host_tests = {
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
     "sticker_answer_decode/tg_sticker_answer_decode_tests.m",
+    "trending_decode_cost/tg_trending_decode_cost_tests.m",
     "chat_list_name_lookup/tg_chat_list_name_lookup_tests.m",
     "chat_open_anchor/tg_chat_open_anchor_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
