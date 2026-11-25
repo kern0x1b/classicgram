@@ -87,6 +87,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "sticker_cover_source/tg_sticker_cover_source_tests.h"
 #import "stickers_visible_lists/tg_stickers_visible_lists_tests.h"
 #import "stickers_deferred_refresh/tg_stickers_deferred_refresh_tests.h"
+#import "image_staging/tg_image_staging_tests.h"
 #import "password_check_outcome/tg_password_check_outcome_tests.h"
 #import "call_peer_state/tg_call_peer_state_tests.h"
 #import "device_table/tg_device_table_tests.h"
@@ -961,6 +962,12 @@ int main(void) {
 				TGDeferredRefreshTestRequestAfterRunSchedulesAgain},
 			{"stickers_deferred_refresh_cancel_drops_the_pending_action",
 				TGDeferredRefreshTestCancelDropsThePendingAction},
+			{"image_staging_encodes_and_writes_off_the_main_thread",
+				TGImageStagingTestEncodesAndWritesOffTheMainThread},
+			{"image_staging_failed_encode_reports_no_path",
+				TGImageStagingTestFailedEncodeReportsNoPath},
+			{"image_staging_completions_keep_request_order",
+				TGImageStagingTestCompletionsKeepRequestOrder},
 			{"sticker_tab_title_short_title_is_left_alone",
 				TGStickerTabTitleTestShortTitleIsLeftAlone},
 			{"sticker_tab_title_long_ascii_title_is_cut_and_uppercased",

@@ -24,6 +24,7 @@
 #import <AssetsLibrary/AssetsLibrary.h>
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
+#import "TGImageStaging.h"
 #import "TGMediaSendPreviewViewController.h"
 #import "TGLiveLocationExpiry.h"
 #import <float.h>
@@ -97,18 +98,18 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[self presentViewController:picker animated:YES completion:nil];
 }
 
-- (NSString *)stageImageForSending:(UIImage *)image {
+- (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion {
 	if (!image)
-		return nil;
-	NSData *jpeg = UIImageJPEGRepresentation(image, 0.85f);
-	if (!jpeg.length)
-		return nil;
+		return;
 	NSString *name = [NSString stringWithFormat:@"outgoing-%.0f.jpg",
 		[[NSDate date] timeIntervalSince1970] * 1000];
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
-	if (![jpeg writeToFile:path atomically:YES])
-		return nil;
-	return path;
+	TGStageEncodedFile(^NSData * {
+		return UIImageJPEGRepresentation(image, 0.85f);
+	}, path, ^(NSString *staged) {
+		if (staged)
+			completion(staged);
+	});
 }
 
 - (void)pastePhoto {
@@ -144,27 +145,34 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 					   onCommit:nil];
 		return;
 	}
-	NSString *path = [self stageImageForSending:image];
-	if (!path)
-		return;
-	[TGMessageService sendChatAction:@"uploadingPhoto" toChat:self.chatId thread:self.threadId];
-	[TGMessageService sendPhotoAtPath:path
-							   toChat:self.chatId
-							   thread:self.threadId
-				  directMessagesTopic:self.directMessagesTopicId
-							  replyTo:self.replyToId
-							  caption:@""
-							  spoiler:NO
-				  selfDestructSeconds:[self mediaSelfDestruct]
-							  options:[self sendOptionsDictionary]
-						   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
+	__typeof__(self.chatId) chatId = self.chatId;
+	__typeof__(self.threadId) threadId = self.threadId;
+	__typeof__(self.directMessagesTopicId) topicId = self.directMessagesTopicId;
+	__typeof__(self.replyToId) replyToId = self.replyToId;
+	NSInteger destruct = [self mediaSelfDestruct];
+	NSDictionary *options = [self sendOptionsDictionary];
+	void (^sent)(TDMessage *, TDError *) =
+		[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
 	[self clearMediaSelfDestruct];
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-			[self reload];
-		});
+	[self stageImageForSending:image completion:^(NSString *path) {
+		[TGMessageService sendChatAction:@"uploadingPhoto" toChat:chatId thread:threadId];
+		[TGMessageService sendPhotoAtPath:path
+								   toChat:chatId
+								   thread:threadId
+					  directMessagesTopic:topicId
+								  replyTo:replyToId
+								  caption:@""
+								  spoiler:NO
+					  selfDestructSeconds:destruct
+								  options:options
+							   completion:sent];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
+				[self reload];
+			});
+	}];
 }
 
 - (void)pickMusic {
@@ -733,26 +741,31 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 				});
 			return;
 		}
-		NSString *path = [strongSelf stageImageForSending:image];
-		if (!path)
-			return;
-		[TGMessageService sendChatAction:@"uploadingPhoto" toChat:strongSelf.chatId thread:strongSelf.threadId];
-		[TGMessageService sendPhotoAtPath:path
-								   toChat:strongSelf.chatId
-								   thread:strongSelf.threadId
-					  directMessagesTopic:strongSelf.directMessagesTopicId
-								  replyTo:strongSelf.replyToId
-								  caption:caption
-								  spoiler:spoiler
-					  selfDestructSeconds:destruct
-								  options:sendOptions
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
+		__typeof__(strongSelf.chatId) chatId = strongSelf.chatId;
+		__typeof__(strongSelf.threadId) threadId = strongSelf.threadId;
+		__typeof__(strongSelf.directMessagesTopicId) topicId = strongSelf.directMessagesTopicId;
+		__typeof__(strongSelf.replyToId) replyToId = strongSelf.replyToId;
+		void (^sent)(TDMessage *, TDError *) =
+			[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
 		[strongSelf clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-				[strongSelf reload];
-			});
+		[strongSelf stageImageForSending:image completion:^(NSString *path) {
+			[TGMessageService sendChatAction:@"uploadingPhoto" toChat:chatId thread:threadId];
+			[TGMessageService sendPhotoAtPath:path
+									   toChat:chatId
+									   thread:threadId
+						  directMessagesTopic:topicId
+									  replyTo:replyToId
+									  caption:caption
+									  spoiler:spoiler
+						  selfDestructSeconds:destruct
+									  options:sendOptions
+								   completion:sent];
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
+				dispatch_get_main_queue(), ^{
+					[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
+					[strongSelf reload];
+				});
+		}];
 	};
 	if (videoPath.length) {
 		preview.onCancel = ^{
@@ -794,10 +807,9 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *path = [strongSelf stageImageForSending:fallbackImage];
-		if (!path.length)
-			return;
-		[strongSelf finishSendingDocumentAtPath:path];
+		[strongSelf stageImageForSending:fallbackImage completion:^(NSString *path) {
+			[strongSelf finishSendingDocumentAtPath:path];
+		}];
 	};
 	[library assetForURL:assetURL resultBlock:^(ALAsset *asset) {
 		if (!asset) {
@@ -868,10 +880,9 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			[self sendOriginalAssetAsDocumentAtURL:assetURL fallbackImage:image];
 			return;
 		}
-		NSString *path = [self stageImageForSending:image];
-		if (!path.length)
-			return;
-		[self finishSendingDocumentAtPath:path];
+		[self stageImageForSending:image completion:^(NSString *path) {
+			[self finishSendingDocumentAtPath:path];
+		}];
 		return;
 	}
 }

@@ -1208,7 +1208,7 @@ BOOL TGChatIsPad(void);
 - (void)pickPhotoAlbum;
 - (void)sendPickedPhotos:(NSArray *)paths spoiler:(BOOL)spoiler;
 - (void)sendAlbumBatch:(NSArray *)paths caption:(NSString *)caption spoiler:(BOOL)spoiler selfDestructSeconds:(NSInteger)selfDestructSeconds replyTo:(int64_t)replyToId options:(NSDictionary *)options;
-- (NSString *)stageImageForSending:(UIImage *)image;
+- (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion;
 - (void)presentSendPreviewForImage:(UIImage *)image
 						  videoPath:(NSString *)videoPath
 					  videoDuration:(NSTimeInterval)videoDuration
