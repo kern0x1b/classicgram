@@ -220,3 +220,43 @@ TGTestOutcome TGUpdateInboxQueueTestDiscardedBatchIsFreedOffTheMainThread(void) 
 
 	return outcome;
 }
+
+TGTestOutcome TGUpdateInboxQueueTestWaitingUpdatesAreTakenBeforeTheDrainIsAsked(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGUpdateInbox *inbox = [[TGUpdateInbox alloc] init];
+	NSInteger depth = -1;
+	__block NSInteger asked = 0;
+	__block NSInteger waiting = 3;
+	NSDictionary * (^following)(void) = ^NSDictionary * {
+		asked++;
+		return asked <= waiting ? TGInboxQueueUpdate(asked) : nil;
+	};
+
+	BOOL schedule = [inbox enqueue:TGInboxQueueUpdate(0) following:following depth:&depth];
+	TGTestExpectTrue(&outcome, schedule, "the burst asks for one drain, after it is collected");
+	TGTestExpectEqualInteger(&outcome, depth, 4, "every update already waiting is in that drain");
+	TGTestExpectEqualInteger(&outcome, asked, 4, "the source is asked until it has nothing");
+	TGTestExpectTrue(&outcome, ![inbox enqueue:TGInboxQueueUpdate(9) following:^NSDictionary * { return nil; } depth:&depth],
+		"a later burst does not ask again while the drain is pending");
+
+	BOOL more = YES;
+	NSArray<TGInboxItem *> *batch = [inbox takeBatch:&more];
+	TGTestExpectEqualInteger(&outcome, batch.count, 5, "the drain takes them together");
+	TGTestExpectEqualLongLong(&outcome, [batch.count > 3 ? batch[3].raw[@"chat_id"] : nil longLongValue], 3,
+		"in the order they arrived");
+
+	asked = 0;
+	waiting = 100;
+	[inbox enqueue:TGInboxQueueUpdate(0) following:following depth:&depth];
+	TGTestExpectEqualInteger(&outcome, depth, 101, "the burst is not cut at the size of a drain batch");
+
+	[inbox clearAndResetScheduling];
+	asked = 0;
+	waiting = NSIntegerMax;
+	BOOL full = [inbox enqueue:TGInboxQueueUpdate(0) following:following depth:&depth];
+	TGTestExpectTrue(&outcome, full, "a source that never runs dry still gets its drain");
+	TGTestExpectEqualInteger(&outcome, depth, TGUpdateInboxHighWater, "the burst ends when the inbox is full");
+	TGTestExpectEqualInteger(&outcome, asked, TGUpdateInboxHighWater - 1, "and the rest stays with the source");
+
+	return outcome;
+}

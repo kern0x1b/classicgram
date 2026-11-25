@@ -2843,6 +2843,8 @@ int main(void) {
 				TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset},
 			{"update_inbox_queue_discarded_batch_is_freed_off_the_main_thread",
 				TGUpdateInboxQueueTestDiscardedBatchIsFreedOffTheMainThread},
+			{"update_inbox_queue_waiting_updates_are_taken_before_the_drain_is_asked",
+				TGUpdateInboxQueueTestWaitingUpdatesAreTakenBeforeTheDrainIsAsked},
 			{"flatten_context_chat_map_is_not_copied",
 				TGFlattenContextChatsTestChatMapIsNotCopied},
 			{"flatten_files_base64_decode_valid_input",

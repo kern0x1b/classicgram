@@ -9,5 +9,6 @@ TGTestOutcome TGUpdateInboxQueueTestBatchLimitAndMoreFlag(void);
 TGTestOutcome TGUpdateInboxQueueTestDepthTracksPendingItems(void);
 TGTestOutcome TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset(void);
 TGTestOutcome TGUpdateInboxQueueTestDiscardedBatchIsFreedOffTheMainThread(void);
+TGTestOutcome TGUpdateInboxQueueTestWaitingUpdatesAreTakenBeforeTheDrainIsAsked(void);
 
 #endif

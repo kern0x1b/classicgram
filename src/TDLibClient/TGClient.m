@@ -498,32 +498,46 @@ static const double kRecvBackgroundTimeout = 1.0;
 			if ([self drainOutbox])
 				self.lastBridgeActivity = [NSDate timeIntervalSinceReferenceDate];
 
-			const char *res = self.td_recv(client, [self receiveTimeout]);
-			if (!res)
+			NSDictionary *obj = [self receiveFrom:client timeout:[self receiveTimeout]];
+			if (!obj)
 				continue;
 
-			self.lastBridgeActivity = [NSDate timeIntervalSinceReferenceDate];
-			[[TGBackgroundSession shared] noteDataReceived];
-
-			NSData *data = [NSData dataWithBytes:res length:strlen(res)];
-			NSError *err = nil;
-			NSDictionary *obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:&err];
-			if (![obj isKindOfClass:NSDictionary.class]) {
-				NSLog(@"TGClient: bad JSON: %@", err);
-				continue;
-			}
-
-			closed = TGIsClosedAuthUpdate(obj);
-			[self enqueueUpdate:obj];
+			__block BOOL sawClosed = TGIsClosedAuthUpdate(obj);
+			[self enqueueUpdate:obj following:^NSDictionary * {
+				if (sawClosed || !self.running)
+					return nil;
+				NSDictionary *next = [self receiveFrom:client timeout:0];
+				sawClosed = next && TGIsClosedAuthUpdate(next);
+				return next;
+			}];
+			closed = sawClosed;
 		}
 	}
 
 	[self tearDownClient:client];
 }
 
-- (void)enqueueUpdate:(NSDictionary *)obj {
+- (NSDictionary *)receiveFrom:(void *)client timeout:(double)timeout {
+	const char *res = self.td_recv(client, timeout);
+	if (!res)
+		return nil;
+
+	self.lastBridgeActivity = [NSDate timeIntervalSinceReferenceDate];
+	[[TGBackgroundSession shared] noteDataReceived];
+
+	NSData *data = [NSData dataWithBytes:res length:strlen(res)];
+	NSError *err = nil;
+	NSDictionary *obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:&err];
+	if (![obj isKindOfClass:NSDictionary.class]) {
+		NSLog(@"TGClient: bad JSON: %@", err);
+		return nil;
+	}
+	return obj;
+}
+
+- (void)enqueueUpdate:(NSDictionary *)obj following:(NSDictionary * (^)(void))following {
 	NSInteger depth = 0;
-	BOOL schedule = [self.updateInbox enqueue:obj depth:&depth];
+	BOOL schedule = [self.updateInbox enqueue:obj following:following depth:&depth];
 
 	if (schedule)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });

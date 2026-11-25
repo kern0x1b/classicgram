@@ -10,6 +10,9 @@ extern const NSUInteger TGUpdateInboxHighWater;
 @interface TGUpdateInbox : NSObject
 
 - (BOOL)enqueue:(NSDictionary *)update depth:(NSInteger *)depth;
+- (BOOL)enqueue:(NSDictionary *)update
+	  following:(NSDictionary *_Nullable (^)(void))following
+		  depth:(NSInteger *)depth;
 - (nullable NSMutableArray<TGInboxItem *> *)takeBatch:(BOOL *)more;
 - (void)discardBatch:(nullable NSMutableArray<TGInboxItem *> *)batch;
 - (void)clear;

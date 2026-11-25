@@ -33,6 +33,22 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 	return schedule;
 }
 
+- (BOOL)enqueue:(NSDictionary *)update
+	  following:(NSDictionary *_Nullable (^)(void))following
+		  depth:(NSInteger *)depth {
+	BOOL schedule = [self enqueue:update depth:depth];
+	BOOL waiting = YES;
+	while (waiting && *depth < (NSInteger)TGUpdateInboxHighWater) {
+		@autoreleasepool {
+			NSDictionary *next = following();
+			waiting = next != nil;
+			if (next && [self enqueue:next depth:depth])
+				schedule = YES;
+		}
+	}
+	return schedule;
+}
+
 - (NSMutableArray<TGInboxItem *> *)takeBatch:(BOOL *)more {
 	NSMutableArray<TGInboxItem *> *batch = nil;
 	[_lock lock];
