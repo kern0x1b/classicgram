@@ -33,12 +33,14 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 	return schedule;
 }
 
-- (NSArray<TGInboxItem *> *)takeBatch:(BOOL *)more {
-	NSArray<TGInboxItem *> *batch = nil;
+- (NSMutableArray<TGInboxItem *> *)takeBatch:(BOOL *)more {
+	NSMutableArray<TGInboxItem *> *batch = nil;
 	[_lock lock];
 	NSInteger take = MIN(_items.count, TGUpdateInboxBatchLimit);
 	if (take) {
-		batch = [_items subarrayWithRange:NSMakeRange(0, take)];
+		batch = [[NSMutableArray alloc] initWithCapacity:take];
+		for (NSInteger index = 0; index < take; index++)
+			[batch addObject:_items[index]];
 		[_items removeObjectsInRange:NSMakeRange(0, take)];
 	}
 	*more = _items.count > 0;
@@ -46,6 +48,14 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 		_scheduled = NO;
 	[_lock unlock];
 	return batch;
+}
+
+- (void)discardBatch:(NSMutableArray<TGInboxItem *> *)batch {
+	if (!batch.count)
+		return;
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+		[batch removeAllObjects];
+	});
 }
 
 - (void)clear {

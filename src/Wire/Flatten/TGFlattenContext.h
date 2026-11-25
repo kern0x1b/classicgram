@@ -12,7 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) int64_t myUserId;
 @property (nonatomic, assign) BOOL ignoresSensitiveContentRestrictions;
 @property (nonatomic, assign) NSTimeInterval now;
-@property (nonatomic, copy) NSDictionary<NSNumber *, TDChat *> *chatsById;
+@property (nonatomic, strong) NSDictionary<NSNumber *, TDChat *> *chatsById;
 @property (nonatomic, copy) NSDictionary<NSNumber *, NSNumber *> *slowModeDelayByChatId;
 
 @property (nonatomic, copy) NSString * (^userName)(int64_t userId);

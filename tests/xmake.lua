@@ -402,6 +402,7 @@ local host_tests = {
     "stickers_visible_lists/tg_stickers_visible_lists_tests.m",
     "stickers_deferred_refresh/tg_stickers_deferred_refresh_tests.m",
     "image_staging/tg_image_staging_tests.m",
+    "flatten_context_chats/tg_flatten_context_chats_tests.m",
     "password_check_outcome/tg_password_check_outcome_tests.m",
     "call_peer_state/tg_call_peer_state_tests.m",
     "device_table/tg_device_table_tests.m",

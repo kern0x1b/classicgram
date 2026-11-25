@@ -88,6 +88,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "stickers_visible_lists/tg_stickers_visible_lists_tests.h"
 #import "stickers_deferred_refresh/tg_stickers_deferred_refresh_tests.h"
 #import "image_staging/tg_image_staging_tests.h"
+#import "flatten_context_chats/tg_flatten_context_chats_tests.h"
 #import "password_check_outcome/tg_password_check_outcome_tests.h"
 #import "call_peer_state/tg_call_peer_state_tests.h"
 #import "device_table/tg_device_table_tests.h"
@@ -2836,6 +2837,10 @@ int main(void) {
 				TGUpdateInboxQueueTestDepthTracksPendingItems},
 			{"update_inbox_queue_clear_paths_differ_in_scheduling_reset",
 				TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset},
+			{"update_inbox_queue_discarded_batch_is_freed_off_the_main_thread",
+				TGUpdateInboxQueueTestDiscardedBatchIsFreedOffTheMainThread},
+			{"flatten_context_chat_map_is_not_copied",
+				TGFlattenContextChatsTestChatMapIsNotCopied},
 			{"flatten_files_base64_decode_valid_input",
 				TGFlattenFilesTestBase64DecodeValidInput},
 			{"flatten_files_base64_decode_empty_input",

@@ -534,23 +534,27 @@ static const double kRecvBackgroundTimeout = 1.0;
 
 - (void)drainInbox {
 	BOOL more = NO;
-	NSArray *batch = [self.updateInbox takeBatch:&more];
+	NSMutableArray *batch = nil;
+	@autoreleasepool {
+		batch = [self.updateInbox takeBatch:&more];
 
-	NSTimeInterval batchSlowStart = TGPerfSlowBegin();
-	NSMutableDictionary *slowTypes = batchSlowStart > 0 ? [NSMutableDictionary dictionary] : nil;
-	for (TGInboxItem *item in batch) {
-		NSTimeInterval updateSlowStart = TGPerfSlowBegin();
-		@autoreleasepool {
-			[self handleUpdate:item.raw preparedUpdate:item.typed prepared:item.prepared];
+		NSTimeInterval batchSlowStart = TGPerfSlowBegin();
+		NSMutableDictionary *slowTypes = batchSlowStart > 0 ? [NSMutableDictionary dictionary] : nil;
+		for (TGInboxItem *item in batch) {
+			NSTimeInterval updateSlowStart = TGPerfSlowBegin();
+			@autoreleasepool {
+				[self handleUpdate:item.raw preparedUpdate:item.typed prepared:item.prepared];
+			}
+			NSString *updateType = slowTypes ? item.raw[@"@type"] : nil;
+			if ([updateType isKindOfClass:NSString.class]) {
+				NSNumber *count = slowTypes[updateType];
+				slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
+			}
+			TGPerfSlowFinish(updateType, updateSlowStart);
 		}
-		NSString *updateType = slowTypes ? item.raw[@"@type"] : nil;
-		if ([updateType isKindOfClass:NSString.class]) {
-			NSNumber *count = slowTypes[updateType];
-			slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
-		}
-		TGPerfSlowFinish(updateType, updateSlowStart);
+		TGPerfSlowBatch(@"drainInbox batch", batchSlowStart, batch.count, slowTypes);
 	}
-	TGPerfSlowBatch(@"drainInbox batch", batchSlowStart, batch.count, slowTypes);
+	[self.updateInbox discardBatch:batch];
 
 	if (more)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });
@@ -747,7 +751,8 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
-	context.chatsById = [[TGClient shared] chatsById];
+	NSDictionary *chats = [[TGClient shared] chatsById];
+	context.chatsById = [NSThread isMainThread] ? chats : [chats copy];
 	context.now = [NSDate timeIntervalSinceReferenceDate];
 	return context;
 }

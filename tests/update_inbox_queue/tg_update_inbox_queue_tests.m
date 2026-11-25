@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGUpdateDecode.h"
 #import "TGUpdateInbox.h"
+#import <objc/runtime.h>
 
 static NSDictionary *TGInboxQueueUpdate(int64_t chatId) {
 	return TDFixtureJSON(@"updateChatOnlineMemberCount", @{
@@ -166,6 +167,56 @@ TGTestOutcome TGUpdateInboxQueueTestClearPathsDifferInSchedulingReset(void) {
 	TGTestExpectEqualInteger(&outcome, depth, 1, "tearing down the client removes the queued items");
 	[inbox takeBatch:&more];
 	TGTestExpectEqualInteger(&outcome, [inbox takeBatch:&more].count, 0, "no items remain after the teardown clear");
+
+	return outcome;
+}
+
+static char kTGInboxQueueProbeKey;
+
+@interface TGInboxQueueProbe : NSObject
+@property (nonatomic, copy) void (^onDealloc)(void);
+@end
+
+@implementation TGInboxQueueProbe
+
+- (void)dealloc {
+	if (_onDealloc)
+		_onDealloc();
+}
+
+@end
+
+TGTestOutcome TGUpdateInboxQueueTestDiscardedBatchIsFreedOffTheMainThread(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGUpdateInbox *inbox = [[TGUpdateInbox alloc] init];
+	__block BOOL freed = NO;
+	__block BOOL freedOnMain = YES;
+	NSMutableArray<TGInboxItem *> *batch = nil;
+
+	@autoreleasepool {
+		NSMutableDictionary *update = [TGInboxQueueUpdate(1) mutableCopy];
+		TGInboxQueueProbe *probe = [[TGInboxQueueProbe alloc] init];
+		probe.onDealloc = ^{
+			freedOnMain = [NSThread isMainThread];
+			freed = YES;
+		};
+		objc_setAssociatedObject(update, &kTGInboxQueueProbeKey, probe, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+		NSInteger depth = 0;
+		[inbox enqueue:update depth:&depth];
+		BOOL more = NO;
+		batch = [inbox takeBatch:&more];
+	}
+
+	@autoreleasepool {
+		[inbox discardBatch:batch];
+		batch = nil;
+	}
+	NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:2.0];
+	while (!freed && [limit timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+
+	TGTestExpectTrue(&outcome, freed, "the handled updates are released");
+	TGTestExpectTrue(&outcome, !freedOnMain, "releasing a large update must not run on the main thread");
 
 	return outcome;
 }
