@@ -15,6 +15,23 @@
 #import "TGHexColour.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGImageStaging.h"
+
+static UIImage *TGCBWallpaperSizedImage(UIImage *image) {
+	CGSize size = image.size;
+	if (size.width < 1 || size.height < 1)
+		return image;
+	CGFloat limit = 960.0f;
+	CGFloat scale = MIN(1.0f, MIN(limit / size.width, limit / size.height));
+	if (scale >= 1.0f)
+		return image;
+
+	CGSize target = CGSizeMake(floor(size.width * scale), floor(size.height * scale));
+	UIImage *scaled = TGRenderImage(target, YES, 1.0f, ^{
+		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+	});
+	return scaled ?: image;
+}
 
 static void TGCBComplain(NSString *message) {
 	TGAlertView *alert = [TGAlertView alloc];
@@ -274,22 +291,6 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	[self presentViewController:picker animated:YES completion:nil];
 }
 
-- (UIImage *)wallpaperSizedImage:(UIImage *)image {
-	CGSize size = image.size;
-	if (size.width < 1 || size.height < 1)
-		return image;
-	CGFloat limit = 960.0f;
-	CGFloat scale = MIN(1.0f, MIN(limit / size.width, limit / size.height));
-	if (scale >= 1.0f)
-		return image;
-
-	CGSize target = CGSizeMake(floor(size.width * scale), floor(size.height * scale));
-	UIImage *scaled = TGRenderImage(target, YES, 1.0f, ^{
-		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-	});
-	return scaled ?: image;
-}
-
 - (void)imagePickerController:(UIImagePickerController *)picker
  	didFinishPickingMediaWithInfo:(NSDictionary *)info {
 	[picker dismissViewControllerAnimated:YES completion:nil];
@@ -297,13 +298,24 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	if (!image)
 		return;
 
-	UIImage *sized = [self wallpaperSizedImage:image];
-	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
 			[NSString stringWithFormat:@"chat-wallpaper-%.0f.jpg",
 				[[NSDate date] timeIntervalSince1970] * 1000]];
-	if (!jpeg || ![jpeg writeToFile:path atomically:YES]) {
+	__weak typeof(self) weakSelf = self;
+	TGStageEncodedFile(^NSData * {
+		return UIImageJPEGRepresentation(TGCBWallpaperSizedImage(image), 0.8f);
+	}, path, ^(NSString *staged) {
+		[weakSelf applyPickedPhotoAtPath:staged];
+	});
+}
+
+- (void)applyPickedPhotoAtPath:(NSString *)path {
+	if (!path) {
 		TGCBComplain(TGStr_Settings_ThePictureIsInPlaceOn());
+		return;
+	}
+	if (!self.navigationController) {
+		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 		return;
 	}
 
