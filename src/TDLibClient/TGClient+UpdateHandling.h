@@ -30,6 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sweepPendingRequests;
 - (void)startPendingSweepTimer;
 - (void)handleUpdate:(NSDictionary *)obj;
+- (void)handleUpdate:(NSDictionary *)obj preparedUpdate:(nullable TDUpdate *)preparedUpdate prepared:(BOOL)prepared;
 - (void)dispatchUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed group:(TGUpdateGroup)group;
 - (void)handleUpdateOption:(TDUpdateOption *)update;
 - (void)handleMeUser:(TDUser *)user;

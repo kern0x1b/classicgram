@@ -274,6 +274,10 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 }
 
 - (void)handleUpdate:(NSDictionary *)obj {
+	[self handleUpdate:obj preparedUpdate:nil prepared:NO];
+}
+
+- (void)handleUpdate:(NSDictionary *)obj preparedUpdate:(TDUpdate *)preparedUpdate prepared:(BOOL)prepared {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
@@ -309,7 +313,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
-		TDUpdate *update = [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
+		TDUpdate *update = prepared ? preparedUpdate : [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 		if (update)
 			[self dispatchUpdate:obj typed:update group:TGUpdateGroupForKind(kind)];
 		return;

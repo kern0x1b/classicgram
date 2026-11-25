@@ -8,6 +8,7 @@
 #import "TGClient+Private.h"
 #import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
+#import "TGUpdateDecode.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
@@ -528,10 +529,11 @@ static const NSUInteger kInboxHighWater = 512;
 }
 
 - (void)enqueueUpdate:(NSDictionary *)obj {
+	TGInboxItem *item = TGPrepareInboxItem(obj);
 	BOOL schedule = NO;
 	NSInteger depth = 0;
 	[self.inboxLock lock];
-	[self.inbox addObject:obj];
+	[self.inbox addObject:item];
 	depth = self.inbox.count;
 	if (!self.inboxScheduled) {
 		self.inboxScheduled = YES;
@@ -562,12 +564,12 @@ static const NSUInteger kInboxHighWater = 512;
 
 	NSTimeInterval batchSlowStart = TGPerfSlowBegin();
 	NSMutableDictionary *slowTypes = batchSlowStart > 0 ? [NSMutableDictionary dictionary] : nil;
-	for (NSDictionary *obj in batch) {
+	for (TGInboxItem *item in batch) {
 		NSTimeInterval updateSlowStart = TGPerfSlowBegin();
 		@autoreleasepool {
-			[self handleUpdate:obj];
+			[self handleUpdate:item.raw preparedUpdate:item.typed prepared:item.prepared];
 		}
-		NSString *updateType = slowTypes ? obj[@"@type"] : nil;
+		NSString *updateType = slowTypes ? item.raw[@"@type"] : nil;
 		if ([updateType isKindOfClass:NSString.class]) {
 			NSNumber *count = slowTypes[updateType];
 			slowTypes[updateType] = @(count.unsignedIntegerValue + 1);

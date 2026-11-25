@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_UPDATE_INBOX_DECODE_TESTS_H
+#define TG_HOST_TESTS_UPDATE_INBOX_DECODE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGUpdateInboxDecodeForRoutingMatchesLegacyDecision(void);
+TGTestOutcome TGUpdateInboxDecodePreparesOffMainAndRoutesWithoutRedecode(void);
+TGTestOutcome TGUpdateInboxDecodeFaultReportingIsThreadSafe(void);
+
+#endif

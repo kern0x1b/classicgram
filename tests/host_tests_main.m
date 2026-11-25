@@ -290,6 +290,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_files/tg_flatten_files_tests.h"
 #import "typed_files/tg_typed_files_tests.h"
 #import "update_dispatch/tg_update_dispatch_tests.h"
+#import "update_inbox_decode/tg_update_inbox_decode_tests.h"
 #import "flatten_groups/tg_flatten_groups_tests.h"
 #import "flatten_translation/tg_flatten_translation_tests.h"
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
@@ -2804,6 +2805,12 @@ int main(void) {
 				TGUpdateDispatchEveryConsumedKindIsFaultFreeAndDispatches},
 			{"update_dispatch_animated_emoji_without_sticker_reports_fault_and_posts_nothing",
 				TGUpdateDispatchAnimatedEmojiWithoutStickerReportsFaultAndPostsNothing},
+			{"update_inbox_decode_for_routing_matches_legacy_decision",
+				TGUpdateInboxDecodeForRoutingMatchesLegacyDecision},
+			{"update_inbox_decode_prepares_off_main_and_routes_without_redecode",
+				TGUpdateInboxDecodePreparesOffMainAndRoutesWithoutRedecode},
+			{"update_inbox_decode_fault_reporting_is_thread_safe",
+				TGUpdateInboxDecodeFaultReportingIsThreadSafe},
 			{"flatten_files_base64_decode_valid_input",
 				TGFlattenFilesTestBase64DecodeValidInput},
 			{"flatten_files_base64_decode_empty_input",
