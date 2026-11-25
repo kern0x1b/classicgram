@@ -4,6 +4,7 @@
 #import "TGFlattenFiles.h"
 #import "TGClient+TypedAnswer.h"
 #import "TDLib.h"
+#import "TGPerfSlow.h"
 
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
@@ -284,25 +285,21 @@ static TDError *TGFilesFailure(NSString *reason) {
 												  synchronous:YES]
 			  deadline:kSynchronousDownloadDeadline
 		typedCompletion:^(TDFile *file, TDError *error) {
+			NSTimeInterval slowStart = TGPerfSlowBegin();
 			TGClient *strongSelf = weakSelf;
-			if (error) {
-				if (completion)
-					completion(nil);
-				return;
+			NSString *path = nil;
+			if (!error) {
+				if (strongSelf)
+					[strongSelf rememberStateOfFile:file notify:YES];
+				BOOL done = file.local.isDownloadingCompleted;
+				if (strongSelf && done)
+					[strongSelf.downloadPriorityHints removeObjectForKey:@(fileId)];
+				if (done && file.local.path.length)
+					path = file.local.path;
 			}
-			if (strongSelf)
-				[strongSelf rememberStateOfFile:file notify:YES];
-			NSString *path = file.local.path;
-			BOOL done = file.local.isDownloadingCompleted;
-			if (strongSelf && done)
-				[strongSelf.downloadPriorityHints removeObjectForKey:@(fileId)];
-			if (!completion)
-				return;
-			if (done && path.length) {
+			if (completion)
 				completion(path);
-				return;
-			}
-			completion(nil);
+			TGPerfSlowFinish(([NSString stringWithFormat:@"downloadFile completion %lld", fileId]), slowStart);
 		}];
 }
 

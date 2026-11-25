@@ -3,6 +3,7 @@
 #import "TDError.h"
 #import "TDStrictDecode.h"
 #import "TGDecodeFault.h"
+#import "TGPerfSlow.h"
 
 static dispatch_queue_t TDAnswerDecodeQueue(void) {
 	static dispatch_queue_t queue = NULL;
@@ -37,7 +38,9 @@ void TDDeliverAnswer(NSDictionary *json, Class resultClass, TDAnswerCompletion c
 			TDError *error = nil;
 			id result = TDDecodeAnswer(json, resultClass, &error);
 			dispatch_async(dispatch_get_main_queue(), ^{
+				NSTimeInterval slowStart = TGPerfSlowBegin();
 				completion(result, error);
+				TGPerfSlowFinish(([NSString stringWithFormat:@"answer %@", resultClass ?: @"?"]), slowStart);
 			});
 		}
 	});

@@ -3,6 +3,7 @@
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
 #import "TGDecodeFault.h"
+#import "TGPerfSlow.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+MessageContent.h"
@@ -998,6 +999,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)handleUpdateFile:(TDUpdateFile *)update {
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 	TDFile *file = update.file;
 	TDLocalFile *local = file.local;
 	[self rememberStateOfFile:file notify:YES];
@@ -1012,6 +1014,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		remote.isUploadingCompleted) {
 		[TGStoryUpdate postObject:nil update:update];
 	}
+	TGPerfSlowFinish(@"updateFile", slowStart);
 }
 
 - (void)handleUpdateChatAction:(TDUpdateChatAction *)update {
