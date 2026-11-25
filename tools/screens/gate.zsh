@@ -58,20 +58,9 @@ fail() {
 
 run_step host-tests $KEY_ALL chain "$X build -P . -y host-tests && $X run -P . host-tests" || fail host-tests
 
-if [ -n "${GATE_PARALLEL_CHECK-1}" ]; then
-  run_step check $KEY_ALL low check -P . &
-  CHECK_PID=$!
-fi
-
 run_step harness $KEY_APP build -P . -y Telegram-harness || fail harness
 run_step demo $KEY_APP build -P . -y Telegram-demo || fail demo
-
-if [ -n "${GATE_PARALLEL_CHECK-1}" ]; then
-  wait $CHECK_PID
-else
-  run_step check $KEY_ALL low check -P .
-fi
-[ "$(cat $LOGS/check.rc 2>/dev/null)" != "0" ] && fail check
+run_step check $KEY_ALL low check -P . || fail check
 
 breakdown() {
   : > $GATE/breakdown
