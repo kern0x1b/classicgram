@@ -114,6 +114,31 @@ local function local_size(file)
     return size
 end
 
+local MACHO_MAGICS = {
+    ["\254\237\250\206"] = true, ["\206\250\237\254"] = true,
+    ["\254\237\250\207"] = true, ["\207\250\237\254"] = true,
+    ["\202\254\186\190"] = true, ["\202\254\186\191"] = true
+}
+
+local function require_signature(localfile)
+    local stream = io.open(localfile, "rb")
+    if not stream then
+        return
+    end
+    local magic = stream:read(4)
+    stream:close()
+    if not MACHO_MAGICS[magic or ""] then
+        return
+    end
+    local signed = try {
+        function () os.runv("codesign", {"-dv", localfile}, {stdout = os.nuldev(), stderr = os.nuldev()}); return true end,
+        catch { function () end }
+    }
+    if not signed then
+        raise("%s is a Mach-O with no code signature; nothing has been changed (install the binary from the built .app, not the linker output)", localfile)
+    end
+end
+
 local function remove_if_present(file)
     if os.isfile(file) then
         os.rm(file)
@@ -253,6 +278,9 @@ end
 function swap(spec, settings, device, scratch)
     if spec.drop_backup and not spec.intermediate and not os.isfile(path.join(spec.backup_dir, MARKER)) then
         raise("--drop-backup needs an intermediate backup marker; the owner's installed binary is never dropped")
+    end
+    for _, item in ipairs(spec.items) do
+        require_signature(item.localfile)
     end
     local plan = build_plan(spec, scratch)
     os.mkdir(spec.backup_dir)
@@ -659,6 +687,27 @@ function self_test()
         "a drop must not remove backup files that are not from this run")
     assert(not os.isfile(path.join(partial_drop, MARKER)) and not os.isfile(run_part:sub(1, #run_part - 6)),
         "a drop must remove this run's marker and backups")
+
+    local signed = path.join(folder, "signed-binary")
+    local unsigned = path.join(folder, "unsigned-binary")
+    local thin = path.join(folder, "unsigned-armv7-header")
+    os.cp("/usr/bin/true", signed)
+    os.cp("/usr/bin/true", unsigned)
+    os.runv("codesign", {"--force", "-s", "-", signed})
+    os.runv("codesign", {"--remove-signature", unsigned})
+    write_file(thin, "\206\250\237\254" .. string.rep("\0", 60))
+    for _, binary in ipairs({unsigned, thin}) do
+        state = new_state({[remote] = "0123456789"})
+        local refusal = raised_message(function ()
+            swap(spec_of(remote, binary, path.join(folder, "unsigned-backup")), {}, fake_device(state), scratch)
+        end)
+        assert(refusal and refusal:find("no code signature", 1, true), "a Mach-O without a signature must be refused: " .. binary)
+        assert(#state.fetches == 0 and #state.commands == 0 and #state.copies == 0,
+            "an unsigned Mach-O must be refused before any device work")
+    end
+    state = new_state({[remote] = "0123456789"})
+    swap(spec_of(remote, signed, path.join(folder, "signed-backup")), {}, fake_device(state), scratch)
+    assert(state.remote[remote] == os.filesize(signed), "a signed Mach-O must be installed")
 
     local source = io.open(path.join(os.scriptdir(), "swap_app_files.lua"), "rb")
     local text = source:read("*a")
