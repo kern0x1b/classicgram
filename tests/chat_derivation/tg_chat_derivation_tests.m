@@ -77,6 +77,47 @@ TGTestOutcome TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto(void) {
 	return outcome;
 }
 
+static TDChat *TGChatDerivationTestListedChat(long long identifier, long long mainOrder, long long archiveOrder) {
+	NSMutableArray *positions = [NSMutableArray array];
+	if (mainOrder)
+		[positions addObject:TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListMain", @{}), @"order" : @(mainOrder), @"is_pinned" : @NO})];
+	if (archiveOrder)
+		[positions addObject:TDFixtureJSON(@"chatPosition", @{
+			@"list" : TDFixtureJSON(@"chatListArchive", @{}), @"order" : @(archiveOrder), @"is_pinned" : @NO})];
+	return TGChatDerivationTestChat(@"chatTypePrivate", @{@"id" : @(identifier), @"positions" : positions});
+}
+
+TGTestOutcome TGChatDerivationTestSplitsAndSortsChatsByListOrder(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray *chats = @[
+		TGChatDerivationTestListedChat(1, 10, 0),
+		TGChatDerivationTestListedChat(2, 3000000000000LL, 0),
+		TGChatDerivationTestListedChat(3, 0, 5),
+		TGChatDerivationTestListedChat(4, 100, 20),
+		TGChatDerivationTestListedChat(5, 0, 0),
+		TGChatDerivationTestListedChat(6, 20, 0),
+	];
+	NSMutableArray *main = [NSMutableArray array];
+	NSMutableArray *archived = [NSMutableArray array];
+	TGChatsSplitByList(chats, main, archived);
+
+	NSArray *mainIds = [main valueForKey:@"identifier"];
+	NSArray *archivedIds = [archived valueForKey:@"identifier"];
+	NSArray *expectedMain = @[ @2, @6, @1 ];
+	NSArray *expectedArchived = @[ @4, @3 ];
+	TGTestExpectTrue(&outcome, [mainIds isEqualToArray:expectedMain],
+		"the main list must hold its chats by descending order, 64 bits compared");
+	TGTestExpectTrue(&outcome, [archivedIds isEqualToArray:expectedArchived],
+		"an archived chat must go to the archive even with a main position, by archive order");
+
+	TGChatsSplitByList(@[], main, archived);
+	TGTestExpectEqualInteger(&outcome, main.count + archived.count, 5, "no chats must add nothing");
+
+	return outcome;
+}
+
 TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

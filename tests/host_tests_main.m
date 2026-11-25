@@ -2781,6 +2781,8 @@ int main(void) {
 				TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto},
 			{"chat_derivation_order_and_pin_follow_the_chat_list",
 				TGChatDerivationTestOrderAndPinFollowTheChatList},
+			{"chat_derivation_splits_and_sorts_chats_by_list_order",
+				TGChatDerivationTestSplitsAndSortsChatsByListOrder},
 			{"chat_derivation_mute_uses_the_chat_or_the_scope_default",
 				TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault},
 			{"chat_derivation_photo_and_draft_are_read",

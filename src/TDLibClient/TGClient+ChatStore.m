@@ -373,22 +373,7 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	NSTimeInterval slowStart = TGPerfSlowBegin();
 	NSMutableArray<TDChat *> *main = [NSMutableArray array];
 	NSMutableArray<TDChat *> *archived = [NSMutableArray array];
-	for (TDChat *chat in self.chatsById.allValues) {
-		if (TGChatArchiveListOrder(chat) > 0)
-			[archived addObject:chat];
-		else if (TGChatMainListOrder(chat) > 0)
-			[main addObject:chat];
-	}
-	[main sortUsingComparator:^NSComparisonResult(TDChat *a, TDChat *b) {
-		int64_t oa = TGChatMainListOrder(a);
-		int64_t ob = TGChatMainListOrder(b);
-		return oa == ob ? NSOrderedSame : (oa > ob ? NSOrderedAscending : NSOrderedDescending);
-	}];
-	[archived sortUsingComparator:^NSComparisonResult(TDChat *a, TDChat *b) {
-		int64_t oa = TGChatArchiveListOrder(a);
-		int64_t ob = TGChatArchiveListOrder(b);
-		return oa == ob ? NSOrderedSame : (oa > ob ? NSOrderedAscending : NSOrderedDescending);
-	}];
+	TGChatsSplitByList(self.chatsById.allValues, main, archived);
 
 	self.chats = main;
 	self.archivedChats = archived;

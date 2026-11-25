@@ -67,6 +67,46 @@ BOOL TGChatIsPinnedInArchive(TDChat *chat) {
 	return TGChatPositionInList(chat, TDChatListKindChatListArchive).isPinned;
 }
 
+typedef struct {
+	int64_t order;
+	__unsafe_unretained TDChat *chat;
+} TGOrderedChat;
+
+static int TGOrderedChatCompare(const void *first, const void *second) {
+	int64_t a = ((const TGOrderedChat *)first)->order;
+	int64_t b = ((const TGOrderedChat *)second)->order;
+	return a == b ? 0 : (a > b ? -1 : 1);
+}
+
+static void TGAppendByDescendingOrder(TGOrderedChat *entries, size_t count, NSMutableArray<TDChat *> *list) {
+	qsort(entries, count, sizeof(*entries), TGOrderedChatCompare);
+	for (size_t index = 0; index < count; index++)
+		[list addObject:entries[index].chat];
+}
+
+void TGChatsSplitByList(NSArray<TDChat *> *chats, NSMutableArray<TDChat *> *main, NSMutableArray<TDChat *> *archived) {
+	if (!chats.count)
+		return;
+	TGOrderedChat *inMain = (TGOrderedChat *)malloc(chats.count * sizeof(TGOrderedChat));
+	TGOrderedChat *inArchive = (TGOrderedChat *)malloc(chats.count * sizeof(TGOrderedChat));
+	size_t mainCount = 0;
+	size_t archiveCount = 0;
+	for (TDChat *chat in chats) {
+		int64_t order = TGChatArchiveListOrder(chat);
+		if (order > 0) {
+			inArchive[archiveCount++] = (TGOrderedChat){order, chat};
+			continue;
+		}
+		order = TGChatMainListOrder(chat);
+		if (order > 0)
+			inMain[mainCount++] = (TGOrderedChat){order, chat};
+	}
+	TGAppendByDescendingOrder(inMain, mainCount, main);
+	TGAppendByDescendingOrder(inArchive, archiveCount, archived);
+	free(inMain);
+	free(inArchive);
+}
+
 NSString *TGChatNotificationScope(TDChat *chat) {
 	return TGScopeForChatFlags(TGChatIsChannel(chat), TGChatIsGroup(chat));
 }
