@@ -460,16 +460,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.unreadReactionsObserver = [TGChatUnreadReactionsDidChange observeOnMainQueue:^(TGChatUnreadReactionsDidChangePayload *payload) {
 		[weakSelf reload];
 	}];
-	self.archiveChangedObserver = [TGArchivedChatsDidChange observeOnMainQueue:^{
-		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (strongSelf.showsArchive)
-			[strongSelf reload];
-		else
-			[strongSelf rebuildTableHeader];
-		[strongSelf refreshScreen];
-	}];
 	self.connectionStateObserver = [TGConnectionStateDidChange
 		observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
 			TGChatListViewController *strongSelf = weakSelf;
@@ -948,8 +938,6 @@ static void TGMarkFirstLayoutCommit(void) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.unreadBadgesObserver];
 	if (self.unreadReactionsObserver)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.unreadReactionsObserver];
-	if (self.archiveChangedObserver)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.archiveChangedObserver];
 	if (self.connectionStateObserver)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.connectionStateObserver];
 	if (self.accountSwitchObserver)

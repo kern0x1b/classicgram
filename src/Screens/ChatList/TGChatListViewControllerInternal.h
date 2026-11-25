@@ -56,7 +56,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) id chatsChangedObserver;
 @property (nonatomic, strong) id unreadBadgesObserver;
 @property (nonatomic, strong) id unreadReactionsObserver;
-@property (nonatomic, strong) id archiveChangedObserver;
 @property (nonatomic, strong) id connectionStateObserver;
 @property (nonatomic, strong) id accountSwitchObserver;
 @property (nonatomic, strong) NSArray *sheetItems;
