@@ -14,6 +14,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGUpdateRoutes.h"
+#import "TGPerfSlow.h"
 
 static NSArray<TDChatPosition *> *TGChatStoreReplacingPosition(NSArray<TDChatPosition *> *positions,
 	TDChatPosition *position) {
@@ -369,6 +370,7 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 }
 
 - (void)rebuildChats {
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 	NSMutableArray<TDChat *> *main = [NSMutableArray array];
 	NSMutableArray<TDChat *> *archived = [NSMutableArray array];
 	for (TDChat *chat in self.chatsById.allValues) {
@@ -390,6 +392,7 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 
 	self.chats = main;
 	self.archivedChats = archived;
+	TGPerfSlowFinish(@"chats rebuild", slowStart);
 
 	[self scheduleChatsChanged];
 }

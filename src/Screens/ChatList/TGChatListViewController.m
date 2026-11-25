@@ -43,6 +43,7 @@
 #import "TGChatListHelpers.h"
 #import "TGChatListArchiveVisibility.h"
 #import "TGFlattenContacts.h"
+#import "TGPerfSlow.h"
 
 #pragma mark - chat id picker
 
@@ -99,8 +100,12 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)refreshScreen {
+	NSTimeInterval modelsStart = TGPerfSlowBegin();
 	self.list.models = [self rowModels];
+	TGPerfSlowFinish(@"chatlist rowModels", modelsStart);
+	NSTimeInterval applyStart = TGPerfSlowBegin();
 	[super refreshScreen];
+	TGPerfSlowFinish(@"chatlist apply", applyStart);
 	[self updateEmptyState];
 }
 

@@ -5,6 +5,7 @@
 #import "TGTableKitEnvironment.h"
 #import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
+#import "TGPerfLogging.h"
 #import "TDError.h"
 #import "TGFloodWaitText.h"
 #import "AppDelegate.h"
@@ -536,6 +537,7 @@ void TGStartMemorySampler(void) {
 static void TGStartMemorySamplerIfRequested(void) {
 	if ([TGPreferences stacksAtLaunch]) {
 		TGStackSamplingOn = YES;
+		TGSetPerfLogging(YES);
 		TGStartMemorySampler();
 	}
 }

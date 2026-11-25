@@ -829,6 +829,7 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	if (self.cachedChatsLoaded || self.chatsById.count)
 		return;
 	self.cachedChatsLoaded = YES;
+	NSTimeInterval slowStart = TGPerfSlowBegin();
 	[self loadCachedFolders];
 
 	NSFileManager *files = [NSFileManager defaultManager];
@@ -862,6 +863,7 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	}
 	NSLog(@"TGClient: %lu chats restored from disk", (unsigned long)self.chatsById.count);
 	[self rebuildChats];
+	TGPerfSlowFinish(@"launch cached chats", slowStart);
 }
 
 - (void)saveCachedChatsThrottled {
