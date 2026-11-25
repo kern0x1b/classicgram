@@ -31,18 +31,22 @@ void TGPerfSlowEnd(NSString *label, NSTimeInterval started) {
 	NSLog(@"PERF slow %@ %.0f ms", name, elapsed * 1000.0);
 }
 
+NSString *TGPerfSlowBatchSummary(NSDictionary *counts) {
+	NSMutableArray *parts = [NSMutableArray array];
+	for (NSString *key in TGPerfSlowTop(counts, 5))
+		[parts addObject:[NSString stringWithFormat:@"%@=%lu", key,
+			(unsigned long)[counts[key] unsignedIntegerValue]]];
+	return [parts componentsJoinedByString:@","];
+}
+
 void TGPerfSlowBatch(NSString *label, NSTimeInterval started, NSUInteger count, NSDictionary *counts) {
 	if (started <= 0)
 		return;
 	NSTimeInterval elapsed = [NSDate timeIntervalSinceReferenceDate] - started;
 	if (!TGPerfSlowShouldReport(elapsed))
 		return;
-	NSMutableArray *parts = [NSMutableArray array];
-	for (NSString *key in TGPerfSlowTop(counts, 5))
-		[parts addObject:[NSString stringWithFormat:@"%@=%lu", key,
-			(unsigned long)[counts[key] unsignedIntegerValue]]];
 	NSLog(@"PERF slow %@ %.0f ms %lu updates top=%@", label, elapsed * 1000.0,
-		(unsigned long)count, [parts componentsJoinedByString:@","]);
+		(unsigned long)count, TGPerfSlowBatchSummary(counts));
 }
 
 NSDictionary *TGPerfSlowCounts(void) {

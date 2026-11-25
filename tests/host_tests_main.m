@@ -2921,6 +2921,8 @@ int main(void) {
 				TGPerfSlowTestDisabledModeHasNoCost},
 			{"perf_slow_counts_and_top_five",
 				TGPerfSlowTestCountsAndTopFive},
+			{"perf_slow_batch_summary",
+				TGPerfSlowTestBatchSummary},
 			{"chat_history_cache_persist_conversion_cost",
 				TGChatHistoryCacheTestPersistConversionCost},
 			{"chat_history_cache_persist_snapshots_mutable_input",

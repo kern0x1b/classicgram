@@ -567,8 +567,8 @@ static const NSUInteger kInboxHighWater = 512;
 		@autoreleasepool {
 			[self handleUpdate:obj];
 		}
-		NSString *updateType = obj[@"@type"];
-		if (slowTypes && [updateType isKindOfClass:NSString.class]) {
+		NSString *updateType = slowTypes ? obj[@"@type"] : nil;
+		if ([updateType isKindOfClass:NSString.class]) {
 			NSNumber *count = slowTypes[updateType];
 			slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
 		}

@@ -6,5 +6,6 @@
 TGTestOutcome TGPerfSlowTestThreshold(void);
 TGTestOutcome TGPerfSlowTestDisabledModeHasNoCost(void);
 TGTestOutcome TGPerfSlowTestCountsAndTopFive(void);
+TGTestOutcome TGPerfSlowTestBatchSummary(void);
 
 #endif

@@ -35,6 +35,18 @@ TGTestOutcome TGPerfSlowTestDisabledModeHasNoCost(void) {
 	return outcome;
 }
 
+TGTestOutcome TGPerfSlowTestBatchSummary(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSDictionary *counts = @{@"a": @(1), @"b": @(7), @"c": @(3), @"d": @(2), @"e": @(2), @"f": @(1)};
+	TGTestExpectTrue(&outcome, [TGPerfSlowBatchSummary(counts) isEqualToString:@"b=7,c=3,d=2,e=2,a=1"],
+		"the summary names the five busiest update types, ties by name");
+	TGTestExpectTrue(&outcome, [TGPerfSlowBatchSummary(@{}) isEqualToString:@""],
+		"an empty batch has an empty summary");
+	TGTestExpectTrue(&outcome, [TGPerfSlowBatchSummary(nil) isEqualToString:@""],
+		"a missing table has an empty summary");
+	return outcome;
+}
+
 TGTestOutcome TGPerfSlowTestCountsAndTopFive(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	BOOL previous = TGPerfLogging();
