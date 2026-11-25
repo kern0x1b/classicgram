@@ -86,6 +86,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "sticker_favourite_action/tg_sticker_favourite_action_tests.h"
 #import "sticker_cover_source/tg_sticker_cover_source_tests.h"
 #import "stickers_visible_lists/tg_stickers_visible_lists_tests.h"
+#import "stickers_deferred_refresh/tg_stickers_deferred_refresh_tests.h"
 #import "password_check_outcome/tg_password_check_outcome_tests.h"
 #import "call_peer_state/tg_call_peer_state_tests.h"
 #import "device_table/tg_device_table_tests.h"
@@ -954,6 +955,12 @@ int main(void) {
 				TGStickersVisibleListsTestGridPagesShowOnlyTiles},
 			{"stickers_visible_lists_two_section_pages_show_subpages_and_sets",
 				TGStickersVisibleListsTestTwoSectionPagesShowSubpagesAndSets},
+			{"stickers_deferred_refresh_burst_of_requests_runs_one_action",
+				TGDeferredRefreshTestBurstOfRequestsRunsOneAction},
+			{"stickers_deferred_refresh_request_after_run_schedules_again",
+				TGDeferredRefreshTestRequestAfterRunSchedulesAgain},
+			{"stickers_deferred_refresh_cancel_drops_the_pending_action",
+				TGDeferredRefreshTestCancelDropsThePendingAction},
 			{"sticker_tab_title_short_title_is_left_alone",
 				TGStickerTabTitleTestShortTitleIsLeftAlone},
 			{"sticker_tab_title_long_ascii_title_is_cut_and_uppercased",

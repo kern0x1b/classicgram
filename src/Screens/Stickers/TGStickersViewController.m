@@ -8,6 +8,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGWebPCoverLoader.h"
 #import "TGPerfSlow.h"
+#import "TGDeferredRefresh.h"
 
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
@@ -28,6 +29,8 @@ const NSUInteger kCoverCacheByteLimit = 8 * 1024 * 1024;
 
 const NSInteger kSearchLimit = 40;
 const NSInteger kPremiumLimit = 40;
+
+static const int64_t kDeferredRefreshDelayNanoseconds = 100 * NSEC_PER_MSEC;
 
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
@@ -396,6 +399,20 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		self.gridColumnCount = columns;
 		[self refreshScreen];
 	}
+}
+
+- (TGDeferredRefresh *)deferredRefresh {
+	if (!_deferredRefresh) {
+		__weak typeof(self) weakSelf = self;
+		_deferredRefresh = [[TGDeferredRefresh alloc] initWithSchedule:^(dispatch_block_t work) {
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, kDeferredRefreshDelayNanoseconds), dispatch_get_main_queue(), work);
+		} action:^{
+			NSTimeInterval slowStart = TGPerfSlowBegin();
+			[weakSelf refreshScreen];
+			TGPerfSlowFinish(@"stickers deferred refresh", slowStart);
+		}];
+	}
+	return _deferredRefresh;
 }
 
 - (void)didReceiveMemoryWarning {

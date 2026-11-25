@@ -18,6 +18,7 @@
 #import "TGImageRender.h"
 #import "TGWebPCoverLoader.h"
 #import "TGPerfSlow.h"
+#import "TGDeferredRefresh.h"
 
 @implementation TGStickersViewController (Loading)
 
@@ -95,7 +96,7 @@
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.emojiSetCount = (NSInteger)strongSelf.sets.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -103,7 +104,7 @@
 		if (!strongSelf || !sets)
 			return;
 		strongSelf.archivedCount = TGArchivedCount(total, sets.count, kArchivedPageSize);
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService trendingEmojiStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -111,7 +112,7 @@
 		if (!strongSelf || !sets)
 			return;
 		strongSelf.subpageTrendingCount = total > 0 ? total : (NSInteger)sets.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -126,7 +127,7 @@
 			strongSelf.stickers = stickers;
 			strongSelf.recentCount = (NSInteger)stickers.count;
 		}
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -139,7 +140,7 @@
 		strongSelf.loaded = YES;
 		if (stickers)
 			strongSelf.stickers = stickers;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -152,7 +153,7 @@
 		strongSelf.loaded = YES;
 		if (stickers)
 			strongSelf.stickers = stickers;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -165,7 +166,7 @@
 		strongSelf.loaded = YES;
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService favoriteStickersWithCompletion:^(NSArray *stickers) {
@@ -173,7 +174,7 @@
 		if (!strongSelf || !stickers)
 			return;
 		strongSelf.favouriteCount = (NSInteger)stickers.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize
@@ -182,7 +183,7 @@
 											 if (!strongSelf || !sets)
 												 return;
 											 strongSelf.archivedCount = TGArchivedCount(total, sets.count, kArchivedPageSize);
-											 [strongSelf refreshScreen];
+											 [strongSelf.deferredRefresh request];
 										 }];
 
 	[TGStickerCatalogService trendingStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -194,7 +195,7 @@
 			if (!set.isViewed)
 				unseen++;
 		strongSelf.trendingNewCount = unseen;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService installedMaskStickerSetsWithCompletion:^(NSArray *sets) {
@@ -207,7 +208,7 @@
 		strongSelf.maskCount = count;
 		if (!strongSelf.loaded || strongSelf.editing)
 			return;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService recentStickersAttached:NO completion:^(NSArray *stickers) {
@@ -215,7 +216,7 @@
 		if (!strongSelf || !stickers)
 			return;
 		strongSelf.recentCount = (NSInteger)stickers.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService installedEmojiStickerSetsWithCompletion:^(NSArray *sets) {
@@ -223,7 +224,7 @@
 		if (!strongSelf || !sets)
 			return;
 		strongSelf.emojiSetCount = (NSInteger)sets.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -237,7 +238,7 @@
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.maskCount = (NSInteger)strongSelf.sets.count;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 
 	[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -245,7 +246,7 @@
 		if (!strongSelf || !sets)
 			return;
 		strongSelf.archivedCount = TGArchivedCount(total, sets.count, kArchivedPageSize);
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -257,7 +258,7 @@
 			return;
 		strongSelf.loaded = YES;
 		if (error) {
-			[strongSelf refreshScreen];
+			[strongSelf.deferredRefresh request];
 			return;
 		}
 		strongSelf.totalRemote = total;
@@ -265,7 +266,7 @@
 		strongSelf.trendingOffset = (NSInteger)sets.count;
 		strongSelf.exhausted = total > 0 ? (strongSelf.trendingOffset >= total)
 										  : (sets.count == 0);
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 		[strongSelf markShownSetsViewed];
 	}];
 }
@@ -285,14 +286,14 @@
 							   return;
 						   strongSelf.loadingMore = NO;
 						   if (error) {
-							   [strongSelf refreshScreen];
+							   [strongSelf.deferredRefresh request];
 							   return;
 						   }
 						   if (total > 0)
 							   strongSelf.totalRemote = total;
 						   if (sets.count == 0) {
 							   strongSelf.exhausted = YES;
-							   [strongSelf refreshScreen];
+							   [strongSelf.deferredRefresh request];
 							   return;
 						   }
 
@@ -311,7 +312,7 @@
 							   return;
 						   }
 						   [strongSelf.sets addObjectsFromArray:fresh];
-						   [strongSelf refreshScreen];
+						   [strongSelf.deferredRefresh request];
 						   [strongSelf markSetsViewed:fresh];
 					   }];
 }
@@ -337,7 +338,7 @@
 			return;
 		strongSelf.loaded = YES;
 		if (error) {
-			[strongSelf refreshScreen];
+			[strongSelf.deferredRefresh request];
 			return;
 		}
 		strongSelf.totalRemote = total;
@@ -347,7 +348,7 @@
 			[strongSelf.navigationController popViewControllerAnimated:YES];
 			return;
 		}
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -366,18 +367,18 @@
 			return;
 		strongSelf.loadingMore = NO;
 		if (error) {
-			[strongSelf refreshScreen];
+			[strongSelf.deferredRefresh request];
 			return;
 		}
 		strongSelf.totalRemote = total;
 		if (sets.count == 0) {
 			strongSelf.exhausted = YES;
-			[strongSelf refreshScreen];
+			[strongSelf.deferredRefresh request];
 			return;
 		}
 		strongSelf.exhausted = ((NSInteger)sets.count < kArchivedPageSize);
 		[strongSelf.sets addObjectsFromArray:sets];
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -390,7 +391,7 @@
 		strongSelf.loaded = YES;
 		if (stickers)
 			strongSelf.stickers = stickers;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -409,12 +410,12 @@
 			return;
 		strongSelf.loaded = YES;
 		if (!set) {
-			[strongSelf refreshScreen];
+			[strongSelf.deferredRefresh request];
 			return;
 		}
 		strongSelf.set = set;
 		strongSelf.stickers = set.stickers;
-		[strongSelf refreshScreen];
+		[strongSelf.deferredRefresh request];
 	}];
 }
 
@@ -461,21 +462,7 @@
 }
 
 - (void)coverLoaded {
-	if (self.coverRedrawScheduled)
-		return;
-	NSTimeInterval slowStart = TGPerfSlowBegin();
-	self.coverRedrawScheduled = YES;
-	__weak typeof(self) weakSelf = self;
-	dispatch_async(dispatch_get_main_queue(), ^{
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.coverRedrawScheduled = NO;
-		NSTimeInterval blockSlowStart = TGPerfSlowBegin();
-		[strongSelf refreshScreen];
-		TGPerfSlowFinish(@"stickers coverLoaded refresh", blockSlowStart);
-	});
-	TGPerfSlowFinish(@"stickers coverLoaded", slowStart);
+	[self.deferredRefresh request];
 }
 
 - (UIImage *)imageForFileId:(long long)fileId side:(CGFloat)side {

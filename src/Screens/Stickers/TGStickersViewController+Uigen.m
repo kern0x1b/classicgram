@@ -2,6 +2,7 @@
 #import "TGStickersRow.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerSearchFooter.h"
+#import "TGDeferredRefresh.h"
 #import "TDLib.h"
 #import "TGTableStickerSetRowData.h"
 #import "TGTableStickerTilesRowData.h"
@@ -18,6 +19,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 @implementation TGStickersViewController (Uigen)
 
 - (void)refreshScreen {
+	[self.deferredRefresh cancel];
 	NSTimeInterval applySlowStart = TGPerfSlowBegin();
 	[self applyModels];
 	TGPerfSlowFinish(@"stickers applyModels", applySlowStart);
