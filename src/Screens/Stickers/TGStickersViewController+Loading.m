@@ -96,7 +96,7 @@
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.emojiSetCount = (NSInteger)strongSelf.sets.count;
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 	}];
 
 	[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -166,7 +166,7 @@
 		strongSelf.loaded = YES;
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 	}];
 
 	[TGStickerCatalogService favoriteStickersWithCompletion:^(NSArray *stickers) {
@@ -238,7 +238,7 @@
 		if (sets)
 			strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.maskCount = (NSInteger)strongSelf.sets.count;
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 	}];
 
 	[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
@@ -266,7 +266,7 @@
 		strongSelf.trendingOffset = (NSInteger)sets.count;
 		strongSelf.exhausted = total > 0 ? (strongSelf.trendingOffset >= total)
 										  : (sets.count == 0);
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 		[strongSelf markShownSetsViewed];
 	}];
 }
@@ -312,7 +312,7 @@
 							   return;
 						   }
 						   [strongSelf.sets addObjectsFromArray:fresh];
-						   [strongSelf.deferredRefresh request];
+						   [strongSelf refreshScreen];
 						   [strongSelf markSetsViewed:fresh];
 					   }];
 }
@@ -348,7 +348,7 @@
 			[strongSelf.navigationController popViewControllerAnimated:YES];
 			return;
 		}
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -378,7 +378,7 @@
 		}
 		strongSelf.exhausted = ((NSInteger)sets.count < kArchivedPageSize);
 		[strongSelf.sets addObjectsFromArray:sets];
-		[strongSelf.deferredRefresh request];
+		[strongSelf refreshScreen];
 	}];
 }
 
