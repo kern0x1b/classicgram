@@ -1566,6 +1566,8 @@ int main(void) {
 				TGTDLibStrictTestRejectsUnknownVariants},
 			{"tdlib_strict_reports_nested_field_paths",
 				TGTDLibStrictTestReportsNestedFieldPaths},
+			{"tdlib_strict_reports_matrix_cell_paths",
+				TGTDLibStrictTestReportsMatrixCellPaths},
 			{"tdlib_strict_sender_delivers_decode_errors",
 				TGTDLibStrictTestSenderDeliversDecodeErrors},
 			{"decode_faults_ring_keeps_the_last_records_in_order",

@@ -5,6 +5,7 @@
 #import "TDMessage.h"
 #import "TDMessageContent.h"
 #import "TDMessageText.h"
+#import "TDReplyMarkupInlineKeyboard.h"
 #import "TDSticker.h"
 #import "TDTextEntity.h"
 #import "../support/tg_client_test_double.h"
@@ -176,6 +177,21 @@ TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void) {
 	error = TGTDLibStrictDecode(TDMessageContent.class, content, &result);
 	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessageText.text: TDFormattedText.entities[0]: TDTextEntity.type expected object, got string"],
 			"a path is built through every level, from the variant down to the bad field");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestReportsMatrixCellPaths(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDReplyMarkupInlineKeyboard.class, TDFixtureJSON(@"replyMarkupInlineKeyboard", @{ @"rows" : @[@"text"] }), &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDReplyMarkupInlineKeyboard.rows[0] expected array, got string"],
+		"a matrix row that is not an array names its row index");
+
+	error = TGTDLibStrictDecode(TDReplyMarkupInlineKeyboard.class, TDFixtureJSON(@"replyMarkupInlineKeyboard", @{ @"rows" : @[@[@"text"]] }), &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDReplyMarkupInlineKeyboard.rows[0][0] expected object, got string"],
+		"a bad matrix cell names both its row and column index");
 
 	return outcome;
 }

@@ -83,6 +83,20 @@ static NSString *TDStrictVariantName(id type) {
 	return [TDStrictJSONType(type) stringByAppendingString:@" @type"];
 }
 
+typedef struct {
+	NSString *key;
+	NSInteger row;
+	NSInteger column;
+} TDStrictFieldPath;
+
+static NSString *TDStrictPathString(TDStrictFieldPath path) {
+	if (path.row < 0)
+		return path.key;
+	if (path.column < 0)
+		return [NSString stringWithFormat:@"%@[%ld]", path.key, (long)path.row];
+	return [NSString stringWithFormat:@"%@[%ld][%ld]", path.key, (long)path.row, (long)path.column];
+}
+
 static NSString *TDStrictLocation(NSString *owner, NSString *path) {
 	return path.length ? [NSString stringWithFormat:@"%@.%@", owner, path] : owner;
 }
@@ -129,10 +143,10 @@ Class TDStrictVariantClass(id json, Class base, TDError **error) {
 	return target;
 }
 
-static BOOL TDStrictAccepts(id value, TDValueKind kind, Class base, NSString *owner, NSString *path, TDError **error) {
+static BOOL TDStrictAccepts(id value, TDValueKind kind, Class base, NSString *owner, TDStrictFieldPath path, TDError **error) {
 	NSString *expected = TDStrictExpected(kind);
 	if (![TDStrictJSONType(value) isEqualToString:expected]) {
-		if (error) *error = TDStrictTypeError(owner, path, expected, value);
+		if (error) *error = TDStrictTypeError(owner, TDStrictPathString(path), expected, value);
 		return NO;
 	}
 	if (kind != TDValueKindObject)
@@ -140,7 +154,7 @@ static BOOL TDStrictAccepts(id value, TDValueKind kind, Class base, NSString *ow
 	TDError *nested = nil;
 	if ([base validateJSON:value error:&nested])
 		return YES;
-	if (error) *error = TDStrictNested(owner, path, nested);
+	if (error) *error = TDStrictNested(owner, TDStrictPathString(path), nested);
 	return NO;
 }
 
@@ -152,28 +166,30 @@ BOOL TDStrictValidateField(NSDictionary *json, NSString *key, TDValueKind kind, 
 		if (error) *error = TDStrictFailure([NSString stringWithFormat:@"%@ is missing field %@", owner, key]);
 		return NO;
 	}
+	TDStrictFieldPath field = { key, -1, -1 };
 	if (depth == 0)
-		return TDStrictAccepts(value, kind, base, owner, key, error);
+		return TDStrictAccepts(value, kind, base, owner, field, error);
 	if (![value isKindOfClass:NSArray.class]) {
 		if (error) *error = TDStrictTypeError(owner, key, @"array", value);
 		return NO;
 	}
 	NSArray *rows = value;
 	for (NSUInteger row = 0; row < rows.count; row++) {
-		NSString *rowPath = [NSString stringWithFormat:@"%@[%lu]", key, (unsigned long)row];
+		field.row = (NSInteger)row;
+		field.column = -1;
 		if (depth == 1) {
-			if (!TDStrictAccepts([rows objectAtIndex:row], kind, base, owner, rowPath, error))
+			if (!TDStrictAccepts([rows objectAtIndex:row], kind, base, owner, field, error))
 				return NO;
 			continue;
 		}
 		id cells = [rows objectAtIndex:row];
 		if (![cells isKindOfClass:NSArray.class]) {
-			if (error) *error = TDStrictTypeError(owner, rowPath, @"array", cells);
+			if (error) *error = TDStrictTypeError(owner, TDStrictPathString(field), @"array", cells);
 			return NO;
 		}
 		for (NSUInteger column = 0; column < [cells count]; column++) {
-			NSString *path = [NSString stringWithFormat:@"%@[%lu]", rowPath, (unsigned long)column];
-			if (!TDStrictAccepts([cells objectAtIndex:column], kind, base, owner, path, error))
+			field.column = (NSInteger)column;
+			if (!TDStrictAccepts([cells objectAtIndex:column], kind, base, owner, field, error))
 				return NO;
 		}
 	}
