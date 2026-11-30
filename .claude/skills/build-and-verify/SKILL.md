@@ -86,9 +86,8 @@ revenant's `apple-ios` rule refuses otherwise.
 `src/Resources/Config/tg_config.h` is gitignored too and no worktree gets it from `git worktree
 add`; copy it in from the main checkout or the build stops at the first include of it.
 
-`.claude/clean.sh` prunes worktrees that are fully merged and have no uncommitted changes — safe to
-run any time disk usage looks high; it does not touch a worktree with real work in progress. It is
-a convenience, not a substitute for removing your own worktree when you are done with it.
+`.claude/clean.sh` prunes worktrees that are fully merged and have no uncommitted changes; it does not touch a
+worktree with real work in progress. It is a convenience, not a substitute for removing your own worktree when you are done with it.
 
 The layer-lint baselines are tracked in the repository, under `scripts/baselines/`, so they exist in
 every worktree. `../iTgLegacy-notes/` (design reference, planning docs, session logs) is gitignored

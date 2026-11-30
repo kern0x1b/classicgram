@@ -43,7 +43,7 @@ Nothing you need is in a previous conversation. Read the open issues and pull re
 
 Once a week: issues finished end to end, roughly how much of the weekly limit each took, and the lines of code on `main` against the week before.
 
-Disk: this repository's budget is 0.5 GB (the checkout with `build/` and two worktrees; its packages live in revenant's store). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
+Nothing grows by itself: a build creates only what it needs and keeps one result of each kind. Growth is a bug fixed at its cause, never by a cleanup step.
 
 ## Never
 
