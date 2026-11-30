@@ -8,8 +8,8 @@
 
 ## How it was verified
 
-- [ ] `xmake -y` finishes with its binary checks passing
-- [ ] `xmake build -y host-tests && xmake run host-tests` passes
+- [ ] `"$REVENANT_PATH/xmakew" build -P . -y` finishes with its binary checks passing
+- [ ] `"$REVENANT_PATH/xmakew" build -P . -y host-tests && "$REVENANT_PATH/xmakew" run -P . host-tests` passes
 - [ ] Tested on hardware — device and iOS version: <!-- e.g. iPad 2, iOS 6.1.3 --> <!-- or: not tested on hardware -->
 
 ## Interface changes

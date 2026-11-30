@@ -1,15 +1,15 @@
 # Host tests
 
 No test framework is used — none is available for this project and adding one is out of scope.
-This is a plain C/Objective-C binary built by `xmake build -y host-tests` against the Mac's own Foundation
+This is a plain C/Objective-C binary built by `"$REVENANT_PATH/xmakew" build -P . -y host-tests` against the Mac's own Foundation
 and CoreGraphics frameworks, no iOS SDK involved, that runs a table of test-case functions and
 prints one `RUN`/`OK`/`FAIL` line per case.
 
 ## Run it
 
 ```
-xmake build -y host-tests
-xmake run host-tests
+"$REVENANT_PATH/xmakew" build -P . -y host-tests
+"$REVENANT_PATH/xmakew" run -P . host-tests
 ```
 
 ## Expect
@@ -291,8 +291,8 @@ with well-formed input; the fuzzer's job is to throw malformed and adversarial i
 and let AddressSanitizer/UndefinedBehaviorSanitizer catch what `isKindOfClass:` guards miss.
 
 ```
-xmake build -y fuzz-flatten-message
-xmake run fuzz-flatten-message
+"$REVENANT_PATH/xmakew" build -P . -y fuzz-flatten-message
+"$REVENANT_PATH/xmakew" run -P . fuzz-flatten-message
 ```
 
 Apple's `clang` doesn't ship a libFuzzer runtime on macOS, so the target builds with Homebrew's

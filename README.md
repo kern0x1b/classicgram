@@ -35,8 +35,8 @@ endorsed by, or in any way connected to Telegram FZ-LLC or Telegram Messenger In
 
 | | |
 |---|---|
-| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `xmake f -a armv7` |
-| **Second target** | arm64, iOS 7 through 12.5.7 — `xmake f -a arm64` |
+| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `"$REVENANT_PATH/xmakew" f -P . -a armv7` |
+| **Second target** | arm64, iOS 7 through 12.5.7 — `"$REVENANT_PATH/xmakew" f -P . -a arm64` |
 | **Toolchain ceiling** | iOS 6 SDK only — nothing from a later SDK is available at compile time |
 
 The armv7 slice is the one the project is written for and the one that gets exercised on real
@@ -300,9 +300,8 @@ segment past the armv7 Thumb branch's 16 MB reach.
 ```
 
 Every call takes `-P .` from the project root: `xmakew` hands its arguments on unchanged, and a call without
-`-P` builds revenant's own project. The first configure can take LLVM, Swift and ld64 from revenant's releases
-with `REVENANT_PREBUILT=kern0x1b/revenant REVENANT_PREBUILT_ONLY=llvm,swift,ld64` in front of the `f` call;
-without them LLVM is built from source, which takes hours
+`-P` builds revenant's own project. xmake builds every package missing from the store;
+LLVM is built from source, so the first configure on a machine takes hours
 ([revenant's getting-started guide](https://github.com/kern0x1b/revenant/blob/main/docs/guides/getting-started.md)).
 
 The app is a fat binary for armv7 (iOS 6.0) and arm64 (iOS 7.0); armv7 is the slice the project is
@@ -437,7 +436,7 @@ classicgram/
 ## Where the reasoning lives
 
 The "why" is mostly in the commit that made the change: the non-obvious decisions here — the layer rules, the chat-message
-item/layout/cell split, the build traps, the settled visual decisions — was explained in its commit
+item/layout/cell split, the build traps, the settled visual decisions — were explained in its commit
 message, so `git log -p` and `git blame` on the line you are puzzled by are the primary reference.
 
 Two shorter forms sit next to the code itself:

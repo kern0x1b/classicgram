@@ -203,7 +203,7 @@ a deliberately wrong screen fails with the expected errors.
 
 ## Tests
 
-From the library's root, with xmake installed:
+From the library's root:
 
 ```
 "$REVENANT_PATH/xmakew" l -P . tests/run.lua
