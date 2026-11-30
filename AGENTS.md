@@ -5,9 +5,10 @@ Telegram client for 32-bit armv7 iPhones and iPads on iOS 6: Objective-C against
 
 ## Build and check
 
-- Run `"$REVENANT_PATH/xmakew"` with `-P .`, never a system xmake; `REVENANT_PATH` names a revenant checkout.
+- Every command below is a subcommand of `"$REVENANT_PATH/xmakew"`, never a system xmake; `REVENANT_PATH` names a
+  revenant checkout.
 - Configure once per worktree: `f -P . -p iphoneos -a armv7 -y`. The build needs the git-ignored
-  `src/Resources/Config/tg_config.h`: `xmake lua scripts/worktree-prepare.lua` copies it from the main checkout.
+  `src/Resources/Config/tg_config.h`: `l -P . scripts/worktree-prepare.lua` copies it from the main checkout.
 - A change is done when `build -P . -y` and `check -P .` pass.
 - A moved screen: `l -P . tools/screens/register.lua <area> <name>`, then `build -P . -y Telegram-harness`.
   `l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx` checks one spec alone.
