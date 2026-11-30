@@ -12,6 +12,11 @@ holding `toolchain/addon.lua` and `xmakew`); `xmake.lua` stops with a message wh
 that checkout's `xmakew`, never a system xmake, which installs the addon globally. Pass `-P .` to every call from
 the project root: `xmakew` hands its arguments on unchanged, and without `-P` it builds revenant's own project.
 
+The checkout must stand on the pinned commit, the one in the `revenant@` entries of `xmake-requires.lock`:
+package recipes are read from that commit of `https://github.com/kern0x1b/revenant.git`, not from the checkout,
+and `xmakew` refuses a checkout at another commit. A build never moves the pin; moving it is a change of its own
+(`README.md`, Building).
+
 ```
 export REVENANT_PATH=/path/to/revenant
 "$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y        # once per checkout and per worktree

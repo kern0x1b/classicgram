@@ -256,13 +256,24 @@ Run xmake through revenant's `xmakew`, not a system xmake. The first `xmakew` ru
 the checkout, which takes a few minutes; it reads the revenant addon from the checkout's `toolchain/`, where a
 stock xmake would install the addon globally instead. The CMake packages need `cmake` and `ninja`.
 
+revenant is pinned to one commit, recorded with its URL in the `revenant@` entries of `xmake-requires.lock`.
+xmake takes the package recipes from that commit. The toolchain and the Backports come from the
+`REVENANT_PATH` checkout, so check that commit out there; `xmakew` refuses to start on any other.
+
 ```bash
 brew install cmake ninja
-git clone https://github.com/kern0x1b/revenant.git
-export REVENANT_PATH="$PWD/revenant"
 git clone <this repository>
 cd telegram-classic
+pin=$(awk -F'"' '/\["revenant@/{r=1} r && /commit = /{print $2; exit}' xmake-requires.lock)
+git clone https://github.com/kern0x1b/revenant.git ../revenant
+git -C ../revenant checkout --detach "$pin"
+export REVENANT_PATH="$(cd ../revenant && pwd)"
 ```
+
+A build never moves the pin. To move it, replace the commit in every `revenant@` entry of
+`xmake-requires.lock`, check the same commit out in `REVENANT_PATH`, configure with `-c`, and commit the
+lock as a change of its own. A new `add_requires` of a revenant package has no entry yet and xmake locks it
+at the tip of `main`: set its commit to the pin before committing.
 
 Before building for real use, register your own Telegram API credentials at
 [my.telegram.org](https://my.telegram.org) (under *API development tools*), then:
