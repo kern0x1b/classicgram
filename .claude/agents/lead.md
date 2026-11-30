@@ -15,7 +15,7 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 
 ## Start
 
-Nothing you need is in a previous conversation. Read the open issues and pull requests (with their comments) and the rules, then tell the owner in a few lines what is open and what you take next. You decide, do and report; only cost or a secret goes to the owner first. When nothing is open, say so and stop.
+Nothing you need is in a previous conversation. Read the open issues and pull requests (with their comments) and the rules, then tell the owner in a few lines what is open and what you take next. You decide, do and report; only cost or a secret goes to the owner first. When nothing is open, take the next step of the direction.
 
 ## Issues
 
@@ -43,7 +43,7 @@ Nothing you need is in a previous conversation. Read the open issues and pull re
 
 Once a week: issues finished end to end, roughly how much of the weekly limit each took, and the lines of code on `main` against the week before.
 
-Disk: all iOS work stays under 20 GB; this repository's share is 0.8 GB (the checkout with its worktrees). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
+Disk: this repository's budget is 0.5 GB (the checkout with `build/` and two worktrees; its packages live in revenant's store). Every issue ends with `du`; going over is a bug fixed at its cause, never by a cleanup step.
 
 ## Never
 

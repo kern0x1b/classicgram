@@ -44,3 +44,4 @@ tests/fuzz/crash-*
 tests/fuzz/leak-*
 tests/fuzz/oom-*
 .xmake/
+.claude/worktrees/
