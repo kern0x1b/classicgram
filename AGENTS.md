@@ -15,12 +15,6 @@ a particular address, or a particular checkout path.
   deleting, joining, blocking or reporting. The account a development build is logged into belongs
   to a real person and usually holds real conversations. Debug URLs that sent a message or placed a
   call were removed for exactly this reason and must not return in any form.
-- **No comments in source. None.** Not `//`, `///`, `/* */`, a doc block above a method, or a header
-  banner — in any language in this repository, in new files as much as in edits. Explain the
-  reasoning in the commit message or the pull request. If a line needs explaining, rename the
-  variable or split the method until it does not. This rule is broken more often than any other; a
-  diff that adds a comment is wrong even when the code in it is right.
-  `xmake lua tools/lint/lint.lua source-comments` enforces it, and the pre-commit hook runs it.
 - **The iOS 6 SDK is the ceiling.** No UICollectionView, Auto Layout, UIAlertController,
   UNUserNotificationCenter, CallKit, PushKit, LocalAuthentication or WKWebView. Every list is a
   `UITableView`, every layout is a computed `CGRect`, every alert is a `UIAlertView` or a
@@ -49,8 +43,7 @@ disagree, that order settles it.
 
 ## Settled product decisions
 
-Each of these was decided, changed by someone anyway, and restored. Changing one again is a defect,
-not a preference.
+Changing one of these is a defect, not a preference.
 
 - **Every message is drawn in a bubble** — text, photo, album, video, file, voice, poll, call, service
   line, all of them. The only exceptions are round video notes, stickers, animated stickers, animated
@@ -76,8 +69,8 @@ not a preference.
   passing, and the checks under `scripts/` have to stay green. Compiling is not verifying.
 - Compiling one moved screen: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds its
   `uigen.app.json` entry, then `nice -n 15 "$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds the
-  harness (incremental, minutes on a warm cache) and has to end without `error:` lines; quote the last lines of
-  its output in the report. `git checkout uigen.app.json xmake-requires.lock` before committing: the manifest,
+  harness (incremental) and has to end without `error:` lines; quote the last lines of
+  its output in the report. A worker does not commit `uigen.app.json` or `xmake-requires.lock`: the manifest,
   the goldens and the bookkeeping belong to the integration session. `xmakew l -P . tools/screens/check_screen.lua
   <scratch dir> screens/<area>/<name>.tsx` checks and generates the spec alone. The integration gate is
   `tools/screens/gate.zsh` (host tests, harness, demo, every check).
