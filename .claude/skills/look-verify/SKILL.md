@@ -12,7 +12,7 @@ against it, not just a glance.
 ## Run the checker
 
 ```
-xmake lua scripts/check-bubble-geometry.lua /path/to/screenshot.png
+"$REVENANT_PATH/xmakew" l -P . scripts/check-bubble-geometry.lua /path/to/screenshot.png
 ```
 
 It floods the image for bubble-colored regions (white incoming, pale-green outgoing, tolerance

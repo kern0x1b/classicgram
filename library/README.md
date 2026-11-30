@@ -36,7 +36,7 @@ generation time.
 From the app's root, with the config file `uigen.json` at that root:
 
 ```
-xmake lua <library>/uigen/generator/generate.lua --root <app root>
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/generator/generate.lua --root <app root>
 ```
 
 A flag overrides the config file: `--generator swift`, `--out <dir>`,
@@ -53,7 +53,7 @@ An app can name all its screens in one root file, `uigen.app.json`, and pass
 that file to the generator instead:
 
 ```
-xmake lua <library>/uigen/generator/generate.lua uigen.app.json [--check | --graph]
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/generator/generate.lua uigen.app.json [--check | --graph]
 ```
 
 The manifest holds `uigen` (the format version, `1`), `app`, `config` (the
@@ -132,8 +132,8 @@ lists what it does and does not model.
 ## Scaffolding
 
 ```
-xmake lua <library>/uigen/scaffold/scaffold.lua new-app <dir> [--app NAME] [--prefix P]
-xmake lua <library>/uigen/scaffold/scaffold.lua new-screen <manifest> <id>
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/scaffold/scaffold.lua new-app <dir> [--app NAME] [--prefix P]
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/scaffold/scaffold.lua new-screen <manifest> <id>
 ```
 
 `new-app` fills an empty directory with a working app: `uigen.app.json`,
@@ -172,10 +172,10 @@ the generated controller, which needs the UIKit shim (the toy's host test does).
   `manifest.json`.
 
 ```
-xmake lua <library>/uigen/editor/emit.lua                    # write the three files here
-xmake lua <library>/uigen/editor/emit.lua --out <dir>        # write them elsewhere
-xmake lua <library>/uigen/editor/emit.lua --check            # fail if a file is out of date
-xmake lua <library>/uigen/editor/emit.lua --validate uigen.app.json
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/editor/emit.lua                    # write the three files here
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/editor/emit.lua --out <dir>        # write them elsewhere
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/editor/emit.lua --check            # fail if a file is out of date
+"$REVENANT_PATH/xmakew" l -P . <library>/uigen/editor/emit.lua --validate uigen.app.json
 ```
 
 `--check` is the golden test: the library's self-test makes the same comparison, so
@@ -206,7 +206,7 @@ a deliberately wrong screen fails with the expected errors.
 From the library's root, with xmake installed:
 
 ```
-xmake lua tests/run.lua
+"$REVENANT_PATH/xmakew" l -P . tests/run.lua
 ```
 
 It runs the module self-tests, the neutral lint's mechanism self-test, the
@@ -223,9 +223,9 @@ An app vendors the `uigen/` tree, without `uigen/tests/` and
 `vendor/uigen.manifest.json`:
 
 ```
-xmake lua tools/vendor.lua manifest <library root> vendor/uigen.manifest.json \
+"$REVENANT_PATH/xmakew" l -P . tools/vendor.lua manifest <library root> vendor/uigen.manifest.json \
     version=0.1.0 commit=<library commit> config=uigen.json templateDir=templates
-xmake lua tools/vendor.lua check vendor/uigen vendor/uigen.manifest.json
+"$REVENANT_PATH/xmakew" l -P . tools/vendor.lua check vendor/uigen vendor/uigen.manifest.json
 ```
 
 The manifest has `format` (1), `library` (name, version, commit), `vendorDir`,

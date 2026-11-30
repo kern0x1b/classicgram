@@ -13,7 +13,7 @@ committed. The hand-written runtime is in `src/Wire/TD`.
 ## Updating TDLib
 
 ```
-xmake lua tools/tdlib/update.lua <40-digit commit>
+"$REVENANT_PATH/xmakew" l -P . tools/tdlib/update.lua <40-digit commit>
 git diff tdlib/td_api.tl
 ```
 
@@ -93,8 +93,8 @@ then one line per record with its Unix time in seconds, source, class and reason
 ## Checks
 
 ```
-xmake lua tools/tdlib/selftest.lua
-xmake lua tools/coverage/coverage.lua
+"$REVENANT_PATH/xmakew" l -P . tools/tdlib/selftest.lua
+"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua
 ```
 
 The first tests the parser, naming rules and emitters. The second is the feature coverage report: it lists the
@@ -105,8 +105,8 @@ the translation entity switch in `TGFlattenTranslationAnswer.m` with `-Werror=sw
 Other switches over a `kind` name what they handle and end in `default`.
 
 ```
-xmake lua tools/tdlib/variants.lua
-xmake lua tools/tdlib/variants.lua known
+"$REVENANT_PATH/xmakew" l -P . tools/tdlib/variants.lua
+"$REVENANT_PATH/xmakew" l -P . tools/tdlib/variants.lua known
 ```
 
 The first writes `build/generated/coverage`: `TGVariantCoverage.inc` with the counts and the variants added since

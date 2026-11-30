@@ -1,7 +1,7 @@
 # Checks
 
 `xmake check -P .` runs every check declared in `xmake.lua`. Each check is either a script in this folder
-or a module in `tools/lint/`, run through `xmake lua tools/lint/lint.lua`.
+or a module in `tools/lint/`, run through `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua`.
 
 The xmake checks (`strings-self-test`, `nofallback`, `nofallback-self-test`) run the
 xmake that is running the check, not whatever `xmake` is first on `PATH`. The header check reads `build/compile-commands.json`,

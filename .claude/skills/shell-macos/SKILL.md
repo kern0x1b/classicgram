@@ -17,7 +17,7 @@ matching line instead of only the first, which is a wrong result that looks like
 inserting or replacing at a single specific location in a file, use the `Edit` tool instead of
 trying to craft a portable sed. `Edit` replaces one exact match and fails when the match is not
 unique. For a scripted edit, write a small Lua script under `build/scratch` and run it with
-`xmake lua`, the way the repository's own tools are written.
+`"$REVENANT_PATH/xmakew" l -P .`, the way the repository's own tools are written.
 
 The `Edit` tool already does exact-match single replacement correctly — reach for a raw `sed`
 one-liner only for genuinely simple, whole-file, every-occurrence changes.

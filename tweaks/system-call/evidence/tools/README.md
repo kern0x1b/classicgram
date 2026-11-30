@@ -10,8 +10,8 @@ the Python source.
 
 ## Usage
 
-    xmake lua tweaks/system-call/evidence/tools/armdis.lua IMAGE NEEDLE|- ADDR_HEX [COUNT]
-    xmake lua tweaks/system-call/evidence/tools/xref.lua IMAGE NEEDLE
+    "$REVENANT_PATH/xmakew" l -P . tweaks/system-call/evidence/tools/armdis.lua IMAGE NEEDLE|- ADDR_HEX [COUNT]
+    "$REVENANT_PATH/xmakew" l -P . tweaks/system-call/evidence/tools/xref.lua IMAGE NEEDLE
 
 `armdis.lua` disassembles `COUNT` times 4 bytes (default 400) from `ADDR_HEX`. It stops after `pop {..., pc}` or `bx lr`, and at a word llvm cannot
 decode. `NEEDLE` is only used for a dyld shared cache (`-` for none).

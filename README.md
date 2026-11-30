@@ -263,7 +263,7 @@ xmake takes the package recipes from that commit. The toolchain and the Backport
 ```bash
 brew install cmake ninja
 git clone <this repository>
-cd telegram-classic
+cd classicgram
 pin=$(awk -F'"' '/\["revenant@/{r=1} r && /commit = /{print $2; exit}' xmake-requires.lock)
 git clone https://github.com/kern0x1b/revenant.git ../revenant
 git -C ../revenant checkout --detach "$pin"
@@ -418,7 +418,7 @@ classicgram/
 │   ├── device/             # device helpers built by xmake: a SpringBoard driver, a screenshot tool, drive.lua
 │   ├── dupes/              # duplicate-code scan over src/
 │   ├── flatten/            # equivalence test for message flattening
-│   ├── lint/               # the source checks, run as `xmake lua tools/lint/lint.lua CHECK`
+│   ├── lint/               # the source checks, run as `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK`
 │   ├── localization/       # Localizable.index generator
 │   ├── screens/            # generates screen sources from the specs in screens/ and registry/
 │   ├── services/           # generates the src/Services facades from services/
@@ -436,14 +436,13 @@ classicgram/
 
 ## Where the reasoning lives
 
-The house rule against comments in source means the "why" is not in the files. It is in the commit
-that made the change: every non-obvious decision here — the layer rules, the chat-message
+The "why" is mostly in the commit that made the change: the non-obvious decisions here — the layer rules, the chat-message
 item/layout/cell split, the build traps, the settled visual decisions — was explained in its commit
 message, so `git log -p` and `git blame` on the line you are puzzled by are the primary reference.
 
 Two shorter forms sit next to the code itself:
 
-- `AGENTS.md` — the house rules that bind every change: the SDK ceiling, no comments, the settled
+- `AGENTS.md` — the house rules that bind every change: the SDK ceiling, the settled
   product decisions, and what must never be done to a signed-in account.
 - `docs/MAINTAINING.md`, `library/README.md` and `demo/README.md` — the maintenance notes, the uigen
   generator and the demo app, each in its own directory.

@@ -26,7 +26,7 @@ uigen/                          generic; extractable as is
   schema/catalog.json           component kinds: props, value types, events, style slots, children
   runtime/UG*.{h,m}             iOS 6 kit: table, cells, text, image, buttons, switch, Yoga frame applier, path drawing
   tests/lua/, tests/host/       generator selftests with golden output; ObjC host tests of pure logic
-  lint/*.lua                    no-app-identifiers, no-comments, sdk-ceiling
+  lint/*.lua                    no-app-identifiers, sdk-ceiling
 <app>/ui/                       app-specific
   app.json                      prefix, targets, accessor templates, plugin registrations
   styles/*.ts                   tokens and StyleSheet.create objects
@@ -846,7 +846,7 @@ Moved lines are not cost. The one-time cost is the new library code: the templat
 
 ### 17.7 Standalone library: the split and the vendor manifest
 
-`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `xmake lua tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
+`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `"$REVENANT_PATH/xmakew" l -P . tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
 
 The split is the owner's decision and is not done. `git subtree split --prefix=library -b uigen-standalone` writes a branch whose root is `library/`, with the history of the commits that touched `library/`. The owner creates the external repository and pushes that branch as its `main`. Classicgram then vendors the result as `vendor/uigen/` (P6). The license is also the owner's decision; no LICENSE file is written.
 

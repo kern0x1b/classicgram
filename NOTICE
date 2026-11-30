@@ -120,9 +120,7 @@ Additional material taken from Twelve:
   documentation and/or other materials provided with the distribution.
   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
-  Those notices could not be kept as comments in the source files: this
-  repository forbids comments in source and a pre-commit hook rejects
-  them, so they are reproduced here instead.
+  Those notices are reproduced here rather than in the source files.
   Not taken
   ---------
   TwelviumSavedMessagesAvatar.png and TwelviumTelegramSupportAvatar.png are

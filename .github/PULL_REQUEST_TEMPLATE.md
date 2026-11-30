@@ -4,7 +4,7 @@
 
 ## Why
 
-<!-- The reasoning that cannot live in the code, since this codebase carries no comments. -->
+<!-- The reasoning behind the change. -->
 
 ## How it was verified
 
@@ -18,7 +18,6 @@
 
 ## Checklist
 
-- [ ] No comments added to source
 - [ ] Nothing above the iOS 6 SDK ceiling
 - [ ] No hard-coded screen width
 - [ ] Tests added or updated
