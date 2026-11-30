@@ -26,9 +26,8 @@ export REVENANT_PATH=/path/to/revenant
 "$REVENANT_PATH/xmakew" check -P .                            # every check under scripts/, as declared in xmake.lua
 ```
 
-The first configure can take LLVM, Swift and ld64 from revenant's releases with
-`REVENANT_PREBUILT=kern0x1b/revenant REVENANT_PREBUILT_ONLY=llvm,swift,ld64` set on the `f` call; without them LLVM
-is built from source, which takes hours (revenant's `docs/guides/getting-started.md`).
+xmake builds every package missing from the store. LLVM is built from source, so the first configure on a
+machine takes hours (revenant's `docs/guides/getting-started.md`).
 
 Every dependency is a `package()` in `xmake.lua`, built into the package store of the pinned xmake
 (`XMAKE_GLOBALDIR`, which `xmakew` sets, shared by every worktree). The toolchain's own packages come from the
@@ -107,7 +106,7 @@ look unique while the full joined selector was identical.
 
 The `duplicate-selectors` check joins each signature to the line containing its `{` (or `;` for a
 bare declaration) before comparing, over every `src/**.m` file in one pass. Run it alone with
-`xmake check -P . check-duplicate-selectors`; its baseline is `scripts/baselines/duplicate-selectors.txt`.
+`"$REVENANT_PATH/xmakew" check -P . check-duplicate-selectors`; its baseline is `scripts/baselines/duplicate-selectors.txt`.
 
 Run this after any refactor that moves methods between files — a split, a merge, a category
 extraction — before considering the refactor done.
