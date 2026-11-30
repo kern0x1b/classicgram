@@ -4,14 +4,11 @@ cd "${0:A:h}/../.." || exit 1
 : ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache} REVENANT_PREBUILT=${REVENANT_PREBUILT:-kern0x1b/revenant} REVENANT_PREBUILT_ONLY=${REVENANT_PREBUILT_ONLY:-llvm,swift,ld64}
 X=$REVENANT_PATH/xmakew
-BUDGET_CLASS=${GATE_BUDGET_CLASS:-normal}
-BUILD_JOBS=${GATE_BUILD_JOBS:-6}
 H=$(git rev-parse HEAD)
 GATE=$PWD/build/.gate
 MEMO=$GATE/memo
 LOGS=$GATE/logs
 mkdir -p $MEMO $LOGS
-echo $BUDGET_CLASS > $GATE/budget-class
 rm -f $GATE/progress $GATE/status $GATE/times $LOGS/*.log $LOGS/*.rc
 
 [ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > $GATE/status; exit 1; }
@@ -25,7 +22,7 @@ KEY_ALL=$KEYS[1]
 KEY_APP=$KEYS[2]
 
 run_step() {
-  local name=$1 key=$2 mode=$3; shift 3
+  local name=$1 key=$2; shift 2
   if [ "$(cat $MEMO/$name 2>/dev/null)" = "$key" ]; then
     echo "skip $name (inputs unchanged)" >> $GATE/progress
     echo "$name 0s skipped" >> $GATE/times
@@ -33,13 +30,7 @@ run_step() {
     return 0
   fi
   local start=$SECONDS
-  if [ "$mode" = chain ]; then
-    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs $BUILD_JOBS --min 1 -- nice -n 15 zsh -c "$1" > $LOGS/$name.log 2>&1
-  elif [ "$mode" = low ]; then
-    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs 1 --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
-  else
-    $X l -P . $REVENANT_PATH/tools/budget.lua run --class $BUDGET_CLASS --jobs $BUILD_JOBS --min 1 -- nice -n 15 $X "$@" > $LOGS/$name.log 2>&1
-  fi
+  nice -n 15 "$@" > $LOGS/$name.log 2>&1
   local rc=$?
   echo "$name $((SECONDS - start))s rc=$rc" >> $GATE/times
   echo $rc > $LOGS/$name.rc
@@ -57,18 +48,18 @@ fail() {
   exit 1
 }
 
-run_step host-tests $KEY_ALL chain "$X build -P . -y host-tests && $X run -P . host-tests" || fail host-tests
+run_step host-tests $KEY_ALL zsh -c "$X build -P . -y host-tests && $X run -P . host-tests" || fail host-tests
 
-run_step harness $KEY_APP build -P . -y Telegram-harness || fail harness
-run_step demo $KEY_APP build -P . -y Telegram-demo || fail demo
-run_step check $KEY_ALL low check -P . || fail check
+run_step harness $KEY_APP $X build -P . -y Telegram-harness || fail harness
+run_step demo $KEY_APP $X build -P . -y Telegram-demo || fail demo
+run_step check $KEY_ALL $X check -P . || fail check
 
 breakdown() {
   : > $GATE/breakdown
   local name
   for name in host-tests harness demo check; do
     echo "[$name]" >> $GATE/breakdown
-    grep -aE '^timing:|build ok, spent|budget: waiting' $LOGS/$name.log >> $GATE/breakdown 2>/dev/null
+    grep -aE '^timing:|build ok, spent' $LOGS/$name.log >> $GATE/breakdown 2>/dev/null
   done
 }
 
