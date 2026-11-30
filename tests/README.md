@@ -54,7 +54,7 @@ Host cases for inputs that used to raise, such as a JSON null where an object wa
 message with the field absent, and requires the same result.
 
 ```
-xmake lua tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv
+"$REVENANT_PATH/xmakew" l -P . tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv
 ```
 
 Recompile the changed sources into the object directory first, under the same names the host build
@@ -225,7 +225,7 @@ One duplication this pass did fix at the root rather than baseline around it:
 `TGClient.m`'s `TGResultIsError` was the only non-`static`, genuinely pure function in that file, so
 it moved into its own `src/TDLibClient/TGResultIsError.h/.m` — `TGClient.h` now gets the declaration
 by importing it, and `TGFlattenMessages.m` calls the real function instead of carrying its own
-`static` copy. `xmake lua tools/lint/lint.lua layer-imports --rule error-check` exists precisely to catch a
+`static` copy. `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports --rule error-check` exists precisely to catch a
 `TGXxxIsError` reimplementation like the one this would otherwise have left behind.
 
 - `tests/wallpaper_row_text/` (6 cases) covers `TGWallpaperRowText`, lifted out of
@@ -312,7 +312,7 @@ by the default branch without a warning. `tools/tdlib/variants.lua` runs in the 
 `unmentioned.txt` (every variant no file under `src/Wire/Flatten` names). The case
 `flatten_variant_coverage_added_variants_are_named` fails for each variant added to `tdlib/td_api.tl` since the
 pin recorded on line 1 of `tdlib/KNOWN`, and only for those. Name the variant in `src/Wire/Flatten`, or once it
-is handled elsewhere run `xmake lua tools/tdlib/variants.lua known` to record it in `tdlib/KNOWN`.
+is handled elsewhere run `"$REVENANT_PATH/xmakew" l -P . tools/tdlib/variants.lua known` to record it in `tdlib/KNOWN`.
 
 ## Extending this for Stage 2
 

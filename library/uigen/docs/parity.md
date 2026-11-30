@@ -4,7 +4,7 @@ Scope: the 120 legacy specs still in `screens/<area>/<name>.lua` (3,165 lines), 
 
 ## How the counts were measured
 
-`xmake lua tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `xmake lua tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 120 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
+`"$REVENANT_PATH/xmakew" l -P . tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `"$REVENANT_PATH/xmakew" l -P . tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 120 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
 
 ## Where uigen stands today
 

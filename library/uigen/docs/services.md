@@ -253,4 +253,4 @@ Selectors not yet classified per selector: 205 distinct selectors are called on 
 
 Exceptions kept: none of the TGClient references in this sweep is an exception under sections 10 and 11. Those sections govern how existing error paths are presented, and nothing here changed them.
 
-Lint: `dead-client-api`, `service-facade`, `bare-ui-strings`, `dead-declarations`, `duplicate-selectors`, `source-comments` and `layer-imports` pass. There is no `nofallback` check in `tools/lint`; the diff was checked by hand for `?: @""` and comments.
+Lint: `dead-client-api`, `service-facade`, `bare-ui-strings`, `dead-declarations`, `duplicate-selectors` and `layer-imports` pass. There is no `nofallback` check in `tools/lint`; the diff was checked by hand for `?: @""` and comments.

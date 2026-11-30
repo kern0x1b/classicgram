@@ -27,7 +27,7 @@ to all of `.claude/`.
 
 AGENTS.md content loads in full, every session, regardless of what the task is — it is the right
 place only for facts and rules that are relevant to essentially every task (the platform ceiling,
-the no-comments rule, the settled design decisions, the highest-stakes "never act outward on the
+the settled design decisions, the highest-stakes "never act outward on the
 user's account" rule). A skill's description loads every session but its body loads only when the
 task matches — the right place for a multi-step procedure or a reference body that is only
 relevant to a specific kind of task (deploying to a device, judging a screenshot, running the
@@ -50,7 +50,7 @@ the `Bash` tool call that would do it ever runs.
   zoom, and the look/behavior authority order (2013 original vs. modern Telegram-iOS vs. our own
   code).
 - **`build-and-verify`** — the armv7 build, reading `make` output correctly, worktree symlink
-  discipline, the duplicate-method scan, the layer linter, the comment check.
+  discipline, the duplicate-method scan, the layer linter.
 - **`objc-ios6`** — the iOS 6 SDK ceiling, the in-house replacements this project already uses,
   and the TDLib id-type traps specific to this client.
 - **`shell-macos`** — BSD `sed` vs. GNU addressing, zsh word-splitting, zsh empty-glob errors.

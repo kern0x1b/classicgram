@@ -1,6 +1,6 @@
 ---
 name: build-and-verify
-description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree for it, reading a build failure, checking for duplicate method definitions after moving code between files, or running the layer/comment lint scripts. Covers what the build's binary checks refuse, and why a naive duplicate scan misses real duplicates.
+description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree for it, reading a build failure, checking for duplicate method definitions after moving code between files, or running the layer lint. Covers what the build's binary checks refuse, and why a naive duplicate scan misses real duplicates.
 ---
 
 # Build and verify
@@ -77,7 +77,7 @@ diff as a patch outside the repository first. Leaving finished work parked in a 
 next person opens the repository and sees the old tree.
 
 A `git worktree add` does not carry over untracked files. The one a build needs is
-`src/Resources/Config/tg_config.h`; `xmake lua scripts/worktree-prepare.lua`, run from inside the new
+`src/Resources/Config/tg_config.h`; `"$REVENANT_PATH/xmakew" l -P . scripts/worktree-prepare.lua`, run from inside the new
 worktree, copies it from the main checkout and skips it if it is already there. Everything else a
 build uses lives in the package store of the pinned xmake (`XMAKE_GLOBALDIR`), which every worktree on the machine
 shares, so a first build in a new worktree reuses what was already built instead of rebuilding it.
@@ -115,8 +115,8 @@ extraction — before considering the refactor done.
 ## Lint checks
 
 Every source check is one module in `tools/lint/`, run through one entry point:
-`xmake lua tools/lint/lint.lua CHECK [ARGS...]`. `xmake lua tools/lint/lint.lua --list` names them all, and
-`xmake lua tools/lint/lint.lua --self-test` runs every check's own self-test; the build runs that as the
+`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK [ARGS...]`. `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua --list` names them all, and
+`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua --self-test` runs every check's own self-test; the build runs that as the
 `lint-self-tests` check. A check's `main(args)` returns its exit code. `tools/lint/tree.lua` holds
 what the checks share: walking `src/` in sorted order (skipping `Resources` unless told otherwise),
 reading a file, the line number of an offset, the English string table, baseline files, the
@@ -126,7 +126,7 @@ plus one `check(...)` line in `xmake.lua`; it reuses `tree` rather than walking 
 
 ## Layer linter
 
-`xmake lua tools/lint/lint.lua layer-imports` walks `src/` and checks three independent rules, each with its own
+`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports` walks `src/` and checks three independent rules, each with its own
 baseline:
 
 - **`rank`** — a rank per top-level package (`Model` < `Layout`/`Theme`/`Utilities` < `Views` <
@@ -144,7 +144,7 @@ baseline:
   size of that problem.
 
 ```
-xmake lua tools/lint/lint.lua layer-imports \
+"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports \
   --baseline-rank scripts/baselines/layer-rank.txt \
   --baseline-screen-wall scripts/baselines/layer-screen-wall.txt \
   --baseline-tdlib-schema scripts/baselines/tdlib-schema.txt
@@ -154,19 +154,3 @@ Pass `--rule rank` (repeatable) to run a subset. Violations already in a rule's 
 with no marker; anything new prints `[NEW]` and the script exits `1`. Only pre-existing violations
 belong in a baseline — a change that adds a new violation should fix it, not extend the baseline file
 to hide it.
-
-## Comment check
-
-`xmake lua tools/lint/lint.lua source-comments` is a real tokenizer (it tracks string/char-literal state, so it will
-not false-positive on a `telegramdev://` URL scheme string or an `http://` literal the way a plain
-`//` grep would):
-
-```
-xmake lua tools/lint/lint.lua source-comments --check src
-```
-
-Exits `1` and prints every offending file if any `.m`/`.h`/`.c`/`.mm`/`.lua` file under the given path
-contains a comment. Without `--check` it rewrites the files in place, stripping comments — do not
-run it that way as a matter of course; this project's rule is that comments are never written in
-the first place, not that they get silently stripped after the fact. Run it with `--check` after
-any edit to confirm nothing slipped in.

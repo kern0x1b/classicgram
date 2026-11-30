@@ -50,7 +50,7 @@ public-domain or CC0 photograph or artwork, listed with its source and license i
 
 `tools/demo/compose.lua` builds the chats, messages, saved topics, groups, folders, reactions and typing from a fixed seed
 (20261101) and a fixed clock. Its word lists are in `tools/demo/words/`, and `tools/demo/faker.lua` is its seeded
-generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/`, one pair per locale (en, fr, de, es, ja, hu) (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `xmake lua tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
+generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/`, one pair per locale (en, fr, de, es, ja, hu) (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `"$REVENANT_PATH/xmakew" l -P . tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
 (checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
 every object's keys in sorted order, because Lua's table order changes from one process to the next.
 
