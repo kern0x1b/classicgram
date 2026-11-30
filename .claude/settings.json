@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$REVENANT_PATH/xmakew\" l -P \"$CLAUDE_PROJECT_DIR\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-device.lua\" || exit 2"
+            "command": "xmake lua \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-device.lua\" || exit 2"
           }
         ]
       }
