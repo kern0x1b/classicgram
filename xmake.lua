@@ -7,7 +7,8 @@ local revenant = os.getenv("REVENANT_PATH") or ""
 if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
     printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
 end
-add_repositories("revenant " .. revenant)
+-- The pin of revenant is the commit xmake-requires.lock records for this repository; REVENANT_PATH is a checkout of it.
+add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
