@@ -10,9 +10,9 @@ What lives here, what loads when, and how to add to it without turning it back i
 | `.claude/README.md` (this file) | **Yes** | Never loaded automatically — read by a human, or by an agent asked to work on `.claude` itself. |
 | `../AGENTS.md` (repo root) | **No** — deliberately untracked (`ed6f6dd`) | Every session, in full, regardless of task. |
 | `../iTgLegacy-notes/` | No — gitignored | Never automatically. Planning docs, design-reference screenshots, scratch material — opened by name when a task calls for that specific document. |
-| `.claude/screenshots/` | No — gitignored | Never automatically. Temporary device screenshots; safe to delete any time, `clean.sh` does. |
+| `.claude/screenshots/` | No — gitignored | Never automatically. Temporary device screenshots; each goes when its check is done. |
 | `.claude/AUDIT-LOG.md` | No — gitignored | Never automatically. One machine's running audit journal: round-by-round notes, local paths, device specifics. Local to whoever ran those rounds; it is not shared history. |
-| `.claude/clean.sh` | No — gitignored | Never automatically. Run by hand when disk usage looks high or worktrees need pruning. |
+| `.claude/clean.sh` | No — gitignored | Never automatically. Prunes worktrees whose branch is merged. |
 | `.claude/commands/` | No — gitignored | Slash-command definitions (currently `perf-audit.md`); loaded when that command is invoked. |
 | `.claude/settings.json` | **Yes** | Read by Claude Code at session start; wires the `PreToolUse` hook below. |
 | `.claude/hooks/guard-device.lua` | **Yes** | Runs before every `Bash` tool call — refuses `killall SpringBoard`/`uicache`/deleting the app bundle/a hard `kill -9` on Telegram/any `telegramdev://send` or `telegramdev://call`. |
