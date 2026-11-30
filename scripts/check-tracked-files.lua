@@ -8,21 +8,21 @@ local function foreign_shebang(first)
         or first:match("^#!%s*/usr/bin/env%s+sh") or first:match("^#!%s*/usr/bin/env%s+bash") or first:match("python")
 end
 
-local MACHINE = {"(~|\\$HOME|\\$\\{HOME\\})/(Git|Downloads|Desktop)/", "(^|[^A-Za-z])/Volumes/[A-Za-z]"}
-
+-- Home folders, mounted volumes and temporary folders of a machine; this file holds the patterns.
 local function machine_paths()
-    local grep = {"-c", "core.quotepath=false", "grep", "-n", "-I", "-E"}
-    local patterns = table.join(MACHINE, os.getenv("USER") and {"/Users/" .. os.getenv("USER") .. "([^A-Za-z0-9]|$)"} or {})
-    for _, pattern in ipairs(patterns) do
-        table.join2(grep, {"-e", pattern})
+    local listing = os.tmpfile()
+    local status = os.execv("git", {"-c", "core.quotepath=false", "grep", "-n", "-I", "-E",
+        "-e", "(~|\\$HOME|\\$\\{HOME\\})\"?/(Git|Downloads|Desktop)/", "-e", "(^|[^A-Za-z])/Volumes/[A-Za-z]",
+        "-e", "/Users/[A-Za-z]", "-e", "/var/folders/", "--", ".", ":(exclude)scripts/check-tracked-files.lua"}, {try = true, stdout = listing})
+    if status ~= 0 and status ~= 1 then
+        raise("git grep for paths of this machine failed with %d", status)
     end
-    local found = try { function () return os.iorunv("git", grep) end } or ""
     local failures = 0
-    for line in found:gmatch("[^\n]+") do
-        local place = line:match("^([^:]+:%d+):")
+    for line in io.readfile(listing):gmatch("[^\n]+") do
         failures = failures + 1
-        print(string.format("machine-paths: %s names a path of this machine; name the upstream and its version", place))
+        print(string.format("tracked-files: %s names a path of this machine; name the upstream and its version", line:match("^([^:]+:%d+):")))
     end
+    os.rm(listing)
     return failures
 end
 
