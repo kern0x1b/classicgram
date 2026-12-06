@@ -19,6 +19,7 @@ static BOOL TGChatListRowValueIsEqual(id first, id second) {
 	if (![data isKindOfClass:[TGChatListRowData class]])
 		return NO;
 	TGChatListRowData *other = (TGChatListRowData *)data;
+	// The swipe titles depend on the chat only through TGChatIsGroup (carried by `group`) and on swipeKinds.
 	return self.chatId == other.chatId
 		&& TGChatListRowValueIsEqual(self.headerKind, other.headerKind)
 		&& TGChatListRowValueIsEqual(self.title, other.title)

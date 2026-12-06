@@ -148,6 +148,13 @@ TGTestOutcome TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader(void) 
 	return outcome;
 }
 
+// The disk load is applied on the main queue, so the run loop is spun until it lands (bounded wait).
+static BOOL TGChatRowReactionsWaitUntilLoaded(TGChatHistoryCache *cache) {
+	for (int i = 0; i < 400 && !cache.loaded; i++)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+	return cache.loaded;
+}
+
 TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -169,6 +176,7 @@ TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDiction
 	[envelope writeToFile:[directory stringByAppendingPathComponent:@"chat-history.plist"] atomically:YES];
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGChatRowReactionsWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	NSArray *restored = [cache messagesForChat:2001 thread:0];
 	TGTestExpectEqualInteger(&outcome, restored.count, 1,
 		"a file at the current format must restore the message it holds");
@@ -206,6 +214,7 @@ TGTestOutcome TGChatRowReactionsTestOldInstalledStateIsDiscarded(void) {
 	[@{@"2001:0" : @[ oldMessage ]} writeToFile:chatHistoryPath atomically:YES];
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGChatRowReactionsWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	TGTestExpectTrue(&outcome, [cache messagesForChat:2001 thread:0] == nil,
 		"a chat history file written before versioning must not restore its dictionary chips");
 	TGTestExpectTrue(&outcome, ![files fileExistsAtPath:chatHistoryPath],

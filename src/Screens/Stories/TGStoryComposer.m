@@ -69,6 +69,12 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	[TGStoryComposersInFlight() removeObject:self];
 }
 
+// Open until finishPosted removes it from the in-flight list (also on an account switch). Work that finishes
+// later, such as an encode or a picker dismissal, checks this before it shows anything.
+- (BOOL)isOpen {
+	return [TGStoryComposersInFlight() containsObject:self];
+}
+
 - (void)showMessage:(NSString *)message {
 	[[[TGAlertView alloc] initWithTitle:nil
 								message:message
@@ -307,6 +313,8 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
 		[_host dismissViewControllerAnimated:YES completion:^{
+			if (![self isOpen])
+				return;
 			if (staged)
 				[self presentOptions];
 			else
@@ -321,6 +329,8 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 	void (^finish)(BOOL) = ^(BOOL staged) {
 		[_host dismissViewControllerAnimated:YES completion:^{
+			if (![self isOpen])
+				return;
 			if (staged)
 				[self presentOptions];
 			else

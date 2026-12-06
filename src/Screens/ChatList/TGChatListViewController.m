@@ -1105,7 +1105,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	row.swipeKinds = @[ @"archiveVisibility" ];
 	row.swipeActions = @[ @{@"kind" : @"archiveVisibility",
-		@"title" : (TGArchiveHiddenByDefault() ? @"Unhide" : @"Hide")} ];
+		@"title" : (TGArchiveHiddenByDefault() ? TGStr_ChatList_ThreadUnhideAction() : TGStr_ChatList_ThreadHideAction())} ];
 	__weak typeof(self) weakSelf = self;
 	__weak TGChatCell *weakRow = row;
 	row.onSwipeOpen = ^{

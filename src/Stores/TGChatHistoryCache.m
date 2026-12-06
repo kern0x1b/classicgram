@@ -159,6 +159,10 @@ static id TGChatHistoryPlistSafe(id value) {
 	return self;
 }
 
+- (BOOL)isLoaded {
+	return !_loadPending;
+}
+
 - (void)dealloc {
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (_memoryWarningObserverToken)
@@ -205,7 +209,8 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 // Drops the in-flight load (its result is ignored when it arrives) and the persist that waited for it.
-// The file on disk is left as it is.
+// Entries on disk that were not merged yet are discarded with it, and so are writes made since the last
+// persist; clear and an account switch both drop them. The file on disk is left as it is.
 - (void)abandonPendingLoad {
 	_loadGeneration++;
 	_loadPending = NO;
@@ -248,8 +253,9 @@ static id TGChatHistoryPlistSafe(id value) {
 	if (generation != _loadGeneration || !_loadPending)
 		return;
 	_loadPending = NO;
-	_suppressedKeys = nil;
+	// Merge first: the suppressed set is what keeps chats cleared during the load from coming back.
 	[self mergeStored:decoded];
+	_suppressedKeys = nil;
 	if (_persistAfterLoad) {
 		_persistAfterLoad = NO;
 		[self persist];
