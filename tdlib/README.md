@@ -17,9 +17,11 @@ committed. The hand-written runtime is in `src/Wire/TD`.
 git diff tdlib/td_api.tl
 ```
 
-The diff is the list of what Telegram changed. Then point the `tdlib` package in `xmake.lua` at the same commit
-and build. A new variant falls through the `default` of a `switch` without a warning, so `tools/tdlib/variants.lua`
-and its host test (see Checks) say which new variants no flatten source names.
+`tdlib/td_api.tl` is replaced only by `tools/tdlib/update.lua`, never edited by hand. The diff is the list of what
+Telegram changed. Then point the `tdlib` package in `xmake.lua` at the same commit and build. A switch over a `kind`
+has no `default` (AGENTS.md), so a new variant is a compile error in the two switches that carry `-Werror` (see
+Checks), and a `-Wswitch` warning at every other switch over a `kind`. `tools/tdlib/variants.lua` and its host test
+(see Checks) say which new variants no flatten source names.
 
 ## Strict decoding
 
@@ -102,7 +104,8 @@ functions, updates and other schema items that `src` never names, and `--check` 
 
 The generated `TGUpdateRoutes.m` turns `-Wswitch` into an error by pragma. `switch_sources` in `tests/xmake.lua` compiles
 the translation entity switch in `TGFlattenTranslationAnswer.m` with `-Werror=switch`. Both must name every variant.
-Other switches over a `kind` name what they handle and end in `default`.
+Other switches over a `kind` name every variant they handle and have no `default`, so a new variant shows as a
+`-Wswitch` warning at each of them.
 
 ```
 "$REVENANT_PATH/xmakew" l -P . tools/tdlib/variants.lua

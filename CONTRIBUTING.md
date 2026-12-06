@@ -18,7 +18,7 @@ review.
 - Install the hook: `"$REVENANT_PATH/xmakew" check -P . --install-hook`. Before each commit it runs the checks
   whose files are staged - the scripts under `scripts/`, declared in `xmake.lua` - and it refuses the same
   things a reviewer would. The hook runs `xmake` from `PATH`, not `xmakew`, so it needs revenant's xmake on `PATH`.
-- Work on a branch in a worktree under `.claude/worktree/`, not in the main checkout. See
+- Work on a branch in a worktree under `.claude/worktrees/`, not in the main checkout. See
   [`.claude/skills/build-and-verify/SKILL.md`](.claude/skills/build-and-verify/SKILL.md) for the
   one file a fresh worktree needs before its first build.
 

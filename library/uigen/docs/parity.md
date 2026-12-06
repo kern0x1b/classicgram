@@ -1,130 +1,64 @@
-# Parity: legacy Lua specs against uigen TSX
+# Parity: what the uigen TSX grammar expresses
 
-Scope: the 120 legacy specs still in `screens/<area>/<name>.lua` (3,165 lines), read by `tools/screens/describe.lua` (1,635 lines) and emitted by `tools/screens/emit.lua` (651 lines). Eight of the 128 specs are uigen TSX now (`business/chat_links`, `business/bot_search`, `storage/storage_downloads`, `settings/text_size`, `stories/story_settings`, `profile/direct_messages_settings`, `settings/bot_verification`, `settings/security_step`) and are no longer measured. The target is the uigen TSX subset (`library/uigen/schema/catalog.json`, `library/uigen/schema/contract.json`, `library/uigen/spec/reader.lua`, `library/uigen/spec/checker.lua`) and its emitter (`library/uigen/generator/screen.lua`).
+Status: the migration of the legacy Lua specs is finished. `screens/` holds 138 uigen TSX specs and no Lua spec, and
+`uigen.app.json` lists all 138. The converter that moved the Lua specs, the inventory that counted them and the screen
+generator that read them were removed once the last Lua spec had moved. This file records what the grammar expresses
+now; it is not a plan.
 
-## How the counts were measured
+The grammar is `library/uigen/schema/catalog.json`, the emitter is `library/uigen/generator/screen.lua`, and the runtime
+(`library/uigen/runtime/UG*`) implements the same features. For a new feature, change the grammar, the emitter and the
+runtime together (`library/uigen/docs/design.md`).
 
-`"$REVENANT_PATH/xmakew" l -P . tools/screens/inventory.lua` walks every legacy description table and counts, for each structural path, how many specs contain it. `"$REVENANT_PATH/xmakew" l -P . tools/screens/inventory.lua <spec> ...` restricts the walk to the named specs. A path such as `screen.sections[].rows[].kind=action` counts the specs that have a row of kind `action`. Counts are specs out of 120 (or out of 10 for the wave-1 column, the wave-1 specs still in Lua), not occurrences. The tables below group those paths by feature; each row names the paths it sums.
+## What a spec can say
 
-## Where uigen stands today
+Screen:
 
-The grammar is `catalog.json` (kinds Screen, Section, SearchBar, Segmented, Cell, FlatList, TextInput, Switch, Pressable, Map, Checkmark, Image, Text, ActivityIndicator, StatusBar, View, ScrollView). The emitter builds switch, destructive, disclosure, avatar (userId or chatId, with or without a disclosure), checkmark, plain action and plain value rows, with busy and enabled, and the row styles; bar items with bold, busy, visible, enabled and text bindings; status flags; a SearchBar; a Segmented control; untitled heights; load more; and row removal. That is P1 to P9, landed in `7be2b08d`. P14 adds text arguments to a localized text, `{key, args}`, in every text prop and status footer. The runtime (`library/uigen/runtime/UG*`) already implements every feature below, including search, segmented control, load more, row removal, header slots and bottom buttons; the gap is the grammar and the emitter, not the kit.
+- `title` as a localized key or as a text binding; `style` grouped or plain; the fidelity preset, named in
+  `tokens/fidelity.lua`.
+- Right and left bar items with a title, an action, `enabled`, `bold`, `busy` and `visible`; several items on one side.
+- A navigation search bar (`SearchBar`), a segmented control (`Segmented`), and `revealsChecked`.
 
-Status values: **yes** (uigen expresses it), **partial** (some forms), **no** (refused by the checker or the emitter today), **binding** (not a spec feature: the converter maps the legacy getter to a field of the screen's content, so the grammar needs no change).
+Section:
 
-## Screen level
+- `dynamic`: a `FlatList` over a getter, with one template row whose bindings are the item's fields.
+- A header and a footer as localized keys, or as bindings; a footer with text arguments (`{key, args}`).
+- `untitledHeader` and `untitledFooter`; status footers (`loadingWhen`, `failedWhen`); `when` for visibility.
+- Load more (`hasMore`, `onLoadMore`); swipe removal (`removeTitle`, `onRemove`).
 
-| Feature | Specs | Wave-1 (of 10) | uigen | Plan |
-|---|---:|---:|---|---|
-| `title = {key}` | 76 | 5 | yes | in place |
-| `title = {source}` | 44 | 5 | binding (`title={dto.x}`) | converter |
-| `style = "grouped"` / `"plain"` | 83 / 35 | 10 / 0 | yes | in place |
-| `style = {source}` | 2 | 0 | no | refuse |
-| `fidelity` (named preset) | 120 | 10 | yes (presets from `tokens/fidelity.lua`) | in place |
-| `right`: `title = {key}` | 27 | 3 | yes | in place |
-| `right`: `title = {source}` | 7 | 1 | yes (a text binding) | done (P2) |
-| `right`: `action` | 34 | 4 | yes (`delegate.<name>`, `actions.save`) | in place |
-| `right`: `enabled` | 16 | 3 | yes (path) | in place |
-| `right`: `bold = false` | 14 | 1 | yes | done (P2) |
-| `right`: `busy` | 1 | 1 | yes | done (P2) |
-| `right`: `visible` | 6 | 0 | yes (`hidden`) | done (P2) |
-| `right_items` (several right items) | 6 | 0 | yes (`rightItems`, two or more) | done (P2b) |
-| `left`: `action`, `title = {key}` | 9, 8 | 1, 0 | yes | in place |
-| `left`: `title = {source}`, `enabled`, `visible` | 1, 1, 1 | 1, 1, 1 | yes | done (P2) |
-| `left_items` | 1 | 0 | yes (`leftItem`; two or more as `leftItems`) | done (P2b) |
-| `search` (navigation bar search) | 13 | 0 | yes (`SearchBar`) | done (P4) |
-| `segmented` (bar or top control) | 7 | 1 | yes (`Segmented`) | done (P5) |
-| `section_list` (sections from the data source) | 12 | 0 | no (the tree is static) | refuse |
-| `data_source` (legacy data source class) | 9 | 1 | binding (the bridge replaces it) | converter |
-| `section_index` | 3 | 0 | no | refuse for now |
-| `table_header` | 1 | 0 | no | refuse for now |
-| `refresh`, `bottom_button`, `empty_state` | 4, 3, 1 | 0, 0, 0 | no | later |
-| `editable`, `done`, `copied`, `typed` | 4, 1, 1, 1 | 0, 0, 0, 0 | no | refuse (edit mode, close, copy text, TDLib type) |
-| `reveal_checked` | 0 | 0 | yes (`revealsChecked`) | in place |
+Row:
 
-## Section level
+- The plain action, value, disclosure, switch, destructive and checkmark rows; an avatar row with or without a
+  disclosure; a plain row with a subtitle; `busy` and `enabled` on those rows.
+- An action with a `request` (its `call`, and the `onSuccess` and `onFailure` policies `reload`, `pop` and `alert`), an
+  `alert`, a `confirm` or a `prompt`. A switch takes a request or an alert, not a confirm or a prompt.
+- A text field (`TextInput`): value, placeholder, `maxLength`, `returns`, `fill`, `secure`, `numeric`, `email`, `exact`,
+  `disabled`, `focus` and `onSubmit`.
 
-| Feature | Specs | Wave-1 | uigen | Plan |
-|---|---:|---:|---|---|
-| `dynamic = <getter>` (rows from the data source) | 101 | 10 | yes for the Cell forms (`FlatList`, one template row) | done (P6); the converter needs the row template |
-| `header = {key}` | 38 | 6 | yes | in place |
-| `header = {source}` | 17 | 2 | binding | converter |
-| `footer = {key}` | 42 | 3 | yes | in place |
-| `footer = {source}` | 41 | 4 | binding | converter |
-| `footer` with `args` | 3 | 0 | yes for text arguments, `{key, args}` (P14); date and count arguments no | text done (P14); date and count later |
-| `footer_positive` | 1 | 0 | no | later |
-| `rich_footer` | 1 | 0 | no | refuse for now |
-| `untitled_header`, `untitled_footer` | 8, 1 | 2, 0 | yes (`untitledHeader`, `untitledFooter`) | done (P7) |
-| `status` (loading, failed, empty footers) | 34 | 3 | yes (footers, plus `loadingWhen` and `failedWhen`) | done (P3) |
-| `visible = <getter>` | 31 | 2 | yes (`when={dto.flag}`) | binding |
-| `more = {available, action}` (load more) | 16 | 1 | yes (`hasMore`, `onLoadMore`) | done (P8) |
-| `remove = {setter, title}` (swipe to remove) | 5 | 0 | yes (`removeTitle`, `onRemove`) | done (P9) |
-| `reorder` | 5 | 0 | no | refuse for now |
-| `header_slot` (call summary, disk usage, story preview) | 3 | 2 | no | P10 |
+Not expressed. `catalog.json` has no kind for these:
 
-## Row level
+- A section list built at run time, a section index, a table header, pull to refresh, a bottom button, an empty state,
+  reordering, a rich footer, a positive footer.
+- Header slots, a plugin row for a custom component (the catalog's `Component` kind is the only plugin slot), choice rows.
+- A row that opens a screen, the link tone, the copy action, title and detail style options on a row.
+- A text field's prefix, input sanitizing and debounce: no prop yet.
 
-| Feature | Specs | Wave-1 | uigen | Plan |
-|---|---:|---:|---|---|
-| `kind = "destructive"` | 17 | 3 | yes | in place |
-| `kind = "action"` (plain tappable row) | 12 | 3 | yes | done (P1) |
-| `kind = "disclosure"` | 9 | 2 | yes | in place |
-| `kind = "switch"` | 8 | 0 | yes | in place |
-| `kind = "value"` (title and value, no accessory) | 5 | 2 | yes | done (P1) |
-| `kind = "text"` (editable text field) | 5 | 0 | partial (value, placeholder, limit, returns, fill, changed, secure, numeric, email, exact, disabled, focus, submit) | P11 (in part) |
-| `kind = "choice"` | 2 | 0 | no | P12 |
-| `kind = "avatar"` | 1 | 1 | yes (with or without a disclosure) | done (P1) |
-| `kind = "subtitle"` | 1 | 0 | yes (a plain or disclosure Cell with a subtitle) | done (P1); not in the wave-1 set |
-| `kind = "component"` (plugin slot) | 1 | 0 | no (only `Map`) | P10 |
-| row `visible = <getter>` | 12 | 2 | yes (`when`) | binding |
-| row `title = {source}` | 2 | 1 | binding | converter |
-| row `value = <getter>` | 13 | 3 | yes (detail) | binding |
-| row `busy`, `enabled` on a value or action row | 1, 2 | 1, 2 | yes | done (P1) |
-| row `disclosure = true` on an avatar row | 1 | 1 | yes (`disclosed`) | done (P1) |
-| row `action` with `request`, `confirm`, `prompt`, `alert` | request 4, confirm 3, prompt 0, alert 4 | request 1, confirm 1, prompt 0, alert 1 | yes (`request` with its policies, `alert`, `confirm`, `prompt`) | done (P13) |
-| row `action.screen` | 1 | 0 | no | refuse |
-| row `tone` (link tone) | 1, 1 | 0, 0 | no | refuse for now |
-| row `disabled`, `copy`, `title_style`, `detail_style` | 1, 1, 2, 1 | 0, 0, 0, 0 | no | later |
+Values that come from the controller's data (a title, a footer, a row's visibility or detail) are bindings to the
+content class, not spec features. The spec names the getter; the controller supplies the value.
 
-## Text fields (kind = text)
+## Generated per screen
 
-After P11 (the first step, `16ffdad6`, and the converter step `9c1b2ba4`), a text field takes `secure`, `numeric`, `email`, `exact`, `disabled`, `focus` and `onSubmit`, and the converter maps them; `settings/security_step` is the first spec to use them. Measured now (specs still in Lua): `exact` 2, `focus` 2, `disabled` 1 (all with other blockers), and still refused by the converter: `limit` 2, `returns` 2, `prefix` 1, `sanitize` 1 (username), `debounce` 1. `limit` and `returns` already have uigen props (`maxLength`, `returns`), so their open step is the converter rule only; `prefix`, `sanitize` and `debounce` have no uigen prop yet.
+For each spec, `library/uigen/generator/screen.lua` writes into `build/generated/uigen_screens` (the `output` of
+`uigen.json`):
 
-## Fidelity presets used
+- `TG<Name>Content.{h,m}`: the content the controller fills in.
+- `TG<Name>Bridge.h`: the protocol the hand-written controller implements.
+- `TG<Name>Controller.{h,m}`: the generated controller that owns the table.
+- `TG<Name>ListBridge.{h,m}`, when the contract has a list.
 
-`settings_grouped` 82, `plain_rows` 12, `media_list` 8, `settings_leading` 8, `settings_grouped_lines` 7, and one spec each for `device_info`, `passcode_lock`, `settings_grouped_tall`. uigen reads the same presets from `tokens/fidelity.lua`, so the names need no change.
+The hand-written part is `src/Screens/<area>/TG<Name>ViewController.{h,m}`. It conforms to `TG<Name>Bridge` and holds
+the logic; the screen's files are never edited by hand.
 
-## Wave-1 set (13 specs; `bot_search`, `chat_links` and `storage_downloads` are TSX now, ten are still Lua)
+## Fidelity presets
 
-bot_search, business_connected_bot, business_message, business_opening_hours, chat_links, file_details, storage, storage_chat, storage_downloads, call_detail, calls, group_call, colour. All 13 have a dynamic section. The rest of their features, measured: a search field (bot_search, P4), a segmented control and a left bar item (calls, P5 and P2), load more (calls, storage_downloads, P8), swipe removal (chat_links, P9), header slots (group_call, storage, P10), flagged status (5 specs, P3), untitled header heights (storage, storage_chat, storage_downloads, P7), value, busy and enabled rows (storage, storage_chat, file_details, P1), avatar with a disclosure (call_detail, P1), and request, confirm and alert actions (storage_chat; P13 supports them, and the spec still needs an authored row template for its type rows).
-
-## Parity plan, in order
-
-Status: P1 to P9 are in `7be2b08d`, and the plain-row subtitle is in `86a0832f`. That is one commit, not one per capability, because the checker, catalog, generator and tests were edited together before the commit rule was applied. P2b (several bar items, `rightItems` and `leftItems`) is done in this round. P13 (request actions) is done in the commit that moves `stories/story_settings` and `profile/direct_messages_settings` to TSX. P14 (text arguments) is done in the commit that moves `settings/bot_verification`. P11 is in part: the text field flags the security step needs are in `16ffdad6` (grammar) and `9c1b2ba4` (converter), and the commit that moves `settings/security_step` to TSX removes its Lua. P10 and P12 are open.
-
-Each step is a commit that keeps the golden output of the committed screens byte for byte, adds its own selftest, and updates the grammar (`catalog.json`, `contract.json` where it changes), the TSX parser and checker where they need it, the emitter, `editor/uigen.d.ts` and the JSON Schemas.
-
-- P1 rows: a plain `action` row (a Cell with `onPress` and no accessory), a plain `value` row (a Cell with `value` and no accessory), `busy` and `enabled` on those rows, an `avatar` Cell with `accessory="disclosure"`, and `subtitle` on a plain row.
-- P2 bar items: `bold={false}`, `busy`, `visible` and `enabled` on the right and left items, and a text binding for `title`.
-- P2b several bar items on either side, `rightItems` and `leftItems` (two or more bar item literals each). No wave-1 spec needs them. Three specs have several right items and are still refused for other reasons, so this step converts none on its own.
-- P3 status flags: `loading` and `failed` as content bools, next to the footers.
-- P4 search: `search={{placeholder, onChangeText}}` on the Screen.
-- P5 segmented control: `segmented={{items, selected, onSelect, placement, style, touch}}` on the Screen.
-- P6 dynamic template: a `FlatList` template is any P1 row, its bindings are the item's fields.
-- P7 untitled heights: `untitledHeader` and `untitledFooter` on a Section.
-- P8 load more: `more={{available, onLoadMore}}` on a Section.
-- P9 swipe removal: `remove={{title, onRemove}}` on a Section, with the bridge's index payload.
-- P10 header slots and the component row: after P1 to P9, if a wave-1 spec still needs them.
-- P11 text field extras, P12 choice rows: after the wave-1 set, unless a wave-1 spec needs them. P11 done: `secure`, `numeric`, `email`, `exact`, `disabled`, `focus` and `onSubmit` on a `TextInput` (`16ffdad6`), converted by the converter (`9c1b2ba4`). Open: the converter rules for `limit` (maxLength) and `returns`, and the uigen props for `prefix`, `sanitize` and `debounce`.
-- P13 request actions (done): `request` on an event with its `call`, the `onSuccess` and `onFailure` policies (`reload`, `pop`, `alert`), an `alert` text, `confirm` (title, message, button) and `prompt` (message, button, a text or number keyboard, an initial value). A switch takes a request with policies or an alert; it cannot take a confirm or a prompt.
-- P14 localized text arguments (done): `args` on a localized text in any text prop or status footer, written `{key: "...", args: [{format: "text", source: dto.<field>}]}`. The emitter calls the accessor with the content field, `UGStr_<key>(content.<field>, ...)`, which the strings tool generates with one `NSString *` per `%@`. The checker refuses other formats (date, count and relative), a source that is not a text field, and a list that is not `args`. The Swift target refuses the form by name. It converts `settings/bot_verification`.
-
-With P1 to P9 in place, the wave-1 set still needs P10 (header slots: group_call and storage). P13 is in place, so storage_chat's request, confirm and alert actions are supported, but the spec still needs an authored row template for its type rows. The plain-row subtitle is not in the wave-1 set; the one spec that uses it is `settings/proxy`. The converter (`tools/screens/convert.lua`) refuses every feature that has no step yet, naming the spec, the row or section and the feature.
-
-## Converter coverage after wave 2
-
-Each line is one of the 120 Lua specs still in `screens/`, as `tools/screens/convert.lua` sees it: `CONVERTS`, or `REFUSED` with the distinct reasons. Eight more specs of the 128 were migrated and have no Lua (`settings/security_step` the last, in P11): `business/chat_links`, `business/bot_search` and `storage/storage_downloads` in wave 2, and `settings/text_size` after them, all converted through authored templates (`tools/screens/authored.lua`); and `stories/story_settings` and `profile/direct_messages_settings` in P13, converted by the converter alone. The text size conversion was proved before its Lua was removed: the equivalence check of `tools/screens/convert_selftest.lua` reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua still present, and the converter's TSX is byte-identical to the committed `screens/settings/text_size.tsx`. The P13 pair was proved the same way: with their Lua present, the check reported `convert equivalence: 3 of 3 converted specs match` (`settings/account_settings`, `stories/story_settings`, `profile/direct_messages_settings`), and the two P13 TSX files are byte-identical to the converter's output. P14 moved `settings/bot_verification` the same way: its title carries a text argument, the equivalence check compares the arguments, and it reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua present, then the Lua was removed. P11 moved `settings/security_step` the same way: its text field takes the flags the converter now maps (`secure`, `numeric`, `email`, `disabled`, `exact`, `fill`, `focus`, the placeholder text and the submit action). The equivalence check reported `convert equivalence: 2 of 2 converted specs match their legacy model` with the Lua present, and it is sensitive to the field: with the secure flag left out of the converter it reported `1 of 2` and named the row, so the flag was restored before the conversion. The TSX is the converter's output, written byte for byte. The wave-1 specs that are still refused are: business_connected_bot, business_message, business_opening_hours, call_detail, calls, group_call, colour, file_details, storage, storage_chat.
-
-```
-settings/account_settings: CONVERTS
-```
+The spec names a preset (`settings_grouped`, `plain_rows`, `media_list`, and the others in `tokens/fidelity.lua`). The
+generator reads the same names from `tokens/fidelity.lua`, so a preset is renamed in one place only.

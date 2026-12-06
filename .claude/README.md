@@ -9,7 +9,7 @@ What lives here, what loads when, and how to add to it without turning it back i
 | `.claude/skills/<name>/SKILL.md` | **Yes** | Description loads every session (cheap); full body loads only when Claude decides the task matches the description, or the skill is invoked by name. |
 | `.claude/README.md` (this file) | **Yes** | Never loaded automatically — read by a human, or by an agent asked to work on `.claude` itself. |
 | `../AGENTS.md` (repo root) | **No** — deliberately untracked (`ed6f6dd`) | Every session, in full, regardless of task. |
-| `../iTgLegacy-notes/` | No — gitignored | Never automatically. Planning docs, design-reference screenshots, scratch material — opened by name when a task calls for that specific document. |
+| The notes folder beside the checkout (`iTgLegacy-notes`) | No — outside the repository | Never automatically. Planning docs, design-reference screenshots, scratch material — opened by name when a task calls for that specific document. |
 | `.claude/screenshots/` | No — gitignored | Never automatically. Temporary device screenshots; each goes when its check is done. |
 | `.claude/AUDIT-LOG.md` | No — gitignored | Never automatically. One machine's running audit journal: round-by-round notes, local paths, device specifics. Local to whoever ran those rounds; it is not shared history. |
 | `.claude/clean.sh` | No — gitignored | Never automatically. Prunes worktrees whose branch is merged. |
@@ -17,7 +17,7 @@ What lives here, what loads when, and how to add to it without turning it back i
 | `.claude/settings.json` | **Yes** | Read by Claude Code at session start; wires the `PreToolUse` hook below. |
 | `.claude/hooks/guard-device.lua` | **Yes** | Runs before every `Bash` tool call — refuses `killall SpringBoard`/`uicache`/deleting the app bundle/a hard `kill -9` on Telegram/any `telegramdev://send` or `telegramdev://call`. |
 
-The gitignore was narrowed deliberately (`fc3a131`) to exactly `../iTgLegacy-notes/`,
+The gitignore was narrowed deliberately (`fc3a131`) to exactly
 `.claude/screenshots/`, `.claude/clean.sh`, `.claude/commands/`, `.claude/AUDIT-LOG.md` — everything else under `.claude/`,
 meaning `skills/` and this README, is tracked and travels with the repo. If you add a new kind of
 disposable or machine-local material, ignore that specific new path; do not widen the ignore back
@@ -56,7 +56,7 @@ the `Bash` tool call that would do it ever runs.
 - **`shell-macos`** — BSD `sed` vs. GNU addressing, zsh word-splitting, zsh empty-glob errors.
 
 Each was written from an actual incident or an actual repo fact, checked against the current
-source rather than assumed — see `../iTgLegacy-notes/docs/claude-md-practice.md` for the research this
+source rather than assumed — see the research notes in the notes folder beside the checkout (not in the repository) for the research this
 was built from, including the practitioner sources and the survey of ready-made skills that didn't
 fit (none did; this project's combination of an armv7 iOS 6 cross build, dlopen'd TDLib, iOS 6 SDK
 ceiling, and jailbroken-device SSH deploy has no existing off-the-shelf skill).
