@@ -381,15 +381,13 @@ Four further pieces are optional, not part of the app binary itself, each instal
 classicgram/
 ├── .claude/                # project skills, the device guard hook and their settings
 ├── .github/                # issue and pull request templates; no CI workflow
-├── components/             # Lua specs of the row components the screen generator emits
 ├── daemon/relaunch/        # optional jailbreak LaunchDaemon: relaunches the app after a force-quit/jetsam kill
 ├── demo/                   # the demo app: mock data, scenarios and its own README
 ├── docs/                   # MAINTAINING.md
 ├── library/                # uigen, the screen generator, with its tests and tools
 ├── packaging/              # the Cydia control file for the app's .deb
 ├── patches/                # the patches a dependency carries, applied by its package (tdlib, tgcalls)
-├── registry/               # classes the screen generator leaves hand-written (custom.lua)
-├── screens/                # Lua and TSX specs of each screen, grouped by area (chat, settings, calls, ...)
+├── screens/                # uigen TSX specs of each screen, grouped by area (chat, settings, calls, ...); listed in uigen.app.json
 ├── services/               # Lua facade specs the service generator turns into src/Services facades
 ├── scripts/                # checks and helpers kept out of tools/lint, plus baselines/ they compare against
 ├── src/                    # everything that compiles into Classicgram.app
@@ -419,7 +417,7 @@ classicgram/
 │   ├── flatten/            # equivalence test for message flattening
 │   ├── lint/               # the source checks, run as `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK`
 │   ├── localization/       # Localizable.index generator
-│   ├── screens/            # generates screen sources from the specs in screens/ and registry/
+│   ├── screens/            # screen tooling: register and check one uigen spec, the integration gate, gallery and hierarchy checks
 │   ├── services/           # generates the src/Services facades from services/
 │   ├── strings/            # string-table tooling and the nofallback check
 │   ├── tdlib/              # generates the TDLib wrapper from tdlib/ and reports its coverage
