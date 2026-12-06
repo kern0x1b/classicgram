@@ -43,16 +43,17 @@ run_step() {
 
 # A build that rewrites xmake-requires.lock did not build the commit: the gate fails and names the file.
 # The lock is not reverted here, so the change stays visible in git diff.
+# It appends to status: fail() has already written the failing step's name there.
 lock_unchanged() {
   if ! git diff --quiet HEAD -- xmake-requires.lock; then
-    echo "FAIL xmake-requires.lock changed during the gate; the build did not use the commit's lock" > $GATE/status
+    echo "FAIL xmake-requires.lock changed during the gate; the build did not use the commit's lock" >> $GATE/status
     exit 1
   fi
 }
 
 fail() {
-  lock_unchanged
   echo "FAIL $1" > $GATE/status
+  lock_unchanged
   grep -a -E "error|Error|failed|FAIL" $LOGS/$1.log | head -40 >> $GATE/status
   exit 1
 }
