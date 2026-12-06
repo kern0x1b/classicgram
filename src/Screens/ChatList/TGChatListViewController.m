@@ -1103,6 +1103,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	}
 	row.userInteractionEnabled = YES;
 
+	row.swipeKinds = @[ @"archiveVisibility" ];
 	row.swipeActions = @[ @{@"kind" : @"archiveVisibility",
 		@"title" : (TGArchiveHiddenByDefault() ? @"Unhide" : @"Hide")} ];
 	__weak typeof(self) weakSelf = self;

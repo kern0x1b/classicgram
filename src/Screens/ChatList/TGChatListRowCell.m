@@ -88,10 +88,14 @@
 
 	__weak TGChatListViewController *weakController = data.controller;
 	__weak TGChatListRowCell *weakCell = self;
-	self.swipeActions = data.swipeActions;
+	self.swipeKinds = data.swipeKinds;
+	NSArray *swipeKinds = data.swipeKinds;
+	TDChat *swipeChat = data.chat;
+	// Titles are localized, so they are built here, when the row opens, and only for that row.
 	self.onSwipeOpen = ^{
 		TGChatListViewController *controller = weakController;
 		[controller closeOpenSwipeCellAnimated:YES];
+		weakCell.swipeActions = [controller swipeActionsForKinds:swipeKinds chat:swipeChat];
 		controller.openSwipeCell = weakCell;
 	};
 	self.onSwipeAction = ^(NSString *kind) {

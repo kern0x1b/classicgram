@@ -109,9 +109,14 @@ static id TGChatHistoryPlistSafe(id value) {
 	NSMutableDictionary *_messagesByKey;
 	NSMutableArray *_keysByAge;
 	BOOL _persistScheduled;
+	// Disk load in flight. While it is, the disk file holds entries this session has not merged yet,
+	// so persist is deferred until the load is applied.
 	BOOL _loadPending;
-	dispatch_group_t _loadGroup;
-	NSDictionary *_loadedStored;
+	BOOL _persistAfterLoad;
+	// Bumped whenever a load starts or is abandoned; a load result from an older generation is dropped.
+	NSUInteger _loadGeneration;
+	// Chats the caller set to nil while the load was pending; the stored copy must not bring them back.
+	NSMutableSet *_suppressedKeys;
 	NSString *_directory;
 	NSString *_scope;
 	id _memoryWarningObserverToken;
@@ -137,7 +142,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	_directory = [directory copy];
 	_messagesByKey = [NSMutableDictionary dictionary];
 	_keysByAge = [NSMutableArray array];
-	_loadGroup = dispatch_group_create();
 	__weak typeof(self) weakSelf = self;
 	_memoryWarningObserverToken = [TGApplicationDidReceiveMemoryWarning observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -167,17 +171,18 @@ static id TGChatHistoryPlistSafe(id value) {
 	return [NSString stringWithFormat:@"%lld:%lld", chatId, threadId];
 }
 
+// Before the disk load is applied this returns only what the session has written so far.
 - (NSArray *)messagesForChat:(int64_t)chatId thread:(int64_t)threadId {
-	[self mergeLoadedIfNeeded];
 	return _messagesByKey[[self keyForChat:chatId thread:threadId]];
 }
 
 - (void)setMessages:(NSArray *)messages forChat:(int64_t)chatId thread:(int64_t)threadId {
-	[self mergeLoadedIfNeeded];
 	NSString *key = [self keyForChat:chatId thread:threadId];
 	if (!messages.count) {
 		[_messagesByKey removeObjectForKey:key];
 		[_keysByAge removeObject:key];
+		if (_loadPending)
+			[_suppressedKeys addObject:key];
 		return;
 	}
 
@@ -194,16 +199,26 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (void)clear {
-	[self mergeLoadedIfNeeded];
+	[self abandonPendingLoad];
 	[_messagesByKey removeAllObjects];
 	[_keysByAge removeAllObjects];
 }
 
+// Drops the in-flight load (its result is ignored when it arrives) and the persist that waited for it.
+// The file on disk is left as it is.
+- (void)abandonPendingLoad {
+	_loadGeneration++;
+	_loadPending = NO;
+	_persistAfterLoad = NO;
+	_suppressedKeys = nil;
+}
+
+// Note: while the old scope's load is still pending, its unmerged disk entries and any writes made since
+// the last persist are dropped with the scope switch; the cache is rebuilt from the network on a miss.
 - (void)setAccountScope:(NSString *)accountScope {
 	NSString *next = accountScope.length ? [accountScope copy] : nil;
 	if (next == _scope || [next isEqualToString:_scope])
 		return;
-	[self mergeLoadedIfNeeded];
 	[self persist];
 	[self clear];
 	_scope = next;
@@ -216,33 +231,44 @@ static id TGChatHistoryPlistSafe(id value) {
 
 - (void)scheduleLoad {
 	NSString *path = [self cachePath];
+	NSUInteger generation = ++_loadGeneration;
 	_loadPending = YES;
-	dispatch_group_enter(_loadGroup);
+	_suppressedKeys = [NSMutableSet set];
+	__weak typeof(self) weakSelf = self;
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
 		NSDictionary *stored = TGVersionedPayloadAtPath(path, TGChatHistoryCacheFormat, @"chat history cache");
-		_loadedStored = TGChatHistoryDecodedPayload(stored);
-		dispatch_group_leave(_loadGroup);
+		NSDictionary *decoded = TGChatHistoryDecodedPayload(stored);
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[weakSelf finishLoad:decoded generation:generation];
+		});
 	});
 }
 
-- (void)mergeLoadedIfNeeded {
-	if (!_loadPending)
+- (void)finishLoad:(NSDictionary *)decoded generation:(NSUInteger)generation {
+	if (generation != _loadGeneration || !_loadPending)
 		return;
-	dispatch_group_wait(_loadGroup, DISPATCH_TIME_FOREVER);
 	_loadPending = NO;
-	[self mergeStored:_loadedStored];
-	_loadedStored = nil;
+	_suppressedKeys = nil;
+	[self mergeStored:decoded];
+	if (_persistAfterLoad) {
+		_persistAfterLoad = NO;
+		[self persist];
+	}
 }
 
+// Stored chats are older than anything the session has written, so they go to the front of the age list
+// and never replace a chat that is already in memory.
 - (void)mergeStored:(NSDictionary *)stored {
 	for (NSString *key in stored) {
 		NSArray *messages = stored[key];
 		if (![key isKindOfClass:NSString.class] || ![messages isKindOfClass:NSArray.class])
 			continue;
+		if (_messagesByKey[key] || [_suppressedKeys containsObject:key])
+			continue;
 		if (_keysByAge.count >= kChatHistoryCacheChats)
 			break;
 		_messagesByKey[key] = messages;
-		[_keysByAge addObject:key];
+		[_keysByAge insertObject:key atIndex:0];
 	}
 }
 
@@ -262,7 +288,11 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (void)persist {
-	[self mergeLoadedIfNeeded];
+	if (_loadPending) {
+		// Writing now would replace the file without the entries the load has not merged yet.
+		_persistAfterLoad = YES;
+		return;
+	}
 	NSString *path = [self cachePath];
 	if (!_messagesByKey.count) {
 		dispatch_async(TGChatHistoryCacheIOQueue(), ^{

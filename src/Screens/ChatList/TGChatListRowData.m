@@ -51,7 +51,7 @@ static BOOL TGChatListRowValueIsEqual(id first, id second) {
 		&& TGChatListRowValueIsEqual(self.avatar, other.avatar)
 		&& self.multiSelecting == other.multiSelecting
 		&& self.selected == other.selected
-		&& TGChatListRowValueIsEqual(self.swipeActions, other.swipeActions);
+		&& TGChatListRowValueIsEqual(self.swipeKinds, other.swipeKinds);
 }
 
 @end

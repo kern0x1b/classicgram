@@ -28,6 +28,9 @@ void TGWarmChatCellImages(void);
 
 @property (nonatomic, assign) long long chatId;
 
+// Kinds of the actions the row offers (mute, archive, delete). Cheap to build for every row.
+@property (nonatomic, strong) NSArray *swipeKinds;
+// Titled actions for the open row, built by onSwipeOpen from swipeKinds.
 @property (nonatomic, strong) NSArray *swipeActions;
 @property (nonatomic, copy) void (^onSwipeOpen)(void);
 @property (nonatomic, copy) void (^onSwipeAction)(NSString *kind);

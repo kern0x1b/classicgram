@@ -1,5 +1,6 @@
 #import "TGSnackbar.h"
 #import "TGAccountDerivation.h"
+#import "TGImageStaging.h"
 #import "TDLib.h"
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
@@ -1038,43 +1039,46 @@
 	if (!image)
 		return;
 
-	CGSize size = image.size;
-	CGFloat limit = 640.0f;
-	CGFloat scale = MIN(1.0f, MIN(limit / MAX(size.width, 1.0f), limit / MAX(size.height, 1.0f)));
-	UIImage *sized = image;
-	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
-		CGSize target = CGSizeMake(floor(size.width * scale),
-			floor(size.height * scale));
-		sized = TGRenderImage(target, YES, 1.0f, ^{
-			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		}) ?: image;
-	}
-
-	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
-	NSString *path = [NSTemporaryDirectory()
-		stringByAppendingPathComponent:@"tg-profile-photo.jpg"];
-	if (!jpeg || ![jpeg writeToFile:path atomically:YES]) {
-		[self reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
-				   failure:TGStr_Settings_ThePictureCouldNotBePrepared()];
-		return;
-	}
-
-	BOOL asPublic = self.pickingPublicPhoto;
-	self.pickingPublicPhoto = NO;
-	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
-		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-		if (error) {
-			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
-						   failure:TGStr_Settings_TelegramWouldNotTakeThatPicture()];
+	// Resize and encode off the main thread; the flag is read and cleared on main once the file is written.
+	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
+	TGStageEncodedFile(^NSData * {
+		CGSize size = image.size;
+		CGFloat limit = 640.0f;
+		CGFloat scale = MIN(1.0f, MIN(limit / MAX(size.width, 1.0f), limit / MAX(size.height, 1.0f)));
+		UIImage *sized = image;
+		if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
+			CGSize target = CGSizeMake(floor(size.width * scale),
+				floor(size.height * scale));
+			sized = TGRenderImage(target, YES, 1.0f, ^{
+				[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+			}) ?: image;
+		}
+		return UIImageJPEGRepresentation(sized, 0.8f);
+	}, path, ^(NSString *staged) {
+		if (!staged) {
+			[self reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+					   failure:TGStr_Settings_ThePictureCouldNotBePrepared()];
 			return;
 		}
-		[weakSelf reload];
-		if (asPublic)
-			[weakSelf reportResult:YES title:TGStr_UserInfo_PublicPhoto()
-						   success:TGStr_Privacy_ProfilePhoto_PublicPhotoInfo()
-						   failure:nil];
-	}];
+
+		BOOL asPublic = self.pickingPublicPhoto;
+		self.pickingPublicPhoto = NO;
+		__weak typeof(self) weakSelf = self;
+		[TGAccountInfoService setProfilePhotoAtPath:staged public:asPublic completion:^(TDError *error) {
+			[[NSFileManager defaultManager] removeItemAtPath:staged error:NULL];
+			if (error) {
+				[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+							   failure:TGStr_Settings_TelegramWouldNotTakeThatPicture()];
+				return;
+			}
+			[weakSelf reload];
+			if (asPublic)
+				[weakSelf reportResult:YES title:TGStr_UserInfo_PublicPhoto()
+							   success:TGStr_Privacy_ProfilePhoto_PublicPhotoInfo()
+							   failure:nil];
+		}];
+	});
 }
 
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
