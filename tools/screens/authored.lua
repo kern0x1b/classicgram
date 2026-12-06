@@ -1,3 +1,0 @@
-function entries()
-    return {}
-end
