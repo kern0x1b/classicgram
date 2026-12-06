@@ -71,10 +71,9 @@ rendering, or content. When looking at a bubble screenshot, additionally check:
 
 ## Authority order when a look question needs settling
 
-1. The 2013 original app (`../iTgLegacy-notes/design-reference/` screenshots, or the archived source
-   under `../telegram-original-run` if present as a sibling checkout) — for how it should *look*.
-2. The modern Telegram-iOS client (`../Telegram-iOS` if present as a sibling checkout) — for how a
-   feature should *behave*.
+1. The 2013 original app (its design-reference screenshots, kept in the notes folder outside the repository, or
+   its archived source if the owner has a local copy) — for how it should *look*.
+2. The modern Telegram-iOS client (if the owner has a local checkout) — for how a feature should *behave*.
 3. This project's own existing code — lowest authority of the three; only wins when neither
    reference has an equivalent screen or the modern client's answer conflicts with the 2013 look.
 

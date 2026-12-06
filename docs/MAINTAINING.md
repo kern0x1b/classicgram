@@ -16,6 +16,8 @@
 | `scripts/baselines/notification-catalog.txt` | yes | `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua notification-catalog --counts`, then review |
 | `tools/preferences/spec.lua` | yes | you |
 | `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
+| `screens/<area>/<name>.tsx`, `uigen.json`, `uigen.app.json` | yes | you; `tools/screens/register.lua` adds the manifest entry |
+| `build/generated/uigen_screens` (`TG<Name>Content`, `TG<Name>Bridge`, `TG<Name>Controller`) | no | `library/uigen/generator/generate.lua`, at build time |
 
 ## Notifications
 
@@ -37,22 +39,17 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 
 ## Screens
 
-Every screen is one spec and one controller. The split holds for every screen, with no exceptions.
+Every screen is one uigen TSX spec and one hand-written controller. The split holds for every screen, with no exceptions.
 
-- The spec, `screens/<area>/<name>.lua`, is the structure: sections, rows, titles, footers, status footers,
-  bar buttons, and the getter or action each binding names. Nothing else. `tools/screens/generate.lua` turns it
-  into `build/generated/screens/TG<Name>Screen.{h,m}` at build time (not committed). Its header declares the
-  `TG<Name>ScreenSource` protocol: the getters and actions the controller must implement.
+- The spec, `screens/<area>/<name>.tsx`, is the structure: sections, rows, titles, footers, status footers, bar items,
+  and the getter or action each binding names. The subset it may use is described in `library/uigen/docs/parity.md`.
+  The app's screen list is `uigen.app.json`; `uigen.json` holds the prefix (`TG`) and the output directory.
+- uigen generates the rest at build time into `build/generated/uigen_screens`: `TG<Name>Content`, the protocol
+  `TG<Name>Bridge` that the controller implements, and the generated `TG<Name>Controller` that owns the table. Nothing
+  generated is committed. `library/uigen/docs/design.md` describes the generator.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
-  loading, saving, state, validation and what happens on an error. A data source that the controller owns is
-  part of the controller.
-- There are two ways to attach the controller to the generated structure. Both are hand-written choices of how
-  the controller is wired, and neither is generated logic:
-  - subclass the generated `TG<Name>ScreenController` (emitted unless the spec's style is a getter); its init
-    makes the controller the table's source;
-  - build the table with `TG<Name>ScreenBuild(source)` from the controller's own init, the source being the
-    controller or a data source it owns.
-  Either way the controller implements the `TG<Name>ScreenSource` protocol.
+  loading, saving, state, validation and what happens on an error. It conforms to `TG<Name>Bridge`. A data source
+  that the controller owns is part of the controller.
 
 Rules for the logic:
 
@@ -63,14 +60,16 @@ Rules for the logic:
 
 How to add a screen:
 
-1. Copy a spec of the same shape from `screens/<area>/` to `screens/<area>/<name>.lua`. `tools/screens/describe.lua`
-   checks every field and every text key.
-2. Build once and read `build/generated/screens/TG<Name>Screen.h` for the protocol.
-3. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry, subclassing `TG<Name>ScreenController` or building with `TG<Name>ScreenBuild`. Keep pure rules in a
+1. Write the spec `screens/<area>/<name>.tsx`, starting from a spec of the same shape in `screens/<area>/`.
+2. Register it: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
+   To check the one spec alone: `"$REVENANT_PATH/xmakew" l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
+3. Build the harness once, `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, and read
+   `build/generated/uigen_screens/TG<Name>Bridge.h` for the protocol.
+4. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry. Keep pure rules in a
    Foundation-only helper and host-test it under `tests/`.
-4. Run the gates: `xmakew build -P . -y host-tests`, `xmakew run -P . -y host-tests`,
-   `xmakew build -P . -y Telegram-harness`, `xmakew check -P .`. The check gate runs `screens-self-test`
-   and `table-controller-properties`.
+5. Run the gates: `"$REVENANT_PATH/xmakew" build -P . -y host-tests`, `"$REVENANT_PATH/xmakew" run -P . -y host-tests`,
+   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
+   the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
 ## Chat event text
 

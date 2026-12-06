@@ -61,11 +61,11 @@ xmake prints the failing command's own output (`-v` for every command line). Aft
 
 **Always work in a dedicated `git worktree`, never the main checkout.**
 
-Worktrees for this repository live under `.claude/worktree/` inside the checkout, one directory per
+Worktrees for this repository live under `.claude/worktrees/` inside the checkout, one directory per
 branch, and that path is gitignored:
 
 ```
-git -C <repo> worktree add .claude/worktree/<branch> -b <branch> <base>
+git -C <repo> worktree add .claude/worktrees/<branch> -b <branch> <base>
 ```
 
 **A piece of work is not finished until it is in the main checkout's branch and its worktree is
@@ -90,10 +90,9 @@ add`; copy it in from the main checkout or the build stops at the first include 
 worktree with real work in progress. It is a convenience, not a substitute for removing your own worktree when you are done with it.
 
 The layer-lint baselines are tracked in the repository, under `scripts/baselines/`, so they exist in
-every worktree. `../iTgLegacy-notes/` (design reference, planning docs, session logs) is gitignored
-and therefore **does not exist in a fresh worktree at all** — it lives only in the original checkout.
-Reference that one there directly (e.g. `../iTgLegacy/../iTgLegacy-notes/docs/…`) rather than
-expecting a copy to appear in a new worktree.
+every worktree. The notes folder the owner keeps beside the checkout (design reference, planning docs, session
+logs) is outside the repository and git-ignored, so it **does not exist in a fresh worktree at all**. Nothing
+tracked may depend on it.
 
 ## Duplicate-definition scan
 

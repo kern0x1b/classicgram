@@ -55,7 +55,7 @@ Two real jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id
 
 DHCP-assigned IP, changes between sessions. Find it by scanning the local subnet for an open port
 22 (`arp -a`, then `nc -z -w1 <ip> 22` per candidate) rather than asking the user, unless the scan
-is genuinely ambiguous between two devices. Device addresses and the root password are not in this repository; read them from `../iTgLegacy-notes/environment.md` and export `TG_DEVICE` and `TG_DEVICE_PASSWORD` before running anything below.
+is genuinely ambiguous between two devices. Device addresses and the root password are not in this repository. They are in `device.iphone.env` at the root of the revenant checkout (`REVENANT_PATH`); that file is git-ignored there (`device.*.env`) and holds the keys `DEVICE_HOST`, `DEVICE_PORT`, `DEVICE_UDID` and `DEVICE_PASSWORD`. Never commit those values or print them: load the file into the shell and export `TG_DEVICE` (from `DEVICE_HOST`) and `TG_DEVICE_PASSWORD` (from `DEVICE_PASSWORD`) before running anything below.
 
 The device's OpenSSH predates modern clients' default algorithm set — a bare `ssh` fails with
 "no matching host key type found. Their offer: ssh-rsa,ssh-dss" unless legacy algorithms are
