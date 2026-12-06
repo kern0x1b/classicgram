@@ -508,9 +508,11 @@ local dependencies = {
     {"libyuv", "1971+2dd4257"},
     {"tdlib", "1.8.67"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
-    -- revenant's version is the one its pinned recipes list (xmake-requires.lock); "" leaves it out of the require string
+    -- revenant's version is the one its pinned recipes list (xmake-requires.lock); "" leaves it out of the require string.
+    -- No configs here: a configs table in add_requires is part of the lock key (revenant@libcxx#5a7b3a05), which the
+    -- lock does not hold. libcxx's packaged=true comes from add_requireconfs below, which also reaches the top level.
     {"openssl", "", "revenant@"},
-    {"libcxx", "", "revenant@", {packaged = true}},
+    {"libcxx", "", "revenant@"},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
@@ -523,6 +525,7 @@ for _, dependency in ipairs(dependencies) do
     table.insert(packages, dependency[1])
 end
 add_requireconfs("**.libcxx", {configs = {packaged = true}})
+add_requireconfs("libcxx", {configs = {packaged = true}})
 
 local function source_include_dirs()
     local skipped = {"src/Resources/images", "src/Resources/AppIcon", "src/Resources/Localization", "src/CallsEngine"}
@@ -800,6 +803,7 @@ check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua"
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
 check("tracked-files", {"xmake", "lua", "scripts/check-tracked-files.lua"}, {"**"})
+check("revenant-pin-self-test", {"xmake", "lua", "scripts/check-revenant-pin.lua", "--self-test"}, {"scripts/check-revenant-pin.lua"})
 check("revenant-pin", {"xmake", "lua", "scripts/check-revenant-pin.lua"}, {"xmake.lua", "xmake-requires.lock"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
