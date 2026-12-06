@@ -508,15 +508,18 @@ local dependencies = {
     {"libyuv", "1971+2dd4257"},
     {"tdlib", "1.8.67"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
-    {"openssl", "4.0.2", "revenant@"},
-    {"libcxx", "23.1.1", "revenant@", {packaged = true}},
+    -- revenant's version is the one its pinned recipes list (xmake-requires.lock); "" leaves it out of the require string
+    {"openssl", "", "revenant@"},
+    {"libcxx", "", "revenant@", {packaged = true}},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
-    add_requires((dependency[3] or "") .. dependency[1] .. " " .. dependency[2], {alias = dependency[1], configs = dependency[4]})
+    local name = (dependency[3] or "") .. dependency[1]
+    local requirement = dependency[2] == "" and name or (name .. " " .. dependency[2])
+    add_requires(requirement, {alias = dependency[1], configs = dependency[4]})
     table.insert(packages, dependency[1])
 end
 add_requireconfs("**.libcxx", {configs = {packaged = true}})
@@ -797,6 +800,7 @@ check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua"
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
 check("tracked-files", {"xmake", "lua", "scripts/check-tracked-files.lua"}, {"**"})
+check("revenant-pin", {"xmake", "lua", "scripts/check-revenant-pin.lua"}, {"xmake.lua", "xmake-requires.lock"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})

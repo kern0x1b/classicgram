@@ -41,10 +41,19 @@ run_step() {
   return $rc
 }
 
+# A build that rewrites xmake-requires.lock did not build the commit: the gate fails and names the file.
+# The lock is not reverted here, so the change stays visible in git diff.
+lock_unchanged() {
+  if ! git diff --quiet HEAD -- xmake-requires.lock; then
+    echo "FAIL xmake-requires.lock changed during the gate; the build did not use the commit's lock" > $GATE/status
+    exit 1
+  fi
+}
+
 fail() {
+  lock_unchanged
   echo "FAIL $1" > $GATE/status
   grep -a -E "error|Error|failed|FAIL" $LOGS/$1.log | head -40 >> $GATE/status
-  git checkout xmake-requires.lock 2>/dev/null
   exit 1
 }
 
@@ -63,7 +72,7 @@ breakdown() {
   done
 }
 
-git checkout xmake-requires.lock 2>/dev/null
+lock_unchanged
 [ "$(git rev-parse HEAD)" != "$H" ] && { echo "FAIL HEAD moved" > $GATE/status; exit 1; }
 breakdown
 { echo "PASS $H"; cat $GATE/times; } > $GATE/status
