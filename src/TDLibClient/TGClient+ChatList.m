@@ -8,6 +8,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 #import "TGFlattenChatList.h"
+#import "TGFolderSummaries.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -278,6 +279,12 @@ static NSCache *TGChatTitleCache(void) {
 		[self folderWithId:folderId.integerValue completion:^(TDChatFolder *definition, TDError *error) {
 			if (error) {
 				NSLog(@"TGClient: folder %@ definition failed: %@", folderId, error.message);
+				if (error.code == 404) {
+					self.folders = TGFolderSummariesRemovingId(self.folders, folderId);
+					[self.folderDefinitionsById removeObjectForKey:folderId];
+					[self saveCachedFolders];
+					[self rebuildChats];
+				}
 				return;
 			}
 			self.folderDefinitionsById[folderId] = definition;

@@ -247,6 +247,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "search_bar_pin/tg_search_bar_pin_tests.h"
 #import "unread_summary_key/tg_unread_summary_key_tests.h"
 #import "folder_chat_count/tg_folder_chat_count_tests.h"
+#import "folder_summaries/tg_folder_summaries_tests.h"
 #import "message_layout_cache/tg_message_layout_cache_tests.h"
 #import "storage_chat_titles/tg_storage_chat_titles_tests.h"
 #import "storage_kind_name/tg_storage_kind_name_tests.h"
@@ -2003,6 +2004,8 @@ int main(void) {
 				TGMessageLayoutCacheTestAFullCacheKeepsWhatWasReadLast},
 			{"folder_chat_count_a_zero_before_the_lists_are_loaded_is_not_kept",
 				TGFolderChatCountTestAZeroBeforeTheListsAreLoadedIsNotKept},
+			{"folder_summaries_a_removed_folder_leaves_the_others_in_order",
+				TGFolderSummariesTestARemovedFolderLeavesTheOthersInOrder},
 			{"unread_summary_key_the_chip_reads_what_the_badge_counts",
 				TGUnreadSummaryKeyTestTheChipReadsWhatTheBadgeCounts},
 			{"search_bar_pin_a_half_shown_search_bar_is_settled",

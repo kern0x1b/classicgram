@@ -5,6 +5,7 @@
 
 @interface TGClient (HostTestDouble)
 @property (nonatomic, assign) NSInteger tgTestSaveCachedChatsCallCount;
+@property (nonatomic, assign) NSInteger tgTestSaveCachedFoldersCallCount;
 @property (nonatomic, assign) NSInteger tgTestResetForAccountSwitchCallCount;
 @property (nonatomic, assign) NSInteger tgTestResumeFromBackgroundCallCount;
 @property (nonatomic, assign) NSInteger tgTestLogOutCallCount;
