@@ -16,6 +16,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 @interface TGClient ()
 @property (nonatomic, assign) NSInteger tgTestSaveCachedChatsCallCount;
+@property (nonatomic, assign) NSInteger tgTestSaveCachedFoldersCallCount;
 @property (nonatomic, assign) NSInteger tgTestResetForAccountSwitchCallCount;
 @property (nonatomic, assign) NSInteger tgTestResumeFromBackgroundCallCount;
 @property (nonatomic, assign) NSInteger tgTestLogOutCallCount;
@@ -59,6 +60,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 - (void)saveCachedChats {
 	self.tgTestSaveCachedChatsCallCount++;
+}
+
+- (void)saveCachedFolders {
+	self.tgTestSaveCachedFoldersCallCount++;
 }
 
 - (void)suspendForBackgroundWithCompletion:(void (^)(void))completion {
