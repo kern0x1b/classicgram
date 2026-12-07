@@ -7,7 +7,7 @@ version set in `xmake.lua` and is dated when it is released. The
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-06
+## [1.1.0] - 2026-12-07
 
 ### Changed for users
 
@@ -40,6 +40,11 @@ version set in `xmake.lua` and is dated when it is released. The
   cancel the recovery e-mail verification; the Stars balance follows account updates; VoiceOver skips
   absent message text.
 - Passkey functions are a deliberate gap on iOS 6.
+- Launch no longer waits on the main thread for the chat history cache, and picking a profile or story
+  photo encodes it in the background; chat list swipe actions are built when a row is swiped.
+- A profile photo that fails to encode no longer leaves the next pick marked as a public photo.
+- A cached chat folder that no longer exists on the server is removed instead of failing with "Not Found"
+  at every launch.
 
 ### Developers
 
