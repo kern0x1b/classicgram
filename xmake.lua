@@ -1,5 +1,5 @@
 set_project("itglegacy")
-set_version("1.0.2")
+set_version("1.1.0")
 set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
 
