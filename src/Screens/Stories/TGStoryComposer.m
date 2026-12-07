@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
+#import "TGImageStaging.h"
 #import "TDError.h"
 #import "TGAccountInfoService.h"
 #import "TGStoryPeriod.h"
@@ -66,6 +67,12 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	if (completion != nil)
 		completion(posted);
 	[TGStoryComposersInFlight() removeObject:self];
+}
+
+// Open until finishPosted removes it from the in-flight list (also on an account switch). Work that finishes
+// later, such as an encode or a picker dismissal, checks this before it shows anything.
+- (BOOL)isOpen {
+	return [TGStoryComposersInFlight() containsObject:self];
 }
 
 - (void)showMessage:(NSString *)message {
@@ -306,6 +313,8 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
 		[_host dismissViewControllerAnimated:YES completion:^{
+			if (![self isOpen])
+				return;
 			if (staged)
 				[self presentOptions];
 			else
@@ -318,13 +327,20 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	if (![image isKindOfClass:[UIImage class]])
 		image = [info objectForKey:UIImagePickerControllerOriginalImage];
 
-	BOOL staged = [image isKindOfClass:[UIImage class]] && [self stageImage:image];
-	[_host dismissViewControllerAnimated:YES completion:^{
-		if (staged)
-			[self presentOptions];
-		else
-			[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
-	}];
+	void (^finish)(BOOL) = ^(BOOL staged) {
+		[_host dismissViewControllerAnimated:YES completion:^{
+			if (![self isOpen])
+				return;
+			if (staged)
+				[self presentOptions];
+			else
+				[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
+		}];
+	};
+	if ([image isKindOfClass:[UIImage class]])
+		[self stageImage:image completion:finish];
+	else
+		finish(NO);
 }
 
 - (void)failStaging:(NSString *)fallback {
@@ -339,15 +355,17 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 				[[NSDate date] timeIntervalSince1970] * 1000.0, extension]];
 }
 
-- (BOOL)stageImage:(UIImage *)image {
+// Renders and encodes the canvas off the main thread. The preview and staged path are set on main,
+// before completion runs, and only when the file was written.
+- (void)stageImage:(UIImage *)image completion:(void (^)(BOOL staged))completion {
 	NSString *path = [self temporaryPathWithExtension:@"jpg"];
-	BOOL written = NO;
+	__block UIImage *composed = nil;
 
-	@autoreleasepool {
+	TGStageEncodedFile(^NSData * {
 		CGSize canvas = CGSizeMake(720.0f, 1280.0f);
 		CGSize source = image.size;
 		if (source.width < 1.0f || source.height < 1.0f)
-			return NO;
+			return nil;
 
 		BOOL portrait = source.height >= source.width;
 		CGFloat scale = portrait
@@ -358,25 +376,22 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			floor((canvas.height - drawn.height) / 2.0f),
 			drawn.width, drawn.height);
 
-		UIImage *composed = TGRenderImage(canvas, YES, 1.0f, ^{
+		composed = TGRenderImage(canvas, YES, 1.0f, ^{
 			[[UIColor blackColor] setFill];
 			UIRectFill(CGRectMake(0, 0, canvas.width, canvas.height));
 			[image drawInRect:target];
 		});
-
-		NSData *data = UIImageJPEGRepresentation(composed, 0.87f);
-		if (data.length != 0)
-			written = [data writeToFile:path atomically:YES];
-		if (written)
+		return UIImageJPEGRepresentation(composed, 0.87f);
+	}, path, ^(NSString *staged) {
+		BOOL written = staged.length != 0;
+		if (written) {
 			_preview = composed;
-	}
-
-	if (!written)
-		return NO;
-	_path = path;
-	_isVideo = NO;
-	_duration = 0.0;
-	return YES;
+			_path = staged;
+			_isVideo = NO;
+			_duration = 0.0;
+		}
+		completion(written);
+	});
 }
 
 static BOOL TGVideoFrameLooksBlack(CGImageRef frame) {

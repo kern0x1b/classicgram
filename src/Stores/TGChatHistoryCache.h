@@ -14,4 +14,7 @@ extern const NSInteger TGChatHistoryCacheFormat;
 - (void)clear;
 - (void)setAccountScope:(NSString *)accountScope;
 
+// YES once the disk load for the current scope has been applied (on the main thread).
+@property (nonatomic, readonly, getter=isLoaded) BOOL loaded;
+
 @end

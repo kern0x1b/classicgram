@@ -147,7 +147,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 
 	data.multiSelecting = self.multiSelecting;
 	data.selected = [self.selectedChatIds containsObject:@(chatId)];
-	data.swipeActions = [self swipeActionsForChat:chat];
+	data.swipeKinds = [self swipeKindsForChat:chat];
 	return data;
 }
 

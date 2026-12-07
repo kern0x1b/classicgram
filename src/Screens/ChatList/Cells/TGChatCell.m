@@ -242,7 +242,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 - (void)swipeRecognised:(TGSwipeGestureRecognizer *)recogniser {
 	if (recogniser.state != UIGestureRecognizerStateRecognized || self.editing)
 		return;
-	if (!self.swipeActions.count || _swipeActionsVisible)
+	if (!self.swipeKinds.count || _swipeActionsVisible)
 		return;
 
 	[self setSelected:NO];
@@ -418,6 +418,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self setSwipeActionsVisible:NO animated:NO];
 	[self setCoveredContentAlpha:1.0f];
 	self.chatId = 0;
+	self.swipeKinds = nil;
 	self.swipeActions = nil;
 	self.onSwipeOpen = nil;
 	self.onSwipeAction = nil;

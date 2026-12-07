@@ -41,7 +41,7 @@
 @property (nonatomic, assign) BOOL multiSelecting;
 @property (nonatomic, assign) BOOL selected;
 @property (nonatomic, strong) TDChat *chat;
-@property (nonatomic, copy) NSArray *swipeActions;
+@property (nonatomic, copy) NSArray *swipeKinds;
 @property (nonatomic, weak) TGChatListViewController *controller;
 
 @end

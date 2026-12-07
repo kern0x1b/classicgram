@@ -22,5 +22,8 @@ TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void);
 TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void);
 TGTestOutcome TGChatHistoryCacheTestPersistConversionCost(void);
 TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void);
+TGTestOutcome TGChatHistoryCacheTestClearDuringPendingLoadStaysCleared(void);
+TGTestOutcome TGChatHistoryCacheTestWriteBeforeLoadSurvivesLoad(void);
+TGTestOutcome TGChatHistoryCacheTestPersistBeforeLoadIsDeferred(void);
 
 #endif

@@ -16,7 +16,8 @@ void TGStageEncodedFile(TGStagingEncoder encode, NSString *path, void (^completi
 		NSString *staged = nil;
 		@autoreleasepool {
 			NSData *data = encoder();
-			if (data.length && [data writeToFile:path atomically:YES])
+			// A nil or empty path has nowhere to write; completion then reports nil rather than raising.
+			if (data.length && path.length && [data writeToFile:path atomically:YES])
 				staged = path;
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{ done(staged); });

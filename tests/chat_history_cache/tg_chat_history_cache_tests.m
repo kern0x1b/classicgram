@@ -24,13 +24,21 @@ static NSString *TGTestChatHistoryCachePath(NSString *directory) {
 	return [directory stringByAppendingPathComponent:@"chat-history.plist"];
 }
 
+// Spins the main run loop rather than sleeping: the disk load is applied on the main queue, so a blocked
+// main thread would never let it land.
 static BOOL TGTestWaitForCondition(BOOL (^condition)(void)) {
 	for (int i = 0; i < 400; i++) {
 		if (condition())
 			return YES;
-		usleep(5000);
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
 	}
 	return NO;
+}
+
+static BOOL TGTestWaitUntilLoaded(TGChatHistoryCache *cache) {
+	return TGTestWaitForCondition(^BOOL{
+		return cache.loaded;
+	});
 }
 
 TGTestOutcome TGChatHistoryCacheTestMissingChatReturnsNil(void) {
@@ -38,6 +46,7 @@ TGTestOutcome TGChatHistoryCacheTestMissingChatReturnsNil(void) {
 	NSString *directory = TGTestCacheDirectory();
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	NSArray *messages = [cache messagesForChat:999 thread:0];
 
 	TGTestExpectTrue(&outcome, messages == nil, "a chat that was never stored must return nil");
@@ -125,6 +134,7 @@ TGTestOutcome TGChatHistoryCacheTestOverCapacityEvictsOldestEntry(void) {
 	[cache setMessages:@[ @{@"id" : @2} ] forChat:2 thread:0];
 	[cache setMessages:@[ @{@"id" : @3} ] forChat:3 thread:0];
 	[cache setMessages:@[ @{@"id" : @4} ] forChat:4 thread:0];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the reads");
 
 	TGTestExpectTrue(&outcome, [cache messagesForChat:1 thread:0] == nil,
 			"the oldest chat must be evicted once the cache holds more than its limit");
@@ -149,6 +159,7 @@ TGTestOutcome TGChatHistoryCacheTestReinsertingKeyMovesItToNewest(void) {
 	[cache setMessages:@[ @{@"id" : @3} ] forChat:3 thread:0];
 	[cache setMessages:@[ @{@"id" : @11} ] forChat:1 thread:0];
 	[cache setMessages:@[ @{@"id" : @4} ] forChat:4 thread:0];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the reads");
 
 	TGTestExpectTrue(&outcome, [cache messagesForChat:2 thread:0] == nil,
 			"re-touching chat 1 must make chat 2 the oldest, so chat 2 is the one evicted");
@@ -213,6 +224,7 @@ TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(vo
 	}
 
 	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(reader), "the disk load must be applied before the read");
 	NSArray *reloaded = [reader messagesForChat:42 thread:0];
 
 	TGTestExpectEqualInteger(&outcome, reloaded.count, 1, "a fresh instance must load the persisted chat");
@@ -251,9 +263,11 @@ TGTestOutcome TGChatHistoryCacheTestSwitchingAwayAndBackKeepsQueuedWrites(void) 
 	NSString *directory = TGTestCacheDirectory();
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the initial disk load must be applied first");
 	[cache setMessages:@[ @{@"id" : @1, @"text" : @"kept"} ] forChat:9 thread:0];
 	[cache setAccountScope:@"1"];
 	[cache setAccountScope:nil];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the scope's disk load must be applied before the read");
 
 	NSArray *back = [cache messagesForChat:9 thread:0];
 	TGTestExpectEqualInteger(&outcome, back.count, 1,
@@ -269,12 +283,14 @@ TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void) {
 	NSString *directory = TGTestCacheDirectory();
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the initial disk load must be applied first");
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:7 thread:0];
 	[cache persist];
 	[cache clear];
 	[cache persist];
 
 	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(reader), "the disk load must be applied before the read");
 	TGTestExpectTrue(&outcome, [reader messagesForChat:7 thread:0] == nil,
 			"clearing and persisting an empty cache must not let an earlier queued write "
 			"bring the chat back");
@@ -306,6 +322,7 @@ TGTestOutcome TGChatHistoryCacheTestUnversionedFileIsDiscarded(void) {
 	TGTestWriteCacheFile(directory, TGTestStaleMessageFile());
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	TGTestExpectTrue(&outcome, [cache messagesForChat:100 thread:0] == nil,
 		"a cache written before versioning must not restore, since its message shape is unknown");
 	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)],
@@ -323,6 +340,7 @@ TGTestOutcome TGChatHistoryCacheTestAnotherFormatIsDiscarded(void) {
 		@"payload" : TGTestStaleMessageFile()});
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	TGTestExpectTrue(&outcome, [cache messagesForChat:100 thread:0] == nil,
 		"a cache written at a different format must not restore");
 	TGTestExpectTrue(&outcome, ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)],
@@ -340,6 +358,7 @@ TGTestOutcome TGChatHistoryCacheTestMatchingFormatRestores(void) {
 		@"payload" : @{@"100:0" : @[ @{@"id" : @1,
 			@"reactions" : @"\U0001F44D 3"} ]}});
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before the read");
 	NSArray *restored = [cache messagesForChat:100 thread:0];
 
 	TGTestExpectEqualInteger(&outcome, restored.count, 1,
@@ -400,13 +419,15 @@ TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void) {
 	TGTestWriteCacheFile(directory, TGTestOpenHistoryPayload(messagesPerChat));
 
 	TGChatHistoryCache *cold = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	// The first open pays for the disk load (read, decode, merge) before the first read can answer.
 	CFAbsoluteTime firstStart = CFAbsoluteTimeGetCurrent();
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cold), "the cold instance's disk load must be applied");
 	[cold messagesForChat:100 thread:0];
 	double firstMs = (CFAbsoluteTimeGetCurrent() - firstStart) * 1000.0;
 	fprintf(stdout, "       CHAT_OPEN_FIRST_MS %.2f\n", firstMs);
 
 	TGChatHistoryCache *warm = [[TGChatHistoryCache alloc] initWithDirectory:directory];
-	usleep(700000);
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(warm), "the warm instance's disk load must be applied");
 	CFAbsoluteTime mergeStart = CFAbsoluteTimeGetCurrent();
 	NSArray *restored = [warm messagesForChat:100 thread:0];
 	double mergeMs = (CFAbsoluteTimeGetCurrent() - mergeStart) * 1000.0;
@@ -448,6 +469,7 @@ TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void) {
 	NSString *directory = TGTestCacheDirectory();
 	@autoreleasepool {
 		TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+		TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied before writes");
 		NSMutableArray *messages = [TGTestTypedHistoryMessages(3) mutableCopy];
 		[cache setMessages:messages forChat:77 thread:0];
 		[cache persist];
@@ -461,9 +483,91 @@ TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void) {
 	}
 
 	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(reader), "the reader's disk load must be applied before the read");
 	NSArray *restored = [reader messagesForChat:77 thread:0];
 	TGTestExpectEqualInteger(&outcome, restored.count, 3,
 		"the persisted file must hold the array as it was when persist was called");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+// The payload dictionary of the cache file on disk, or nil when there is no file.
+static NSDictionary *TGTestPayloadOnDisk(NSString *directory) {
+	NSDictionary *envelope = [NSDictionary dictionaryWithContentsOfFile:TGTestChatHistoryCachePath(directory)];
+	NSDictionary *payload = envelope[@"payload"];
+	return [payload isKindOfClass:NSDictionary.class] ? payload : nil;
+}
+
+TGTestOutcome TGChatHistoryCacheTestClearDuringPendingLoadStaysCleared(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat),
+		@"payload" : @{@"100:0" : @[ @{@"id" : @1, @"text" : @"old"} ]}});
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	[cache setMessages:@[] forChat:100 thread:0];
+	[cache setMessages:@[ @{@"id" : @2, @"text" : @"new"} ] forChat:200 thread:0];
+
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied");
+	TGTestExpectTrue(&outcome, [cache messagesForChat:100 thread:0] == nil,
+		"a chat cleared while the load was pending must not come back from the stored copy");
+	TGTestExpectTrue(&outcome, [cache messagesForChat:200 thread:0] != nil,
+		"a write made while the load was pending must survive the load");
+
+	[cache persist];
+	BOOL wrote = TGTestWaitForCondition(^BOOL{
+		return TGTestPayloadOnDisk(directory)[@"200:0"] != nil;
+	});
+	TGTestExpectTrue(&outcome, wrote, "persist must write the chat that was kept");
+	TGTestExpectTrue(&outcome, TGTestPayloadOnDisk(directory)[@"100:0"] == nil,
+		"persist must not write the old history of a chat cleared while the load was pending");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestWriteBeforeLoadSurvivesLoad(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat),
+		@"payload" : @{@"100:0" : @[ @{@"id" : @1, @"text" : @"stored"} ],
+			@"200:0" : @[ @{@"id" : @2, @"text" : @"stored"} ]}});
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	[cache setMessages:@[ @{@"id" : @3, @"text" : @"fresh"} ] forChat:200 thread:0];
+
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied");
+	NSArray *untouched = [cache messagesForChat:100 thread:0];
+	NSArray *written = [cache messagesForChat:200 thread:0];
+	TGTestExpectEqualInteger(&outcome, untouched.count, 1,
+		"a stored chat with no write this session must be merged in when the load lands");
+	TGTestExpectTrue(&outcome, [written.firstObject[@"text"] isEqualToString:@"fresh"],
+		"a write made before the load lands must not be replaced by the stored copy");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestPersistBeforeLoadIsDeferred(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat),
+		@"payload" : @{@"100:0" : @[ @{@"id" : @1, @"text" : @"stored"} ]}});
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	// With nothing in memory yet, a persist that ran now would remove the file that still holds the stored chat.
+	[cache persist];
+
+	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied");
+	BOOL keptOnDisk = TGTestWaitForCondition(^BOOL{
+		return TGTestPayloadOnDisk(directory)[@"100:0"] != nil;
+	});
+	TGTestExpectTrue(&outcome, keptOnDisk,
+		"a persist requested before the load must wait for it, then write the merged history");
+	NSArray *merged = [cache messagesForChat:100 thread:0];
+	TGTestExpectTrue(&outcome, [merged.firstObject[@"text"] isEqualToString:@"stored"],
+		"the stored chat must be in memory after the deferred persist");
 
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;

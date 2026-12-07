@@ -5,6 +5,7 @@
 #import "TGRootListBridge.h"
 #import "TGRootFields.h"
 #import "TGNotificationCatalog.h"
+#import "TGImageStaging.h"
 #import "TGClient.h"
 #import "TDLib.h"
 #import "TGComplaintAlert.h"
@@ -391,31 +392,39 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)takeProfilePhoto:(UIImage *)image {
-	CGSize size = image.size;
-	CGFloat limit = 640.0f;
-	CGFloat scale = MIN(1.0f, MIN(limit / MAX(size.width, 1.0f), limit / MAX(size.height, 1.0f)));
-	UIImage *sized = image;
-	if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
-		CGSize target = CGSizeMake(floor(size.width * scale),
-			floor(size.height * scale));
-		sized = TGRenderImage(target, YES, 1.0f, ^{
-			[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
-		}) ?: image;
-	}
-	NSData *jpeg = UIImageJPEGRepresentation(sized, 0.8f);
-	NSString *path = [NSTemporaryDirectory()
-		stringByAppendingPathComponent:@"tg-profile-photo.jpg"];
-	if (!jpeg || ![jpeg writeToFile:path atomically:YES])
-		return;
+	// Resize and encode off the main thread; the upload starts on main once the file is written.
+	// A unique name keeps a second pick from overwriting a file an earlier upload still reads.
+	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setProfilePhotoAtPath:path completion:^(TDError *error) {
-		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-		if (error)
+	TGStageEncodedFile(^NSData * {
+		CGSize size = image.size;
+		CGFloat limit = 640.0f;
+		CGFloat scale = MIN(1.0f, MIN(limit / MAX(size.width, 1.0f), limit / MAX(size.height, 1.0f)));
+		UIImage *sized = image;
+		if (scale < 1.0f || image.imageOrientation != UIImageOrientationUp) {
+			CGSize target = CGSizeMake(floor(size.width * scale),
+				floor(size.height * scale));
+			sized = TGRenderImage(target, YES, 1.0f, ^{
+				[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
+			}) ?: image;
+		}
+		return UIImageJPEGRepresentation(sized, 0.8f);
+	}, path, ^(NSString *staged) {
+		if (!staged)
 			return;
-		weakSelf.accountPhoto = nil;
-		[weakSelf loadAccountPhoto];
-		[weakSelf refreshScreen];
-	}];
+		[TGSettingsService setProfilePhotoAtPath:staged completion:^(TDError *error) {
+			[[NSFileManager defaultManager] removeItemAtPath:staged error:NULL];
+			if (error)
+				return;
+			TGRootSettingsViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			strongSelf.accountPhoto = nil;
+			[strongSelf loadAccountPhoto];
+			[strongSelf refreshScreen];
+		}];
+	});
 }
 
 #pragma mark - pickers and sheets
