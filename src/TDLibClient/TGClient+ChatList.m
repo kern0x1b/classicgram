@@ -8,7 +8,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 #import "TGFlattenChatList.h"
-#import "TGFolderSummaries.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -279,19 +278,6 @@ static NSCache *TGChatTitleCache(void) {
 		[self folderWithId:folderId.integerValue completion:^(TDChatFolder *definition, TDError *error) {
 			if (error) {
 				NSLog(@"TGClient: folder %@ definition failed: %@", folderId, error.message);
-				if (error.code == 404) {
-					// A late answer for a folder that left the list must not rewrite the cache.
-					NSArray *current = self.folders;
-					if (!current)
-						return;
-					NSArray *remaining = TGFolderSummariesRemovingId(current, folderId);
-					if (remaining == current)
-						return;
-					self.folders = remaining;
-					[self.folderDefinitionsById removeObjectForKey:folderId];
-					[self saveCachedFolders];
-					[self rebuildChats];
-				}
 				return;
 			}
 			self.folderDefinitionsById[folderId] = definition;
