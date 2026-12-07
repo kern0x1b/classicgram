@@ -14,14 +14,33 @@ static BOOL TGFolderSummariesWait(BOOL (^condition)(void)) {
 	return condition();
 }
 
-static TDChatFolder *TGFolderSummariesDefinition(NSString *title) {
-	return [TDChatFolder objectWithJSON:TDFixtureJSON(@"chatFolder", @{
+static NSDictionary *TGFolderSummariesDefinitionJSON(NSString *title) {
+	return TDFixtureJSON(@"chatFolder", @{
 			@"name" : TDFixtureJSON(@"chatFolderName", @{
 					@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : title, @"entities" : @[] }),
 					@"animate_custom_emoji" : @NO,
 			}),
 			@"icon" : TDFixtureJSON(@"chatFolderIcon", @{ @"name" : @"folder" }),
-		})];
+		});
+}
+
+static TDChatFolder *TGFolderSummariesDefinition(NSString *title) {
+	return [TDChatFolder objectWithJSON:TGFolderSummariesDefinitionJSON(title)];
+}
+
+// A client that caches two folders, 11 ("kept") and 22 ("deleted"), with one chat in the store.
+static TGClient *TGFolderSummariesSeededClient(TDChatFolder *kept, TDChatFolder *deleted, TDChat *chat) {
+	TGClient *client = [[TGClient alloc] init];
+	client.folders = @[
+			@{ @"id" : @11, @"title" : @"kept" },
+			@{ @"id" : @22, @"title" : @"deleted" },
+	];
+	client.folderDefinitionsById = [NSMutableDictionary dictionaryWithDictionary:@{
+			@(11) : kept,
+			@(22) : deleted,
+	}];
+	client.chatsById = [NSMutableDictionary dictionaryWithObject:chat forKey:@(-300000009)];
+	return client;
 }
 
 TGTestOutcome TGFolderSummariesTestARemovedFolderLeavesTheOthersInOrder(void) {
@@ -58,23 +77,14 @@ TGTestOutcome TGFolderSummariesTestBDeletedFolderDefinitionIsDroppedFromTheStore
 	TGTestExpectTrue(&outcome, keptDefinition != nil && deletedDefinition != nil,
 			"the seed folder definitions decode");
 
-	TGClient *client = [[TGClient alloc] init];
-	client.folders = @[
-			@{ @"id" : @11, @"title" : @"kept" },
-			@{ @"id" : @22, @"title" : @"deleted" },
-	];
-	client.folderDefinitionsById = [NSMutableDictionary dictionaryWithDictionary:@{
-			@(11) : keptDefinition,
-			@(22) : deletedDefinition,
-	}];
-
 	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @(-300000009),
 			@"type" : TDFixtureJSON(@"chatTypeBasicGroup", @{ @"basic_group_id" : @9 }),
 			@"title" : @"One chat",
 		})];
 	TGTestExpectTrue(&outcome, chat != nil, "the seed chat decodes");
-	client.chatsById = [NSMutableDictionary dictionaryWithObject:chat forKey:@(-300000009)];
+
+	TGClient *client = TGFolderSummariesSeededClient(keptDefinition, deletedDefinition, chat);
 
 	NSArray *chatsBefore = client.chats;
 	[client refreshFolderTagDefinitions];
@@ -86,7 +96,7 @@ TGTestOutcome TGFolderSummariesTestBDeletedFolderDefinitionIsDroppedFromTheStore
 	raw(@{ @"@type" : @"error", @"code" : @404, @"message" : @"Not Found" });
 
 	TGTestExpectTrue(&outcome, TGFolderSummariesWait(^BOOL{
-			return client.tgTestSaveCachedFoldersCallCount == 1 && client.chats.count == 1;
+			return client.tgTestSaveCachedFoldersCallCount == 1 && client.chats != chatsBefore;
 		}), "the 404 answer is delivered and the client saves and rebuilds");
 
 	TGTestExpectTrue(&outcome, client.folders.count == 1 && [client.folders[0][@"id"] isEqual:@11],
@@ -99,6 +109,53 @@ TGTestOutcome TGFolderSummariesTestBDeletedFolderDefinitionIsDroppedFromTheStore
 			"the folder cache is saved exactly once");
 	TGTestExpectTrue(&outcome, client.chats != chatsBefore,
 			"the chat list is rebuilt after the deletion");
+
+	// An error that is not a 404 changes nothing and saves nothing.
+	// The answers are decoded in order on one serial queue, so the answer for folder 11
+	// (a success that rebuilds the chat list) is the marker: once it has landed, the
+	// answer for folder 22 before it has been handled too.
+	TGClient *otherError = TGFolderSummariesSeededClient(keptDefinition, deletedDefinition, chat);
+	NSArray *otherErrorChats = otherError.chats;
+	[otherError refreshFolderTagDefinitions];
+	TGTestExpectEqualInteger(&outcome, otherError.tgTestSentRequests.count, 2,
+			"a non-404 case: both cached folders are fetched once");
+
+	void (^otherRaw)(NSDictionary *) = otherError.tgTestSentCompletions[1];
+	otherRaw(@{ @"@type" : @"error", @"code" : @500, @"message" : @"Internal Server Error" });
+	void (^otherKeptRaw)(NSDictionary *) = otherError.tgTestSentCompletions[0];
+	otherKeptRaw(TGFolderSummariesDefinitionJSON(@"kept"));
+
+	TGTestExpectTrue(&outcome, TGFolderSummariesWait(^BOOL{
+			return otherError.chats != otherErrorChats;
+		}), "a non-404 case: the marker answer for folder 11 is handled");
+	TGTestExpectTrue(&outcome, otherError.folders.count == 2 && [otherError.folders[1][@"id"] isEqual:@22],
+			"a failure that is not a 404 keeps every cached folder in its place");
+	TGTestExpectTrue(&outcome, otherError.folderDefinitionsById[@(22)] != nil,
+			"a failure that is not a 404 keeps the folder's definition");
+	TGTestExpectEqualInteger(&outcome, otherError.tgTestSaveCachedFoldersCallCount, 0,
+			"a failure that is not a 404 saves nothing");
+
+	// A 404 for a folder that already left the list saves nothing.
+	TGClient *alreadyGone = TGFolderSummariesSeededClient(keptDefinition, deletedDefinition, chat);
+	NSArray *alreadyGoneChats = alreadyGone.chats;
+	[alreadyGone refreshFolderTagDefinitions];
+	TGTestExpectEqualInteger(&outcome, alreadyGone.tgTestSentRequests.count, 2,
+			"an already-removed case: both cached folders are fetched once");
+
+	// The folder leaves the list before its late answer arrives.
+	alreadyGone.folders = @[ @{ @"id" : @11, @"title" : @"kept" } ];
+	void (^goneRaw)(NSDictionary *) = alreadyGone.tgTestSentCompletions[1];
+	goneRaw(@{ @"@type" : @"error", @"code" : @404, @"message" : @"Not Found" });
+	void (^goneKeptRaw)(NSDictionary *) = alreadyGone.tgTestSentCompletions[0];
+	goneKeptRaw(TGFolderSummariesDefinitionJSON(@"kept"));
+
+	TGTestExpectTrue(&outcome, TGFolderSummariesWait(^BOOL{
+			return alreadyGone.chats != alreadyGoneChats;
+		}), "an already-removed case: the marker answer for folder 11 is handled");
+	TGTestExpectEqualInteger(&outcome, alreadyGone.tgTestSaveCachedFoldersCallCount, 0,
+			"a 404 for a folder that is no longer listed saves nothing");
+	TGTestExpectTrue(&outcome, alreadyGone.folders.count == 1 && [alreadyGone.folders[0][@"id"] isEqual:@11],
+			"a 404 for a folder that is no longer listed keeps the list as it is");
 
 	return outcome;
 }

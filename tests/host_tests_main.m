@@ -2006,6 +2006,8 @@ int main(void) {
 				TGFolderChatCountTestAZeroBeforeTheListsAreLoadedIsNotKept},
 			{"folder_summaries_a_removed_folder_leaves_the_others_in_order",
 				TGFolderSummariesTestARemovedFolderLeavesTheOthersInOrder},
+			{"folder_summaries_a_deleted_folder_definition_is_dropped_from_the_stores",
+				TGFolderSummariesTestBDeletedFolderDefinitionIsDroppedFromTheStores},
 			{"unread_summary_key_the_chip_reads_what_the_badge_counts",
 				TGUnreadSummaryKeyTestTheChipReadsWhatTheBadgeCounts},
 			{"search_bar_pin_a_half_shown_search_bar_is_settled",
