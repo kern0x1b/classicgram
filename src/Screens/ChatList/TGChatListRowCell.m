@@ -89,6 +89,8 @@
 	__weak TGChatListViewController *weakController = data.controller;
 	__weak TGChatListRowCell *weakCell = self;
 	self.swipeKinds = data.swipeKinds;
+	// The actions belong to the previous row's kinds, so they are dropped with them, as prepareForReuse does.
+	self.swipeActions = nil;
 	NSArray *swipeKinds = data.swipeKinds;
 	TDChat *swipeChat = data.chat;
 	// Titles are localized, so they are built here, when the row opens, and only for that row.
