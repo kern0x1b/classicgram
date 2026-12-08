@@ -120,6 +120,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "privacy_bots_flags/tg_privacy_bots_flags_tests.h"
 #import "wallpaper_row_text/tg_wallpaper_row_text_tests.h"
 #import "item_builders/tg_item_builders_tests.h"
+#import "message_index/tg_message_index_tests.h"
 #import "story_helpers/tg_story_helpers_tests.h"
 #import "calls_row/tg_calls_row_tests.h"
 #import "base64/tg_base64_tests.h"
@@ -247,7 +248,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "search_bar_pin/tg_search_bar_pin_tests.h"
 #import "unread_summary_key/tg_unread_summary_key_tests.h"
 #import "folder_chat_count/tg_folder_chat_count_tests.h"
-#import "folder_summaries/tg_folder_summaries_tests.h"
 #import "message_layout_cache/tg_message_layout_cache_tests.h"
 #import "storage_chat_titles/tg_storage_chat_titles_tests.h"
 #import "storage_kind_name/tg_storage_kind_name_tests.h"
@@ -2004,10 +2004,6 @@ int main(void) {
 				TGMessageLayoutCacheTestAFullCacheKeepsWhatWasReadLast},
 			{"folder_chat_count_a_zero_before_the_lists_are_loaded_is_not_kept",
 				TGFolderChatCountTestAZeroBeforeTheListsAreLoadedIsNotKept},
-			{"folder_summaries_a_removed_folder_leaves_the_others_in_order",
-				TGFolderSummariesTestARemovedFolderLeavesTheOthersInOrder},
-			{"folder_summaries_a_deleted_folder_definition_is_dropped_from_the_stores",
-				TGFolderSummariesTestBDeletedFolderDefinitionIsDroppedFromTheStores},
 			{"unread_summary_key_the_chip_reads_what_the_badge_counts",
 				TGUnreadSummaryKeyTestTheChipReadsWhatTheBadgeCounts},
 			{"search_bar_pin_a_half_shown_search_bar_is_settled",
@@ -3813,6 +3809,12 @@ int main(void) {
 				TGDebugHarnessRouteTestRejectsUnknownHostsCaseAndExtraSegments},
 			{"debug_harness_route_keeps_every_existing_command",
 				TGDebugHarnessRouteTestKeepsEveryExistingCommand},
+			{"message_index_existing_id_is_found",
+				TGMessageIndexTestExistingIdIsFound},
+			{"message_index_new_id_is_not_found",
+				TGMessageIndexTestNewIdIsNotFound},
+			{"message_index_empty_array_is_not_found",
+				TGMessageIndexTestEmptyArrayIsNotFound},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

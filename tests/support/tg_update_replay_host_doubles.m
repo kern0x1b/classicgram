@@ -53,6 +53,9 @@
 
 @implementation TGClient (UpdateReplaySeam)
 
+- (void)saveCachedFolders {
+}
+
 - (void)send:(NSDictionary *)request {
 	[self request:request deadline:0 completion:nil];
 }

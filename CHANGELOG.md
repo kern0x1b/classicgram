@@ -43,8 +43,7 @@ version set in `xmake.lua` and is dated when it is released. The
 - Launch no longer waits on the main thread for the chat history cache, and picking a profile or story
   photo encodes it in the background; chat list swipe actions are built when a row is swiped.
 - A profile photo that fails to encode no longer leaves the next pick marked as a public photo.
-- A cached chat folder that no longer exists on the server is removed instead of failing with "Not Found"
-  at every launch.
+- An open chat shows incoming and sent messages again.
 
 ### Developers
 
