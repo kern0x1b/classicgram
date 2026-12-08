@@ -1,153 +1,67 @@
 ---
 name: build-and-verify
-description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree for it, reading a build failure, checking for duplicate method definitions after moving code between files, or running the layer lint. Covers what the build's binary checks refuse, and why a naive duplicate scan misses real duplicates.
+description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree, reading a build failure, checking for duplicate methods after a refactor, or running the layer lint.
 ---
 
 # Build and verify
 
-## Building
-
-The build is revenant's xmake reading `xmake.lua`. `REVENANT_PATH` must name a revenant checkout (the directory
-holding `toolchain/addon.lua` and `xmakew`); `xmake.lua` stops with a message when it does not. Run xmake through
-that checkout's `xmakew`, never a system xmake, which installs the addon globally. Pass `-P .` to every call from
-the project root: `xmakew` hands its arguments on unchanged, and without `-P` it builds revenant's own project.
-
-The checkout must stand on the pinned commit, the one in the `revenant@` entries of `xmake-requires.lock`:
-package recipes are read from that commit of `https://github.com/kern0x1b/revenant.git`, not from the checkout,
-and `xmakew` refuses a checkout at another commit. A build never moves the pin; moving it is a change of its own
-(`README.md`, Building).
+`REVENANT_PATH` names a revenant checkout (the directory with `toolchain/addon.lua` and `xmakew`). `xmake.lua` stops
+without it. Run every call through that checkout's `xmakew` with `-P .` from the project root.
 
 ```
 export REVENANT_PATH=/path/to/revenant
-"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y        # once per checkout and per worktree
-"$REVENANT_PATH/xmakew" build -P . -y                         # build/iphoneos/armv7/release/Telegram.app, plus the tweak and the daemon
-"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness        # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
-"$REVENANT_PATH/xmakew" deb -P . -y                           # the .deb files; the app merged from armv7 and arm64
-"$REVENANT_PATH/xmakew" check -P .                            # every check under scripts/, as declared in xmake.lua
+"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y     # once per checkout and worktree
+"$REVENANT_PATH/xmakew" build -P . -y                      # build/iphoneos/armv7/release/Telegram.app
+"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness     # with the telegramdev:// harness: build/harness/Telegram.app
+"$REVENANT_PATH/xmakew" deb -P . -y                        # the .deb files
+"$REVENANT_PATH/xmakew" check -P .                         # every check declared in xmake.lua
 ```
 
-xmake builds every package missing from the store. LLVM is built from source, so the first configure on a
-machine takes hours (revenant's `docs/guides/getting-started.md`).
+- Add `-y` and stdin from `/dev/null` to unattended calls, or xmake waits for an answer.
+- The checkout must stand on the commit of the `revenant@` entries in `xmake-requires.lock`; `xmakew` refuses another.
+  A build never moves the pin.
+- The first configure builds LLVM from source and takes hours.
+- After a script change inside a `package()`, raise its `revision`, or the old build is reused.
+- Exit 0 means the binary checks passed (minimum iOS version, dyld cache imports, Thumb bits, `__PAGEZERO`, entitlements).
+  A refusal names the file; the input is wrong.
+- Confirm the bundle is newer than your last edit: `ls -la build/iphoneos/armv7/release/Telegram.app/Telegram`. If a fix
+  seems to have no effect, `touch` the file and check that its compile line appears.
+- Grep the whole log: `grep -iE "error:|refus|Undefined symbols"`.
 
-Every dependency is a `package()` in `xmake.lua`, built into the package store of the pinned xmake
-(`XMAKE_GLOBALDIR`, which `xmakew` sets, shared by every worktree). The toolchain's own packages come from the
-checkout: `includes("@addon/revenant/apple-ios")` requires the iPhoneOS SDK (`iphoneos-sdk`), `ld64`, `ldid`, `llvm`
-and `firmware-tools`, and the packages in `xmake.lua` depend on `revenant@libcxx`, `revenant@openssl` and
-`revenant@apple-compat`. Run every unattended xmake call with `-y` and stdin from
-`/dev/null`: without `-y` it waits forever on a confirmation nobody answers. After a script change
-in a `package()`, raise its `revision` config, or the old build is reused.
+## Worktrees
 
-A build that exits 0 is one whose binary checks passed. revenant refuses, naming the file:
+Work only in `.claude/worktrees/<branch>` (git-ignored): `git -C <repo> worktree add .claude/worktrees/<branch> -b <branch> <base>`.
 
-- an object or archive member recording a minimum iOS version other than the target's;
-- an import the device's own dyld cache does not export;
-- a rebased code pointer whose Thumb bit disagrees with the function it names;
-- a `__PAGEZERO` wrong for the architecture;
-- a signature that does not carry a declared entitlement.
+- A fresh worktree lacks `src/Resources/Config/tg_config.h`. Run `"$REVENANT_PATH/xmakew" l -P . scripts/worktree-prepare.lua`
+  inside it, or the build stops at the first include.
+- Every call there takes `-P .`; the worktree has its own `xmake.lua`.
+- Work is finished when it is merged into the working branch and built there, and its worktree is gone
+  (`git worktree remove --force`, then `git worktree prune`). Save any uncommitted diff as a patch outside the repository first.
+- Nothing tracked may depend on the owner's notes folder, which is outside the repository and absent from a fresh worktree.
 
-There is no fixup step after the link any more; if one of these fails, the input is wrong.
+## Duplicate methods
 
-## Reading a build failure
-
-xmake prints the failing command's own output (`-v` for every command line). After every build:
-
-1. Confirm the bundle is newer than your last edit: `ls -la build/iphoneos/armv7/release/Telegram.app/Telegram`.
-   A build can report success while reusing a stale object; if in doubt, `touch <file>.m` and look
-   for that file's compile line.
-2. Grep the whole log broadly - `grep -iE "error:|refus|Undefined symbols"` - since a check's
-   refusal and a linker failure do not always contain `error:`.
-
-## Worktrees: where they live, and how they end
-
-**Always work in a dedicated `git worktree`, never the main checkout.**
-
-Worktrees for this repository live under `.claude/worktrees/` inside the checkout, one directory per
-branch, and that path is gitignored:
+A plain `grep '^- (' | uniq -d` compares only the first line of each selector and misses multi-line ones. Use the check,
+which joins each signature to its `{` or `;` first:
 
 ```
-git -C <repo> worktree add .claude/worktrees/<branch> -b <branch> <base>
+"$REVENANT_PATH/xmakew" check -P . check-duplicate-selectors
 ```
 
-**A piece of work is not finished until it is in the main checkout's branch and its worktree is
-gone.** Merge or fast-forward into the working branch, confirm the build there, then
-`git worktree remove --force` every worktree you created and `git worktree prune`. Removing a
-worktree loses nothing that was committed — the branch keeps the commits — but save any uncommitted
-diff as a patch outside the repository first. Leaving finished work parked in a worktree means the
-next person opens the repository and sees the old tree.
+Run it after any refactor that moves methods between files. Baseline: `scripts/baselines/duplicate-selectors.txt`.
 
-A `git worktree add` does not carry over untracked files. The one a build needs is
-`src/Resources/Config/tg_config.h`; `"$REVENANT_PATH/xmakew" l -P . scripts/worktree-prepare.lua`, run from inside the new
-worktree, copies it from the main checkout and skips it if it is already there. Everything else a
-build uses lives in the package store of the pinned xmake (`XMAKE_GLOBALDIR`), which every worktree on the machine
-shares, so a first build in a new worktree reuses what was already built instead of rebuilding it.
-A worktree sits inside the main checkout, which has its own `xmake.lua`, so every call there takes `-P .`;
-revenant's `apple-ios` rule refuses otherwise.
+## Lint
 
-`src/Resources/Config/tg_config.h` is gitignored too and no worktree gets it from `git worktree
-add`; copy it in from the main checkout or the build stops at the first include of it.
+- `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK [ARGS...]` runs one check. `--list` names them, and
+  `--self-test` runs their self-tests.
+- A new check is a module in `tools/lint/` plus one `check(...)` line in `xmake.lua`. It reuses `tools/lint/tree.lua`.
+- Layer linter, three rules (`rank`, `screen-wall`, `tdlib-schema`), each with a baseline:
 
-`.claude/clean.sh` prunes worktrees that are fully merged and have no uncommitted changes; it does not touch a
-worktree with real work in progress. It is a convenience, not a substitute for removing your own worktree when you are done with it.
+  ```
+  "$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports \
+    --baseline-rank scripts/baselines/layer-rank.txt \
+    --baseline-screen-wall scripts/baselines/layer-screen-wall.txt \
+    --baseline-tdlib-schema scripts/baselines/tdlib-schema.txt
+  ```
 
-The layer-lint baselines are tracked in the repository, under `scripts/baselines/`, so they exist in
-every worktree. The notes folder the owner keeps beside the checkout (design reference, planning docs, session
-logs) is outside the repository and git-ignored, so it **does not exist in a fresh worktree at all**. Nothing
-tracked may depend on it.
-
-## Duplicate-definition scan
-
-A plain `grep '^- (' file.m | sort | uniq -d` only compares the **first line** of each method
-signature. This codebase writes long selectors across multiple lines routinely (parameters each on
-their own line, closing with `{` several lines down) — a scan that ignores this once missed seven
-real duplicate method bodies left behind by a refactor, because the first lines differed enough to
-look unique while the full joined selector was identical.
-
-The `duplicate-selectors` check joins each signature to the line containing its `{` (or `;` for a
-bare declaration) before comparing, over every `src/**.m` file in one pass. Run it alone with
-`"$REVENANT_PATH/xmakew" check -P . check-duplicate-selectors`; its baseline is `scripts/baselines/duplicate-selectors.txt`.
-
-Run this after any refactor that moves methods between files — a split, a merge, a category
-extraction — before considering the refactor done.
-
-## Lint checks
-
-Every source check is one module in `tools/lint/`, run through one entry point:
-`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK [ARGS...]`. `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua --list` names them all, and
-`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua --self-test` runs every check's own self-test; the build runs that as the
-`lint-self-tests` check. A check's `main(args)` returns its exit code. `tools/lint/tree.lua` holds
-what the checks share: walking `src/` in sorted order (skipping `Resources` unless told otherwise),
-reading a file, the line number of an offset, the English string table, baseline files, the
-installed `td_api.tl`, and the usual `path:line reason` report. A new check is a new module there,
-plus one `check(...)` line in `xmake.lua`; it reuses `tree` rather than walking the tree itself.
-`scripts/lint-header-standalone.lua` and `scripts/check-bubble-geometry.lua` stay separate tools.
-
-## Layer linter
-
-`"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports` walks `src/` and checks three independent rules, each with its own
-baseline:
-
-- **`rank`** — a rank per top-level package (`Model` < `Layout`/`Theme`/`Utilities` < `Views` <
-  `Media`/`Storage`/`Calls` < `Companions` < `App`, with everything under `Screens/` ranked above all
-  of those), violated by any file that `#import`s a header from a strictly higher-ranked package.
-  `TDLibClient` is deliberately not in this table — it is not part of the general layering, it is the
-  wire boundary, and it is governed entirely by the `tdlib-schema` rule below instead. Folding it
-  into the rank table is what let `Screens` import it as a "legal downward edge" before.
-- **`screen-wall`** — a screen may not import a sibling screen (`src/Screens/<A>/` importing
-  `src/Screens/<B>/`), regardless of rank. The old rank table gave every `Screens/*` package the same
-  rank, so this whole class of import was invisible to it.
-- **`tdlib-schema`** — only `src/TDLibClient/` itself may import a header that lives in
-  `src/TDLibClient/`. Every other package, `Companions` included, must go through it rather than
-  reaching in directly; today nothing does that mediation, so this baseline is the honest, un-gated
-  size of that problem.
-
-```
-"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports \
-  --baseline-rank scripts/baselines/layer-rank.txt \
-  --baseline-screen-wall scripts/baselines/layer-screen-wall.txt \
-  --baseline-tdlib-schema scripts/baselines/tdlib-schema.txt
-```
-
-Pass `--rule rank` (repeatable) to run a subset. Violations already in a rule's baseline file print
-with no marker; anything new prints `[NEW]` and the script exits `1`. Only pre-existing violations
-belong in a baseline — a change that adds a new violation should fix it, not extend the baseline file
-to hide it.
+  `--rule NAME` (repeatable) runs a subset. A `[NEW]` line is a new violation: fix it. Never add to a baseline to hide one.
