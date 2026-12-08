@@ -13,7 +13,7 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
 -- The revenant commit this repository is pinned to. Every revenant@ entry of the lock must name it.
-local PIN = "f21103a8ba96933fe05682d01edc292b2434a25a"
+local PIN = "39c02257a03a6e0e19e931d893bc64b11cf83f97"
 
 local function read(file)
     local handle = io.open(file, "rb")
@@ -130,12 +130,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -147,7 +147,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -159,12 +159,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -176,12 +176,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -192,7 +192,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -204,7 +204,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -215,7 +215,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#5a7b3a05"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
 ]]},
@@ -226,7 +226,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "f21103a8ba96933fe05682d01edc292b2434a25a",
+                commit = "39c02257a03a6e0e19e931d893bc64b11cf83f97",
             },
         },
         ["revenant@apple-compat#f56260b5"] = {
