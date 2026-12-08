@@ -5,7 +5,7 @@ description: Use before claiming a screenshot proves a UI change works, or when 
 
 # Look verify
 
-"Looks fine" is not a check. Run the mechanical checker on every screenshot-based claim:
+A visual impression is not a check. Run the mechanical checker on every screenshot-based claim:
 
 ```
 "$REVENANT_PATH/xmakew" l -P . scripts/check-bubble-geometry.lua /path/to/screenshot.png
