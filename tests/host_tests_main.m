@@ -120,6 +120,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "privacy_bots_flags/tg_privacy_bots_flags_tests.h"
 #import "wallpaper_row_text/tg_wallpaper_row_text_tests.h"
 #import "item_builders/tg_item_builders_tests.h"
+#import "message_index/tg_message_index_tests.h"
 #import "story_helpers/tg_story_helpers_tests.h"
 #import "calls_row/tg_calls_row_tests.h"
 #import "base64/tg_base64_tests.h"
@@ -3808,6 +3809,12 @@ int main(void) {
 				TGDebugHarnessRouteTestRejectsUnknownHostsCaseAndExtraSegments},
 			{"debug_harness_route_keeps_every_existing_command",
 				TGDebugHarnessRouteTestKeepsEveryExistingCommand},
+			{"message_index_existing_id_is_found",
+				TGMessageIndexTestExistingIdIsFound},
+			{"message_index_new_id_is_not_found",
+				TGMessageIndexTestNewIdIsNotFound},
+			{"message_index_empty_array_is_not_found",
+				TGMessageIndexTestEmptyArrayIsNotFound},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

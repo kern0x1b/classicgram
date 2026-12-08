@@ -491,6 +491,8 @@ local host_tests = {
     "../src/Utilities/TGMirroredRect.m",
     "folder_chat_count/tg_folder_chat_count_tests.m",
     "../src/Screens/Settings/TGFolderChatCount.m",
+    "message_index/tg_message_index_tests.m",
+    "../src/Screens/Chat/TGMessageIndex.m",
     "message_layout_cache/tg_message_layout_cache_tests.m",
     "../src/Utilities/TGCacheTrim.m",
     "../src/Screens/Contacts/Cells/TGContactRowMeasurement.m",

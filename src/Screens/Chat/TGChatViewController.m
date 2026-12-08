@@ -25,6 +25,7 @@
 #import "TGChatComposerState.h"
 #import "TGLiveLocationMessageIdRemap.h"
 #import "TGChatUpgradeMarkerFilter.h"
+#import "TGMessageIndex.h"
 #import "TGClient+Notifications.h"
 #import "TGClient.h"
 #import "TGClient+UserStatus.h"
@@ -746,14 +747,8 @@ NSString *TGFormatByteCount(long long bytes) {
 			}
 
 			if (newId) {
-				NSMutableArray *replaced = [strongSelf.messages mutableCopy];
-				NSInteger existingIndex = NSNotFound;
-				for (NSInteger i = 0; i < replaced.count; i++) {
-					if ([replaced[i][@"id"] isEqual:newId]) {
-						existingIndex = i;
-						break;
-					}
-				}
+				NSMutableArray<TGMessagePresentation *> *replaced = [strongSelf.messages mutableCopy];
+				NSUInteger existingIndex = TGIndexOfMessageWithId(replaced, newId.longLongValue);
 				if (existingIndex != NSNotFound) {
 					[replaced replaceObjectAtIndex:existingIndex withObject:message];
 					strongSelf.messages = replaced;
@@ -784,7 +779,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				return;
 			}
 			BOOL follow = message.message.isOutgoing || [strongSelf historyIsAtBottom];
-			NSMutableArray *next = [strongSelf.messages mutableCopy];
+			NSMutableArray<TGMessagePresentation *> *next = [strongSelf.messages mutableCopy];
 			[next addObject:message];
 			strongSelf.messages = next;
 			[strongSelf warmMinithumbnailsFor:@[ message ]];
