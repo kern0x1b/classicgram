@@ -260,8 +260,8 @@ package("tdlib")
     set_license("BSL-1.0")
     revision("6")
     add_urls("https://github.com/tdlib/td.git")
-    add_versions("1.8.67", "d1085f9cebc5a62379991ae1652673954f229c1f")
-    add_patches("1.8.67", path.join(os.scriptdir(), "patches", "tdlib", "voip-primary-socket-callback.patch"), "95a9228262968a9861ebf5b95449497f4f22e7c2ea24fc903bd3b07464223440")
+    add_versions("1.8.71", "b04fce43724cbbe58646f8a1966bb8fc9c3c2a6d")
+    add_patches("1.8.71", path.join(os.scriptdir(), "patches", "tdlib", "voip-primary-socket-callback.patch"), "95a9228262968a9861ebf5b95449497f4f22e7c2ea24fc903bd3b07464223440")
     add_configs("shared", {description = "libtdjson is always the dylib the application bundles.", default = true, type = "boolean", readonly = true})
     add_deps("cmake", "ninja", "gperf", {kind = "binary"})
     add_deps("revenant@openssl", {alias = "openssl"})
@@ -506,7 +506,7 @@ local dependencies = {
     {"libvpx", "1.17.0+60.gfcc9ba8"},
     {"libwebm", "1.0.0.32+7.g6184f44"},
     {"libyuv", "1971+2dd4257"},
-    {"tdlib", "1.8.67"},
+    {"tdlib", "1.8.71"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
     -- revenant's version is the one its pinned recipes list (xmake-requires.lock); "" leaves it out of the require string.
     -- No configs here: a configs table in add_requires is part of the lock key (revenant@libcxx#5a7b3a05), which the

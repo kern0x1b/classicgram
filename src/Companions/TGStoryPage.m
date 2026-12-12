@@ -269,7 +269,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 }
 
 - (CGRect)boxForArea:(TDStoryArea *)area inStoryFrame:(CGRect)frame {
-	TDStoryAreaPosition *position = area.position;
+	TDAreaPosition *position = area.position;
 	CGFloat width = frame.size.width * (CGFloat)position.widthPercentage / 100.0f;
 	CGFloat height = frame.size.height * (CGFloat)position.heightPercentage / 100.0f;
 	CGFloat centerX = frame.origin.x +
