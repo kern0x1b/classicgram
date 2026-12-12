@@ -1,0 +1,21 @@
+#ifndef TG_HOST_TESTS_LOGIN_SESSION_TESTS_H
+#define TG_HOST_TESTS_LOGIN_SESSION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGLoginSessionTestNewSessionStartsAtPhoneWithNothingSaved(void);
+TGTestOutcome TGLoginSessionTestNeitherWordNorPhraseIsNumericCode(void);
+TGTestOutcome TGLoginSessionTestWordOnlyIsWordCode(void);
+TGTestOutcome TGLoginSessionTestPhraseWinsOverWord(void);
+TGTestOutcome TGLoginSessionTestPhraseIsPhraseCode(void);
+TGTestOutcome TGLoginSessionTestReportedCodeLengthIsUsed(void);
+TGTestOutcome TGLoginSessionTestZeroCodeLengthFallsBackToFive(void);
+TGTestOutcome TGLoginSessionTestNegativeCodeLengthFallsBackToFive(void);
+TGTestOutcome TGLoginSessionTestWordKindIsTextNotPhrase(void);
+TGTestOutcome TGLoginSessionTestPhraseKindIsTextAndPhrase(void);
+TGTestOutcome TGLoginSessionTestNumericKindClearsBothTextFlags(void);
+TGTestOutcome TGLoginSessionTestCountdownSetsSecondsAndClearsCallState(void);
+TGTestOutcome TGLoginSessionTestCountingDownOnlyWhileSecondsArePositive(void);
+TGTestOutcome TGLoginSessionTestSessionsDoNotShareState(void);
+
+#endif
