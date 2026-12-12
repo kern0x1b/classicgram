@@ -229,9 +229,7 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 }
 
 - (void)phoneChanged:(NSString *)value {
-	NSString *digits = [TGLoginSession digitsOnly:value ?: @""];
-	if (digits.length > 15)
-		digits = [digits substringToIndex:15];
+	NSString *digits = [TGLoginSession digitsOnly:value ?: @"" limit:15];
 	self.phoneText = [self formattedPhoneForDigits:digits];
 	[self refreshScreen];
 	[self queryNumberInfoIfNeeded];

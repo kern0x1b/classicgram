@@ -52,6 +52,16 @@ const NSInteger TGLoginDefaultCodeLength = 5;
 	return result;
 }
 
++ (NSString *)digitsOnly:(NSString *)string limit:(NSUInteger)limit {
+	NSMutableString *result = [NSMutableString string];
+	for (NSInteger i = 0; i < string.length && result.length < limit; i++) {
+		unichar c = [string characterAtIndex:i];
+		if (c >= '0' && c <= '9')
+			[result appendFormat:@"%C", c];
+	}
+	return result;
+}
+
 + (BOOL)hasSubmittableInput:(NSString *)text
                     forStep:(TGLoginStep)step
                  codeIsText:(BOOL)codeIsText

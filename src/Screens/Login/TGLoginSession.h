@@ -74,6 +74,9 @@ extern const NSInteger TGLoginDefaultCodeLength;
 // The characters of the string that are ASCII digits, in order.
 + (NSString *)digitsOnly:(NSString *)string;
 
+// The first `limit` digits of the string, in order.
++ (NSString *)digitsOnly:(NSString *)string limit:(NSUInteger)limit;
+
 // Whether the trimmed input of a step may be submitted. The phone step needs
 // at least four digits and a country code; a code is complete at the expected
 // length (text codes at two characters); an email needs an @ and five
