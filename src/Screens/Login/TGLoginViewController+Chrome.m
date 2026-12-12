@@ -12,117 +12,15 @@
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
 #import "TGHexColour.h"
+#import "TGLoginPhoneFormat.h"
 
-static inline NSString *tgGroupDigits(NSString *digits, const int *groups, int groupCount, NSString *separator, BOOL parenthesiseFirst) {
-	NSMutableString *result = [NSMutableString string];
-	NSInteger position = 0;
-	for (NSInteger i = 0; i < groupCount && position < digits.length; i++) {
-		NSInteger length = (NSUInteger)groups[i];
-		if (position + length > digits.length)
-			length = digits.length - position;
-		NSString *chunk = [digits substringWithRange:NSMakeRange(position, length)];
-		if (i == 0 && parenthesiseFirst) {
-			[result appendFormat:@"(%@", chunk];
-			if (position + length < digits.length || length == (NSUInteger)groups[0])
-				[result appendString:@")"];
-		} else {
-			if (result.length > 0)
-				[result appendString:i == 1 ? @" " : separator];
-			[result appendString:chunk];
-		}
-		position += length;
-	}
-	if (position < digits.length)
-		[result appendFormat:@"%@%@", separator, [digits substringFromIndex:position]];
-	return result;
-}
-
-static inline NSString *tgDigitsOf(NSString *string) {
-	if (string.length == 0)
-		return @"";
-	NSMutableString *result = [NSMutableString stringWithCapacity:string.length];
-	for (NSInteger i = 0; i < string.length; i++) {
-		unichar c = [string characterAtIndex:i];
-		if (c >= '0' && c <= '9')
-			[result appendFormat:@"%C", c];
-	}
-	return result;
-}
-
-static inline NSString *tgNationalFromPhoneFormats(NSString *dialDigits, NSString *nationalDigits) {
-	if (dialDigits.length == 0)
-		return nil;
-	TGPhoneFormat *formatter = [TGPhoneFormat instance];
-	if (formatter == nil)
-		return nil;
-
-	NSString *full = [formatter format:[NSString stringWithFormat:@"+%@%@", dialDigits, nationalDigits]
-						  implicitPlus:NO];
-	if (![full hasPrefix:@"+"])
-		return nil;
-
-	NSString *body = [full substringFromIndex:1];
-	NSInteger consumed = 0;
-	NSInteger index = 0;
-	while (index < body.length && consumed < dialDigits.length) {
-		unichar c = [body characterAtIndex:index];
-		if (c >= '0' && c <= '9')
-			consumed++;
-		index++;
-	}
-	if (consumed != dialDigits.length)
-		return nil;
-
-	NSString *rest = [[body substringFromIndex:index]
-		stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" -"]];
-	if (![tgDigitsOf(rest) isEqualToString:nationalDigits])
-		return nil;
-	return rest;
-}
-
-static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *nationalDigits) {
-	if (nationalDigits.length == 0)
-		return @"";
-	NSString *fromData = tgNationalFromPhoneFormats(dialDigits, nationalDigits);
-	if (fromData.length != 0)
-		return fromData;
-	if ([dialDigits isEqualToString:@"1"]) {
-		static const int groups[] = {3, 3, 4};
-		NSMutableString *out = [NSMutableString string];
-		NSInteger position = 0;
-		for (NSInteger i = 0; i < 3 && position < nationalDigits.length; i++) {
-			NSInteger length = (NSUInteger)groups[i];
-			if (position + length > nationalDigits.length)
-				length = nationalDigits.length - position;
-			NSString *chunk = [nationalDigits substringWithRange:NSMakeRange(position, length)];
-			if (i == 0) {
-				[out appendFormat:@"(%@", chunk];
-				if (length == 3)
-					[out appendString:@")"];
-			} else if (i == 1) {
-				[out appendFormat:@" %@", chunk];
-			} else {
-				[out appendFormat:@"-%@", chunk];
-			}
-			position += length;
-		}
-		if (position < nationalDigits.length)
-			[out appendFormat:@"-%@", [nationalDigits substringFromIndex:position]];
-		return out;
-	}
-	if ([dialDigits isEqualToString:@"7"]) {
-		static const int groups[] = {3, 3, 2, 2};
-		return tgGroupDigits(nationalDigits, groups, 4, @"-", NO);
-	}
-	return nationalDigits;
-}
 
 @implementation TGLoginViewController (Chrome)
 
 #pragma mark - chrome
 
 - (NSString *)formattedPhoneForDigits:(NSString *)nationalDigits {
-	return tgFormatNationalNumber([self digitsOnly:self.countryCodeField.text], nationalDigits);
+	return [TGLoginPhoneFormat formatNationalNumber:nationalDigits dialDigits:[self digitsOnly:self.countryCodeField.text]];
 }
 
 - (void)updateTitleText {
@@ -132,7 +30,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 		self.title = TGStr_Login_PhoneTitle();
 		return;
 	}
-	self.title = [NSString stringWithFormat:@"+%@ %@", dialDigits, tgFormatNationalNumber(dialDigits, nationalDigits)];
+	self.title = [NSString stringWithFormat:@"+%@ %@", dialDigits, [TGLoginPhoneFormat formatNationalNumber:nationalDigits dialDigits:dialDigits]];
 }
 
 - (void)reformatPhoneField {

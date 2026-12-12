@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPhoneFormat.h"
+#import "TGLoginPhoneFormat.h"
 #import "TGLoginService.h"
 #import "TGAccountManager.h"
 #import "TGAlertView.h"
@@ -56,7 +57,7 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 }
 
 - (NSString *)formattedPhoneForDigits:(NSString *)nationalDigits {
-	return tgFormatNationalNumber([TGLoginSession digitsOnly:self.countryCodeText], nationalDigits);
+	return [TGLoginPhoneFormat formatNationalNumber:nationalDigits dialDigits:[TGLoginSession digitsOnly:self.countryCodeText]];
 }
 
 // Names the country the calling code belongs to, or says the code is missing or wrong.
