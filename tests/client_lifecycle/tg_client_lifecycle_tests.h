@@ -15,5 +15,9 @@ TGTestOutcome TGClientLifecycleTestSpawnWhileLoopRunningIsDeferred(void);
 TGTestOutcome TGClientLifecycleTestDeferredSpawnRunsWhenLoopEnds(void);
 TGTestOutcome TGClientLifecycleTestStaleLoopEndDoesNotClearCurrentOwner(void);
 TGTestOutcome TGClientLifecycleTestLoopEndWithoutDeferredSpawnRunsNothing(void);
+TGTestOutcome TGClientLifecycleTestLockedTransitionsMatchPlainOnes(void);
+TGTestOutcome TGClientLifecycleTestClosedAfterLogoutShowsLogin(void);
+TGTestOutcome TGClientLifecycleTestClosedWithoutLogoutKeepsScreen(void);
+TGTestOutcome TGClientLifecycleTestClosedDuringSuspendIsIgnored(void);
 
 #endif

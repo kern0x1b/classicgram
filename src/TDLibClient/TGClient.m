@@ -222,7 +222,7 @@ static TGClient *gSharedInstanceOverride = nil;
 		return NO;
 	}
 	// The previous instance's receive loop still owns the database: create the new one when it has ended.
-	if (TGReceiveLoopRequestSpawn(&_receiveLoop) == TGReceiveLoopSpawnDefer) {
+	if (TGReceiveLoopRequestSpawnLocked(&_receiveLoop, self) == TGReceiveLoopSpawnDefer) {
 		NSLog(@"TGClient: spawn deferred until the previous receive loop has ended");
 		return YES;
 	}
@@ -231,7 +231,9 @@ static TGClient *gSharedInstanceOverride = nil;
 		NSLog(@"TGClient: td_json_client_create returned NULL");
 		return NO;
 	}
-	TGReceiveLoopDidStart(&_receiveLoop, self.client);
+	TGReceiveLoopDidStartLocked(&_receiveLoop, self.client, self);
+	// A new instance has not logged out yet: a close it reports on its own is not the logout's close.
+	self.authLoggingOutSeen = NO;
 
 	self.parametersSent = NO;
 	self.suspending = NO;
@@ -432,7 +434,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	if (self.td_destroy)
 		self.td_destroy(client);
 
-	BOOL spawnDeferred = TGReceiveLoopDidEnd(&_receiveLoop, client);
+	BOOL spawnDeferred = TGReceiveLoopDidEndLocked(&_receiveLoop, client, self);
 
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self didFinishSuspending];

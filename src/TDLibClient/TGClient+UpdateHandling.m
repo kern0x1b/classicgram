@@ -1274,13 +1274,23 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 				[self openChat:self.openChatId];
 			break;
 		case TDAuthorizationStateKindAuthorizationStateLoggingOut:
+			self.authLoggingOutSeen = YES;
 			s = TGAuthStateLoggingOut;
 			break;
 		case TDAuthorizationStateKindAuthorizationStateClosed:
 			[self failPendingRequests:@"client closed"];
-			if (self.suspending)
-				return;
-			s = TGAuthStateClosed;
+			switch (TGClosedAuthActionFor(self.suspending, self.authLoggingOutSeen)) {
+				case TGClosedAuthActionIgnore:
+					return;
+				case TGClosedAuthActionKeepUI:
+					// TDLib closed the instance on its own. The UI stays as it is, and the instance that is created
+					// again reports the real state (see restartAfterUnexpectedClose).
+					NSLog(@"TGClient: TDLib reported closed without a logout - keeping the current screen");
+					return;
+				case TGClosedAuthActionShowLogin:
+					s = TGAuthStateClosed;
+					break;
+			}
 			break;
 	}
 

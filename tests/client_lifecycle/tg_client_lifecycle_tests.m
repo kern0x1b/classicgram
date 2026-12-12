@@ -130,6 +130,51 @@ TGTestOutcome TGClientLifecycleTestStaleLoopEndDoesNotClearCurrentOwner(void) {
 	return outcome;
 }
 
+TGTestOutcome TGClientLifecycleTestLockedTransitionsMatchPlainOnes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGReceiveLoopState state = {NULL, NO};
+	NSObject *owner = [NSObject new];
+
+	TGReceiveLoopDidStartLocked(&state, &TGClientLifecycleTestInstanceA, owner);
+	TGTestExpectEqualInteger(&outcome, TGReceiveLoopRequestSpawnLocked(&state, owner), TGReceiveLoopSpawnDefer,
+		"the locked spawn request defers while the loop is alive, as the plain one does");
+	TGTestExpectTrue(&outcome, TGReceiveLoopDidEndLocked(&state, &TGClientLifecycleTestInstanceA, owner),
+		"the locked end releases the deferred spawn");
+	TGTestExpectEqualInteger(&outcome, TGReceiveLoopRequestSpawnLocked(&state, owner), TGReceiveLoopSpawnNow,
+		"after the locked end, the next spawn is immediate");
+
+	return outcome;
+}
+
+TGTestOutcome TGClientLifecycleTestClosedAfterLogoutShowsLogin(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TGClosedAuthActionFor(NO, YES), TGClosedAuthActionShowLogin,
+		"a close that followed the app's logout shows the login screen");
+
+	return outcome;
+}
+
+TGTestOutcome TGClientLifecycleTestClosedWithoutLogoutKeepsScreen(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TGClosedAuthActionFor(NO, NO), TGClosedAuthActionKeepUI,
+		"a close TDLib made on its own must not show the login screen to a signed-in user");
+
+	return outcome;
+}
+
+TGTestOutcome TGClientLifecycleTestClosedDuringSuspendIsIgnored(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TGClosedAuthActionFor(YES, NO), TGClosedAuthActionIgnore,
+		"a close the suspend asked for changes no screen");
+	TGTestExpectEqualInteger(&outcome, TGClosedAuthActionFor(YES, YES), TGClosedAuthActionIgnore,
+		"a suspend wins over a logout flag");
+
+	return outcome;
+}
+
 TGTestOutcome TGClientLifecycleTestLoopEndWithoutDeferredSpawnRunsNothing(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGReceiveLoopState state = {NULL, NO};

@@ -22,6 +22,8 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 	TGReceiveLoopState _receiveLoop;
 }
 @property (nonatomic, assign, readwrite) TGDatabaseEncryptionKeyError databaseKeyFailure;
+// Whether the current instance reported authorizationStateLoggingOut, i.e. the app's own logout (reset per instance).
+@property (nonatomic, assign) BOOL authLoggingOutSeen;
 @property (nonatomic, assign) void *handle;
 @property (nonatomic, assign, nullable) void *client;
 @property (nonatomic, assign) td_create_fn td_create;

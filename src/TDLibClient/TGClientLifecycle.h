@@ -39,4 +39,22 @@ FOUNDATION_EXPORT void TGReceiveLoopDidStart(TGReceiveLoopState *state, void *cl
 // Returns YES when a spawn was deferred and may run now. A loop that is not the current owner changes nothing.
 FOUNDATION_EXPORT BOOL TGReceiveLoopDidEnd(TGReceiveLoopState *state, void *client);
 
+// The same transitions under @synchronized(owner). start is called from a background queue and the receive loop
+// ends on its own thread, so the state is read and written from both; the owner's lock makes each transition whole.
+FOUNDATION_EXPORT TGReceiveLoopSpawn TGReceiveLoopRequestSpawnLocked(TGReceiveLoopState *state, id owner);
+FOUNDATION_EXPORT void TGReceiveLoopDidStartLocked(TGReceiveLoopState *state, void *client, id owner);
+FOUNDATION_EXPORT BOOL TGReceiveLoopDidEndLocked(TGReceiveLoopState *state, void *client, id owner);
+
+// What handling authorizationStateClosed does with the UI. A close a suspend asked for changes nothing. A close that
+// followed the app's own logout (authorizationStateLoggingOut on the same instance) shows the login screen. Any other
+// close is one TDLib made on its own: the loading or main screen stays, and the instance created again reports the
+// real state.
+typedef NS_ENUM(NSInteger, TGClosedAuthAction) {
+	TGClosedAuthActionIgnore,
+	TGClosedAuthActionKeepUI,
+	TGClosedAuthActionShowLogin,
+};
+
+FOUNDATION_EXPORT TGClosedAuthAction TGClosedAuthActionFor(BOOL suspending, BOOL followsLoggingOut);
+
 NS_ASSUME_NONNULL_END
