@@ -13,7 +13,7 @@ export default (
     <Section headerSlot={{type: "TGLoginNoticeData", factory: "dataWithText:", args: [dto.notice], height: 64}}>
       <Cell title={dto.countryName} accessory="disclosure" onPress={delegate.countryPressed} />
       <TextInput value={dto.countryCode} placeholder={{key: "Login.CountryCode"}} onChangeText={delegate.countryCodeChanged} numeric disabled={dto.busy} />
-      <TextInput value={dto.phone} placeholder={{key: "Login.PhonePlaceholder"}} onChangeText={delegate.phoneChanged} numeric disabled={dto.busy} fill focus onSubmit={delegate.next} />
+      <TextInput value={dto.phone} placeholder={{key: "Login.PhonePlaceholder"}} onChangeText={delegate.phoneChanged} numeric disabled={dto.busy} fill focus onSubmit={delegate.next} onBlur={delegate.phoneEditingEnded} />
     </Section>
   </Screen>
 );

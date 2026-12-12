@@ -9,6 +9,7 @@
 #import "TGLoginService.h"
 #import "TGAccountManager.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TDLib.h"
 
 static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
@@ -22,6 +23,7 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 @property (nonatomic, assign) BOOL countryMatched;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) NSInteger slotToSwitchTo;
+@property (nonatomic, strong) TGActionSheet *cancelSheet;
 
 @end
 
@@ -186,9 +188,17 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	completion(nil);
 }
 
+// The navigation bar's Cancel raises a confirmation sheet rather than leaving at once.
 - (void)cancel {
-	if (self.onCancelled)
-		self.onCancelled();
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"stop" type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Login_CancelPhoneVerificationContinue() action:@"continue" type:TGActionSheetActionTypeCancel]
+	];
+	self.cancelSheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:^(TGLoginPhoneViewController *target, NSString *action) {
+		if ([action isEqualToString:@"stop"] && target.onCancelled)
+			target.onCancelled();
+	} target:self];
+	[self.cancelSheet showInView:self.view];
 }
 
 - (void)countryPressed {
@@ -232,6 +242,10 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	NSString *digits = [TGLoginSession digitsOnly:value ?: @"" limit:15];
 	self.phoneText = [self formattedPhoneForDigits:digits];
 	[self refreshScreen];
+}
+
+// The field has ended editing: the number-info query runs then, as the old controller's did.
+- (void)phoneEditingEnded {
 	[self queryNumberInfoIfNeeded];
 }
 

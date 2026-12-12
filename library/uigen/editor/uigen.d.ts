@@ -239,6 +239,7 @@ declare module "uigen" {
     onFocus?: EventValue;
     onMark?: EventValue;
     onPress?: EventValue;
+    onBlur?: EventValue;
     onRemove?: EventValue;
     onSubmit?: EventValue;
     placeholder?: TextValue;

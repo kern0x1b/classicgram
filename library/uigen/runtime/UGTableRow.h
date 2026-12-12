@@ -90,6 +90,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) dispatch_block_t focusAction;
+@property (nonatomic, copy) dispatch_block_t blurAction;
 @property (nonatomic, copy) NSString *prefillText;
 @property (nonatomic, assign) BOOL titleColumn;
 @property (nonatomic, assign) BOOL removeControl;
@@ -229,6 +230,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)submittingWith:(dispatch_block_t)submit;
 
 - (instancetype)focusedWith:(dispatch_block_t)focus;
+
+- (instancetype)blurredWith:(dispatch_block_t)blur;
 
 - (instancetype)prefilledWith:(NSString *)text;
 

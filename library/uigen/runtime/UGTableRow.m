@@ -257,6 +257,11 @@
 	return self;
 }
 
+- (instancetype)blurredWith:(dispatch_block_t)blur {
+	self.blurAction = blur;
+	return self;
+}
+
 - (instancetype)prefilledWith:(NSString *)text {
 	self.prefillText = text;
 	return self;
