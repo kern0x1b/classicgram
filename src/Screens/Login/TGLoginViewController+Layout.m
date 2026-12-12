@@ -212,7 +212,7 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 	self.callSentLabel.hidden = !(callStateVisible && self.callRequestState == 2);
 
 	self.timeoutLabel.hidden = !countdownStep || (self.resendSeconds <= 0 && self.callRequestState == 0);
-	self.resendButton.hidden = !countdownStep || self.resendSeconds > 0 || self.suppressResendButton;
+	self.resendButton.hidden = !countdownStep || [[self loginSession] isCountingDown] || self.suppressResendButton;
 
 	BOOL hasExtra = self.currentStep == TGLoginStepCode || self.currentStep == TGLoginStepPassword || self.currentStep == TGLoginStepNewPasswordHint;
 	self.extraButton.hidden = !hasExtra;
