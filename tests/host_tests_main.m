@@ -305,6 +305,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_row_reactions/tg_chat_row_reactions_tests.h"
 #import "disk_cache/tg_disk_cache_tests.h"
 #import "database_encryption_key/tg_database_encryption_key_tests.h"
+#import "client_lifecycle/tg_client_lifecycle_tests.h"
 #import "session_text/tg_session_text_tests.h"
 #import "account_manager/tg_account_manager_tests.h"
 #import "reachability/tg_reachability_tests.h"
@@ -3072,6 +3073,30 @@ int main(void) {
 				TGDatabaseEncryptionKeyTestRejectedKeyMapsFromWrongKey401Only},
 			{"database_encryption_key_error_messages_are_localized",
 				TGDatabaseEncryptionKeyTestErrorMessagesAreLocalized},
+			{"client_lifecycle_key_obtained_sends_parameters",
+				TGClientLifecycleTestKeyObtainedSendsParameters},
+			{"client_lifecycle_key_not_persisted_fails_without_sending",
+				TGClientLifecycleTestKeyNotPersistedFailsWithoutSending},
+			{"client_lifecycle_wrong_key_fails_without_sending",
+				TGClientLifecycleTestWrongKeyFailsWithoutSending},
+			{"client_lifecycle_unexpected_close_restarts",
+				TGClientLifecycleTestUnexpectedCloseRestarts},
+			{"client_lifecycle_close_during_suspend_does_not_restart",
+				TGClientLifecycleTestCloseDuringSuspendDoesNotRestart},
+			{"client_lifecycle_close_while_suspended_does_not_restart",
+				TGClientLifecycleTestCloseWhileSuspendedDoesNotRestart},
+			{"client_lifecycle_close_not_by_tdlib_does_not_restart",
+				TGClientLifecycleTestCloseNotByTDLibDoesNotRestart},
+			{"client_lifecycle_spawn_without_loop_is_immediate",
+				TGClientLifecycleTestSpawnWithoutLoopIsImmediate},
+			{"client_lifecycle_spawn_while_loop_running_is_deferred",
+				TGClientLifecycleTestSpawnWhileLoopRunningIsDeferred},
+			{"client_lifecycle_deferred_spawn_runs_when_loop_ends",
+				TGClientLifecycleTestDeferredSpawnRunsWhenLoopEnds},
+			{"client_lifecycle_stale_loop_end_does_not_clear_owner",
+				TGClientLifecycleTestStaleLoopEndDoesNotClearCurrentOwner},
+			{"client_lifecycle_loop_end_without_deferred_spawn_runs_nothing",
+				TGClientLifecycleTestLoopEndWithoutDeferredSpawnRunsNothing},
 			{"account_manager_fresh_manager_has_no_accounts_and_slot_zero_is_free",
 				TGAccountManagerTestFreshManagerHasNoAccountsAndSlotZeroIsFree},
 			{"account_manager_first_free_slot_skips_occupied_slots",

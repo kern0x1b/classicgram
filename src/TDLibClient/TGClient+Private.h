@@ -2,6 +2,7 @@
 #import "TGChatPositions.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatStore.h"
+#import "TGClientLifecycle.h"
 
 @class TDChat;
 @class TDSupergroup;
@@ -16,7 +17,11 @@ typedef const char *_Nullable (*td_recv_fn)(void *_Nonnull client, double timeou
 typedef const char *_Nullable (*td_exec_fn)(void *_Nullable client, const char *_Nonnull request);
 typedef void (*td_destroy_fn)(void *_Nonnull client);
 
-@interface TGClient ()
+@interface TGClient () {
+	// The receive loop that owns the current instance; see TGClientLifecycle.h.
+	TGReceiveLoopState _receiveLoop;
+}
+@property (nonatomic, assign, readwrite) TGDatabaseEncryptionKeyError databaseKeyFailure;
 @property (nonatomic, assign) void *handle;
 @property (nonatomic, assign, nullable) void *client;
 @property (nonatomic, assign) td_create_fn td_create;
