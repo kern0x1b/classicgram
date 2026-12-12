@@ -8,10 +8,13 @@ notes:
   - coordinates are POINTS. iPad 2 is non-retina, so points == screenshot pixels (768x1024).
   - first run in a session pushes the dylib; each call copies it to a unique path so the
     constructor re-fires (dlopen of the same path would not re-run it).
-environment: TG_DEVICE (or IP) and TG_DEVICE_PASSWORD are required]==]
+environment: TG_DEVICE (or IP) and TG_DEVICE_PASSWORD are required; TG_DEVICE_PORT is the SSH port, 22 when unset
+  (the USB tunnel's port, e.g. 2222, with TG_DEVICE=127.0.0.1)]==]
 
 local SSH_OPTIONS = {"-o", "HostKeyAlgorithms=+ssh-rsa", "-o", "PubkeyAcceptedKeyTypes=+ssh-rsa",
-    "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null"}
+    "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+    "-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "NumberOfPasswordPrompts=1",
+    "-o", "Port=" .. (os.getenv("TG_DEVICE_PORT") or "22")}
 
 local function find_file(dir, name)
     for _, file in ipairs(os.files(path.join(dir, "*"))) do
