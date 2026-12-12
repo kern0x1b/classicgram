@@ -6,9 +6,10 @@ description: Use when building for the iPhone 4S or iPad 2, copying a binary to 
 # Device deploy
 
 Two jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id `com.kern0x1b.telegram`, executable
-`Telegram`, URL scheme `telegramdev://`. Addresses and the root password are in `device.iphone.env` at the root of the
-revenant checkout (git-ignored). Load it and export `TG_DEVICE` from `DEVICE_HOST` and `TG_DEVICE_PASSWORD` from
-`DEVICE_PASSWORD`. Never print or commit them.
+`Telegram`, URL scheme `telegramdev://`. Both are attached to the Mac by USB. Their UDIDs, tunnel ports and root
+passwords are in `device.iphone.env` and `device.ipad.env` at the root of the revenant checkout (git-ignored). Copy the
+one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revenant's device module starts the USB tunnel
+(`iproxy <port> 22 -u <UDID>`, Homebrew `libimobiledevice`) by itself. Never print or commit them.
 
 ## Never
 
@@ -44,16 +45,19 @@ revenant checkout (git-ignored). Load it and export `TG_DEVICE` from `DEVICE_HOS
 
 ## SSH
 
-The device address is DHCP and changes. Find it by scanning the local subnet for port 22 (`arp -a`, then
-`nc -z -w1 <ip> 22`), unless two devices are ambiguous. The device's OpenSSH needs legacy algorithms; write the
-full command inline every time (zsh does not word-split a cached variable, see `shell-macos`):
+Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the right password fails at random.
+`idevice_id -l` lists the attached UDIDs. `tools/device/drive.lua` takes `TG_DEVICE=127.0.0.1`,
+`TG_DEVICE_PORT` and `TG_DEVICE_PASSWORD` from the same file. The device's OpenSSH needs legacy algorithms, and password login must be
+asked for first, or ssh offers the Mac's keys and runs out of tries. Write the full command inline every time (zsh
+does not word-split a cached variable, see `shell-macos`):
 
 ```
-sshpass -p "$TG_DEVICE_PASSWORD" ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+sshpass -p "$DEVICE_PASSWORD" ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+  -o PreferredAuthentications=password,keyboard-interactive -o NumberOfPasswordPrompts=1 \
   -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
   -o KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1 \
   -o Ciphers=+aes128-cbc,3des-cbc \
-  root@<device-ip> "command"
+  root@127.0.0.1 "command"
 ```
 
 The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `ls -t`, `cat`, `grep`, `find`, `rm`,
