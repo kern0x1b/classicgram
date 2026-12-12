@@ -29,6 +29,7 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
   `tdlib/td_api.tl` is replaced only by `tools/tdlib/update.lua`.
 - Apple's iOS 6 Human Interface Guidelines (2012-12 edition) come first. Then the look of Telegram for iOS of 2013, the
   behaviour of the modern client, and this repository's code last. A rule here that contradicts the guidelines is wrong.
+  The guidelines decide which control, where it sits and what it does; every control is drawn in the app's own style.
 
 ## Account and device
 
