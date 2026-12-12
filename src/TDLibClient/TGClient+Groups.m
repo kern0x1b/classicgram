@@ -620,7 +620,7 @@ static NSString *TGString(id value) {
 	  completion:(void (^)(TDError *))completion {
 	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
 		return [[TDToggleSupergroupIsForum alloc] initWithSupergroupId:supergroupId isForum:isForum
-														  hasForumTabs:isForum];
+														  hasForumTabs:isForum hasForumSidebar:NO];
 	} completion:completion];
 }
 

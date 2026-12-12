@@ -273,7 +273,7 @@ TDInputMessageReplyTo *TGMessagesReplyTo(int64_t replyToId, NSString *quoteText,
 	TDInputTextQuote *quote = nil;
 	if (quoteText.length)
 		quote = [[TDInputTextQuote alloc] initWithText:TGMessagesFormattedText(quoteText, quoteEntities)
-											  position:(int32_t)quotePosition];
+											  richTexts:@[] position:(int32_t)quotePosition];
 	return [[TDInputMessageReplyToMessage alloc] initWithMessageId:replyToId
 															 quote:quote
 												   checklistTaskId:0
