@@ -37,6 +37,10 @@
 
 #pragma mark - bridge
 
+- (TGChatLinkEditContent *)content {
+	return [[TGChatLinkEditContent alloc] init];
+}
+
 - (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	completion(nil);
 }

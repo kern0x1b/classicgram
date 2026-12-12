@@ -2,15 +2,15 @@ import type { ScreenContract } from "uigen";
 import { Screen, Section, FlatList, TextInput, Component } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {nameValue: "text", swatchRows: {list: "item"}},
+  content: {nameValue: "text", canCreate: "bool", swatchRows: {list: "item"}},
   item: {selectedIndex: "int", colours: "object"},
   load: {bridge: "loadWithCompletion"},
-  derived: {nameValue: {bridge: "nameValue", args: []}},
+  derived: {nameValue: {bridge: "nameValue", args: []}, canCreate: {bridge: "canCreate", args: []}},
 };
 
 export default (
   <Screen title={{key: "CreateTopic.CreateTitle"}} tableStyle="grouped" fidelity="settings_grouped"
-    rightItem={{title: {key: "Common.Create"}, onPress: delegate.create, bold: true}}>
+    rightItem={{title: {key: "Common.Create"}, onPress: delegate.create, enabled: dto.canCreate, bold: true}}>
     <Section>
       <TextInput focus={true} value={dto.nameValue} placeholder={{key: "CreateTopic.EnterTopicTitle"}} returns="done"
         onChangeText={delegate.nameChanged} />

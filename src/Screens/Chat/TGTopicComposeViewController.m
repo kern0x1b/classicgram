@@ -67,14 +67,19 @@
 	[self refreshScreen];
 }
 
+- (NSString *)trimmedName {
+	return [self.nameText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+- (BOOL)canCreate {
+	return !self.created && self.trimmedName.length > 0;
+}
+
 - (void)create {
-	if (self.created)
-		return;
-	NSString *name = [self.nameText
-		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	if (name.length == 0)
-		return;
+	// The spec disables the button through canCreate; the call is only made while it is enabled.
+	NSString *name = self.trimmedName;
 	self.created = YES;
+	[self refreshScreen];
 	[self.view endEditing:YES];
 	if (self.onCreate)
 		self.onCreate(name, self.selectedColour);
