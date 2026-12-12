@@ -45,7 +45,7 @@ A plain `grep '^- (' | uniq -d` compares only the first line of each selector an
 which joins each signature to its `{` or `;` first:
 
 ```
-"$REVENANT_PATH/xmakew" check -P . check-duplicate-selectors
+"$REVENANT_PATH/xmakew" check -P . duplicate-selectors
 ```
 
 Run it after any refactor that moves methods between files. Baseline: `scripts/baselines/duplicate-selectors.txt`.
