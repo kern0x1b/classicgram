@@ -9,7 +9,6 @@
 #import "TGLoginService.h"
 #import "TGAccountManager.h"
 #import "TGAlertView.h"
-#import "TGActionSheet.h"
 #import "TDLib.h"
 
 static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
@@ -23,7 +22,6 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 @property (nonatomic, assign) BOOL countryMatched;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) NSInteger slotToSwitchTo;
-@property (nonatomic, strong) TGActionSheet *cancelSheet;
 
 @end
 
@@ -188,17 +186,10 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	completion(nil);
 }
 
-// The navigation bar's Cancel raises a confirmation sheet rather than leaving at once.
+// The modal navigation bar's Cancel leaves the task directly, as the HIG asks.
 - (void)cancel {
-	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"stop" type:TGActionSheetActionTypeDestructive],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Login_CancelPhoneVerificationContinue() action:@"continue" type:TGActionSheetActionTypeCancel]
-	];
-	self.cancelSheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:^(TGLoginPhoneViewController *target, NSString *action) {
-		if ([action isEqualToString:@"stop"] && target.onCancelled)
-			target.onCancelled();
-	} target:self];
-	[self.cancelSheet showInView:self.view];
+	if (self.onCancelled)
+		self.onCancelled();
 }
 
 - (void)countryPressed {
