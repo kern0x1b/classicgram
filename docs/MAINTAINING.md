@@ -71,6 +71,22 @@ How to add a screen:
    `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
+## Hand-made screens
+
+`tools/screens/table_screen_gate.lua` refuses a view controller that uses `UITableView` and is not a subclass of a
+generated controller, unless it is listed here with the reason it stays hand-made.
+
+- `TGInstantViewController`: reads a TDLib page as a list of mixed blocks (text runs, photos, embeds) laid out by its
+  own cells. The block grammar is the page's, not a settings table, so it stays custom. Its web-page part is the
+  candidate for `UIWebView` once the page can be rendered as HTML.
+- `TGQuickReplyPreviewViewController`: a preview of the chat's own message bubbles, which are drawn by the chat
+  layout (every message in a bubble, see AGENTS.md). A spec cannot draw a bubble, so it stays custom.
+- `TGChatViewController`: the chat transcript, a table of messages drawn in bubbles, with its own scrolling and
+  message loading. Bubbles are the chat layout's, not a spec's, so it stays custom.
+- `TGMusicPlayerViewController`: the audio player. No iOS 6 system component plays TDLib audio (`MPMusicPlayerController`
+  reads only the device library, `MPMoviePlayerViewController` takes video), so the transport stays custom. Its playlist
+  table sits inside that custom layout and could move to a spec later.
+
 ## Chat event text
 
 `TGCMEventText` is generated from `tools/chat_events/spec.lua`. Every `chatEventAction` class of the schema
