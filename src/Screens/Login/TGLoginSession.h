@@ -56,6 +56,19 @@ extern const NSInteger TGLoginDefaultCodeLength;
 // the server reports none.
 + (NSInteger)codeLengthForReportedLength:(NSInteger)reported;
 
+// The characters of the string that are ASCII digits, in order.
++ (NSString *)digitsOnly:(NSString *)string;
+
+// Whether the trimmed input of a step may be submitted. The phone step needs
+// at least four digits and a country code; a code is complete at the expected
+// length (text codes at two characters); an email needs an @ and five
+// characters. A step with no rule of its own needs some text.
++ (BOOL)hasSubmittableInput:(NSString *)text
+                    forStep:(TGLoginStep)step
+                 codeIsText:(BOOL)codeIsText
+         expectedCodeLength:(NSInteger)expectedCodeLength
+                countryCode:(NSString *)countryCode;
+
 // Sets what the code step types. Numeric clears both text flags.
 - (void)applyCodeKind:(TGLoginCodeKind)kind;
 

@@ -141,6 +141,104 @@ TGTestOutcome TGLoginSessionTestCountingDownOnlyWhileSecondsArePositive(void) {
 	return outcome;
 }
 
+TGTestOutcome TGLoginSessionTestDigitsOnlyKeepsDigitsInOrder(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [[TGLoginSession digitsOnly:@"+1 (555) 01-2"] isEqualToString:@"1555012"],
+			"digits only keeps the digits, in order, and drops every other character");
+	TGTestExpectTrue(&outcome, [[TGLoginSession digitsOnly:@""] isEqualToString:@""],
+			"an empty string has no digits");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestPhoneNeedsFourDigitsAndACountryCode(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepPhone codeIsText:NO expectedCodeLength:0 countryCode:@"1"],
+			"four digits and a country code can be submitted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"123" forStep:TGLoginStepPhone codeIsText:NO expectedCodeLength:0 countryCode:@"1"],
+			"three digits are too few");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepPhone codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"a phone without a country code cannot be submitted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepPhone codeIsText:NO expectedCodeLength:0 countryCode:@"+"],
+			"a country field with no digits does not count as a country code");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestNumericCodeNeedsTheExpectedLength(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepCode codeIsText:NO expectedCodeLength:5 countryCode:@""],
+			"four digits are short of a five-digit code");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"12345" forStep:TGLoginStepCode codeIsText:NO expectedCodeLength:5 countryCode:@""],
+			"five digits complete a five-digit code");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestTextCodeNeedsTwoCharacters(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"a" forStep:TGLoginStepCode codeIsText:YES expectedCodeLength:5 countryCode:@""],
+			"one character is short of a text code");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"ab" forStep:TGLoginStepCode codeIsText:YES expectedCodeLength:5 countryCode:@""],
+			"two characters complete a text code, whatever the expected digit count");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestRegistrationNeedsSomeText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"" forStep:TGLoginStepRegistration codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"an empty name cannot be submitted");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"A" forStep:TGLoginStepRegistration codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"a single character name can be submitted");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestEmailNeedsAtAndFiveCharacters(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"a@b" forStep:TGLoginStepEmail codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"an address of three characters is too short even with an @");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"a@bcd" forStep:TGLoginStepEmail codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"an address with an @ and five characters can be submitted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"abcde" forStep:TGLoginStepEmail codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"an address without an @ cannot be submitted");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestEmailAndRecoveryCodesNeedFourCharacters(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"123" forStep:TGLoginStepEmailCode codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"three characters are short of an email code");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepEmailCode codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"four characters complete an email code");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"123" forStep:TGLoginStepRecoveryCode codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"three characters are short of a recovery code");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"1234" forStep:TGLoginStepRecoveryCode codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"four characters complete a recovery code");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestOtherStepsNeedSomeText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession hasSubmittableInput:@"" forStep:TGLoginStepNewPassword codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"an empty new password cannot be submitted");
+	TGTestExpectTrue(&outcome, [TGLoginSession hasSubmittableInput:@"x" forStep:TGLoginStepNewPassword codeIsText:NO expectedCodeLength:0 countryCode:@""],
+			"any text submits a step with no rule of its own");
+
+	return outcome;
+}
+
 TGTestOutcome TGLoginSessionTestSessionsDoNotShareState(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

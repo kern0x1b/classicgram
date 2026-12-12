@@ -54,32 +54,15 @@
 }
 
 - (NSString *)digitsOnly:(NSString *)string {
-	if (string.length == 0)
-		return @"";
-	NSMutableString *result = [NSMutableString stringWithCapacity:string.length];
-	for (NSInteger i = 0; i < string.length; i++) {
-		unichar c = [string characterAtIndex:i];
-		if (c >= '0' && c <= '9')
-			[result appendFormat:@"%C", c];
-	}
-	return result;
+	return [TGLoginSession digitsOnly:string];
 }
 
 - (BOOL)hasSubmittableInput {
-	NSString *text = [self trimmedInput];
-	if (self.currentStep == TGLoginStepPhone)
-		return [self digitsOnly:text].length >= 4 && [self digitsOnly:self.countryCodeField.text].length >= 1;
-	if (self.currentStep == TGLoginStepCode)
-		return self.codeIsText ? text.length >= 2 : [self digitsOnly:text].length >= self.expectedCodeLength;
-	if (self.currentStep == TGLoginStepRegistration)
-		return text.length > 0;
-	if (self.currentStep == TGLoginStepEmail)
-		return [text rangeOfString:@"@"].location != NSNotFound && text.length >= 5;
-	if (self.currentStep == TGLoginStepEmailCode)
-		return text.length >= 4;
-	if (self.currentStep == TGLoginStepRecoveryCode)
-		return text.length >= 4;
-	return text.length > 0;
+	return [TGLoginSession hasSubmittableInput:[self trimmedInput]
+	                                   forStep:self.currentStep
+	                                codeIsText:self.codeIsText
+	                        expectedCodeLength:self.expectedCodeLength
+	                               countryCode:self.countryCodeField.text];
 }
 
 - (void)updateNextEnabled {
