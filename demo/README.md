@@ -286,7 +286,7 @@ What lands on the device: `build/demo/TelegramDemo.app`, unpacked into `/var/sta
 a symlink `/Applications/TelegramDemo.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
 "Telegram DEMO", executable `TelegramDemo`. Nothing is installed directly under `/Applications`.
 
-Tools and claim. The phone is reached through revenant's device tool (`device-session` skill). Nothing here is written
+Tools and claim. The phone is reached through revenant's device tool (`xmakew device`, see the `device-deploy` skill). Nothing here is written
 into a tracked file: the address, the port and the password live in `device.iphone.env` in the project root, which git
 ignores.
 
