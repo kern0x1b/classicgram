@@ -1,0 +1,42 @@
+diff -ruN a/td/telegram/DialogFilterManager.cpp b/td/telegram/DialogFilterManager.cpp
+--- a/td/telegram/DialogFilterManager.cpp
++++ b/td/telegram/DialogFilterManager.cpp
+@@ -496,6 +496,7 @@
+ 
+ class GetDialogsQuery final : public Td::ResultHandler {
+   Promise<Unit> promise_;
++  vector<InputDialogId> input_dialog_ids_;
+   bool is_single_ = false;
+ 
+  public:
+@@ -506,6 +507,7 @@
+     CHECK(!input_dialog_ids.empty());
+     CHECK(input_dialog_ids.size() <= 100);
+     is_single_ = input_dialog_ids.size() == 1;
++    input_dialog_ids_ = input_dialog_ids;
+     auto input_dialog_peers = InputDialogId::get_input_dialog_peers(input_dialog_ids);
+     CHECK(input_dialog_peers.size() == input_dialog_ids.size());
+     send_query(G()->net_query_creator().create(telegram_api::messages_getPeerDialogs(std::move(input_dialog_peers))));
+@@ -527,8 +529,21 @@
+   }
+ 
+   void on_error(Status status) final {
+-    if (is_single_ && status.code() == 400) {
++    if (is_single_ && (status.code() == 400 || status.code() == 404)) {
++      // The server does not answer for this chat any more (it was left, or it is not accessible): the chat is
++      // left out of the folder's load, as a single 400 already is, so the folder still opens.
+       return promise_.set_value(Unit());
++    }
++    if (status.code() == 404 && input_dialog_ids_.size() > 1) {
++      // One chat the server does not answer for must not fail the other chats of the batch: load each on its own.
++      MultiPromiseActorSafe mpas{"GetDialogsOneByOneMultiPromiseActor"};
++      mpas.add_promise(std::move(promise_));
++      auto lock = mpas.get_promise();
++      for (auto &input_dialog_id : input_dialog_ids_) {
++        td_->create_handler<GetDialogsQuery>(mpas.get_promise())->send({input_dialog_id});
++      }
++      lock.set_value(Unit());
++      return;
+     }
+     promise_.set_error(std::move(status));
+   }
