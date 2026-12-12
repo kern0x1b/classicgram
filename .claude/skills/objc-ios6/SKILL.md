@@ -20,8 +20,9 @@ Check a suggestion from a modern reference against the SDK before writing code, 
 
 - Layout: `CGRectMake` frames and `autoresizingMask`, computed in code. Never hard-code `320`: derive widths from the
   owning view's bounds (the iPad is 768 pt wide).
-- Alerts: `UIAlertView`, or `TGActionSheetIndexBuilder` (`src/Utilities/TGActionSheetIndexBuilder.h`) for more than two options.
-- Nav-bar buttons: push a screen or raise a system `UIActionSheet`. Never `TGPopupMenu` (settled).
+- Alerts and action sheets: `UIAlertView` and `UIActionSheet`; `TGActionSheetIndexBuilder`
+  (`src/Utilities/TGActionSheetIndexBuilder.h`) builds an action sheet's buttons. Which one to use is Apple's iOS 6 HIG.
+  No `TGPopupMenu`.
 - Networking: `NSURLConnection`. `UIWebView` only where necessary.
 - TDLib methods go into the matching `TGClient+<Feature>.m` category (`+Stickers`, `+Privacy`, `+ChatList`), not into
   the growing `TGClient.m`.
