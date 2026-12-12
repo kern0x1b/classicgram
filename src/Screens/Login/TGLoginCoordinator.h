@@ -18,6 +18,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)start;
 - (void)finish;
 
+// The phone step is a screen of its own, pushed over the login controller. It
+// is shown while TDLib waits for a phone number, and taken off once the flow
+// moves on to a later step.
+- (void)showPhoneStep;
+- (void)leavePhoneStep;
+
 @end
 
 NS_ASSUME_NONNULL_END

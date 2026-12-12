@@ -12,6 +12,34 @@ const NSInteger TGLoginDefaultCodeLength = 5;
 	return TGLoginCodeKindNumeric;
 }
 
++ (NSDictionary<NSString *, NSString *> *)dialCodes {
+	static NSDictionary *codes = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		codes = @{@"US" : @"+1", @"CA" : @"+1", @"GB" : @"+44", @"UA" : @"+380", @"PL" : @"+48", @"DE" : @"+49", @"FR" : @"+33", @"IT" : @"+39", @"ES" : @"+34", @"NL" : @"+31", @"BE" : @"+32", @"CH" : @"+41", @"AT" : @"+43", @"SE" : @"+46", @"NO" : @"+47", @"DK" : @"+45", @"FI" : @"+358", @"PT" : @"+351", @"GR" : @"+30", @"IE" : @"+353", @"CZ" : @"+420", @"SK" : @"+421", @"HU" : @"+36", @"RO" : @"+40", @"BG" : @"+359", @"RS" : @"+381", @"HR" : @"+385", @"SI" : @"+386", @"LT" : @"+370", @"LV" : @"+371", @"EE" : @"+372", @"MD" : @"+373", @"RU" : @"+7", @"KZ" : @"+7", @"BY" : @"+375", @"GE" : @"+995", @"AM" : @"+374", @"AZ" : @"+994", @"TR" : @"+90", @"IL" : @"+972", @"AE" : @"+971", @"SA" : @"+966", @"EG" : @"+20", @"ZA" : @"+27", @"NG" : @"+234", @"KE" : @"+254", @"IN" : @"+91", @"PK" : @"+92", @"BD" : @"+880", @"CN" : @"+86", @"JP" : @"+81", @"KR" : @"+82", @"HK" : @"+852", @"SG" : @"+65", @"MY" : @"+60", @"TH" : @"+66", @"VN" : @"+84", @"ID" : @"+62", @"PH" : @"+63", @"AU" : @"+61", @"NZ" : @"+64", @"BR" : @"+55", @"AR" : @"+54", @"CL" : @"+56", @"CO" : @"+57", @"PE" : @"+51", @"MX" : @"+52", @"VE" : @"+58"};
+	});
+	return codes;
+}
+
++ (NSString *)dialCodeForCountryId:(NSString *)countryId {
+	return countryId.length ? [self dialCodes][countryId] : nil;
+}
+
++ (NSString *)countryIdForDialCode:(NSString *)dialCode preferring:(NSString *)preferredId {
+	NSDictionary *codes = [self dialCodes];
+	if (preferredId.length && [[codes objectForKey:preferredId] isEqualToString:dialCode])
+		return preferredId;
+	for (NSString *countryId in codes) {
+		if ([[codes objectForKey:countryId] isEqualToString:dialCode])
+			return countryId;
+	}
+	return nil;
+}
+
++ (NSString *)fullPhoneForDialDigits:(NSString *)dialDigits nationalDigits:(NSString *)nationalDigits {
+	return [NSString stringWithFormat:@"+%@%@", dialDigits ?: @"", [self digitsOnly:nationalDigits ?: @""]];
+}
+
 + (NSString *)digitsOnly:(NSString *)string {
 	if (string.length == 0)
 		return @"";

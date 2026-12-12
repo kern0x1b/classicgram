@@ -56,6 +56,21 @@ extern const NSInteger TGLoginDefaultCodeLength;
 // the server reports none.
 + (NSInteger)codeLengthForReportedLength:(NSInteger)reported;
 
+// The calling code table, keyed by ISO country id, values such as "+44".
++ (NSDictionary<NSString *, NSString *> *)dialCodes;
+
+// The calling code ("+44") of a country id, or nil when the table has none.
++ (NSString *)dialCodeForCountryId:(NSString *)countryId;
+
+// The first country whose calling code is the given one. A preferred country
+// with that code wins over the others, so a phone in the user's own country
+// names that country.
++ (NSString *)countryIdForDialCode:(NSString *)dialCode preferring:(NSString *)preferredId;
+
+// The full number the server is asked for: "+" then the calling code digits,
+// then the national digits.
++ (NSString *)fullPhoneForDialDigits:(NSString *)dialDigits nationalDigits:(NSString *)nationalDigits;
+
 // The characters of the string that are ASCII digits, in order.
 + (NSString *)digitsOnly:(NSString *)string;
 

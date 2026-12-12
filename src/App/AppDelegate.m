@@ -1343,6 +1343,14 @@ static void TGWatchForIncomingCalls(void) {
 		case TGAuthStateUnknown:
 			break;
 	}
+
+	// The phone screen is shown only while TDLib waits for a number. Any later
+	// state has the login controller set to its own step above, so the screen
+	// is taken off after that.
+	if (state == TGAuthStateWaitPhoneNumber)
+		[self.loginCoordinator showPhoneStep];
+	else
+		[self.loginCoordinator leavePhoneStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {

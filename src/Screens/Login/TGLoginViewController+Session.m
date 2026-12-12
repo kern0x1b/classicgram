@@ -11,6 +11,10 @@
 	return _loginSession;
 }
 
+- (void)adoptLoginSession:(TGLoginSession *)session {
+	_loginSession = session;
+}
+
 - (TGLoginStep)currentStep {
 	return [self loginSession].currentStep;
 }

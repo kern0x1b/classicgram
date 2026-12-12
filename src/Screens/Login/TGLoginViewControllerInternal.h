@@ -82,6 +82,9 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 - (TGLoginSession *)loginSession;
 
+// The coordinator shares one session between the phone screen and this controller.
+- (void)adoptLoginSession:(TGLoginSession *)session;
+
 @end
 
 static inline UIColor *tgRGBA(int rgb, CGFloat alpha) {
