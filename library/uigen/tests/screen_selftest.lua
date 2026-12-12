@@ -166,6 +166,20 @@ expect_has(input_controller, "withoutCorrection]", "an exact text field turns au
 expect_has(input_controller, "focusingOnShow]", "a focused text field takes the focus on show")
 expect_has(input_controller, "submittingWith:^{", "the submit event is the text field's return action")
 
+do
+    -- Scoped: the main chunk of this file is at Lua's 200-local limit.
+    local multiline_report, multiline_emit = variant("maxLength={96} fill />", "multiline />")
+    expect(#multiline_report.errors == 0, "a multiline text field passes the checker", table.concat(multiline_report.errors, "; "))
+    expect_has(multiline_emit()["UGVenueController.m"], "multilineWhen:YES]", "a multiline text field is a multiline row")
+
+    local multiline_bind_report, multiline_bind_emit = variant("maxLength={96} fill />", "multiline={dto.hasPoint} />")
+    expect(#multiline_bind_report.errors == 0, "a multiline flag from the content passes the checker", table.concat(multiline_bind_report.errors, "; "))
+    expect_has(multiline_bind_emit()["UGVenueController.m"], "multilineWhen:content.hasPoint]", "a multiline flag can come from the content")
+
+    local multiline_refused_report = variant("maxLength={96} fill />", "multiline maxLength={96} />")
+    expect(#multiline_refused_report.errors > 0, "a multiline text field refuses a maxLength it would ignore")
+end
+
 local binding_report, binding_emit = variant('placeholder={{key: "VenueSetup.AddressPlaceholder"}}', "placeholder={dto.addressText}")
 expect(#binding_report.errors == 0 and has(binding_emit()["UGVenueController.m"], "placeholder:content.addressText "), "a text field placeholder can be a text binding")
 

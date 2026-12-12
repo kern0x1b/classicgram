@@ -414,6 +414,20 @@ NSString *const UITextFieldTextDidChangeNotification = @"UITextFieldTextDidChang
 
 @end
 
+@implementation UITextView
+
+- (BOOL)becomeFirstResponder {
+    _editing = YES;
+    return YES;
+}
+
+- (BOOL)resignFirstResponder {
+    _editing = NO;
+    return YES;
+}
+
+@end
+
 @implementation UIActivityIndicatorView
 
 - (instancetype)initWithActivityIndicatorStyle:(UIActivityIndicatorViewStyle)style {

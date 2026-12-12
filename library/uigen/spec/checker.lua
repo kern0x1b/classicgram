@@ -1225,6 +1225,17 @@ function check_element(element, ctx)
     if element.name == "AvatarPicker" and ctx.parent ~= "Screen" then
         complain(report, element, "an AvatarPicker fills a Screen's table header slot; it is a direct child of Screen")
     end
+    if element.name == "TextInput" and seen.multiline then
+        -- A multiline input is a text view with no row title and no single-line options: each prop it would need is refused, not ignored.
+        local refused = {"title", "prefill", "fill", "prefix", "titleColumn", "secure", "numeric", "email", "maxLength", "exact",
+            "sanitize", "returns", "focus", "onFocus", "onSubmit", "onPress", "debounce", "onDebounce", "tone",
+            "removable", "removeTitle", "onRemove", "removeControl", "marked", "onMark"}
+        for _, name in ipairs(refused) do
+            if seen[name] then
+                complain(report, element, "a multiline TextInput takes no '" .. name .. "'; it is a text view with no title, options or debounce")
+            end
+        end
+    end
     if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
         complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
     end

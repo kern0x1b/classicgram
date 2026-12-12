@@ -1,8 +1,9 @@
 #import <UIKit/UIKit.h>
+#import "TGChatLinkEditController.h"
 
 @class TDBusinessChatLink;
 
-@interface TGBusinessChatLinkEditViewController : UIViewController
+@interface TGChatLinkEditViewController : TGChatLinkEditController
 
 - (instancetype)initWithLink:(TDBusinessChatLink *)link;
 

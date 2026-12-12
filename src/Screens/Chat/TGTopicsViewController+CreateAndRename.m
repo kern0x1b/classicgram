@@ -22,7 +22,7 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 	if (![colours isKindOfClass:[NSArray class]])
 		colours = @[];
 
-	TGTopicComposeController *compose = [[TGTopicComposeController alloc] init];
+	TGTopicComposeViewController *compose = [[TGTopicComposeViewController alloc] init];
 	compose.colours = colours;
 	compose.selectedColour = colours.count ? [colours[0] integerValue] : 0;
 
