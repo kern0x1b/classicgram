@@ -101,6 +101,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, assign) BOOL multilineText;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) BOOL exactText;
 @property (nonatomic, assign) UGTableTextSanitizer textSanitizer;
@@ -201,6 +202,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)emailKeyboardWhen:(BOOL)email;
 
 - (instancetype)disabledWhen:(BOOL)disabled;
+
+- (instancetype)multilineWhen:(BOOL)multiline;
 
 - (instancetype)enabledWhen:(BOOL)enabled;
 

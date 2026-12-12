@@ -9,7 +9,7 @@
 #import "UGTableKit.h"
 #import "UGPhotoViewer.h"
 
-@interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
+@interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate, UITextViewDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
 @property (nonatomic, copy) UGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) UGTableStyle tableStyle;
@@ -45,6 +45,9 @@ static const NSInteger kUGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kUGTableScreenPrefixTag = 0x7450;
 static const NSInteger kUGTableScreenColumnTag = 0x7451;
 static const CGFloat kUGTableScreenRemoveIndent = 38;
+static const CGFloat kUGTableScreenMultilineTextHeight = 120;
+static const NSInteger kUGTableScreenMultilineTag = 0x7452;
+static const NSInteger kUGTableScreenPlaceholderTag = 0x7453;
 
 static UITableViewCell *UGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -967,6 +970,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.kind == UGTableRowKindComponent)
 		return row.componentHeight;
+	if (row.kind == UGTableRowKindText && row.multilineText)
+		return kUGTableScreenMultilineTextHeight;
 	CGFloat detailLineHeight = row.detailLines > 1 ? UGTableScreenDetailLineHeight(row.detailStyle) : 0;
 	if (row.kind == UGTableRowKindAvatar)
 		return UGTableScreenDetailRowHeight([[UGTableKit environment] avatarRowHeight], row.detailLines, detailLineHeight);
@@ -1008,7 +1013,9 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	}
 	[[UGTableKit environment] removeActionButtonFromCell:cell];
 	for (UIView *view in [cell.contentView.subviews copy]) {
-		if ([view isKindOfClass:[UITextField class]] || view.tag == kUGTableScreenPrefixTag || view.tag == kUGTableScreenColumnTag)
+		if ([view isKindOfClass:[UITextField class]] || [view isKindOfClass:[UITextView class]] ||
+			view.tag == kUGTableScreenPrefixTag || view.tag == kUGTableScreenColumnTag ||
+			view.tag == kUGTableScreenMultilineTag || view.tag == kUGTableScreenPlaceholderTag)
 			[view removeFromSuperview];
 	}
 	if ([cell.accessoryView isKindOfClass:[UITextField class]])
@@ -1087,6 +1094,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		marker.alpha = row.marked ? 1.0f : kUGTableScreenMarkerUnmarkedAlpha;
 		[marker addTarget:self action:@selector(markerTapped:) forControlEvents:UIControlEventTouchUpInside];
 		cell.accessoryView = marker;
+	}
+	if (row.kind == UGTableRowKindText && row.multilineText) {
+		[self addMultilineTextToCell:cell row:row];
+		return cell;
 	}
 	if (row.kind == UGTableRowKindText) {
 		UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, kUGTableScreenTextFieldWidth, 31)];
@@ -1377,6 +1388,45 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[self.tableView scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];
 	[[self textFieldAtIndexPath:next] becomeFirstResponder];
 	return NO;
+}
+
+- (void)addMultilineTextToCell:(UITableViewCell *)cell row:(UGTableRow *)row {
+	cell.textLabel.text = nil;
+	cell.detailTextLabel.text = nil;
+	cell.selectionStyle = UITableViewCellSelectionStyleNone;
+	CGFloat inset = kUGTableScreenRowInset;
+	CGFloat width = cell.contentView.bounds.size.width - inset * 2;
+	UITextView *view = [[UITextView alloc] initWithFrame:CGRectMake(inset, 4, width, kUGTableScreenMultilineTextHeight - 8)];
+	view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	view.backgroundColor = [UIColor clearColor];
+	view.font = [UIFont systemFontOfSize:16];
+	view.textColor = [self titleColourForTone:row.tone];
+	view.text = row.textValue;
+	view.editable = !row.disabled;
+	view.delegate = self;
+	view.tag = kUGTableScreenMultilineTag;
+	[cell.contentView addSubview:view];
+
+	UILabel *placeholder = [[UILabel alloc] initWithFrame:CGRectMake(inset + 8, 8, width - 16, 20)];
+	placeholder.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	placeholder.tag = kUGTableScreenPlaceholderTag;
+	placeholder.backgroundColor = [UIColor clearColor];
+	placeholder.font = view.font;
+	placeholder.textColor = [[UGTableKit environment] secondaryTextColour];
+	placeholder.text = row.placeholder;
+	placeholder.hidden = row.textValue.length > 0;
+	[cell.contentView addSubview:placeholder];
+}
+
+- (void)textViewDidChange:(UITextView *)textView {
+	UIView *placeholder = [textView.superview viewWithTag:kUGTableScreenPlaceholderTag];
+	placeholder.hidden = textView.text.length > 0;
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:UGTableScreenCellContaining(textView)];
+	if (!indexPath)
+		return;
+	UGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.textChanged)
+		row.textChanged(textView.text);
 }
 
 - (void)textFieldChanged:(UITextField *)field {
