@@ -32,9 +32,9 @@ enforces this.
 **No hard-coded screen width.** Derive widths from the view or the table; the supported devices
 differ in both width and scale.
 
-**The look comes from Telegram for iOS as it shipped in 2013**, the behaviour from the modern
-client, and the code already here is the lowest authority of the three. When they disagree, that
-order settles it.
+**Apple's iOS 6 Human Interface Guidelines come first**, then the look of Telegram for iOS as it
+shipped in 2013, then the behaviour of the modern client; the code already here is the lowest
+authority. When they disagree, that order settles it.
 
 **Tests come with the change.** `tests/` holds host tests that run on macOS in seconds; add cases to
 the matching file and register them in `tests/host_tests_main.m`. Logic that can be pulled out of a
