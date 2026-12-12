@@ -146,6 +146,8 @@
     "profile": {"$ref": "screens/profile/profile.tsx"},
     "search": {"$ref": "screens/search/search.tsx"},
     "storage": {"$ref": "screens/storage/storage.tsx"},
-    "new_contact": {"$ref": "screens/contacts/new_contact.tsx"}
+    "new_contact": {"$ref": "screens/contacts/new_contact.tsx"},
+    "message_statistics": {"$ref": "screens/profile/message_statistics.tsx"},
+    "story_statistics": {"$ref": "screens/stories/story_statistics.tsx"}
   }
 }

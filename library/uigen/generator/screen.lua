@@ -35,7 +35,7 @@ local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visib
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true, edge = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
-local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", regular28 = "Regular28"}
+local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", bold15 = "Bold15", regular28 = "Regular28"}
 local ROW_TONES = {normal = "Normal", primary = "Primary", muted = "Muted", accent = "Accent", info = "Info", destructive = "Destructive", disabled = "Disabled"}
 local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
@@ -608,7 +608,7 @@ end
 local function title_style_word(node, name)
     local word = node.kind == "string" and TITLE_STYLES[node.value]
     if not word then
-        fail(name .. " is default, system, bold17, regular15, regular12, regular16, regular24, bold14 or regular28")
+        fail(name .. " is default, system, bold17, bold15, regular15, regular12, regular16, regular24, bold14 or regular28")
     end
     return word
 end

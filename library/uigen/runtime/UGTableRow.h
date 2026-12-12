@@ -43,6 +43,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 	UGTableTextStyleRegular24,
 	UGTableTextStyleRegular28,
 	UGTableTextStyleBold14,
+	UGTableTextStyleBold15,
 	UGTableTextStyleRegular16
 };
 
