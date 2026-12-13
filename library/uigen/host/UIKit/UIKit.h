@@ -200,7 +200,9 @@ typedef NS_ENUM(NSInteger, UIReturnKeyType) {
 
 typedef NS_ENUM(NSInteger, UITextAutocapitalizationType) {
     UITextAutocapitalizationTypeNone,
+    UITextAutocapitalizationTypeWords,
     UITextAutocapitalizationTypeSentences,
+    UITextAutocapitalizationTypeAllCharacters,
 };
 
 typedef NS_ENUM(NSInteger, UITextAutocorrectionType) {
