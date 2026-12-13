@@ -10,7 +10,7 @@
 #import "../../src/TDLibClient/TGClient+Reactions.h"
 #import "../../src/Stores/TGChatHistoryCache.h"
 #import "../../src/Storage/TGDiskCache.h"
-#import "../../src/Stores/TGVersionedCache.h"
+#import "../../src/Utilities/TGVersionedCache.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 

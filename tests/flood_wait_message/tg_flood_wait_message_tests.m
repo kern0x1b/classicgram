@@ -1,5 +1,5 @@
 #import "tg_flood_wait_message_tests.h"
-#import "../../src/TDLibClient/TGFloodWaitMessage.h"
+#import "../../src/Utilities/TGFloodWaitMessage.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFloodWaitMessageTestParsesRetryAfterSeconds(void) {
