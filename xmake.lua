@@ -12,7 +12,6 @@ add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
-includes(path.join(revenant, "frameworks", "Backports"))
 on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
@@ -516,6 +515,10 @@ local dependencies = {
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
+-- The Backports come from the package, which carries every architecture of a universal app; the libraries named are
+-- the ones the app links, and the package brings what they use. The configs sit in add_requires, as revenant's
+-- out-of-tree guide has them: an add_requireconfs("backports") would replace the one the apple-ios include sets the SDK with.
+add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
@@ -604,13 +607,13 @@ local function telegram_application(harness, demo)
         add_deps("tdjson-mock", {inherit = false})
     end
     add_includedirs(source_include_dirs())
-    local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error"}
+    local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error", "-Werror=switch", "-Werror=return-type"}
     add_cxflags(table.unpack(common))
     add_mxflags(table.unpack(table.join(common, {"-Wobjc-missing-super-calls", "-fobjc-arc"})))
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
     add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
-    add_deps("AVFoundationBackports", "GraphicsBackports", "FoundationBackports")
+    add_packages("backports")
     add_syslinks("z", "pthread")
     local shipped = {}
     for _, name in ipairs(packages) do

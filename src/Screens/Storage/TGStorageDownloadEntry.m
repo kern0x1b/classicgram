@@ -126,7 +126,7 @@ TDFile *TGStorageDownloadFileInMessage(TDMessage *message, int32_t fileId) {
 		case TDMessageContentKindMessageSuggestProfilePhoto:
 		case TDMessageContentKindMessageSupergroupChatCreate:
 		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindMessageUpgradedGift:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
@@ -247,7 +247,7 @@ NSString *TGStorageDownloadNameInMessage(TDMessage *message) {
 		case TDMessageContentKindMessageSuggestProfilePhoto:
 		case TDMessageContentKindMessageSupergroupChatCreate:
 		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindMessageUpgradedGift:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
@@ -374,7 +374,7 @@ static NSString *TGStorageDownloadKindLabelInMessage(TDMessage *message) {
 		case TDMessageContentKindMessageSuggestProfilePhoto:
 		case TDMessageContentKindMessageSupergroupChatCreate:
 		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindMessageUpgradedGift:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
