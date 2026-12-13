@@ -7,6 +7,7 @@
 #import "TGSecretChatService.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 
 NSString *const TGSecretChatStateDidChangeNotification = @"TGSecretChatStateDidChangeNotification";
 
@@ -28,10 +29,6 @@ static NSDictionary *TGScDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSString *TGScString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static NSNumber *TGScNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : @(0);
 }
@@ -45,7 +42,7 @@ static NSNumber *TGScNumber(id value) {
 	NSNumber *chatId = TGScNumber(chat[@"id"]);
 	if (!type || chatId.longLongValue == 0)
 		return;
-	if (TDChatTypeKindForTypeName(TGScString(type[@"@type"])) != TDChatTypeKindChatTypeSecret) {
+	if (TDChatTypeKindForTypeName(TDTypeNameOf(type)) != TDChatTypeKindChatTypeSecret) {
 		TGSecretChatIds()[chatId] = @(0);
 		return;
 	}

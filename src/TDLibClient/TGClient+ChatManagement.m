@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
@@ -6,6 +7,7 @@
 #import "TGSecretChatService.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 #import "TGClient+ChatState.h"
 #import "TGUserStatusDerivation.h"
 #import "TGStrings.h"
@@ -672,17 +674,17 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 				  senderId:(int64_t *)outSenderId
 					isChat:(BOOL *)outIsChat {
 	NSDictionary *dict = [sender isKindOfClass:NSDictionary.class] ? sender : @{};
-	NSString *type = [dict[@"@type"] isKindOfClass:NSString.class] ? dict[@"@type"] : @"";
+	NSString *type = TDTypeNameOf(dict) ?: @"";
 	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
 		if (outSenderId)
-			*outSenderId = TGTDLibInt64(dict[@"chat_id"]);
+			*outSenderId = [TDMessageSenderChat objectWithJSON:dict].chatId;
 		if (outIsChat)
 			*outIsChat = YES;
 		return YES;
 	}
 	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderUser) {
 		if (outSenderId)
-			*outSenderId = TGTDLibInt64(dict[@"user_id"]);
+			*outSenderId = [TDMessageSenderUser objectWithJSON:dict].userId;
 		if (outIsChat)
 			*outIsChat = NO;
 		return YES;
@@ -1125,7 +1127,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			TGClient *loader = weakLoader;
 			if (!loader)
 				return;
-			if (error.code == 404) {
+			if (error.code == TGTDLibErrorCodeNotFound) {
 				loader.chatListComplete = YES;
 				NSLog(@"TGClient: chat list complete (%lu)",
 					(unsigned long)loader.chatsById.count);

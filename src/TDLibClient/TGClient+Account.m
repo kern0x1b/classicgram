@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatState.h"
@@ -21,7 +22,7 @@ static TDError *TGAccountFailure(NSString *message) {
 }
 
 static NSInteger TGAccountRetrySeconds(TDError *error) {
-	if (error.code != 429)
+	if (error.code != TGTDLibErrorCodeFlood)
 		return -1;
 	return TGFloodWaitSecondsFromMessage(error.message);
 }

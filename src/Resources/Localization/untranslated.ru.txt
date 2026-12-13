@@ -2139,6 +2139,7 @@ ReportPeer.ReasonSpam
 ReportPeer.ReasonUnrelatedLocation
 ReportPeer.ReasonViolence
 ReportPeer.Report
+Request.Abandoned
 Request.TimedOut
 Resolve.ChannelErrorNotFound
 Resolve.ErrorNotFound

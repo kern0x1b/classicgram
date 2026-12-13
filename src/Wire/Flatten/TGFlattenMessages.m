@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import "TGFlattenContext.h"
@@ -93,10 +94,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
-	NSString *sendingStateType = [TGFlattenDictOf(sendingState)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(sendingState)[@"@type"]
-		: @"";
-	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(sendingStateType);
+	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(TDTypeNameOf(sendingState));
 	NSString *sendingStatus = @"sent";
 	if (sendingKind == TDMessageSendingStateKindMessageSendingStatePending)
 		sendingStatus = @"pending";
