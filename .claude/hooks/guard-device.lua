@@ -4,7 +4,9 @@ import("regex", {rootdir = path.join(os.scriptdir(), "..", "..", "tools", "lint"
 local FORBIDDEN = {
     {[==[\bkillall\s+(-9\s+)?(SpringBoard|backboardd|lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
      "killing a system daemon is a respring in all but name and forces the user to retype their passcode"},
-    {[==[\buicache\b]==], "uicache resprings the device"},
+    -- Only where the word runs as a command: at the start, after a separator or an opening quote, or after sudo. The
+    -- word inside a commit message, a grep pattern or a PR body runs nothing.
+    {[==[(^|[;&|(`'"]|\$\()\s*(sudo\s+)?uicache\b]==], "uicache resprings the device"},
     -- A recursive rm, or any rm of a path inside the bundle, deletes the bundle. A plain rm of the path itself cannot
     -- remove a directory, only the symlink the data-partition layout puts at /Applications/Telegram.app, so it is allowed.
     {[==[\brm\s+(--?[a-zA-Z-]+\s+)*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app(/|[\s;&|"']|$)]==],
@@ -20,6 +22,9 @@ local REFUSED = {
     "killall SpringBoard",
     "killall -9 backboardd",
     "uicache -a",
+    "ssh root@127.0.0.1 'uicache'",
+    "ls; uicache",
+    "sudo uicache",
     "rm -rf /Applications/Telegram.app",
     "rm -f /Applications/Telegram.app/",
     "rm -R /Applications/Telegram.app",
@@ -42,6 +47,8 @@ local ALLOWED = {
     "rm /Applications/Telegram.app",
     "rm -f /Applications/Telegram.app && ls",
     "open telegramdev://open",
+    "git commit -m 'a package runs its own uicache in postinst'",
+    "grep -n uicache SKILL.md",
     "xmake build -P .",
 }
 
