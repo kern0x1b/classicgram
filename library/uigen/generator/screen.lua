@@ -35,7 +35,7 @@ local BOTTOM_BUTTON_PROPS = {title = true, onPress = true, enabled = true, visib
 local SEGMENTED_PROPS = {items = true, selected = true, onChange = true, placement = true, style = true, touch = true, background = true, inset = true, shownAbove = true, divided = true, edge = true}
 local SEGMENTED_BACKGROUNDS = {plate = "UGSegmentedBarBackgroundPlate", list = "UGSegmentedBarBackgroundList", scope = "UGSegmentedBarBackgroundScope"}
 local SEGMENTED_STYLES = {buttonGroup = "UGSegmentedStyleButtonGroup", scopePlates = "UGSegmentedStyleScopePlates", pillTabs = "UGSegmentedStylePillTabs"}
-local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", regular28 = "Regular28"}
+local TITLE_STYLES = {default = "Default", system = "System", bold17 = "Bold17", bold15 = "Bold15", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16", regular24 = "Regular24", bold14 = "Bold14", regular28 = "Regular28"}
 local ROW_TONES = {normal = "Normal", primary = "Primary", muted = "Muted", accent = "Accent", info = "Info", destructive = "Destructive", disabled = "Disabled"}
 local MAX_DETAIL_LINES = 3
 local MAX_TITLE_LINES = 3
@@ -57,7 +57,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, capitalization = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onBlur = true, onPress = true, tone = true, removeControl = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, capitalization = true, textStyle = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onBlur = true, onPress = true, tone = true, removeControl = true},
     Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
@@ -548,6 +548,13 @@ local function text_row(ctx, id, props)
             row = chain(row, "returningToNext")
         end
     end
+    if props.textStyle then
+        local word = props.textStyle.kind == "string" and TITLE_STYLES[props.textStyle.value]
+        if not word then
+            fail("textStyle is default, system, bold17, bold15, regular15, regular12, regular16, regular24, bold14 or regular28")
+        end
+        row = chain(row, "styledTextWith:UGTableTextStyle" .. word)
+    end
     if props.capitalization then
         local capitalizations = { none = "None", words = "Words", sentences = "Sentences", all = "AllCharacters" }
         if props.capitalization.kind ~= "string" or not capitalizations[props.capitalization.value] then
@@ -618,7 +625,7 @@ end
 local function title_style_word(node, name)
     local word = node.kind == "string" and TITLE_STYLES[node.value]
     if not word then
-        fail(name .. " is default, system, bold17, regular15, regular12, regular16, regular24, bold14 or regular28")
+        fail(name .. " is default, system, bold17, bold15, regular15, regular12, regular16, regular24, bold14 or regular28")
     end
     return word
 end

@@ -93,6 +93,8 @@ static UIFont *UGTableTextFont(UGTableTextStyle style, UIFont *kindDefault) {
 		return [UIFont boldSystemFontOfSize:14];
 	if (style == UGTableTextStyleRegular16)
 		return [UIFont systemFontOfSize:16];
+	if (style == UGTableTextStyleBold15)
+		return [UIFont boldSystemFontOfSize:15];
 	return kindDefault;
 }
 
@@ -1111,7 +1113,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		field.secureTextEntry = row.secureText;
 		field.keyboardType = row.numericText ? UIKeyboardTypeNumberPad : (row.emailText ? UIKeyboardTypeEmailAddress : UIKeyboardTypeDefault);
 		field.returnKeyType = row.returnsToNext ? UIReturnKeyNext : UIReturnKeyDone;
-		field.font = [UIFont systemFontOfSize:17];
+		field.font = UGTableTextFont(row.textFieldStyle, nil) ?: [UIFont systemFontOfSize:17];
 		field.textColor = [self titleColourForTone:row.tone];
 		field.delegate = self;
 		field.enabled = !row.disabled;

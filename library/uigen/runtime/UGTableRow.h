@@ -43,7 +43,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 	UGTableTextStyleRegular24,
 	UGTableTextStyleRegular28,
 	UGTableTextStyleBold14,
-	UGTableTextStyleRegular16
+	UGTableTextStyleRegular16,
+	UGTableTextStyleBold15
 };
 
 @interface UGTableRow : NSObject
@@ -89,6 +90,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 // Set when the spec names the capitalization; otherwise the field keeps the keyboard's default.
 @property (nonatomic, assign) BOOL overridesCapitalization;
 @property (nonatomic, assign) UITextAutocapitalizationType textCapitalization;
+// The font the text field draws its text in; the default is the 17-point system font.
+@property (nonatomic, assign) UGTableTextStyle textFieldStyle;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
@@ -225,6 +228,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)returningToNext;
 
 - (instancetype)capitalizedAs:(UITextAutocapitalizationType)capitalization;
+
+- (instancetype)styledTextWith:(UGTableTextStyle)style;
 
 - (instancetype)fillingRow;
 

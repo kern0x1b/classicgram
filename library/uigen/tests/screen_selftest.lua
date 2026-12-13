@@ -163,6 +163,13 @@ do
 
 	local bad_capitalization_report = variant("maxLength={96} fill />", 'maxLength={96} fill capitalization="loud" />')
 	expect(#bad_capitalization_report.errors > 0, "an unknown capitalization is a checker error")
+
+	local text_style_report, text_style_emit = variant("maxLength={96} fill />", 'maxLength={96} fill textStyle="bold15" />')
+	expect(#text_style_report.errors == 0, "a text style passes the checker", table.concat(text_style_report.errors, "; "))
+	expect_has(text_style_emit()["UGVenueController.m"], "styledTextWith:UGTableTextStyleBold15]", "a text style is a row property")
+
+	local bad_text_style_report = variant("maxLength={96} fill />", 'maxLength={96} fill textStyle="bold99" />')
+	expect(#bad_text_style_report.errors > 0, "an unknown text style is a checker error")
 end
 
 local input_report, input_emit = variant("maxLength={96} fill />", "maxLength={96} fill secure={dto.hasPoint} numeric={dto.hasPoint} email={dto.hasPoint} exact disabled={dto.hasPoint} focus onSubmit={delegate.clearLocation} />")
