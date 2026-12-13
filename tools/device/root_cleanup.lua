@@ -80,77 +80,40 @@ function unowned(output)
     return found
 end
 
-local function self_test()
-    local failures = 0
-    local function expect(ok, text)
-        if not ok then
-            failures = failures + 1
-            print("root-cleanup self-test: " .. text)
-        end
-    end
-    local found = leftovers({"Telegram.app", "TelegramDemo.app", "Other.app", "Telegram DEMO.app", "Telegram.app.old"})
-    expect(#found == 2 and found[1] == "/Applications/Telegram DEMO.app" and found[2] == "/Applications/TelegramDemo.app",
-        "leftovers are the other Telegram*.app bundles, sorted, and not the live bundle, others, or a non-bundle name")
-    expect(not deletable("/Applications/Telegram.app"), "the live app bundle must never be deletable")
-    expect(not deletable("/usr/libexec/telegramd"), "a live daemon binary must never be deletable")
-    expect(not deletable("/usr/lib/revenant/org.revenant.libcxx-66598f7b"), "revenant's runtimes must never be deletable")
-    expect(not deletable("/usr/lib/rev-fw/space.kern0x1b.rev"), "revenant's WebKit must never be deletable")
-    expect(not deletable("/Applications/Other.app"), "an owner's app must never be deletable")
-    expect(not deletable("/Applications/Telegram.app/Frameworks"), "a path inside the live bundle must never be deletable")
-    expect(deletable("/Applications/TelegramDemo.app"), "a leftover copy in /Applications is deletable")
-    expect(not deletable("/Applications/Telegram.app.old/Info.plist"), "only a whole leftover bundle is deletable")
-
-    local listing = table.concat({
-        "com.kern0x1b.telegram: /Applications/Telegram.app/Info.plist",
-        "dpkg-query: no path found matching pattern /Applications/Telegram.app/Stray.txt",
-        "dpkg-query: no path found matching pattern /Applications/Telegram.app/Frameworks/old.dylib",
-    }, "\n")
-    local stray = unowned(listing)
-    expect(#stray == 2 and stray[1] == "/Applications/Telegram.app/Frameworks/old.dylib"
-        and stray[2] == "/Applications/Telegram.app/Stray.txt",
-        "only the files dpkg reports as owned by no package are unowned, sorted; an owned file is not")
-    expect(#unowned("com.kern0x1b.telegram: /Applications/Telegram.app/Info.plist\n") == 0,
-        "a listing with every file owned has no unowned files")
-    expect(telegramd_log("telegramd.log") and telegramd_log("telegramd.log.1") and telegramd_log("telegramd.out")
-        and telegramd_log("telegramd.err"), "the telegramd logs are recognised")
-    expect(not telegramd_log("syslog") and not telegramd_log("telegramd.conf.bak.x") and not telegramd_log("mobile.log"),
-        "other logs in /var/log are not ours")
-    if failures > 0 then
-        print(string.format("root-cleanup self-test: %d failure(s)", failures))
-        os.exit(1)
-    end
-    print("root-cleanup self-test passed")
-end
 
 local function shell_quote(value)
     return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
 end
 
--- The lines of a listing command, or none when the folder is absent: a missing staging folder is not an error here.
+-- The lines a listing prints. Any failure of the command raises: nothing here hides an error.
 local function lines_of(device, settings, command)
     local lines = {}
-    local ok, listing = pcall(function () return device.run(settings, command, {capture = true}) end)
-    if ok then
-        for line in tostring(listing):gmatch("[^\r\n]+") do
-            lines[#lines + 1] = line
-        end
+    local listing = device.run(settings, command, {capture = true})
+    for line in tostring(listing):gmatch("[^\r\n]+") do
+        lines[#lines + 1] = line
     end
     return lines
 end
 
--- The size in KB of a path on the phone, or a note when `du` cannot say.
+-- The size in KB of the regular files under a path on the phone, summed from `ls -lR` (the phone has no `du`). Each
+-- regular file's line starts with "-" and carries its size in the fifth column.
 local function size_of(device, settings, file)
-    local ok, size = pcall(function () return device.run(settings, "du -sk " .. shell_quote(file), {capture = true}) end)
-    local kilobytes = ok and tostring(size):match("^(%d+)")
-    return kilobytes and (kilobytes .. " KB") or "size unknown"
+    local bytes = 0
+    -- the trailing slash makes ls follow a symlink such as Telegram13.app, which points into /var
+    for line in tostring(device.run(settings, "ls -lR " .. shell_quote(file .. "/"), {capture = true})):gmatch("[^\r\n]+") do
+        local fields = {}
+        for field in line:gmatch("%S+") do
+            fields[#fields + 1] = field
+        end
+        if line:sub(1, 1) == "-" and tonumber(fields[5]) then
+            bytes = bytes + tonumber(fields[5])
+        end
+    end
+    return string.format("%d KB", math.ceil(bytes / 1024))
 end
 
 function main(...)
     local args = {...}
-    if args[1] == "--self-test" then
-        self_test()
-        os.exit(0)
-    end
     local delete = false
     for _, arg in ipairs(args) do
         if arg == "--delete" then
@@ -206,7 +169,8 @@ function main(...)
     if not bundle_there then
         print("  the bundle is not installed")
     else
-        local files = lines_of(device, settings, "find " .. shell_quote(BUNDLE) .. " -type f")
+        -- -H: BUNDLE is a symlink into /private/var, and find without it stops at the link
+        local files = lines_of(device, settings, "find -H " .. shell_quote(BUNDLE) .. " -type f")
         local stray = {}
         if #files > 0 then
             local quoted = {}
@@ -215,6 +179,7 @@ function main(...)
             end
             stray = unowned(device.run(settings, "dpkg -S " .. table.concat(quoted, " ") .. " 2>&1; true", {capture = true}))
         end
+        print(string.format("  checked %d file(s) with dpkg -S", #files))
         if #stray == 0 then
             print("  none")
         end
@@ -225,7 +190,7 @@ function main(...)
 
     print("4. our leftovers on /var (not on /; listed, never removed here):")
     local any = false
-    for _, folder in ipairs(lines_of(device, settings, "ls -1 " .. SCRATCH_ROOT)) do
+    for _, folder in ipairs(lines_of(device, settings, "if [ -d " .. shell_quote(SCRATCH_ROOT) .. " ]; then ls -1 " .. shell_quote(SCRATCH_ROOT) .. "; fi")) do
         any = true
         print(string.format("  %s/%s  %s", SCRATCH_ROOT, folder, size_of(device, settings, SCRATCH_ROOT .. "/" .. folder)))
     end

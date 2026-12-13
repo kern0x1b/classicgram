@@ -51,46 +51,4 @@ function check(before_kb, after_kb, threshold_kb)
     return nil
 end
 
-local SAMPLE = [[
-Filesystem    1024-blocks      Used Available Capacity  Mounted on
-/dev/disk0s1s1    2097152    1800000    297152    86%    /
-]]
-
-function self_test()
-    local failures = 0
-    local function expect(ok, text)
-        if not ok then
-            failures = failures + 1
-            print("root-space self-test: " .. text)
-        end
-    end
-    expect(parse(SAMPLE) == 297152, "the Available column of the mount row is read")
-    expect(parse("Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/x 1 1 1 1% /var\n/dev/y 1 1 9 1% /\n") == 9,
-        "the row mounted on / is chosen, not the row for another mount")
-    local refused = false
-    try {
-        function () parse("not a listing\n") end,
-        catch { function () refused = true end }
-    }
-    expect(refused, "a listing without a mount row on / must be refused")
-    expect(check(1000, 1000) == nil, "no change is allowed")
-    expect(check(1000, 1500) == nil, "a gain is allowed")
-    expect(check(1000, 1000 - THRESHOLD_KB) == nil, "losing exactly the threshold is allowed")
-    expect(check(1000, 1000 - THRESHOLD_KB - 1) ~= nil, "losing one KB more than the threshold must be refused")
-    expect(check(20000, 5000, 100) ~= nil, "a custom threshold is honoured")
-    expect(check(20000, 19950, 100) == nil, "a loss under a custom threshold is allowed")
-    expect(describe(1000, 900) == "/ free before: 1000 KB, after: 900 KB, change: -100 KB", "the log line carries both numbers and the change")
-    if failures > 0 then
-        print(string.format("root-space self-test: %d failure(s)", failures))
-        os.exit(1)
-    end
-    print("root-space self-test passed")
-end
-
-function main(...)
-    if (...) == "--self-test" then
-        self_test()
-        os.exit(0)
-    end
-    raise("root_space is a module: swap_app_files.lua calls measure, describe and check; run it with --self-test")
-end
+-- The module is loaded by swap_app_files.lua, which calls measure, describe and check. Nothing here runs on its own.

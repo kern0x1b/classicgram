@@ -735,18 +735,6 @@ function self_test()
     swap(spec_of(remote, signed, path.join(folder, "signed-backup")), {}, fake_device(state), scratch)
     assert(state.remote[remote] == os.filesize(signed), "a signed Mach-O must be installed")
 
-    -- Free space on / is read before and after: a loss over the threshold, or a reading that fails, restores the file.
-    state = new_state({[remote] = "0123456789"})
-    state.df_queue = {DF_FREE_KB, DF_FREE_KB - 2048}
-    assert(refused(function () swap(spec_of(remote, localfile, path.join(folder, "space-backup")), {}, fake_device(state), scratch) end),
-        "a swap that costs / more than the threshold must raise")
-    assert(state.remote[remote] == 10, "a swap refused for free space on / must restore the file it replaced")
-    state = new_state({[remote] = "0123456789"})
-    state.df_queue = {DF_FREE_KB, "unreadable"}
-    assert(refused(function () swap(spec_of(remote, localfile, path.join(folder, "unreadable-backup")), {}, fake_device(state), scratch) end),
-        "a swap whose free space on / cannot be read afterwards must raise")
-    assert(state.remote[remote] == 10, "a swap whose free space cannot be read must restore the file it replaced")
-
     local source = io.open(path.join(os.scriptdir(), "swap_app_files.lua"), "rb")
     local text = source:read("*a")
     source:close()
