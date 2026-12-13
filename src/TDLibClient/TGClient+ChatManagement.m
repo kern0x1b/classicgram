@@ -1004,9 +1004,22 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				NSLog(@"TGClient: chat list complete (%lu)",
 					(unsigned long)loader.chatsById.count);
 				[loader dropChatsMissingFromServerList];
-			} else if (error) {
-				NSLog(@"TGClient: loadChats main list failed: %@", error.message);
+				return;
 			}
+			if (loader.loadChatsAttempts > 12)
+				return;
+			if (!error) {
+				// TDLib answered with a page: ask for the next one as soon as it arrives.
+				[loader loadChats];
+				return;
+			}
+			NSLog(@"TGClient: loadChats main list failed: %@", error.message);
+			// A failed request has no reply to wait for, so back off before asking again.
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
+				dispatch_get_main_queue(), ^{
+					if (!loader.chatListComplete)
+						[loader loadChats];
+				});
 		}];
 	[self sendFunction:[[TDLoadChats alloc] initWithChatList:[[TDChatListArchive alloc] init] limit:50]
 		typedCompletion:^(TDOk *ok, TDError *error) {
@@ -1015,16 +1028,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 
 	self.loadChatsAttempts++;
-	if (self.loadChatsAttempts > 12)
-		return;
-
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGClient *strongSelf = weakSelf;
-			if (strongSelf && !strongSelf.chatListComplete)
-				[strongSelf loadChats];
-		});
 }
 
 NSString *TGDraftText(id draftMessage) {

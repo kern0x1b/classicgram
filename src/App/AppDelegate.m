@@ -887,11 +887,6 @@ static void TGWatchForIncomingCalls(void) {
 
 	[TGDiskCache reassertDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
 
-	if (![application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
-		[[TGBackgroundSession shared] releasePrimarySocket];
-		[TGSettingsService suspendForBackgroundWithCompletion:nil];
-		return;
-	}
 	if (TGBackgroundTaskActive)
 		return;
 
