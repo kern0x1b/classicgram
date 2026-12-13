@@ -706,10 +706,6 @@ target("TelegramSystemCall")
     end)
 target_end()
 
--- The folder revenant installs the telegramd binary in, on the data partition: the libexec folder of revenant's device
--- layout (toolchain/modules/apple/device_layout.lua, libexec()), which the daemon rule uses unless a target names another.
--- Named here too, so that the LaunchDaemons plist below names the binary at the path it is installed at. Only this
--- constant holds the path; the LaunchDaemons plist is configured from its template (add_configfiles below).
 local DAEMON_DIR = "/private/var/revenant/libexec"
 
 target("telegramd")
@@ -725,7 +721,6 @@ target("telegramd")
     add_installfiles("$(builddir)/generated/telegramd/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
     add_installfiles("daemon/relaunch/telegramd.conf", {prefixdir = "etc"})
     set_values("revenant.control", "daemon/relaunch/packaging/control")
-    -- 1.1: the binary moved to DAEMON_DIR, so the package's files changed. telegramsystemcall did not change, and stays 1.0.
     set_values("revenant.version", "1.1")
     set_values("revenant.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
 target_end()
