@@ -86,6 +86,9 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
 @property (nonatomic, assign) BOOL returnsToNext;
+// Set when the spec names the capitalization; otherwise the field keeps the keyboard's default.
+@property (nonatomic, assign) BOOL overridesCapitalization;
+@property (nonatomic, assign) UITextAutocapitalizationType textCapitalization;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
@@ -220,6 +223,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)limitedToLength:(NSInteger)length;
 
 - (instancetype)returningToNext;
+
+- (instancetype)capitalizedAs:(UITextAutocapitalizationType)capitalization;
 
 - (instancetype)fillingRow;
 

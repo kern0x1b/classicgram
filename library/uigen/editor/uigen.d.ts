@@ -223,6 +223,7 @@ declare module "uigen" {
     numberOfLines?: number;
   }
   export interface TextInputProps extends CommonProps {
+    capitalization?: "none" | "words" | "sentences" | "all";
     debounce?: number;
     disabled?: boolean;
     email?: boolean;

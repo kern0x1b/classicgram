@@ -32,7 +32,7 @@ Row:
 - An action with a `request` (its `call`, and the `onSuccess` and `onFailure` policies `reload`, `pop` and `alert`), an
   `alert`, a `confirm` or a `prompt`. A switch takes a request or an alert, not a confirm or a prompt.
 - A text field (`TextInput`): value, placeholder, `maxLength`, `returns`, `fill`, `secure`, `numeric`, `email`, `exact`,
-  `disabled`, `focus`, `onSubmit` and `onBlur`.
+  `disabled`, `focus`, `onSubmit`, `onBlur` and `capitalization` (none, words, sentences or all, overriding the keyboard's default).
 
 Not expressed. `catalog.json` has no kind for these:
 

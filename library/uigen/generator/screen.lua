@@ -57,7 +57,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onBlur = true, onPress = true, tone = true, removeControl = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, capitalization = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onBlur = true, onPress = true, tone = true, removeControl = true},
     Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
@@ -547,6 +547,13 @@ local function text_row(ctx, id, props)
         if props.returns.value == "next" then
             row = chain(row, "returningToNext")
         end
+    end
+    if props.capitalization then
+        local capitalizations = { none = "None", words = "Words", sentences = "Sentences", all = "AllCharacters" }
+        if props.capitalization.kind ~= "string" or not capitalizations[props.capitalization.value] then
+            fail("capitalization is none, words, sentences or all")
+        end
+        row = chain(row, "capitalizedAs:UITextAutocapitalizationType" .. capitalizations[props.capitalization.value])
     end
     if props.titleColumn then
         if props.titleColumn.kind ~= "bool" or props.titleColumn.value ~= true or not props.title then

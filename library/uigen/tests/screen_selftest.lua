@@ -156,6 +156,15 @@ expect_has(returns_emit()["UGVenueController.m"], "returningToNext]", "a next re
 local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
 expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
+do
+	local capitalization_report, capitalization_emit = variant("maxLength={96} fill />", 'maxLength={96} fill capitalization="words" />')
+	expect(#capitalization_report.errors == 0, "a capitalization passes the checker", table.concat(capitalization_report.errors, "; "))
+	expect_has(capitalization_emit()["UGVenueController.m"], "capitalizedAs:UITextAutocapitalizationTypeWords]", "a capitalization is a row property")
+
+	local bad_capitalization_report = variant("maxLength={96} fill />", 'maxLength={96} fill capitalization="loud" />')
+	expect(#bad_capitalization_report.errors > 0, "an unknown capitalization is a checker error")
+end
+
 local input_report, input_emit = variant("maxLength={96} fill />", "maxLength={96} fill secure={dto.hasPoint} numeric={dto.hasPoint} email={dto.hasPoint} exact disabled={dto.hasPoint} focus onSubmit={delegate.clearLocation} />")
 expect(#input_report.errors == 0, "the text field options pass the checker", table.concat(input_report.errors, "; "))
 do

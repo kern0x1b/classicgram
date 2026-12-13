@@ -60,6 +60,22 @@ static UITextField *UGTableScreenFieldInCell(UITableViewCell *cell) {
 	return [cell.accessoryView isKindOfClass:[UITextField class]] ? (UITextField *)cell.accessoryView : nil;
 }
 
+// Swings a field four points either side of its frame, six half swings in all,
+// then settles it back on its original frame.
+static void UGTableScreenShakeField(UITextField *field, CGRect original, NSInteger swings) {
+	if (swings <= 0) {
+		field.frame = original;
+		return;
+	}
+	CGRect moved = original;
+	moved.origin.x = original.origin.x + ((swings % 2 == 0) ? 4.0f : -4.0f);
+	[UIView animateWithDuration:0.05 animations:^{
+		field.frame = moved;
+	} completion:^(__unused BOOL finished) {
+		UGTableScreenShakeField(field, original, swings - 1);
+	}];
+}
+
 static UIFont *UGTableTextFont(UGTableTextStyle style, UIFont *kindDefault) {
 	if (style == UGTableTextStyleSystem)
 		return nil;
@@ -1103,6 +1119,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
 			field.autocorrectionType = UITextAutocorrectionTypeNo;
 		}
+		if (row.overridesCapitalization)
+			field.autocapitalizationType = row.textCapitalization;
 		[field addTarget:self action:@selector(textFieldChanged:) forControlEvents:UIControlEventEditingChanged];
 		if (row.fillsRow) {
 			CGFloat rowHeight = [self tableView:tableView heightForRowAtIndexPath:indexPath];
@@ -1328,6 +1346,19 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 				[[self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]] becomeFirstResponder];
 				return;
 			}
+		}
+	}
+}
+
+- (void)shakeTextFields {
+	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			if (((UGTableRow *)rows[index]).kind != UGTableRowKindText)
+				continue;
+			UITextField *field = [self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]];
+			if (field != nil && !field.hidden)
+				UGTableScreenShakeField(field, field.frame, 6);
 		}
 	}
 }

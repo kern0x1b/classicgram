@@ -232,6 +232,12 @@
 	return self;
 }
 
+- (instancetype)capitalizedAs:(UITextAutocapitalizationType)capitalization {
+	self.overridesCapitalization = YES;
+	self.textCapitalization = capitalization;
+	return self;
+}
+
 - (instancetype)fillingRow {
 	self.fillsRow = YES;
 	return self;
