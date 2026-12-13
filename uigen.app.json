@@ -147,6 +147,7 @@
     "search": {"$ref": "screens/search/search.tsx"},
     "storage": {"$ref": "screens/storage/storage.tsx"},
     "new_contact": {"$ref": "screens/contacts/new_contact.tsx"},
-    "login_phone": {"$ref": "screens/login/login_phone.tsx"}
+    "login_phone": {"$ref": "screens/login/login_phone.tsx"},
+    "login_code": {"$ref": "screens/login/login_code.tsx"}
   }
 }
