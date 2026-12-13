@@ -22,8 +22,6 @@ local IMPORTS = {
     "#import \"TGFlattenFiles.h\"",
     "#import \"TGFloodWaitMessage.h\"",
     "#import \"TGResultIsError.h\"",
-    "#import \"TGTDLibErrorCodes.h\"",
-    "#import \"TDRuntime.h\"",
     "#import \"TGLocalization.h\"",
     "#import \"TGStrings.h\"",
     "#import \"TGAccountManager.h\"",
