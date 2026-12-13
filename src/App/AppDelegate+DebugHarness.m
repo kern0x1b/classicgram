@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGOpenTiming.h"
 #import "TGLoginService.h"
 #import "TGNotificationCatalog.h"
 #import "TGDecodeFault.h"

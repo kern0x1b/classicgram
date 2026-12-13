@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGSearchBarPin.h"

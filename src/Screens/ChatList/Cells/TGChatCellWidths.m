@@ -1,4 +1,5 @@
 #import "TGChatCellWidths.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
 #import "TGEmoji.h"

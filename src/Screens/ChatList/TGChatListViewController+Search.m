@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGOpenTiming.h"
 #import "TGChatPreviewKind.h"
 #import "TDError.h"
 #import "TDLib.h"
