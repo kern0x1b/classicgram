@@ -5,6 +5,8 @@
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGPerfSlow.h"
+#import "TGPerfLogging.h"
+#import "TGAccountStorageLocation.h"
 #import "TGClient+Private.h"
 #import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
