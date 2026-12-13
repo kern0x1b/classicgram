@@ -88,6 +88,7 @@ static NSNumber *TGLinkPreviewPhotoFileIdOfType(TDLinkPreviewType *type) {
 		case TDLinkPreviewTypeKindLinkPreviewTypeUpgradedGift:
 		case TDLinkPreviewTypeKindLinkPreviewTypeUser:
 		case TDLinkPreviewTypeKindLinkPreviewTypeVideoChat:
+		case TDLinkPreviewTypeKindLinkPreviewTypeBotInvite:
 		case TDLinkPreviewTypeKindLinkPreviewTypeVideoNote:
 		case TDLinkPreviewTypeKindLinkPreviewTypeVoiceNote:
 		case TDLinkPreviewTypeKindUnknown:

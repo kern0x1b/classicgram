@@ -690,6 +690,20 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 
 static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messageId) {
 	switch (update.kind) {
+		case TDUpdateKindUpdateAllowedBotUsernamePremiumSuffixes:
+		case TDUpdateKindUpdateChatTextCompositionParameters:
+		case TDUpdateKindUpdateNewInlineWidgetQuery:
+		case TDUpdateKindUpdateNewWidgetCopyQuery:
+		case TDUpdateKindUpdateNewWidgetQuery:
+		case TDUpdateKindUpdateSpeechRecognitionInFile:
+		case TDUpdateKindUpdateTonWalletGaslessTransfersInfo:
+		case TDUpdateKindUpdateTonWalletState:
+		case TDUpdateKindUpdateTonWalletTonConnectSession:
+		case TDUpdateKindUpdateTonWalletTonConnectSessionDisconnectRequired:
+		case TDUpdateKindUpdateWebProxyCarrierClosed:
+		case TDUpdateKindUpdateWebProxyCarrierData:
+		case TDUpdateKindUpdateWebProxyCarrierOpened:
+			break;
 		case TDUpdateKindUpdateMessageContent:
 			*chatId = ((TDUpdateMessageContent *)update).chatId;
 			*messageId = ((TDUpdateMessageContent *)update).messageId;

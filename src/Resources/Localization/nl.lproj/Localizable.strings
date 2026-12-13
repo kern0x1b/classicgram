@@ -3979,3 +3979,4 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
 "Request.Abandoned" = "The request was abandoned.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";
