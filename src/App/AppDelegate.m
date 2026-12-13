@@ -1317,8 +1317,8 @@ static void TGWatchForIncomingCalls(void) {
 			[self showLoginUI];
 			break;
 		case TGAuthStateWaitRegistration:
+			// The registration step is the coordinator's screen, as the code step is.
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showRegistrationStep];
 			break;
 		case TGAuthStateReady:
 			NSLog(@"TDLIB AUTH: READY");
@@ -1366,6 +1366,11 @@ static void TGWatchForIncomingCalls(void) {
 		[self.loginCoordinator showEmailCodeStep:tg.pendingEmailAddressPattern];
 	else
 		[self.loginCoordinator leaveEmailFamily];
+
+	if (state == TGAuthStateWaitRegistration)
+		[self.loginCoordinator showRegistrationStep];
+	else
+		[self.loginCoordinator leaveRegistrationStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {
