@@ -2,7 +2,7 @@
 #import "TGDebugScheme.h"
 
 static NSString *const TGDebugHarnessCommandHosts[] = {
-	@"archive", @"back", @"badgetest", @"bgstatus", @"bridgecounts",
+	@"alert", @"archive", @"back", @"badgetest", @"bgstatus", @"bridgecounts",
 	@"captureframes", @"chatindex", @"clearpositions", @"code", @"compose",
 	@"composerstate", @"counts", @"dayplate", @"device", @"dumpcode",
 	@"faults", @"gifpicker", @"hangup", @"hold", @"holdrow",
