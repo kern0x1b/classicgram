@@ -17,16 +17,8 @@ TDMessage *TGMessageModel(id message) {
 	return [model isKindOfClass:TDMessage.class] ? model : nil;
 }
 
-TDTextEntity *TGTypedEntityMake(NSInteger offset, NSInteger length, NSDictionary *typeJSON) {
-	NSDictionary *json = @{@"@type" : @"textEntity", @"offset" : @((int32_t)offset),
-		@"length" : @((int32_t)length), @"type" : typeJSON};
-	return [TDTextEntity decodeJSON:json source:TGDecodeSourceLocal];
-}
-
-NSDictionary *TGTextEntityTypeJSON(NSString *typeName, NSDictionary *fields) {
-	NSMutableDictionary *json = [fields mutableCopy] ?: [NSMutableDictionary dictionary];
-	json[@"@type"] = typeName;
-	return json;
+TDTextEntity *TGTypedEntityMake(NSInteger offset, NSInteger length, TDTextEntityType *type) {
+	return [[TDTextEntity alloc] initWithOffset:(int32_t)offset length:(int32_t)length type:type];
 }
 
 NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id raw) {

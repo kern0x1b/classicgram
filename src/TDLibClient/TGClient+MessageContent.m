@@ -26,11 +26,11 @@ static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 }
 
 TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]);
 }
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId]);
 }
 
 @implementation TGClient (MessageContent)
