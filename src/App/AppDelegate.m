@@ -456,6 +456,8 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id authStateObserverToken;
 @property (nonatomic, strong) id clientErrorObserverToken;
+@property (nonatomic, strong) id musicPlayerBarObserverToken;
+@property (nonatomic, strong) id musicPlayerAlertObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
 @end
 
@@ -896,6 +898,19 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installMusicPlayerBarHooks {
+	// The player posts what it needs; the bar and the alert are UI, so the app shows them.
+	self.musicPlayerBarObserverToken = [TGMusicPlayerBarRequested observeOnMainQueue:^{
+		[TGMusicPlayerBar activate];
+	}];
+	self.musicPlayerAlertObserverToken = [TGMusicPlayerAlert observeOnMainQueue:^(TGMusicPlayerAlertPayload *payload) {
+		TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+														message:payload.message
+													   delegate:nil
+											  cancelButtonTitle:TGStr_Common_OK()
+											  otherButtonTitles:nil];
+		[alert show];
+	}];
+
 	[TGMusicPlayerBar setHostProvider:^UIView * {
 		UINavigationController *detail = [RootViewController detailNavigationController];
 		if (detail && detail.isViewLoaded && detail.view.window)

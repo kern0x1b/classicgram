@@ -159,6 +159,10 @@ function entries()
 		}},
         {name = "TGMusicPlayerProgressNotification"},
         {name = "TGMusicPlayerStateChangedNotification"},
+        {name = "TGMusicPlayerAlertNotification", fields = {
+            {name = "message", type = "string"},
+        }},
+        {name = "TGMusicPlayerBarRequestedNotification"},
         {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
