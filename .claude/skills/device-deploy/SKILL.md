@@ -47,6 +47,23 @@ one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revena
    (`libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib`) needs the same swap when they change.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
 
+## Space on `/`
+
+The system partition `/` is small on iOS 6. Heavy files live on the data partition under revenant's data path,
+`/private/var/revenant/` (revenant #276). `/` keeps only symlinks and plists: the `/Applications/<Name>.app` link or
+plist, the LaunchDaemons plist, the MobileSubstrate filter and the small control files. Until the pin moves to #276
+the heavy files still sit on `/`, so the check below fails on an install that puts them there.
+
+- Every install or swap reports free space on `/` before and after (`df -k /`, from `tools/device/root_space.lua`).
+  The swap raises and restores the replaced files when `/` loses more than the threshold, 1 MB: about a hundred times
+  what must stay, and far below the 15 to 35 MB a heavy file on `/` would cost. Change the threshold in
+  `root_space.lua` with its reason, never at a call site.
+- `tools/device/root_cleanup.lua` is a dry run. It lists the live paths from our packages, the leftover
+  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes, with the phone claimed), the files
+  inside `/Applications/Telegram.app` that `dpkg -S` says no package owns (never removed by the script), and our
+  staging folders and telegramd logs on `/var` (never removed by the script). Run `--delete` only with the owner's yes.
+- The swap's staging, `/tmp` and the logs are on `/var`, so they do not count against `/`. Backups are on the Mac.
+
 ## SSH
 
 Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the right password fails at random.

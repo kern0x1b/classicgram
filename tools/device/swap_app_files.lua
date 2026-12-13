@@ -1,5 +1,6 @@
 local USAGE = "usage: xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...] (exactly one '=' separates the paths)"
 local MARKER = ".swap-app-intermediate"
+local root_space = import("root_space", {rootdir = os.scriptdir()})
 
 function check_remote(remote)
     local name, rest = remote:match("^/Applications/([^/]+%.app)/(.+)$")
@@ -291,6 +292,10 @@ function swap(spec, settings, device, scratch)
     for _, step in ipairs(plan.stage) do
         stage_file(settings, device, step, state)
     end
+    -- the last read before anything on the installed app changes: the replacements below are the swap's only writes
+    -- to /Applications, so the loss on / is measured against this reading
+    local free_before = root_space.measure(settings, device)
+    print("free on /: " .. free_before .. " KB before the swap")
     local replaced = {}
     for _, step in ipairs(plan.replace) do
         replaced[#replaced + 1] = step
@@ -312,6 +317,20 @@ function swap(spec, settings, device, scratch)
                 string.format("%s has %d bytes after the swap, expected %d", step.remote, size, expected))
         end
         print("swapped: " .. step.remote .. " (" .. size .. " bytes)")
+    end
+    local free_after, failure
+    local measured = try {
+        function () free_after = root_space.measure(settings, device); return true end,
+        catch { function (errors) failure = errors end }
+    }
+    if not measured then
+        rollback_and_raise(spec, settings, device, replaced, state,
+            "cannot read free space on / after the swap: " .. tostring(failure))
+    end
+    print(root_space.describe(free_before, free_after))
+    local problem = root_space.check(free_before, free_after)
+    if problem then
+        rollback_and_raise(spec, settings, device, replaced, state, problem)
     end
     mark_intermediate(spec, plan)
     if spec.drop_backup then
@@ -351,12 +370,19 @@ local function write_file(file, content)
     stream:close()
 end
 
+-- The free kilobytes the fake phone reports on `/` when a test does not queue another value: unchanged across a swap.
+local DF_FREE_KB = 297152
+
 local function fake_device(state)
     return {
         run = function (_, command, opt)
             state.commands[#state.commands + 1] = command
             if command:find("mkdir -p", 1, true) then
                 return ""
+            end
+            if command == "df -k /" then
+                local free = table.remove(state.df_queue, 1) or DF_FREE_KB
+                return string.format("Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk0s1s1 2097152 1800000 %d 86%% /\n", free)
             end
             if command:find("ls -l ", 1, true) then
                 local target = command:match("ls%s+-l%s+([^%s;]+)")
@@ -410,7 +436,7 @@ end
 local function new_state(files)
     return {
         files = files, fetch_queue = {}, commands = {}, copies = {}, fetches = {},
-        remote = {}, staged = {}, fail_replace = false
+        remote = {}, staged = {}, fail_replace = false, df_queue = {}
     }
 end
 
