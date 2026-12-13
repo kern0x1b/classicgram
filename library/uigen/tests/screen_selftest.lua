@@ -158,9 +158,11 @@ expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error
 
 local input_report, input_emit = variant("maxLength={96} fill />", "maxLength={96} fill secure={dto.hasPoint} numeric={dto.hasPoint} email={dto.hasPoint} exact disabled={dto.hasPoint} focus onSubmit={delegate.clearLocation} />")
 expect(#input_report.errors == 0, "the text field options pass the checker", table.concat(input_report.errors, "; "))
-local blur_report, blur_emit = variant("maxLength={96} fill />", "maxLength={96} fill onBlur={delegate.clearLocation} />")
-expect(#blur_report.errors == 0, "a text field with onBlur passes the checker", table.concat(blur_report.errors, "; "))
-expect_has(blur_emit()["UGVenueController.m"], "blurredWith:", "a text field's onBlur chains blurredWith:")
+do
+	local blur_report, blur_emit = variant("maxLength={96} fill />", "maxLength={96} fill onBlur={delegate.clearLocation} />")
+	expect(#blur_report.errors == 0, "a text field with onBlur passes the checker", table.concat(blur_report.errors, "; "))
+	expect_has(blur_emit()["UGVenueController.m"], "blurredWith:", "a text field's onBlur chains blurredWith:")
+end
 local input_controller = input_emit()["UGVenueController.m"]
 expect_has(input_controller, "numeric:content.hasPoint secure:content.hasPoint changed:", "the text field takes its numeric and secure flags from the content")
 expect_has(input_controller, "emailKeyboardWhen:content.hasPoint]", "the text field takes its email keyboard from the content")

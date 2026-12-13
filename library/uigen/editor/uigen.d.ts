@@ -234,12 +234,12 @@ declare module "uigen" {
     maxLength?: number;
     multiline?: boolean;
     numeric?: boolean;
+    onBlur?: EventValue;
     onChangeText?: EventValue;
     onDebounce?: EventValue;
     onFocus?: EventValue;
     onMark?: EventValue;
     onPress?: EventValue;
-    onBlur?: EventValue;
     onRemove?: EventValue;
     onSubmit?: EventValue;
     placeholder?: TextValue;
