@@ -1,5 +1,6 @@
 #import "TGBusinessMessageViewController.h"
 #import "TGBusinessMessageContent.h"
+#import "TGDateUtils.h"
 #import "TGBusinessMessageBridge.h"
 #import "TGNotificationCatalog.h"
 #import "TGFormSaveState.h"
@@ -328,7 +329,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	if (stamp <= 0)
 		return TGStr_BusinessMessageSetup_ScheduleTimePlaceholder();
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:stamp];
-	return [NSDateFormatter localizedStringFromDate:date
+	return [TGDateUtils localizedStringFromDate:date
 										  dateStyle:NSDateFormatterMediumStyle
 										  timeStyle:NSDateFormatterShortStyle];
 }

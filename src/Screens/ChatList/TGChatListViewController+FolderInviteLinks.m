@@ -1556,14 +1556,7 @@ UIColor *TGSecretChatColour(void) {
 }
 
 static BOOL TGChatDateUses12Hour(void) {
-	static BOOL twelve = NO;
-	static BOOL asked = NO;
-	if (!asked) {
-		asked = YES;
-		NSString *shape = [NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:[NSLocale currentLocale]];
-		twelve = ([shape rangeOfString:@"a"].location != NSNotFound);
-	}
-	return twelve;
+	return TGUse12hDateFormat();
 }
 
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold) {
