@@ -1,6 +1,8 @@
 #import "TGUpdateDecode.h"
 #import "TDLib.h"
 #import "TDObject+Decode.h"
+#import "TDRuntime.h"
+#import "TGUpdateRoutes.h"
 
 @implementation TGInboxItem {
 	NSDictionary *_raw;
@@ -20,17 +22,16 @@
 
 @end
 
+// Only an update some handler uses is decoded. A response (it has @extra), an unknown kind and an ignored kind
+// (the Ignored group in tools/tdlib/route_spec.lua, which no handler reads) are not decoded at all.
 TDUpdate *TGUpdateForRouting(NSDictionary *obj, BOOL *isUpdate) {
+	*isUpdate = NO;
 	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class]) {
-		*isUpdate = NO;
+	if ([extra isKindOfClass:NSString.class])
 		return nil;
-	}
-	NSString *type = obj[@"@type"];
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUnknown) {
-		*isUpdate = NO;
+	TDUpdateKind kind = TDUpdateKindForTypeName(TDTypeNameOf(obj));
+	if (kind == TDUpdateKindUnknown || TGUpdateGroupForKind(kind) == TGUpdateGroupIgnored)
 		return nil;
-	}
 	*isUpdate = YES;
 	return [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 }
