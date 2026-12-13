@@ -40,6 +40,7 @@ NSString *const TGCallPeerMediaStateDidChangeNotification = @"TGCallPeerMediaSta
 @property (nonatomic, weak) UIView *remoteVideoContainer;
 @property (nonatomic, strong) UIView<TGCallRemoteVideoSurface> *remoteVideoView;
 @property (nonatomic, strong) id signalingObserverToken;
+@property (nonatomic, strong) id callUpdateObserverToken;
 - (void)observeCallSignaling;
 @end
 
@@ -59,7 +60,8 @@ NSString *const TGCallPeerMediaStateDidChangeNotification = @"TGCallPeerMediaSta
 	return s;
 }
 
-// Signalling arrives from the client as a notification; only the call with the matching id handles it.
+// Call updates and signalling arrive from the client as notifications, so the
+// client never reaches the call. Signalling is handled only by the call with the matching id.
 - (void)observeCallSignaling {
 	__weak typeof(self) weakSelf = self;
 	self.signalingObserverToken = [TGClientCallSignalingReceived observe:^(TGClientCallSignalingReceivedPayload *payload) {
@@ -68,6 +70,10 @@ NSString *const TGCallPeerMediaStateDidChangeNotification = @"TGCallPeerMediaSta
 		if (!call || signaling.callId != call.callId)
 			return;
 		[call handleSignalingData:signaling.data];
+	}];
+	self.callUpdateObserverToken = [TGClientCallUpdate observe:^(TGClientCallUpdatePayload *payload) {
+		TGCall *call = weakSelf;
+		[call handleUpdate:payload.update.call];
 	}];
 }
 
