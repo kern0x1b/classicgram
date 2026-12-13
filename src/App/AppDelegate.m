@@ -1316,8 +1316,8 @@ static void TGWatchForIncomingCalls(void) {
 			[self.loginCoordinator.loginViewController showEmailCodeStepWithPattern:tg.pendingEmailAddressPattern];
 			break;
 		case TGAuthStateWaitPassword:
+			// The password step is the coordinator's screen, as the code step is.
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
 			break;
 		case TGAuthStateWaitRegistration:
 			[self showLoginUI];
@@ -1357,6 +1357,11 @@ static void TGWatchForIncomingCalls(void) {
 		[self.loginCoordinator showCodeStep];
 	else
 		[self.loginCoordinator leaveCodeStep];
+
+	if (state == TGAuthStateWaitPassword)
+		[self.loginCoordinator showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
+	else
+		[self.loginCoordinator leavePasswordStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {
