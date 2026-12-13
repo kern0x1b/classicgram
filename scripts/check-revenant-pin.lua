@@ -301,6 +301,23 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
 ]]},
 }
 
+-- A requirement that lives in a file xmake.lua includes is read and checked: the lock lacks it, so it is a problem.
+local function included_file_case()
+    local files = {
+        ["xmake.lua"] = 'includes("xmake/packages.lua")\n',
+        ["xmake/packages.lua"] = '    add_deps("revenant@openssl", {alias = "openssl"})\n',
+    }
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..")})
+    local collected = project.collect("xmake.lua", function (file) return files[file] end, function (file) return files[file] ~= nil end)
+    local problems = evaluate(collected, "")
+    for _, problem in ipairs(problems) do
+        if problem:find("openssl", 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
 local function self_test()
     local failures = 0
     for _, case in ipairs(SELF_TESTS) do
@@ -329,6 +346,10 @@ local function self_test()
             end
         end
     end
+    if not included_file_case() then
+        print("revenant-pin: self-test 'requirement in an included file' has no problem containing 'openssl'")
+        failures = failures + 1
+    end
     if failures > 0 then
         print(string.format("revenant-pin: self-test failed in %d case(s)", failures))
         os.exit(1)
@@ -343,7 +364,9 @@ function main(xmake_file, lock_file)
     end
     xmake_file = xmake_file or "xmake.lua"
     lock_file = lock_file or "xmake-requires.lock"
-    local problems, info = evaluate(read(xmake_file), read(lock_file))
+    -- xmake.lua with the project files it includes: a requirement in an included file is checked too.
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..")})
+    local problems, info = evaluate(project.collect(xmake_file), read(lock_file))
     for _, problem in ipairs(problems) do
         print(string.format("revenant-pin: %s: %s", lock_file, problem))
     end

@@ -1,5 +1,7 @@
 # Build directory
 build/
+# tools/build/ is source (the build's generator modules), not output
+!tools/build/
 
 # Certificates and local configs
 certificates
