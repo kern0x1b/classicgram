@@ -29,7 +29,6 @@
 #import "TGSnackbar.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
 #import "AppDelegate.h"
