@@ -23,7 +23,7 @@ one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revena
   ```
   killall Telegram
   sleep 3
-  killall -9 Telegram   # only if still alive
+  kill -9 <pid>        # only the same pid, and only if still alive
   ```
   SIGTERM ends the app, but telegramd relaunches it within seconds, so "still running" after `killall` may be a restart. Compare the
   app's pid before and after (`launchctl list | grep UIKitApplication:com.kern0x1b.telegram`, pid in the first column): a changed pid
