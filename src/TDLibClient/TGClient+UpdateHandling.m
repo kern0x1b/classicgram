@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGStrings.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
@@ -210,9 +211,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		return;
 	NSArray *entries = [self.pendingRequests allValues];
 	[self.pendingRequests removeAllObjects];
-	NSDictionary *error = @{@"@type" : @"error",
-		@"code" : @(500),
-		@"message" : reason ?: @"request abandoned"};
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: @"request abandoned"].jsonRepresentation;
 	for (NSDictionary *entry in entries) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -263,9 +262,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	if (!expired.count)
 		return;
 
-	NSDictionary *error = @{@"@type" : @"error",
-		@"code" : @(500),
-		@"message" : @"request timed out"};
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:TGStr_Request_TimedOut()].jsonRepresentation;
 	for (NSDictionary *entry in expired) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -1352,23 +1349,22 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	}
 	self.databaseKeyFailure = TGDatabaseEncryptionKeyErrorNone;
 	self.parametersSent = YES;
-	NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
-	parameters[@"@type"] = @"setTdlibParameters";
-	parameters[@"database_directory"] = db;
-	parameters[@"files_directory"] = [db stringByAppendingPathComponent:@"files"];
-	if (encryptionKey.length)
-		parameters[@"database_encryption_key"] = TGBase64Encode(encryptionKey);
-	parameters[@"use_file_database"] = @YES;
-	parameters[@"use_chat_info_database"] = @YES;
-	parameters[@"use_message_database"] = @YES;
-	parameters[@"use_secret_chats"] = @YES;
-	parameters[@"api_id"] = @(apiId);
-	parameters[@"api_hash"] = [NSString stringWithUTF8String:apiHash];
-	parameters[@"system_language_code"] = [[TGLocalization shared] systemLanguageCode];
-	parameters[@"device_model"] = dev.model ?: @"iPhone";
-	parameters[@"system_version"] = dev.systemVersion ?: @"7.1.2";
-	parameters[@"application_version"] = @"1.16.48";
-	[self sendUnguarded:parameters];
+	TDSetTdlibParameters *parameters = [[TDSetTdlibParameters alloc]
+		initWithUseTestDc:NO
+		databaseDirectory:db
+		filesDirectory:[db stringByAppendingPathComponent:@"files"]
+		databaseEncryptionKey:encryptionKey.length ? encryptionKey : nil
+		useFileDatabase:YES
+		useChatInfoDatabase:YES
+		useMessageDatabase:YES
+		useSecretChats:YES
+		apiId:apiId
+		apiHash:[NSString stringWithUTF8String:apiHash]
+		systemLanguageCode:[[TGLocalization shared] systemLanguageCode]
+		deviceModel:dev.model ?: @"iPhone"
+		systemVersion:dev.systemVersion ?: @"7.1.2"
+		applicationVersion:@"1.16.48"];
+	[self sendUnguarded:[parameters jsonRepresentation]];
 	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
 }
 
