@@ -24,6 +24,8 @@ version set in `xmake.lua` and is dated when it is released. The
 - Stickers: sticker covers load in the background and stop when you leave the Stickers screen.
 - Sending a photo or picking a chat wallpaper no longer freezes the screen: photos are processed in the
   background. A profile or story photo that fails to process no longer marks the next pick as public.
+- A chat folder that includes a chat you can no longer reach opens without that chat, instead of failing
+  to load at launch.
 - Launch is quicker: chat history, chat avatars, chat list icons and emoji titles are prepared in the
   background.
 - Profiles: the "last seen" date updates live, photos load ahead of time, and the verified badge stays
