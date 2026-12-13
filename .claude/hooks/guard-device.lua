@@ -2,11 +2,10 @@ import("core.base.json")
 import("regex", {rootdir = path.join(os.scriptdir(), "..", "..", "tools", "lint")})
 
 local FORBIDDEN = {
-    {[==[\bkillall\s+(-9\s+)?(SpringBoard|backboardd|lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
-     "killing a system daemon is a respring in all but name and forces the user to retype their passcode"},
-    -- Only where the word runs as a command: at the start, after a separator or an opening quote, or after sudo. The
-    -- word inside a commit message, a grep pattern or a PR body runs nothing.
-    {[==[(^|[;&|(`'"]|\$\()\s*(sudo\s+)?uicache\b]==], "uicache resprings the device"},
+    -- A respring (SpringBoard, backboardd, uicache) is allowed. Killing these takes the device's services down or
+    -- reboots it.
+    {[==[\bkillall\s+(-[A-Z0-9]+\s+)?(lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
+     "killing a core system daemon takes the device's services down or reboots it"},
     -- A recursive rm, or any rm of a path inside the bundle, deletes the bundle. A plain rm of the path itself cannot
     -- remove a directory, only the symlink the data-partition layout puts at /Applications/Telegram.app, so it is allowed.
     {[==[\brm\s+(--?[a-zA-Z-]+\s+)*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app(/|[\s;&|"']|$)]==],
@@ -19,12 +18,9 @@ local FORBIDDEN = {
 }
 
 local REFUSED = {
-    "killall SpringBoard",
-    "killall -9 backboardd",
-    "uicache -a",
-    "ssh root@127.0.0.1 'uicache'",
-    "ls; uicache",
-    "sudo uicache",
+    "killall launchd",
+    "killall -9 lockdownd",
+    "killall -HUP mediaserverd",
     "rm -rf /Applications/Telegram.app",
     "rm -f /Applications/Telegram.app/",
     "rm -R /Applications/Telegram.app",
@@ -42,7 +38,9 @@ local ALLOWED = {
     "",
     "git status",
     "killall Telegram",
-    "killall -9 SpringBoardX",
+    "killall -HUP SpringBoard",
+    "killall -9 backboardd",
+    "ssh root@127.0.0.1 'uicache'",
     "rm -rf /Applications/Telegram.app.bak",
     "rm /Applications/Telegram.app",
     "rm -f /Applications/Telegram.app && ls",

@@ -40,9 +40,7 @@ endorsed by, or in any way connected to Telegram FZ-LLC or Telegram Messenger In
 | **Toolchain ceiling** | iOS 6 SDK only — nothing from a later SDK is available at compile time |
 
 The armv7 slice is the one the project is written for and the one that gets exercised on real
-hardware; the iPhone 4S and iPad 2 are the usual test devices simply because they are the last
-models Telegram itself supported, but nothing in the code is specific to them. Any armv7 device
-that runs iOS 6 is a target, and the layout derives every width from the view rather than assuming
+hardware. Nothing in the code is specific to one model: any armv7 device that runs iOS 6 is a target, and the layout derives every width from the view rather than assuming
 a screen size.
 
 The arm64 slice is built into the same fat binary as armv7 and links, but it has not been exercised
