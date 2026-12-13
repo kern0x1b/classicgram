@@ -68,7 +68,7 @@
   },
   "derives": {
     "internal-link": {"link": true, "template": {"@type": "httpUrl", "url": "{link}"}},
-    "user-link": {"entity": "user", "account": true, "template": {"@type": "userLink", "url": "https://t.me/{usernames.active_usernames.0}", "expires_in": 0}, "missing": "User link not found"},
+    "user-link": {"entity": "user", "account": true, "template": {"@type": "userLink", "url": "https://t.me/{usernames.active_usernames.0}", "expires_in": 0, "can_get_permanent_link": false}, "missing": "User link not found"},
     "active-stories": {"template": {"@type": "chatActiveStories", "chat_id": "$chat_id", "list": {"@type": "storyListMain"}, "order": 0, "can_be_archived": false, "max_read_story_id": 0, "stories": []}},
     "administrators": {"members": {"chat": "chat_id", "where": {"status.@type": "chatMemberStatusCreator"}, "item": {"@type": "chatAdministrator", "user_id": "$member_id.user_id", "custom_title": "", "is_owner": true, "can_be_edited": false}}, "template": {"@type": "chatAdministrators", "administrators": "$items"}}
   },
