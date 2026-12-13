@@ -114,4 +114,64 @@ const NSInteger TGLoginDefaultCodeLength = 5;
 	return self.resendSeconds > 0;
 }
 
++ (TGLoginForgotOutcome)forgotOutcomeForError:(BOOL)failed {
+	return failed ? TGLoginForgotOutcomeResetOptions : TGLoginForgotOutcomeRecovery;
+}
+
++ (BOOL)deletionConfirmedForAlertTag:(NSInteger)tag
+						 buttonIndex:(NSInteger)buttonIndex
+						   deleteTag:(NSInteger)deleteTag
+					deleteButtonIndex:(NSInteger)deleteButtonIndex {
+	return tag == deleteTag && buttonIndex == deleteButtonIndex;
+}
+
++ (BOOL)errorShowsFloodWaitForRetryAfterSeconds:(NSInteger)retryAfterSeconds {
+	return retryAfterSeconds >= 0;
+}
+
++ (TGLoginStep)newPasswordStepAfter:(TGLoginStep)step {
+	switch (step) {
+		case TGLoginStepNewPassword:
+			return TGLoginStepNewPasswordConfirm;
+		case TGLoginStepNewPasswordConfirm:
+			return TGLoginStepNewPasswordHint;
+		default:
+			return step;
+	}
+}
+
++ (BOOL)confirmationMatches:(NSString *)typed pendingPassword:(NSString *)pending {
+	return pending.length > 0 && [typed isEqualToString:pending];
+}
+
++ (BOOL)hintIsAllowed:(NSString *)hint forPassword:(NSString *)password {
+	return hint.length == 0 || ![hint isEqualToString:password];
+}
+
++ (BOOL)canFinishNewPasswordWithRecoveryCode:(NSString *)code password:(NSString *)password {
+	return code.length > 0 && password.length > 0;
+}
+
++ (BOOL)emailPatternAccepted:(NSString *)pattern {
+	return pattern.length > 0;
+}
+
+- (BOOL)applyEmailResetState:(TGLoginEmailResetState)state resetIn:(NSInteger)resetIn {
+	switch (state) {
+		case TGLoginEmailResetStatePending:
+			self.suppressResendButton = NO;
+			self.resendSeconds = resetIn;
+			return resetIn > 0;
+		case TGLoginEmailResetStateAvailable:
+			self.suppressResendButton = NO;
+			self.resendSeconds = 0;
+			return NO;
+		case TGLoginEmailResetStateUnavailable:
+			self.suppressResendButton = YES;
+			self.resendSeconds = 0;
+			return NO;
+	}
+	return NO;
+}
+
 @end

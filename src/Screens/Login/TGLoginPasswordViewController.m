@@ -104,7 +104,7 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 			return;
 		strongSelf.busy = NO;
 		[strongSelf refreshScreen];
-		if (error) {
+		if ([TGLoginSession forgotOutcomeForError:error != nil] == TGLoginForgotOutcomeResetOptions) {
 			[strongSelf showPasswordResetOptions];
 			return;
 		}
@@ -153,9 +153,10 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != kLoginPasswordDeleteAlertTag)
-		return;
-	if (buttonIndex == alertView.firstOtherButtonIndex)
+	if ([TGLoginSession deletionConfirmedForAlertTag:alertView.tag
+										 buttonIndex:buttonIndex
+										   deleteTag:kLoginPasswordDeleteAlertTag
+									deleteButtonIndex:alertView.firstOtherButtonIndex])
 		[self deleteAccountNow];
 }
 
@@ -181,7 +182,7 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 #pragma mark - Messages
 
 - (NSString *)messageForError:(NSString *)genericMessage retryAfterSeconds:(NSInteger)retryAfterSeconds {
-	if (retryAfterSeconds < 0)
+	if (![TGLoginSession errorShowsFloodWaitForRetryAfterSeconds:retryAfterSeconds])
 		return genericMessage;
 	return TGStr_Login_FloodWait(retryAfterSeconds);
 }

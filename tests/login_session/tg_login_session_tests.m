@@ -253,3 +253,152 @@ TGTestOutcome TGLoginSessionTestSessionsDoNotShareState(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGLoginSessionTestForgotFailureOpensResetOptions(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession forgotOutcomeForError:YES], TGLoginForgotOutcomeResetOptions,
+			"a Forgot that fails opens the reset options");
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession forgotOutcomeForError:NO], TGLoginForgotOutcomeRecovery,
+			"a Forgot that succeeds goes to the recovery code step, not the reset options");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestDeletionConfirmedOnlyByItsOwnDeleteButton(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession deletionConfirmedForAlertTag:93 buttonIndex:1 deleteTag:93 deleteButtonIndex:1],
+			"the confirmation's Delete button confirms the deletion");
+	TGTestExpectTrue(&outcome, ![TGLoginSession deletionConfirmedForAlertTag:93 buttonIndex:0 deleteTag:93 deleteButtonIndex:1],
+			"the confirmation's Cancel button does not confirm the deletion");
+	TGTestExpectTrue(&outcome, ![TGLoginSession deletionConfirmedForAlertTag:92 buttonIndex:1 deleteTag:93 deleteButtonIndex:1],
+			"another alert's button never confirms the deletion");
+	TGTestExpectTrue(&outcome, ![TGLoginSession deletionConfirmedForAlertTag:93 buttonIndex:-1 deleteTag:93 deleteButtonIndex:1],
+			"a dismissed confirmation does not confirm the deletion");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestFloodWaitShownOnlyWithRetryTime(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, ![TGLoginSession errorShowsFloodWaitForRetryAfterSeconds:-1],
+			"an error without a retry time shows the generic message");
+	TGTestExpectTrue(&outcome, [TGLoginSession errorShowsFloodWaitForRetryAfterSeconds:0],
+			"an error with a zero retry time shows the flood wait");
+	TGTestExpectTrue(&outcome, [TGLoginSession errorShowsFloodWaitForRetryAfterSeconds:30],
+			"an error with a retry time shows the flood wait");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestNewPasswordStepsHandOffInOrder(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession newPasswordStepAfter:TGLoginStepNewPassword], TGLoginStepNewPasswordConfirm,
+			"the new password hands off to its confirmation");
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession newPasswordStepAfter:TGLoginStepNewPasswordConfirm], TGLoginStepNewPasswordHint,
+			"the confirmation hands off to the hint");
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession newPasswordStepAfter:TGLoginStepNewPasswordHint], TGLoginStepNewPasswordHint,
+			"the hint is the last of the new-password steps");
+	TGTestExpectEqualInteger(&outcome, [TGLoginSession newPasswordStepAfter:TGLoginStepPassword], TGLoginStepPassword,
+			"a step outside the new-password steps is its own next step");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestConfirmationMustMatchPendingPassword(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession confirmationMatches:@"secret" pendingPassword:@"secret"],
+			"a matching confirmation is accepted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession confirmationMatches:@"secre" pendingPassword:@"secret"],
+			"a different confirmation is refused");
+	TGTestExpectTrue(&outcome, ![TGLoginSession confirmationMatches:@"" pendingPassword:@""],
+			"an empty confirmation never matches an empty password");
+	TGTestExpectTrue(&outcome, ![TGLoginSession confirmationMatches:@"secret" pendingPassword:nil],
+			"a confirmation with no pending password is refused");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestHintMayNotBeThePassword(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession hintIsAllowed:@"" forPassword:@"secret"],
+			"an empty hint is allowed");
+	TGTestExpectTrue(&outcome, [TGLoginSession hintIsAllowed:@"cat" forPassword:@"secret"],
+			"a hint that is not the password is allowed");
+	TGTestExpectTrue(&outcome, ![TGLoginSession hintIsAllowed:@"secret" forPassword:@"secret"],
+			"a hint equal to the password is refused");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestNewPasswordNeedsCodeAndPassword(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession canFinishNewPasswordWithRecoveryCode:@"123456" password:@"secret"],
+			"a new password can be sent with the recovery code");
+	TGTestExpectTrue(&outcome, ![TGLoginSession canFinishNewPasswordWithRecoveryCode:nil password:@"secret"],
+			"a new password is not sent without the recovery code");
+	TGTestExpectTrue(&outcome, ![TGLoginSession canFinishNewPasswordWithRecoveryCode:@"123456" password:@""],
+			"a new password is not sent without a password");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestEmailPatternMeansAccepted(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession emailPatternAccepted:@"a***@example.com"],
+			"an email with a code pattern is accepted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession emailPatternAccepted:@""],
+			"an email with no code pattern is not accepted");
+	TGTestExpectTrue(&outcome, ![TGLoginSession emailPatternAccepted:nil],
+			"an email with no pattern at all is not accepted");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestPendingEmailResetCountsDown(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGLoginSession *session = [[TGLoginSession alloc] init];
+	TGTestExpectTrue(&outcome, [session applyEmailResetState:TGLoginEmailResetStatePending resetIn:30],
+			"a pending reset runs a countdown");
+	TGTestExpectEqualInteger(&outcome, session.resendSeconds, 30, "a pending reset counts down from its time");
+	TGTestExpectTrue(&outcome, !session.suppressResendButton, "a pending reset keeps the resend item");
+
+	TGTestExpectTrue(&outcome, ![session applyEmailResetState:TGLoginEmailResetStatePending resetIn:0],
+			"a pending reset with no time left runs no countdown");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestAvailableEmailResetEnablesResend(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGLoginSession *session = [[TGLoginSession alloc] init];
+	session.resendSeconds = 12;
+	TGTestExpectTrue(&outcome, ![session applyEmailResetState:TGLoginEmailResetStateAvailable resetIn:0],
+			"an available reset runs no countdown");
+	TGTestExpectEqualInteger(&outcome, session.resendSeconds, 0, "an available reset clears the countdown");
+	TGTestExpectTrue(&outcome, !session.suppressResendButton, "an available reset keeps the resend item");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestUnavailableEmailResetSuppressesResend(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGLoginSession *session = [[TGLoginSession alloc] init];
+	session.resendSeconds = 12;
+	TGTestExpectTrue(&outcome, ![session applyEmailResetState:TGLoginEmailResetStateUnavailable resetIn:0],
+			"an unavailable reset runs no countdown");
+	TGTestExpectTrue(&outcome, session.suppressResendButton, "an unavailable reset suppresses the resend item");
+	TGTestExpectEqualInteger(&outcome, session.resendSeconds, 0, "an unavailable reset clears the countdown");
+
+	return outcome;
+}

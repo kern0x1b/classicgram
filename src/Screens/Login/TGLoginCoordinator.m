@@ -4,6 +4,8 @@
 #import "TGLoginPasswordViewController.h"
 #import "TGLoginRecoveryViewController.h"
 #import "TGLoginNewPasswordViewController.h"
+#import "TGLoginEmailViewController.h"
+#import "TGLoginEmailCodeViewController.h"
 #import "TGLoginSession.h"
 #import "TGLoginViewControllerInternal.h"
 
@@ -14,6 +16,10 @@
 @property (nonatomic, strong, nullable) TGLoginPasswordViewController *passwordViewController;
 // The password step and the recovery and new-password steps pushed after it.
 @property (nonatomic, strong) NSMutableArray *passwordFamilyControllers;
+@property (nonatomic, strong, nullable) TGLoginEmailViewController *emailViewController;
+@property (nonatomic, strong, nullable) TGLoginEmailCodeViewController *emailCodeViewController;
+// The email step and the email code step, which stay together on the stack.
+@property (nonatomic, strong) NSMutableArray *emailFamilyControllers;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
 @property (nonatomic, strong, nullable) TGLoginPhoneViewController *phoneViewController;
@@ -192,8 +198,7 @@
 		[weakSelf removePasswordFamilyController:weakNewPassword];
 	};
 	newPassword.onNext = ^{
-		TGLoginStep nextStep = step == TGLoginStepNewPassword ? TGLoginStepNewPasswordConfirm : TGLoginStepNewPasswordHint;
-		[weakSelf showNewPasswordStep:nextStep];
+		[weakSelf showNewPasswordStep:[TGLoginSession newPasswordStepAfter:step]];
 	};
 	[self.passwordFamilyControllers addObject:newPassword];
 	[nav pushViewController:newPassword animated:NO];
@@ -232,7 +237,96 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
+- (void)showEmailStep {
+	// TDLib is back at the address, so a code screen left over from a reset goes.
+	if (self.emailCodeViewController != nil)
+		[self removeEmailFamilyController:self.emailCodeViewController];
+	if (self.emailViewController != nil || self.loginSession == nil)
+		return;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+
+	if (self.emailFamilyControllers == nil)
+		self.emailFamilyControllers = [NSMutableArray array];
+	TGLoginEmailViewController *email = [[TGLoginEmailViewController alloc] initWithSession:self.loginSession];
+	__weak typeof(self) weakSelf = self;
+	email.onBack = ^{
+		[weakSelf leaveEmailFamily];
+		[weakSelf showPhoneStep];
+	};
+	email.onCodeRequested = ^{
+		[weakSelf showEmailCodeStep:weakSelf.loginSession.emailPattern];
+	};
+	self.emailViewController = email;
+	[self.emailFamilyControllers addObject:email];
+	[nav pushViewController:email animated:NO];
+}
+
+- (void)showEmailCodeStep:(NSString *)pattern {
+	if (self.emailCodeViewController != nil || self.loginSession == nil)
+		return;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+
+	if (self.emailFamilyControllers == nil)
+		self.emailFamilyControllers = [NSMutableArray array];
+	TGLoginEmailCodeViewController *code = [[TGLoginEmailCodeViewController alloc] initWithSession:self.loginSession pattern:pattern];
+	__weak typeof(self) weakSelf = self;
+	__weak TGLoginEmailCodeViewController *weakCode = code;
+	code.onBack = ^{
+		[weakSelf removeEmailFamilyController:weakCode];
+		[weakSelf showEmailStep];
+	};
+	code.onResetToEmail = ^{
+		[weakSelf removeEmailFamilyController:weakCode];
+		[weakSelf showEmailStep];
+	};
+	self.emailCodeViewController = code;
+	[self.emailFamilyControllers addObject:code];
+	[nav pushViewController:code animated:NO];
+}
+
+// Takes one email step off the stack: the top one is popped, any other removed.
+- (void)removeEmailFamilyController:(UIViewController *)controller {
+	if (controller == nil)
+		return;
+	[self.emailFamilyControllers removeObject:controller];
+	if (controller == self.emailCodeViewController)
+		self.emailCodeViewController = nil;
+	if (controller == self.emailViewController)
+		self.emailViewController = nil;
+	UINavigationController *nav = controller.navigationController;
+	if (nav.topViewController == controller) {
+		[nav popViewControllerAnimated:YES];
+		return;
+	}
+	NSMutableArray *stack = [nav.viewControllers mutableCopy];
+	[stack removeObject:controller];
+	[nav setViewControllers:stack animated:NO];
+}
+
+// Takes the email steps off the stack once TDLib has moved past them.
+- (void)leaveEmailFamily {
+	if (self.emailViewController == nil && self.emailCodeViewController == nil)
+		return;
+	NSArray *family = [self.emailFamilyControllers copy];
+	[self.emailFamilyControllers removeAllObjects];
+	self.emailViewController = nil;
+	self.emailCodeViewController = nil;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+	NSMutableArray *stack = [nav.viewControllers mutableCopy];
+	[stack removeObjectsInArray:family];
+	[nav setViewControllers:stack animated:NO];
+}
+
 - (void)finish {
+	self.emailViewController = nil;
+	self.emailCodeViewController = nil;
+	[self.emailFamilyControllers removeAllObjects];
 	self.passwordViewController = nil;
 	[self.passwordFamilyControllers removeAllObjects];
 	self.codeViewController = nil;

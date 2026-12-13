@@ -96,7 +96,7 @@
 				self.onNext();
 			return;
 		case TGLoginStepNewPasswordConfirm:
-			if (![self.valueText isEqualToString:self.session.pendingNewPassword]) {
+			if (![TGLoginSession confirmationMatches:self.valueText pendingPassword:self.session.pendingNewPassword]) {
 				self.valueText = @"";
 				[self refreshScreen];
 				[self showMessage:TGStr_TwoStepAuth_SetupPasswordConfirmFailed()];
@@ -106,7 +106,7 @@
 				self.onNext();
 			return;
 		case TGLoginStepNewPasswordHint:
-			if (self.valueText.length > 0 && [self.valueText isEqualToString:self.session.pendingNewPassword]) {
+			if (![TGLoginSession hintIsAllowed:self.valueText forPassword:self.session.pendingNewPassword]) {
 				self.valueText = @"";
 				[self refreshScreen];
 				[self showMessage:TGStr_TwoStepAuth_TheHintCannotBeThePasswordItself()];
@@ -130,7 +130,7 @@
 - (void)finishWithHint:(NSString *)hint {
 	NSString *password = self.session.pendingNewPassword;
 	NSString *recoveryCode = self.session.verifiedRecoveryCode;
-	if (!recoveryCode.length || !password.length) {
+	if (![TGLoginSession canFinishNewPasswordWithRecoveryCode:recoveryCode password:password]) {
 		[self showMessage:TGStr_Login_UnknownError()];
 		return;
 	}
