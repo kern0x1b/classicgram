@@ -46,7 +46,6 @@
 #import "TGFlattenContext.h"
 #import "TGCall.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGRemoteImageView.h"
 #import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>

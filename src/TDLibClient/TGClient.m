@@ -37,7 +37,6 @@
 #import "TGFlattenContext.h"
 #import "TGFlattenMessages.h"
 #import "TGMessagePresentation.h"
-#import "TGCall.h"
 #import "TGVersionedCache.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGTheme.h"
