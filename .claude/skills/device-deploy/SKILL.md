@@ -11,9 +11,17 @@ passwords are in `device.iphone.env` and `device.ipad.env` at the root of the re
 one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revenant's device module starts the USB tunnel
 (`iproxy <port> 22 -u <UDID>`, Homebrew `libimobiledevice`) by itself. Never print or commit them.
 
+## The two devices differ
+
+The iPhone 4S is the test phone: the owner allows installing and breaking on it without asking. On the 4S, a respring
+over SSH (`killall -HUP SpringBoard`), a package's own `uicache`, and installing, upgrading and removing our packages
+with `apt-get` or `dpkg` (`dpkg -r` included) are allowed. The owner's photos, messages and other apps stay untouched
+there too, and no old app copies are kept. The iPad 2 is not a test device: nothing is installed on it without the
+owner's yes, and every rule below applies to it in full.
+
 ## Never
 
-- Never respring: no `killall SpringBoard`, `uicache -r` or `killall backboardd`. A respring locks the screen and
+- Never respring the iPad 2: no `killall SpringBoard`, `uicache -r` or `killall backboardd`. A respring locks the screen and
   forces a passcode by hand.
 - Never `rm` an installed app file without a verified backup. Replace files only with `tools/device/swap_app_files.lua`;
   manual `scp` or `rm` inside `/Applications/<Name>.app/` is forbidden.
@@ -28,8 +36,9 @@ one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revena
   SIGTERM ends the app, but telegramd relaunches it within seconds, so "still running" after `killall` may be a restart. Compare the
   app's pid before and after (`launchctl list | grep UIKitApplication:com.kern0x1b.telegram`, pid in the first column): a changed pid
   is a restart, and only the same pid surviving more than 30 s after SIGTERM is a survivor to escalate.
-- Never delete the whole `.app`: SpringBoard unregisters it and the debug URL then launches nothing. Replace the binary.
-  Delete the bundle only when resources changed, and say so first.
+- Never delete the whole `.app` by hand: SpringBoard unregisters it and the debug URL then launches nothing. Replace the
+  binary. Delete the bundle only when resources changed, and say so first. Removing the package with `dpkg -r` on the 4S
+  is a test of the package, not a hand deletion.
 - Never leave a branch build on a device. Deploy the integration branch, or say in the report which branch is on which device.
 - End of session: stop the app and leave both devices locked.
 
