@@ -116,7 +116,7 @@ TDFormattedText *TGMessageContentText(TDMessageContent *content) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			return nil;
 	}
@@ -235,7 +235,7 @@ TDFormattedText *TGMessageContentCaption(TDMessageContent *content) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			return nil;
 	}
@@ -419,7 +419,7 @@ NSString *TGQuickReplyContentLabel(TDMessageContentKind kind) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			return TGStr_Watch_Message_Unsupported();
 	}

@@ -2559,7 +2559,7 @@ int main(void) {
 			{"flatten_network_proxy_form_builds_http_and_socks5_with_credentials",
 				TGFlattenNetworkTestProxyFormBuildsHttpAndSocks5WithCredentials},
 			{"flatten_network_proxy_kind_defaults_to_socks5",
-				TGFlattenNetworkTestProxyKindDefaultsToSocks5},
+				TGFlattenNetworkTestProxyKindIsUnsupportedWhenNotConfigurable},
 			{"flatten_network_proxy_fields_read_only_their_own_kind",
 				TGFlattenNetworkTestProxyFieldsReadOnlyTheirOwnKind},
 			{"flatten_network_proxy_form_round_trips_through_typed_fields",

@@ -3979,3 +3979,4 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
 "Request.Abandoned" = "The request was abandoned.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";

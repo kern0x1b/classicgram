@@ -3979,3 +3979,4 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
 "Request.Abandoned" = "The request was abandoned.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";

@@ -53,6 +53,8 @@ static TDRichText *TGPageRichChild(TDRichText *node) {
 			return ((TDRichTextUnderline *)node).text;
 		case TDRichTextKindRichTextUrl:
 			return ((TDRichTextUrl *)node).text;
+		case TDRichTextKindRichTextTonAddress:
+			return ((TDRichTextTonAddress *)node).text;
 		case TDRichTextKindRichTextPlain:
 		case TDRichTextKindRichTextCustomEmoji:
 		case TDRichTextKindRichTextIcon:
@@ -121,6 +123,7 @@ static TDTextEntityType *TGPageRichEntityType(TDRichText *node) {
 		case TDRichTextKindRichTextMathematicalExpression:
 		case TDRichTextKindRichTextButton:
 		case TDRichTextKindRichTextDiff:
+		case TDRichTextKindRichTextTonAddress:
 		case TDRichTextKindRichTextReference:
 		case TDRichTextKindRichTextAnchor:
 		case TDRichTextKindRichTexts:
@@ -187,6 +190,7 @@ static void TGPageRichAppend(TDRichText *node, NSMutableString *text, NSMutableA
 		case TDRichTextKindRichTextDiff:
 		case TDRichTextKindRichTextReference:
 		case TDRichTextKindRichTextReferenceLink:
+		case TDRichTextKindRichTextTonAddress:
 		case TDRichTextKindRichTextAnchorLink:
 		case TDRichTextKindUnknown:
 			break;

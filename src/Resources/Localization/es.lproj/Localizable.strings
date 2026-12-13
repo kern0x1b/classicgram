@@ -3977,3 +3977,4 @@
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
 "Request.Abandoned" = "The request was abandoned.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";
