@@ -28,6 +28,20 @@
 	return [[self alloc] initWithUnknownJSON:json];
 }
 
+// A concrete class built with plain -init (as the typed entity and type helpers do) still names its
+// TDLib type, so its typeName and jsonRepresentation carry the @type that TDLib requires. Abstract classes
+// have no tdTypeName and keep the empty init.
++ (NSString *)tdTypeName {
+	return nil;
+}
+
+- (instancetype)init {
+	NSString *name = [[self class] tdTypeName];
+	if (!name)
+		return [super init];
+	return [self initWithJSON:@{@"@type": name}];
+}
+
 - (instancetype)initWithJSON:(NSDictionary *)json {
 	self = [super init];
 	if (self) {

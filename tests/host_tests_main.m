@@ -95,6 +95,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "archived_count/tg_archived_count_tests.h"
 #import "flood_wait_notice/tg_flood_wait_notice_tests.h"
 #import "date_utils/tg_date_utils_tests.h"
+#import "td_runtime/tg_td_runtime_tests.h"
 #import "plural_rules/tg_plural_rules_tests.h"
 #import "flatten_story/tg_flatten_story_tests.h"
 #import "web_page_blocks/tg_page_blocks_typed_tests.h"
@@ -1025,6 +1026,12 @@ int main(void) {
 				TGTextSelectionWordRangeTestIndexPastEndOfTextClampsToLastCharacter},
 			{"text_selection_word_range_empty_text_returns_zero_range",
 				TGTextSelectionWordRangeTestEmptyTextReturnsZeroRange},
+			{"td_runtime_concrete_init_names_its_type",
+				TGTDRuntimeTestConcreteInitNamesItsType},
+			{"td_runtime_concrete_init_encodes_type_in_json",
+				TGTDRuntimeTestConcreteInitEncodesTypeInJSON},
+			{"td_runtime_abstract_init_has_no_type",
+				TGTDRuntimeTestAbstractInitHasNoType},
 			{"date_utils_short_time_is_deterministic_for_same_input",
 				TGDateUtilsTestShortTimeIsDeterministicForSameInput},
 			{"date_utils_short_time_reflects_minute_change",

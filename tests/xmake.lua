@@ -572,6 +572,7 @@ local host_tests = {
     "plain_emoji_text/tg_plain_emoji_text_tests.m",
     "single_line_preview/tg_single_line_preview_tests.m",
     "date_utils/tg_date_utils_tests.m",
+    "td_runtime/tg_td_runtime_tests.m",
     "plural_rules/tg_plural_rules_tests.m",
     "flatten_story/tg_flatten_story_tests.m",
     "web_page_blocks/tg_page_blocks_typed_tests.m",
