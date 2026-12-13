@@ -351,6 +351,7 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 			case TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote:
 			case TDTextEntityTypeKindTextEntityTypeCustomEmoji:
 			case TDTextEntityTypeKindTextEntityTypeDateTime:
+			case TDTextEntityTypeKindTextEntityTypeTonAddress:
 			case TDTextEntityTypeKindUnknown:
 				break;
 		}

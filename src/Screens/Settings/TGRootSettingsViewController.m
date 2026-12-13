@@ -653,7 +653,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		}
 		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
-		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
+		NSString *type = TGProxyKindTitle(TGNetworkProxyKind(proxy.proxy.type));
 		if (!server.length) {
 			weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
 		} else {
