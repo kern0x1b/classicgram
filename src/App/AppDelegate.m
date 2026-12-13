@@ -57,6 +57,7 @@
 #import "TGCall.h"
 #import "TGCallViewController.h"
 #import "TGTabBar.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGSystemCall.h"
 #import "TGChatViewController.h"
 #import "TGChatListViewController.h"
@@ -1469,7 +1470,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController isKindOfClass:[TGDetailPlaceholderViewController class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)
