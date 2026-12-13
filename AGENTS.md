@@ -58,6 +58,6 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 ## Skills
 
 - `build-and-verify`: the build, worktrees, lint checks.
-- `device-deploy`: the two phones: deploy, SSH, debug harness, crash logs.
+- `device-deploy`: a device: deploy, SSH, debug harness, crash logs.
 - `look-verify`: judging a screenshot.
 - `objc-ios6`: layout, alerts, networking and TDLib requests in this codebase.

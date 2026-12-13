@@ -2,8 +2,8 @@ import("core.base.json")
 import("regex", {rootdir = path.join(os.scriptdir(), "..", "..", "tools", "lint")})
 
 local FORBIDDEN = {
-    -- A respring (SpringBoard, backboardd, uicache) is allowed: both devices are test devices. Killing these takes the
-    -- device's services down or reboots it.
+    -- A respring (SpringBoard, backboardd, uicache) is allowed. Killing these takes the device's services down or
+    -- reboots it.
     {[==[\bkillall\s+(-[A-Z0-9]+\s+)?(lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
      "killing a core system daemon takes the device's services down or reboots it"},
     -- A recursive rm, or any rm of a path inside the bundle, deletes the bundle. A plain rm of the path itself cannot
