@@ -706,16 +706,30 @@ target("TelegramSystemCall")
     end)
 target_end()
 
+-- The folder revenant installs the telegramd binary in, on the data partition: the libexec folder of revenant's device
+-- layout (toolchain/modules/apple/device_layout.lua, libexec()), which the daemon rule uses unless a target names another.
+-- Named here too, so that the LaunchDaemons plist below names the binary at the path it is installed at. Only this
+-- constant holds the path; the plist is generated from its template.
+local DAEMON_DIR = "/private/var/revenant/libexec"
+local daemon_binary = DAEMON_DIR .. "/telegramd"
+local daemon_plist = path.join(os.projectdir(), "build", "generated", "telegramd", "com.kern0x1b.telegramd.plist")
+os.mkdir(path.directory(daemon_plist))
+local plist_text = (io.readfile(path.join(os.projectdir(), "daemon", "relaunch", "com.kern0x1b.telegramd.plist.in")):gsub("@DAEMON_BINARY@", daemon_binary))
+assert(not plist_text:find("@DAEMON_BINARY@", 1, true), "the LaunchDaemons plist template has a placeholder left unfilled")
+io.writefile(daemon_plist, plist_text)
+
 target("telegramd")
     add_rules("@addon/revenant/daemon")
     add_files("daemon/relaunch/src/telegramd.c")
     add_frameworks("CoreFoundation")
     add_cflags("-Os", "-Wall", "-Wextra")
     set_values("revenant.entitlements", "daemon/relaunch/entitlements.plist")
-    add_installfiles("daemon/relaunch/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
+    set_values("revenant.install", DAEMON_DIR)
+    add_installfiles(daemon_plist, {prefixdir = "Library/LaunchDaemons"})
     add_installfiles("daemon/relaunch/telegramd.conf", {prefixdir = "etc"})
     set_values("revenant.control", "daemon/relaunch/packaging/control")
-    set_values("revenant.version", "1.0")
+    -- 1.1: the binary moved to DAEMON_DIR, so the package's files changed. telegramsystemcall did not change, and stays 1.0.
+    set_values("revenant.version", "1.1")
     set_values("revenant.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
 target_end()
 

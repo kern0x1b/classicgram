@@ -132,7 +132,7 @@ Telegram work stays in the one place that already does it.
 
 ### What it is
 
-`/usr/libexec/telegramd`, ~50 KB, C, no MobileSubstrate, no hooks, no patched
+`/private/var/revenant/libexec/telegramd`, ~50 KB, C, no MobileSubstrate, no hooks, no patched
 system files. It loops on a timer (30 s):
 
 1. If `/var/mobile/Library/Preferences/com.kern0x1b.telegram.nolaunch` exists, do
@@ -158,7 +158,7 @@ and similar CLI tools do.
 ### Files it installs
 
 ```
-/usr/libexec/telegramd
+/private/var/revenant/libexec/telegramd
 /etc/telegramd.conf
 /Library/LaunchDaemons/com.kern0x1b.telegramd.plist
 ```
@@ -171,7 +171,7 @@ and writes `/var/log/telegramd.log` (rotated at 256 KB to `.log.1`), plus
 The daemon is the `telegramd` target in the repository's `xmake.lua`:
 
 ```
-"$REVENANT_PATH/xmakew" build -P . -y telegramd   # telegramd for /usr/libexec, with its LaunchDaemons plist and config
+"$REVENANT_PATH/xmakew" build -P . -y telegramd   # telegramd for /private/var/revenant/libexec, with its LaunchDaemons plist and config
 "$REVENANT_PATH/xmakew" deb -P . -y               # among the packages, com.kern0x1b.telegramd_<version>_iphoneos-arm.deb
 ```
 
