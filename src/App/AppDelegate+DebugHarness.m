@@ -82,7 +82,9 @@
 		if (table)
 			return table;
 	}
-	return nil;
+	// iPhone: there is no split view, the screen is the selected tab's top controller.
+	UIViewController *top = [self topControllerOnScreen];
+	return top ? [self firstTableViewIn:top.view] : nil;
 }
 
 static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
@@ -177,8 +179,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		@"tdlog",
 	];
 	if (![harnessCommandsExemptFromPasscodeLock containsObject:host] &&
-		[[TGPasscodeLock shared] isLocked])
+		[[TGPasscodeLock shared] isLocked]) {
+		NSLog(@"harness: %@ ignored: passcode lock is on", host);
 		return YES;
+	}
 
 	if ([host isEqualToString:@"i18n"]) {
 		[self i18nDumpForLanguage:arg];
@@ -375,9 +379,18 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UITabBarController *tabs = [self tabControllerForHarness];
 			NSInteger idx = [arg integerValue];
-			if (!tabs || idx < 0 || idx >= (NSInteger)tabs.viewControllers.count)
+			if (!tabs) {
+				NSLog(@"tab %ld ignored: no tab controller on screen", (long)idx);
 				return;
+			}
+			if (idx < 0 || idx >= (NSInteger)tabs.viewControllers.count) {
+				NSLog(@"tab %ld ignored: %lu tabs (%@)", (long)idx,
+					(unsigned long)tabs.viewControllers.count, NSStringFromClass(tabs.class));
+				return;
+			}
 			[tabs setSelectedIndex:(NSUInteger)idx];
+			NSLog(@"tab %ld selected: now %lu of %@", (long)idx,
+				(unsigned long)tabs.selectedIndex, NSStringFromClass(tabs.class));
 
 			UIViewController *chosen = tabs.viewControllers[idx];
 			if ([chosen isKindOfClass:UINavigationController.class])
@@ -525,8 +538,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			TDChat *c = chats[idx];
 
 			UITabBarController *tabs = [self tabControllerForHarness];
-			if (!tabs)
+			if (!tabs) {
+				NSLog(@"chatindex %ld ignored: no tab controller on screen", (long)idx);
 				return;
+			}
 			tabs.selectedIndex = kTabIndexChats;
 			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
