@@ -28,10 +28,6 @@
 	return [TGAccountManager defaultsKey:base];
 }
 
-- (BOOL)isAddingAccount {
-	return [TGAccountManager shared].addingAccount;
-}
-
 - (void)rememberCurrentAccount {
 	[[TGAccountManager shared] rememberCurrentAccount];
 }

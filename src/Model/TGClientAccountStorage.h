@@ -8,7 +8,6 @@
 
 - (TGAccountStorageLocation *)currentAccountStorageLocation;
 - (NSString *)defaultsKey:(NSString *)base;
-- (BOOL)isAddingAccount;
 - (void)rememberCurrentAccount;
 - (void)discardDatabaseForScope:(NSString *)scope;
 - (void)clearImageCacheUnlessAddingAccount;
