@@ -2,6 +2,7 @@
 #import "TGChatListId.h"
 
 @class TDBackground;
+@class TDChatPermissions;
 @class TDError;
 @class TDOk;
 

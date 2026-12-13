@@ -316,6 +316,7 @@ local host_sources = {
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",
     "../src/Calls/TGCallRtcServer.m",
+    "../src/Calls/TGCallsEngineLoader.m",
     "../src/Media/TGAnimatedStickerFormat.m",
     "../src/Stores/TGChatHistoryCache.m",
     "../src/Utilities/TGVersionedCache.m",
