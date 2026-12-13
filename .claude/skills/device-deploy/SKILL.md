@@ -38,7 +38,8 @@ one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revena
 2. Resign for that device (the two differ): `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
 3. Replace app files: `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the phone first (revenant's `device-session` skill). Keep the backup folder the script prints. For your own
+   Claim the phone first: `REVENANT_DEVICE_HOLDER=<your name> "$REVENANT_PATH/xmakew" device -P . claim`, and
+   `release` when done. Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
    (`libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib`) needs the same swap when they change.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
@@ -49,7 +50,7 @@ Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the ri
 `idevice_id -l` lists the attached UDIDs. `tools/device/drive.lua` takes `TG_DEVICE=127.0.0.1`,
 `TG_DEVICE_PORT` and `TG_DEVICE_PASSWORD` from the same file. The device's OpenSSH needs legacy algorithms, and password login must be
 asked for first, or ssh offers the Mac's keys and runs out of tries. Write the full command inline every time (zsh
-does not word-split a cached variable, see `shell-macos`):
+does not word-split a cached variable):
 
 ```
 sshpass -p "$DEVICE_PASSWORD" ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
@@ -65,7 +66,7 @@ The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `l
 
 ## Debug harness
 
-Implemented in `src/App/AppDelegate.m`. Commands act on the topmost controller of the selected tab.
+Implemented in `src/App/AppDelegate+DebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
 
 - `telegramdev://touch/X/Y` and `hold/X/Y/MS`: tap or hold, in points (screenshot pixels divided by 2). They reach only
   `UIControl`s, not table rows.

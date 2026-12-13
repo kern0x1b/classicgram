@@ -473,7 +473,7 @@
 													controller:controller]];
 		}
 
-		if (gift.canBeTransferred) {
+		if (gift.mintDate > 0) {
 			[actions addObject:[self giftWithdrawActionForGiftId:giftId controller:controller]];
 		}
 	}
@@ -545,7 +545,7 @@
 											   return;
 										   innerController.busy = YES;
 										   [innerController.tableView reloadData];
-										   [TGStarGiftService withdrawalUrlWithReceivedGiftId:giftId
+										   [TGStarGiftService mintingUrlWithReceivedGiftId:giftId
 																					 password:password
 																				   completion:^(TDHttpUrl *result, TDError *error) {
 																			 typeof(self) doneSelf = weakSelf;

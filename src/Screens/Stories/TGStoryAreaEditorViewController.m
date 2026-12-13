@@ -244,7 +244,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 #pragma mark - restoring already-placed areas (re-entering the editor)
 
 - (void)restoreChipFromInputArea:(TDInputStoryArea *)area {
-	TDStoryAreaPosition *position = area.position;
+	TDAreaPosition *position = area.position;
 	TDInputStoryAreaType *type = area.type;
 	if (position == nil || type == nil)
 		return;

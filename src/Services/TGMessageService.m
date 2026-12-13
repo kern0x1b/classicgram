@@ -428,7 +428,7 @@ static void TGMessageServiceParseCaption(NSString *caption,
 					paidStarCount:(int64_t)paidStarCount
 					   completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion {
 	TDInputTextQuote *quote = dropQuote
-		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
+		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") richTexts:@[] position:0]
 		: nil;
 	[[TGClient shared] tdResendMessagesWithChatId:chatId
 									   messageIds:messageIds
