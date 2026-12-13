@@ -390,6 +390,44 @@ TGTestOutcome TGLoginSessionTestAvailableEmailResetEnablesResend(void) {
 	return outcome;
 }
 
+TGTestOutcome TGLoginSessionTestTermsPopupMessageFollowsItsRules(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGLoginSession termsPopupMessageWhenShown:NO text:@"Terms" minAgeLine:@"Age"] == nil,
+			"terms the server does not ask to show raise no alert");
+	TGTestExpectTrue(&outcome, [TGLoginSession termsPopupMessageWhenShown:YES text:@"" minAgeLine:nil] == nil,
+			"terms with no text and no age line raise no alert");
+	TGTestExpectTrue(&outcome, [[TGLoginSession termsPopupMessageWhenShown:YES text:@"Terms" minAgeLine:nil] isEqualToString:@"Terms"],
+			"terms text alone is the whole message");
+	TGTestExpectTrue(&outcome, [[TGLoginSession termsPopupMessageWhenShown:YES text:@"" minAgeLine:@"Age 13"] isEqualToString:@"Age 13"],
+			"an age line alone is the whole message");
+	TGTestExpectTrue(&outcome,
+			[[TGLoginSession termsPopupMessageWhenShown:YES text:@"Terms" minAgeLine:@"Age 13"] isEqualToString:@"Terms\n\nAge 13"],
+			"the age line follows the terms after a blank line");
+
+	return outcome;
+}
+
+TGTestOutcome TGLoginSessionTestRegistrationNamesAreTrimmed(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [[TGLoginSession trimmedRegistrationName:@"  Anna \n"] isEqualToString:@"Anna"],
+			"a typed name loses its surrounding whitespace");
+	TGTestExpectTrue(&outcome, [[TGLoginSession trimmedRegistrationName:@"   "] isEqualToString:@""],
+			"a name of only whitespace is empty");
+	TGTestExpectTrue(&outcome, [[TGLoginSession trimmedRegistrationName:nil] isEqualToString:@""],
+			"a missing last name is empty");
+	TGTestExpectTrue(&outcome,
+			![TGLoginSession hasSubmittableInput:[TGLoginSession trimmedRegistrationName:@"   "]
+										 forStep:TGLoginStepRegistration
+									  codeIsText:NO
+							  expectedCodeLength:TGLoginDefaultCodeLength
+									 countryCode:nil],
+			"a first name of only whitespace cannot be sent");
+
+	return outcome;
+}
+
 TGTestOutcome TGLoginSessionTestUnavailableEmailResetSuppressesResend(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

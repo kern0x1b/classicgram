@@ -139,6 +139,14 @@ typedef NS_ENUM(NSInteger, TGLoginEmailResetState) {
 // Whether an email pattern from TDLib means the address was accepted.
 + (BOOL)emailPatternAccepted:(NSString *)pattern;
 
+// The message of the terms alert, or nil when no alert is shown. The alert
+// shows the terms text, then the minimum-age line after a blank line. The
+// age line is nil when the terms set no minimum age.
++ (NSString *)termsPopupMessageWhenShown:(BOOL)shown text:(NSString *)text minAgeLine:(NSString *)minAgeLine;
+
+// A registration name as it is sent: surrounding whitespace removed, an empty string when none was typed.
++ (NSString *)trimmedRegistrationName:(NSString *)typed;
+
 // Applies the email reset state to the resend item. Returns YES when a countdown
 // of resetIn seconds should run.
 - (BOOL)applyEmailResetState:(TGLoginEmailResetState)state resetIn:(NSInteger)resetIn;

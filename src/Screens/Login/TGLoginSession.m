@@ -156,6 +156,24 @@ const NSInteger TGLoginDefaultCodeLength = 5;
 	return pattern.length > 0;
 }
 
++ (NSString *)termsPopupMessageWhenShown:(BOOL)shown text:(NSString *)text minAgeLine:(NSString *)minAgeLine {
+	if (!shown)
+		return nil;
+	NSMutableString *message = [NSMutableString string];
+	if (text.length > 0)
+		[message appendString:text];
+	if (minAgeLine.length > 0) {
+		if (message.length > 0)
+			[message appendString:@"\n\n"];
+		[message appendString:minAgeLine];
+	}
+	return message.length > 0 ? message : nil;
+}
+
++ (NSString *)trimmedRegistrationName:(NSString *)typed {
+	return typed.length ? [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] : @"";
+}
+
 - (BOOL)applyEmailResetState:(TGLoginEmailResetState)state resetIn:(NSInteger)resetIn {
 	switch (state) {
 		case TGLoginEmailResetStatePending:
