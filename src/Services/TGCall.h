@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import "TGCallRemoteVideoSurface.h"
 
 extern NSString *const TGCallStateDidChangeNotification;
 extern NSString *const TGCallVideoStateDidChangeNotification;
@@ -47,7 +48,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 - (void)setMuted:(BOOL)muted;
 
 - (void)attachLocalPreviewToView:(UIView *)containerView;
-- (void)attachRemoteVideoToView:(UIView *)containerView;
+- (void)attachRemoteVideoToView:(UIView *)containerView surface:(UIView<TGCallRemoteVideoSurface> *)surface;
 - (void)detachVideoViews;
 - (void)setLocalVideoEnabled:(BOOL)enabled;
 - (void)switchCamera;

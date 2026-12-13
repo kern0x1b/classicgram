@@ -7,7 +7,6 @@
 #import "TGCallRtcServer.h"
 #import "TGCallsEngineSession.h"
 #import "TGVideoCapture.h"
-#import "TGVideoFrameView.h"
 #import "TDLib.h"
 #import "TGCallService.h"
 #import <AVFoundation/AVFoundation.h>
@@ -60,7 +59,7 @@ static Class TGCallsEngineClass(void) {
 @property (nonatomic, strong) TGVideoCapture *videoCapture;
 @property (nonatomic, weak) UIView *localPreviewContainer;
 @property (nonatomic, weak) UIView *remoteVideoContainer;
-@property (nonatomic, strong) TGVideoFrameView *remoteVideoView;
+@property (nonatomic, strong) UIView<TGCallRemoteVideoSurface> *remoteVideoView;
 @end
 
 @implementation TGCall
@@ -463,13 +462,9 @@ static Class TGCallsEngineClass(void) {
 		[self attachPreviewLayerToContainer:containerView];
 }
 
-- (void)attachRemoteVideoToView:(UIView *)containerView {
+- (void)attachRemoteVideoToView:(UIView *)containerView surface:(UIView<TGCallRemoteVideoSurface> *)surface {
 	self.remoteVideoContainer = containerView;
-	if (!self.remoteVideoView){
-		TGVideoFrameView *view = [[TGVideoFrameView alloc] initWithFrame:containerView.bounds];
-		view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-		self.remoteVideoView = view;
-	}
+	self.remoteVideoView = surface;
 	self.remoteVideoView.frame = containerView.bounds;
 	if (self.remoteVideoView.superview != containerView)
 		[containerView addSubview:self.remoteVideoView];
