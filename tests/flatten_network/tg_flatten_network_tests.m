@@ -7,6 +7,7 @@
 #import "TDProxyType.h"
 #import "TDProxyTypeHttp.h"
 #import "TDProxyTypeSocks5.h"
+#import "TDProxyTypeWeb.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsKnownKinds(void) {
@@ -102,11 +103,14 @@ TGTestOutcome TGFlattenNetworkTestProxyFormBuildsHttpAndSocks5WithCredentials(vo
 	return outcome;
 }
 
-TGTestOutcome TGFlattenNetworkTestProxyKindDefaultsToSocks5(void) {
+TGTestOutcome TGFlattenNetworkTestProxyKindIsUnsupportedWhenNotConfigurable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGNetworkProxyKind(nil) isEqualToString:@"socks5"],
-			"a proxy without a type must read back as socks5, not crash");
+	TGTestExpectTrue(&outcome, [TGNetworkProxyKind(nil) isEqualToString:@"unsupported"],
+			"a proxy without a type must read back as unsupported, never as a type it is not");
+	TDProxyTypeWeb *web = [[TDProxyTypeWeb alloc] initWithPath:@"/" secret:@"s"];
+	TGTestExpectTrue(&outcome, [TGNetworkProxyKind(web) isEqualToString:@"unsupported"],
+			"a web proxy is not a socks5, http or mtproto proxy, so it reads back as unsupported");
 
 	return outcome;
 }
