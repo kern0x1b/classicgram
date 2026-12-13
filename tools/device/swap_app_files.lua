@@ -292,8 +292,6 @@ function swap(spec, settings, device, scratch)
     for _, step in ipairs(plan.stage) do
         stage_file(settings, device, step, state)
     end
-    -- the last read before anything on the installed app changes: the replacements below are the swap's only writes
-    -- to /Applications, so the loss on / is measured against this reading
     local free_before = root_space.measure(settings, device)
     print("free on /: " .. free_before .. " KB before the swap")
     local replaced = {}
@@ -370,7 +368,6 @@ local function write_file(file, content)
     stream:close()
 end
 
--- The free kilobytes the fake phone reports on `/` when a test does not queue another value: unchanged across a swap.
 local DF_FREE_KB = 297152
 
 local function fake_device(state)
