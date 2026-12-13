@@ -6,7 +6,7 @@ body:
     id: device
     attributes:
       label: Device and iOS version
-      placeholder: iPhone 4S, iOS 6.1.3
+      placeholder: device model, iOS version
     validations:
       required: true
   - type: input

@@ -255,7 +255,7 @@ Two caveats worth stating plainly:
 
 ## On-device tests still to run
 
-Nothing below has been verified; the phone was busy with timed measurements.
+Nothing below has been verified on a device.
 
 1. Foreground the app, watch syslog for `BGSESSION socket fd=… voip=1`. `voip=0`
    means the CFStream marking was refused and layer 1 is not working at all.
@@ -267,5 +267,5 @@ Nothing below has been verified; the phone was busy with timed measurements.
    watchdog is installed, and a late banner after.
 5. Overnight soak. The health interval changes to 60 minutes between 23:00 and
    07:00, so a night run exercises a different path than a daytime one.
-6. Battery. The 4S is the whole reason for the 30/60-minute health schedule;
+6. Battery. Old batteries are the reason for the 30/60-minute health schedule;
    measure idle drain overnight with and without the daemon loaded.
