@@ -295,7 +295,7 @@ segment past the armv7 Thumb branch's 16 MB reach.
 "$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y     # once per checkout and per worktree
 "$REVENANT_PATH/xmakew" build -P . -y                      # build/iphoneos/armv7/release/Telegram.app, the tweak and the daemon
 "$REVENANT_PATH/xmakew" build -P . -y Telegram-harness     # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
-"$REVENANT_PATH/xmakew" deb -P . -y                        # the three .deb files; the app is armv7 + arm64, merged and signed
+"$REVENANT_PATH/xmakew" deb -P . -y                        # the app's .deb (armv7 + arm64, merged and signed), the runtime packages it depends on, and the relaunch daemon and system-call tweak
 "$REVENANT_PATH/xmakew" check -P .                         # every check; add --install-hook to write the pre-commit hook
 ```
 
@@ -314,8 +314,7 @@ The build checks the binaries it produces and refuses what the device could not 
 archive member recording a minimum other than the target's, a rebased code pointer whose Thumb bit
 disagrees with the function it names, a wrong `__PAGEZERO`, an import iOS 6's own dyld cache does
 not export, a bundled library still loading the runtime it carries from the system, or a signature
-missing a declared entitlement. The C++ runtime the app and TDLib are built against ships inside the
-bundle, under `Frameworks/`, because iOS 6's own libc++ predates the headers they compile with.
+missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. The C++ runtime and the iOS 6 compatibility libraries the app links ship as their own packages, installed under `/usr/lib/revenant/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on them, so a package manager installs them with it.
 
 What the dependencies carry on top of upstream is small and stated where it is declared: TDLib takes
 one patch, `patches/tdlib/voip-primary-socket-callback.patch`, handing the app the socket iOS 6's
@@ -474,7 +473,7 @@ project, originally GPL-2.0-or-later and relicensed here under GPLv3 as that lic
   upstream by its package in `xmake.lua`, never stored here: **tgcalls** with Telegram Desktop's
   **tg_owt** WebRTC for voice/video calls; **libvpx** (VP8 for calls, VP9 decode for video stickers); **libwebm** and **libyuv** for video stickers; **Opus**, **libogg**, **opusfile** and **libopusenc** for audio;
   **libwebp** for image decode; **Revenant's** `AVCaptureMetadataOutput` backport for QR code decoding and
-  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
+  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the C++ runtime, installed as its own package.
   `xmake.lua` records the commit each one is pinned to.
 - **This project**: maintained by kern0x1b and contributors.
 
