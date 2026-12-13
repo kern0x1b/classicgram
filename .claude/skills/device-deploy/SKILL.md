@@ -52,13 +52,20 @@ Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the ri
 asked for first, or ssh offers the Mac's keys and runs out of tries. Write the full command inline every time (zsh
 does not word-split a cached variable):
 
+Give the password to ssh through `SSH_ASKPASS`, not `sshpass`: sshpass misses the prompt when ssh has no tty (it sent an
+empty password, and the login failed about one time in three), and `sshpass -p` puts the password in the process list.
+Put the password in an environment variable and point `SSH_ASKPASS` at a script that prints it (`TG_DEVICE_SECRET` is
+the variable the script reads; the script holds no secret):
+
 ```
-sshpass -p "$DEVICE_PASSWORD" ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
-  -o PreferredAuthentications=password,keyboard-interactive -o NumberOfPasswordPrompts=1 \
+SSH_ASKPASS=<private askpass script> SSH_ASKPASS_REQUIRE=force TG_DEVICE_SECRET="$DEVICE_PASSWORD" \
+  ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+  -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1 \
+  -o PubkeyAuthentication=no -o IdentitiesOnly=yes \
   -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
   -o KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1 \
   -o Ciphers=+aes128-cbc,3des-cbc \
-  root@127.0.0.1 "command"
+  root@127.0.0.1 "command" < /dev/null
 ```
 
 The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `ls -t`, `cat`, `grep`, `find`, `rm`,
