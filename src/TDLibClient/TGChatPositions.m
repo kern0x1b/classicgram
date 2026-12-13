@@ -1,13 +1,13 @@
 #import "TGChatPositions.h"
+#import "TDLib.h"
+#import "TDRuntime.h"
 
 static NSDictionary *TGPositionDictionary(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
 }
 
 static BOOL TGPositionIsInList(NSDictionary *position, NSString *listType) {
-	NSDictionary *list = TGPositionDictionary(position[@"list"]);
-	return [list[@"@type"] isKindOfClass:[NSString class]] &&
-		[list[@"@type"] isEqualToString:listType];
+	return [TDTypeNameOf(TGPositionDictionary(position[@"list"])) isEqualToString:listType];
 }
 
 int64_t TGOrderInList(NSArray *positions, NSString *listType) {

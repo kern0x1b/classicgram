@@ -145,6 +145,8 @@ function select_roots(model, options)
     local parsed = model.parsed
     local decode, encode = {}, {}
     local functions = {}
+    -- Bot-only functions are left out by default. classicgram is a user client, and TDLib rejects bot methods
+    -- for user accounts, so the generated surface has no use for them. Pass --bots to generate them anyway.
     for _, item in ipairs(parsed.functions) do
         if options.bots or not schema.bot_only(item) or USER_BOT_FUNCTIONS[item.name] then
             table.insert(functions, item)

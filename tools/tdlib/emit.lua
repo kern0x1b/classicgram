@@ -327,6 +327,7 @@ function header(m, item, is_function)
     table.insert(lines, "NS_ASSUME_NONNULL_BEGIN")
     table.insert(lines, "")
     table.insert(lines, string.format("@interface %s : %s", objc, super))
+    table.insert(lines, "+ (NSString *)tdTypeName;")
     if not is_function and m.decode[item.name] then
         table.insert(lines, strict_declaration())
         table.insert(lines, validate_declaration())
@@ -366,6 +367,10 @@ function implementation(m, item, is_function)
     local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
     local fields = object_fields(m, item)
     local lines = {string.format("@implementation %s", objc), ""}
+    table.insert(lines, "+ (NSString *)tdTypeName {")
+    table.insert(lines, string.format('\treturn @"%s";', item.name))
+    table.insert(lines, "}")
+    table.insert(lines, "")
     if not is_function and m.abstract[item.result] then
         local base = m.class_class[item.result]
         table.insert(lines, string.format("- (%sKind)kind {", base))

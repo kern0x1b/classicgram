@@ -1,9 +1,10 @@
 #import "TGAuthorizationRoute.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 
 BOOL TGIsClosedAuthUpdate(NSDictionary *obj) {
-	if (TDUpdateKindForTypeName(obj[@"@type"]) != TDUpdateKindUpdateAuthorizationState)
+	if (TDUpdateKindForTypeName(TDTypeNameOf(obj)) != TDUpdateKindUpdateAuthorizationState)
 		return NO;
-	return TDAuthorizationStateKindForTypeName(obj[@"authorization_state"][@"@type"])
+	return TDAuthorizationStateKindForTypeName(TDTypeNameOf(obj[@"authorization_state"]))
 		== TDAuthorizationStateKindAuthorizationStateClosed;
 }

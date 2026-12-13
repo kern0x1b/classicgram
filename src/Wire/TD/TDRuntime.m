@@ -132,6 +132,13 @@ void TDWriteBytes(NSMutableDictionary *json, NSString *key, NSData *value) {
 		json[key] = TGBase64Encode(value);
 }
 
+NSString *TDTypeNameOf(id json) {
+	if (![json isKindOfClass:NSDictionary.class])
+		return nil;
+	id type = ((NSDictionary *)json)[@"@type"];
+	return [type isKindOfClass:NSString.class] ? type : nil;
+}
+
 void TDWriteObject(NSMutableDictionary *json, NSString *key, TDObject *value) {
 	if (value)
 		json[key] = [value jsonRepresentation];
