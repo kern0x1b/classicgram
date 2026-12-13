@@ -46,7 +46,6 @@
 #import "TGClient+Premium.h"
 #import "TGClient+TDSenders.h"
 #import "TGFlattenContext.h"
-#import "TGCall.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
@@ -460,12 +459,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchCallSignalingDataUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	TDUpdateNewCallSignalingData *signaling = (TDUpdateNewCallSignalingData *)typed;
-	int32_t callId = signaling.callId;
-	if (callId != [TGCall shared].callId)
-		return;
-	NSData *data = signaling.data;
-	[[TGCall shared] handleSignalingData:data];
+	[TGClientCallSignalingReceived postObject:self update:(TDUpdateNewCallSignalingData *)typed];
 }
 
 - (void)dispatchGroupCallUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {

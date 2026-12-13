@@ -109,6 +109,9 @@ function entries()
         {name = "TGClientAccountStateDidResetNotification"},
         {name = "TGClientConnectionReadyNotification"},
         {name = "TGClientDataReceivedNotification"},
+        {name = "TGClientCallSignalingReceivedNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateNewCallSignalingData", header = "TDUpdateNewCallSignalingData.h"},
+        }},
         {name = "TGClientDidLogOutNotification"},
         {name = "TGClientTDLibHandleOpenedNotification", fields = {
             {name = "handle", type = "int64"},
