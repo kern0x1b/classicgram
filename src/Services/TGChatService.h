@@ -14,6 +14,13 @@
 + (void)secretChatStatusForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSString *_Nullable status, TDError *_Nullable error))completion;
 
++ (void)canSendInChat:(int64_t)chatId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion;
+
++ (void)canSendInChat:(int64_t)chatId
+				topic:(int64_t)topicId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion;
+
 + (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion;
 
 + (void)currentSenderForChatId:(int64_t)chatId completion:(void (^)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion;
