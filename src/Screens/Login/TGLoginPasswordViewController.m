@@ -131,6 +131,8 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 							 return;
 						 if ([action isEqualToString:@"delete"])
 							 [strongSelf confirmAccountDeletion];
+						 else
+							 [strongSelf focusRequestedField];
 					 }
 						  target:self];
 	self.resetSheet = sheet;
