@@ -45,6 +45,8 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 								   order:[[TDGiftForResaleOrderPrice alloc] init]
 							 forCrafting:NO
 								forStars:YES
+								forGrams:NO
+							  forFragment:NO
 							  attributes:[NSArray array]
 								  offset:offset
 								   limit:limit
@@ -155,6 +157,30 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 			return;
 		}
 		completion(gift, nil);
+	}];
+}
+
+// A temporary password lets the account mint a gift without asking for the 2-step password again. The schema
+// accepts 60 to 86400 seconds; five minutes covers one minting action.
+static const int32_t TGStarGiftTemporaryPasswordValidFor = 300;
+
++ (void)mintingUrlWithReceivedGiftId:(NSString *)receivedGiftId password:(NSString *)password completion:(void (^)(TDHttpUrl *_Nullable result, TDError *_Nullable error))completion {
+	[self temporaryPasswordStateWithCompletion:^(TDTemporaryPasswordState *state, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		if (state.hasPassword) {
+			[self giftMintingUrlWithReceivedGiftId:receivedGiftId completion:completion];
+			return;
+		}
+		[self createTemporaryPasswordWithPassword:password validFor:TGStarGiftTemporaryPasswordValidFor completion:^(TDTemporaryPasswordState *created, TDError *createError) {
+			if (createError != nil) {
+				completion(nil, createError);
+				return;
+			}
+			[self giftMintingUrlWithReceivedGiftId:receivedGiftId completion:completion];
+		}];
 	}];
 }
 

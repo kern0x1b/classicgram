@@ -2,36 +2,36 @@
     __meta__ = {
         version = "1.0"
     },
-    ["iphoneos|armv7"] = {
+    ["iphoneos|arm64"] = {
         ["autoconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
-            version = "2.72"
+            version = "2.73"
         },
         ["automake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "1.17"
         },
         ["cmake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
-            version = "4.3.4"
+            version = "4.5.1"
         },
         ["gperf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "3.2.1"
         },
@@ -41,8 +41,8 @@
         ["libtool 2.5.4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "2.5.4"
         },
@@ -58,16 +58,16 @@
         ["m4#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
-            version = "1.4.19"
+            version = "1.4.21"
         },
         ["ninja#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "v1.13.2"
         },
@@ -83,8 +83,8 @@
         ["pkgconf#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "fe2354fb70dd439085168d3f0903b3027fa150d0",
-                url = "https://gitlab.com/tboox/xmake-repo.git"
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "2.5.1"
         },
@@ -94,71 +94,39 @@
         ["revenant@apple-compat#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "latest"
         },
-        ["revenant@backports#f56260b5"] = {
+        ["revenant@backports#0208c818"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "latest"
         },
-        ["revenant@boringssl#f56260b5"] = {
+        ["revenant@cctools-strip 1030.6.3#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "2024.03.06"
-        },
-        ["revenant@box2d 2.2.1#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "2.2.1"
-        },
-        ["revenant@ffmpeg-hevc#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "8.1.2"
+            version = "1030.6.3"
         },
         ["revenant@firmware-tools#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "latest"
         },
-        ["revenant@ggml 0.25.3#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "0.25.3"
-        },
-        ["revenant@glslang#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "1.4.335+0"
-        },
         ["revenant@iphoneos-sdk 26.2#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "26.2"
@@ -166,7 +134,7 @@
         ["revenant@ld64#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "956.6"
@@ -174,23 +142,15 @@
         ["revenant@ldid 2.1.5-procursus7+23.gaf86971#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "2.1.5-procursus7+23.gaf86971"
         },
-        ["revenant@leptonica#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "1.85.0"
-        },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "23.1.1"
@@ -198,7 +158,7 @@
         ["revenant@libplist 2.7.0#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "2.7.0"
@@ -206,47 +166,15 @@
         ["revenant@llvm 23.1.3#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "23.1.3"
         },
-        ["revenant@lz4 v1.9.2#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "v1.9.2"
-        },
-        ["revenant@lzfse lzfse-1.0#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "lzfse-1.0"
-        },
-        ["revenant@micro-ecc#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "2024.11.14"
-        },
-        ["revenant@monocypher 4.0.2#f56260b5"] = {
-            repo = {
-                branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
-                url = "https://github.com/kern0x1b/revenant.git"
-            },
-            version = "4.0.2"
-        },
         ["revenant@openssl#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "4.0.2"
@@ -254,69 +182,208 @@
         ["revenant@openssl-host 4.0.2#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
             version = "4.0.2"
         },
-        ["revenant@spirv-cross#f56260b5"] = {
+        ["tdlib 1.8.71#f56260b5"] = {
+            version = "1.8.71"
+        },
+        ["tgcalls 2026.6.15+e306932#f56260b5"] = {
+            version = "2026.6.15+e306932"
+        },
+        ["webp 1.6.0+258.g6ff2f43#f56260b5"] = {
+            version = "1.6.0+258.g6ff2f43"
+        }
+    },
+    ["iphoneos|armv7"] = {
+        ["autoconf#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "2.73"
+        },
+        ["automake#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "1.17"
+        },
+        ["cmake#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "4.5.1"
+        },
+        ["gperf#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "3.2.1"
+        },
+        ["libopusenc 0.3+14.g3c65f44#f56260b5"] = {
+            version = "0.3+14.g3c65f44"
+        },
+        ["libtool 2.5.4#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "2.5.4"
+        },
+        ["libvpx#f56260b5"] = {
+            version = "1.17.0+60.gfcc9ba8"
+        },
+        ["libwebm 1.0.0.32+7.g6184f44#f56260b5"] = {
+            version = "1.0.0.32+7.g6184f44"
+        },
+        ["libyuv 1971+2dd4257#f56260b5"] = {
+            version = "1971+2dd4257"
+        },
+        ["m4#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "1.4.21"
+        },
+        ["ninja#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "v1.13.2"
+        },
+        ["ogg 1.3.6+7.g06a5e02#f56260b5"] = {
+            version = "1.3.6+7.g06a5e02"
+        },
+        ["opus#f56260b5"] = {
+            version = "1.6.1+68.g503d81b"
+        },
+        ["opusfile 0.12+59.g6dfd29e#f56260b5"] = {
+            version = "0.12+59.g6dfd29e"
+        },
+        ["pkgconf#f56260b5"] = {
+            repo = {
+                branch = "master",
+                commit = "541dfc287820356a3bb063b4927b06cd0f2fd968",
+                url = "https://github.com/xmake-io/xmake-repo.git"
+            },
+            version = "2.5.1"
+        },
+        ["qrcodegen 1.8.0+31.g3c6d0b3#f56260b5"] = {
+            version = "1.8.0+31.g3c6d0b3"
+        },
+        ["revenant@apple-compat#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "1.3.268+0"
+            version = "latest"
         },
-        ["revenant@suitesparse-ordering v7.12.2#f56260b5"] = {
+        ["revenant@backports#0208c818"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "v7.12.2"
+            version = "latest"
         },
-        ["revenant@tessdata#46a62ed0"] = {
+        ["revenant@cctools-strip 1030.6.3#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "2024.03.09"
+            version = "1030.6.3"
         },
-        ["revenant@tesseract 5.5.3#f56260b5"] = {
+        ["revenant@firmware-tools#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "5.5.3"
+            version = "latest"
         },
-        ["revenant@xz v5.8.4#f56260b5"] = {
+        ["revenant@iphoneos-sdk 26.2#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "v5.8.4"
+            version = "26.2"
         },
-        ["revenant@zlib v1.3.2#f56260b5"] = {
+        ["revenant@ld64#f56260b5"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "v1.3.2"
+            version = "956.6"
         },
-        ["revenant@zxing-cpp v3.1.1#f56260b5"] = {
+        ["revenant@ldid 2.1.5-procursus7+23.gaf86971#b6cc4156"] = {
             repo = {
                 branch = "main",
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
                 url = "https://github.com/kern0x1b/revenant.git"
             },
-            version = "v3.1.1"
+            version = "2.1.5-procursus7+23.gaf86971"
         },
-        ["tdlib 1.8.67#f56260b5"] = {
-            version = "1.8.67"
+        ["revenant@libcxx#f56260b5"] = {
+            repo = {
+                branch = "main",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
+                url = "https://github.com/kern0x1b/revenant.git"
+            },
+            version = "23.1.1"
+        },
+        ["revenant@libplist 2.7.0#b6cc4156"] = {
+            repo = {
+                branch = "main",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
+                url = "https://github.com/kern0x1b/revenant.git"
+            },
+            version = "2.7.0"
+        },
+        ["revenant@llvm 23.1.3#f56260b5"] = {
+            repo = {
+                branch = "main",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
+                url = "https://github.com/kern0x1b/revenant.git"
+            },
+            version = "23.1.3"
+        },
+        ["revenant@openssl#f56260b5"] = {
+            repo = {
+                branch = "main",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
+                url = "https://github.com/kern0x1b/revenant.git"
+            },
+            version = "4.0.2"
+        },
+        ["revenant@openssl-host 4.0.2#b6cc4156"] = {
+            repo = {
+                branch = "main",
+                commit = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8",
+                url = "https://github.com/kern0x1b/revenant.git"
+            },
+            version = "4.0.2"
+        },
+        ["tdlib 1.8.71#f56260b5"] = {
+            version = "1.8.71"
         },
         ["tgcalls 2026.6.15+e306932#f56260b5"] = {
             version = "2026.6.15+e306932"

@@ -1,20 +1,17 @@
 ---
 name: device-deploy
-description: Use when building for the iPhone 4S or iPad 2, copying a binary to either device over SSH, stopping or starting the app, taking a device screenshot, or driving the telegramdev:// debug harness.
+description: Use when building for a jailbroken iOS 6 device, copying a binary to it over SSH, stopping or starting the app, taking a device screenshot, or driving the telegramdev:// debug harness.
 ---
 
 # Device deploy
 
-Two jailbroken devices: iPhone 4S (iOS 6.1.3, armv7) and iPad 2. Bundle id `com.kern0x1b.telegram`, executable
-`Telegram`, URL scheme `telegramdev://`. Both are attached to the Mac by USB. Their UDIDs, tunnel ports and root
-passwords are in `device.iphone.env` and `device.ipad.env` at the root of the revenant checkout (git-ignored). Copy the
-one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revenant's device module starts the USB tunnel
-(`iproxy <port> 22 -u <UDID>`, Homebrew `libimobiledevice`) by itself. Never print or commit them.
+A jailbroken armv7 device on iOS 6, attached to the Mac by USB. Bundle id `com.kern0x1b.telegram`, executable
+`Telegram`, URL scheme `telegramdev://`. The device's UDID, tunnel port and root password go in `device.env` in your
+worktree (git-ignored, `chmod 600`); revenant's device module starts the USB tunnel (`iproxy <port> 22 -u <UDID>`,
+Homebrew `libimobiledevice`) by itself. Never print or commit them. A respring locks the screen, so a check that needs
+the unlocked screen cannot follow one.
 
 ## Never
-
-- Never respring: no `killall SpringBoard`, `uicache -r` or `killall backboardd`. A respring locks the screen and
-  forces a passcode by hand.
 - Never `rm` an installed app file without a verified backup. Replace files only with `tools/device/swap_app_files.lua`;
   manual `scp` or `rm` inside `/Applications/<Name>.app/` is forbidden.
 - Never overwrite the binary in place. The kernel caches the signature against the file's inode, so `scp` over the same
@@ -23,25 +20,46 @@ one you need to `device.env` in your worktree (git-ignored, `chmod 600`); revena
   ```
   killall Telegram
   sleep 3
-  killall -9 Telegram   # only if still alive
+  kill -9 <pid>        # only the same pid, and only if still alive
   ```
-- Never delete the whole `.app`: SpringBoard unregisters it and the debug URL then launches nothing. Replace the binary.
-  Delete the bundle only when resources changed, and say so first.
+  SIGTERM ends the app, but telegramd relaunches it within seconds, so "still running" after `killall` may be a restart. Compare the
+  app's pid before and after (`launchctl list | grep UIKitApplication:com.kern0x1b.telegram`, pid in the first column): a changed pid
+  is a restart, and only the same pid surviving more than 30 s after SIGTERM is a survivor to escalate.
+- Never delete the whole `.app` by hand: SpringBoard unregisters it and the debug URL then launches nothing. Replace the
+  binary. Delete the bundle only when resources changed, and say so first. Removing the package with `dpkg -r` is a test of the
+  package, not a hand deletion.
 - Never leave a branch build on a device. Deploy the integration branch, or say in the report which branch is on which device.
-- End of session: stop the app and leave both devices locked.
+- End of session: stop the app and leave the device locked.
 
 ## Deploy
 
 1. `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
    `src/Resources/entitlements.plist`. A production `.deb`: `"$REVENANT_PATH/xmakew" device -P . -y install`, which
    refuses another bundle id.
-2. Resign for that device (the two differ): `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
+2. Resign for that device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
 3. Replace app files: `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the phone first (revenant's `device-session` skill). Keep the backup folder the script prints. For your own
+   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> "$REVENANT_PATH/xmakew" device -P . claim`, and
+   `release` when done. Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
    (`libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib`) needs the same swap when they change.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
+
+## Space on `/`
+
+The system partition `/` is small on iOS 6. Heavy files live on the data partition under revenant's data path,
+`/private/var/revenant/` (revenant #276). `/` keeps only symlinks and plists: the `/Applications/<Name>.app` link or
+plist, the LaunchDaemons plist, the MobileSubstrate filter and the small control files.
+
+- Every install or swap reports free space on `/` before and after (`df -k /`, from `tools/device/root_space.lua`).
+  The swap raises and restores the replaced files when `/` loses more than the threshold, 1 MB: about a hundred times
+  what must stay, and far below the 15 to 35 MB a heavy file on `/` would cost. Change the threshold in
+  `root_space.lua` with its reason, never at a call site.
+- `tools/device/root_cleanup.lua` is a dry run. It lists the live paths from our packages, the leftover
+  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes, with the device claimed), the files
+  inside `/Applications/Telegram.app` that `dpkg -S` says no package owns (never removed by the script), and our
+  staging folders and telegramd logs on `/var` (never removed by the script). Run `--delete` only with the owner's yes.
+- The swap's staging, `/tmp` and the logs are on `/var`, so they do not count against `/`. Backups are on the Mac.
 
 ## SSH
 
@@ -49,7 +67,7 @@ Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the ri
 `idevice_id -l` lists the attached UDIDs. `tools/device/drive.lua` takes `TG_DEVICE=127.0.0.1`,
 `TG_DEVICE_PORT` and `TG_DEVICE_PASSWORD` from the same file. The device's OpenSSH needs legacy algorithms, and password login must be
 asked for first, or ssh offers the Mac's keys and runs out of tries. Write the full command inline every time (zsh
-does not word-split a cached variable, see `shell-macos`):
+does not word-split a cached variable):
 
 ```
 sshpass -p "$DEVICE_PASSWORD" ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
@@ -65,7 +83,7 @@ The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `l
 
 ## Debug harness
 
-Implemented in `src/App/AppDelegate.m`. Commands act on the topmost controller of the selected tab.
+Implemented in `src/App/AppDelegate+DebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
 
 - `telegramdev://touch/X/Y` and `hold/X/Y/MS`: tap or hold, in points (screenshot pixels divided by 2). They reach only
   `UIControl`s, not table rows.
@@ -74,7 +92,7 @@ Implemented in `src/App/AppDelegate.m`. Commands act on the topmost controller o
 - `stickers`, `clearpositions`, `screenshot` (window only, no status bar).
 - Wait 1 to 2 s between a tap or scroll and the next screenshot: transitions are animated.
 
-Full-screen: `/tmp/screenshot /tmp/out.png` on the phone (built from `tools/device/screenshot.m`, pushed once), then
+Full-screen: `/tmp/screenshot /tmp/out.png` on the device (built from `tools/device/screenshot.m`, pushed once), then
 `scp` the PNG back. Zoom it with nearest-neighbour (see `look-verify`).
 
 ## Crash logs and debugging

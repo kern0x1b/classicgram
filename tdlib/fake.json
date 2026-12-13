@@ -68,7 +68,7 @@
   },
   "derives": {
     "internal-link": {"link": true, "template": {"@type": "httpUrl", "url": "{link}"}},
-    "user-link": {"entity": "user", "account": true, "template": {"@type": "userLink", "url": "https://t.me/{usernames.active_usernames.0}", "expires_in": 0}, "missing": "User link not found"},
+    "user-link": {"entity": "user", "account": true, "template": {"@type": "userLink", "url": "https://t.me/{usernames.active_usernames.0}", "expires_in": 0, "can_get_permanent_link": false}, "missing": "User link not found"},
     "active-stories": {"template": {"@type": "chatActiveStories", "chat_id": "$chat_id", "list": {"@type": "storyListMain"}, "order": 0, "can_be_archived": false, "max_read_story_id": 0, "stories": []}},
     "administrators": {"members": {"chat": "chat_id", "where": {"status.@type": "chatMemberStatusCreator"}, "item": {"@type": "chatAdministrator", "user_id": "$member_id.user_id", "custom_title": "", "is_owner": true, "can_be_edited": false}}, "template": {"@type": "chatAdministrators", "administrators": "$items"}}
   },
@@ -127,7 +127,7 @@
     "getGreetingStickers": {"x-fake-effect": "read", "x-fake-literal": {"@type": "stickers", "stickers": []}},
     "getImportedContactCount": {"x-fake-effect": "read", "x-fake-list": {"entity": "user", "sort": "id-asc", "where": {"is_contact": true}}},
     "getInstalledStickerSets": {"x-fake-effect": "read", "x-fake-list": {"inline": "stickerSetInfo", "field": "sets", "sort": "position"}, "sticker_type": {"x-fake-literal": {"@type": "stickerTypeRegular"}}},
-    "getInternalLink": {"x-fake-effect": "read", "x-fake-derive": "internal-link", "type": {"x-fake-literal": {"@type": "internalLinkTypePublicChat", "chat_username": "classicgram_demo", "draft_text": "", "open_profile": false}}, "is_http": {"x-fake-literal": false}},
+    "getInternalLink": {"x-fake-effect": "read", "x-fake-derive": "internal-link", "type": {"x-fake-literal": {"@type": "internalLinkTypePublicChat", "chat_username": "classicgram_demo", "draft_text": "", "open_profile": false, "unpaid_messages_token": ""}}, "is_http": {"x-fake-literal": false}},
     "getLinkPreview": {"x-fake-effect": "read", "x-fake-error": {"code": 404, "what": "Link preview"}, "text": {"x-fake-literal": {"@type": "formattedText", "text": "https://example.com", "entities": []}}, "link_preview_options": {"x-fake-literal": null}},
     "getMe": {"x-fake-effect": "read", "x-fake-account": "user"},
     "getMessage": {"x-fake-effect": "read", "chat_id": {"x-fake-key": "chat"}, "message_id": {"x-fake-key": "message", "x-fake-within": "chat_id"}},
@@ -148,7 +148,7 @@
     "getSupergroupMembers": {"x-fake-effect": "read", "x-fake-list": {"inline": "chatMember", "field": "members", "scope": "supergroup_id"}, "supergroup_id": {"x-fake-key": "supergroup"}, "filter": {"x-fake-literal": {"@type": "supergroupMembersFilterRecent"}}, "offset": {"x-fake-page": "offset"}, "limit": {"x-fake-page": "limit"}},
     "getUser": {"x-fake-effect": "read", "user_id": {"x-fake-key": "user"}},
     "getUserFullInfo": {"x-fake-effect": "read", "user_id": {"x-fake-key": "user"}},
-    "getUserLink": {"x-fake-effect": "read", "x-fake-derive": "user-link"},
+    "getUserLink": {"x-fake-effect": "read", "x-fake-derive": "user-link", "remove_messages_fee": {"x-fake-literal": false}, "return_permanent_link": {"x-fake-literal": false}, "revoke_previous_links": {"x-fake-literal": false}},
     "getUserPrivacySettingRules": {"x-fake-effect": "read", "setting": {"x-fake-table": "privacySetting"}},
     "getUserProfilePhotos": {"x-fake-effect": "read", "x-fake-list": {"inline": "chatPhoto", "field": "photos", "scope": "user_id"}, "user_id": {"x-fake-key": "user"}, "offset": {"x-fake-page": "offset"}, "limit": {"x-fake-page": "limit"}},
     "loadActiveStories": {"x-fake-effect": "read", "x-fake-error": {"code": 404, "what": "Active stories"}, "story_list": {"x-fake-literal": {"@type": "storyListMain"}}},

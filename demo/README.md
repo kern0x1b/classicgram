@@ -277,26 +277,25 @@ the generated table (section 1), so a new function in a schema bump answers 501 
   Section 7 has the object-file proof.
 - Size: the bundle is 41,600 KiB on disk (`du -sk` of `TelegramDemo.app`), of which the armv7 binary is 14.4 MB. The media are 31 files.
 
-### 4.2 Install on the iPhone 4S (runbook, not run)
+### 4.2 Install on a device (runbook)
 
-Scope: the iPhone 4S only (iOS 6.1.3, armv7). The coordinator deploys and takes the screenshots. No worker runs any of
-these steps.
+Scope: one jailbroken armv7 device on iOS 6.
 
 What lands on the device: `build/demo/TelegramDemo.app`, unpacked into `/var/stash/TelegramDemo/TelegramDemo.app`, with
 a symlink `/Applications/TelegramDemo.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
 "Telegram DEMO", executable `TelegramDemo`. Nothing is installed directly under `/Applications`.
 
-Tools and claim. The phone is reached through revenant's device tool (`device-session` skill). Nothing here is written
-into a tracked file: the address, the port and the password live in `device.iphone.env` in the project root, which git
+Tools and claim. The device is reached through revenant's device tool (`xmakew device`, see the `device-deploy` skill). Nothing here is written
+into a tracked file: the address, the port and the password live in `device.env` in the project root, which git
 ignores.
 
 - `export REVENANT_PATH=<path to your revenant checkout>`
-- `export REVENANT_DEVICE=iphone REVENANT_DEVICE_HOLDER=coordinator`
+- `export REVENANT_DEVICE_HOLDER=<your name>`
 - Claim before any device step: `"$REVENANT_PATH/xmakew" device --minutes=30 claim`. Release at the end:
   `"$REVENANT_PATH/xmakew" device release`. A claim held by another name fails.
-- Run a command on the phone, as root: `"$REVENANT_PATH/xmakew" device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
-- Copy one file to the phone: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
-  Run it from the project root, where `device.iphone.env` lives.
+- Run a command on the device, as root: `"$REVENANT_PATH/xmakew" device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
+- Copy one file to the device: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
+  Run it from the project root, where `device.env` lives.
   The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
    This copies staging files only; files inside an installed `.app` are replaced only by
    `tools/device/swap_app_files.lua` (section 4.2), never by this command.
@@ -335,7 +334,7 @@ First install (no `TelegramDemo` on the device yet):
 Update, binary only (the bundle's resources are unchanged; the scenario is compiled into the binary):
 
 1. Stop the demo.
-2. Claim the phone as above, then replace the executable through the registered symlink with the
+2. Claim the device as above, then replace the executable through the registered symlink with the
    verified swap tool, never with `rm`/`scp` by hand:
    `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> /Applications/TelegramDemo.app/TelegramDemo=build/demo/TelegramDemo.app/TelegramDemo`
    It backs up the installed binary twice, compares the bytes, stages the new binary in the holder's
@@ -358,10 +357,10 @@ Update with resources changed (a media file or the bundle layout changed). Do no
 
 This route is untested on a device. If the new icon does not launch, stop and tell the owner. Do not improvise a delete.
 
-Ending a session: stop the demo, run `"$REVENANT_PATH/xmakew" device release`, and lock both devices. Say in the report
+Ending a session: stop the demo, run `"$REVENANT_PATH/xmakew" device release`, and lock the device. Say in the report
 which commit is on the device. Removing the demo from a device is not in this runbook; it needs the owner's agreement.
 
-After launch, the coordinator should see:
+After launch, the device should show:
 
 - Main list: 13 chats. Design Crit and Anna Kovacs are pinned at the top, and Chloe Park is marked unread.
 - Archive: 1 chat, Old Carpool.
@@ -397,7 +396,7 @@ After launch, the coordinator should see:
 ## 6. Risks
 
 1. Rendering cannot be checked here. The build and the host test show the protocol is right. They do not show the
-   pixels. Screenshots need a device, so they stay with the coordinator.
+   pixels. Screenshots need a device.
 2. Device contacts. Four files call `ABAddressBookCreateWithOptions`: `TGContactsViewController+PhonebookAccess`,
    `+Import`, `+Chrome` and `TGNewContactDataSource`. The chat's attachment picker
    (`TGChatViewController+AttachmentPickers`) opens the address-book people picker. In the demo they would read the

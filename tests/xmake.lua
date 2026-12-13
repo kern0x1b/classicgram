@@ -135,6 +135,7 @@ local host_sources = {
     "../src/TDLibClient/TGFloodWaitMessage.m",
     "../src/TDLibClient/TGRedactedRequestForLogging.m",
     "../src/TDLibClient/TGDatabaseEncryptionKey.m",
+    "../src/TDLibClient/TGClientLifecycle.m",
     "../src/TDLibClient/TGMessageTopic.m",
     "../src/TDLibClient/TGMessageReadSource.m",
     "../src/TDLibClient/TGStorageCachePolicyLimits.m",
@@ -623,6 +624,7 @@ local host_tests = {
     "chat_row_reactions/tg_chat_row_reactions_tests.m",
     "disk_cache/tg_disk_cache_tests.m",
     "database_encryption_key/tg_database_encryption_key_tests.m",
+    "client_lifecycle/tg_client_lifecycle_tests.m",
     "session_text/tg_session_text_tests.m",
     "support/tg_client_test_double.m",
     "support/tg_update_replay_host_doubles.m",
@@ -765,7 +767,7 @@ target("host-tests")
         add_files(source, {mflags = {"-Werror=switch"}})
     end
     add_includedirs(table.unpack(host_includes))
-    add_mflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
+    add_mflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter", "-Werror=switch", "-Werror=return-type")
     add_mxxflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
     add_frameworks("Foundation", "CoreGraphics", "CoreText", "Security", "SystemConfiguration")
     add_syslinks("c++", "z")

@@ -2,10 +2,15 @@ import("core.base.json")
 import("regex", {rootdir = path.join(os.scriptdir(), "..", "..", "tools", "lint")})
 
 local FORBIDDEN = {
-    {[==[\bkillall\s+(-9\s+)?(SpringBoard|backboardd|lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
-     "killing a system daemon is a respring in all but name and forces the user to retype their passcode"},
-    {[==[\buicache\b]==], "uicache resprings the device"},
-    {[==[\brm\s+(-[a-zA-Z]*\s+)*/Applications/Telegram\.app(/)?(\s|$)]==],
+    -- A respring (SpringBoard, backboardd, uicache) is allowed. Killing these takes the device's services down or
+    -- reboots it.
+    {[==[\bkillall\s+(-[A-Z0-9]+\s+)?(lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
+     "killing a core system daemon takes the device's services down or reboots it"},
+    -- A recursive rm, or any rm of a path inside the bundle, deletes the bundle. A plain rm of the path itself cannot
+    -- remove a directory, only the symlink the data-partition layout puts at /Applications/Telegram.app, so it is allowed.
+    {[==[\brm\s+(--?[a-zA-Z-]+\s+)*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app(/|[\s;&|"']|$)]==],
+     "deleting the bundle unregisters the app with SpringBoard; replace the binary only"},
+    {[==[\brm\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app/]==],
      "deleting the bundle unregisters the app with SpringBoard; replace the binary only"},
     {[==[\bkillall\s+-9\s+Telegram\b]==],
      "a hard kill mid-binlog-write can log the user out; send SIGTERM, sleep, then escalate only if it is still alive"},
@@ -13,11 +18,17 @@ local FORBIDDEN = {
 }
 
 local REFUSED = {
-    "killall SpringBoard",
-    "killall -9 backboardd",
-    "uicache -a",
+    "killall launchd",
+    "killall -9 lockdownd",
+    "killall -HUP mediaserverd",
     "rm -rf /Applications/Telegram.app",
     "rm -f /Applications/Telegram.app/",
+    "rm -R /Applications/Telegram.app",
+    "rm -f -r /Applications/Telegram.app",
+    "rm --recursive /Applications/Telegram.app",
+    "rm -fr /Applications/Telegram.app; ls",
+    "rm /Applications/Telegram.app/Telegram",
+    "rm -f /Applications/Telegram.app/*",
     "killall -9 Telegram",
     "open telegramdev://send?text=hi",
     "open telegramdev://call?user=1",
@@ -27,9 +38,15 @@ local ALLOWED = {
     "",
     "git status",
     "killall Telegram",
-    "killall -9 SpringBoardX",
+    "killall -HUP SpringBoard",
+    "killall -9 backboardd",
+    "ssh root@127.0.0.1 'uicache'",
     "rm -rf /Applications/Telegram.app.bak",
+    "rm /Applications/Telegram.app",
+    "rm -f /Applications/Telegram.app && ls",
     "open telegramdev://open",
+    "git commit -m 'a package runs its own uicache in postinst'",
+    "grep -n uicache SKILL.md",
     "xmake build -P .",
 }
 

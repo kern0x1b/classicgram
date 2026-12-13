@@ -1,0 +1,23 @@
+#ifndef TG_HOST_TESTS_CLIENT_LIFECYCLE_TESTS_H
+#define TG_HOST_TESTS_CLIENT_LIFECYCLE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGClientLifecycleTestKeyObtainedSendsParameters(void);
+TGTestOutcome TGClientLifecycleTestKeyNotPersistedFailsWithoutSending(void);
+TGTestOutcome TGClientLifecycleTestWrongKeyFailsWithoutSending(void);
+TGTestOutcome TGClientLifecycleTestUnexpectedCloseRestarts(void);
+TGTestOutcome TGClientLifecycleTestCloseDuringSuspendDoesNotRestart(void);
+TGTestOutcome TGClientLifecycleTestCloseWhileSuspendedDoesNotRestart(void);
+TGTestOutcome TGClientLifecycleTestCloseNotByTDLibDoesNotRestart(void);
+TGTestOutcome TGClientLifecycleTestSpawnWithoutLoopIsImmediate(void);
+TGTestOutcome TGClientLifecycleTestSpawnWhileLoopRunningIsDeferred(void);
+TGTestOutcome TGClientLifecycleTestDeferredSpawnRunsWhenLoopEnds(void);
+TGTestOutcome TGClientLifecycleTestStaleLoopEndDoesNotClearCurrentOwner(void);
+TGTestOutcome TGClientLifecycleTestLoopEndWithoutDeferredSpawnRunsNothing(void);
+TGTestOutcome TGClientLifecycleTestLockedTransitionsMatchPlainOnes(void);
+TGTestOutcome TGClientLifecycleTestClosedAfterLogoutShowsLogin(void);
+TGTestOutcome TGClientLifecycleTestClosedWithoutLogoutKeepsScreen(void);
+TGTestOutcome TGClientLifecycleTestClosedDuringSuspendIsIgnored(void);
+
+#endif

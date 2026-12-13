@@ -22,6 +22,5 @@ The checker does not judge colour, text or content. Check by eye: the fill (whit
 clipping at the corners, and that the plate does not overlap the bubble edge.
 
 - Zoom only with nearest-neighbour. A smoothed resize erases tails and plate edges.
-- Look comes from the 2013 Telegram for iOS design screenshots (kept outside the repository). Behaviour comes from the
-  modern Telegram-iOS client. This repository's own code comes last. Do not copy a modern screenshot as the look, and
-  do not copy 2013 layout for a behaviour that TDLib now handles differently.
+- The 2013 Telegram for iOS design screenshots are kept outside the repository. Do not copy a modern screenshot as the
+  look, and do not copy 2013 layout for a behaviour that TDLib now handles differently.
