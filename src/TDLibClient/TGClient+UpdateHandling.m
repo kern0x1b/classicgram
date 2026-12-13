@@ -1,4 +1,6 @@
 #import "TGChatDerivation.h"
+#import "TGAccountStorageLocation.h"
+#import "TGPerfLogging.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"

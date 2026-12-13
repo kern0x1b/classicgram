@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+ChatState.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGFlattenChatManagement.h"
