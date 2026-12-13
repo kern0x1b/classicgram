@@ -4,9 +4,10 @@
 const NSUInteger TGUpdateInboxBatchLimit = 48;
 const NSUInteger TGUpdateInboxHighWater = 512;
 
+// The lock is a condition so that a receive thread stalled on a full inbox wakes when a drain makes room.
 @implementation TGUpdateInbox {
 	NSMutableArray<TGInboxItem *> *_items;
-	NSLock *_lock;
+	NSCondition *_lock;
 	BOOL _scheduled;
 }
 
@@ -14,9 +15,20 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 	self = [super init];
 	if (self) {
 		_items = [NSMutableArray array];
-		_lock = [[NSLock alloc] init];
+		_lock = [[NSCondition alloc] init];
 	}
 	return self;
+}
+
+- (BOOL)waitUntilBelowHighWaterBefore:(NSDate *)deadline {
+	[_lock lock];
+	while (_items.count >= TGUpdateInboxHighWater) {
+		if (![_lock waitUntilDate:deadline])
+			break;
+	}
+	BOOL below = _items.count < TGUpdateInboxHighWater;
+	[_lock unlock];
+	return below;
 }
 
 - (BOOL)enqueue:(NSDictionary *)update depth:(NSInteger *)depth {
@@ -62,6 +74,8 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 	*more = _items.count > 0;
 	if (!*more)
 		_scheduled = NO;
+	if (_items.count < TGUpdateInboxHighWater)
+		[_lock broadcast];
 	[_lock unlock];
 	return batch;
 }
@@ -77,6 +91,7 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 - (void)clear {
 	[_lock lock];
 	[_items removeAllObjects];
+	[_lock broadcast];
 	[_lock unlock];
 }
 
@@ -84,6 +99,7 @@ const NSUInteger TGUpdateInboxHighWater = 512;
 	[_lock lock];
 	[_items removeAllObjects];
 	_scheduled = NO;
+	[_lock broadcast];
 	[_lock unlock];
 }
 
