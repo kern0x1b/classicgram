@@ -349,6 +349,13 @@ identifier. Do not copy the bundle or its files with `scp`; a fresh install uses
 3. Register the bundle with SpringBoard (`uicache`, or reinstalling through a package manager) so
    the icon appears.
 
+**Space on `/`.** The system partition is small on iOS 6, so the heavy files live on the data partition under
+revenant's data path, `/private/var/revenant/` (revenant #276); `/` keeps only symlinks and plists. Every install or
+swap reports the free space on `/` before and after, and fails when `/` loses more than 1 MB
+(`tools/device/root_space.lua`, the threshold and its reason). `tools/device/root_cleanup.lua` lists what earlier
+installs left behind; it is a dry run unless `--delete` is given, which removes only leftover `Telegram*.app` copies,
+and only with the owner's yes.
+
 To replace files of an already-installed copy, claim the phone and use only
 `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
 from the project root, with each remote inside `/Applications/<Name>.app/`. The script downloads the
