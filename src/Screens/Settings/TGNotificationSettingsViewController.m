@@ -269,24 +269,41 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
 	self.reactionDraft = [TGReactionService reactionNotificationSettings];
+	// Every failed load is logged; the first one of this page is also shown, so the form is not silently stale.
+	__block BOOL failureShown = NO;
+	void (^reportLoadFailure)(NSString *, TDError *) = ^(NSString *what, TDError *error) {
+		NSLog(@"notification settings: loading %@ failed: %@", what, error.message);
+		if (failureShown)
+			return;
+		failureShown = YES;
+		[TGSnackbar showInView:weakSelf.view
+						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+					   seconds:3
+					  onCommit:nil];
+	};
 	for (NSString *scope in TGNotificationScopes()) {
 		[TGSettingsService notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
-			(void)error;
-			if (!settings)
+			if (!settings) {
+				reportLoadFailure([NSString stringWithFormat:@"scope %@", scope], error);
 				return;
+			}
 			weakSelf.scopeSettings[scope] = settings;
 			[weakSelf refreshForm];
 		}];
 		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, TDError *error) {
-			if (error)
+			if (error) {
+				reportLoadFailure([NSString stringWithFormat:@"exceptions for %@", scope], error);
 				return;
+			}
 			weakSelf.exceptionCounts[scope] = @(chats.count);
 			[weakSelf refreshForm];
 		}];
 	}
 	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
-		if (error != nil)
+		if (error != nil) {
+			reportLoadFailure(@"story exceptions", error);
 			return;
+		}
 		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] = @(chats.count);
 		[weakSelf refreshForm];
 	}];

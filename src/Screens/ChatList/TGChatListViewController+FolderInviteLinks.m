@@ -985,10 +985,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
 								   completion:^(TDError *error) {
-									   (void)error;
 									   TGChatListViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
+									   // A failed change is reported to the user; the toggles are then redrawn from the stored settings.
+									   if (error)
+										   [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									   [strongSelf showArchiveSettings];
 								   }];
 }
