@@ -59,9 +59,7 @@
 
 - (NSString *)screenText {
 	CGRect bounds = [UIScreen mainScreen].bounds;
-	CGFloat scale = 1;
-	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
-		scale = [UIScreen mainScreen].scale;
+	CGFloat scale = [UIScreen mainScreen].scale;
 	return [NSString stringWithFormat:@"%.0f x %.0f @%.0fx",
 		bounds.size.width * scale, bounds.size.height * scale, scale];
 }

@@ -823,7 +823,6 @@ static void TGWatchForIncomingCalls(void) {
 			AppDelegate *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGLaunchSnapshot restoreShippedImage:@"snapshot capture removed"];
 			if (![RootViewController iconBadgeWasPushed]) {
 				NSInteger lastKnownBadge = 0;
 				for (NSDictionary *account in [TGAccountManager shared].accounts)

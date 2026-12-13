@@ -585,9 +585,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 					break;
 				}
 
-			Class tabBarClass = NSClassFromString(@"TGTabBar");
 			for (UIView *view = hit; view; view = view.superview) {
-				if (tabBarClass && [view isKindOfClass:tabBarClass]) {
+				if ([view isKindOfClass:[TGTabBar class]]) {
 					int slot = [(id<TGTabBarHitTesting>)view
 						indexForLocation:[view convertPoint:point fromView:nil]];
 					NSInteger index = [(id<TGTabBarHitTesting>)view tabForSlot:slot];

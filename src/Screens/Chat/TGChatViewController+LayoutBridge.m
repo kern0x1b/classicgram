@@ -34,7 +34,9 @@
 @implementation TGChatViewController (LayoutBridge)
 
 - (TGChatLayoutContext *)tg_buildLayoutContext {
-	CGFloat width = self.table ? self.table.bounds.size.width : self.view.bounds.size.width;
+	CGFloat width = self.table ? self.table.bounds.size.width : 0;
+	if (width < 1)
+		width = self.view.bounds.size.width;
 	return [[TGChatLayoutContext alloc]
 		initWithTableWidth:width
 			  baseFontSize:TGMessageBaseFontSize()
