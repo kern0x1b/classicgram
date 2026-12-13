@@ -53,7 +53,6 @@
 #import "TGMusicPlayer.h"
 #import "TGTheme.h"
 #import "TGAudioMetadata.h"
-#import "AppDelegate.h"
 #import <UIKit/UIKit.h>
 
 extern void TGResetActiveChatThemeCachesForAccountSwitch(void);

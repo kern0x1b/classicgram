@@ -50,7 +50,6 @@
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
-#import "AppDelegate.h"
 #import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>
