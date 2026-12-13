@@ -232,7 +232,7 @@
 	return self;
 }
 
-- (instancetype)capitalizedAs:(UITextAutocapitalizationType)capitalization {
+- (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization {
 	self.overridesCapitalization = YES;
 	self.textCapitalization = capitalization;
 	return self;

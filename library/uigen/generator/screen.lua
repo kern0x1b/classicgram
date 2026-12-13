@@ -560,7 +560,7 @@ local function text_row(ctx, id, props)
         if props.capitalization.kind ~= "string" or not capitalizations[props.capitalization.value] then
             fail("capitalization is none, words, sentences or all")
         end
-        row = chain(row, "capitalizedAs:UITextAutocapitalizationType" .. capitalizations[props.capitalization.value])
+        row = chain(row, "capitalizedAs:UGTableTextCapitalization" .. capitalizations[props.capitalization.value])
     end
     if props.titleColumn then
         if props.titleColumn.kind ~= "bool" or props.titleColumn.value ~= true or not props.title then
