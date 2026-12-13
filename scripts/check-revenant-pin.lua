@@ -14,7 +14,7 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
 -- The revenant commit this repository is pinned to. Every revenant@ entry of the lock must name it.
-local PIN = "d19bb199d2e4830ff0f38906176a7d4dc6a40216"
+local PIN = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8"
 
 local function read(file)
     local handle = io.open(file, "rb")
@@ -155,12 +155,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -172,7 +172,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -184,12 +184,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -201,12 +201,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -217,7 +217,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -229,7 +229,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -240,7 +240,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#5a7b3a05"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -251,7 +251,7 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
      lock = [[
         ["revenant@backports#0208c818"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -262,7 +262,7 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
      lock = [[
         ["revenant@backports#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -273,7 +273,7 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "d19bb199d2e4830ff0f38906176a7d4dc6a40216",
+                commit = "@PIN@",
             },
         },
         ["revenant@apple-compat#f56260b5"] = {
@@ -304,7 +304,8 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
 local function self_test()
     local failures = 0
     for _, case in ipairs(SELF_TESTS) do
-        local problems = evaluate(case.xmake, case.lock)
+        -- The fixtures write the pin as @PIN@, so a repin moves PIN alone.
+        local problems = evaluate(case.xmake, (case.lock:gsub("@PIN@", PIN)))
         local ok = #problems == #case.expect
         if not ok then
             print(string.format("revenant-pin: self-test '%s' gave %d problem(s), expected %d", case.name, #problems, #case.expect))
