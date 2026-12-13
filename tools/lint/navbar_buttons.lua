@@ -27,20 +27,44 @@ local function on_picker_toolbar_list(file)
     return PICKER_TOOLBARS[key_of(file)] ~= nil
 end
 
+-- The lines of the picker toolbars in a text: from a UIToolbar allocation to the line that sets its items. Only these
+-- lines are exempt, and only in a file that builds a picker toolbar (PICKER_TOOLBARS); a system bar item anywhere else
+-- in such a file is reported.
+local TOOLBAR_OPEN = "UIToolbar alloc]"
+local TOOLBAR_ITEMS = ".items = @["
+
+local function picker_toolbar_lines(text)
+    local lines, open, number = {}, nil, 0
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        number = number + 1
+        if line:find(TOOLBAR_OPEN, 1, true) then
+            open = number
+        end
+        if open and line:find(TOOLBAR_ITEMS, 1, true) then
+            for n = open, number do
+                lines[n] = true
+            end
+            open = nil
+        end
+    end
+    return lines
+end
+
 local function system_items(file, text)
     local found = {}
-    if on_picker_toolbar_list(file) then return found end
+    local exempt = on_picker_toolbar_list(file) and picker_toolbar_lines(text) or {}
     for _, m in ipairs(regex.finditer(SYSTEM_ITEM, text, "")) do
-        if not SPACERS[regex.group(m, 1)] then
-            found[#found + 1] = {path = file, line = tree.line_at(text, m.start),
+        local line = tree.line_at(text, m.start)
+        if not SPACERS[regex.group(m, 1)] and not exempt[line] then
+            found[#found + 1] = {path = file, line = line,
                 reason = "creates a system bar item; this app draws its own plate through TGIcons"}
         end
     end
     for _, hit in ipairs(tree.hits(file, text, SYSTEM_STYLE, "uses the system Done style; this app draws its own plate through TGIcons")) do
-        found[#found + 1] = hit
+        if not exempt[hit.line] then found[#found + 1] = hit end
     end
     for _, hit in ipairs(tree.hits(file, text, STOCK_EDIT, "uses the stock edit button; this app draws its own Edit plate through TGIcons")) do
-        found[#found + 1] = hit
+        if not exempt[hit.line] then found[#found + 1] = hit end
     end
     return found
 end
@@ -57,8 +81,10 @@ end
 function self_test()
     local nav = "src/Screens/Chat/TGQuotePickerViewController.m"
     local picker = "src/Screens/Chat/TGChatViewController+SendOptions.m"
-    local toolbar = "\tbar.items = @[ [[UIBarButtonItem alloc] "
-        .. "initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(go)] ];\n"
+    local toolbar = "\tUIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectZero];\n"
+        .. "\tUIBarButtonItem *done = [[UIBarButtonItem alloc] "
+        .. "initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(go)];\n"
+        .. "\tbar.items = @[ done ];\n"
     tree.ensure(#offenders_in(nav,
         "\tself.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]\n"
         .. '\t\tinitWithTitle:@"Done" style:UIBarButtonItemStyleDone target:self action:@selector(go)];\n') > 0,
@@ -88,6 +114,10 @@ function self_test()
         "a custom view is the app drawing its own button")
     tree.ensure(#offenders_in(picker, toolbar) == 0,
         "a toolbar over a picker on the picker list is system chrome and is left alone")
+    tree.ensure(#offenders_in(picker,
+        toolbar .. "\tself.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]\n"
+        .. "\t\tinitWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(go)];\n") == 1,
+        "a picker file exempts its picker toolbar only: a system item outside that toolbar is still reported")
     tree.ensure(#offenders_in(nav, toolbar) > 0,
         "a system item in a toolbar off the picker list must be reported")
     tree.ensure(#offenders_in(nav, "\tUIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];\n") > 0,
