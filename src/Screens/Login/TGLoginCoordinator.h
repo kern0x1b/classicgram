@@ -24,6 +24,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showPhoneStep;
 - (void)leavePhoneStep;
 
+// The code step is pushed over the phone step while TDLib waits for a code. Its
+// Back logs out and returns to the phone step.
+- (void)showCodeStep;
+- (void)leaveCodeStep;
+
 @end
 
 NS_ASSUME_NONNULL_END
