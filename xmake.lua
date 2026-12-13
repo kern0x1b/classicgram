@@ -604,7 +604,7 @@ local function telegram_application(harness, demo)
         add_deps("tdjson-mock", {inherit = false})
     end
     add_includedirs(source_include_dirs())
-    local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error"}
+    local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error", "-Werror=switch", "-Werror=return-type"}
     add_cxflags(table.unpack(common))
     add_mxflags(table.unpack(table.join(common, {"-Wobjc-missing-super-calls", "-fobjc-arc"})))
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
