@@ -791,6 +791,7 @@ check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua"
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
 check("tracked-files", {"xmake", "lua", "scripts/check-tracked-files.lua"}, {"**"})
+check("build-dir", {"xmake", "lua", "scripts/check-build-dir.lua"}, {"**"})
 check("revenant-pin-self-test", {"xmake", "lua", "scripts/check-revenant-pin.lua", "--self-test"}, {"scripts/check-revenant-pin.lua"})
 check("revenant-pin", {"xmake", "lua", "scripts/check-revenant-pin.lua"}, {"xmake.lua", "xmake-requires.lock"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})

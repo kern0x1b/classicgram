@@ -12,7 +12,8 @@ local function check(condition, label)
     end
 end
 
-local work = path.join(LIB, "build", "uigen-toy-golden")
+-- The build folder of the repository root, shared by every checkout (library/ has none of its own).
+local work = path.join(LIB, "..", "build", "uigen-toy-golden")
 os.tryrm(work)
 os.mkdir(work)
 

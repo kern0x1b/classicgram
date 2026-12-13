@@ -2,7 +2,8 @@ local TOY = path.absolute(path.join(os.scriptdir(), ".."))
 local LIB = path.absolute(path.join(TOY, "..", "..", ".."))
 local generate = import("uigen.generator.generate", {rootdir = LIB})
 
-local out = path.join(LIB, "build", "uigen-toy-swift")
+-- The build folder of the repository root, shared by every checkout (library/ has none of its own).
+local out = path.join(LIB, "..", "build", "uigen-toy-swift")
 os.tryrm(out)
 os.mkdir(out)
 generate.generate(generate.settings_for(TOY, path.join(TOY, "uigen.json"), {output = out, generator = "swift"}))

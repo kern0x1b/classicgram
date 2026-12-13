@@ -1,5 +1,5 @@
-# Build directory
-build/
+# Build directory (anchored: a linked worktree's build is a symbolic link to the main checkout's)
+/build
 
 # Certificates and local configs
 certificates
