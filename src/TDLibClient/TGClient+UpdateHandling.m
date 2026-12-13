@@ -45,10 +45,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGFlattenContext.h"
 #import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
 #import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
@@ -565,7 +562,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		@"is_premium" : @(user.isPremium),
 	};
 	NSLog(@"TGClient: signed in as user %@", self.me[@"id"]);
-	[[TGAccountManager shared] rememberCurrentAccount];
+	[self.accountStorage rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
 	if (ownId != 0) {
@@ -965,7 +962,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 
 	self.connectionState = state;
 	if (state == TGConnectionStateReady)
-		[[TGBackgroundSession shared] noteConnectionReady];
+		[TGClientConnectionReady postObject:nil];
 
 	NSString *broadcastTitle = [self connectionStateTitleForState:state];
 	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:broadcastTitle];
@@ -1311,9 +1308,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[TGPreferences flush];
 		self.me = nil;
 		[self clearCachedChats];
-		if (![TGAccountManager shared].addingAccount)
-			[TGDiskCache clearImages];
-		[TGRemoteImageView tgPurgeMemoryCache];
+		[self.accountStorage clearImageCacheUnlessAddingAccount];
+		[TGClientDidLogOut postObject:nil];
 		[self invalidateAllChatActionTimers];
 		[self.chatsById removeAllObjects];
 		[self.chatsConfirmedByServer removeAllObjects];
@@ -1332,8 +1328,9 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)sendTdlibParameters {
-	NSString *scope = [TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot];
-	NSString *db = [TGDiskCache databaseDirectory];
+	TGAccountStorageLocation *location = [self.accountStorage currentAccountStorageLocation];
+	NSString *scope = location.scope;
+	NSString *db = location.databaseDirectory;
 
 	int SETUP_API_ID(apiId) char *SETUP_API_HASH(apiHash)
 

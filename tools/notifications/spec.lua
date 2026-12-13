@@ -107,6 +107,12 @@ function entries()
         }},
         {name = "TGChatsDidChangeNotification"},
         {name = "TGClientAccountStateDidResetNotification"},
+        {name = "TGClientConnectionReadyNotification"},
+        {name = "TGClientDataReceivedNotification"},
+        {name = "TGClientDidLogOutNotification"},
+        {name = "TGClientTDLibHandleOpenedNotification", fields = {
+            {name = "handle", type = "int64"},
+        }},
         {name = "TGClientErrorNotification", fields = {
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},

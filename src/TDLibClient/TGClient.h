@@ -5,6 +5,7 @@
 #import "TGMessagePresentation.h"
 #import "TGFileState.h"
 #import "TGDatabaseEncryptionKey.h"
+#import "TGClientAccountStorage.h"
 
 @class TDFunction;
 @class TDChat;
@@ -73,6 +74,9 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @interface TGClient : NSObject
 
 + (instancetype)shared;
+
+// Set by App before the client starts: the account's files, keys and defaults come through it.
+@property (nonatomic, strong) id<TGClientAccountStorage> accountStorage;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
 + (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages;

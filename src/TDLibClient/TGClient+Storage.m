@@ -8,7 +8,6 @@
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
 #import "TGStorageCachePolicyLimits.h"
-#import "TGAccountManager.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
@@ -21,8 +20,8 @@ static NSString *const TGStorageAutoDownloadSettingsDefaultsKey = @"TGStorageAut
 
 static NSString *const TGStorageLegacyAutoDownloadMirrorDefaultsKey = @"TGStorageAutoDownloadMirror";
 
-static NSString *TGStorageCachePolicyDefaultsKey(void) {
-	return [TGAccountManager defaultsKey:@"TGStorageCachePolicy"];
+static NSString *TGStorageCachePolicyDefaultsKey(id<TGClientAccountStorage> storage) {
+	return [storage defaultsKey:@"TGStorageCachePolicy"];
 }
 
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
@@ -265,13 +264,13 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 #pragma mark - cache policy
 
 - (TGStorageCachePolicy *)cachePolicy {
-	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey()];
+	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey(self.accountStorage)];
 	return [TGStorageCachePolicy policyFromStoredValue:stored];
 }
 
 - (void)setCachePolicy:(TGStorageCachePolicy *)policy {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey()];
+	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey(self.accountStorage)];
 	[defaults synchronize];
 }
 

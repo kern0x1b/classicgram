@@ -5,7 +5,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Private.h"
-#import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
 #import "TGMessagePreview.h"
 #import "TGNotificationPushText.h"
@@ -370,7 +369,7 @@ NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
 	NSString *messageSource = [TGPreferences reactionMessageSource];
 	if (messageSource.length)
 		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:messageSource];
-	NSString *storySource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
+	NSString *storySource = [defaults stringForKey:[self.accountStorage defaultsKey:TGReactionNotificationStorySourceKey]];
 	if (storySource.length)
 		draft.storySource = [TGReactionNotificationDraft sourceKindForName:storySource];
 	NSString *pollVoteSource = [TGPreferences reactionPollVoteSource];
@@ -385,7 +384,7 @@ NSString *const TGReactionNotificationStorySourceKey = @"TGStoryReactionSource";
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	[TGPreferences setReactionMessageSource:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]];
 	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.storySource]
-				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
+				 forKey:[self.accountStorage defaultsKey:TGReactionNotificationStorySourceKey]];
 	[TGPreferences setReactionPollVoteSource:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]];
 	[TGPreferences setReactionNotificationPreview:draft.showPreview];
 	[TGPreferences setReactionNotificationSoundId:draft.soundId];

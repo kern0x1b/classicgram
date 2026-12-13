@@ -31,9 +31,6 @@
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
 #import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
-#import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
 #import <UIKit/UIKit.h>
 

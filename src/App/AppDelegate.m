@@ -19,6 +19,8 @@
 #import "TGMusicPlayerViewController.h"
 #import "TGMusicPlayerBar.h"
 #import "TGMusicPlayer.h"
+#import "TGAccountStorage.h"
+#import "TGBackgroundSession.h"
 #import "TGRemoteImageView.h"
 #import "TGDayCalendarView.h"
 #import "TGStarsViewController.h"
@@ -468,6 +470,7 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 @property (nonatomic, strong) id authStateObserverToken;
 @property (nonatomic, strong) id clientErrorObserverToken;
 @property (nonatomic, strong) id accountStateResetObserverToken;
+@property (nonatomic, strong) NSMutableArray *clientStorageObserverTokens;
 @property (nonatomic, strong) id musicPlayerBarObserverToken;
 @property (nonatomic, strong) id musicPlayerAlertObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
@@ -883,6 +886,7 @@ static void TGWatchForIncomingCalls(void) {
 
 	[self installMusicPlayerBarHooks];
 	[self installAccountStateResetHooks];
+	[self installClientStorageHooks];
 	[self installCrossLayerProviders];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
@@ -908,6 +912,25 @@ static void TGWatchForIncomingCalls(void) {
 	[TGCapabilities setVideoEncoderProbe:^BOOL {
 		return [TGCall canSendVideo];
 	}];
+}
+
+- (void)installClientStorageHooks {
+	// The client asks the storage layer for its files through this object, and posts the background
+	// events that the storage layer's session observes. App wires both, nothing else does.
+	[TGClient shared].accountStorage = [TGAccountStorage shared];
+	self.clientStorageObserverTokens = [NSMutableArray array];
+	[self.clientStorageObserverTokens addObject:[TGClientTDLibHandleOpened observe:^(TGClientTDLibHandleOpenedPayload *payload) {
+		[[TGBackgroundSession shared] attachToTDLibHandle:(void *)(intptr_t)payload.handle];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDataReceived observe:^{
+		[[TGBackgroundSession shared] noteDataReceived];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientConnectionReady observe:^{
+		[[TGBackgroundSession shared] noteConnectionReady];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDidLogOut observe:^{
+		[TGRemoteImageView tgPurgeMemoryCache];
+	}]];
 }
 
 - (void)installAccountStateResetHooks {
