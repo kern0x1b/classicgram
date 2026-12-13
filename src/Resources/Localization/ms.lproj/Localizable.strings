@@ -3977,3 +3977,4 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Toast.SettingReset" = "Setting %@ was invalid and has been reset";
 "Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";
 "Account.ResetSelection" = "Reset account selection";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";
