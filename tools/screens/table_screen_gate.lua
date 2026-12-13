@@ -1,10 +1,3 @@
--- Refuses a hand-written table screen that has no uigen spec.
---
--- A view controller in src/ that owns a UITableView must subclass a generated
--- controller (uigen.app.json owns its table), or be named in the "Hand-made
--- screens" section of docs/MAINTAINING.md with the reason it stays hand-made.
--- Run with `xmakew l -P . tools/screens/table_screen_gate.lua`.
-
 import("table_screen", {rootdir = os.scriptdir()})
 import("generate", {rootdir = path.join(os.scriptdir(), "..", "..", "library", "uigen", "generator")})
 import("manifest", {rootdir = path.join(os.scriptdir(), "..", "..", "library", "uigen", "generator")})

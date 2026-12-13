@@ -1,14 +1,5 @@
--- The pure part of the table screen gate: which view controllers own a
--- UITableView, and which of them have no generated controller and no entry in
--- the hand-made list. The gate (table_screen_gate.lua) reads the files; the
--- self-test (table_screen_selftest.lua) feeds it sources. Like hierarchy.lua,
--- the functions are globals of the module that import() returns.
-
 SECTION = "## Hand-made screens"
 
--- A line that makes a class own a table: it creates one, or declares one as a
--- property or instance variable. A local variable that reads another
--- controller's table does not count.
 function owns_table(line)
     if string.find(line, "UITableView alloc", 1, true) then
         return true
@@ -19,10 +10,6 @@ function owns_table(line)
     return string.find(line, "UITableView%s*%*_") ~= nil
 end
 
--- Adds every *ViewController class of one source text to `found`:
--- { [class] = {super = <superclass>, file = rel, uses = bool} }.
--- A class is a table screen when its own @interface or @implementation block
--- owns a table, or when it subclasses UITableViewController.
 function scan_text(found, rel, text)
     local current = nil
     for line in string.gmatch(text .. "\n", "(.-)\n") do
@@ -42,7 +29,6 @@ function scan_text(found, rel, text)
     return found
 end
 
--- Table screens only: drops the classes that own no table.
 function table_screens(found)
     local tables = {}
     for name, entry in pairs(found) do
@@ -53,8 +39,6 @@ function table_screens(found)
     return tables
 end
 
--- Returns the hand-made class names listed in the docs section text, or nil
--- when the section is missing.
 function hand_made_names(docs_text)
     local names = {}
     local start = string.find(docs_text, SECTION, 1, true)
@@ -72,8 +56,6 @@ function hand_made_names(docs_text)
     return names
 end
 
--- Splits the table screens into those on a generated controller, those listed
--- as hand-made, and the violations (sorted text, one per screen).
 function judge(tables, generated, hand_made)
     local names = {}
     for name in pairs(tables) do

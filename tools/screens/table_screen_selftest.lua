@@ -1,6 +1,3 @@
--- Self-test for the table screen gate: a new hand-written table screen is refused,
--- and the documented exceptions pass.
-
 import("table_screen", {rootdir = os.scriptdir()})
 
 local checks = 0
@@ -12,7 +9,6 @@ local function expect(condition, message)
     end
 end
 
--- A new table screen that creates its own table, subclassing UIViewController.
 local new_screen = [[
 @interface TGNewListViewController : UIViewController <UITableViewDataSource>
 @end
@@ -23,7 +19,6 @@ local new_screen = [[
 @end
 ]]
 
--- A class that only reads another controller's table in a local variable.
 local reader = [[
 @interface TGRootHostViewController : UITabBarController
 @end
@@ -35,14 +30,12 @@ local reader = [[
 @end
 ]]
 
--- A generated subclass that declares its own table property: allowed by the spec.
 local generated_sub = [[
 @interface TGFooListViewController : TGFooController
 @property (nonatomic, strong) UITableView *table;
 @end
 ]]
 
--- A table screen that is documented as hand-made.
 local listed = [[
 @interface TGChatViewController : UIViewController
 @end
@@ -53,7 +46,6 @@ local listed = [[
 @end
 ]]
 
--- A UITableViewController subclass is a table screen by its superclass.
 local table_controller = [[
 @interface TGQuickListViewController : UITableViewController
 @end

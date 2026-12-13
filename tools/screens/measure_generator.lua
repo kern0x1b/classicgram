@@ -1,11 +1,3 @@
--- Measures the uigen generator on the app manifest: wall time of the generation
--- (median of RUNS runs, into a scratch directory), the number of generated
--- files and their bytes. It writes nothing into the repository's goldens.
---
---   xmakew l -P . tools/screens/measure_generator.lua [runs]
---
--- The scratch directory is build/scratch/measure, git-ignored with the rest of build/.
-
 import("library.uigen.generator.generate", {rootdir = os.projectdir()})
 
 local RUNS = tonumber(arg and arg[1]) or 3
