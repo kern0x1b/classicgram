@@ -66,7 +66,6 @@ function facade()
         "updateChat:edit:completion:",
         "chatMarkedAsUnread:completion:",
         "notificationSettingsForChat:completion:",
-        "secretChatStatusForChat:completion:",
         {"tdRemoveChatActionBarWithChatId:completion:", as = "removeChatActionBarWithChatId:completion:"},
         "canSendInChat:completion:",
         "canSendInChat:topic:completion:",

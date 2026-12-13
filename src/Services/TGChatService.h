@@ -11,6 +11,9 @@
 
 + (void)readAllInChat:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion;
 
++ (void)secretChatStatusForChat:(int64_t)chatId
+					 completion:(void (^ _Nullable)(NSString *_Nullable status, TDError *_Nullable error))completion;
+
 + (void)supportChatWithCompletion:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))completion;
 
 + (void)currentSenderForChatId:(int64_t)chatId completion:(void (^)(int64_t senderId, BOOL isChat, TDError *_Nullable error))completion;

@@ -6,6 +6,9 @@
 #import "TGFlattenChatManagement.h"
 #import "TGAppSettingsBackground.h"
 #import "TGStrings.h"
+#import "TGLocalization.h"
+#import "TGSecretChatService.h"
+#import "TGSecretChatDerivation.h"
 
 static TDError *TGChatServiceUnknownError(void) {
 	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
@@ -52,6 +55,37 @@ static TDError *TGChatServiceUnknownError(void) {
 	[self setMessageSenderOkWithChatId:chatId messageSenderId:sender completion:^(__unused BOOL ok, TDError *error) {
 		if (completion)
 			completion(error);
+	}];
+}
+
++ (void)secretChatStatusForChat:(int64_t)chatId
+					 completion:(void (^)(NSString *status, TDError *error))completion {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		switch (TGSecretChatStatusForState(secret.state.kind, secret.isOutbound)) {
+			case TGSecretChatStatusNone:
+				completion(nil, nil);
+				return;
+			case TGSecretChatStatusRejected:
+				completion(TGStr_DialogList_EncryptionRejected(), nil);
+				return;
+			case TGSecretChatStatusAwaitingEncryption: {
+				NSString *name = [[TGClient shared] nameForUserId:secret.userId];
+				completion(TGStr_DialogList_AwaitingEncryption(name.length ? name : TGStr_Notification_UnknownUserListLowercase()), nil);
+				return;
+			}
+			case TGSecretChatStatusProcessing:
+				completion(TGStr_DialogList_EncryptionProcessing(), nil);
+				return;
+			case TGSecretChatStatusUnknown:
+				completion(nil, TGSecretChatFailure());
+				return;
+		}
 	}];
 }
 
