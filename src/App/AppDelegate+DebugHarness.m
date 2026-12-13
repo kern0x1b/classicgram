@@ -87,6 +87,23 @@
 	return top ? [self firstTableViewIn:top.view] : nil;
 }
 
+// The first alert view in any window, or nil. A modal alert covers the screen,
+// so a tab or chat change made behind it is not visible to the user.
+- (UIAlertView *)alertViewOnScreenForHarness {
+	NSMutableArray<UIView *> *queue = [NSMutableArray array];
+	for (UIWindow *window in [UIApplication sharedApplication].windows)
+		if (!window.hidden)
+			[queue addObject:window];
+	while (queue.count) {
+		UIView *view = queue.firstObject;
+		[queue removeObjectAtIndex:0];
+		if ([view isKindOfClass:UIAlertView.class] && !view.hidden)
+			return (UIAlertView *)view;
+		[queue addObjectsFromArray:view.subviews];
+	}
+	return nil;
+}
+
 static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 - (void)installHarnessCommandWatcher {
@@ -375,8 +392,37 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		return YES;
 	}
 
+	// alert/dismiss: close the alert on screen with its cancel button only. Never
+	// another button: a confirm button can act on the account. AGENTS.md: no debug
+	// URL acts on the signed-in account. Refuses and logs when there is no cancel button.
+	if ([host isEqualToString:@"alert"]) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			UIAlertView *alert = [self alertViewOnScreenForHarness];
+			if (!alert) {
+				NSLog(@"alert %@ refused: no alert on screen", arg);
+				return;
+			}
+			if (![arg isEqualToString:@"dismiss"]) {
+				NSLog(@"alert %@ refused: only alert/dismiss is allowed", arg);
+				return;
+			}
+			NSInteger cancel = alert.cancelButtonIndex;
+			if (cancel < 0 || cancel >= alert.numberOfButtons) {
+				NSLog(@"alert dismiss refused: %@ has no cancel button", alert.title ?: @"alert");
+				return;
+			}
+			[alert dismissWithClickedButtonIndex:cancel animated:NO];
+			NSLog(@"alert dismissed with its cancel button (%ld)", (long)cancel);
+		});
+		return YES;
+	}
+
 	if ([host isEqualToString:@"tab"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
+			UIAlertView *blocking = [self alertViewOnScreenForHarness];
+			if (blocking)
+				NSLog(@"tab %@: an alert is on screen (%@); the tab changes under it",
+					arg, blocking.title ?: @"no title");
 			UITabBarController *tabs = [self tabControllerForHarness];
 			NSInteger idx = [arg integerValue];
 			if (!tabs) {
