@@ -145,4 +145,16 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
++ (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger count, TDError *error))completion {
+	[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(supergroup ? supergroupFullInfo.memberCount : basicGroup.memberCount, nil);
+	}];
+}
+
 @end

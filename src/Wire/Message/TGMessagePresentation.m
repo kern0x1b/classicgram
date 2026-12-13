@@ -9,7 +9,7 @@
 #import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
 #import "TGChatDerivation.h"
-#import "TGClient+MessageContent.h"
+#import "TGMessagePlaceholder.h"
 #import "TGDurationText.h"
 #import <math.h>
 
@@ -417,7 +417,7 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 		case TDMessageContentKindMessageExpiredVideo:
 		case TDMessageContentKindMessageExpiredVoiceNote:
 		case TDMessageContentKindMessageExpiredVideoNote:
-			return [[TGClient shared] placeholderTextForContentKind:content.typeName];
+			return TGMessagePlaceholderTextForContentKind(content.typeName);
 		case TDMessageContentKindMessagePoll: {
 			TDPoll *poll = ((TDMessagePoll *)content).poll;
 			NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", poll.question.text ?: TGStr_Watch_Message_Poll()];

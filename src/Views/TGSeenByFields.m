@@ -1,4 +1,5 @@
 #import "TGSeenByFields.h"
+#import "TGDateUtils.h"
 
 long long TGSeenByUserId(id value) {
 	return [value longLongValue];
@@ -12,7 +13,7 @@ NSString *TGSeenByTime(id value) {
 	NSTimeInterval when = [value doubleValue];
 	if (when <= 0)
 		return @"";
-	return [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
+	return [TGDateUtils localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
 										  dateStyle:NSDateFormatterNoStyle
 										  timeStyle:NSDateFormatterShortStyle];
 }

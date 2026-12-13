@@ -34,6 +34,8 @@
 + (void)chatProfile:(int64_t)chatId
 		 completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
 
++ (void)groupMemberCount:(int64_t)chatId completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
+
 @end
 
 #import "TGProfileService+Facade.h"

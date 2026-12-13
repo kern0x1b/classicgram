@@ -30,12 +30,6 @@
 #import "TGClient+DirectMessages.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
-#import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
-#import "TGAccountManager.h"
-#import "TGRemoteImageView.h"
-#import "AppDelegate.h"
 #import <UIKit/UIKit.h>
 
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {

@@ -1,5 +1,6 @@
 #import "TGPrepaidGiveawayEditorViewController.h"
 #import "TGPrepaidGiveawayEditorContent.h"
+#import "TGDateUtils.h"
 #import "TGPrepaidGiveawayFields.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
@@ -53,7 +54,7 @@
 
 - (NSString *)dateText {
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
-	return [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
+	return [TGDateUtils localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
 }
 
 #pragma mark - date picker

@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
@@ -111,14 +112,10 @@ static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 	[transcripts removeObjectForKey:messageId];
 }
 
-const CGFloat kBubbleTailOverhang = 6.0f;
 const CGFloat kBubbleTailCap = 12.0f;
 const CGFloat kRetinaPixel = 0.5f;
 const CGFloat kBubbleMinW = 40.0f;
 const CGFloat kBubbleMinH = 31.0f;
-const CGFloat kBubbleMaxW = 244.0f;
-const CGFloat kBubbleReferenceWidth = 320.0f;
-const CGFloat kBubbleBudgetAtReference = 250.0f;
 const CGFloat kBubbleOutgoingTrim = 12.0f;
 const CGFloat kBubbleAvatarTrim = 40.0f;
 const CGFloat kPadH = 10.0f;

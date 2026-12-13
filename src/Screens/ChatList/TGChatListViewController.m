@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGSearchBarPin.h"
@@ -33,7 +34,6 @@
 #import "TGSnackbar.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
@@ -668,7 +668,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	[super viewWillDisappear:animated];
 	[self closeOpenSwipeCellAnimated:NO];
 	[TGPopupMenu dismiss];
-	[TGActionsMenu dismiss];
 	[self endInteractiveMoveIfNeeded];
 }
 

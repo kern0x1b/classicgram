@@ -194,13 +194,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)photoKeyForUserId:(int64_t)userId;
 - (void)cacheProfilePhoto:(TDUser *)user;
 
-#pragma mark - send gate
+#pragma mark - slow mode
 
-- (void)canSendInChat:(int64_t)chatId
-		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
-- (void)canSendInChat:(int64_t)chatId
-				topic:(int64_t)topicId
-		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
+// Keeps the slow-mode delay the send gate reads for a chat. Services write it
+// after they fetch it from TDLib; the client only stores it.
+- (void)recordSlowModeDelay:(NSInteger)seconds forChat:(int64_t)chatId;
 
 #pragma mark - chat membership and history
 

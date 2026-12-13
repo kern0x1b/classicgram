@@ -2,7 +2,6 @@
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGMusicPlayerBar.h"
 #import "TGClient.h"
 #import "TGMessageService.h"
 #import "TGFileDownloadService.h"
@@ -17,7 +16,6 @@
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
 #import "TDLib.h"
-#import "TGAlertView.h"
 #import "TGFriendlyError.h"
 
 NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChangedNotification";
@@ -496,7 +494,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	_loading = YES;
 	_pendingOffset = seconds;
 	NSInteger token = ++_token;
-	[TGMusicPlayerBar activate];
+	[TGMusicPlayerBarRequested postObject:self];
 	[self postStateChanged];
 
 	long long fileId = [track[TGMusicTrackFileId] longLongValue];
@@ -571,13 +569,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 }
 
 - (void)presentAlertWithMessage:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
+	[TGMusicPlayerAlert postObject:self message:message];
 }
 
 #pragma mark - transport
@@ -745,7 +737,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	_externalIndex = 0;
 	_externalCount = 1;
 
-	[TGMusicPlayerBar activate];
+	[TGMusicPlayerBarRequested postObject:self];
 	[self clearNowPlaying];
 	[self postStateChanged];
 }

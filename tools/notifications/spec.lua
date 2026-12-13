@@ -106,6 +106,19 @@ function entries()
             {name = "chatId", type = "int64"},
         }},
         {name = "TGChatsDidChangeNotification"},
+        {name = "TGClientAccountStateDidResetNotification"},
+        {name = "TGClientConnectionReadyNotification"},
+        {name = "TGClientDataReceivedNotification"},
+        {name = "TGClientCallSignalingReceivedNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateNewCallSignalingData", header = "TDUpdateNewCallSignalingData.h"},
+        }},
+        {name = "TGClientCallUpdateNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateCall", header = "TDUpdateCall.h"},
+        }},
+        {name = "TGClientDidLogOutNotification"},
+        {name = "TGClientTDLibHandleOpenedNotification", fields = {
+            {name = "handle", type = "int64"},
+        }},
         {name = "TGClientErrorNotification", fields = {
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},
@@ -159,6 +172,10 @@ function entries()
 		}},
         {name = "TGMusicPlayerProgressNotification"},
         {name = "TGMusicPlayerStateChangedNotification"},
+        {name = "TGMusicPlayerAlertNotification", fields = {
+            {name = "message", type = "string"},
+        }},
+        {name = "TGMusicPlayerBarRequestedNotification"},
         {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {
             {name = "chatId", type = "int64"},
         }},

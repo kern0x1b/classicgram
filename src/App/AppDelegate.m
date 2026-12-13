@@ -6,6 +6,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
 #import "TGPerfLogging.h"
+#import "TGOpenTiming.h"
 #import "TDError.h"
 #import "TGFloodWaitText.h"
 #import "AppDelegate.h"
@@ -18,6 +19,19 @@
 #import "TGRichText.h"
 #import "TGMusicPlayerViewController.h"
 #import "TGMusicPlayerBar.h"
+#import "TGMusicPlayer.h"
+#import "TGAccountStorage.h"
+#import "TGBackgroundSession.h"
+#import "TGRemoteImageView.h"
+#import "TGDayCalendarView.h"
+#import "TGStarsViewController.h"
+#import "TGSettingsDefaults.h"
+#import "TGStickerPanelView.h"
+#import "TGStickerThumbnailCache.h"
+#import "TGGifPickerViewController.h"
+#import "TGAudioMetadata.h"
+#import "TGStoryService.h"
+#import "TGStoryComposer.h"
 #import <objc/runtime.h>
 #import <execinfo.h>
 #import <signal.h>
@@ -57,6 +71,7 @@
 #import "TGCall.h"
 #import "TGCallViewController.h"
 #import "TGTabBar.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGSystemCall.h"
 #import "TGChatViewController.h"
 #import "TGChatListViewController.h"
@@ -89,40 +104,7 @@ extern void TGEmojiPurgeImages(void);
 
 static const NSInteger kAppBotStartAlertTag = 123;
 
-static NSTimeInterval TGLaunchStarted = 0;
-static NSTimeInterval TGOpenStarted = 0;
-static BOOL TGOpenFrameSeen = NO;
-static BOOL TGOpenSettledSeen = NO;
-static unsigned long long TGResidentPeak = 0;
 static volatile double TGMainPingAt = 0;
-
-unsigned long long TGResidentBytes(void) {
-	struct task_basic_info info;
-	mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&info, &count) != KERN_SUCCESS)
-		return 0;
-	unsigned long long rss = (unsigned long long)info.resident_size;
-	if (rss > TGResidentPeak)
-		TGResidentPeak = rss;
-	return rss;
-}
-
-static double TGProcessCPUSeconds(void) {
-	double total = 0;
-	struct task_basic_info basic;
-	mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&basic, &count) == KERN_SUCCESS) {
-		total += basic.user_time.seconds + basic.user_time.microseconds / 1e6;
-		total += basic.system_time.seconds + basic.system_time.microseconds / 1e6;
-	}
-	struct task_thread_times_info times;
-	count = TASK_THREAD_TIMES_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_THREAD_TIMES_INFO, (task_info_t)&times, &count) == KERN_SUCCESS) {
-		total += times.user_time.seconds + times.user_time.microseconds / 1e6;
-		total += times.system_time.seconds + times.system_time.microseconds / 1e6;
-	}
-	return total;
-}
 
 static unsigned int TGThreadCount(void) {
 	thread_act_array_t threads;
@@ -292,33 +274,8 @@ void TGMemMark(NSString *tag) {
 		}
 	}
 	NSLog(@"PERF mem %@ rss=%.2f MB peak=%.2f MB heap=%.2f MB cpu=%.2f s threads=%u",
-		tag, TGResidentBytes() / 1048576.0, TGResidentPeak / 1048576.0,
+		tag, TGResidentBytes() / 1048576.0, TGResidentPeakBytes() / 1048576.0,
 		inUse / 1048576.0, TGProcessCPUSeconds(), TGThreadCount());
-}
-
-static NSTimeInterval TGProcessStarted(void) {
-	static NSTimeInterval started = -1;
-	if (started >= 0)
-		return started;
-	int name[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()};
-	struct kinfo_proc info;
-	size_t length = sizeof(info);
-	memset(&info, 0, sizeof(info));
-	if (sysctl(name, 4, &info, &length, NULL, 0) != 0 || length == 0) {
-		started = 0;
-		return started;
-	}
-	NSTimeInterval unix = info.kp_proc.p_starttime.tv_sec +
-		info.kp_proc.p_starttime.tv_usec / 1e6;
-	started = unix - NSTimeIntervalSince1970;
-	return started;
-}
-
-static double TGSinceTap(void) {
-	NSTimeInterval started = TGProcessStarted();
-	if (started <= 0)
-		return -1;
-	return ([NSDate timeIntervalSinceReferenceDate] - started) * 1000.0;
 }
 
 void TGRedirectLogToFile(void) {
@@ -330,25 +287,6 @@ void TGRedirectLogToFile(void) {
 	[[NSFileManager defaultManager] moveItemAtPath:log toPath:lastlog error:nil];
 	freopen(log.UTF8String, "a+", stderr);
 	setvbuf(stderr, NULL, _IOLBF, 0);
-}
-
-void TGNoteImageReady(NSTimeInterval when) {
-	if (when <= 0)
-		return;
-	NSTimeInterval started = TGProcessStarted();
-	if (started <= 0)
-		return;
-	NSLog(@"PERF launch (tap +%.0f ms): image ready, dyld and the kernel done",
-		(when - started) * 1000.0);
-}
-
-void TGMarkLaunchStage(NSString *stage) {
-	if (TGLaunchStarted <= 0)
-		TGLaunchStarted = [NSDate timeIntervalSinceReferenceDate];
-	NSLog(@"PERF launch +%.0f ms (tap +%.0f ms): %@ rss=%.2f MB cpu=%.2f s",
-		([NSDate timeIntervalSinceReferenceDate] - TGLaunchStarted) * 1000.0,
-		TGSinceTap(), stage,
-		TGResidentBytes() / 1048576.0, TGProcessCPUSeconds());
 }
 
 static void TGCaptureFrame(NSString *name) {
@@ -369,40 +307,6 @@ static void TGCaptureFrame(NSString *name) {
 	NSLog(@"PERF captured %@", name);
 }
 
-void TGMarkFirstFrame(NSString *stage) {
-	[CATransaction begin];
-	[CATransaction setCompletionBlock:^{
-		TGMarkLaunchStage(stage);
-		TGCaptureFrame(@"firstframe.png");
-	}];
-	[CATransaction commit];
-}
-
-void TGBeginOpenTimingFromTap(void) {
-	TGOpenStarted = [NSDate timeIntervalSinceReferenceDate];
-	TGOpenFrameSeen = NO;
-	TGOpenSettledSeen = NO;
-}
-
-void TGBeginOpenTiming(void) {
-	if (TGOpenStarted > 0)
-		return;
-	TGOpenStarted = [NSDate timeIntervalSinceReferenceDate];
-	TGOpenFrameSeen = NO;
-	TGOpenSettledSeen = NO;
-}
-
-void TGMarkOpenStage(NSString *stage) {
-	if (TGOpenStarted <= 0)
-		return;
-	NSTimeInterval elapsed = [NSDate timeIntervalSinceReferenceDate] - TGOpenStarted;
-	if (elapsed > 20.0) {
-		TGOpenStarted = 0;
-		return;
-	}
-	NSLog(@"PERF open +%.0f ms: %@", elapsed * 1000.0, stage);
-}
-
 @interface TGIncomingCallRouter : NSObject
 @end
 
@@ -420,31 +324,6 @@ void TGMarkOpenStage(NSString *stage) {
 
 @end
 
-void TGMarkOpenFrame(NSString *stage) {
-	if (TGOpenStarted <= 0 || TGOpenFrameSeen)
-		return;
-	TGOpenFrameSeen = YES;
-	[CATransaction begin];
-	[CATransaction setCompletionBlock:^{
-		TGMarkOpenStage(stage);
-		TGCaptureFrame(@"openframe.png");
-	}];
-	[CATransaction commit];
-}
-
-void TGMarkOpenSettledFrame(NSString *stage) {
-	if (TGOpenStarted <= 0 || TGOpenSettledSeen)
-		return;
-	TGOpenSettledSeen = YES;
-	[CATransaction begin];
-	[CATransaction setCompletionBlock:^{
-		TGMarkOpenStage(stage);
-		TGOpenStarted = 0;
-		TGCaptureFrame(@"settledframe.png");
-	}];
-	[CATransaction commit];
-}
-
 @interface AppDelegate ()
 - (void)showDatabaseKeyFailureWithMessage:(NSString *)message;
 - (void)databaseKeyRetryTapped;
@@ -455,6 +334,10 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id authStateObserverToken;
 @property (nonatomic, strong) id clientErrorObserverToken;
+@property (nonatomic, strong) id accountStateResetObserverToken;
+@property (nonatomic, strong) NSMutableArray *clientStorageObserverTokens;
+@property (nonatomic, strong) id musicPlayerBarObserverToken;
+@property (nonatomic, strong) id musicPlayerAlertObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
 @end
 
@@ -508,7 +391,7 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 			NSLog(@"PERF sample +%.0f ms rss=%.2f MB peak=%.2f MB cpu=%.2f s stall=%.0f worst=%.0f threads=%u",
 				(now - started) * 1000.0,
 				TGResidentBytes() / 1048576.0,
-				TGResidentPeak / 1048576.0,
+				TGResidentPeakBytes() / 1048576.0,
 				TGProcessCPUSeconds(),
 				stall * 1000.0, worstStall * 1000.0, TGThreadCount());
 		}
@@ -735,6 +618,9 @@ static void TGWatchForIncomingCalls(void) {
 
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+	TGOpenTimingSetFrameCapture(^(NSString *name) {
+		TGCaptureFrame(name);
+	});
 	TGMarkLaunchStage(@"didFinishLaunching");
 	[TGDecodeFault persistInCachesDirectory];
 	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
@@ -823,7 +709,6 @@ static void TGWatchForIncomingCalls(void) {
 			AppDelegate *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGLaunchSnapshot restoreShippedImage:@"snapshot capture removed"];
 			if (![RootViewController iconBadgeWasPushed]) {
 				NSInteger lastKnownBadge = 0;
 				for (NSDictionary *account in [TGAccountManager shared].accounts)
@@ -868,6 +753,8 @@ static void TGWatchForIncomingCalls(void) {
 		}];
 
 	[self installMusicPlayerBarHooks];
+	[self installAccountStateResetHooks];
+	[self installClientStorageHooks];
 	[self installCrossLayerProviders];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
@@ -895,7 +782,58 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 }
 
+- (void)installClientStorageHooks {
+	// The client asks the storage layer for its files through this object, and posts the background
+	// events that the storage layer's session observes. App wires both, nothing else does.
+	[TGClient shared].accountStorage = [TGAccountStorage shared];
+	self.clientStorageObserverTokens = [NSMutableArray array];
+	[self.clientStorageObserverTokens addObject:[TGClientTDLibHandleOpened observe:^(TGClientTDLibHandleOpenedPayload *payload) {
+		[[TGBackgroundSession shared] attachToTDLibHandle:(void *)(intptr_t)payload.handle];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDataReceived observe:^{
+		[[TGBackgroundSession shared] noteDataReceived];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientConnectionReady observe:^{
+		[[TGBackgroundSession shared] noteConnectionReady];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDidLogOut observe:^{
+		[TGRemoteImageView tgPurgeMemoryCache];
+	}]];
+}
+
+- (void)installAccountStateResetHooks {
+	// The client posts this synchronously during an account switch. The screens, views and media that
+	// hold per-account state clear it here, so the client never reaches up into them.
+	self.accountStateResetObserverToken = [TGClientAccountStateDidReset observe:^{
+		[TGStoryService cancelStoryPostsForAccountSwitch];
+		[TGStoryComposer cancelAllForAccountSwitch];
+		[TGRemoteImageView tgPurgeMemoryCache];
+		[TGDayCalendarView resetForAccountSwitch];
+		[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
+		TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
+		TGSettingsResetDataSaverCacheForAccountSwitch();
+		[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
+		[TGStickerThumbnailCache purgeMemory];
+		[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
+		[TGMusicPlayer resetForAccountSwitch];
+		[TGAudioMetadata flush];
+	}];
+}
+
 - (void)installMusicPlayerBarHooks {
+	// The player posts what it needs; the bar and the alert are UI, so the app shows them.
+	self.musicPlayerBarObserverToken = [TGMusicPlayerBarRequested observeOnMainQueue:^{
+		[TGMusicPlayerBar activate];
+	}];
+	self.musicPlayerAlertObserverToken = [TGMusicPlayerAlert observeOnMainQueue:^(TGMusicPlayerAlertPayload *payload) {
+		TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+														message:payload.message
+													   delegate:nil
+											  cancelButtonTitle:TGStr_Common_OK()
+											  otherButtonTitles:nil];
+		[alert show];
+	}];
+
 	[TGMusicPlayerBar setHostProvider:^UIView * {
 		UINavigationController *detail = [RootViewController detailNavigationController];
 		if (detail && detail.isViewLoaded && detail.view.window)
@@ -1470,7 +1408,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController isKindOfClass:[TGDetailPlaceholderViewController class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)

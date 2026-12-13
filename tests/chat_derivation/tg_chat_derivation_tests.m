@@ -3,7 +3,7 @@
 #import "TDLib.h"
 #import "TDObject+Decode.h"
 #import "TGDecodeFault.h"
-#import "../../src/TDLibClient/TGChatDerivation.h"
+#import "../../src/Wire/Flatten/TGChatDerivation.h"
 #import "TGStrings.h"
 
 static TDChat *TGChatDerivationTestChat(NSString *type, NSDictionary *extra) {

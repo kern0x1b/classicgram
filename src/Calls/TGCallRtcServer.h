@@ -25,6 +25,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<TGCallRtcServer *> *)serversForCallServers:(NSArray<TDCallServer *> *)servers
 											  version:(NSString *)version;
 
+// What the calls engine supports, read from the engine library.
++ (NSArray *)libraryVersions;
++ (int32_t)maxLayer;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -105,6 +105,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	@try {
 		asset = [assetClass URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 	} @catch (NSException *exception) {
+		NSLog(@"audio metadata: cannot open %@: %@", path, exception.reason);
 		return nil;
 	}
 	if (!asset)
@@ -122,6 +123,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	@try {
 		items = asset.commonMetadata;
 	} @catch (NSException *exception) {
+		NSLog(@"audio metadata: cannot read the metadata of %@: %@", path, exception.reason);
 		return nil;
 	}
 
