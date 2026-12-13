@@ -106,6 +106,7 @@ function entries()
             {name = "chatId", type = "int64"},
         }},
         {name = "TGChatsDidChangeNotification"},
+        {name = "TGClientAccountStateDidResetNotification"},
         {name = "TGClientErrorNotification", fields = {
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},

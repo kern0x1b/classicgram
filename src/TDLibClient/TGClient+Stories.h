@@ -221,10 +221,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				  onNetwork:(NSString *)type
 				 completion:(nullable void (^)(TDError *error))completion;
 
-#pragma mark - account switch
-
-- (void)resetStoryPostCachesForAccountSwitch;
-
 @end
 
 NS_ASSUME_NONNULL_END

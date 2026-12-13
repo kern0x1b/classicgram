@@ -43,16 +43,7 @@
 #import "TGVersionedCache.h"
 #import "TGAccountManager.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGRemoteImageView.h"
-#import "TGDayCalendarView.h"
-#import "TGStarsViewController.h"
-#import "TGSettingsDefaults.h"
-#import "TGStickerPanelView.h"
-#import "TGStickerThumbnailCache.h"
-#import "TGGifPickerViewController.h"
-#import "TGMusicPlayer.h"
 #import "TGTheme.h"
-#import "TGAudioMetadata.h"
 #import <UIKit/UIKit.h>
 
 extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
@@ -367,7 +358,6 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self resetHistoryPrefetchCachesForAccountSwitch];
 	[self resetSavedMessagesCachesForAccountSwitch];
 	[self resetSecretChatCachesForAccountSwitch];
-	[self resetStoryPostCachesForAccountSwitch];
 	[self resetUserStatusCachesForAccountSwitch];
 	[self resetAppSettingsCachesForAccountSwitch];
 	[self resetAiWritingCachesForAccountSwitch];
@@ -381,18 +371,10 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.folders = @[];
 	self.closeBirthdayUsers = @[];
 
-	[TGRemoteImageView tgPurgeMemoryCache];
-	[TGDayCalendarView resetForAccountSwitch];
-	[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
-	TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
-	TGSettingsResetDataSaverCacheForAccountSwitch();
+	// Screens, views, media and settings own their caches: App clears them when this posts.
+	[TGClientAccountStateDidReset postObject:nil];
 	[self forgetAutoDownloadSettingsMirror];
-	[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
-	[TGStickerThumbnailCache purgeMemory];
-	[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
-	[TGMusicPlayer resetForAccountSwitch];
 	[TGTheme resetDefaultBackgroundIdForAccountSwitch];
-	[TGAudioMetadata flush];
 	TGResetActiveChatThemeCachesForAccountSwitch();
 	[self forgetChatSnapshotDigest];
 	[self rebuildChats];

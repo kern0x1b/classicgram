@@ -18,6 +18,17 @@
 #import "TGRichText.h"
 #import "TGMusicPlayerViewController.h"
 #import "TGMusicPlayerBar.h"
+#import "TGMusicPlayer.h"
+#import "TGRemoteImageView.h"
+#import "TGDayCalendarView.h"
+#import "TGStarsViewController.h"
+#import "TGSettingsDefaults.h"
+#import "TGStickerPanelView.h"
+#import "TGStickerThumbnailCache.h"
+#import "TGGifPickerViewController.h"
+#import "TGAudioMetadata.h"
+#import "TGStoryService.h"
+#import "TGStoryComposer.h"
 #import <objc/runtime.h>
 #import <execinfo.h>
 #import <signal.h>
@@ -456,6 +467,7 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id authStateObserverToken;
 @property (nonatomic, strong) id clientErrorObserverToken;
+@property (nonatomic, strong) id accountStateResetObserverToken;
 @property (nonatomic, strong) id musicPlayerBarObserverToken;
 @property (nonatomic, strong) id musicPlayerAlertObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
@@ -870,6 +882,7 @@ static void TGWatchForIncomingCalls(void) {
 		}];
 
 	[self installMusicPlayerBarHooks];
+	[self installAccountStateResetHooks];
 	[self installCrossLayerProviders];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
@@ -894,6 +907,25 @@ static void TGWatchForIncomingCalls(void) {
 	});
 	[TGCapabilities setVideoEncoderProbe:^BOOL {
 		return [TGCall canSendVideo];
+	}];
+}
+
+- (void)installAccountStateResetHooks {
+	// The client posts this synchronously during an account switch. The screens, views and media that
+	// hold per-account state clear it here, so the client never reaches up into them.
+	self.accountStateResetObserverToken = [TGClientAccountStateDidReset observe:^{
+		[TGStoryService cancelStoryPostsForAccountSwitch];
+		[TGStoryComposer cancelAllForAccountSwitch];
+		[TGRemoteImageView tgPurgeMemoryCache];
+		[TGDayCalendarView resetForAccountSwitch];
+		[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
+		TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
+		TGSettingsResetDataSaverCacheForAccountSwitch();
+		[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
+		[TGStickerThumbnailCache purgeMemory];
+		[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
+		[TGMusicPlayer resetForAccountSwitch];
+		[TGAudioMetadata flush];
 	}];
 }
 
