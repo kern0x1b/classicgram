@@ -28,76 +28,20 @@
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
 #import "TGAlertView.h"
+#import "TGDetailPlaceholderView.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
 
-@interface TGDetailPlaceholderViewController : UIViewController
-@property (nonatomic, strong) UIImageView *wallpaperView;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, strong) id themeObserver;
-@end
-
-@implementation TGDetailPlaceholderViewController
-
-- (void)loadView {
-	[super loadView];
-
-	UIImageView *wallpaperView = [[UIImageView alloc] initWithFrame:self.view.bounds];
-	wallpaperView.contentMode = UIViewContentModeScaleAspectFill;
-	wallpaperView.clipsToBounds = YES;
-	wallpaperView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	[self.view addSubview:wallpaperView];
-	self.wallpaperView = wallpaperView;
-
-	UILabel *label = [[UILabel alloc] initWithFrame:self.view.bounds];
-	label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	label.backgroundColor = [UIColor clearColor];
-	label.textAlignment = NSTextAlignmentCenter;
-	label.numberOfLines = 0;
-	label.font = [UIFont systemFontOfSize:22];
-	label.text = TGStr_ChatList_StartMessaging();
-	[self.view addSubview:label];
-	self.emptyLabel = label;
-
-	[self applyTheme];
+static UIViewController *TGDetailPlaceholderController(void) {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view = [[TGDetailPlaceholderView alloc] initWithFrame:[UIScreen mainScreen].bounds];
+	return controller;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
-		[weakSelf applyTheme];
-	}];
+static BOOL TGIsDetailPlaceholder(UIViewController *controller) {
+	return controller.isViewLoaded && [controller.view isKindOfClass:[TGDetailPlaceholderView class]];
 }
-
-- (void)dealloc {
-	if (self.themeObserver)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.themeObserver];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[self applyTheme];
-}
-
-- (void)viewDidAppear:(BOOL)animated {
-	[super viewDidAppear:animated];
-	[self applyTheme];
-}
-
-- (void)applyTheme {
-	TGTheme *theme = [TGTheme shared];
-	[theme restyleNavigationBar:self.navigationController.navigationBar];
-
-	self.view.backgroundColor = [theme chatBackgroundColour];
-	self.wallpaperView.image = [TGCapabilities canShowWallpaper] ? [theme wallpaper] : nil;
-	self.emptyLabel.textColor = [UIColor colorWithWhite:0.55f alpha:1.0f];
-	self.emptyLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.7f];
-	self.emptyLabel.shadowOffset = CGSizeMake(0, 1);
-}
-
-@end
 
 @interface RootViewController () <TGTabBarDelegate, UINavigationControllerDelegate,
 	UISplitViewControllerDelegate, UIPopoverControllerDelegate, UIAlertViewDelegate>
@@ -323,7 +267,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.splitMaster = master;
 
 	self.detailNav = [[UINavigationController alloc]
-		initWithRootViewController:[[TGDetailPlaceholderViewController alloc] init]];
+		initWithRootViewController:TGDetailPlaceholderController()];
 	self.detailNav.delegate = self;
 	[[TGTheme shared] styleNavigationBar:self.detailNav.navigationBar];
 
@@ -413,7 +357,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (BOOL)detailRootNeedsCloseButton:(UIViewController *)controller {
-	if (!controller || [controller isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (!controller || TGIsDetailPlaceholder(controller))
 		return NO;
 	return [self.detailNav.viewControllers firstObject] == controller;
 }
@@ -478,7 +422,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return NO;
 	[self dismissMasterPopover];
 	UIViewController *root = [self.detailNav.viewControllers firstObject];
-	if ([root isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (TGIsDetailPlaceholder(root))
 		return [self presentInDetail:controller];
 	[self.detailNav pushViewController:controller animated:YES];
 	[self restyleDetailNavigationBar];
@@ -496,7 +440,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (!self.splitController)
 		return;
-	[self presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+	[self presentInDetail:TGDetailPlaceholderController()];
 }
 
 + (void)showDetailEmptyState {
@@ -661,7 +605,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[self applyTabBarInsetsToAllTabs];
 
 	if ([TGDevice isPadIdiom] && [RootViewController detailNavigationController])
-		[RootViewController presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+		[RootViewController presentInDetail:TGDetailPlaceholderController()];
 }
 
 - (void)freezeStateChanged {
