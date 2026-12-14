@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChatManagementService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -425,7 +426,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)recomputeComposerState {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService canSendInChat:self.chatId
+	[TGChatManagementService canSendInChat:self.chatId
 							   topic:self.threadId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
@@ -621,7 +622,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;

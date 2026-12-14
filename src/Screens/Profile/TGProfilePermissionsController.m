@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGProfilePermissionsController.h"
 #import "TGGroupPermissionsListBridge.h"
 #import "TGGroupService.h"
@@ -22,7 +23,7 @@
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService permissionsForChat:self.chatId completion:^(TDChatPermissions *permissions, TDError *error) {
+	[TGChatManagementService permissionsForChat:self.chatId completion:^(TDChatPermissions *permissions, TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -55,7 +56,7 @@
 		completion([NSError errorWithDomain:@"TGProfilePermissions" code:-1 userInfo:nil]);
 		return;
 	}
-	[TGGroupService setPermissions:self.permissions
+	[TGChatManagementService setPermissions:self.permissions
 						   forChat:self.chatId
 						completion:^(TDError *error) {
 							completion(error ? [NSError errorWithDomain:@"TGProfilePermissions" code:error.code userInfo:nil] : nil);

@@ -1,4 +1,5 @@
 #import "TGChatEventsViewController.h"
+#import "TGChatManagementService.h"
 
 #import "TGChatEventsListBridge.h"
 #import "TGChatEventRowModel.h"
@@ -478,7 +479,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	if (self.chatId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService administratorsForChat:self.chatId
+	[TGChatManagementService administratorsForChat:self.chatId
 								  completion:^(NSArray *administrators, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf)
@@ -491,7 +492,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	if (self.chatId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGChatService canSendInChat:self.chatId
+	[TGChatManagementService canSendInChat:self.chatId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  __strong typeof(weakSelf) strongSelf = weakSelf;
 							  if (!strongSelf || error)
@@ -526,7 +527,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	NSInteger generation = self.loadGeneration;
 	long long from = self.oldestEventId;
 	__weak typeof(self) weakSelf = self;
-	[TGChatService eventLogForChat:self.chatId
+	[TGChatManagementService eventLogForChat:self.chatId
 								 query:self.searchQuery
 						   fromEventId:from
 								 limit:kTGChatEventsPageSize
@@ -715,7 +716,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 - (void)reportNotSpamForMessage:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client
+	[TGChatManagementService
 		reportAntiSpamFalsePositiveForMessage:messageId
 									   inChat:self.chatId
 								   completion:^(TDError *error) {

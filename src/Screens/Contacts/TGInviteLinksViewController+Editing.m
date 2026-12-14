@@ -1,4 +1,5 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -319,7 +320,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
+	[TGChatManagementService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
 										 completion:^(TDChatInviteLink *updated, TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
@@ -347,7 +348,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		memberLimit = 0;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService editInviteLink:url
+	[TGChatManagementService editInviteLink:url
 								 inChat:self.chatId
 								   name:name
 						 expirationDate:expirationDate
