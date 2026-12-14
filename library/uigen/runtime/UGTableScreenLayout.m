@@ -44,6 +44,9 @@ static BOOL UGTableRowContentEqual(UGTableRow *first, UGTableRow *second) {
 	&& first.emailText == second.emailText
 	&& first.textLimit == second.textLimit
 	&& first.returnsToNext == second.returnsToNext
+	&& first.overridesCapitalization == second.overridesCapitalization
+	&& first.textCapitalization == second.textCapitalization
+	&& first.textFieldStyle == second.textFieldStyle
 	&& first.fillsRow == second.fillsRow
 	&& first.focusesOnShow == second.focusesOnShow
 	&& (first.submitAction != nil) == (second.submitAction != nil)

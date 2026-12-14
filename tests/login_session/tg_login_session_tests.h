@@ -36,5 +36,7 @@ TGTestOutcome TGLoginSessionTestEmailPatternMeansAccepted(void);
 TGTestOutcome TGLoginSessionTestPendingEmailResetCountsDown(void);
 TGTestOutcome TGLoginSessionTestAvailableEmailResetEnablesResend(void);
 TGTestOutcome TGLoginSessionTestUnavailableEmailResetSuppressesResend(void);
+TGTestOutcome TGLoginSessionTestTermsPopupMessageFollowsItsRules(void);
+TGTestOutcome TGLoginSessionTestRegistrationNamesAreTrimmed(void);
 
 #endif

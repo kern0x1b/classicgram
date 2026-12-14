@@ -60,6 +60,34 @@ static UITextField *UGTableScreenFieldInCell(UITableViewCell *cell) {
 	return [cell.accessoryView isKindOfClass:[UITextField class]] ? (UITextField *)cell.accessoryView : nil;
 }
 
+static UITextAutocapitalizationType UGTableScreenAutocapitalization(UGTableTextCapitalization capitalization) {
+	switch (capitalization) {
+		case UGTableTextCapitalizationWords:
+			return UITextAutocapitalizationTypeWords;
+		case UGTableTextCapitalizationSentences:
+			return UITextAutocapitalizationTypeSentences;
+		case UGTableTextCapitalizationAllCharacters:
+			return UITextAutocapitalizationTypeAllCharacters;
+		case UGTableTextCapitalizationNone:
+			return UITextAutocapitalizationTypeNone;
+	}
+	return UITextAutocapitalizationTypeNone;
+}
+
+static void UGTableScreenShakeField(UITextField *field, CGRect original, NSInteger swings) {
+	if (swings <= 0) {
+		field.frame = original;
+		return;
+	}
+	CGRect moved = original;
+	moved.origin.x = original.origin.x + ((swings % 2 == 0) ? 4.0f : -4.0f);
+	[UIView animateWithDuration:0.05 animations:^{
+		field.frame = moved;
+	} completion:^(__unused BOOL finished) {
+		UGTableScreenShakeField(field, original, swings - 1);
+	}];
+}
+
 static UIFont *UGTableTextFont(UGTableTextStyle style, UIFont *kindDefault) {
 	if (style == UGTableTextStyleSystem)
 		return nil;
@@ -77,6 +105,8 @@ static UIFont *UGTableTextFont(UGTableTextStyle style, UIFont *kindDefault) {
 		return [UIFont boldSystemFontOfSize:14];
 	if (style == UGTableTextStyleRegular16)
 		return [UIFont systemFontOfSize:16];
+	if (style == UGTableTextStyleBold15)
+		return [UIFont boldSystemFontOfSize:15];
 	return kindDefault;
 }
 
@@ -1095,7 +1125,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		field.secureTextEntry = row.secureText;
 		field.keyboardType = row.numericText ? UIKeyboardTypeNumberPad : (row.emailText ? UIKeyboardTypeEmailAddress : UIKeyboardTypeDefault);
 		field.returnKeyType = row.returnsToNext ? UIReturnKeyNext : UIReturnKeyDone;
-		field.font = [UIFont systemFontOfSize:17];
+		field.font = UGTableTextFont(row.textFieldStyle, nil) ?: [UIFont systemFontOfSize:17];
 		field.textColor = [self titleColourForTone:row.tone];
 		field.delegate = self;
 		field.enabled = !row.disabled;
@@ -1103,6 +1133,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
 			field.autocorrectionType = UITextAutocorrectionTypeNo;
 		}
+		if (row.overridesCapitalization)
+			field.autocapitalizationType = UGTableScreenAutocapitalization(row.textCapitalization);
 		[field addTarget:self action:@selector(textFieldChanged:) forControlEvents:UIControlEventEditingChanged];
 		if (row.fillsRow) {
 			CGFloat rowHeight = [self tableView:tableView heightForRowAtIndexPath:indexPath];
@@ -1328,6 +1360,19 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 				[[self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]] becomeFirstResponder];
 				return;
 			}
+		}
+	}
+}
+
+- (void)shakeTextFields {
+	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			if (((UGTableRow *)rows[index]).kind != UGTableRowKindText)
+				continue;
+			UITextField *field = [self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]];
+			if (field != nil && !field.hidden)
+				UGTableScreenShakeField(field, field.frame, 6);
 		}
 	}
 }

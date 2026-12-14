@@ -232,6 +232,17 @@
 	return self;
 }
 
+- (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization {
+	self.overridesCapitalization = YES;
+	self.textCapitalization = capitalization;
+	return self;
+}
+
+- (instancetype)styledTextWith:(UGTableTextStyle)style {
+	self.textFieldStyle = style;
+	return self;
+}
+
 - (instancetype)fillingRow {
 	self.fillsRow = YES;
 	return self;

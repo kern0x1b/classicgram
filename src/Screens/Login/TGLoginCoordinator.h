@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showEmailStep;
 - (void)showEmailCodeStep:(nullable NSString *)pattern;
 - (void)leaveEmailFamily;
+- (void)showRegistrationStep;
+- (void)leaveRegistrationStep;
 
 @end
 
