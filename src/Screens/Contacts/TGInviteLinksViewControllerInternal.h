@@ -18,6 +18,7 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, assign) NSInteger requestTotal;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) TDChatInviteLink *pendingLink;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, strong) TDChatJoinRequest *pendingRequest;
 @property (nonatomic, strong) TDChatInviteLink *editingLink;
 @property (nonatomic, strong) TDChatJoinRequest *nextRequestOffset;
@@ -56,7 +57,7 @@ extern const NSInteger kInviteRequestPageLimit;
 @interface TGInviteLinksViewController (LinkActions)
 
 - (void)copyLink:(NSString *)link;
-- (void)shareLink:(NSString *)link;
+- (void)shareLink:(NSString *)link anchor:(CGRect)anchor;
 - (void)showSheetForPrimaryLink;
 - (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked;
 - (void)failedWithMessage:(NSString *)message;

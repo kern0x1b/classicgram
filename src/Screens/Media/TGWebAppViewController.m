@@ -103,7 +103,8 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	TGWebAppViewController *controller = [[TGWebAppViewController alloc] initWithURLString:urlString launchId:launchId];
 	controller.openTelegramLinkHandler = openTelegramLink;
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:controller];
-	[presenter presentModalViewController:nav animated:YES];
+	nav.modalPresentationStyle = UIModalPresentationFullScreen;
+	[presenter presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)viewDidLoad {
@@ -185,7 +186,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	self.closed = YES;
 	if (self.launchId)
 		[TGWebAppService closeWebAppLaunch:self.launchId];
-	[self dismissModalViewControllerAnimated:YES];
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)backTapped {
