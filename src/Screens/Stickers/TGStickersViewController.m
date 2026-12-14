@@ -424,18 +424,4 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[self refreshScreen];
 }
 
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	if (editing == self.editing) {
-		[super setEditing:editing animated:animated];
-		return;
-	}
-	if (editing) {
-		self.orderBeforeEdit = [NSArray arrayWithArray:self.sets];
-	} else {
-		[self commitOrder];
-	}
-	[super setEditing:editing animated:animated];
-	[self refreshScreen];
-}
-
 @end
