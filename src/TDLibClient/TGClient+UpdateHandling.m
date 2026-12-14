@@ -554,15 +554,8 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleMeUser:(TDUser *)user {
-	self.me = @{
-		@"id" : @(user.identifier),
-		@"first_name" : user.firstName,
-		@"last_name" : user.lastName,
-		@"username" : TGActiveUsername(user) ?: @"",
-		@"phone" : user.phoneNumber,
-		@"is_premium" : @(user.isPremium),
-	};
-	NSLog(@"TGClient: signed in as user %@", self.me[@"id"]);
+	self.me = user;
+	NSLog(@"TGClient: signed in as user %lld", user.identifier);
 	[[TGAccountManager shared] rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
@@ -634,7 +627,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
 		[self cacheProfilePhoto:user];
-		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
+		if (self.me && self.me.identifier == user.identifier)
 			[self handleMeUser:user];
 	}
 

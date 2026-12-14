@@ -190,31 +190,29 @@ static NSString *const TGAccountRecordsKey = @"TGAccountRecords";
 }
 
 - (void)rememberCurrentAccount {
-	NSDictionary *me = [TGClient shared].me;
-	if (![me isKindOfClass:[NSDictionary class]] || ![me[@"id"] longLongValue])
+	TDUser *me = [TGClient shared].me;
+	if (!me.identifier)
 		return;
 
 	NSMutableDictionary *record = [self recordForSlot:self.currentSlot create:YES];
-	record[@"userId"] = @([me[@"id"] longLongValue]);
+	record[@"userId"] = @(me.identifier);
 
 	NSMutableString *name = [NSMutableString string];
-	if ([me[@"first_name"] isKindOfClass:[NSString class]])
-		[name appendString:me[@"first_name"]];
-	if ([me[@"last_name"] isKindOfClass:[NSString class]] && [me[@"last_name"] length]) {
+	if (me.firstName.length)
+		[name appendString:me.firstName];
+	if (me.lastName.length) {
 		if (name.length)
 			[name appendString:@" "];
-		[name appendString:me[@"last_name"]];
+		[name appendString:me.lastName];
 	}
 	if (name.length)
 		record[@"name"] = [name copy];
 
-	NSString *phone = [me[@"phone"] isKindOfClass:[NSString class]]
-		? me[@"phone"]
-		: me[@"phone_number"];
-	if ([phone isKindOfClass:[NSString class]] && phone.length)
-		record[@"phone"] = phone;
-	if ([me[@"username"] isKindOfClass:[NSString class]] && [me[@"username"] length])
-		record[@"username"] = me[@"username"];
+	if (me.phoneNumber.length)
+		record[@"phone"] = me.phoneNumber;
+	NSString *username = me.usernames.activeUsernames.firstObject;
+	if (username.length)
+		record[@"username"] = username;
 
 	NSInteger unread = [self unreadInList:[TGClient shared].chats] + [self unreadInList:[TGClient shared].archivedChats];
 	if (unread > 0 || [TGClient shared].authState == TGAuthStateReady)

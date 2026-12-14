@@ -37,12 +37,10 @@
 	if (self == nil)
 		return nil;
 
-	NSDictionary *me = [TGSettingsService me];
-	if (![me isKindOfClass:NSDictionary.class])
-		me = @{};
-	_firstName = [self stringValue:me[@"first_name"]];
-	_lastName = [self stringValue:me[@"last_name"]];
-	_username = [self stringValue:me[@"username"]];
+	TDUser *me = [TGSettingsService me];
+	_firstName = [self stringValue:me.firstName];
+	_lastName = [self stringValue:me.lastName];
+	_username = [self stringValue:me.usernames.activeUsernames.firstObject];
 	_bio = @"";
 	_loadedBio = @"";
 	_usernameHintText = @"";
@@ -69,10 +67,10 @@
 }
 
 - (NSString *)savedUsername {
-	NSDictionary *me = [TGSettingsService me];
-	if (![me isKindOfClass:NSDictionary.class])
+	TDUser *me = [TGSettingsService me];
+	if (!me)
 		return @"";
-	return [me[@"username"] isKindOfClass:NSString.class] ? me[@"username"] : nil;
+	return me.usernames.activeUsernames.firstObject;
 }
 
 #pragma mark - bridge
@@ -154,14 +152,10 @@
 	}
 
 	NSString *username = [self typedUsername];
-	NSDictionary *me = [TGSettingsService me];
-	if (![me isKindOfClass:NSDictionary.class])
-		me = @{};
-	NSString *currentFirst = [self trimmed:me[@"first_name"]];
-	NSString *currentLast = [self trimmed:me[@"last_name"]];
-	NSString *currentUsername = [me[@"username"] isKindOfClass:NSString.class]
-		? me[@"username"]
-		: @"";
+	TDUser *me = [TGSettingsService me];
+	NSString *currentFirst = [self trimmed:me.firstName];
+	NSString *currentLast = [self trimmed:me.lastName];
+	NSString *currentUsername = me.usernames.activeUsernames.firstObject ?: @"";
 	BOOL usernameChanged = ![username isEqualToString:currentUsername];
 
 	if (usernameChanged && username.length > 0) {

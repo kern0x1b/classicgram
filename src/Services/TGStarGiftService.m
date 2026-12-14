@@ -4,7 +4,7 @@
 #import "TGStarGiftService.h"
 
 static TDMessageSender *TGStarGiftCurrentUserSender(void) {
-	return [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
+	return [[TDMessageSenderUser alloc] initWithUserId:[TGClient shared].me.identifier];
 }
 
 static TDFormattedText *TGStarGiftFormattedText(NSString *text) {

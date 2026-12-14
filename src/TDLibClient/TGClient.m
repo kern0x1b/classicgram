@@ -801,7 +801,7 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.reactionSummary = ^NSString *(NSArray *chips) {
 		return [TGClient reactionSummaryFromChips:chips];
 	};
-	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
+	context.myUserId = [TGClient shared].me.identifier;
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	NSDictionary *chats = [[TGClient shared] chatsById];

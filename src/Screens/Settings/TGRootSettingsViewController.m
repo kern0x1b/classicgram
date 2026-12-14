@@ -264,24 +264,25 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 #pragma mark - header
 
 - (NSString *)displayName {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	NSMutableString *name = [NSMutableString string];
-	if ([me[@"first_name"] isKindOfClass:[NSString class]])
-		[name appendString:me[@"first_name"]];
-	if ([me[@"last_name"] isKindOfClass:[NSString class]] && [me[@"last_name"] length]) {
+	if (me.firstName.length)
+		[name appendString:me.firstName];
+	if (me.lastName.length) {
 		if (name.length)
 			[name appendString:@" "];
-		[name appendString:me[@"last_name"]];
+		[name appendString:me.lastName];
 	}
 	if (name.length)
 		return name;
-	if ([me[@"username"] isKindOfClass:[NSString class]] && [me[@"username"] length])
-		return me[@"username"];
+	NSString *username = me.usernames.activeUsernames.firstObject;
+	if (username.length)
+		return username;
 	return TGStr_Tour_Title1();
 }
 
 - (NSString *)connectionStatus {
-	int64_t userId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t userId = [TGSettingsService me].identifier;
 	NSString *connection = [TGSettingsService connectionStateTitleForState:[TGSettingsService connectionState]];
 	if (connection.length)
 		return [connection lowercaseString];
@@ -291,7 +292,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (int64_t)accountUserId {
-	return [[TGSettingsService me][@"id"] longLongValue];
+	return [TGSettingsService me].identifier;
 }
 
 - (id)profileAvatar {
