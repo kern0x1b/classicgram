@@ -130,8 +130,18 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 
 - (NSArray *)builtModels {
 	NSMutableArray *models = [NSMutableArray arrayWithCapacity:_rows.count];
-	for (NSUInteger index = 0; index < _rows.count; index++)
-		[models addObject:[self rowModelForRow:[_rows objectAtIndex:index] index:(NSInteger)index]];
+	for (NSUInteger index = 0; index < _rows.count; index++) {
+		id row = [_rows objectAtIndex:index];
+		NSInteger position = (NSInteger)index;
+		TGStoryListRowModel *model = nil;
+		if (self.mode == TGStoryListAlbums)
+			model = [self albumRowModelForAlbum:row index:position];
+		else if ([self isStoryList])
+			model = [self storyRowModelForRow:row index:position];
+		else
+			model = [self rowModelForRow:row index:position];
+		[models addObject:model];
+	}
 	return models;
 }
 
@@ -162,14 +172,13 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		detail = isPinned ? TGStr_Message_PinnedTextMessage(age) : age;
 		title = [self storySummary:story];
 	}
-	BOOL longPress = [self isStoryList] || self.mode == TGStoryListAlbums;
 	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
 		title:title
 		detail:detail
-		disclosureWithLongPress:(disclosure && longPress)
-		disclosureOnly:(disclosure && !longPress)
-		plainWithLongPress:(!disclosure && longPress)
-		plainOnly:(!disclosure && !longPress)
+		disclosureWithLongPress:NO
+		disclosureOnly:disclosure
+		plainWithLongPress:NO
+		plainOnly:!disclosure
 		index:index
 		storyId:storyId
 		chatId:chatId];
@@ -511,6 +520,16 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		[self.navigationController pushViewController:list animated:YES];
 		return;
 	}
+
+	if ([self isStoryList]) {
+		TGStoryRow *story = [_rows objectAtIndex:(NSUInteger)index];
+		[self openStory:(NSInteger)story.storyId
+				 inChat:(story.chatId != 0 ? story.chatId : self.chatId)
+				   name:self.title];
+		return;
+	}
+
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListHidden) {
 		[self unhidePoster:row];
@@ -998,10 +1017,29 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 							 [strongSelf moveStoryUp:index];
 						 else if ([action isEqualToString:@"remove"])
 							 [strongSelf removeStoryFromAlbum:storyId];
-						 else if ([action isEqualToString:@"rename"])
-							 [strongSelf renameAlbum:row];
+					 }
+						  target:self];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]] inView:self.tableView];
+}
+
+- (void)presentHeldAlbumActionsAtIndex:(NSInteger)index {
+	TGStoryAlbum *album = [_rows objectAtIndex:(NSUInteger)index];
+	NSArray *actions = [self heldRowActionsForAlbum];
+
+	__weak TGStoryListViewController *weakSelf = self;
+	TGActionSheet *sheet = [TGActionSheet alloc];
+	sheet = [sheet initWithTitle:nil
+						 actions:actions
+					 actionBlock:^(id target, NSString *action) {
+						 (void)target;
+						 TGStoryListViewController *strongSelf = weakSelf;
+						 if (strongSelf == nil)
+							 return;
+
+						 if ([action isEqualToString:@"rename"])
+							 [strongSelf renameAlbum:album];
 						 else if ([action isEqualToString:@"albumup"])
-							 [strongSelf moveAlbumUp:index];
+							 [strongSelf moveAlbumUp:(NSUInteger)index];
 						 else if ([action isEqualToString:@"deletealbum"])
 							 [strongSelf deleteAlbum:row fromRect:[strongSelf rectForRowWithIdentifier:[strongSelf identifierForRowAtIndex:index]]];
 					 }

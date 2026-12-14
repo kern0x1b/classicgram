@@ -537,7 +537,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray<TGStoryAlbum *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatStoryAlbums alloc] initWithChatId:chatId]
 		typedCompletion:^(TDStoryAlbums *result, TDError *error) {
 			if (!completion)
@@ -768,14 +768,4 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 	}];
 }
 
-<<<<<<< HEAD
-=======
-#pragma mark - account switch
-
-- (void)resetStoryPostCachesForAccountSwitch {
-	[TGStoryService cancelStoryPostsForAccountSwitch];
-	[TGStoryComposerCancelAllRequested postObject:nil];
-}
-
->>>>>>> origin/issue-60-layers
 @end

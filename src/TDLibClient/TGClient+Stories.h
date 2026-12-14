@@ -4,6 +4,8 @@
 #import "TDNetworkType.h"
 
 @class TDError;
+@class TGStoryAlbum;
+@class TGStoryRow;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;
 @class TGStoryAlbumItem;
