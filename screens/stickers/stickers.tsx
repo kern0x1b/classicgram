@@ -63,7 +63,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isGridPage} fidelity="settings_grouped_lines"
+  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isGridPage} onEditingEnd={delegate.editingEnded} fidelity="settings_grouped_lines"
     rightItems={[
       {title: dto.shareTitle, onPress: delegate.sharePressed, visible: dto.shareVisible, bold: false},
       {title: dto.addTitle, onPress: delegate.togglePressed, enabled: dto.toggleEnabled, visible: dto.addVisible, bold: true},

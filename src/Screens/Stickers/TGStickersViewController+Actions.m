@@ -550,7 +550,13 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 #pragma mark - reordering
 
 - (void)toggleEditing {
+	if (!self.editing)
+		self.orderBeforeEdit = [NSArray arrayWithArray:self.sets];
 	[self setEditing:!self.editing animated:YES];
+}
+
+- (void)editingEnded {
+	[self commitOrder];
 }
 
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to {
