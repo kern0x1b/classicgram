@@ -85,7 +85,6 @@
 
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 const CGFloat kInputHeight = 43.0f;
-const CGFloat kComposeBannerHeight = 28.0f;
 const NSInteger kPinnedBannerHighlightTag = 991;
 const NSInteger kPinnedBannerCaptionTag = 992;
 const NSInteger kPinnedBannerBodyTag = 993;

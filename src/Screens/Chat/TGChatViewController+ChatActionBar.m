@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGMessageLayoutBuilder.h"
 #import "TGChatActionBarLayout.h"
+#import "TGChatComposeBannerLayout.h"
 #import "TGChatComposerLayout.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
@@ -211,9 +212,8 @@
 - (void)repositionComposeBanner {
 	if (!self.composeBanner || self.composeBanner.hidden)
 		return;
-	self.composeBanner.frame = CGRectMake(0,
-		CGRectGetMinY(self.inputBar.frame) - self.actionBarInset - kComposeBannerHeight,
-		self.view.bounds.size.width, kComposeBannerHeight);
+	self.composeBanner.frame = TGChatComposeBannerFrame(self.view.bounds.size.width,
+		CGRectGetMinY(self.inputBar.frame), self.actionBarInset);
 }
 
 - (void)actionBarButtonTapped:(UIButton *)sender {
