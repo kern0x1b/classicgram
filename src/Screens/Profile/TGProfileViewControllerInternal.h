@@ -361,7 +361,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (NSString *)businessHoursText;
 - (void)loadFullUserProfile;
 - (void)rebuildDetailRows;
-- (void)loadNoteAndCommonGroups;
 - (void)editNote;
 - (void)openCommonGroups;
 - (void)loadMedia;

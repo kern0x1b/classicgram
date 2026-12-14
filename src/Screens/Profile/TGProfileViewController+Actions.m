@@ -548,34 +548,6 @@
 	}];
 }
 
-- (void)loadContactFlags {
-	if (!self.userId)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGContactsService userWithUserId:self.userId completion:^(TDUser *user, TDError *error) {
-		TGProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
-			return;
-		}
-		BOOL contact = user.isContact || user.isMutualContact;
-		NSString *note = nil;
-		if (user.isCloseFriend)
-			note = TGStr_Profile_ContactCloseFriend();
-		else if (user.isMutualContact)
-			note = TGStr_Profile_ContactMutualContact();
-		else if (user.isSupport)
-			note = TGStr_Profile_ContactTelegramSupport();
-		strongSelf.contact = contact;
-		strongSelf.contactRelation = note;
-		strongSelf.isBot = user.type.kind == TDUserTypeKindUserTypeBot;
-		strongSelf.restrictionReason = user.restrictionInfo.restrictionReason;
-		[strongSelf rebuildDetailRows];
-	}];
-}
-
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
 	if (index == sheet.cancelButtonIndex)
 		return;

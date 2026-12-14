@@ -169,6 +169,10 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
++ (void)contactStateOfUser:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion {
+	[TGContactsService userWithUserId:userId completion:completion];
+}
+
 + (void)membersAndProfileOfChat:(int64_t)chatId
 			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion
 			  profileCompletion:(void (^)(TGGroupInfo *info, TDError *error))profileCompletion {

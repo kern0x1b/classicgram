@@ -50,6 +50,8 @@
    commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion
 		   requestsIssued:(void (^)(void))requestsIssued;
 
++ (void)contactStateOfUser:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion;
+
 + (void)membersAndProfileOfChat:(int64_t)chatId
 			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion
 			  profileCompletion:(void (^)(TGGroupInfo *info, TDError *error))profileCompletion;
