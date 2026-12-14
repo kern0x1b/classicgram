@@ -173,6 +173,11 @@
 	return self;
 }
 
+- (instancetype)multilineWhen:(BOOL)multiline {
+	self.multilineText = multiline;
+	return self;
+}
+
 - (instancetype)enabledWhen:(BOOL)enabled {
 	self.enabled = enabled;
 	return self;

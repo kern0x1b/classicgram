@@ -221,7 +221,7 @@ extern NSString *const UITableViewIndexSearch;
 extern NSString *const UITextFieldTextDidChangeNotification;
 
 @class UIWindow, CALayer, UIView, UIColor, UIFont, UIImage, UINavigationController, UINavigationItem, UINavigationBar;
-@class UIBarButtonItem, UIButton, UILabel, UIImageView, UIControl, UISwitch, UITextField, UISearchBar;
+@class UIBarButtonItem, UIButton, UILabel, UIImageView, UIControl, UISwitch, UITextField, UITextView, UISearchBar;
 @class UITableView, UITableViewCell, UITableViewController, UIViewController, UIScrollView, UIRefreshControl;
 @class UIActivityIndicatorView, UIGestureRecognizer, UILongPressGestureRecognizer, UIApplication, UIPasteboard, UIScreen;
 
@@ -272,6 +272,11 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 - (BOOL)textFieldShouldReturn:(UITextField *)textField;
 - (BOOL)textField:(UITextField *)textField shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string;
 - (void)textFieldDidBeginEditing:(UITextField *)textField;
+@end
+
+@protocol UITextViewDelegate <NSObject>
+@optional
+- (void)textViewDidChange:(UITextView *)textView;
 @end
 
 @interface UIColor : NSObject
@@ -560,6 +565,16 @@ extern NSString *const UITextFieldTextDidChangeNotification;
 @property (nonatomic, assign) BOOL showsHorizontalScrollIndicator;
 - (void)setContentOffset:(CGPoint)offset animated:(BOOL)animated;
 - (void)scrollRectToVisible:(CGRect)rect animated:(BOOL)animated;
+@end
+
+@interface UITextView : UIScrollView
+@property (nonatomic, copy) NSString *text;
+@property (nonatomic, strong) UIFont *font;
+@property (nonatomic, strong) UIColor *textColor;
+@property (nonatomic, assign) NSTextAlignment textAlignment;
+@property (nonatomic, weak) id<UITextViewDelegate> delegate;
+@property (nonatomic, assign, getter=isEditable) BOOL editable;
+@property (nonatomic, readonly, getter=isEditing) BOOL editing;
 @end
 
 @interface UITableView : UIScrollView

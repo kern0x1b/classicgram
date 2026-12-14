@@ -4,7 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
-#import "TGBusinessChatLinkEditViewController.h"
+#import "TGChatLinkEditViewController.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -181,7 +181,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 }
 
 - (void)pushEditorForLink:(TDBusinessChatLink *)link {
-	TGBusinessChatLinkEditViewController *editor = [[TGBusinessChatLinkEditViewController alloc] initWithLink:link];
+	TGChatLinkEditViewController *editor = [[TGChatLinkEditViewController alloc] initWithLink:link];
 	__weak typeof(self) weakSelf = self;
 	editor.onSaved = ^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
