@@ -81,7 +81,10 @@ provides. The library never reads a localization file, so the app chooses the la
 ### 3.6 Plugins
 
 An element the catalog does not draw is registered by the app. The registry file, named by the `plugins` option
-(`{"plugins": [...]}`), holds one entry per element: `kind`, `class`, `factory`, `args`, `props` and `children`. The
+(`{"plugins": [...]}`), holds one entry per element: `kind`, `class`, `factory`, `args`, `props` and `children`. A prop
+`onX` typed `event:<payload>` takes any payload the checker's `PAYLOADS` lists (`none`, `string`, `bool`, `number`,
+`point`, `move`, `link`, `image`, `interval` as `NSTimeInterval`, `url` as `NSURL *`). The bridge method and the block
+the element's event property receives take the same arguments, both from the generator's `PAYLOAD_PARTS` table. The
 class conforms to `UGTableSlotData` and is built by its factory, and the element is drawn by the same component row
 that `Component` uses. `args` name the props passed to the factory, one for each label of the selector. The generator
 checks the entries against the catalog, merges them into the catalog for the checker and the manifest check, and emits

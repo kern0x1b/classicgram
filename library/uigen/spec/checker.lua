@@ -34,7 +34,7 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local SHEETS_KEYS = keys_of(GRAMMAR.sections.sheet)
 local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
-local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true}
+local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true, interval = true, url = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 local PROP_KINDS = {text = true, bool = true, number = true, int64 = true, float = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}

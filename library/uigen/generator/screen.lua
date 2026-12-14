@@ -233,6 +233,33 @@ local function text_value(node, ctx, what)
     return localized(node, what, ctx)
 end
 
+local PAYLOAD_PARTS = {
+	string = {{type = "NSString *", name = "value"}},
+	bool = {{type = "BOOL", name = "value"}},
+	number = {{type = "NSInteger", name = "value"}},
+	image = {{type = "UIImage *", name = "image"}},
+	link = {{type = "NSDictionary *", name = "value"}},
+	interval = {{type = "NSTimeInterval", name = "value"}},
+	url = {{type = "NSURL *", name = "url"}},
+	point = {{type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}},
+	move = {{type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}},
+}
+
+local function payload_parts(name, payload)
+	if payload == "none" then
+		return {}
+	end
+	local shape = PAYLOAD_PARTS[payload]
+	if not shape then
+		return nil
+	end
+	local parts = {}
+	for index, part in ipairs(shape) do
+		parts[index] = {label = index == 1 and name or part.label, type = part.type, name = part.name}
+	end
+	return parts
+end
+
 local function delegate_info(node, ctx)
     local name = node.kind == "path" and node.parts[1] == "delegate" and #node.parts == 2 and node.parts[2]
     local delegate = name and ctx.report.delegates[name]
@@ -1550,10 +1577,19 @@ end
 local function plugin_event_line(plugin, name, node, variable, props, ctx, body)
     local rule = plugin.events[name] or {property = name}
     local event, payload = delegate_info(node, ctx)
-    if payload ~= "none" then
-        fail(plugin.kind .. " " .. name .. " names a delegate that takes no argument")
+    local parts = payload_parts(event, payload)
+    if not parts then
+        fail(plugin.kind .. " " .. name .. " names a delegate whose payload the bridge does not carry")
     end
-    local call = "^{ [weakSelf.bridge " .. event .. "]; [weakSelf refreshScreen];"
+    local params, sends = {}, {}
+    for index, part in ipairs(parts) do
+        local separator = part.type:sub(-1) == "*" and "" or " "
+        params[index] = part.type .. separator .. part.name
+        sends[index] = part.label .. ":" .. part.name
+    end
+    local invoke = #parts == 0 and event or table.concat(sends, " ")
+    local head = #parts == 0 and "^{" or "^(" .. table.concat(params, ", ") .. ") {"
+    local call = head .. " [weakSelf.bridge " .. invoke .. "]; [weakSelf refreshScreen];"
     local presents = rule.presents == "photoViewer" and ctx.uses_photo_viewer and not (rule.unless and props[rule.unless])
     if presents then
         call = call .. " [weakSelf presentPhotoViewer];"
@@ -2414,20 +2450,8 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector(request_parts(name, payload, delegate.request == "result")) .. ";"
         elseif payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
-        elseif payload == "string" or payload == "bool" then
-            local ptype = payload == "string" and "NSString *" or "BOOL"
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
-        elseif payload == "number" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
-        elseif payload == "image" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "UIImage *", name = "image"}}) .. ";"
-        elseif payload == "point" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}}) .. ";"
-
-        elseif payload == "link" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
-        elseif payload == "move" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}}) .. ";"
+        elseif payload_parts(name, payload) then
+            members[#members + 1] = "- (void)" .. selector(payload_parts(name, payload)) .. ";"
         elseif payload == "result" then
             members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else

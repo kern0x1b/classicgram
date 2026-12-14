@@ -76,6 +76,11 @@ expect(kinds.Bubble.factory == "bubbleWithOutgoing:" and kinds.Bubble.args[1] ==
 expect(kinds.Bubble.props.onLongPress == "event:none", "an event prop keeps its type")
 expect(kinds.Bubble.props.tailPath == "path", "a path prop keeps its type")
 
+local typed = {kind = "Seekbar", class = "AcmeSeekView", factory = "seekbarWithTitle:", args = {"title"}, props = {title = "text", onSeek = "event:interval", onOpen = "event:url"}, events = {onSeek = {property = "seekAction"}, onOpen = {property = "openAction"}}, eventOrder = {"onSeek", "onOpen"}, children = "none"}
+expect(#plugin_errors(typed) == 0, "an event with an interval and a url payload is valid", table.concat(plugin_errors(typed), "; "))
+local unknown = bubble({kind = "Seekbar", props = {outgoing = "bool", onSeek = "event:nosuch"}, events = {onSeek = {property = "seekAction"}}, eventOrder = {"onSeek"}})
+expect(#plugin_errors(unknown) > 0, "an event with an unknown payload is refused")
+
 local catalog = registry.merged_catalog(checker.load_catalog(CATALOG_PATH), kinds)
 
 local ts = dts.emit_uigen(catalog)
