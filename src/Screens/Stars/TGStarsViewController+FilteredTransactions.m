@@ -23,8 +23,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			strongList.emptyText = TGStr_Stars_HistoryUnavailable();
-			[strongList finishLoadingWithMore:NO];
+			[strongList finishLoadingWithFailure:TGStr_Stars_HistoryUnavailable()];
 			return;
 		}
 		for (TDStarTransaction *transaction in result.transactions) {

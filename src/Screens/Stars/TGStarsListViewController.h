@@ -18,5 +18,7 @@
 
 - (void)appendRow:(NSDictionary *)row;
 - (void)finishLoadingWithMore:(BOOL)more;
+- (void)finishLoadingWithFailure:(NSString *)text;
+- (void)retryLoadMore;
 
 @end

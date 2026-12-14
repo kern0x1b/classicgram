@@ -117,8 +117,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 										 if (!strongSelf || !strongList)
 											 return;
 										 if (error != nil) {
-											 [strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-											 [strongList finishLoadingWithMore:NO];
+											 [strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 											 return;
 										 }
 										 for (TDGiftForResale *forResale in result.gifts) {

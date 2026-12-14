@@ -15,7 +15,6 @@
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
 #import "TGLocalization.h"
-#import "TGSnackbar.h"
 #import "TGStoryContactPicker.h"
 #import "TGStoryHelpers.h"
 #import "TGStrings.h"
@@ -223,10 +222,7 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 		if (strongSelf == nil)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadCloseFriends()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Load() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 
@@ -248,10 +244,7 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 										   if (doneSelf == nil)
 											   return;
 										   if (error != nil) {
-											   [TGSnackbar showInView:doneSelf.navigationController.view
-																  text:TGStr_Toast_CouldNotSaveCloseFriends()
-															   seconds:2
-															  onCommit:nil];
+											   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Save() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											   return;
 										   }
 										   doneSelf.closeFriendsCount = (NSInteger)userIds.count;
