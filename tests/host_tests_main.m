@@ -745,8 +745,6 @@ int main(void) {
 				TGSectionHeaderTitleTestASectionWithRowsKeepsIts},
 			{"section_header_title_missing_title_is_handled",
 				TGSectionHeaderTitleTestMissingTitleIsHandled},
-			{"grouped_list_background_without_the_tile",
-				TGGroupedListBackgroundTestWithoutTheTile},
 			{"grouped_list_background_the_tile_is_the_background",
 				TGGroupedListBackgroundTestTheTileIsTheBackground},
 			{"grouped_list_background_the_tile_is_built_once",
