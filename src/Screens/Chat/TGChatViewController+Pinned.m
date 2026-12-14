@@ -359,10 +359,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;
-												 [TGSnackbar showInView:strongSelf.view
-																   text:TGStr_Toast_CouldNotUnpinMessage()
-																seconds:2
-															   onCommit:nil];
+												 [strongSelf showAlertTitle:TGStr_Toast_CouldNotUnpinMessage() message:nil];
 											 }];
 				   }];
 
@@ -669,10 +666,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 						   TGChatViewController *strongSelf = weakSelf;
 						   if (!strongSelf || !error)
 							   return;
-						   [TGSnackbar showInView:strongSelf.view
-											 text:TGStr_Chat_CouldNotUnpinAllMessages()
-										  seconds:2
-										 onCommit:nil];
+						   [strongSelf showAlertTitle:TGStr_Chat_CouldNotUnpinAllMessages() message:nil];
 					   };
 					   if (threadId != 0) {
 						   [TGMessageService unpinAllForumTopicMessagesWithChatId:chatId

@@ -193,10 +193,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 			return;
 		}
 		NSMutableArray *actions = [NSMutableArray array];

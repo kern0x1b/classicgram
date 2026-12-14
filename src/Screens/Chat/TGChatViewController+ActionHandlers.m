@@ -197,7 +197,7 @@
 											  if (!innerSelf)
 												  return;
 											  if (soundError) {
-												  [TGSnackbar showInView:innerSelf.view text:TGStr_Toast_CouldNotChangeNotificationSettings() seconds:2 onCommit:nil];
+												  [innerSelf showAlertTitle:TGStr_Toast_CouldNotChangeNotificationSettings() message:nil];
 												  return;
 											  }
 											  [TGSnackbar showInView:innerSelf.view text:TGStr_Notifications_UploadSuccess_Title() seconds:2 onCommit:nil];
@@ -812,7 +812,7 @@
 		NSString *message = name.length
 			? TGStr_Toast_SomeMessagesForwardedToChatFormat((unsigned long)forwarded, (unsigned long)requestedPerTarget, name)
 			: TGStr_Toast_SomeMessagesNotForwarded();
-		[TGSnackbar showInView:self.view text:message seconds:2 onCommit:nil];
+		[self showAlertTitle:message message:nil];
 		return;
 	}
 
@@ -834,19 +834,16 @@
 
 	if (!anyPartial && !anyUnnamed) {
 		NSString *message = TGStr_Toast_CouldNotForwardToChatFormat([failedNames componentsJoinedByString:@", "]);
-		[self showAlertTitle:@"" message:message];
+		[self showAlertTitle:message message:nil];
 		return;
 	}
 
 	if (!totalForwarded) {
-		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotForwardMessages()];
+		[self showAlertTitle:TGStr_Toast_CouldNotForwardMessages() message:nil];
 		return;
 	}
 
-	[TGSnackbar showInView:self.view
-						text:TGStr_Toast_SomeMessagesNotForwarded()
-					 seconds:2
-					onCommit:nil];
+	[self showAlertTitle:TGStr_Toast_SomeMessagesNotForwarded() message:nil];
 }
 
 - (void)pickQuoteFromMessage:(TGMessagePresentation *)m {

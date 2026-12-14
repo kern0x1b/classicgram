@@ -249,12 +249,10 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						   text:(saved
-							   ? TGStr_Toast_ContactAdded()
-							   : TGStr_Toast_CouldNotSaveContact())
-						seconds:2
-					   onCommit:nil];
+		if (saved)
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
+		else
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }

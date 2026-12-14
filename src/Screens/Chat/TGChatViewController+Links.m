@@ -72,7 +72,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
@@ -123,10 +123,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 			return;
 		}
 		NSMutableArray *targets = [NSMutableArray array];
@@ -350,7 +347,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
@@ -359,7 +356,7 @@
 				if (!innerSelf)
 					return;
 				if (error) {
-					[TGSnackbar showInView:innerSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+					[innerSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 					return;
 				}
 				int64_t messageId = info.message ? info.message.identifier : 0;
@@ -1027,7 +1024,7 @@
 										  if (!strongSelf)
 											  return;
 										  if (error)
-											  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+											  [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }

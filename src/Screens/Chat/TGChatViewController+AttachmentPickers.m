@@ -127,7 +127,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!error || !strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+		[strongSelf showAlertTitle:text message:nil];
 	};
 }
 
@@ -139,10 +139,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	if ([self blockSendForSlowMode])
 		return;
 	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
 		return;
 	}
 	__typeof__(self.chatId) chatId = self.chatId;
@@ -922,10 +919,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	}
 	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
 		return;
 	}
 
@@ -992,10 +986,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 										 return;
 									 if (error) {
 										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										 [TGSnackbar showInView:strongSelf.view
-														   text:TGStr_Toast_CouldNotSendPhotos()
-														seconds:3
-													   onCommit:nil];
+										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSendPhotos() message:nil];
 										 [strongSelf reload];
 										 return;
 									 }
@@ -1072,10 +1063,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  if (!strongSelf)
 												  return;
 											  if (error || !message) {
-												  [TGSnackbar showInView:strongSelf.view
-																	 text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())
-																  seconds:3
-																 onCommit:nil];
+												  [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation()) message:nil];
 												  return;
 											  }
 											  strongSelf.liveLocationMessageId = message.identifier;

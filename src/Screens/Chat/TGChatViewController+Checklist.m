@@ -85,10 +85,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotUpdateChecklistTask()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotUpdateChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -117,10 +114,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotAddChecklistTask()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotAddChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -153,10 +147,7 @@
 			case TGChecklistTaskMenuOutcomeHide:
 				break;
 			case TGChecklistTaskMenuOutcomeFailed:
-				[TGSnackbar showInView:strongSelf.view
-								   text:TGStr_Toast_CouldNotEditChecklistTask()
-								seconds:3
-							   onCommit:nil];
+				[strongSelf showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
 				break;
 		}
 	}];
@@ -248,10 +239,7 @@
 
 	NSString *title = m.checklistTitle;
 	if (!title) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CouldNotEditChecklistTask()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
 		return;
 	}
 	NSArray *updated = TGChecklistTasksByReplacingTaskId(m.checklistTasks, taskId, text);
@@ -268,10 +256,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotEditChecklistTask()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -292,10 +277,7 @@
 
 	NSString *title = m.checklistTitle;
 	if (!title) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CouldNotDeleteChecklistTask()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CouldNotDeleteChecklistTask() message:nil];
 		return;
 	}
 	NSArray *updated = TGChecklistTasksByRemovingTaskId(m.checklistTasks, taskId);
@@ -312,10 +294,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotDeleteChecklistTask()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];

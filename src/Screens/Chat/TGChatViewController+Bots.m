@@ -588,7 +588,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"callbackGame"]) {
-		[TGSnackbar showInView:self.view text:TGStr_Chat_GameButtonUnsupported() seconds:3 onCommit:nil];
+		[self showAlertTitle:TGStr_Chat_GameButtonUnsupported() message:nil];
 		return;
 	}
 

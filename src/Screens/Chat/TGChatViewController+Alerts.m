@@ -113,7 +113,7 @@
 							NSString *message = [addError.message isEqualToString:@"noChats"]
 								? TGStr_Bot_AddToChatNoChats()
 								: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
-							[TGSnackbar showInView:strongSelf.view text:message seconds:3 onCommit:nil];
+							[strongSelf showAlertTitle:message message:nil];
 						}];
 }
 
@@ -134,7 +134,7 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotOpenLink() seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
 			return;
 		}
 		if ([error.message isEqualToString:@"notFound"]) {
@@ -204,7 +204,7 @@
 			if (packNotFound) {
 				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
 			} else {
-				[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+				[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			}
 			return;
 		}
@@ -393,7 +393,7 @@
 								if (!strongSelf)
 									return;
 								if (error)
-									[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+									[strongSelf showAlertTitle:TGStr_Toast_CouldNotSendMessage() message:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {

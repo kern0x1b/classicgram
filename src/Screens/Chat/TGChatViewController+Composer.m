@@ -809,10 +809,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			}
 			strongSelf.input.text = text;
 			[strongSelf inputChanged];
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSaveEditedMessage()
-						   seconds:3
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveEditedMessage() message:nil];
 		};
 		NSArray *combinedEntities = TGCombinedComposerEntities(customEmojiEntities, mentionEntities,
 			styleEntities);
