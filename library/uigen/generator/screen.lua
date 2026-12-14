@@ -17,7 +17,7 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
     ctx[flag] = true
     ctx.listed = ctx.listed or {}
@@ -1755,6 +1755,9 @@ local function section_lines(ctx, node, index, body)
     body[#body + 1] = "UGTableSection *" .. var .. " = [UGTableSection sectionWithIdentifier:@\"" .. ident .. "\" header:" .. header .. " footer:" .. footer .. "];"
     if props.footerPositive then
         body[#body + 1] = var .. ".footerPositive = " .. expression(props.footerPositive, ctx) .. ";"
+    end
+    if props.footerNegative then
+        body[#body + 1] = var .. ".footerNegative = " .. expression(props.footerNegative, ctx) .. ";"
     end
     if props.untitledHeader then
         body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader", ctx) .. "];"

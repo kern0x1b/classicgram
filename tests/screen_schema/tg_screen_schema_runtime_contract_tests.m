@@ -184,6 +184,16 @@ TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenFooterTone(NO, NO) == TGTableFooterToneNeutral, "a footer that is neither positive nor negative is neutral");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterTone(YES, NO) == TGTableFooterTonePositive, "a positive footer is positive");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterTone(NO, YES) == TGTableFooterToneNegative, "a negative footer is negative, as a form error");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterTone(YES, YES) == TGTableFooterToneNegative, "a footer that is both takes the negative tone");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

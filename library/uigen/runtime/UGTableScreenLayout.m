@@ -203,12 +203,19 @@ BOOL UGTableScreenRowChanges(UGTableScreen *from, UGTableScreen *to, NSArray **r
 	return YES;
 }
 
+UGTableFooterTone UGTableScreenFooterTone(BOOL positive, BOOL negative) {
+	if (negative)
+		return UGTableFooterToneNegative;
+	return positive ? UGTableFooterTonePositive : UGTableFooterToneNeutral;
+}
+
 NSIndexSet *UGTableScreenFooterChanges(UGTableScreen *from, UGTableScreen *to) {
 	NSMutableIndexSet *changed = [NSMutableIndexSet indexSet];
 	for (NSUInteger sectionIndex = 0; sectionIndex < to.sections.count; sectionIndex++) {
 		UGTableSection *before = from.sections[sectionIndex];
 		UGTableSection *after = to.sections[sectionIndex];
-		if (!UGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter) || before.footerPositive != after.footerPositive)
+		if (!UGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter)
+				|| before.footerPositive != after.footerPositive || before.footerNegative != after.footerNegative)
 			[changed addIndex:sectionIndex];
 	}
 	return changed;

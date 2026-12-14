@@ -48,7 +48,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TYTableFooterTone)tone {
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
@@ -56,7 +56,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return 0;
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+- (void)setGroupedCommentText:(NSString *)text tone:(TYTableFooterTone)tone inView:(UIView *)view {
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {

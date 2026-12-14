@@ -18,6 +18,7 @@
         "footer": "text",
         "richFooter": "binding",
         "footerPositive": "bool",
+        "footerNegative": "bool",
         "onFooterLink": "event:link",
         "status": "status",
         "untitledHeader": "number",
