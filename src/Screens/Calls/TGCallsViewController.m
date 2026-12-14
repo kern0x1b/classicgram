@@ -1,4 +1,5 @@
 #import "TGCallsViewController.h"
+#import "TGCallDetailViewController.h"
 #import "TGCallsListBridge.h"
 #import "TDError.h"
 #import "TGCallsRowModel.h"
@@ -35,12 +36,6 @@ static const NSInteger kCallPhotoRetainRows = 40;
 static BOOL TGCallsTabletLayout(void) {
 	return [RootViewController isSplitLayoutActive];
 }
-
-#pragma mark - detail screen
-
-@interface TGCallDetailViewController : TGCallDetailController
-- (instancetype)initWithGroup:(TGCallHistoryGroup *)group;
-@end
 
 #pragma mark - calls list
 

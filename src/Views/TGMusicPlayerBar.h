@@ -10,4 +10,6 @@
 
 + (CGFloat)barHeight;
 
+- (void)openFullPlayer;
+
 @end
