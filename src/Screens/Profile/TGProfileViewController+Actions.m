@@ -730,13 +730,12 @@
 - (void)handleDiscussionCandidateSheetIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.discussionCandidates.count)
 		return;
-	NSDictionary *chat = self.discussionCandidates[index];
-	NSString *ineligibility = chat[@"ineligibility"];
-	if ([ineligibility isKindOfClass:NSString.class] && ineligibility.length) {
-		[self showToast:[self discussionCandidateIneligibilityToast:ineligibility]];
+	TGDiscussionCandidate *chat = self.discussionCandidates[index];
+	if (chat.ineligibility != TGDiscussionIneligibilityNone) {
+		[self showToast:[self discussionCandidateIneligibilityToast:chat.ineligibility]];
 		return;
 	}
-	[self linkDiscussionChat:TGProfileInt64(chat[@"id"])];
+	[self linkDiscussionChat:chat.chatId];
 }
 
 - (void)applyAutoDeletePresetAtIndex:(NSInteger)index {
