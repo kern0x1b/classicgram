@@ -3,8 +3,8 @@
 
 static const int32_t TGAutoDownloadMissingPresetCode = 404;
 
-NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
-	switch (type.kind) {
+NSString *TGAutoDownloadNetworkNameForKind(TDNetworkTypeKind kind) {
+	switch (kind) {
 		case TDNetworkTypeKindNetworkTypeWiFi:
 			return @"wifi";
 		case TDNetworkTypeKindNetworkTypeMobile:
@@ -21,18 +21,45 @@ NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
 	return nil;
 }
 
-TDNetworkType *TGAutoDownloadNetworkTypeNamed(NSString *name) {
-	if ([name isEqualToString:@"wifi"])
-		return [[TDNetworkTypeWiFi alloc] init];
-	if ([name isEqualToString:@"mobile"])
-		return [[TDNetworkTypeMobile alloc] init];
-	if ([name isEqualToString:@"roaming"])
-		return [[TDNetworkTypeMobileRoaming alloc] init];
-	if ([name isEqualToString:@"other"])
-		return [[TDNetworkTypeOther alloc] init];
-	if ([name isEqualToString:@"none"])
-		return [[TDNetworkTypeNone alloc] init];
+NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
+	return type ? TGAutoDownloadNetworkNameForKind(type.kind) : nil;
+}
+
+TDNetworkType *TGAutoDownloadNetworkType(TDNetworkTypeKind kind) {
+	switch (kind) {
+		case TDNetworkTypeKindNetworkTypeWiFi:
+			return [[TDNetworkTypeWiFi alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobile:
+			return [[TDNetworkTypeMobile alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobileRoaming:
+			return [[TDNetworkTypeMobileRoaming alloc] init];
+		case TDNetworkTypeKindNetworkTypeOther:
+			return [[TDNetworkTypeOther alloc] init];
+		case TDNetworkTypeKindNetworkTypeNone:
+			return [[TDNetworkTypeNone alloc] init];
+		case TDNetworkTypeKindUnknown:
+			return nil;
+	}
 	return nil;
+}
+
+TDNetworkTypeKind TGAutoDownloadNetworkKindNamed(NSString *name) {
+	static const TDNetworkTypeKind kinds[] = {
+		TDNetworkTypeKindNetworkTypeWiFi,
+		TDNetworkTypeKindNetworkTypeMobile,
+		TDNetworkTypeKindNetworkTypeMobileRoaming,
+		TDNetworkTypeKindNetworkTypeOther,
+		TDNetworkTypeKindNetworkTypeNone,
+	};
+	for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++) {
+		if ([TGAutoDownloadNetworkNameForKind(kinds[i]) isEqualToString:name])
+			return kinds[i];
+	}
+	return TDNetworkTypeKindUnknown;
+}
+
+TDNetworkType *TGAutoDownloadNetworkTypeNamed(NSString *name) {
+	return TGAutoDownloadNetworkType(TGAutoDownloadNetworkKindNamed(name));
 }
 
 TDAutoDownloadSettings *TGAutoDownloadPresetNamed(TDAutoDownloadSettingsPresets *presets, NSString *name) {

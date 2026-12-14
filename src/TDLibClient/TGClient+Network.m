@@ -127,7 +127,7 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 
 #pragma mark - network type
 
-- (void)setNetworkTypeKind:(NSString *)kind {
+- (void)setNetworkTypeKind:(TDNetworkTypeKind)kind {
 	[self sendFunction:[[TDSetNetworkType alloc] initWithType:TGNetworkTypeForKind(kind)] typedCompletion:nil];
 }
 
@@ -145,10 +145,10 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 
 - (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
 	NSArray<TDNetworkType *> *networks = @[
-		TGAutoDownloadNetworkTypeNamed(@"mobile"),
-		TGAutoDownloadNetworkTypeNamed(@"roaming"),
-		TGAutoDownloadNetworkTypeNamed(@"wifi"),
-		TGAutoDownloadNetworkTypeNamed(@"other")
+		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeMobile),
+		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeMobileRoaming),
+		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeWiFi),
+		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeOther)
 	];
 	[self applyAutoDownloadPresetNamed:enabled ? @"low" : @"high" toNetworks:networks completion:completion];
 }
