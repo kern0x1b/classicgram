@@ -6,7 +6,6 @@ function entries()
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},
-        {name = "TGAiWritingStylesDidChangeNotification"},
         {name = "TGAnimatedEmojiClickedNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "stickerFileId", type = "int64"},

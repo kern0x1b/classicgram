@@ -3,9 +3,6 @@
 #import "TGClient+TDSenders.h"
 #import "TDLib.h"
 
-NSString *const TGAiWritingStylesDidChangeNotification =
-	@"TGAiWritingStylesDidChangeNotification";
-
 @implementation TGClient (AiWriting)
 
 #pragma mark - ai text composition

@@ -2,8 +2,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGAiWritingStylesDidChangeNotification;
-
 @interface TGClient (AiWriting)
 
 #pragma mark - ai text composition
