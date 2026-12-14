@@ -9,6 +9,11 @@
 #import "UIView+SafeTint.h"
 #import "TGChatListHelpers.h"
 
+@interface TGTopicCell ()
+@property (nonatomic, strong) UIImageView *pinIcon;
+- (void)applyBadgeShadowForHighlight:(BOOL)highlighted;
+@end
+
 @implementation TGTopicCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

@@ -27,6 +27,10 @@
 
 @end
 
+@interface TGSavedMessagesTagsViewController ()
+@property (nonatomic, copy) NSString *topicTitle;
+@end
+
 @implementation TGSavedMessagesTagsViewController
 
 - (instancetype)initWithTopicId:(int64_t)topicId {

@@ -20,6 +20,12 @@
 @property (nonatomic, assign) BOOL joining;
 @end
 
+@interface TGChatFolderLinkPreviewViewController ()
+@property (nonatomic, copy) NSString *folderTitle;
+@property (nonatomic, copy) NSString *folderIconName;
+@property (nonatomic, strong) NSArray *missingChatIds;
+@end
+
 @implementation TGChatFolderLinkPreviewViewController
 
 + (void)presentForInviteLink:(NSString *)link

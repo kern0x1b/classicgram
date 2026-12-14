@@ -9,6 +9,10 @@
 
 @end
 
+@interface TGChecklistTaskRowView ()
+@property (nonatomic, strong, readonly) UIView *checkbox;
+@end
+
 @implementation TGChecklistTaskRowView
 
 - (instancetype)initWithFrame:(CGRect)frame {

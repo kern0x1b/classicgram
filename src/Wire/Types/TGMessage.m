@@ -1,6 +1,10 @@
 #import "TGMessage.h"
 #import "TGMessageContent.h"
 
+@interface TGMessage ()
+@property (nonatomic, readonly) BOOL secretMedia;
+@end
+
 @implementation TGMessage
 
 - (instancetype)initWithMessageId:(int64_t)messageId

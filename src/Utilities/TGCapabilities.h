@@ -13,19 +13,7 @@
 
 + (double)systemVersion;
 
-+ (BOOL)is64Bit;
-
 + (NSUInteger)memoryMB;
-
-+ (BOOL)canRunWebApps;
-
-+ (BOOL)canAnimateInline;
-
-+ (BOOL)canHoldMultipleAccounts;
-
-+ (BOOL)canEncodeVideoCall;
-
-+ (BOOL)canPlayAnimatedStickers;
 
 + (BOOL)canShowWallpaper;
 

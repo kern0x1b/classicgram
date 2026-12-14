@@ -189,6 +189,12 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 			   written:(NSUInteger)written;
 @end
 
+@interface TGDiskCache ()
++ (void)protectPath:(NSString *)path;
++ (void)applyProtection:(NSString *)protection toPath:(NSString *)path;
++ (void)applyProtection:(NSString *)protection toTreeAtPath:(NSString *)path;
+@end
+
 @implementation TGDiskCache
 
 + (void)setAccountScope:(NSString *)scope {

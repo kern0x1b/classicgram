@@ -132,6 +132,10 @@ static BOOL gFrozenScreenPresented = NO;
 static BOOL gAgeVerificationScreenPresented = NO;
 static BOOL gTermsOfServiceScreenPresented = NO;
 
+@interface RootViewController ()
++ (RootViewController *)splitRootController;
+@end
+
 @implementation RootViewController
 
 - (void)loadView {

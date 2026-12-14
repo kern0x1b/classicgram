@@ -13,6 +13,12 @@
 
 @end
 
+@interface TGChecklistBubbleCell ()
+@property (nonatomic, assign) int64_t checklistMessageId;
+@property (nonatomic, copy) NSArray *checklistTaskIds;
+- (TGChecklistTaskRowView *)taskAtIndex:(NSUInteger)index;
+@end
+
 @implementation TGChecklistBubbleCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

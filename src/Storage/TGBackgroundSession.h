@@ -7,8 +7,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
-@property (nonatomic, readonly) BOOL launchedIntoBackground;
-
 - (void)attachToTDLibHandle:(void *)handle;
 - (void)releasePrimarySocket;
 

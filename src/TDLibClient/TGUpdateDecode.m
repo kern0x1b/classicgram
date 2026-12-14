@@ -2,6 +2,10 @@
 #import "TDLib.h"
 #import "TDObject+Decode.h"
 
+@interface TGInboxItem ()
+- (instancetype)initWithRaw:(NSDictionary *)raw typed:(nullable TDUpdate *)typed prepared:(BOOL)prepared;
+@end
+
 @implementation TGInboxItem {
 	NSDictionary *_raw;
 	TDUpdate *_typed;

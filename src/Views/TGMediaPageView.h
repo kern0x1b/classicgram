@@ -14,6 +14,5 @@
 - (void)layoutImage;
 - (BOOL)isZoomed;
 - (BOOL)canZoom;
-- (void)centerContents;
 
 @end

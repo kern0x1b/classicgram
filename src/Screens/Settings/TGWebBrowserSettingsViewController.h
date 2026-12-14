@@ -3,6 +3,4 @@
 
 @interface TGWebBrowserSettingsViewController : TGWebBrowserSettingsController
 
-@property (nonatomic, strong) id settingsChangedObserverToken;
-
 @end

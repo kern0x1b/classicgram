@@ -32,7 +32,6 @@ void TGWarmChatCellImages(void);
 @property (nonatomic, strong) NSArray *swipeActions;
 @property (nonatomic, copy) void (^onSwipeOpen)(void);
 @property (nonatomic, copy) void (^onSwipeAction)(NSString *kind);
-@property (nonatomic, readonly) BOOL swipeActionsVisible;
 
 - (void)setSwipeActionsVisible:(BOOL)visible animated:(BOOL)animated;
 - (void)setDateText:(NSString *)text suffix:(NSString *)suffix bold:(BOOL)bold;

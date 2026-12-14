@@ -51,8 +51,6 @@ typedef NS_ENUM(NSInteger, TGMusicRepeatMode) {
 @property (nonatomic, assign) TGMusicRepeatMode repeatMode;
 @property (nonatomic, readonly) NSInteger currentIndex;
 
-+ (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
-
 - (UIImage *)currentArtwork;
 
 - (void)playMessage:(NSDictionary *)message
@@ -72,7 +70,6 @@ typedef NS_ENUM(NSInteger, TGMusicRepeatMode) {
 - (void)playPrevious;
 - (void)playTrackAtIndex:(NSInteger)index;
 - (void)seekToFraction:(CGFloat)fraction;
-- (void)seekToSeconds:(NSTimeInterval)seconds;
 - (void)cycleVoiceRate;
 - (void)stop;
 

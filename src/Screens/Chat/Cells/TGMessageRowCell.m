@@ -28,6 +28,16 @@ extern UIImage *TGUnreadArrowImage(void);
 
 @end
 
+@interface TGMessageRowCell ()
+@property (nonatomic, strong, readonly) UIView *dayPlate;
+@property (nonatomic, strong, readonly) UIView *unreadStrip;
+@property (nonatomic, strong, readonly) UIView *unreadTopLine;
+@property (nonatomic, strong, readonly) UIView *unreadBottomLine;
+@property (nonatomic, strong, readonly) UILabel *unreadLabel;
+@property (nonatomic, strong, readonly) UIImageView *unreadArrow;
+@property (nonatomic, assign, readonly) int64_t appliedMessageId;
+@end
+
 @implementation TGMessageRowCell
 
 - (void)buildDayPlateViews {

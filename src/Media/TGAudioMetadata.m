@@ -36,6 +36,10 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	return value.length ? value : fallback;
 }
 
+@interface TGAudioMetadata ()
++ (void)readForFileId:(int64_t)fileId path:(NSString *)path;
+@end
+
 @implementation TGAudioMetadata
 
 + (void)initialize {

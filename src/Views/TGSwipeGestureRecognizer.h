@@ -7,15 +7,6 @@ typedef enum {
 
 @interface TGSwipeGestureRecognizer : UIGestureRecognizer
 
-@property (nonatomic) float directionLockThreshold;
-@property (nonatomic) float horizontalThreshold;
-@property (nonatomic) float verticalThreshold;
-
-@property (nonatomic) float velocityThreshold;
-@property (nonatomic) float velocityFailDistance;
-
 @property (nonatomic) int direction;
-
-- (void)failGesture;
 
 @end

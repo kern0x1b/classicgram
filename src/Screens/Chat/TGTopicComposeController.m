@@ -29,6 +29,11 @@ static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
 	return image;
 }
 
+@interface TGTopicComposeController ()
+@property (nonatomic, strong) UITextField *nameField;
+@property (nonatomic, strong) UIButton *createButton;
+@end
+
 @implementation TGTopicComposeController
 
 - (void)viewDidLoad {
