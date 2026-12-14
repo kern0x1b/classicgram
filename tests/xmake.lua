@@ -324,6 +324,7 @@ local host_sources = {
     "../src/Storage/TGAccountManager.m",
     "../src/Utilities/TGChatActionPhraseComposer.m",
     "../src/Companions/TGStoryHelpers.m",
+    "../src/Companions/TGStoryPoster.m",
     "../src/TDLibClient/TGAuthErrorMessage.m",
     "../src/Screens/Calls/TGCallsRowText.m",
     "../src/Screens/Calls/TGCallListCell.m",
