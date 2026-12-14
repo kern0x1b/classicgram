@@ -1,4 +1,5 @@
 #import "TGCallPeerStateText.h"
+#import "TGTopController.h"
 #import "TGTextFieldStyle.h"
 #import "TGStrings.h"
 #import "TGCallViewController.h"
@@ -14,6 +15,8 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+
+static UIWindow *sCallWindow = nil;
 
 @interface TGCallViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) id videoStateChangedObserverToken;
@@ -67,18 +70,7 @@
 @implementation TGCallViewController
 
 + (void)presentForUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
-	if (window == nil)
-		window = [[UIApplication sharedApplication].windows count] ? [[UIApplication sharedApplication].windows objectAtIndex:0] : nil;
-	UIViewController *top = window.rootViewController;
-	if (top == nil)
-		return;
-	while (top.presentedViewController)
-		top = top.presentedViewController;
-
-	if ([top isKindOfClass:[TGCallViewController class]])
-		return;
-	if ([top isBeingPresented] || [top isBeingDismissed])
+	if (sCallWindow != nil)
 		return;
 
 	TGCallViewController *screen = [[TGCallViewController alloc]
@@ -86,8 +78,26 @@
 				  name:name
 			  outgoing:outgoing
 				 video:video];
-	screen.modalPresentationStyle = UIModalPresentationFullScreen;
-	[top presentViewController:screen animated:YES completion:nil];
+
+	UIWindow *window = [[UIWindow alloc] initWithFrame:TGMainWindow().bounds];
+	window.windowLevel = UIWindowLevelNormal + 1.0f;
+	window.rootViewController = screen;
+	sCallWindow = window;
+	[window makeKeyAndVisible];
+}
+
++ (void)hideCallWindow {
+	UIWindow *window = sCallWindow;
+	sCallWindow = nil;
+	[TGMainWindow() makeKeyWindow];
+
+	[UIView animateWithDuration:0.3 animations:^{
+		window.alpha = 0.0f;
+	} completion:^(BOOL finished) {
+		window.hidden = YES;
+		window.rootViewController = nil;
+		window.alpha = 1.0f;
+	}];
 }
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
@@ -1142,8 +1152,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 
 - (void)dismissNow {
 	[UIApplication sharedApplication].idleTimerDisabled = self.idleTimerWasDisabled;
-	if (self.presentingViewController != nil)
-		[self dismissViewControllerAnimated:YES completion:nil];
+	[TGCallViewController hideCallWindow];
 }
 
 @end

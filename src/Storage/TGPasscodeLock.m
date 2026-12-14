@@ -1,4 +1,5 @@
 #import "TGPasscodeLock.h"
+#import "TGTopController.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -816,7 +817,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	}
 
 	if (self.window.hidden) {
-		UIWindow *key = [UIApplication sharedApplication].keyWindow;
+		UIWindow *key = TGMainWindow();
 		if (key != self.window)
 			self.previousKeyWindow = key;
 		[key endEditing:YES];

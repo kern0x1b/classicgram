@@ -1,4 +1,5 @@
 #import "TGMusicPlayerBar.h"
+#import "TGTopController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayer.h"
@@ -443,12 +444,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	UIView *provided = sHostProvider ? sHostProvider() : nil;
 	if (provided)
 		return provided;
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
-	if (!window)
-		window = [[UIApplication sharedApplication].windows count]
-			? [UIApplication sharedApplication].windows[0]
-			: nil;
-	return window.rootViewController.view;
+	return TGMainWindow().rootViewController.view;
 }
 
 - (void)reanchor {

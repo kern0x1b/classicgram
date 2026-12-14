@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGTopController.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+TDSenders.h"
@@ -682,7 +683,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 }
 
 - (void)showInAppBannerChatId:(int64_t)chatId title:(NSString *)title body:(NSString *)body {
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
+	UIWindow *window = TGMainWindow();
 	if (!window)
 		return;
 	[self dismissInAppBanner];
