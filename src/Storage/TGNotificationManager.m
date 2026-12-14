@@ -19,15 +19,7 @@
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGAccountManager.h"
-#import "TGTheme.h"
 #import <AudioToolbox/AudioToolbox.h>
-
-@interface TGInAppBannerView : UIView
-@property (nonatomic, assign) int64_t chatId;
-@end
-
-@implementation TGInAppBannerView
-@end
 
 static const NSInteger kNotificationGroupCountMax = 5;
 static const NSInteger kNotificationGroupSizeMax = 10;
@@ -298,8 +290,6 @@ static NSString *TGNotificationToneFileName(long long toneId, NSString *extensio
 	return [stem stringByAppendingFormat:@".%@", extension];
 }
 
-static __weak TGInAppBannerView *sInAppBanner = nil;
-static const NSTimeInterval kInAppBannerSeconds = 3.0;
 
 static NSString *TGNotificationSoundName(long long soundId) {
 	if (soundId == 0)
@@ -678,93 +668,10 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 	if (![TGPreferences inAppPreviewEnabled])
 		return;
-	[self showInAppBannerChatId:chatId title:title body:body];
-}
-
-- (void)showInAppBannerChatId:(int64_t)chatId title:(NSString *)title body:(NSString *)body {
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
-	if (!window)
-		return;
-	[self dismissInAppBanner];
-
-	CGFloat width = window.bounds.size.width;
-	CGFloat height = 56.0f;
-	TGInAppBannerView *banner = [[TGInAppBannerView alloc] initWithFrame:
-			CGRectMake(0, -height, width, height)];
-	banner.chatId = chatId;
-	banner.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	banner.layer.shadowColor = [UIColor blackColor].CGColor;
-	banner.layer.shadowOpacity = 0.3f;
-	banner.layer.shadowOffset = CGSizeMake(0, 1);
-	banner.layer.shadowRadius = 3;
-
-	UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 6, width - 24, 18)];
-	titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	titleLabel.textColor = [[TGTheme shared] primaryTextColour];
-	titleLabel.backgroundColor = [UIColor clearColor];
-	titleLabel.text = title.length ? title : TGStr_Tour_Title1();
-	[banner addSubview:titleLabel];
-
-	UILabel *bodyLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 26, width - 24, 24)];
-	bodyLabel.font = [UIFont systemFontOfSize:13];
-	bodyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	bodyLabel.backgroundColor = [UIColor clearColor];
-	bodyLabel.numberOfLines = 1;
-	bodyLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-	bodyLabel.text = body;
-	[banner addSubview:bodyLabel];
-
-	[banner addGestureRecognizer:[[UITapGestureRecognizer alloc]
-									 initWithTarget:self
-											 action:@selector(inAppBannerTapped:)]];
-	[window addSubview:banner];
-	sInAppBanner = banner;
-
-	CGRect statusBarFrame = [UIApplication sharedApplication].statusBarFrame;
-	CGFloat statusBarHeight = MIN(statusBarFrame.size.width, statusBarFrame.size.height);
-	if (statusBarHeight < 1.0f)
-		statusBarHeight = 20.0f;
-
-	CGRect resting = banner.frame;
-	resting.origin.y = statusBarHeight;
-	[UIView animateWithDuration:0.25 animations:^{
-		banner.frame = resting;
-	}];
-
-	[self performSelector:@selector(dismissInAppBannerIfCurrent:)
-			   withObject:banner
-			   afterDelay:kInAppBannerSeconds];
-}
-
-- (void)dismissInAppBannerIfCurrent:(TGInAppBannerView *)banner {
-	if (sInAppBanner == banner)
-		[self dismissInAppBanner];
-}
-
-- (void)dismissInAppBanner {
-	TGInAppBannerView *banner = sInAppBanner;
-	if (!banner)
-		return;
-	sInAppBanner = nil;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(dismissInAppBannerIfCurrent:)
-											   object:banner];
-	CGRect resting = banner.frame;
-	resting.origin.y = -resting.size.height;
-	[UIView animateWithDuration:0.2 animations:^{
-		banner.frame = resting;
-	} completion:^(BOOL done) {
-		[banner removeFromSuperview];
-	}];
-}
-
-- (void)inAppBannerTapped:(UITapGestureRecognizer *)recognizer {
-	TGInAppBannerView *banner = (TGInAppBannerView *)recognizer.view;
-	int64_t chatId = banner.chatId;
-	[self dismissInAppBanner];
-	if (!chatId)
-		return;
-	[TGNotificationManagerDidRequestOpenChat postObject:self chatId:chatId];
+	[TGNotificationManagerDidRequestBanner postObject:self
+		chatId:chatId
+		title:(title.length ? title : TGStr_Tour_Title1())
+		body:body];
 }
 
 - (BOOL)consumeBudget {

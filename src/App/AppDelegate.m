@@ -11,6 +11,7 @@
 #import "AppDelegate.h"
 #import "TGBotAddToChat.h"
 #import "TGFriendlyError.h"
+#import "TGInAppBannerView.h"
 #import "TGVisibleAlerts.h"
 #import "AppDelegate+Private.h"
 #import "TGCapabilities.h"
@@ -450,7 +451,7 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 - (void)databaseKeyRetryTapped;
 - (void)databaseKeyBackTapped;
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
-@property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
+@property (nonatomic, strong) id notificationBannerObserverToken;
 @property (nonatomic, strong) id accountWillSwitchObserverToken;
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id authStateObserverToken;
@@ -469,8 +470,8 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.floodWaitObserverToken];
 	if (self.passcodeUnlockObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.passcodeUnlockObserverToken];
-	if (self.notificationManagerOpenChatObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.notificationManagerOpenChatObserverToken];
+	if (self.notificationBannerObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.notificationBannerObserverToken];
 	if (self.accountWillSwitchObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.accountWillSwitchObserverToken];
 	if (self.accountDidSwitchObserverToken)
@@ -859,12 +860,12 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification];
 	}
 
-	self.notificationManagerOpenChatObserverToken = [TGNotificationManagerDidRequestOpenChat
-		observe:^(TGNotificationManagerDidRequestOpenChatPayload *payload) {
+	self.notificationBannerObserverToken = [TGNotificationManagerDidRequestBanner
+		observe:^(TGNotificationManagerDidRequestBannerPayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf notificationManagerDidRequestOpenChat:payload];
+			[strongSelf notificationManagerDidRequestBanner:payload];
 		}];
 
 	[self installMusicPlayerBarHooks];
@@ -919,9 +920,16 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 }
 
-- (void)notificationManagerDidRequestOpenChat:(TGNotificationManagerDidRequestOpenChatPayload *)payload {
+- (void)notificationManagerDidRequestBanner:(TGNotificationManagerDidRequestBannerPayload *)payload {
+	UIView *host = self.window.rootViewController.view;
+	if (!host)
+		return;
 	int64_t chatId = payload.chatId;
-	[self openChatFromNotification:chatId];
+	__weak AppDelegate *weakSelf = self;
+	[TGInAppBannerView showInView:host title:payload.title body:payload.body onTap:^{
+		if (chatId)
+			[weakSelf openChatFromNotification:chatId];
+	}];
 }
 
 #pragma mark - memory
