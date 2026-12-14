@@ -217,6 +217,9 @@ NS_ASSUME_NONNULL_BEGIN
 					   completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
 
 
+
++ (void)setHasActiveLiveLocationShare:(BOOL)on;
+
 @end
 
 NS_ASSUME_NONNULL_END

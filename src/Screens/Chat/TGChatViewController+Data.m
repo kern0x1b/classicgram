@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TGLinkPreviewFactory.h"
 #import "TGReactionChips.h"
 #import "TGReactionService.h"
 #import "TDLib.h"
@@ -1017,7 +1018,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.linkPreviewsRequested addObject:messageId];
 
-		TDLinkPreviewOptions *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
+		TDLinkPreviewOptions *previewOptions = [TGLinkPreviewFactory linkPreviewOptionsDisabled:NO
 																				url:linkPreviewOptions.url ?: @""
 																	forceSmallMedia:linkPreviewOptions.forceSmallMedia
 																	forceLargeMedia:linkPreviewOptions.forceLargeMedia

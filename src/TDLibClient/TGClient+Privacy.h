@@ -15,9 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - privacy rules
 
-+ (NSArray *)privacySettingNames;
 
-+ (NSString *)titleForPrivacySetting:(NSString *)setting;
 
 - (void)privacyRuleDetailed:(NSString *)setting
 				 completion:(void (^ _Nullable)(TGPrivacyRule * _Nullable rule, TDError * _Nullable error))completion;

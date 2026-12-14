@@ -736,4 +736,9 @@ static void TGMessageServiceParseCaption(NSString *caption,
 						  source:[[TDMessageSourceChatHistory alloc] init]];
 }
 
+
++ (void)setHasActiveLiveLocationShare:(BOOL)on {
+	[TGClient shared].hasActiveLiveLocationShare = on;
+}
+
 @end

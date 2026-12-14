@@ -1,4 +1,5 @@
 #import "TGBotAddToChat.h"
+#import "TGAccountInfoService.h"
 #import "TGChatManagementService.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -80,12 +81,11 @@
 - (void)handleBotRequestPhoneAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
-	TGClient *client = [TGClient shared];
-	[TGMessageService sendContactFirstName:client.me.firstName
-						 lastName:client.me.lastName
-							phone:client.me.phoneNumber
+	[TGMessageService sendContactFirstName:[TGAccountInfoService me].firstName
+						 lastName:[TGAccountInfoService me].lastName
+							phone:[TGAccountInfoService me].phoneNumber
 							vcard:@""
-						   userId:client.me.identifier
+						   userId:[TGAccountInfoService me].identifier
 						   toChat:self.chatId
 						  options:[self sendOptionsDictionary]];
 }

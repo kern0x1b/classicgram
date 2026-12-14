@@ -142,4 +142,9 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
+
++ (void)openSimilarChatFromChatId:(int64_t)chatId openedChatId:(int64_t)openedChatId {
+	[[TGClient shared] send:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]];
+}
+
 @end

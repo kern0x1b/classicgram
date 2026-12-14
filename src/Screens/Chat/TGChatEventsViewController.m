@@ -715,7 +715,6 @@ static NSString *TGChatEventsDayTitle(int date) {
 
 - (void)reportNotSpamForMessage:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
 	[TGChatManagementService
 		reportAntiSpamFalsePositiveForMessage:messageId
 									   inChat:self.chatId

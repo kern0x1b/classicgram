@@ -33,6 +33,9 @@
 + (void)chatProfile:(int64_t)chatId
 		 completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
 
+
++ (void)openSimilarChatFromChatId:(int64_t)chatId openedChatId:(int64_t)openedChatId;
+
 @end
 
 #import "TGProfileService+Facade.h"

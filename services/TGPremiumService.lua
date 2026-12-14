@@ -28,5 +28,9 @@ function facade()
         {"tdGetBusinessFeaturesWithSource:completion:", as = "businessFeaturesWithSource:completion:"},
         "effectivePremiumLimit:completion:",
         {"tdGetChatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:", as = "chatHistoryWithChatId:fromMessageId:offset:limit:onlyLocal:completion:"},
+        "speechRecognitionTrialKnown",
+        "speechRecognitionTrialWeeklyCount",
+        "speechRecognitionTrialLeftCount",
+        "speechRecognitionTrialNextResetDate",
     }
 end

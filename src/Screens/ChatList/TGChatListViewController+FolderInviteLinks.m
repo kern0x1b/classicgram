@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGFolderService.h"
 #import "TGChatFolderDerivation.h"
 #import "TGNotificationCatalog.h"
 #import "TGUnreadSummary.h"
@@ -645,7 +646,6 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)refreshUnreadCounters {
-	TGClient *client = [TGClient shared];
 	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
 	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
@@ -664,7 +664,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	lastFolderSweep = now;
 
 	__weak typeof(self) weakSelf = self;
-	for (TDChatFolderInfo *folder in client.folders) {
+	for (TDChatFolderInfo *folder in [TGFolderService folders]) {
 		NSInteger listId = folder.identifier;
 		if (listId == 0)
 			continue;
