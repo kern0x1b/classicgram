@@ -24,6 +24,7 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, strong) id pendingJoinRequestsObserverToken;
 @property (nonatomic, assign) BOOL canManage;
 @property (nonatomic, assign) BOOL loadingMoreRequests;
+@property (nonatomic, assign) BOOL requestsMoreFailed;
 @property (nonatomic, assign) NSInteger requestsGeneration;
 @property (nonatomic, assign) NSInteger outstanding;
 @property (nonatomic, assign) BOOL loaded;

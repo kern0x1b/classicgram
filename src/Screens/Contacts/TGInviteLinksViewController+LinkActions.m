@@ -41,10 +41,11 @@
 				if (!innerSelf || ok || reported)
 					return;
 				reported = YES;
-				[TGSnackbar showInView:innerSelf.view
-								  text:TGStr_Toast_CouldNotSendLink()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSendLink()
+											 message:nil
+										   delegate:nil
+								  cancelButtonTitle:TGStr_Common_OK()
+								  otherButtonTitles:nil] show];
 			}];
 		}
 		[strongSelf dismissViewControllerAnimated:YES completion:nil];

@@ -299,10 +299,11 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotSaveBusinessMessage()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotSaveSettings()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view

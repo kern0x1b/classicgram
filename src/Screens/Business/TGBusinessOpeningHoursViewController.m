@@ -113,10 +113,11 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotLoadSettings()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			completion(@[], [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
 			return;
 		}

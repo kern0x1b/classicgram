@@ -196,10 +196,11 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotDeleteChatLink()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotDeleteLink()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 		[strongSelf reload];
 	}];
 }

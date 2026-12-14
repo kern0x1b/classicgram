@@ -102,7 +102,11 @@
 			if (!strongSelf)
 				return;
 			if (error != nil) {
-				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotLoadContact()
+									 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+								   delegate:nil
+						  cancelButtonTitle:TGStr_Common_OK()
+						  otherButtonTitles:nil] show];
 				return;
 			}
 			if (userId)
@@ -366,12 +370,15 @@
 				return;
 			(void)resolvedUserId;
 			[innerSelf reloadContacts];
-			[TGSnackbar showInView:innerSelf.view
-							   text:(saved
-								   ? TGStr_Toast_ContactAdded()
-								   : TGStr_Toast_CouldNotSaveContact())
-							seconds:2
-						   onCommit:nil];
+			if (saved) {
+				[TGSnackbar showInView:innerSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
+			} else {
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSaveContact()
+											 message:nil
+										   delegate:nil
+								  cancelButtonTitle:TGStr_Common_OK()
+								  otherButtonTitles:nil] show];
+			}
 		};
 		[strongSelf openTarget:form];
 	}];
@@ -440,10 +447,11 @@
 		if (error != nil) {
 			strongSelf.users = previous;
 			[strongSelf refreshTable];
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Contacts_CouldNotDeleteContact()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotDeleteContact()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf.closeFriendIds removeObject:@(userId.longLongValue)];
