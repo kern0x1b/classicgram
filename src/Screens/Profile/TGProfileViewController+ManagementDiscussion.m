@@ -86,7 +86,7 @@
 		NSMutableArray *titles = [NSMutableArray array];
 		for (NSDictionary *chat in usable) {
 			NSString *title = TGProfileText(chat[@"title"]) ?: TGStr_Conversation_InfoGroup();
-			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat[@"ineligibility"]];
+			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:[chat[@"ineligibility"] integerValue]];
 			if (suffix.length)
 				title = [NSString stringWithFormat:@"%@ (%@)", title, suffix];
 			[titles addObject:title];
@@ -124,21 +124,27 @@
 	}];
 }
 
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag {
-	if (![tag isKindOfClass:NSString.class])
-		return nil;
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNone:
+			return nil;
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
+	}
 	return nil;
 }
 
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag {
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Toast_DiscussionGroupNeedsUpgrade();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNone:
+			return TGStr_Toast_CouldNotChangeDiscussionGroup();
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Toast_DiscussionGroupNeedsUpgrade();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
+	}
 	return TGStr_Toast_CouldNotChangeDiscussionGroup();
 }
 

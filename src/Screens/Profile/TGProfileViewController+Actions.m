@@ -731,8 +731,8 @@
 	if (index < 0 || index >= (NSInteger)self.discussionCandidates.count)
 		return;
 	NSDictionary *chat = self.discussionCandidates[index];
-	NSString *ineligibility = chat[@"ineligibility"];
-	if ([ineligibility isKindOfClass:NSString.class] && ineligibility.length) {
+	TGDiscussionIneligibility ineligibility = [chat[@"ineligibility"] integerValue];
+	if (ineligibility != TGDiscussionIneligibilityNone) {
 		[self showToast:[self discussionCandidateIneligibilityToast:ineligibility]];
 		return;
 	}

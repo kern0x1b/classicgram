@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGDiscussionIneligibility.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -101,7 +102,7 @@ static TDError *TGChFailure(NSString *message) {
 		}
 		TDChatType *type = chat.type;
 		if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			completion(@{@"id" : @(chatId), @"title" : chat.title, @"ineligibility" : @"needsUpgrade"}, nil);
+			completion(@{@"id" : @(chatId), @"title" : chat.title, @"ineligibility" : @(TGDiscussionIneligibilityNeedsUpgrade)}, nil);
 			return;
 		}
 		if (type.kind != TDChatTypeKindChatTypeSupergroup) {
@@ -119,7 +120,7 @@ static TDError *TGChFailure(NSString *message) {
 					return;
 				}
 				if (!full.isAllHistoryAvailable)
-					entry[@"ineligibility"] = @"needsHistoryToggle";
+					entry[@"ineligibility"] = @(TGDiscussionIneligibilityNeedsHistoryToggle);
 				completion(entry, nil);
 			}];
 	}];
