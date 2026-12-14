@@ -1,9 +1,8 @@
 #import "TGPrivacyBotsFlags.h"
 
-void TGPrivacyEffectiveBotsFlags(NSString *value, BOOL allowBots, BOOL restrictBots,
+void TGPrivacyEffectiveBotsFlags(TGPrivacyBaseValue value, BOOL allowBots, BOOL restrictBots,
 	BOOL *effectiveAllowBots, BOOL *effectiveRestrictBots) {
-	BOOL baseIsEverybody = [value isKindOfClass:[NSString class]] &&
-		[value isEqualToString:@"everybody"];
+	BOOL baseIsEverybody = value == TGPrivacyBaseValueEverybody;
 	if (effectiveAllowBots)
 		*effectiveAllowBots = baseIsEverybody ? NO : allowBots;
 	if (effectiveRestrictBots)
