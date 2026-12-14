@@ -39,23 +39,3 @@ NSString *TGStoryAgeText(int date) {
 		return @"";
 	return [TGDateUtils stringForRelativeLastSeen:date];
 }
-
-NSString *TGStoryString(NSDictionary *story, NSString *key) {
-	id value = [story objectForKey:key];
-	return [value isKindOfClass:[NSString class]] ? (NSString *)value : @"";
-}
-
-NSInteger TGStoryNumber(NSDictionary *story, NSString *key) {
-	id value = [story objectForKey:key];
-	return [value respondsToSelector:@selector(integerValue)] ? [value integerValue] : 0;
-}
-
-int64_t TGStoryChatId(NSDictionary *story, NSString *key) {
-	id value = [story objectForKey:key];
-	return [value respondsToSelector:@selector(longLongValue)] ? [value longLongValue] : 0;
-}
-
-BOOL TGStoryFlag(NSDictionary *story, NSString *key) {
-	id value = [story objectForKey:key];
-	return [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO;
-}
