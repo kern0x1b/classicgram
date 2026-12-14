@@ -183,6 +183,18 @@ typedef NS_ENUM(NSInteger, TGComposeMode) {
 	TGComposeModeEdit
 };
 
+typedef NS_ENUM(NSInteger, TGChatSendOption) {
+	TGChatSendOptionSilently,
+	TGChatSendOptionWhenOnline,
+	TGChatSendOptionViewOnce,
+	TGChatSendOptionSelfDestructTimer,
+	TGChatSendOptionMessageEffect,
+	TGChatSendOptionSendAs,
+	TGChatSendOptionTextTools,
+	TGChatSendOptionSchedule,
+	TGChatSendOptionScheduledMessages
+};
+
 extern const NSInteger kHistoryPageLimit;
 extern const CGFloat kOlderHistoryTriggerOffset;
 extern const NSInteger kDayJumpContextRows;
@@ -921,7 +933,7 @@ BOOL TGChatIsPad(void);
 
 - (void)showSelfDestructTimerPicker;
 - (void)runSendAsPickerIndex:(NSInteger)index;
-- (void)runSendOption:(NSString *)title;
+- (void)runSendOption:(TGChatSendOption)option;
 - (void)restoreDraft;
 - (void)flushDraftOnAppState;
 - (void)saveDraft;

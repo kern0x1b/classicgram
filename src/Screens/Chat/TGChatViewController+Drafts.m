@@ -109,32 +109,40 @@
 	BOOL reminders = [self isRemindersChat];
 
 	NSMutableArray *titles = [NSMutableArray array];
+	NSMutableArray *options = [NSMutableArray array];
+	void (^addOption)(NSString *, TGChatSendOption) = ^(NSString *title, TGChatSendOption option) {
+		[titles addObject:title];
+		[options addObject:@(option)];
+	};
 	if (hasText)
-		[titles addObject:TGStr_Conversation_SendMessage_SendSilently()];
+		addOption(TGStr_Conversation_SendMessage_SendSilently(), TGChatSendOptionSilently);
 	if ([self allowsViewOnceMedia]) {
 		NSString *viewOnce = self.sendMediaOnce ? TGStr_Chat_KeepMediaInTheChat()
 												: TGStr_MediaPicker_Timer_ViewOnce();
-		[titles addObject:viewOnce];
+		addOption(viewOnce, TGChatSendOptionViewOnce);
 		NSString *timer = self.pendingSelfDestructSeconds > 0
 			? TGStr_Chat_SelfDestructTimer([TGClient autoDeleteTitleForSeconds:self.pendingSelfDestructSeconds])
 			: TGStr_Chat_SelfDestructTimerPlaceholder();
-		[titles addObject:timer];
+		addOption(timer, TGChatSendOptionSelfDestructTimer);
 	}
 	if ([self allowsMessageEffects])
-		[titles addObject:(self.pendingEffectId && self.pendingEffectEmoji.length
-								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji)
-								  : TGStr_Chat_MessageEffectPlaceholder())];
+		addOption(self.pendingEffectId && self.pendingEffectEmoji.length
+						  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji)
+						  : TGStr_Chat_MessageEffectPlaceholder(),
+				  TGChatSendOptionMessageEffect);
 	if (self.availableSenders.count > 1)
-		[titles addObject:TGStr_Conversation_SendMessageAs()];
+		addOption(TGStr_Conversation_SendMessageAs(), TGChatSendOptionSendAs);
 	if (![TGContactsService isSecretChat:self.chatId])
-		[titles addObject:TGStr_Chat_TextTools()];
+		addOption(TGStr_Chat_TextTools(), TGChatSendOptionTextTools);
 	if (hasText && self.directMessagesTopicId == 0 && ![TGContactsService isSecretChat:self.chatId]) {
-		[titles addObject:(reminders ? TGStr_Conversation_SetReminder_Title() : TGStr_Conversation_SendMessage_ScheduleMessage())];
+		addOption(reminders ? TGStr_Conversation_SetReminder_Title() : TGStr_Conversation_SendMessage_ScheduleMessage(),
+				  TGChatSendOptionSchedule);
 		if (!self.group && !reminders && !self.chatIsWithBot)
-			[titles addObject:TGStr_Conversation_SendMessage_SendWhenOnline()];
+			addOption(TGStr_Conversation_SendMessage_SendWhenOnline(), TGChatSendOptionWhenOnline);
 	}
 	if (self.scheduledMessages.count)
-		[titles addObject:(reminders ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages())];
+		addOption(reminders ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages(),
+				  TGChatSendOptionScheduledMessages);
 
 	if (!titles.count)
 		return;
@@ -150,98 +158,107 @@
 					 inView:self.view
 				   onChoice:^(NSInteger index, NSString *title) {
 					   [weakSelf anchorSheetToView:weakSelf.sendButton];
-					   [weakSelf runSendOption:title];
+					   [weakSelf runSendOption:[options[index] integerValue]];
 				   }];
 }
 
-- (void)runSendOption:(NSString *)title {
-	if ([title isEqualToString:TGStr_Conversation_SendMessage_SendSilently()]) {
-		self.sendSilently = YES;
-		[self sendTapped];
-		self.sendSilently = NO;
-		return;
+- (void)runSendOption:(TGChatSendOption)option {
+	switch (option) {
+		case TGChatSendOptionSilently: {
+			self.sendSilently = YES;
+			[self sendTapped];
+			self.sendSilently = NO;
+			return;
+		}
+		case TGChatSendOptionWhenOnline: {
+			self.scheduleWhenOnline = YES;
+			[self sendTapped];
+			return;
+		}
+		case TGChatSendOptionViewOnce: {
+			self.sendMediaOnce = !self.sendMediaOnce;
+			if (self.sendMediaOnce)
+				self.pendingSelfDestructSeconds = 0;
+			[TGSnackbar showInView:self.view
+							  text:(self.sendMediaOnce
+										   ? TGStr_Chat_TheNextPhotoOrVideoCan()
+										   : TGStr_Chat_PhotosAndVideosStayInTheChat())
+						   seconds:3
+						  onCommit:nil];
+			return;
+		}
+		case TGChatSendOptionSelfDestructTimer: {
+			[self showSelfDestructTimerPicker];
+			return;
+		}
+		case TGChatSendOptionMessageEffect: {
+			[self showEffectPicker];
+			return;
+		}
+		case TGChatSendOptionTextTools: {
+			[self showTextTools];
+			return;
+		}
+		case TGChatSendOptionSendAs: {
+			[self showSendAsPicker];
+			return;
+		}
+		case TGChatSendOptionSchedule: {
+			[self showSchedulePicker];
+			return;
+		}
+		case TGChatSendOptionScheduledMessages: {
+			[self showScheduledMessages];
+			return;
+		}
 	}
-	if ([title isEqualToString:TGStr_Conversation_SendMessage_SendWhenOnline()]) {
-		self.scheduleWhenOnline = YES;
-		[self sendTapped];
-		return;
-	}
-	if ([title isEqualToString:TGStr_MediaPicker_Timer_ViewOnce()] ||
-		[title isEqualToString:TGStr_Chat_KeepMediaInTheChat()]) {
-		self.sendMediaOnce = !self.sendMediaOnce;
-		if (self.sendMediaOnce)
-			self.pendingSelfDestructSeconds = 0;
-		[TGSnackbar showInView:self.view
-						  text:(self.sendMediaOnce
-									   ? TGStr_Chat_TheNextPhotoOrVideoCan()
-									   : TGStr_Chat_PhotosAndVideosStayInTheChat())
-			seconds:3
-					  onCommit:nil];
-		return;
-	}
-	if ([title hasPrefix:TGStr_Chat_SelfDestructTimerPlaceholder()]) {
-		[self showSelfDestructTimerPicker];
-		return;
-	}
-	if ([title isEqualToString:TGStr_Chat_TextTools()]) {
-		[self showTextTools];
-		return;
-	}
-	if ([title hasPrefix:TGStr_Chat_MessageEffectPlaceholder()]) {
-		[self showEffectPicker];
-		return;
-	}
-	if ([title isEqualToString:TGStr_Conversation_SendMessageAs()]) {
-		[self showSendAsPicker];
-		return;
-	}
-	if ([title isEqualToString:TGStr_Conversation_SendMessage_ScheduleMessage()] ||
-		[title isEqualToString:TGStr_Conversation_SetReminder_Title()]) {
-		[self showSchedulePicker];
-		return;
-	}
-	if ([title isEqualToString:TGStr_VoiceOver_ScheduledMessages()] ||
-		[title isEqualToString:TGStr_ScheduledMessages_RemindersTitle()])
-		[self showScheduledMessages];
 }
 
 - (void)showSelfDestructTimerPicker {
 	static const NSInteger kSelfDestructTimerLadder[] = { 3, 10, 30 };
+	__weak typeof(self) weakSelf = self;
+	void (^applySelfDestructSeconds)(NSInteger) = ^(NSInteger seconds) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.pendingSelfDestructSeconds = seconds;
+		if (seconds > 0)
+			strongSelf.sendMediaOnce = NO;
+		[TGSnackbar showInView:strongSelf.view
+						  text:(seconds > 0
+									   ? TGStr_Chat_TheNextPhotoOrVideoWillSelfDestruct([TGClient autoDeleteTitleForSeconds:seconds])
+									   : TGStr_Chat_PhotosAndVideosStayInTheChat())
+					   seconds:3
+					  onCommit:nil];
+	};
 	NSMutableArray *actions = [NSMutableArray array];
 	for (NSUInteger i = 0; i < sizeof(kSelfDestructTimerLadder) / sizeof(kSelfDestructTimerLadder[0]); i++) {
 		NSInteger seconds = kSelfDestructTimerLadder[i];
-		[actions addObject:[[TGActionSheetAction alloc]
+		TGActionSheetAction *action = [[TGActionSheetAction alloc]
 			initWithTitle:[TGClient autoDeleteTitleForSeconds:seconds]
-				   action:[NSString stringWithFormat:@"%ld", (long)seconds]]];
+				   action:nil];
+		action.handler = ^{
+			applySelfDestructSeconds(seconds);
+		};
+		[actions addObject:action];
 	}
-	[actions addObject:[[TGActionSheetAction alloc]
+	TGActionSheetAction *offAction = [[TGActionSheetAction alloc]
 		initWithTitle:TGStr_MediaPicker_Timer_DoNotDelete()
-			   action:@"off"]];
+			   action:nil];
+	offAction.handler = ^{
+		applySelfDestructSeconds(0);
+	};
+	[actions addObject:offAction];
 	[actions addObject:[[TGActionSheetAction alloc]
 		initWithTitle:TGStr_Common_Cancel()
-			   action:@"cancel"
+			   action:nil
 				 type:TGActionSheetActionTypeCancel]];
 
-	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
 		initWithTitle:TGStr_Chat_SelfDestructTimerPlaceholder()
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  TGChatViewController *strongSelf = weakSelf;
-			  if (!strongSelf || [action isEqualToString:@"cancel"])
-				  return;
-			  NSInteger seconds = [action isEqualToString:@"off"] ? 0 : [action integerValue];
-			  strongSelf.pendingSelfDestructSeconds = seconds;
-			  if (seconds > 0)
-				  strongSelf.sendMediaOnce = NO;
-			  [TGSnackbar showInView:strongSelf.view
-								text:(seconds > 0
-											 ? TGStr_Chat_TheNextPhotoOrVideoWillSelfDestruct([TGClient autoDeleteTitleForSeconds:seconds])
-											 : TGStr_Chat_PhotosAndVideosStayInTheChat())
-							 seconds:3
-							onCommit:nil];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	[sheet tg_showFromRect:self.sendButton.bounds inView:self.sendButton];
 }
 
