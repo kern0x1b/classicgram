@@ -128,12 +128,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)buildSearchBar {
-	CGFloat searchWidth = self.view.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = self.tableView.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = [UIScreen mainScreen].applicationFrame.size.width;
-	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, searchWidth, 44)];
+	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
 	self.searchBar.placeholder = TGStr_DialogList_SearchLabelCompact();
 	[self styleSearchBar];
@@ -153,10 +148,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[[TGTheme shared] styleTabBar:self.tabBarController.tabBar];
-}
-
-- (void)loadView {
-	[super loadView];
 }
 
 - (void)viewDidLoad {
@@ -950,10 +941,6 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)rebuildTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (width < 1)
-		width = self.view.bounds.size.width;
-	if (width < 1)
-		width = [UIScreen mainScreen].applicationFrame.size.width;
 	NSInteger archivedCount = [TGSettingsService archivedChats].count;
 	BOOL hasArchive = !self.showsArchive && self.folderId == 0 && archivedCount > 0;
 	if (!hasArchive)
