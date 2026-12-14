@@ -19,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 TDStoryList *TGStoryListFor(BOOL archived);
 TDMessageSender *TGStorySenderFor(BOOL isChat, int64_t senderId);
-TDStoryPrivacySettings *TGStoryPrivacySettingsFor(NSString *_Nullable privacy, NSArray *_Nullable userIds);
+TDStoryPrivacySettings *TGStoryPrivacySettingsFor(TGStoryPrivacy privacy, NSArray *_Nullable userIds);
 TDInputStoryContent *TGStoryPhotoInputContent(NSString *_Nullable path);
 TDInputStoryContent *TGStoryVideoInputContent(NSString *_Nullable path, double duration);
 TDInputStoryContent *_Nullable TGStoryRepostInputContent(TDStory *_Nullable source);

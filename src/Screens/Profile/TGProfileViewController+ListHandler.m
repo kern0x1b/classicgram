@@ -656,7 +656,7 @@
 		postPhotoStoryAtPath:path
 					  asChat:self.storyChatId
 					 caption:(caption)
-		privacy:(self.storyPrivacy ?: @"everyone")
+		privacy:self.storyPrivacy
 		userIds:nil
 		activePeriod:TGStoryPeriodDay
 		areas:nil
