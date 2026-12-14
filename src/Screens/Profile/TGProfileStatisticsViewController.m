@@ -16,6 +16,7 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGStoryStatisticsViewController.h"
+#import "TGBoost.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGUserDisplayName.h"
@@ -69,7 +70,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 @property (nonatomic, strong) TGProfileStatisticsListBridge *list;
 @property (nonatomic, strong) TDChatStatistics *statistics;
 @property (nonatomic, strong) NSDictionary<NSNumber *, NSString *> *peopleNames;
-@property (nonatomic, strong) NSArray *boosters;
+@property (nonatomic, strong) NSArray<TGBoost *> *boosters;
 @property (nonatomic, strong) TDChatBoostStatus *boostStatus;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, strong) NSString *loadError;
@@ -500,36 +501,26 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	if (self.boosters.count) {
 		NSString *header = TGStr_Stats_BoostedBy();
 		for (NSInteger index = 0; index < (NSInteger)self.boosters.count; index++) {
-			NSDictionary *entry = [self boostEntryAtIndex:index];
-			NSString *title = [self boosterTitleForEntry:entry];
-			NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]] ? [entry[@"count"] integerValue] : 0;
+			TGBoost *booster = self.boosters[(NSUInteger)index];
+			NSString *title = [self boosterTitleForBooster:booster];
+			NSInteger count = booster.count;
 			[models addObject:[TGStatisticsRowModel valueWithIdentifier:[NSString stringWithFormat:@"booster_%ld", (long)index]
 				section:header title:title detail:count > 1 ? [NSString stringWithFormat:@"%ld", (long)count] : nil error:NO]];
 		}
 	}
 }
 
-- (NSDictionary *)boostEntryAtIndex:(NSInteger)index {
-	id raw = index < (NSInteger)self.boosters.count ? self.boosters[(NSUInteger)index] : nil;
-	return [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-}
-
-- (NSString *)boosterTitleForEntry:(NSDictionary *)entry {
-	BOOL unclaimed = [entry[@"is_unclaimed"] isKindOfClass:[NSNumber class]] && [entry[@"is_unclaimed"] boolValue];
-	NSString *name = nil;
-	if (!unclaimed) {
-		name = TGProfileText(entry[@"name"]);
-		if (!name) {
-			int64_t userId = TGProfileInt64(entry[@"user_id"]);
-			name = userId ? TGProfileText([TGContactsService nameForUserId:userId]) : nil;
-		}
-	}
-	NSString *source = TGProfileText(entry[@"source"]);
-	if (unclaimed)
+- (NSString *)boosterTitleForBooster:(TGBoost *)booster {
+	if (booster.isUnclaimed)
 		return TGStr_Stats_Boosts_Unclaimed();
+	NSString *name = booster.name;
+	if (!name) {
+		int64_t userId = booster.userId;
+		name = userId ? TGProfileText([TGContactsService nameForUserId:userId]) : nil;
+	}
 	if (name)
 		return name;
-	return [source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed();
+	return booster.source.kind == TDChatBoostSourceKindChatBoostSourceGiveaway ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed();
 }
 
 - (void)refreshListModels {
