@@ -8,6 +8,25 @@
 #import "TGMessageTopic.h"
 #import "AppDelegate.h"
 
+@interface TGHistoryPrefetchSlot : NSObject
+
+@property (nonatomic, strong) NSArray *messages;
+@property (nonatomic, assign) BOOL done;
+@property (nonatomic, strong, readonly) NSMutableArray *waiters;
+
+@end
+
+@implementation TGHistoryPrefetchSlot
+
+- (instancetype)init {
+	self = [super init];
+	if (self)
+		_waiters = [NSMutableArray array];
+	return self;
+}
+
+@end
+
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGClient presentationsOfMessages:messages];
 }
@@ -471,7 +490,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		progress(soFar);
 }
 
-static NSMutableDictionary *TGChatOpenPrefetchSlots(void) {
+static NSMutableDictionary<NSString *, TGHistoryPrefetchSlot *> *TGChatOpenPrefetchSlots(void) {
 	static NSMutableDictionary *slots = nil;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{ slots = [NSMutableDictionary dictionary]; });
@@ -493,8 +512,7 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 	if (slots[key])
 		return;
 
-	NSMutableDictionary *slot = [NSMutableDictionary dictionary];
-	slot[@"waiters"] = [NSMutableArray array];
+	TGHistoryPrefetchSlot *slot = [[TGHistoryPrefetchSlot alloc] init];
 	slots[key] = slot;
 
 	[self historyForChat:chatId thread:0 aroundMessage:anchorMessageId newer:newerWanted
@@ -502,10 +520,10 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 			   onlyLocal:YES
 				progress:nil completion:^(NSArray *messages) {
 					if (messages)
-						slot[@"messages"] = messages;
-					slot[@"done"] = @YES;
-					NSArray *waiters = [slot[@"waiters"] copy];
-					[slot[@"waiters"] removeAllObjects];
+						slot.messages = messages;
+					slot.done = YES;
+					NSArray *waiters = [slot.waiters copy];
+					[slot.waiters removeAllObjects];
 					for (void (^waiter)(NSArray *) in waiters)
 						waiter(messages);
 				}];
@@ -518,18 +536,18 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 							  completion:(void (^)(NSArray *))completion {
 	NSString *key = TGChatOpenPrefetchKey(chatId, anchorMessageId, newerWanted, limit);
 	NSMutableDictionary *slots = TGChatOpenPrefetchSlots();
-	NSMutableDictionary *slot = slots[key];
+	TGHistoryPrefetchSlot *slot = slots[key];
 	if (!slot)
 		return NO;
 
 	[slots removeObjectForKey:key];
-	if (slot[@"done"]) {
+	if (slot.done) {
 		if (completion)
-			completion(slot[@"messages"]);
+			completion(slot.messages);
 		return YES;
 	}
 	if (completion)
-		[slot[@"waiters"] addObject:[completion copy]];
+		[slot.waiters addObject:[completion copy]];
 	slots[key] = slot;
 	return YES;
 }
