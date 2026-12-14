@@ -194,7 +194,7 @@ static const NSInteger kTGWebBrowserAddExceptionAlertTag = 1;
 	};
 	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:chosen target:self];
 	UIView *view = self.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1)
+	[sheet tg_showFromRect:[self.tableView convertRect:[self rectForRowWithIdentifier:@"add_exception"] toView:view]
 					inView:view];
 }
 
