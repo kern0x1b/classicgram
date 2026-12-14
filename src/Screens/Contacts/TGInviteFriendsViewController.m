@@ -6,6 +6,7 @@
 #import "TGInviteFriendFields.h"
 #import "TGStrings.h"
 #import <dlfcn.h>
+#import "TGImagePresenter.h"
 
 @interface TGMessageComposerShim : UIViewController
 + (BOOL)canSendText;
@@ -100,10 +101,7 @@ static BOOL TGCanSendSMS(void) {
 #ifdef TG_DEMO
 	TGDemoRefuseOutwardAction();
 #else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ text ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
+	[TGImagePresenter presentActivityItems:@[ text ] from:self barButtonItem:self.navigationItem.rightBarButtonItem];
 #endif
 }
 
