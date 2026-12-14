@@ -1,8 +1,21 @@
 import SwiftUI
-import TDLibSwift
 
 public struct SettingsView: View {
-    @State private var model: SettingsModel
+    private let model: SettingsModel
+
+    public init(model: SettingsModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        SettingsScreen(content: model.content, actions: model.actions)
+    }
+}
+
+struct SettingsScreen: View {
+    let content: SettingsContent
+    let actions: SettingsActions
+
     @State private var path: [SettingsDestination] = []
     @State private var isConfirmingLogOut = false
     @State private var showsSignOutFailure = false
@@ -10,34 +23,30 @@ public struct SettingsView: View {
     @Environment(\.editMode) private var editMode
 #endif
 
-    public init(model: SettingsModel) {
-        _model = State(initialValue: model)
-    }
-
-    public var body: some View {
+    var body: some View {
         NavigationStack(path: $path) {
-            content
+            loadedContent
                 .navigationTitle("Settings.Title")
                 .settingsEditButton()
                 .navigationDestination(for: SettingsDestination.self) { destination in
                     SettingsPlaceholderView(destination: destination)
                 }
                 .task {
-                    await model.start()
+                    await actions.load()
                 }
         }
     }
 
     @ViewBuilder
-    private var content: some View {
-        if case .failed(let message) = model.state {
+    private var loadedContent: some View {
+        if case .failed(let message) = content.state {
             ContentUnavailableView {
                 Text("Settings.CouldNotLoadAccount")
             } description: {
                 Text(verbatim: message)
             } actions: {
                 Button("Common.Retry") {
-                    Task { await model.load() }
+                    Task { await actions.load() }
                 }
             }
         } else {
@@ -47,9 +56,14 @@ public struct SettingsView: View {
 
     private var settingsList: some View {
         List {
-            profileHeader
+            ProfileHeaderSection(
+                profile: content.profile,
+                photo: content.photo,
+                connection: content.connection,
+                refreshPhoto: actions.refreshPhoto
+            )
             photoSection
-            accountsSection
+            AccountsSection(profile: content.profile)
             profileLinksSection
             proxySection
             shortcutsSection
@@ -70,8 +84,7 @@ public struct SettingsView: View {
         ) {
             Button("Settings.Logout", role: .destructive) {
                 Task {
-                    await model.logOut()
-                    showsSignOutFailure = model.signOutFailed
+                    showsSignOutFailure = await actions.logOut()
                 }
             }
             Button("Common.Cancel", role: .cancel) {}
@@ -93,70 +106,9 @@ public struct SettingsView: View {
 #endif
     }
 
-    private var profileHeader: some View {
-        Section {
-            HStack(alignment: .top, spacing: 15) {
-                SettingsAvatar(
-                    userId: model.profile?.id ?? 0,
-                    name: displayName,
-                    side: 70,
-                    cornerRadius: 10,
-                    photoURL: model.photoURL
-                )
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: displayName)
-                        .font(SettingsPalette.profileName)
-                        .foregroundStyle(SettingsPalette.profileNameColour)
-                        .lineLimit(1)
-                        .shadow(color: SettingsPalette.profileShadow, radius: 0, x: 0, y: 1)
-                    Text(verbatim: statusText)
-                        .font(SettingsPalette.profileStatus)
-                        .foregroundStyle(SettingsPalette.profileStatusColour)
-                        .shadow(color: SettingsPalette.profileShadow, radius: 0, x: 0, y: 1)
-                }
-                .padding(.top, 10)
-            }
-            .padding(.leading, 9)
-            .frame(height: 86, alignment: .topLeading)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-        }
-    }
-
     private var photoSection: some View {
         Section {
             row(.setProfilePhoto)
-        }
-    }
-
-    private var accountsSection: some View {
-        Section {
-            if let profile = model.profile {
-                HStack(spacing: 12) {
-                    SettingsAvatar(
-                        userId: profile.id,
-                        name: profile.fullName,
-                        side: 40,
-                        cornerRadius: 4
-                    )
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: profile.fullName)
-                            .font(SettingsPalette.rowTitle)
-                        Text(verbatim: "+" + profile.phoneNumber)
-                            .font(SettingsPalette.rowValue)
-                            .foregroundStyle(SettingsPalette.value)
-                    }
-                    Spacer()
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(SettingsPalette.accent)
-                }
-            }
-            NavigationLink(value: SettingsDestination.addAccount) {
-                Text(SettingsDestination.addAccount.titleKey)
-                    .font(SettingsPalette.rowTitle)
-                    .foregroundStyle(SettingsPalette.accent)
-            }
         }
     }
 
@@ -180,7 +132,7 @@ public struct SettingsView: View {
             row(.recentCalls)
             row(.devices)
             row(.chatFolders)
-            if model.showsStories {
+            if content.showsStories {
                 row(.myStories)
             }
         }
@@ -241,8 +193,58 @@ public struct SettingsView: View {
         }
     }
 
+    private var versionFooter: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? ""
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        let version = String(format: String(localized: "Settings.TelegramArmv7"), short, build)
+        return version + "\n" + String(localized: "Settings.UnofficialNotice")
+    }
+}
+
+private struct ProfileHeaderSection: View {
+    let profile: SettingsProfile?
+    let photo: SettingsPhoto?
+    let connection: SettingsModel.ConnectionStatus
+    let refreshPhoto: @MainActor () async -> Void
+
+    var body: some View {
+        Section {
+            HStack(alignment: .top, spacing: 15) {
+                SettingsAvatar(
+                    userId: profile?.id ?? 0,
+                    name: displayName,
+                    side: 70,
+                    cornerRadius: 10,
+                    photo: photo
+                )
+                VStack(alignment: .leading, spacing: 4) {
+                    EmbossedText(
+                        text: displayName,
+                        font: SettingsPalette.profileName,
+                        colour: SettingsPalette.profileNameColour
+                    )
+                    EmbossedText(
+                        text: statusText,
+                        font: SettingsPalette.profileStatus,
+                        colour: SettingsPalette.profileStatusColour
+                    )
+                }
+                .padding(.top, 10)
+            }
+            .padding(.leading, 9)
+            .frame(height: 86, alignment: .topLeading)
+            .task(id: profile?.photoUniqueId) {
+                await refreshPhoto()
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        }
+    }
+
     private var displayName: String {
-        guard let profile = model.profile else {
+        guard let profile else {
             return String(localized: "Tour.Title1")
         }
         if !profile.fullName.isEmpty {
@@ -256,7 +258,7 @@ public struct SettingsView: View {
 
     private var statusText: String {
         let key: String.LocalizationValue
-        switch model.connectionStatus {
+        switch connection {
         case .waitingForNetwork: key = "State.WaitingForNetwork"
         case .connectingToProxy: key = "State.ConnectingToProxy"
         case .connecting: key = "State.Connecting"
@@ -265,13 +267,58 @@ public struct SettingsView: View {
         }
         return String(localized: key).lowercased()
     }
+}
 
-    private var versionFooter: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? ""
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        let version = String(format: String(localized: "Settings.TelegramArmv7"), short, build)
-        return version + "\n" + String(localized: "Settings.UnofficialNotice")
+private struct AccountsSection: View {
+    let profile: SettingsProfile?
+
+    var body: some View {
+        Section {
+            if let profile {
+                HStack(spacing: 12) {
+                    SettingsAvatar(
+                        userId: profile.id,
+                        name: profile.fullName,
+                        side: 38,
+                        cornerRadius: 4
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: profile.fullName)
+                            .font(SettingsPalette.rowTitle)
+                        Text(verbatim: "+" + profile.phoneNumber)
+                            .font(SettingsPalette.rowValue)
+                            .foregroundStyle(SettingsPalette.value)
+                    }
+                    Spacer()
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(SettingsPalette.accent)
+                }
+            }
+            NavigationLink(value: SettingsDestination.addAccount) {
+                Text(SettingsDestination.addAccount.titleKey)
+                    .font(SettingsPalette.rowTitle)
+                    .foregroundStyle(SettingsPalette.accent)
+            }
+        }
+    }
+}
+
+private struct EmbossedText: View {
+    let text: String
+    let font: Font
+    let colour: Color
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Text(verbatim: text)
+                .font(font)
+                .foregroundStyle(SettingsPalette.profileShadow)
+                .offset(y: 1)
+            Text(verbatim: text)
+                .font(font)
+                .foregroundStyle(colour)
+        }
+        .lineLimit(1)
     }
 }
 

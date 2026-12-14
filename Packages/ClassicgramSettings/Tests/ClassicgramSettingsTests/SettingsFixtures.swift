@@ -1,7 +1,25 @@
+import ClassicgramCore
+import ClassicgramCoreTesting
+import Foundation
 import TDLibSwift
 
-public enum SettingsFixtures {
-    public static func user(
+enum SettingsFixtures {
+    @MainActor
+    static func session(answers: @escaping ScriptedTransport.Responder = { _ in nil }) -> AccountSession {
+        let configuration = TDLibConfiguration(
+            apiId: 1,
+            apiHash: "fixture",
+            databaseDirectory: URL(filePath: "/tmp/classicgram-fixtures"),
+            databaseEncryptionKey: Data(),
+            systemLanguageCode: "en",
+            deviceModel: "iPhone",
+            systemVersion: "6.1.3",
+            applicationVersion: "fixture"
+        )
+        return AccountSession(client: TDClient(transport: ScriptedTransport(responder: answers)), configuration: configuration)
+    }
+
+    static func user(
         id: Int64 = 42,
         firstName: String = "Jane",
         lastName: String = "Appleseed",
@@ -43,7 +61,7 @@ public enum SettingsFixtures {
         )
     }
 
-    public static func profilePhoto(fileId: Int32 = 7, uniqueId: String = "photo-1") -> ProfilePhoto {
+    static func profilePhoto(fileId: Int32 = 7, uniqueId: String = "photo-1") -> ProfilePhoto {
         let small = file(id: fileId, uniqueId: uniqueId)
         return ProfilePhoto(
             id: 1,
@@ -54,7 +72,7 @@ public enum SettingsFixtures {
         )
     }
 
-    public static func file(id: Int32, uniqueId: String, path: String = "", completed: Bool = false) -> File {
+    static func file(id: Int32, uniqueId: String, path: String = "", completed: Bool = false) -> File {
         File(
             id: id,
             size: 0,
@@ -79,3 +97,4 @@ public enum SettingsFixtures {
         )
     }
 }
+
