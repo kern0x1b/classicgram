@@ -3,7 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerSuggestionStrip.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGInlineQueryResultStrip.h"
 
 @implementation TGChatViewController (Keyboard)
@@ -102,12 +102,12 @@
 			[self.view bringSubviewToFront:self.stickerSuggestions];
 			stackTop = strip.origin.y;
 		}
-		if (self.mentionSuggestions && !self.mentionSuggestions.hidden) {
-			CGRect strip = self.mentionSuggestions.frame;
+		if (self.mentionSuggestions && !self.mentionSuggestions.view.hidden) {
+			CGRect strip = self.mentionSuggestions.view.frame;
 			strip.origin.y = stackTop - strip.size.height;
 			strip.size.width = b.size.width;
-			self.mentionSuggestions.frame = strip;
-			[self.view bringSubviewToFront:self.mentionSuggestions];
+			self.mentionSuggestions.view.frame = strip;
+			[self.view bringSubviewToFront:self.mentionSuggestions.view];
 			stackTop = strip.origin.y;
 		}
 		if (self.inlineQueryStrip && !self.inlineQueryStrip.hidden) {

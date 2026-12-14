@@ -6,7 +6,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Groups.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGMentionTrigger.h"
 #import "TGSettingsService.h"
 #import "TGGroupService.h"
@@ -91,25 +91,30 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 			return;
 		[self buildMentionSuggestions];
 	}
-	CGFloat height = [TGMentionSuggestionStrip heightForCandidateCount:candidates.count];
-	CGRect frame = self.mentionSuggestions.frame;
+	TGMentionSuggestionViewController *suggestions = self.mentionSuggestions;
+	CGFloat height = [suggestions heightForCandidateCount:candidates.count];
+	CGRect frame = suggestions.view.frame;
 	frame.size.height = height;
-	self.mentionSuggestions.frame = frame;
-	[self.mentionSuggestions showCandidates:candidates];
+	suggestions.view.frame = frame;
+	[suggestions showCandidates:candidates];
 	[self layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
 }
 
 - (void)buildMentionSuggestions {
 	CGRect b = self.view.bounds;
-	CGFloat height = [TGMentionSuggestionStrip heightForCandidateCount:1];
-	TGMentionSuggestionStrip *strip = [[TGMentionSuggestionStrip alloc]
-		initWithFrame:CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
-						  b.size.width, height)];
-	strip.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+	TGMentionSuggestionViewController *suggestions = [[TGMentionSuggestionViewController alloc] init];
+	CGFloat height = [suggestions heightForCandidateCount:1];
+	[self addChildViewController:suggestions];
+	suggestions.view.frame = CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
+		b.size.width, height);
+	suggestions.view.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
+	suggestions.view.hidden = YES;
+	[self.view addSubview:suggestions.view];
+	[suggestions didMoveToParentViewController:self];
 
 	__weak typeof(self) weakSelf = self;
-	strip.onCandidatePicked = ^(id candidate) {
+	suggestions.onCandidatePicked = ^(id candidate) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
