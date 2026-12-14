@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 
-@class NSDictionary;
+@class TGStoryViewer;
 
-NSString *TGStoryViewersTitle(NSDictionary *viewer);
-NSString *TGStoryViewersSubtitle(NSDictionary *viewer);
+NSString *TGStoryViewersTitle(TGStoryViewer *viewer);
+NSString *TGStoryViewersSubtitle(TGStoryViewer *viewer);
