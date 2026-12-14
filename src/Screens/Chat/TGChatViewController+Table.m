@@ -62,7 +62,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)pinnedNoticeFor:(TGMessagePresentation *)m {
-	if (![m.message.content.typeName isEqualToString:@"messagePinMessage"])
+	if (m.message.content.kind != TDMessageContentKindMessagePinMessage)
 		return nil;
 	TGMessagePresentation *target = [self pinnedTargetFor:m];
 	if (!target)
@@ -122,14 +122,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state {
-	NSString *kind = m.kind;
+	TDMessageContentKind kind = m.kind;
 	long long size = [state[@"size"] longLongValue];
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue] && size > 0)
 		return [NSString stringWithFormat:@"%@ / %@",
 			TGFormatByteCount([state[@"downloaded"] longLongValue]),
 			TGFormatByteCount(size)];
 
-	if ([kind isEqualToString:@"messageAudio"]) {
+	if (kind == TDMessageContentKindMessageAudio) {
 		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		NSString *performer = media.performer;
 		NSInteger seconds = media.duration;
@@ -145,8 +145,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileTitleFor:(TGMessagePresentation *)m {
-	NSString *kind = m.kind;
-	if ([kind isEqualToString:@"messageAudio"]) {
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessageAudio) {
 		NSString *title = [TGMessageMedia mediaOf:m.message].title;
 		if (title.length)
 			return title;
@@ -154,7 +154,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSString *name = [TGMessageMedia mediaOf:m.message].fileName;
 	if (name.length)
 		return name;
-	return [kind isEqualToString:@"messageAudio"]
+	return kind == TDMessageContentKindMessageAudio
 		? TGStr_SharedMedia_CategoryOther()
 		: TGStr_Message_File();
 }
@@ -184,7 +184,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m {
-	if (![m.kind isEqualToString:@"messageDocument"])
+	if (m.kind != TDMessageContentKindMessageDocument)
 		return NO;
 	if ([TGMessageMedia mediaOf:m.message].thumbnailFileId)
 		return YES;
@@ -192,7 +192,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if (m.message.content.kind == TDMessageContentKindMessageContact)
 		return nil;
 	if (!m.caption.length)
 		return nil;
@@ -201,7 +201,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (CGFloat)fileCellTileSideFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if (m.message.content.kind == TDMessageContentKindMessageContact)
 		return 44.0f;
 	return [self fileCellShowsThumbnailFor:m] ? 60.0f : 44.0f;
 }

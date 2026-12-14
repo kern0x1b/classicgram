@@ -100,16 +100,16 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
 }
 
-- (NSString *)placeholderTextForContentKind:(NSString *)kind {
-	if ([kind isEqualToString:@"messageExpiredPhoto"])
+- (NSString *)placeholderTextForContentKind:(TDMessageContentKind)kind {
+	if (kind == TDMessageContentKindMessageExpiredPhoto)
 		return TGStr_Message_ImageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideo"])
+	if (kind == TDMessageContentKindMessageExpiredVideo)
 		return TGStr_Message_VideoExpired();
-	if ([kind isEqualToString:@"messageExpiredVoiceNote"])
+	if (kind == TDMessageContentKindMessageExpiredVoiceNote)
 		return TGStr_Message_VoiceMessageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideoNote"])
+	if (kind == TDMessageContentKindMessageExpiredVideoNote)
 		return TGStr_Message_VideoMessageExpired();
-	if ([kind isEqualToString:@"messageUnsupported"])
+	if (kind == TDMessageContentKindMessageUnsupported)
 		return TGStr_Conversation_UnsupportedMediaPlaceholder();
 	return nil;
 }

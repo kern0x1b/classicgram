@@ -246,9 +246,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		}];
 }
 
-- (NSString *)placeholderTextForContentKind:(NSString *)kind {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
+- (NSString *)placeholderTextForContentKind:(TDMessageContentKind)kind {
+	switch (kind) {
 		case TDMessageContentKindMessageExpiredPhoto:
 			return TGStr_Message_ImageExpired();
 		case TDMessageContentKindMessageExpiredVideo:

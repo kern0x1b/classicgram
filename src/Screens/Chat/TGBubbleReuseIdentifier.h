@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 typedef NS_ENUM(NSInteger, TGBubbleCellKind) {
 	TGBubbleCellKindEmpty = 0,
@@ -19,7 +20,7 @@ typedef NS_ENUM(NSInteger, TGBubbleCellKind) {
 	TGBubbleCellKindLocation,
 };
 
-TGBubbleCellKind TGBubbleCellKindForMessage(NSString *kind,
+TGBubbleCellKind TGBubbleCellKindForMessage(TDMessageContentKind kind,
 	BOOL isAlbum,
 	BOOL isService,
 	BOOL isAnimatedSticker,

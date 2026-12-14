@@ -42,23 +42,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	return @"";
 }
 
-static NSString *TGPhraseFromContentType(NSString *ctype) {
-	NSString *rest = [ctype hasPrefix:@"message"] ? [ctype substringFromIndex:7] : ctype;
-	if (!rest.length)
-		return TGStr_Conversation_InputTextPlaceholder();
-	NSMutableString *out = [NSMutableString stringWithCapacity:rest.length + 8];
-	for (NSInteger i = 0; i < rest.length; i++) {
-		unichar c = [rest characterAtIndex:i];
-		if (i > 0 && c >= 'A' && c <= 'Z') {
-			[out appendString:@" "];
-			[out appendFormat:@"%C", (unichar)(c - 'A' + 'a')];
-		} else {
-			[out appendFormat:@"%C", c];
-		}
-	}
-	return out;
-}
-
 - (void)loadPinnedMessage {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService pinnedMessagesWithChatId:self.chatId threadId:self.threadId savedTopicId:self.savedTopicId completion:^(TDFoundChatMessages *found, TDError *error) {
@@ -148,11 +131,11 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+	TDMessageContentKind kind = m.kind;
 	NSString *text = TGFirstLineOfText(m.text);
 
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"])
+	if (kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji)
 		return text.length ? TGStr_Message_StickerText(text) : TGStr_Message_Sticker();
 
 	if (text.length)
@@ -161,8 +144,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *label = TGQuoteKindLabel(m.flat);
 	if (label.length)
 		return label;
-	if (kind.length)
-		return TGPhraseFromContentType(kind);
+	NSString *kindLabel = TGMessageKindLabel(kind);
+	if (kindLabel.length)
+		return kindLabel;
 	return TGPinnedBannerLoadingText();
 }
 
@@ -171,7 +155,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return NO;
 	if (m.text.length)
 		return YES;
-	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
+	return m.kind != TDMessageContentKindUnknown;
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {

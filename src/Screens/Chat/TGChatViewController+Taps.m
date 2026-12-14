@@ -54,7 +54,7 @@
 			(long)row, (long)[self displayRowCount]);
 		return;
 	}
-	NSLog(@"tap: row %ld, kind %@", (long)row, tapped.kind);
+	NSLog(@"tap: row %ld, kind %ld", (long)row, (long)tapped.kind);
 	[self tableView:self.table
 		didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 }
@@ -118,7 +118,7 @@
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
 		return;
-	NSString *kind = m.kind;
+	TDMessageContentKind kind = m.kind;
 
 	if (self.selecting) {
 		[self toggleSelectionOfRow:indexPath.row];
@@ -138,18 +138,18 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePinMessage"]) {
+	if (kind == TDMessageContentKindMessagePinMessage) {
 		[self jumpToPinnedMessageBehind:m];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageChatSetBackground"] &&
+	if (kind == TDMessageContentKindMessageChatSetBackground &&
 			[self wallpaperRevertTargetFor:m]) {
 		[self offerWallpaperRevertForMessage:m];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePremiumGiftCode"] &&
+	if (kind == TDMessageContentKindMessagePremiumGiftCode &&
 			m.giftCode.length) {
 		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
 		[self.navigationController pushViewController:premium animated:YES];
@@ -157,7 +157,7 @@
 		return;
 	}
 
-	if (([kind isEqualToString:@"messageGiveaway"] || [kind isEqualToString:@"messageGiveawayWinners"]) &&
+	if ((kind == TDMessageContentKindMessageGiveaway || kind == TDMessageContentKindMessageGiveawayWinners) &&
 			[m.messageId isKindOfClass:NSNumber.class]) {
 		[self showGiveawayStatusForMessage:m];
 		return;
@@ -167,26 +167,26 @@
 	if (offset >= 0 && [self openMediaTimestamp:offset forRow:indexPath.row])
 		return;
 
-	if ([kind isEqualToString:@"messageCall"] && !self.group) {
+	if (kind == TDMessageContentKindMessageCall && !self.group) {
 		[self confirmCallBackWithVideo:((TDMessageCall *)m.message.content).isVideo];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePoll"] || [kind isEqualToString:@"messageChecklist"])
+	if (kind == TDMessageContentKindMessagePoll || kind == TDMessageContentKindMessageChecklist)
 		return;
 
-	if ([kind isEqualToString:@"messageRichMessage"]) {
+	if (kind == TDMessageContentKindMessageRichMessage) {
 		[self openRichMessage:m];
 		return;
 	}
 
 	int64_t stickerSetId = [TGMessageMedia mediaOf:m.message].stickerSetId;
-	if ([kind isEqualToString:@"messageSticker"] && stickerSetId != 0) {
+	if (kind == TDMessageContentKindMessageSticker && stickerSetId != 0) {
 		[self openStickerSetWithId:stickerSetId];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageInvoice"] && [m.messageId isKindOfClass:NSNumber.class]) {
+	if (kind == TDMessageContentKindMessageInvoice && [m.messageId isKindOfClass:NSNumber.class]) {
 		int64_t messageId = m.message.identifier;
 		if ([m.message.content isKindOfClass:TDMessageInvoice.class] &&
 			((TDMessageInvoice *)m.message.content).receiptMessageId != 0)
@@ -196,7 +196,7 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
+	if (kind == TDMessageContentKindMessagePaidMedia && [m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
 		int64_t paidMessageId = m.message.identifier;
 		int64_t stars = ((TDMessagePaidMedia *)m.message.content).starCount;
 		[TGStarsViewController
@@ -207,9 +207,9 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageVoiceNote"] || [kind isEqualToString:@"messageAudio"] ||
-		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messagePhoto"]) {
+	if (kind == TDMessageContentKindMessageVoiceNote || kind == TDMessageContentKindMessageAudio ||
+		kind == TDMessageContentKindMessageVideoNote || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessagePhoto) {
 		if ([m.messageId isKindOfClass:NSNumber.class])
 			[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
 	}
@@ -219,7 +219,7 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageDocument"]) {
+	if (kind == TDMessageContentKindMessageDocument) {
 		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		NSNumber *docId = media.fileId;
 		if (!docId)
@@ -282,7 +282,7 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageVideoNote"]) {
+	if (kind == TDMessageContentKindMessageVideoNote) {
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return;
@@ -300,19 +300,19 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"]) {
+	if (kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation) {
 		[self playMovieMessage:m];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageVoiceNote"] ||
-		[kind isEqualToString:@"messageAudio"]) {
+	if (kind == TDMessageContentKindMessageVoiceNote ||
+		kind == TDMessageContentKindMessageAudio) {
 		[self playAudioMessage:m fromSeconds:0];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageContact"]) {
+	if (kind == TDMessageContentKindMessageContact) {
 		int64_t contactId = ((TDMessageContact *)m.message.content).contact.userId;
 		if (contactId != 0) {
 			[self openProfileForUserId:contactId];
@@ -330,12 +330,12 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messageText"]) {
+	if (kind == TDMessageContentKindMessageText) {
 		[self openLinkInMessage:m];
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePhoto"]) {
+	if (kind == TDMessageContentKindMessagePhoto) {
 		[self openPhotoMessage:m];
 		return;
 	}

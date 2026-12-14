@@ -125,19 +125,18 @@ NSString *TGQuoteDisplayText(TGMessagePresentation *m, NSDictionary *original, B
 BOOL TGMessageBurnsOnOpening(TGMessagePresentation *m) {
 	if (m.message.selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(m.message.content))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	return [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageVideoNote"] ||
-		[kind isEqualToString:@"messageVoiceNote"];
+	TDMessageContentKind kind = m.kind;
+	return kind == TDMessageContentKindMessagePhoto ||
+		kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageVideoNote ||
+		kind == TDMessageContentKindMessageVoiceNote;
 }
 
 NSString *TGBurnLabelText(TGMessagePresentation *m) {
 	if (!TGMessageBurnsOnOpening(m))
 		return nil;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSInteger timer = TGMessageDestructTimer(m);
-	NSString *line = TGBurnLabelLineForKind(kind, m.message.isOutgoing, timer);
+	NSString *line = TGBurnLabelLineForKind(m.kind, m.message.isOutgoing, timer);
 
 	NSString *caption = m.text;
 	if (!caption.length)

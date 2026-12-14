@@ -7,7 +7,7 @@ int64_t TGOwnActiveLiveLocationMessageId(NSArray<TGMessagePresentation *> *messa
 	int64_t bestMessageId = 0;
 	double bestDate = -1;
 	for (TGMessagePresentation *m in messages) {
-		if (![m.kind isEqualToString:@"messageLiveLocation"])
+		if (m.kind != TDMessageContentKindMessageLiveLocation)
 			continue;
 		if (!m.message.isOutgoing)
 			continue;

@@ -225,11 +225,11 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 }
 
 static TGBubbleCellKind TGChatRowsCellKind(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
-	NSString *kind = TGMessageModel(flat).content.typeName ?: @"";
+	TDMessageContentKind kind = TGMessageModel(flat).content.kind;
 	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
-	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
+	BOOL rendersAsSticker = kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji || kind == TDMessageContentKindMessageDice;
 	BOOL burns = TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
 	return TGBubbleCellKindForMessage(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burns);
 }

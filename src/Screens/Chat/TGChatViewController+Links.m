@@ -238,8 +238,8 @@
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
-				[m.kind isEqualToString:@"messageAudio"])
+			if (m.kind == TDMessageContentKindMessageVoiceNote ||
+				m.kind == TDMessageContentKindMessageAudio)
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -1081,9 +1081,7 @@
 	if (!target)
 		return NO;
 
-	NSString *kind = target.kind;
-	if (![@"messageVoiceNote" isEqualToString:kind] &&
-		![@"messageAudio" isEqualToString:kind])
+	if (target.kind != TDMessageContentKindMessageVoiceNote && target.kind != TDMessageContentKindMessageAudio)
 		return NO;
 
 	[self playAudioMessage:target fromSeconds:seconds];

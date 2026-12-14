@@ -248,7 +248,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
+	if (TGQuickReplyMessageOf(message).content.kind != TDMessageContentKindMessageText)
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }
