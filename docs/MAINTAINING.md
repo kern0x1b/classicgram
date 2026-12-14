@@ -17,7 +17,7 @@
 | `tools/preferences/spec.lua` | yes | you |
 | `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 | `screens/<area>/<name>.tsx`, `uigen.json`, `uigen.app.json` | yes | you; `tools/screens/register.lua` adds the manifest entry |
-| `build/generated/uigen_screens` (`TG<Name>Content`, `TG<Name>Bridge`, `TG<Name>Controller`) | no | `library/uigen/generator/generate.lua`, at build time |
+| `build/generated/uigen_screens/app` and `build/generated/uigen_screens/host` (`TG<Name>Content`, `TG<Name>Bridge`, `TG<Name>Controller`) | no | `library/uigen/generator/generate.lua`, at build time: `app` from `uigen.app.json`, `host` from every screen |
 
 ## Notifications
 
@@ -44,7 +44,7 @@ Every screen is one uigen TSX spec and one hand-written controller. The split ho
 - The spec, `screens/<area>/<name>.tsx`, is the structure: sections, rows, titles, footers, status footers, bar items,
   and the getter or action each binding names. The subset it may use is described in `library/uigen/docs/parity.md`.
   The app's screen list is `uigen.app.json`; `uigen.json` holds the prefix (`TG`) and the output directory.
-- uigen generates the rest at build time into `build/generated/uigen_screens`: `TG<Name>Content`, the protocol
+- uigen generates the rest at build time into `build/generated/uigen_screens/app` and `.../host`: `TG<Name>Content`, the protocol
   `TG<Name>Bridge` that the controller implements, and the generated `TG<Name>Controller` that owns the table. Nothing
   generated is committed. `library/uigen/docs/design.md` describes the generator.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
@@ -64,7 +64,7 @@ How to add a screen:
 2. Register it: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
    To check the one spec alone: `"$REVENANT_PATH/xmakew" l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
 3. Build the harness once, `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, and read
-   `build/generated/uigen_screens/TG<Name>Bridge.h` for the protocol.
+   `build/generated/uigen_screens/app/TG<Name>Bridge.h` for the protocol.
 4. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry. Keep pure rules in a
    Foundation-only helper and host-test it under `tests/`.
 5. Run the gates: `"$REVENANT_PATH/xmakew" build -P . -y host-tests`, `"$REVENANT_PATH/xmakew" run -P . -y host-tests`,
@@ -84,7 +84,7 @@ substituted silently.
 
 ## From schema to coverage
 
-1. `tdlib/td_api.tl` is TDLib's own schema. `tools/tdlib/schema.lua` parses it and `model.lua` names
+1. `tdlib/td_api.tl` is TDLib's own schema. `tools/lib/tdlib_schema.lua` parses it and `tdlib_model.lua` names
    every class: `TDGetChat` for a function, `TDMessagePhoto` for a constructor, `TDMessageContentKindMessagePhoto`
    for its enum member, `tdGetChatWithChatId` for its generated sender.
 2. `src` uses those names. `tools/coverage/coverage.lua` reads the same schema and the same naming

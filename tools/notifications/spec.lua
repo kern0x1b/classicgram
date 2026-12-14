@@ -3,6 +3,7 @@ function entries()
         {name = "TGAccentColorCatalogDidChangeNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
+        {name = "TGAccountSlotRecoveredNotification"},
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},

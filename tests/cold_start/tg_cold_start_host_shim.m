@@ -1,6 +1,6 @@
 #import "tg_cold_start_host_shim.h"
 #import "TGEmoji.h"
-#import "AppDelegate.h"
+#import "TGLaunchTiming.h"
 #import "UIKit.h"
 #import <math.h>
 

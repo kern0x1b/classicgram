@@ -1,5 +1,5 @@
 import("core.base.json")
-import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
+import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
 import("media", {rootdir = os.scriptdir()})
 import("typed", {rootdir = os.scriptdir()})
 import("answers", {rootdir = path.join(os.scriptdir(), "..", "tdlib", "fake")})
