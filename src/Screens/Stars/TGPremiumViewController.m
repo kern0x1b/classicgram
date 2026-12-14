@@ -4,7 +4,7 @@
 #import "TGPremiumRow.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGPremiumGiftCode.h"
 #import "TGPremiumListViewController.h"
 #import "TGDateUtils.h"
@@ -211,10 +211,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)showLoadFailure:(TDError *)error {
-	[TGSnackbar showInView:self.view
-					  text:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())
-				   seconds:2
-				  onCommit:nil];
+	[TGLoadFailureView showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
 }
 
 - (void)loadHeaderSticker {
@@ -487,10 +484,7 @@ NSString *TGPremiumDateText(id value) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || error == nil)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Premium_Feature() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 	NSString *tag = TGPremiumFeatureTag(feature);
 	NSString *subtitle = TGPremiumFeatureSubtitle(tag);

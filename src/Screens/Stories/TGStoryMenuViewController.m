@@ -4,7 +4,7 @@
 #import "TGStorySettingsViewController.h"
 #import "TGClient+Stories.h"
 #import "TGBusinessLocationPickerViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
@@ -196,10 +196,7 @@
 			return;
 		CLPlacemark *placemark = placemarks.count ? [placemarks objectAtIndex:0] : nil;
 		if (error != nil || placemark == nil || !placemark.locality.length) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Chat_LocationIsNotAvailable()
-							seconds:3
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Location() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];

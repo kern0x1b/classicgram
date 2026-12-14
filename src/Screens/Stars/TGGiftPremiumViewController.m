@@ -8,6 +8,7 @@
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGAlertView.h"
+#import "TGLoadFailureView.h"
 #import "TGSnackbar.h"
 #import "TGStarsViewController.h"
 
@@ -59,10 +60,7 @@
 		strongSelf.options = options;
 		strongSelf.loading = NO;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Premium_GiftOptionsLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Premium_GiftOptionsLoadFailed())];
 		if (options.count)
 			strongSelf.selectedIndex = 0;
 		completion(options, nil);
@@ -121,10 +119,7 @@
 		if (error != nil) {
 			strongSelf.sending = NO;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Stars_Balance() message:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (balance < stars) {
