@@ -6,35 +6,40 @@
 #import "TGLazyFramework.h"
 #import "TGStoryHelpers.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryArea.h"
 #import "TDLib.h"
 #import <MediaPlayer/MediaPlayer.h>
 
-static NSString *TGStoryAreaChipText(TDStoryArea *area) {
+static NSString *TGStoryAreaChipText(TGStoryArea *area) {
 	TDStoryAreaType *type = area.type;
 
-	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
-		NSString *title = ((TDStoryAreaTypeLocation *)type).address.city;
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
-		NSString *title = ((TDStoryAreaTypeVenue *)type).venue.title;
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeWeather class]]) {
-		TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
-		return [NSString stringWithFormat:@"%@ %.0f°", weather.emoji, weather.temperature];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeUpgradedGift class]]) {
-		NSString *title = ((TDStoryAreaTypeUpgradedGift *)type).giftName;
-		return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeLink class]])
-		return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
-	if ([type isKindOfClass:[TDStoryAreaTypeMessage class]])
-		return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Call_Message()];
-	if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
-		NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
-		return emoji.length > 0 ? emoji : @"❤";
+	switch (type.kind) {
+		case TDStoryAreaTypeKindStoryAreaTypeLocation: {
+			NSString *title = ((TDStoryAreaTypeLocation *)type).address.city;
+			return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeVenue: {
+			NSString *title = ((TDStoryAreaTypeVenue *)type).venue.title;
+			return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeWeather: {
+			TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
+			return [NSString stringWithFormat:@"%@ %.0f°", weather.emoji, weather.temperature];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeUpgradedGift: {
+			NSString *title = ((TDStoryAreaTypeUpgradedGift *)type).giftName;
+			return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeLink:
+			return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
+		case TDStoryAreaTypeKindStoryAreaTypeMessage:
+			return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Message_Generic()];
+		case TDStoryAreaTypeKindStoryAreaTypeSuggestedReaction: {
+			NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
+			return emoji.length > 0 ? emoji : @"❤";
+		}
+		case TDStoryAreaTypeKindUnknown:
+			return nil;
 	}
 	return nil;
 }
@@ -45,7 +50,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	UILabel *_captionLabel;
 	UIActivityIndicatorView *_spinner;
 	UILabel *_statusLabel;
-	NSArray<TDStoryArea *> *_areas;
+	NSArray<TGStoryArea *> *_areas;
 	NSMutableArray *_areaChipViews;
 	NSMutableArray *_areaChipAreas;
 	MPMoviePlayerController *_videoPlayer;
@@ -210,7 +215,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	[self setNeedsLayout];
 }
 
-- (void)setAreas:(NSArray<TDStoryArea *> *)areas {
+- (void)setAreas:(NSArray<TGStoryArea *> *)areas {
 	_areas = [areas copy];
 
 	for (UIView *chip in _areaChipViews)
@@ -224,7 +229,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	else
 		[_areaChipAreas removeAllObjects];
 
-	for (TDStoryArea *area in _areas) {
+	for (TGStoryArea *area in _areas) {
 		NSString *text = TGStoryAreaChipText(area);
 		if (text.length == 0)
 			continue;
@@ -268,7 +273,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 		drawWidth, drawHeight);
 }
 
-- (CGRect)boxForArea:(TDStoryArea *)area inStoryFrame:(CGRect)frame {
+- (CGRect)boxForArea:(TGStoryArea *)area inStoryFrame:(CGRect)frame {
 	TDAreaPosition *position = area.position;
 	CGFloat width = frame.size.width * (CGFloat)position.widthPercentage / 100.0f;
 	CGFloat height = frame.size.height * (CGFloat)position.heightPercentage / 100.0f;
@@ -279,7 +284,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	return CGRectMake(centerX - width / 2.0f, centerY - height / 2.0f, width, height);
 }
 
-- (TDStoryArea *)areaAtPoint:(CGPoint)point {
+- (TGStoryArea *)areaAtPoint:(CGPoint)point {
 	if (_areas.count == 0)
 		return nil;
 
@@ -287,7 +292,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	if (frame.size.width < 1.0f || frame.size.height < 1.0f)
 		return nil;
 
-	for (TDStoryArea *area in _areas) {
+	for (TGStoryArea *area in _areas) {
 		CGRect box = [self boxForArea:area inStoryFrame:frame];
 		if (box.size.width < 1.0f || box.size.height < 1.0f)
 			continue;
@@ -344,7 +349,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 
 	for (NSInteger i = 0; i < _areaChipViews.count; i++) {
 		UIView *chip = _areaChipViews[i];
-		TDStoryArea *chipArea = _areaChipAreas[i];
+		TGStoryArea *chipArea = _areaChipAreas[i];
 		CGRect box = [self boxForArea:chipArea inStoryFrame:frame];
 		CGPoint center = CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box));
 		CGSize chipSize = chip.bounds.size;

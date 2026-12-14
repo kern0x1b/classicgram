@@ -4,6 +4,7 @@
 #import "TGStoryViewersListBridge.h"
 #import "TGStoryViewersFooter.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryViewer.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -187,11 +188,11 @@
 	[self loadMore];
 }
 
-- (void)selectModel:(NSDictionary *)viewer {
-	int64_t actorId = TGStoryChatId(viewer, @"id");
+- (void)selectModel:(TGStoryViewer *)viewer {
+	int64_t actorId = viewer.actorId;
 	if (actorId == 0)
 		return;
-	NSString *name = TGStoryString(viewer, @"name");
+	NSString *name = viewer.name;
 	if (actorId < 0) {
 		[TGProfileViewController showProfileForChatId:actorId
 											   userId:0

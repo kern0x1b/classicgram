@@ -213,7 +213,7 @@
 			   fromChat:chatId
 				 asChat:myId
 				caption:@""
-				privacy:@"everyone"
+				privacy:TGStoryPrivacyEveryone
 			 completion:^(TDStory *repostedStory, TDError *error) {
 				 TGStoriesViewController *strongSelf = weakSelf;
 				 if (!strongSelf)
@@ -375,71 +375,77 @@
 			TGStr_Story_Privacy_CategoryContacts(),
 			TGStr_Story_Privacy_CategoryCloseFriends(),
 			TGStr_Story_Privacy_CategorySelectedContacts(), nil];
-	NSArray *values = [NSArray arrayWithObjects:
-			@"everyone", @"contacts", @"closeFriends", @"selected", nil];
-
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
+	const TGStoryPrivacy values[] = { TGStoryPrivacyEveryone, TGStoryPrivacyContacts, TGStoryPrivacyCloseFriends, TGStoryPrivacySelected };
 
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
+	void (^choose)(TGStoryPrivacy) = ^(TGStoryPrivacy privacy) {
+		TGStoriesViewController *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (privacy != TGStoryPrivacySelected) {
+			[strongSelf setModalPaused:NO];
+			[TGStoryService setStory:storyId
+							 privacy:privacy
+							 userIds:exceptUserIds
+						  completion:^(TDError *error) {
+							  if (error == nil)
+								  return;
+							  [[[TGAlertView alloc] initWithTitle:nil
+														  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+												cancelButtonTitle:TGStr_Common_OK()
+													okButtonTitle:nil
+												  completionBlock:nil] show];
+						  }];
+			return;
+		}
+		[TGStoryContactPicker presentFrom:strongSelf
+									title:TGStr_Story_Privacy_CategorySelectedContacts()
+							  preselected:selectedUserIds
+								   picked:^(NSArray *userIds) {
+									   TGStoriesViewController *innerSelf = weakSelf;
+									   if (innerSelf == nil)
+										   return;
+									   [innerSelf setModalPaused:NO];
+									   if (userIds.count == 0)
+										   return;
+									   [TGStoryService setStory:storyId
+														privacy:TGStoryPrivacySelected
+														userIds:userIds
+													 completion:^(TDError *error) {
+														 if (error == nil)
+															 return;
+														 [[[TGAlertView alloc] initWithTitle:nil
+																					 message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+																		   cancelButtonTitle:TGStr_Common_OK()
+																			   okButtonTitle:nil
+																			 completionBlock:nil] show];
+													 }];
+								   }];
+	};
+
+	NSMutableArray *actions = [[NSMutableArray alloc] init];
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		TGStoryPrivacy privacy = values[i];
+		TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:titles[i] action:nil];
+		action.handler = ^{
+			choose(privacy);
+		};
+		[actions addObject:action];
+	}
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+																			action:nil
+																			  type:TGActionSheetActionTypeCancel];
+	cancelAction.handler = ^{
+		[weakSelf setModalPaused:NO];
+	};
+	[actions addObject:cancelAction];
+
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Story_Context_Privacy()
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoriesViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (index == NSNotFound) {
-							 [strongSelf setModalPaused:NO];
-							 return;
-						 }
-						 NSString *privacy = [values objectAtIndex:index];
-						 if (![privacy isEqualToString:@"selected"]) {
-							 [strongSelf setModalPaused:NO];
-							 [TGStoryService setStory:storyId
-												  privacy:privacy
-												  userIds:exceptUserIds
-											   completion:^(TDError *error) {
-												   if (error == nil)
-													   return;
-												   [[[TGAlertView alloc] initWithTitle:nil
-															   message:TGStr_Privacy_TheSettingCouldNotBeChanged()
-													 cancelButtonTitle:TGStr_Common_OK()
-														 okButtonTitle:nil
-													   completionBlock:nil] show];
-											   }];
-							 return;
-						 }
-
-						 [TGStoryContactPicker presentFrom:strongSelf
-													 title:TGStr_Story_Privacy_CategorySelectedContacts()
-											   preselected:selectedUserIds
-													picked:^(NSArray *userIds) {
-														TGStoriesViewController *innerSelf = weakSelf;
-														if (innerSelf == nil)
-															return;
-														[innerSelf setModalPaused:NO];
-														if (userIds.count == 0)
-															return;
-														[TGStoryService setStory:storyId
-																			 privacy:@"selected"
-																			 userIds:userIds
-																		  completion:^(TDError *error) {
-																			  if (error == nil)
-																				  return;
-																			  [[[TGAlertView alloc] initWithTitle:nil
-																						  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
-																			cancelButtonTitle:TGStr_Common_OK()
-																					okButtonTitle:nil
-																			  completionBlock:nil] show];
-																		  }];
-													}];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
@@ -879,7 +885,7 @@
 		TGStoryPage *page = [innerSelf pageForIndex:innerSelf->_index];
 		if (page != nil && [page.itemId isEqual:key]) {
 			[page setCaption:updated.caption.text];
-			[page setAreas:updated.areas];
+			[page setAreas:[TGStoryArea areasOfStoryAreas:updated.areas]];
 			[innerSelf loadPhotoForPage:page story:updated];
 		}
 		[innerSelf updateChrome];

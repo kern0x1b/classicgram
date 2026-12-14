@@ -6,8 +6,8 @@ export const contract: ScreenContract = {
   item: {chatId: "int64", title: "text", detail: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {screenTitle: {bridge: "screenTitle", args: []}, exceptionsFooter: {bridge: "exceptionsFooter", args: []}, isLoading: {bridge: "isLoading", args: []}, loadFailedNotice: {bridge: "loadFailedNotice", args: []}},
-  list: {items: "exceptions", model: "NSDictionary", access: "dictionary", imports: ["TGNotificationExceptionFields.h"],
-    fields: {chatId: {from: "id", via: "TGNotificationExceptionId"}, title: {from: "title", via: "TGNotificationExceptionTitle"}, detail: {from: ["muted", "showPreview", "customSound", "stories"], via: "TGNotificationExceptionDetail"}}},
+  list: {items: "exceptions", model: "TGNotificationException", access: "object", imports: ["TGNotificationException.h", "TGNotificationExceptionFields.h"],
+    fields: {chatId: {from: "chatId"}, title: {from: "title"}, detail: {from: "self", via: "TGNotificationExceptionDetail"}}},
 };
 
 export default (

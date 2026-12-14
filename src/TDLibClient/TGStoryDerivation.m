@@ -9,10 +9,6 @@ static NSString *TGStoryDerivationText(NSString *value) {
 	return @"";
 }
 
-static NSString *TGStoryDerivationString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static NSNumber *TGStoryDerivationNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : nil;
 }
@@ -39,15 +35,19 @@ TDMessageSender *TGStorySenderFor(BOOL isChat, int64_t senderId) {
 	return [[TDMessageSenderUser alloc] initWithUserId:senderId];
 }
 
-TDStoryPrivacySettings *TGStoryPrivacySettingsFor(NSString *privacy, NSArray *userIds) {
+TDStoryPrivacySettings *TGStoryPrivacySettingsFor(TGStoryPrivacy privacy, NSArray *userIds) {
 	NSArray *ids = TGStoryDerivationIdList(userIds);
-	if ([privacy isEqualToString:@"closeFriends"])
-		return [[TDStoryPrivacySettingsCloseFriends alloc] init];
-	if ([privacy isEqualToString:@"selected"])
-		return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
-	if ([privacy isEqualToString:@"contacts"])
-		return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
-	return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	switch (privacy) {
+		case TGStoryPrivacyCloseFriends:
+			return [[TDStoryPrivacySettingsCloseFriends alloc] init];
+		case TGStoryPrivacySelected:
+			return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
+		case TGStoryPrivacyContacts:
+			return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
+		case TGStoryPrivacyEveryone:
+			return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	}
+	return nil;
 }
 
 TDInputStoryContent *TGStoryPhotoInputContent(NSString *path) {
@@ -128,41 +128,6 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 	return [[TDInputStoryArea alloc] initWithPosition:position type:type];
 }
 
-NSDictionary *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	if (!graph)
-		return nil;
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphData) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"json" : TGStoryDerivationString(((TDStatisticalGraphData *)graph).jsonData),
-		};
-	}
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphAsync) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"token" : TGStoryDerivationString(((TDStatisticalGraphAsync *)graph).token),
-		};
-	}
-	return nil;
-}
-
-static NSString *TGStoryPrivacyNameOf(TDStoryPrivacySettings *settings) {
-	switch (settings.kind) {
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends:
-			return @"closeFriends";
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers:
-			return @"selected";
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsContacts:
-			return @"contacts";
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
-			return @"everyone";
-		case TDStoryPrivacySettingsKindUnknown:
-			return @"";
-	}
-}
-
 static NSNumber *TGStoryLargestPhotoIdOf(TDPhoto *photo) {
 	TDPhotoSize *biggest = photo.sizes.lastObject;
 	return biggest.photo ? @(biggest.photo.identifier) : nil;
@@ -180,184 +145,6 @@ int64_t TGStorySenderIdOf(TDMessageSender *sender) {
 	if ([sender isKindOfClass:[TDMessageSenderUser class]])
 		return ((TDMessageSenderUser *)sender).userId;
 	return 0;
-}
-
-NSDictionary *TGStoryAreaPresentation(TDStoryArea *area) {
-	NSString *kind = @"unsupported";
-	NSString *url = @"";
-	NSString *emoji = @"";
-	NSString *title = @"";
-	NSNumber *latitude = nil;
-	NSNumber *longitude = nil;
-	NSNumber *chatId = nil;
-	NSNumber *messageId = nil;
-	NSString *venueProvider = @"";
-	NSString *venueId = @"";
-	TDStoryAreaType *type = area.type;
-
-	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
-		TDStoryAreaTypeLocation *location = (TDStoryAreaTypeLocation *)type;
-		kind = @"location";
-		latitude = @(location.location.latitude);
-		longitude = @(location.location.longitude);
-		title = location.address.city ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
-		TDVenue *venue = ((TDStoryAreaTypeVenue *)type).venue;
-		kind = @"venue";
-		latitude = @(venue.location.latitude);
-		longitude = @(venue.location.longitude);
-		title = venue.title ?: @"";
-		venueProvider = venue.provider ?: @"";
-		venueId = venue.identifier ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
-		kind = @"reaction";
-		emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
-	} else if ([type isKindOfClass:[TDStoryAreaTypeMessage class]]) {
-		TDStoryAreaTypeMessage *message = (TDStoryAreaTypeMessage *)type;
-		kind = @"message";
-		chatId = @(message.chatId);
-		messageId = @(message.messageId);
-	} else if ([type isKindOfClass:[TDStoryAreaTypeLink class]]) {
-		kind = @"link";
-		url = ((TDStoryAreaTypeLink *)type).url ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeWeather class]]) {
-		TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
-		kind = @"weather";
-		emoji = weather.emoji ?: @"";
-		title = [NSString stringWithFormat:@"%.0f°", weather.temperature];
-	} else if ([type isKindOfClass:[TDStoryAreaTypeUpgradedGift class]]) {
-		kind = @"gift";
-		title = ((TDStoryAreaTypeUpgradedGift *)type).giftName ?: @"";
-	}
-
-	TDAreaPosition *position = area.position;
-	return @{
-		@"kind" : kind,
-		@"x" : @(position.xPercentage),
-		@"y" : @(position.yPercentage),
-		@"width" : @(position.widthPercentage),
-		@"height" : @(position.heightPercentage),
-		@"rotation" : @(position.rotationAngle),
-		@"cornerRadius" : @(position.cornerRadiusPercentage),
-		@"url" : url,
-		@"emoji" : emoji,
-		@"title" : title,
-		@"latitude" : latitude ?: @(0),
-		@"longitude" : longitude ?: @(0),
-		@"chatId" : chatId ?: @(0),
-		@"messageId" : messageId ?: @(0),
-		@"venueProvider" : venueProvider,
-		@"venueId" : venueId,
-	};
-}
-
-NSDictionary *TGStoryPresentation(TDStory *story) {
-	if (!story.identifier)
-		return nil;
-
-	TDStoryContent *content = story.content;
-	NSString *kind = @"unsupported";
-	NSNumber *photoId = nil;
-	NSNumber *videoId = nil;
-	NSNumber *duration = @(0);
-	NSNumber *width = @(0);
-	NSNumber *height = @(0);
-	if ([content isKindOfClass:[TDStoryContentPhoto class]]) {
-		kind = @"photo";
-		photoId = TGStoryLargestPhotoIdOf(((TDStoryContentPhoto *)content).photo);
-	} else if ([content isKindOfClass:[TDStoryContentVideo class]]) {
-		kind = @"video";
-		TDStoryContentVideo *videoContent = (TDStoryContentVideo *)content;
-		TDStoryVideo *video = videoContent.alternativeVideo ?: videoContent.video;
-		videoId = video.video ? @(video.video.identifier) : nil;
-		duration = @(video.duration);
-		width = @(video.width);
-		height = @(video.height);
-		photoId = video.thumbnail.file ? @(video.thumbnail.file.identifier) : nil;
-	} else if ([content isKindOfClass:[TDStoryContentLive class]]) {
-		kind = @"live";
-	}
-
-	TDStoryInteractionInfo *info = story.interactionInfo;
-	TDStoryRepostInfo *repost = story.repostInfo;
-	NSString *repostFrom = @"";
-	if ([repost.origin isKindOfClass:[TDStoryOriginHiddenUser class]])
-		repostFrom = ((TDStoryOriginHiddenUser *)repost.origin).posterName ?: @"";
-
-	NSMutableArray *areas = [NSMutableArray array];
-	for (TDStoryArea *area in story.areas)
-		[areas addObject:TGStoryAreaPresentation(area)];
-
-	TDStoryPrivacySettings *privacy = story.privacySettings;
-	NSArray *privacyUserIds = @[];
-	NSArray *exceptUserIds = @[];
-	if ([privacy isKindOfClass:[TDStoryPrivacySettingsSelectedUsers class]])
-		privacyUserIds = ((TDStoryPrivacySettingsSelectedUsers *)privacy).userIds ?: @[];
-	if ([privacy isKindOfClass:[TDStoryPrivacySettingsEveryone class]])
-		exceptUserIds = ((TDStoryPrivacySettingsEveryone *)privacy).exceptUserIds ?: @[];
-	else if ([privacy isKindOfClass:[TDStoryPrivacySettingsContacts class]])
-		exceptUserIds = ((TDStoryPrivacySettingsContacts *)privacy).exceptUserIds ?: @[];
-
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"id"] = @(story.identifier);
-	out[@"chatId"] = @(story.posterChatId);
-	out[@"senderId"] = @(TGStorySenderIdOf(story.posterId));
-	out[@"date"] = @(story.date);
-	out[@"caption"] = story.caption.text ?: @"";
-	out[@"kind"] = kind;
-	if (photoId)
-		out[@"photoId"] = photoId;
-	if (videoId)
-		out[@"videoId"] = videoId;
-	out[@"duration"] = duration;
-	out[@"width"] = width;
-	out[@"height"] = height;
-	out[@"views"] = @(info.viewCount);
-	out[@"forwards"] = @(info.forwardCount);
-	out[@"reactions"] = @(info.reactionCount);
-	out[@"myReaction"] = TGStoryReactionEmojiOf(story.chosenReactionType);
-	out[@"privacy"] = TGStoryPrivacyNameOf(privacy);
-	out[@"privacyUserIds"] = privacyUserIds;
-	out[@"privacyExceptUserIds"] = exceptUserIds;
-	out[@"isEdited"] = @(story.isEdited);
-	out[@"isBeingPosted"] = @(story.isBeingPosted);
-	out[@"isBeingEdited"] = @(story.isBeingEdited);
-	out[@"onProfile"] = @(story.isPostedToChatPage);
-	out[@"canAddToAlbum"] = @(story.canBeAddedToAlbum);
-	out[@"canDelete"] = @(story.canBeDeleted);
-	out[@"canEdit"] = @(story.canBeEdited);
-	out[@"canForward"] = @(story.canBeForwarded);
-	out[@"canReply"] = @(story.canBeReplied);
-	out[@"canSetPrivacy"] = @(story.canSetPrivacySettings);
-	out[@"canToggleProfile"] = @(story.canToggleIsPostedToChatPage);
-	out[@"canGetViewers"] = @(story.canGetInteractions);
-	out[@"canGetStatistics"] = @(story.canGetStatistics);
-	out[@"expiredViewers"] = @(story.hasExpiredViewers);
-	out[@"repostFrom"] = repostFrom;
-	out[@"albumIds"] = story.albumIds ?: @[];
-	out[@"areas"] = areas;
-	return out;
-}
-
-NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDStory *story in stories) {
-		@autoreleasepool {
-			NSDictionary *flat = TGStoryPresentation(story);
-			if (flat)
-				[out addObject:flat];
-		}
-	}
-	return out;
-}
-
-NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
-	if (!album.identifier)
-		return nil;
-	return @{
-		@"id" : @(album.identifier),
-		@"name" : album.name ?: @"",
-	};
 }
 
 BOOL TGStoryIsVideo(TDStory *story) {

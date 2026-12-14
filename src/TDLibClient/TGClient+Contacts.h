@@ -4,6 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class TDUser;
 @class TDError;
+@class TDCheckChatUsernameResult;
 @class TDBirthdate;
 @class TDUpdateContactCloseBirthdays;
 
@@ -61,7 +62,7 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 - (void)myUsernamesWithCompletion:(void (^ _Nullable)(NSDictionary * _Nullable usernames, TDError * _Nullable error))completion;
 
 - (void)checkUsernameAvailable:(NSString *)username
-					completion:(void (^ _Nullable)(NSString * _Nullable status, TDError * _Nullable error))completion;
+					completion:(void (^ _Nullable)(TDCheckChatUsernameResult * _Nullable result, TDError * _Nullable error))completion;
 
 #pragma mark - profile photos
 
