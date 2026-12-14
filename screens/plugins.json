@@ -1,6 +1,22 @@
 {
   "plugins": [
     {
+      "kind": "InstantBlock",
+      "class": "TGInstantViewBlockData",
+      "factory": "dataWithView:photo:source:linkAction:",
+      "args": ["view", "photo", "source"],
+      "placement": "row",
+      "rowEvents": ["onLink"],
+      "props": {
+        "view": "object:TGInstantViewItem",
+        "photo": "object:UIImage",
+        "source": "object:TDPageBlock",
+        "height": "number",
+        "onLink": "event:link"
+      },
+      "children": "none"
+    },
+    {
       "kind": "ProfileHeader",
       "class": "TGProfileHeaderData",
       "factory": "profileHeaderWithVariant:",
