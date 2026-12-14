@@ -29,28 +29,12 @@
 #import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
 #import "TGImageRender.h"
+#import "TGChatReplySwipeLayout.h"
 
 @implementation TGChatViewController (Gestures)
 
 static const CGFloat kInputSwipeDismissDistance = 18.0f;
 static const CGFloat kInputSwipeDismissVelocity = 260.0f;
-
-static const CGFloat kReplySwipeIconSize = 33.0f;
-static const CGFloat kReplySwipeIncomingTrigger = 45.0f;
-static const CGFloat kReplySwipeOutgoingTrigger = 60.0f;
-static const CGFloat kReplySwipeIncomingInset = -24.0f;
-static const CGFloat kReplySwipeOutgoingInset = 10.0f;
-static const CGFloat kReplySwipeBandRange = 100.0f;
-static const CGFloat kReplySwipeBandCoefficient = 0.4f;
-static const CGFloat kReplySwipeMaxOffset = 180.0f;
-
-static CGFloat TGReplySwipeBandedOffset(CGFloat offset, CGFloat bandingStart) {
-	if (offset < bandingStart)
-		return offset;
-	CGFloat banded = offset - bandingStart;
-	CGFloat eased = 1.0f - (1.0f / ((banded * kReplySwipeBandCoefficient / kReplySwipeBandRange) + 1.0f));
-	return bandingStart + eased * kReplySwipeBandRange;
-}
 
 static UIImage *TGReplySwipeArrowImage(void) {
 	static UIImage *image = nil;
@@ -285,14 +269,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (CGFloat)replySwipeTriggerForRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	return m.message.isOutgoing ? kReplySwipeOutgoingTrigger
-										: kReplySwipeIncomingTrigger;
+	return TGChatReplySwipeTrigger(m.message.isOutgoing);
 }
 
 - (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	return m.message.isOutgoing ? kReplySwipeOutgoingInset
-										: kReplySwipeIncomingInset;
+	return TGChatReplySwipeArrowInset(m.message.isOutgoing);
 }
 
 - (void)placeReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell forRow:(NSInteger)row {
@@ -303,11 +285,11 @@ static UIImage *TGReplySwipeArrowImage(void) {
 			carrier = [[UIView alloc] init];
 		carrier.backgroundColor = [UIColor clearColor];
 		carrier.userInteractionEnabled = NO;
-		carrier.bounds = CGRectMake(0, 0, kReplySwipeIconSize, kReplySwipeIconSize);
+		carrier.bounds = TGChatReplySwipeIconFrame();
 
 		UIView *plate = [[UIView alloc] initWithFrame:carrier.bounds];
 		plate.backgroundColor = TGSystemPlateColour();
-		plate.layer.cornerRadius = kReplySwipeIconSize / 2.0f;
+		plate.layer.cornerRadius = TGChatReplySwipeIconSide / 2.0f;
 		plate.userInteractionEnabled = NO;
 
 		UIImageView *glyph = [[UIImageView alloc] initWithFrame:plate.bounds];
@@ -326,10 +308,8 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 	CGRect box = cell.contentView.bounds;
 	cell.replyArrow.transform = CGAffineTransformIdentity;
-	cell.replyArrow.center = CGPointMake(
-		box.size.width + [self replySwipeArrowInsetForRow:row] +
-			kReplySwipeIconSize / 2.0f,
-		(box.size.height + box.origin.y) / 2.0f);
+	cell.replyArrow.center = TGChatReplySwipeArrowCentre(box,
+		[self replySwipeArrowInsetForRow:row]);
 	cell.replyArrowPlate.transform = CGAffineTransformMakeScale(0.65f, 0.65f);
 	cell.replyArrowPlate.alpha = 0.0f;
 	cell.replyArrow.hidden = NO;
@@ -431,8 +411,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	CGFloat dragged = MAX(0.0f, -[pan translationInView:cell].x);
 
 	if (pan.state == UIGestureRecognizerStateChanged) {
-		CGFloat offset = MIN(kReplySwipeMaxOffset,
-			TGReplySwipeBandedOffset(dragged, trigger));
+		CGFloat offset = TGChatReplySwipeOffset(dragged, trigger);
 		self.swipeOffset = offset;
 		[self applyReplySwipeOffset:offset toCell:cell];
 		[self updateReplyArrowInCell:cell progress:offset / trigger];
