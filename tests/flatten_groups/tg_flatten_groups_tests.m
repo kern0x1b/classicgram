@@ -27,8 +27,8 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void) {
 
 	TDProfileTab *tab = [TDProfileTab objectWithJSON:TDFixtureJSON(@"profileTabMedia", @{})];
 
-	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(tab) isEqualToString:@"media"],
-		"a profileTabMedia tab must strip the profileTab prefix and lowercase the remainder");
+	TGTestExpectTrue(&outcome, TGGroupsProfileTabKind(tab) == TDProfileTabKindProfileTabMedia,
+		"a profileTabMedia tab must map to the media tab kind");
 
 	return outcome;
 }
@@ -37,13 +37,13 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrSho
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{@"@type" : @"somethingElse"}]) isEqualToString:@""],
-		"a type without the profileTab prefix must flatten to an empty string");
+		TGGroupsProfileTabKind([TDProfileTab objectWithJSON:@{@"@type" : @"somethingElse"}]) == TDProfileTabKindUnknown,
+		"a type without the profileTab prefix must map to unknown");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{}]) isEqualToString:@""],
-		"a type equal to the bare prefix with nothing after it must flatten to an empty string");
-	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(nil) isEqualToString:@""],
-		"a nil tab must flatten to an empty string, not crash");
+		TGGroupsProfileTabKind([TDProfileTab objectWithJSON:@{}]) == TDProfileTabKindUnknown,
+		"a type equal to the bare prefix with nothing after it must map to unknown");
+	TGTestExpectTrue(&outcome, TGGroupsProfileTabKind(nil) == TDProfileTabKindUnknown,
+		"a nil tab must map to unknown, not crash");
 
 	return outcome;
 }

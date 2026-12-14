@@ -508,17 +508,33 @@ static NSString *TGString(id value) {
 	} completion:completion];
 }
 
-- (void)setGroup:(int64_t)chatId mainProfileTab:(NSString *)tab
-		completion:(void (^)(TDError *))completion {
-	NSString *name = tab.lowercaseString;
-	if (!name.length) {
-		if (completion)
-			completion(TGGroupsFailure(@"Profile tab is empty"));
-		return;
+static TDProfileTab *TGGroupsProfileTabForKind(TDProfileTabKind kind) {
+	switch (kind) {
+		case TDProfileTabKindProfileTabPosts:
+			return [[TDProfileTabPosts alloc] init];
+		case TDProfileTabKindProfileTabGifts:
+			return [[TDProfileTabGifts alloc] init];
+		case TDProfileTabKindProfileTabMedia:
+			return [[TDProfileTabMedia alloc] init];
+		case TDProfileTabKindProfileTabFiles:
+			return [[TDProfileTabFiles alloc] init];
+		case TDProfileTabKindProfileTabLinks:
+			return [[TDProfileTabLinks alloc] init];
+		case TDProfileTabKindProfileTabMusic:
+			return [[TDProfileTabMusic alloc] init];
+		case TDProfileTabKindProfileTabVoice:
+			return [[TDProfileTabVoice alloc] init];
+		case TDProfileTabKindProfileTabGifs:
+			return [[TDProfileTabGifs alloc] init];
+		case TDProfileTabKindUnknown:
+			return nil;
 	}
-	NSString *type = [NSString stringWithFormat:@"profileTab%@",
-		TGStringWithFirstCharacterUppercased(name)];
-	TDProfileTab *profileTab = [TDProfileTab objectWithTypeName:type];
+	return nil;
+}
+
+- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTabKind)tab
+		completion:(void (^)(TDError *))completion {
+	TDProfileTab *profileTab = TGGroupsProfileTabForKind(tab);
 	if (!profileTab) {
 		if (completion)
 			completion(TGGroupsFailure(@"Unknown profile tab"));
