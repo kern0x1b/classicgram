@@ -6,6 +6,7 @@
 #import "TGChatListHelpers.h"
 #import "TGStorageService.h"
 #import "TGChatService.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGChatIdPickerViewController () <TGChatIdPickerListHandler> {
 	NSMutableSet *_selected;
@@ -125,10 +126,7 @@
 		return;
 	}
 	UIViewController *presented = navigation ?: self;
-	if ([presented respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[presented dismissViewControllerAnimated:YES completion:nil];
-	else
-		[presented dismissModalViewControllerAnimated:YES];
+	[presented tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 @end

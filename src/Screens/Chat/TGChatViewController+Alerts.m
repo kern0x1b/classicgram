@@ -100,6 +100,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self
+						anchorRect:CGRectZero
+						anchorView:nil
 						completion:^(int64_t addedChatId, TDError *addError) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
