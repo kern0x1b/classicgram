@@ -14,7 +14,7 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
 -- The revenant commit this repository is pinned to. Every revenant@ entry of the lock must name it.
-local PIN = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8"
+local PIN = "110b0707353e0fb05cd61cc5093ed8bf1ad73ecd"
 
 local function read(file)
     local handle = io.open(file, "rb")
