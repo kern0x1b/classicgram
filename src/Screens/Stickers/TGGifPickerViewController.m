@@ -1,4 +1,5 @@
 #import "TGGifPickerViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGIcons.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
@@ -23,7 +24,6 @@
 static const CGFloat kGifCategoryStripHeight = 38.0f;
 static const CGFloat kGifGridSpacing = 3.0f;
 static const CGFloat kGifColumnWidthTarget = 150.0f;
-static const NSTimeInterval kGifSearchDelay = 0.4;
 static const CGFloat kGifWindowMargin = 220.0f;
 
 static TDAnimation *TGGifAnimationOf(id gif) {
@@ -826,7 +826,7 @@ static NSCache *TGGifVideoStillMemory(void) {
 - (void)scheduleDelayedSearch {
 	NSInteger generation = ++self.generation;
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kGifSearchDelay * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGGifPickerViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.generation)
