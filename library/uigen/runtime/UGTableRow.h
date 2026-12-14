@@ -34,7 +34,6 @@ typedef NS_ENUM(NSInteger, UGTableRowTone) {
 	UGTableRowToneDisabled
 };
 
-// How a text field capitalizes what the user types; the controller maps it to the keyboard.
 typedef NS_ENUM(NSInteger, UGTableTextCapitalization) {
 	UGTableTextCapitalizationNone,
 	UGTableTextCapitalizationWords,
@@ -95,10 +94,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
 @property (nonatomic, assign) BOOL returnsToNext;
-// Set when the spec names the capitalization; otherwise the field keeps the keyboard's default.
 @property (nonatomic, assign) BOOL overridesCapitalization;
 @property (nonatomic, assign) UGTableTextCapitalization textCapitalization;
-// The font the text field draws its text in; the default is the 17-point system font.
 @property (nonatomic, assign) UGTableTextStyle textFieldStyle;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;

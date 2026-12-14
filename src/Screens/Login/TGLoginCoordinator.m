@@ -15,13 +15,10 @@
 @property (nonatomic, weak) UIWindow *window;
 @property (nonatomic, strong, nullable) TGLoginCodeViewController *codeViewController;
 @property (nonatomic, strong, nullable) TGLoginPasswordViewController *passwordViewController;
-// The password step and the recovery and new-password steps pushed after it.
 @property (nonatomic, strong) NSMutableArray *passwordFamilyControllers;
 @property (nonatomic, strong, nullable) TGLoginEmailViewController *emailViewController;
 @property (nonatomic, strong, nullable) TGLoginEmailCodeViewController *emailCodeViewController;
-// The email step and the email code step, which stay together on the stack.
 @property (nonatomic, strong) NSMutableArray *emailFamilyControllers;
-// The registration step, asking for the first and last name once TDLib is ready for them.
 @property (nonatomic, strong, nullable) TGLoginRegistrationViewController *registrationViewController;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
@@ -207,7 +204,6 @@
 	[nav pushViewController:newPassword animated:NO];
 }
 
-// Takes one step off the stack: the top one is popped, any other is removed.
 - (void)removePasswordFamilyController:(UIViewController *)controller {
 	if (controller == nil)
 		return;
@@ -224,8 +220,6 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
-// Takes the password step and the steps after it off the stack, as the states
-// after the password step require.
 - (void)leavePasswordStep {
 	if (self.passwordViewController == nil)
 		return;
@@ -241,7 +235,6 @@
 }
 
 - (void)showEmailStep {
-	// TDLib is back at the address, so a code screen left over from a reset goes.
 	if (self.emailCodeViewController != nil)
 		[self removeEmailFamilyController:self.emailCodeViewController];
 	if (self.emailViewController != nil || self.loginSession == nil)
@@ -291,7 +284,6 @@
 	[nav pushViewController:code animated:NO];
 }
 
-// Takes one email step off the stack: the top one is popped, any other removed.
 - (void)removeEmailFamilyController:(UIViewController *)controller {
 	if (controller == nil)
 		return;
@@ -310,7 +302,6 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
-// Takes the email steps off the stack once TDLib has moved past them.
 - (void)leaveEmailFamily {
 	if (self.emailViewController == nil && self.emailCodeViewController == nil)
 		return;
@@ -343,7 +334,6 @@
 	[nav pushViewController:registration animated:NO];
 }
 
-// Takes the registration step off the stack once TDLib has moved past it.
 - (void)leaveRegistrationStep {
 	TGLoginRegistrationViewController *registration = self.registrationViewController;
 	if (registration == nil)

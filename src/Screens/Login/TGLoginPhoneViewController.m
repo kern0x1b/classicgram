@@ -60,7 +60,6 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	return [TGLoginPhoneFormat formatNationalNumber:nationalDigits dialDigits:[TGLoginSession digitsOnly:self.countryCodeText]];
 }
 
-// Names the country the calling code belongs to, or says the code is missing or wrong.
 - (void)updateCountryNameForDialCode {
 	NSString *dial = self.countryCodeText;
 	NSString *countryId = dial.length >= 2 ? [TGLoginSession countryIdForDialCode:dial preferring:[self currentCountryId]] : nil;
@@ -186,7 +185,6 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	completion(nil);
 }
 
-// The modal navigation bar's Cancel leaves the task directly, as the HIG asks.
 - (void)cancel {
 	if (self.onCancelled)
 		self.onCancelled();
@@ -235,7 +233,6 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 	[self refreshScreen];
 }
 
-// The field has ended editing: the number-info query runs then, as the old controller's did.
 - (void)phoneEditingEnded {
 	[self queryNumberInfoIfNeeded];
 }

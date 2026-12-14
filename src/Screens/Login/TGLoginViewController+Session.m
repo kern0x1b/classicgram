@@ -1,8 +1,5 @@
 #import "TGLoginViewControllerInternal.h"
 
-// Forwards the login step state to TGLoginSession. The session is created on
-// first use, so the controller's init does not change.
-
 @implementation TGLoginViewController (Session)
 
 - (TGLoginSession *)loginSession {

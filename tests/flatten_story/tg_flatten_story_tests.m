@@ -56,7 +56,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{
+		@"position" : TDFixtureJSON(@"areaPosition", @{
 			@"x_percentage" : @10.0,
 			@"y_percentage" : @20.0,
 			@"width_percentage" : @30.0,
@@ -92,7 +92,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeVenue", @{
 			@"venue" : TDFixtureJSON(@"venue", @{
 				@"title" : @"Coffee Shop",
@@ -123,7 +123,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeSuggestedReaction", @{
 			@"reaction_type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F525"}),
 		}),
@@ -143,7 +143,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeMessage", @{
 			@"chat_id" : @9001,
 			@"message_id" : @123456,
@@ -166,7 +166,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://example.com"}),
 	});
 
@@ -184,7 +184,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeWeather", @{ @"emoji" : @"\U00002600", @"temperature" : @21.6}),
 	});
 
@@ -204,7 +204,7 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : TDFixtureJSON(@"storyAreaTypeUpgradedGift", @{ @"gift_name" : @"Golden Star"}),
 	});
 
@@ -222,7 +222,7 @@ TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+		@"position" : TDFixtureJSON(@"areaPosition", @{}),
 		@"type" : @{@"@type" : @"storyAreaTypeSomethingFuture"},
 	});
 
@@ -376,12 +376,12 @@ TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void) {
 		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
 		@"areas" : @[
 			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+				@"position" : TDFixtureJSON(@"areaPosition", @{}),
 				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://a.example"}),
 			}),
 			@"not a dictionary",
 			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"storyAreaPosition", @{}),
+				@"position" : TDFixtureJSON(@"areaPosition", @{}),
 				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://b.example"}),
 			}),
 		],

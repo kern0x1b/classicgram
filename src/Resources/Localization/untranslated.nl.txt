@@ -2162,6 +2162,7 @@ ReportPeer.ReasonSpam
 ReportPeer.ReasonUnrelatedLocation
 ReportPeer.ReasonViolence
 ReportPeer.Report
+Request.TimedOut
 Resolve.ChannelErrorNotFound
 Resolve.ErrorNotFound
 RichTextPreview.Music
@@ -2270,6 +2271,7 @@ SocksProxySetup.ProxyStatusPing
 SocksProxySetup.ProxyStatusUnavailable
 SocksProxySetup.ProxyTelegram
 SocksProxySetup.ProxyType
+SocksProxySetup.ProxyUnsupported
 SocksProxySetup.SavedProxies
 SocksProxySetup.Secret
 SocksProxySetup.Title

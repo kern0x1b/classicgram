@@ -13,7 +13,6 @@ typedef UGTableScreen *(^UGTableScreenBuilder)(void);
 - (void)setSearchText:(NSString *)text;
 - (void)focusSearchField;
 - (void)focusRequestedField;
-// Shakes every text field on screen, to show that the input was refused.
 - (void)shakeTextFields;
 - (CGRect)rectForRowWithIdentifier:(NSString *)identifier;
 - (void)presentPhotoViewer;

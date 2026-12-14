@@ -8,8 +8,6 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-// The delete confirmation raised from the reset options. Its Delete button is the
-// first other button; only that button runs the deletion.
 static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 
 @interface TGLoginPasswordViewController () <TGLoginPasswordBridge, UIAlertViewDelegate>
@@ -115,8 +113,6 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 
 #pragma mark - Reset options and account deletion
 
-// The reset sheet offered when recovery is not possible. Only its Delete item
-// leads on, and only to the confirmation below.
 - (void)showPasswordResetOptions {
 	NSArray *actions = @[ [[TGActionSheetAction alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete() action:@"delete" type:TGActionSheetActionTypeDestructive],
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel] ];
@@ -139,8 +135,6 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
-// The deletion is only ever requested from this confirmation, and only its
-// Delete button leads to deleteAccountNow.
 - (void)confirmAccountDeletion {
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
