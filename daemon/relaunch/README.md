@@ -91,13 +91,7 @@ The notification itself was already local: `TGNotificationManager` builds
 `updateActiveNotifications` and already does burst folding, sound throttling and
 a bounded dedup set.
 
-Turn the whole in-app layer off without rebuilding:
-
-```
-defaults write /var/mobile/Library/Preferences/com.kern0x1b.telegram.plist backgroundDeliveryEnabled -bool NO
-```
-
-Check what it did, on the device, with the app running:
+Check the in-app layer's state, on the device, with the app running:
 
 ```
 uiopen telegramdev://bgstatus
