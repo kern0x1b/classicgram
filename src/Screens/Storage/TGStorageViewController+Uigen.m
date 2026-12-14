@@ -293,7 +293,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)selectTypeRowsModel:(NSDictionary *)model {
 	TDFileType *fileType = TGStorageFileTypeObject([model[@"kind"] integerValue]);
 	if (fileType)
-		[self confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([model[@"title"] lowercaseString])];
+		[self confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([model[@"title"] lowercaseString]) anchor:[self rectForRowWithIdentifier:[@"types_" stringByAppendingString:model[@"identifier"]]]];
 }
 
 - (void)selectChatRowsModel:(NSDictionary *)model {
@@ -315,14 +315,15 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)selectClearRowsModel:(NSDictionary *)model {
 	NSString *kind = model[@"kind"];
 	NSString *title = model[@"title"];
+	CGRect anchor = [self rectForRowWithIdentifier:[@"clear_" stringByAppendingString:model[@"identifier"]]];
 	if ([kind isEqualToString:@"drafts"]) {
-		[self deleteDraftsPressed];
+		[self deleteDraftsPressedWithAnchor:anchor];
 	} else if ([kind isEqualToString:@"photos"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:title anchor:anchor];
 	} else if ([kind isEqualToString:@"videos"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:title anchor:anchor];
 	} else if ([kind isEqualToString:@"files"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:title anchor:anchor];
 	}
 }
 
@@ -369,7 +370,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return;
 	self.pendingAction = TGStorageActionEverything;
 	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
+	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll() anchor:[self rectForRowWithIdentifier:@"everything.clear_all"]];
 }
 
 #pragma mark - business
@@ -677,7 +678,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGStr_Storage_ClearKind(TGStr_Cache_OtherFiles());
 }
 
-- (void)presentConfirmationWithTitle:(NSString *)title {
+- (void)presentConfirmationWithTitle:(NSString *)title anchor:(CGRect)anchor {
 	NSString *actionTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
 
 	TGActionSheet *sheet = [[TGActionSheet alloc]
@@ -691,10 +692,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	sheet.destructiveButtonIndex = 0;
 	[sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.cancelButtonIndex = 1;
-	if (self.tabBarController.tabBar)
+	if (self.tabBarController.tabBar && UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 - (void)presentPolicySheetForRow:(NSInteger)row {
@@ -715,26 +716,26 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 			[sheet addButtonWithTitle:TGStorageSizeName(TGStorageSizeValueAtIndex(i))];
 	}
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	if (self.tabBarController.tabBar)
+	if (self.tabBarController.tabBar && UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
 		[sheet tg_showFromRect:[self rectForRowWithIdentifier:row == 0 ? @"policy.keep_media" : @"policy.max_cache"] inView:self.tableView];
 }
 
-- (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title {
+- (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title anchor:(CGRect)anchor {
 	if (![self canClear])
 		return;
 	self.pendingAction = TGStorageActionKinds;
 	self.pendingFileTypes = fileTypes;
-	[self presentConfirmationWithTitle:title];
+	[self presentConfirmationWithTitle:title anchor:anchor];
 }
 
-- (void)deleteDraftsPressed {
+- (void)deleteDraftsPressedWithAnchor:(CGRect)anchor {
 	if (self.clearingDraftsFlag)
 		return;
 	self.pendingAction = TGStorageActionClearDrafts;
 	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
+	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts() anchor:anchor];
 }
 
 #pragma mark - UIActionSheetDelegate
