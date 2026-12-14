@@ -8,6 +8,7 @@
 #import "TGClient+Groups.h"
 #import "TGMentionSuggestionViewController.h"
 #import "TGMentionTrigger.h"
+#import "TGTheme.h"
 #import "TGSettingsService.h"
 #import "TGGroupService.h"
 
@@ -97,7 +98,17 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 	frame.size.height = height;
 	suggestions.view.frame = frame;
 	[suggestions showCandidates:candidates];
+	[self updateMentionSuggestionsRule];
 	[self layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
+}
+
+- (void)updateMentionSuggestionsRule {
+	UIView *view = self.mentionSuggestions.view;
+	CGFloat pixel = 1.0f / [UIScreen mainScreen].scale;
+	self.mentionSuggestionsRule.frame = CGRectMake(view.frame.origin.x, view.frame.origin.y - pixel,
+		view.frame.size.width, pixel);
+	self.mentionSuggestionsRule.hidden = view.hidden;
+	[self.view bringSubviewToFront:self.mentionSuggestionsRule];
 }
 
 - (void)buildMentionSuggestions {
@@ -113,6 +124,15 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 	[self.view addSubview:suggestions.view];
 	[suggestions didMoveToParentViewController:self];
 
+	UIView *rule = [[UIView alloc] initWithFrame:CGRectZero];
+	rule.backgroundColor = [[TGTheme shared] separatorColour];
+	rule.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+		UIViewAutoresizingFlexibleTopMargin;
+	rule.hidden = YES;
+	[self.view addSubview:rule];
+	self.mentionSuggestionsRule = rule;
+	self.mentionSuggestions = suggestions;
+
 	__weak typeof(self) weakSelf = self;
 	suggestions.onCandidatePicked = ^(id candidate) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -124,15 +144,13 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		}
 		[strongSelf insertMentionCandidate:candidate];
 	};
-	strip.onVisibilityChanged = ^(__unused BOOL visible) {
+	suggestions.onVisibilityChanged = ^(__unused BOOL visible) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		[strongSelf updateMentionSuggestionsRule];
 		[strongSelf layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
 	};
-
-	[self.view addSubview:strip];
-	self.mentionSuggestions = strip;
 }
 
 - (void)clearMentionSuggestions {

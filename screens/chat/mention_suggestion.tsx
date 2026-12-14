@@ -11,10 +11,10 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.screenTitle} tableStyle="plain" fidelity="plain_rows" background="clear">
+  <Screen title={dto.screenTitle} tableStyle="plain" fidelity="settings_grouped" background="clear">
     <Section>
       <FlatList data={dto.candidates} keyExtractor="position">
-        <Cell title={item.title} subtitle={item.subtitle} onPress={{select: true}} />
+        <Cell title={item.title} subtitle={item.subtitle} titleStyle="regular15" onPress={{select: true}} />
       </FlatList>
     </Section>
   </Screen>

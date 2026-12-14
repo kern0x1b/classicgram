@@ -108,6 +108,7 @@
 			strip.size.width = b.size.width;
 			self.mentionSuggestions.view.frame = strip;
 			[self.view bringSubviewToFront:self.mentionSuggestions.view];
+			[self updateMentionSuggestionsRule];
 			stackTop = strip.origin.y;
 		}
 		if (self.inlineQueryStrip && !self.inlineQueryStrip.hidden) {
