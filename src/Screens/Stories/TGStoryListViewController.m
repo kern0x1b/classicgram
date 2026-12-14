@@ -22,6 +22,7 @@
 #import "TGStoryRow.h"
 #import "TGStoryForward.h"
 #import "TGStoryHiddenPoster.h"
+#import "TGNotificationException.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -117,7 +118,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		else if (self.mode == TGStoryListHidden)
 			model = [self hiddenRowModelForPoster:row index:position];
 		else
-			model = [self rowModelForRow:row index:position];
+			model = [self exceptionRowModelForException:row index:position];
 		[models addObject:model];
 	}
 	return models;
@@ -179,20 +180,17 @@ static TDError *TGStoryListMissingFailure(void) {
 		chatId:0];
 }
 
-- (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
-	NSString *title = TGStoryString(row, @"name");
-	if (title.length == 0)
-		title = TGStoryString(row, @"title");
+- (TGStoryListRowModel *)exceptionRowModelForException:(TGNotificationException *)exception index:(NSInteger)index {
 	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
-		title:title
+		title:exception.title
 		detail:@""
 		disclosureWithLongPress:NO
 		disclosureOnly:NO
 		plainWithLongPress:NO
 		plainOnly:YES
 		index:index
-		storyId:TGStoryNumber(row, @"id")
-		chatId:TGStoryChatId(row, @"chatId")];
+		storyId:(NSInteger)exception.chatId
+		chatId:0];
 }
 
 - (void)refreshModels {
@@ -537,10 +535,8 @@ static TDError *TGStoryListMissingFailure(void) {
 		return;
 	}
 
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
-
 	if (self.mode == TGStoryListExceptions) {
-		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
+		[self askMutingForChat:[_rows objectAtIndex:(NSUInteger)index] anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
 		return;
 	}
 
@@ -583,8 +579,8 @@ static TDError *TGStoryListMissingFailure(void) {
 				  }];
 }
 
-- (void)askMutingForChat:(NSDictionary *)chat anchor:(CGRect)anchor {
-	int64_t chatId = TGStoryChatId(chat, @"id");
+- (void)askMutingForChat:(TGNotificationException *)chat anchor:(CGRect)anchor {
+	int64_t chatId = chat.chatId;
 	if (chatId == 0)
 		return;
 
@@ -594,7 +590,7 @@ static TDError *TGStoryListMissingFailure(void) {
 
 	__weak TGStoryListViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStoryString(chat, @"title")
+	sheet = [sheet initWithTitle:chat.title
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;

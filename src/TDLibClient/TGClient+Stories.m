@@ -19,6 +19,7 @@
 #import "TGStoryHiddenPoster.h"
 #import "TGStoryViewer.h"
 #import "TGStoryGraph.h"
+#import "TGNotificationException.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -705,12 +706,10 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGNotificationException *> *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
-				[out addObject:@{
-					@"id" : chatId,
-					@"title" : TGStorySenderName(weakSelf, chatId.longLongValue),
-				}];
+				[out addObject:[TGNotificationException storyExceptionWithChatId:chatId.longLongValue
+																		   title:TGStorySenderName(weakSelf, chatId.longLongValue)]];
 			}
 			completion(out, nil);
 		}];

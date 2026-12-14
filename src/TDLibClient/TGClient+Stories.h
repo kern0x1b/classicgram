@@ -9,6 +9,7 @@
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
 @class TGStoryViewer;
+@class TGNotificationException;
 @class TGStoryGraph;
 @class TDInputStoryArea;
 
@@ -217,7 +218,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
    storiesMuted:(BOOL)muted
 	 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
+- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray<TGNotificationException *> *chats, TDError *_Nullable error))completion;
 
 - (void)setStoryReactionNotificationSource:(NSString *)source;
 
