@@ -193,6 +193,14 @@
 	[self beginCreatingTopic];
 }
 
+- (BOOL)canReorder {
+	return [self pinnedCount] >= 2;
+}
+
+- (void)editPressed {
+	[self beginReordering];
+}
+
 - (void)finishReordering {
 	[self setEditing:NO animated:YES];
 }

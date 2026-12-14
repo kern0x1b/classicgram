@@ -5,7 +5,7 @@ export const contract: ScreenContract = {
   content: {
     pinned: {list: "item"}, topics: {list: "item"},
     screenTitle: "text", showsPinnedSection: "bool", hasMoreTopics: "bool",
-    showsNewTopicButton: "bool",
+    showsNewTopicButton: "bool", canReorder: "bool",
   },
   item: {identifier: "text", topic: "object", avatar: "object", canDelete: "bool"},
   load: {bridge: "loadWithCompletion"},
@@ -14,6 +14,7 @@ export const contract: ScreenContract = {
     showsPinnedSection: {bridge: "showsPinnedSection", args: []},
     hasMoreTopics: {bridge: "hasMoreTopics", args: []},
     showsNewTopicButton: {bridge: "showsNewTopicButton", args: []},
+    canReorder: {bridge: "canReorder", args: []},
   },
   lists: {
     pinned: {model: "TGTopicRowModel", access: "object", imports: ["TGTopicRowModel.h"],
@@ -26,7 +27,7 @@ export const contract: ScreenContract = {
 export default (
   <Screen title={dto.screenTitle} tableStyle="plain" fidelity="plain_rows" onEditingEnd={delegate.endReordering}
     onRefresh={delegate.reloadTopics}
-    editable={true} editableLeft={true}
+    leftItems={[{title: {key: "Common.Edit"}, onPress: delegate.editPressed, enabled: dto.canReorder, visible: !dto.isEditing, bold: false}]}
     rightItems={[
       {title: {key: "ChatList.ContextMenuBadgeNew"}, onPress: delegate.newTopicPressed, visible: dto.showsNewTopicButton, bold: false},
       {title: {key: "Common.Done"}, onPress: delegate.finishReordering, visible: dto.isEditing, bold: true},
