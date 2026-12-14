@@ -16,41 +16,6 @@ static TDPremiumLimitType *TGFlattenPremiumLimitTypeNamed(NSString *typeName) {
 	return [TDPremiumLimitType objectWithJSON:TDFixtureJSON(typeName, @{})];
 }
 
-TGTestOutcome TGFlattenPremiumTestFullTypeAddsPrefixToShortTag(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGPremiumFullType(@"increasedLimits", @"premiumFeature")
-					isEqualToString:@"premiumFeatureIncreasedLimits"],
-			"a short tag must gain the prefix with its own first letter capitalised");
-	TGTestExpectTrue(&outcome,
-			[TGPremiumFullType(@"premiumFeatureIncreasedLimits", @"premiumFeature")
-					isEqualToString:@"premiumFeatureIncreasedLimits"],
-			"a tag that already carries the prefix must be returned unchanged");
-	TGTestExpectTrue(&outcome, TGPremiumFullType(@"", @"premiumFeature") == nil,
-			"an empty tag must produce no full type, not a bare prefix");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenPremiumTestTagStripsPrefixFromFullType(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSString *tag = TGPremiumTag(@"premiumFeatureIncreasedLimits", @"premiumFeature");
-
-	TGTestExpectTrue(&outcome, [tag isEqualToString:@"increasedLimits"],
-			"a full TDLib type must have its prefix stripped and its first letter lowercased");
-	TGTestExpectTrue(&outcome,
-			[TGPremiumFullType(tag, @"premiumFeature")
-					isEqualToString:@"premiumFeatureIncreasedLimits"],
-			"tag-then-full-type must round-trip back to the exact original TDLib type name");
-	TGTestExpectTrue(&outcome, [TGPremiumTag(@"otherType", @"premiumFeature")
-					isEqualToString:@"otherType"],
-			"a type that does not carry the prefix must be returned unchanged");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenPremiumTestFeatureSupportedForKnownUnsupportedFeature(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

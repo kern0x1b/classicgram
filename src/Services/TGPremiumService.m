@@ -17,17 +17,20 @@ static TDError *TGPremiumServiceFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:TGPremiumServiceFailureCode message:message];
 }
 
-static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
-	static NSArray<NSString *> *tags = nil;
-	if (!tags)
-		tags = @[
-			@"pinnedChatCount", @"chatFolderCount",
-			@"chatFolderChosenChatCount", @"pinnedArchivedChatCount",
-			@"supergroupCount", @"createdPublicChatCount",
-			@"savedAnimationCount", @"favoriteStickerCount",
-			@"messageTextLength", @"captionLength", @"bioLength",
-		];
-	return tags;
+static NSArray<TDPremiumLimitType *> *TGPremiumDisplayLimitTypes(void) {
+	return @[
+		[[TDPremiumLimitTypePinnedChatCount alloc] init],
+		[[TDPremiumLimitTypeChatFolderCount alloc] init],
+		[[TDPremiumLimitTypeChatFolderChosenChatCount alloc] init],
+		[[TDPremiumLimitTypePinnedArchivedChatCount alloc] init],
+		[[TDPremiumLimitTypeSupergroupCount alloc] init],
+		[[TDPremiumLimitTypeCreatedPublicChatCount alloc] init],
+		[[TDPremiumLimitTypeSavedAnimationCount alloc] init],
+		[[TDPremiumLimitTypeFavoriteStickerCount alloc] init],
+		[[TDPremiumLimitTypeMessageTextLength alloc] init],
+		[[TDPremiumLimitTypeCaptionLength alloc] init],
+		[[TDPremiumLimitTypeBioLength alloc] init],
+	];
 }
 
 @implementation TGPremiumService
@@ -78,15 +81,7 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 }
 
 + (void)premiumLimitsWithCompletion:(void (^)(NSArray<TDPremiumLimit *> *_Nullable limits, TDError *_Nullable error))completion {
-	NSMutableArray<TDPremiumLimitType *> *limitTypes = [NSMutableArray array];
-	for (NSString *tag in TGPremiumDisplayLimitTags()) {
-		NSString *fullType = TGPremiumFullType(tag, @"premiumLimitType");
-		if (!fullType) {
-			completion(nil, TGPremiumServiceFailure(@"PREMIUM_LIMIT_TYPE_UNKNOWN"));
-			return;
-		}
-		[limitTypes addObject:[TDPremiumLimitType objectWithTypeName:fullType]];
-	}
+	NSArray<TDPremiumLimitType *> *limitTypes = TGPremiumDisplayLimitTypes();
 	NSMutableArray *results = [NSMutableArray arrayWithCapacity:limitTypes.count];
 	for (NSUInteger index = 0; index < limitTypes.count; index++)
 		[results addObject:[NSNull null]];
