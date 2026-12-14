@@ -28,6 +28,8 @@
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
 #import "TGAlertView.h"
+#import "TGMusicPlayerBar.h"
+#import "TGMusicPlayerViewController.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
@@ -134,8 +136,36 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 @implementation RootViewController
 
++ (void)installMusicPlayerBarHooks {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		[TGMusicPlayerBar setHostProvider:^UIView * {
+			UINavigationController *detail = [RootViewController detailNavigationController];
+			if (detail && detail.isViewLoaded && detail.view.window)
+				return detail.view;
+			return nil;
+		}];
+
+		[TGMusicPlayerBar setFullPlayerPresenter:^{
+			UIViewController *host = [UIApplication sharedApplication].keyWindow.rootViewController;
+			while (host.presentedViewController)
+				host = host.presentedViewController;
+			if (!host)
+				return;
+
+			TGMusicPlayerViewController *screen = [[TGMusicPlayerViewController alloc] init];
+			UINavigationController *navigation =
+				[[UINavigationController alloc] initWithRootViewController:screen];
+			[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
+			navigation.modalTransitionStyle = UIModalTransitionStyleCoverVertical;
+			[host presentViewController:navigation animated:YES completion:nil];
+		}];
+	});
+}
+
 - (void)loadView {
 	[super loadView];
+	[RootViewController installMusicPlayerBarHooks];
 	self.layoutDelegate = [[TGTabsContainerViewDelegate alloc] init];
 	[TGHacks setLayoutDelegateForContainerView:self.view layoutDelegate:self.layoutDelegate];
 }

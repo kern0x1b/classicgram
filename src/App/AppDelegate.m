@@ -15,6 +15,7 @@
 #import "TGIcons.h"
 #import "TGIncomingCallRouter.h"
 #import "TGLaunchSafety.h"
+#import "TGProviders.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
 #import "TGLaunchTiming.h"
@@ -171,8 +172,7 @@
 								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
 
-	[self installMusicPlayerBarHooks];
-	[self installCrossLayerProviders];
+	[TGProviders install];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
 		[self installHarnessCommandWatcher];
