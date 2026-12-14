@@ -8,7 +8,7 @@
 
 @implementation TGMediaFullscreenController
 
-- (instancetype)initWithItems:(NSArray *)items index:(NSInteger)index {
+- (instancetype)initWithItems:(NSArray<TGMediaViewItem *> *)items index:(NSInteger)index {
 	self = [super init];
 	if (self) {
 		_items = [NSMutableArray arrayWithArray:items];
@@ -80,7 +80,7 @@
 	return orientation != UIInterfaceOrientationPortraitUpsideDown;
 }
 
-- (NSDictionary *)currentItem {
+- (TGMediaViewItem *)currentItem {
 	if (_currentIndex < 0 || _currentIndex >= (NSInteger)_items.count)
 		return nil;
 	return _items[_currentIndex];

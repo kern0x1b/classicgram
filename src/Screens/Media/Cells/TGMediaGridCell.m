@@ -94,29 +94,25 @@
 
 	for (NSInteger i = 0; i < (NSInteger)items.count; i++) {
 		TGMediaTileView *tile = _tiles[i];
-		NSDictionary *item = items[i];
+		TGMediaViewItem *item = items[i];
 
 		if (tile.superview != self.contentView)
 			[self.contentView addSubview:tile];
 
-		NSNumber *thumbId = item[@"thumbId"];
-		if (![thumbId isKindOfClass:NSNumber.class])
-			thumbId = nil;
+		NSNumber *thumbId = item.thumbFileId ? @(item.thumbFileId) : nil;
 
 		UIImage *instant = self.instantThumbnailProvider
 			? self.instantThumbnailProvider(item)
 			: nil;
-		NSString *stableKey = item[@"thumbUniqueId"];
-		if (![stableKey isKindOfClass:NSString.class])
-			stableKey = nil;
+		NSString *stableKey = item.thumbUniqueId.length ? item.thumbUniqueId : nil;
 		[tile loadWithFileId:thumbId
 				   stableKey:stableKey
 					  square:kMediaTileSide
 				 placeholder:instant ?: TGMediaTilePlaceholder()
 				   forceFade:false];
 
-		if ([item[@"isVideo"] boolValue]) {
-			NSString *duration = TGMediaFormatDuration([item[@"duration"] integerValue]);
+		if (item.isVideo) {
+			NSString *duration = TGMediaFormatDuration(item.duration);
 			[tile showVideoBadge:duration];
 			tile.accessibilityLabel = [NSString stringWithFormat:@"%@, %@",
 				TGStr_Message_Video(), duration];

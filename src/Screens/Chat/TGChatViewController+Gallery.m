@@ -35,6 +35,7 @@
 #import "TGCallViewController.h"
 #import "TGActionSheet.h"
 #import "TGMediaFullscreenController.h"
+#import "TGMediaViewItem.h"
 #import "TGMusicPlayer.h"
 #import "TGStarsViewController.h"
 #import "TGPremiumViewController.h"
@@ -61,7 +62,7 @@
 	[alert show];
 }
 
-- (NSDictionary *)galleryItemForMessage:(TGMessagePresentation *)m {
+- (TGMediaViewItem *)galleryItemForMessage:(TGMessagePresentation *)m {
 	BOOL isVideo = m.kind == TDMessageContentKindMessageVideo;
 	if (!isVideo && m.kind != TDMessageContentKindMessagePhoto)
 		return nil;
@@ -87,28 +88,20 @@
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,
 		[NSDate timeIntervalSinceReferenceDate]);
 
-	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"fullId" : fullId,
-		@"thumbId" : thumbId,
-		@"date" : m.date ?: @(0),
-		@"messageId" : m.messageId ?: @(0),
-		@"duration" : @(media.duration),
-		@"isVideo" : @(isVideo),
-		@"burns" : @([self messageBurnsOnOpening:m]),
-		@"destructTimer" : @(TGMessageDestructTimer(m)),
-		@"destructIn" : @(remainingDestructSeconds),
-	}];
-	if (caption)
-		item[@"caption"] = caption;
-	if (author)
-		item[@"author"] = author;
-	NSDictionary *minithumb = m.minithumbnail;
-	if (minithumb)
-		item[@"minithumb"] = minithumb;
-	return item;
+	return [TGMediaViewItem itemWithMessage:m.message
+							   thumbFileId:(int32_t)[thumbId longLongValue]
+								fullFileId:(int32_t)[fullId longLongValue]
+							 thumbUniqueId:nil
+								  duration:media.duration
+								   isVideo:isVideo
+								   caption:caption
+									author:author
+									 burns:[self messageBurnsOnOpening:m]
+							  destructTimer:TGMessageDestructTimer(m)
+								destructIn:remainingDestructSeconds];
 }
 
-- (NSArray *)galleryItemsForMessageId:(int64_t)messageId index:(NSInteger *)index {
+- (NSArray<TGMediaViewItem *> *)galleryItemsForMessageId:(int64_t)messageId index:(NSInteger *)index {
 	NSMutableArray *items = [NSMutableArray array];
 	if (index)
 		*index = 0;
@@ -116,7 +109,7 @@
 	for (TGMessagePresentation *m in self.messages) {
 		if ([self messageBurnsOnOpening:m] && m.message.identifier != messageId)
 			continue;
-		NSDictionary *item = [self galleryItemForMessage:m];
+		TGMediaViewItem *item = [self galleryItemForMessage:m];
 		if (!item)
 			continue;
 		if (index && messageId != 0 && m.message.identifier == messageId)
@@ -128,10 +121,10 @@
 
 - (void)showGalleryForMessage:(TGMessagePresentation *)m {
 	NSInteger index = 0;
-	NSArray *items = [self galleryItemsForMessageId:m.message.identifier index:&index];
+	NSArray<TGMediaViewItem *> *items = [self galleryItemsForMessageId:m.message.identifier index:&index];
 
 	if (items.count == 0) {
-		NSDictionary *only = [self galleryItemForMessage:m];
+		TGMediaViewItem *only = [self galleryItemForMessage:m];
 		if (!only)
 			return;
 		items = @[ only ];
@@ -166,19 +159,17 @@
 	if (!fileId || [fileId longLongValue] <= 0)
 		return;
 
-	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"fullId" : fileId,
-		@"thumbId" : fileId,
-		@"date" : @(0),
-		@"messageId" : @(0),
-		@"duration" : @(0),
-		@"isVideo" : @NO,
-		@"burns" : @NO,
-		@"destructTimer" : @0,
-		@"destructIn" : @0,
-	}];
-	if (preview.title)
-		item[@"caption"] = preview.title;
+	TGMediaViewItem *item = [TGMediaViewItem itemWithMessage:nil
+												 thumbFileId:(int32_t)[fileId longLongValue]
+												  fullFileId:(int32_t)[fileId longLongValue]
+											   thumbUniqueId:nil
+													duration:0
+													 isVideo:NO
+													 caption:preview.title
+													  author:nil
+													   burns:NO
+												destructTimer:0
+												  destructIn:0];
 
 	TGMediaFullscreenController *viewer = [[TGMediaFullscreenController alloc]
 		initWithItems:@[ item ]

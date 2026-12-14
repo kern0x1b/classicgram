@@ -7,7 +7,7 @@
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item) {
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item) {
 	NSData *bytes = TGMediaMinithumbForItem(item).data;
 	if (bytes.length == 0)
 		return nil;
@@ -143,7 +143,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	if (index >= (NSInteger)self.items.count)
 		index = (NSInteger)self.items.count - 1;
 
-	NSString *month = TGMediaMonthForDate(((TDMessage *)self.items[index][@"message"]).date);
+	NSString *month = TGMediaMonthForDate([self messageOfItem:self.items[index]].date);
 	if (month.length == 0)
 		return;
 

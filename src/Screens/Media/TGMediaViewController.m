@@ -133,10 +133,10 @@
 			data.baseIndex = base;
 			data.recycler = self.recycler;
 			data.gridDelegate = self;
-			data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+			data.instantThumbnailProvider = ^UIImage *(TGMediaViewItem *item) {
 				return TGMediaMinithumbImage(item);
 			};
-			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
+			int64_t messageId = [self messageOfItem:self.items[base]].identifier;
 			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 			model.messageId = messageId;
 			model.sectionTitle = @"";

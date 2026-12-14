@@ -1,4 +1,5 @@
 #import "TGMediaFullscreenController.h"
+#import "TGMediaViewItem.h"
 #import "TGMediaProgressRing.h"
 
 #import <MediaPlayer/MediaPlayer.h>
@@ -106,7 +107,7 @@
 @property (nonatomic, assign) NSInteger inlinePlayerIndex;
 @property (nonatomic, assign) BOOL inlinePlaying;
 
-- (NSDictionary *)currentItem;
+- (TGMediaViewItem *)currentItem;
 @end
 
 @interface TGMediaFullscreenController (Chrome)
@@ -145,8 +146,8 @@
 - (void)saveCurrentItem;
 - (void)forwardCurrentItem;
 - (void)pushForwardPickerForMessageId:(int64_t)messageId asCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions;
-- (void)presentActionsSheetWithItem:(NSDictionary *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile;
-- (void)presentDeleteSheetForItem:(NSDictionary *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone;
+- (void)presentActionsSheetWithItem:(TGMediaViewItem *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile;
+- (void)presentDeleteSheetForItem:(TGMediaViewItem *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone;
 - (void)deleteCurrentItemForEveryone:(BOOL)forEveryone;
 - (void)lookupStickerForCurrentItem;
 

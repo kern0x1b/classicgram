@@ -200,9 +200,7 @@
 }
 
 - (TDMessage *)messageOfItem:(id)item {
-	if ([item isKindOfClass:TGMediaListItem.class])
-		return ((TGMediaListItem *)item).message;
-	return ((NSDictionary *)item)[@"message"];
+	return ((id<TGMediaItemRecord>)item).message;
 }
 
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message {
