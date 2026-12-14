@@ -31,7 +31,6 @@
 #import "TGMessageRowCell.h"
 #import "TGChatMessageLayout.h"
 #import "TGImageDecode.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGMosaicLayout.h"
 #import "TGCallViewController.h"
 #import "TGActionSheet.h"
@@ -52,20 +51,24 @@
 	NSInteger row = [self rowForMessageId:messageId];
 	TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
 	NSString *title = TGFailedMessageTitle(found.sendErrorMessage);
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title
-					  delegate:self
-				   otherTitles:@[ TGStr_Conversation_MessageDialogRetry(), TGStr_Common_Delete() ]
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	sheet.tag = kFailedMessageSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_MessageDialogRetry() handler:^{
+		[weakSelf runFailedMessageOption:TGStr_Conversation_MessageDialogRetry()];
+	}]];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Common_Delete() handler:^{
+		[weakSelf runFailedMessageOption:TGStr_Common_Delete()];
+	}]];
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.failedMessageId = 0;
+	};
+	[actions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
 	CGRect anchorRect = (row != NSNotFound)
 		? [self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]]
 		: self.table.bounds;
-	[sheet tg_showFromRect:anchorRect inView:self.table];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:anchorRect inView:self.table];
 }
 
 - (void)runFailedMessageOption:(NSString *)chosen {

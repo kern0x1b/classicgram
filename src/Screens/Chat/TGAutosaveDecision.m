@@ -6,10 +6,10 @@ NSString *const TGAutosaveCategoryVideo = @"video";
 
 static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
-NSString *TGAutosaveCategoryForKind(NSString *kind) {
-	if ([kind isEqualToString:@"messagePhoto"])
+NSString *TGAutosaveCategoryForKind(TDMessageContentKind kind) {
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGAutosaveCategoryPhoto;
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGAutosaveCategoryVideo;
 	return nil;
 }

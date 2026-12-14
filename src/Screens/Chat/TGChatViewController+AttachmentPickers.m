@@ -133,49 +133,6 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	};
 }
 
-- (void)sendPendingPastedImage {
-	UIImage *image = self.pendingPastedImage;
-	self.pendingPastedImage = nil;
-	if (self.postingBlocked)
-		return;
-	if ([self blockSendForSlowMode])
-		return;
-	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
-		return;
-	}
-	__typeof__(self.chatId) chatId = self.chatId;
-	__typeof__(self.threadId) threadId = self.threadId;
-	__typeof__(self.directMessagesTopicId) topicId = self.directMessagesTopicId;
-	__typeof__(self.replyToId) replyToId = self.replyToId;
-	NSInteger destruct = [self mediaSelfDestruct];
-	NSDictionary *options = [self sendOptionsDictionary];
-	void (^sent)(TDMessage *, TDError *) =
-		[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
-	[self clearMediaSelfDestruct];
-	[self clearComposeState];
-	[self stageImageForSending:image completion:^(NSString *path) {
-		[TGMessageService sendChatAction:@"uploadingPhoto" toChat:chatId thread:threadId];
-		[TGMessageService sendPhotoAtPath:path
-								   toChat:chatId
-								   thread:threadId
-					  directMessagesTopic:topicId
-								  replyTo:replyToId
-								  caption:@""
-								  spoiler:NO
-					  selfDestructSeconds:destruct
-								  options:options
-							   completion:sent];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
-				[self reload];
-			});
-	}];
-}
 
 - (void)pickMusic {
 	if (self.postingBlocked)
@@ -323,7 +280,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
+		if (m.message.content.kind != TDMessageContentKindMessageLiveLocation)
 			continue;
 		if (!TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			return YES;
@@ -351,7 +308,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if ([self liveLocationTrackingHasExpired])
 		[self stopExpiredLiveLocationTracking];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
+		if (m.message.content.kind != TDMessageContentKindMessageLiveLocation)
 			continue;
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)

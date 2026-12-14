@@ -22,8 +22,6 @@ const CGFloat kSavedAvatar = 56.0f;
 const NSInteger kSavedTopicPage = 40;
 const NSInteger kSavedMessagePage = 60;
 const NSInteger kSavedScopeChats = 0;
-const NSInteger kSavedDeleteAlertTag = 71;
-const NSInteger kSavedRangeAlertTag = 72;
 const NSInteger kSavedReminderSheetTag = 75;
 const NSInteger kSavedModeSheetTag = 76;
 const NSInteger kSavedReminderMenuSheetTag = 77;
@@ -296,7 +294,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	TDMessage *message = presentation.message;
 
 	NSString *text = TGSearchTextForContent(message.content);
-	NSString *kindLabel = TGSavedKindLabel(message.content.typeName);
+	NSString *kindLabel = TGSavedKindLabel(message.content.kind);
 	BOOL hasText = text.length > 0;
 	NSString *title = hasText
 		? text

@@ -173,18 +173,21 @@
 - (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m {
 	if (![self wallpaperRevertTargetFor:m])
 		return;
-	UIAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:TGStr_Chat_WallpaperChangedAlertTitle()
-					 message:TGStr_Chat_WallpaperChangedAlertMessage()
-					delegate:self
-		   cancelButtonTitle:TGStr_Chat_WallpaperChangedKeep()
-		   otherButtonTitles:TGStr_Chat_WallpaperChangedRevert(), nil];
-	ask.tag = kWallpaperRevertAlertTag;
+	__weak typeof(self) weakSelf = self;
+	__block __weak TGAlertView *weakAlert = nil;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_WallpaperChangedAlertTitle()
+												  message:TGStr_Chat_WallpaperChangedAlertMessage()
+										cancelButtonTitle:TGStr_Chat_WallpaperChangedKeep()
+											okButtonTitle:TGStr_Chat_WallpaperChangedRevert()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleWallpaperRevertAlert:weakAlert okButtonPressed:okButtonPressed];
+										  }];
+	weakAlert = ask;
 	[ask show];
 }
 
-- (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleWallpaperRevertAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;

@@ -176,7 +176,7 @@ static const NSUInteger kMaxLivePictures = 12;
 				CGFloat limit = [self decodeLimitFor:m];
 				if (limit > [limits[fileId] floatValue])
 					limits[fileId] = @(limit);
-				kinds[fileId] = m.kind;
+				kinds[fileId] = @(m.kind);
 				messagesByFileId[fileId] = m;
 				if ([wanted containsObject:fileId])
 					continue;
@@ -195,7 +195,7 @@ static const NSUInteger kMaxLivePictures = 12;
 		CGFloat limit = [self decodeLimitFor:quoted];
 		if (limit > [limits[fileId] floatValue])
 			limits[fileId] = @(limit);
-		kinds[fileId] = quoted.kind;
+		kinds[fileId] = @(quoted.kind);
 		if (![wanted containsObject:fileId]) {
 			[wanted addObject:fileId];
 			[byProximity insertObject:fileId atIndex:0];
@@ -227,11 +227,11 @@ static const NSUInteger kMaxLivePictures = 12;
 			continue;
 		if ([self.imagesRequested containsObject:fileId])
 			continue;
-		NSString *kind = kinds[fileId];
+		TDMessageContentKind kind = (TDMessageContentKind)[kinds[fileId] integerValue];
 		NSString *category = TGAutoDownloadCategoryForKind(kind);
 		long long knownSize = [TGFileDownloadService knownStateOfFile:[fileId longLongValue]].size;
 		if (!TGShouldAutoDownloadFile(autoDownloadSettings, category, knownSize)) {
-			if ([kind isEqualToString:@"messagePhoto"]) {
+			if (kind == TDMessageContentKindMessagePhoto) {
 				[self.photoFilesFailed addObject:fileId];
 				[self refreshRowsShowingFile:fileId withImage:nil];
 			}
@@ -240,7 +240,7 @@ static const NSUInteger kMaxLivePictures = 12;
 		CGFloat limit = [limits[fileId] floatValue];
 		[self startPictureDownload:fileId
 					   decodeLimit:limit >= 1 ? limit : [self pictureDecodeLimit]];
-		if ([kind isEqualToString:@"messagePhoto"]) {
+		if (kind == TDMessageContentKindMessagePhoto) {
 			TGMessagePresentation *m = messagesByFileId[fileId];
 			if (m)
 				[self autosaveMessageIfNeeded:m];
@@ -465,7 +465,7 @@ static const NSUInteger kMaxLivePictures = 12;
 	[self refreshFileStatusForFile:fileIdNum];
 
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.kind isEqualToString:@"messageVoiceNote"])
+		if (m.kind != TDMessageContentKindMessageVoiceNote)
 			continue;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId || ![docId isEqualToNumber:fileIdNum])
@@ -498,8 +498,8 @@ static const NSUInteger kMaxLivePictures = 12;
 	return fileId ? self.images[fileId] : nil;
 }
 
-- (NSString *)pictureKindOf:(TGMessagePresentation *)m {
-	return [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+- (TDMessageContentKind)pictureKindOf:(TGMessagePresentation *)m {
+	return m.kind;
 }
 
 - (TGMessagePictureInputs)pictureInputsFor:(TGMessagePresentation *)m {
@@ -507,7 +507,7 @@ static const NSUInteger kMaxLivePictures = 12;
 		.mapCard = [self messageCarriesMapCard:m],
 		.burnsOnOpening = [self messageBurnsOnOpening:m],
 		.sticker = [self messageIsSticker:m],
-		.videoNote = [[self pictureKindOf:m] isEqualToString:@"messageVideoNote"],
+		.videoNote = [self pictureKindOf:m] == TDMessageContentKindMessageVideoNote,
 		.declared = [self declaredPixelSizeFor:m],
 	};
 	return inputs;
@@ -566,13 +566,13 @@ static const NSUInteger kMaxLivePictures = 12;
 		return NO;
 	if (![self pictureFileIdFor:m])
 		return NO;
-	NSString *kind = [self pictureKindOf:m];
-	return [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"] ||
-		[kind isEqualToString:@"messageVideoNote"] ||
-		[kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"];
+	TDMessageContentKind kind = [self pictureKindOf:m];
+	return kind == TDMessageContentKindMessagePhoto ||
+		kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation ||
+		kind == TDMessageContentKindMessageVideoNote ||
+		kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji;
 }
 
 - (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m {
@@ -583,7 +583,7 @@ static const NSUInteger kMaxLivePictures = 12;
 }
 
 - (BOOL)animatedEmojiWithoutSticker:(TGMessagePresentation *)m {
-	if (![m.kind isEqualToString:@"messageAnimatedEmoji"])
+	if (m.kind != TDMessageContentKindMessageAnimatedEmoji)
 		return NO;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.thumbnailFileId || media.fileId)
@@ -592,7 +592,7 @@ static const NSUInteger kMaxLivePictures = 12;
 }
 
 - (BOOL)messageDiceHasFinalArtwork:(TGMessagePresentation *)m {
-	if (![m.kind isEqualToString:@"messageDice"])
+	if (m.kind != TDMessageContentKindMessageDice)
 		return NO;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return media.thumbnailFileId != nil || media.fileId != nil;
@@ -601,9 +601,9 @@ static const NSUInteger kMaxLivePictures = 12;
 - (BOOL)messageIsSticker:(TGMessagePresentation *)m {
 	if ([self animatedEmojiWithoutSticker:m])
 		return NO;
-	NSString *kind = [self pictureKindOf:m];
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"])
+	TDMessageContentKind kind = [self pictureKindOf:m];
+	if (kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji)
 		return YES;
 	return [self messageDiceHasFinalArtwork:m];
 }
@@ -804,15 +804,17 @@ static const NSUInteger kMaxLivePictures = 12;
 }
 
 - (void)setMediaSpoilerCoverVisible:(BOOL)visible onView:(UIImageView *)view {
-	static const NSInteger kCoverTag = 0x5901;
-	UIView *cover = [view viewWithTag:kCoverTag];
 	if (!visible) {
-		[cover removeFromSuperview];
+		[[self.spoilerCoversByView objectForKey:view] removeFromSuperview];
+		[self.spoilerCoversByView removeObjectForKey:view];
 		return;
 	}
+	if (!self.spoilerCoversByView)
+		self.spoilerCoversByView = [NSMapTable weakToStrongObjectsMapTable];
+	UIView *cover = [self.spoilerCoversByView objectForKey:view];
 	if (!cover) {
 		cover = [[UIView alloc] initWithFrame:view.bounds];
-		cover.tag = kCoverTag;
+		[self.spoilerCoversByView setObject:cover forKey:view];
 		cover.userInteractionEnabled = NO;
 		cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 		cover.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35f];
@@ -842,9 +844,9 @@ static const NSUInteger kMaxLivePictures = 12;
 }
 
 - (UIImage *)stickerOutlineImageForMessage:(TGMessagePresentation *)m atSize:(CGSize)points {
-	NSString *kind = m.kind;
-	BOOL isSticker = [kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"];
+	TDMessageContentKind kind = m.kind;
+	BOOL isSticker = kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji;
 	if (!isSticker)
 		return nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];

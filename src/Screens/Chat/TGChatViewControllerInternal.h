@@ -69,10 +69,6 @@ UIColor *TGSenderColour(int64_t userId);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-extern const NSInteger kVideoNoteOverlayTag;
-extern const NSInteger kRoundNoteRimTag;
-extern const NSInteger kRoundNoteBadgeTag;
-extern const NSInteger kRoundNoteMuteTag;
 
 extern const CGFloat kRoundNoteRimInset;
 extern const CGFloat kRoundNoteRingWidth;
@@ -82,60 +78,8 @@ CGFloat TGRoundNoteRimWidth(void);
 UIColor *TGRoundNoteRimColour(void);
 UIImage *TGRoundNoteMuteBadge(void);
 
-extern const NSInteger kAttachSheetTag;
-extern const NSInteger kForwardSheetTag;
-extern const NSInteger kReportSheetTag;
-extern const NSInteger kSelectionDeleteSheetTag;
-extern const NSInteger kLinkSheetTag;
-extern const NSInteger kReportTextAlertTag;
-extern const NSInteger kPastePhotoAlertTag;
-extern const NSInteger kJoinLinkAlertTag;
-extern const NSInteger kModerationSheetTag;
-extern const NSInteger kModerationConfirmSheetTag;
-extern const NSInteger kAttachMoreSheetTag;
-extern const NSInteger kLocationSheetTag;
-extern const NSInteger kTextToolsSheetTag;
-extern const NSInteger kPinnedSheetTag;
-extern const NSInteger kSelectionMoreSheetTag;
-extern const NSInteger kVenueTitleAlertTag;
-extern const NSInteger kVenueAddressAlertTag;
-extern const NSInteger kChecklistAddAlertTag;
-extern const NSInteger kAddLanguagePackAlertTag;
-extern const NSInteger kPollAddOptionAlertTag;
-extern const NSInteger kAiSuggestionAlertTag;
-extern const NSInteger kAiRewriteStyleSheetTag;
 extern const NSInteger kAlbumSelectionLimit;
 extern const NSInteger kAlbumBatchLimit;
-extern const NSInteger kBotMenuSheetTag;
-extern const NSInteger kBotButtonsSheetTag;
-extern const NSInteger kBotPasswordAlertTag;
-extern const NSInteger kBotStartAlertTag;
-extern const NSInteger kAllowBotAlertTag;
-extern const NSInteger kTextLinksSheetTag;
-extern const NSInteger kPeerMenuSheetTag;
-extern const NSInteger kHeldLinkSheetTag;
-extern const NSInteger kFailedMessageSheetTag;
-extern const NSInteger kPinOptionsSheetTag;
-extern const NSInteger kActionBarBlockSheetTag;
-extern const NSInteger kActionBarReportAlertTag;
-extern const NSInteger kActionBarSharePhoneAlertTag;
-extern const NSInteger kEffectPickerSheetTag;
-extern const NSInteger kFactCheckAlertTag;
-extern const NSInteger kSendAsSheetTag;
-extern const NSInteger kApprovePostAlertTag;
-extern const NSInteger kDeclinePostAlertTag;
-extern const NSInteger kSuggestPostPriceAlertTag;
-extern const NSInteger kSuggestPostTimingSheetTag;
-extern const NSInteger kChecklistEditAlertTag;
-extern const NSInteger kChecklistDeleteTaskSheetTag;
-extern const NSInteger kChecklistTaskMenuSheetTag;
-extern const NSInteger kBankCardSheetTag;
-extern const NSInteger kGroupBotCommandsPickSheetTag;
-extern const NSInteger kQuoteOutdatedAlertTag;
-extern const NSInteger kWallpaperRevertAlertTag;
-extern const NSInteger kSuggestedPostDeleteWarningAlertTag;
-extern const NSInteger kBotRequestPhoneAlertTag;
-extern const NSInteger kBotRequestLocationAlertTag;
 
 typedef NS_ENUM(NSInteger, TGComposeMode) {
 	TGComposeModeNew = 0,
@@ -148,7 +92,6 @@ extern const NSInteger kHistoryPageLimit;
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
 	UIScrollViewDelegate,
-	UIAlertViewDelegate,
 	UITextViewDelegate,
 	ABPeoplePickerNavigationControllerDelegate,
 	MPMediaPickerControllerDelegate,
@@ -366,6 +309,7 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSArray *reportMessageIds;
 @property (nonatomic, copy) NSData *reportSelectionOptionId;
 @property (nonatomic, assign) int64_t factCheckMessageId;
+@property (nonatomic, assign) CGRect messageActionsAnchor;
 @property (nonatomic, assign) int64_t suggestedPostMessageId;
 @property (nonatomic, assign) int64_t suggestPostStarCount;
 @property (nonatomic, assign) int64_t suggestPostMessageIdForSchedule;
@@ -414,6 +358,15 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSArray<TGMessagePresentation *> *pinnedMessages;
 @property (nonatomic, assign) NSInteger pinnedIndex;
 @property (nonatomic, strong) UIView *pinnedBanner;
+@property (nonatomic, strong) UILabel *pinnedBannerCaptionLabel;
+@property (nonatomic, strong) UILabel *pinnedBannerBodyLabel;
+@property (nonatomic, strong) UIView *pinnedBannerHighlightPlate;
+@property (nonatomic, strong) UIView *videoNoteOverlayPlate;
+@property (nonatomic, strong) UIView *actionBarCloseButton;
+@property (nonatomic, strong) NSMutableArray *actionBarButtons;
+@property (nonatomic, strong) NSMutableArray *actionBarDividers;
+@property (nonatomic, strong) NSHashTable *peerGestureViews;
+@property (nonatomic, strong) NSMapTable *spoilerCoversByView;
 @property (nonatomic, assign) CGFloat pinnedBannerInset;
 @property (nonatomic, strong) NSArray *messagesBeforePinnedList;
 @property (nonatomic, strong) UIBarButtonItem *rightItemBeforePinnedList;
@@ -470,11 +423,9 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) UIButton *mentionButton;
 @property (nonatomic, assign) BOOL draftRestored;
 @property (nonatomic, copy) NSData *reportTextOptionId;
-@property (nonatomic, assign) BOOL reportTextOptional;
 @property (nonatomic, strong) UIView *datePickerPanel;
 @property (nonatomic, strong) UIDatePicker *schedulePicker;
 @property (nonatomic, strong) UIBarButtonItem *scheduleDoneButton;
-@property (nonatomic, strong) UIImage *pendingPastedImage;
 @property (nonatomic, strong) UILongPressGestureRecognizer *messageHold;
 @property (nonatomic, strong) UITapGestureRecognizer *backgroundTap;
 @property (nonatomic, strong) UIPanGestureRecognizer *inputBarDismissSwipe;
@@ -568,7 +519,8 @@ extern const NSInteger kHistoryPageLimit;
 #import "TGChatViewController+Checklist.h"
 #import "TGChatViewController+ComposeBanner.h"
 #import "TGChatViewController+Composer.h"
-#import "TGChatViewController+Core.h"
+#import "TGChatViewController+DisplayRows.h"
+#import "TGChatViewController+MessageUpdates.h"
 #import "TGChatViewController+Downloads.h"
 #import "TGChatViewController+Drafts.h"
 #import "TGChatViewController+FloatingControls.h"

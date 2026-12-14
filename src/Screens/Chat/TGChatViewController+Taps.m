@@ -31,7 +31,6 @@
 #import "TGMessageRowCell.h"
 #import "TGChatMessageLayout.h"
 #import "TGImageDecode.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGMosaicLayout.h"
 #import "TGCallViewController.h"
 #import "TGActionSheet.h"
@@ -54,7 +53,7 @@
 			(long)row, (long)[self displayRowCount]);
 		return;
 	}
-	NSLog(@"tap: row %ld, kind %@", (long)row, tapped.kind);
+	NSLog(@"tap: row %ld, kind %ld", (long)row, (long)tapped.kind);
 	[self tableView:self.table
 		didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 }
@@ -118,7 +117,7 @@
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
 		return;
-	NSString *kind = m.kind;
+	TDMessageContentKind kind = m.kind;
 
 	if (self.selecting) {
 		[self toggleSelectionOfRow:indexPath.row];
@@ -138,209 +137,419 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePinMessage"]) {
-		[self jumpToPinnedMessageBehind:m];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageChatSetBackground"] &&
-			[self wallpaperRevertTargetFor:m]) {
-		[self offerWallpaperRevertForMessage:m];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messagePremiumGiftCode"] &&
-			m.giftCode.length) {
-		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
-		[self.navigationController pushViewController:premium animated:YES];
-		[premium checkCode:m.giftCode];
-		return;
-	}
-
-	if (([kind isEqualToString:@"messageGiveaway"] || [kind isEqualToString:@"messageGiveawayWinners"]) &&
-			[m.messageId isKindOfClass:NSNumber.class]) {
-		[self showGiveawayStatusForMessage:m];
-		return;
+	switch (kind) {
+		case TDMessageContentKindMessagePinMessage:
+			[self jumpToPinnedMessageBehind:m];
+			return;
+		case TDMessageContentKindMessageChatSetBackground:
+			if ([self wallpaperRevertTargetFor:m]) {
+				[self offerWallpaperRevertForMessage:m];
+				return;
+			}
+			break;
+		case TDMessageContentKindMessagePremiumGiftCode:
+			if (m.giftCode.length) {
+				TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
+				[self.navigationController pushViewController:premium animated:YES];
+				[premium checkCode:m.giftCode];
+				return;
+			}
+			break;
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayWinners:
+			if ([m.messageId isKindOfClass:NSNumber.class]) {
+				[self showGiveawayStatusForMessage:m];
+				return;
+			}
+			break;
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotInvite:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageTonConnectRequest:
+		case TDMessageContentKindMessageTonWalletTransfer:
+		case TDMessageContentKindMessageUnpaidMessagesAllowedByLink:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindMessageWidget:
+			break;
 	}
 
 	NSTimeInterval offset = [self mediaTimestampInMessage:m];
 	if (offset >= 0 && [self openMediaTimestamp:offset forRow:indexPath.row])
 		return;
 
-	if ([kind isEqualToString:@"messageCall"] && !self.group) {
-		[self confirmCallBackWithVideo:((TDMessageCall *)m.message.content).isVideo];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messagePoll"] || [kind isEqualToString:@"messageChecklist"])
-		return;
-
-	if ([kind isEqualToString:@"messageRichMessage"]) {
-		[self openRichMessage:m];
-		return;
-	}
-
-	int64_t stickerSetId = [TGMessageMedia mediaOf:m.message].stickerSetId;
-	if ([kind isEqualToString:@"messageSticker"] && stickerSetId != 0) {
-		[self openStickerSetWithId:stickerSetId];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageInvoice"] && [m.messageId isKindOfClass:NSNumber.class]) {
-		int64_t messageId = m.message.identifier;
-		if ([m.message.content isKindOfClass:TDMessageInvoice.class] &&
-			((TDMessageInvoice *)m.message.content).receiptMessageId != 0)
-			[TGStarsViewController presentReceiptForMessage:messageId chat:self.chatId fromViewController:self];
-		else
-			[TGStarsViewController presentInvoiceForMessage:messageId chat:self.chatId fromViewController:self];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
-		int64_t paidMessageId = m.message.identifier;
-		int64_t stars = ((TDMessagePaidMedia *)m.message.content).starCount;
-		[TGStarsViewController
-			presentPaidMediaUnlockForMessage:paidMessageId
-										chat:self.chatId
-								   starCount:stars
-						  fromViewController:self];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageVoiceNote"] || [kind isEqualToString:@"messageAudio"] ||
-		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messagePhoto"]) {
-		if ([m.messageId isKindOfClass:NSNumber.class])
-			[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
-	}
-
-	if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
-		[self playAnimatedEmojiEffectFor:m.message.identifier];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageDocument"]) {
-		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
-		NSNumber *docId = media.fileId;
-		if (!docId)
+	switch (kind) {
+		case TDMessageContentKindMessageCall:
+			if (!self.group) {
+				[self confirmCallBackWithVideo:((TDMessageCall *)m.message.content).isVideo];
+				return;
+			}
+			break;
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessageChecklist:
 			return;
-		NSNumber *documentMessageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-		if (!documentMessageId)
+		case TDMessageContentKindMessageRichMessage:
+			[self openRichMessage:m];
 			return;
-		NSString *name = media.fileName.length ? media.fileName : @"file";
-		NSDictionary *state = [self fileStateFor:m];
-
-		if ([state[@"active"] boolValue] && ![state[@"local"] boolValue]) {
-			[self.filesBeingFetched removeObject:docId];
-			[TGFileDownloadService cancelDownloadOfFile:[docId longLongValue]
-										  onlyIfPending:NO];
-			[self refreshFileStatusForFile:docId];
-			return;
+		case TDMessageContentKindMessageSticker: {
+			int64_t stickerSetId = [TGMessageMedia mediaOf:m.message].stickerSetId;
+			if (stickerSetId != 0) {
+				[self openStickerSetWithId:stickerSetId];
+				return;
+			}
+			break;
 		}
-
-		[self.filesBeingFetched addObject:docId];
-		[self refreshFileStatusForFile:docId];
-		__weak typeof(self) weakSelf = self;
-		[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
+		case TDMessageContentKindMessageInvoice:
+			if ([m.messageId isKindOfClass:NSNumber.class]) {
+				int64_t messageId = m.message.identifier;
+				if ([m.message.content isKindOfClass:TDMessageInvoice.class] &&
+					((TDMessageInvoice *)m.message.content).receiptMessageId != 0)
+					[TGStarsViewController presentReceiptForMessage:messageId chat:self.chatId fromViewController:self];
+				else
+					[TGStarsViewController presentInvoiceForMessage:messageId chat:self.chatId fromViewController:self];
 				return;
-			[strongSelf.filesBeingFetched removeObject:docId];
-			[strongSelf refreshFileStatusForFile:docId];
-			if (!path)
+			}
+			break;
+		case TDMessageContentKindMessagePaidMedia:
+			if ([m.messageId isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(m.message.content)) {
+				int64_t paidMessageId = m.message.identifier;
+				int64_t stars = ((TDMessagePaidMedia *)m.message.content).starCount;
+				[TGStarsViewController
+					presentPaidMediaUnlockForMessage:paidMessageId
+												chat:self.chatId
+										   starCount:stars
+								  fromViewController:self];
 				return;
-			[TGMessageService messagePropertiesWithChatId:strongSelf.chatId
-												messageId:documentMessageId.longLongValue
-											   completion:^(TDMessageProperties *properties, TDError *error) {
-				TGChatViewController *innerSelf = weakSelf;
-				if (!innerSelf)
+			}
+			break;
+		case TDMessageContentKindMessagePhoto:
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
+			[self openPhotoMessage:m];
+			return;
+		case TDMessageContentKindMessageVideo:
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
+			[self playMovieMessage:m];
+			return;
+		case TDMessageContentKindMessageAnimation:
+			[self playMovieMessage:m];
+			return;
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageAudio:
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
+			[self playAudioMessage:m fromSeconds:0];
+			return;
+		case TDMessageContentKindMessageVideoNote: {
+			if ([m.messageId isKindOfClass:NSNumber.class])
+				[TGMessageService openMessageContentWithChatId:self.chatId messageId:m.message.identifier completion:nil];
+			NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
+			if (!docId)
+				return;
+			[self beginDownloadHUDForFile:[docId longLongValue]];
+			NSInteger videoNoteRow = indexPath.row;
+			__weak typeof(self) weakSelf = self;
+			[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
+				TGChatViewController *strongSelf = weakSelf;
+				if (!strongSelf)
 					return;
-				if (error != nil || !properties.canBeSaved) {
-					[TGSnackbar showInView:innerSelf.view
-									   text:TGStr_Toast_SavingContentRestricted()
-									seconds:3 onCommit:nil];
-					return;
-				}
-				NSString *documents = [NSSearchPathForDirectoriesInDomains(
-					NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
-				NSString *savedName = name.lastPathComponent;
-				NSString *docExtension = [TGMessageMedia mediaOf:m.message].fileExtension;
-				if (docExtension.length && [[savedName pathExtension] length] == 0)
-					savedName = [savedName stringByAppendingPathExtension:docExtension];
-				NSString *saved = [documents stringByAppendingPathComponent:savedName];
-				NSFileManager *files = [NSFileManager defaultManager];
-				[files removeItemAtPath:saved error:nil];
-				NSError *copyError = nil;
-				[files copyItemAtPath:path toPath:saved error:&copyError];
-				if (copyError)
-					return;
-				if ([innerSelf offerOpenInForFileAtPath:saved fromRow:indexPath.row])
-					return;
-				[innerSelf showAlertTitle:name message:TGStr_WebApp_Download_SavedToFiles()];
+				[strongSelf endDownloadHUDForFile:[docId longLongValue]];
+				if (path)
+					[strongSelf playVideoNoteAtPath:path row:videoNoteRow];
 			}];
-		}];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageVideoNote"]) {
-		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
-		if (!docId)
-			return;
-		[self beginDownloadHUDForFile:[docId longLongValue]];
-		NSInteger videoNoteRow = indexPath.row;
-		__weak typeof(self) weakSelf = self;
-		[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf endDownloadHUDForFile:[docId longLongValue]];
-			if (path)
-				[strongSelf playVideoNoteAtPath:path row:videoNoteRow];
-		}];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"]) {
-		[self playMovieMessage:m];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageVoiceNote"] ||
-		[kind isEqualToString:@"messageAudio"]) {
-		[self playAudioMessage:m fromSeconds:0];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageContact"]) {
-		int64_t contactId = ((TDMessageContact *)m.message.content).contact.userId;
-		if (contactId != 0) {
-			[self openProfileForUserId:contactId];
 			return;
 		}
-		NSString *phone = [self contactPhoneFor:m];
-		if (!phone.length)
+		case TDMessageContentKindMessageDocument:
+			[self tapDocumentMessage:m indexPath:indexPath];
 			return;
-		CGRect rowRect = [self.table rectForRowAtIndexPath:indexPath];
-		CGPoint where = [self.table convertPoint:CGPointMake(CGRectGetMidX(rowRect), CGRectGetMidY(rowRect))
-										   toView:self.view];
-		[self showPhoneMenuFor:phone atPoint:where
-					 firstName:((TDMessageContact *)m.message.content).contact.firstName
-					  lastName:((TDMessageContact *)m.message.content).contact.lastName];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messageText"]) {
-		[self openLinkInMessage:m];
-		return;
-	}
-
-	if ([kind isEqualToString:@"messagePhoto"]) {
-		[self openPhotoMessage:m];
-		return;
+		case TDMessageContentKindMessageContact: {
+			int64_t contactId = ((TDMessageContact *)m.message.content).contact.userId;
+			if (contactId != 0) {
+				[self openProfileForUserId:contactId];
+				return;
+			}
+			NSString *phone = [self contactPhoneFor:m];
+			if (!phone.length)
+				return;
+			CGRect rowRect = [self.table rectForRowAtIndexPath:indexPath];
+			CGPoint where = [self.table convertPoint:CGPointMake(CGRectGetMidX(rowRect), CGRectGetMidY(rowRect))
+											   toView:self.view];
+			[self showPhoneMenuFor:phone atPoint:where
+						 firstName:((TDMessageContact *)m.message.content).contact.firstName
+						  lastName:((TDMessageContact *)m.message.content).contact.lastName];
+			return;
+		}
+		case TDMessageContentKindMessageText:
+			if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
+				[self playAnimatedEmojiEffectFor:m.message.identifier];
+				return;
+			}
+			[self openLinkInMessage:m];
+			return;
+		case TDMessageContentKindMessageAnimatedEmoji:
+			if ([m.messageId isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
+				[self playAnimatedEmojiEffectFor:m.message.identifier];
+				return;
+			}
+			break;
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotInvite:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageTonConnectRequest:
+		case TDMessageContentKindMessageTonWalletTransfer:
+		case TDMessageContentKindMessageUnpaidMessagesAllowedByLink:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+		case TDMessageContentKindMessageWidget:
+			break;
 	}
 
 	[self tapFellThroughOnMessage:m];
+}
+
+- (void)tapDocumentMessage:(TGMessagePresentation *)m indexPath:(NSIndexPath *)indexPath {
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
+	NSNumber *docId = media.fileId;
+	if (!docId)
+		return;
+	NSNumber *documentMessageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+	if (!documentMessageId)
+		return;
+	NSString *name = media.fileName.length ? media.fileName : @"file";
+	NSDictionary *state = [self fileStateFor:m];
+
+	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue]) {
+		[self.filesBeingFetched removeObject:docId];
+		[TGFileDownloadService cancelDownloadOfFile:[docId longLongValue]
+									  onlyIfPending:NO];
+		[self refreshFileStatusForFile:docId];
+		return;
+	}
+
+	[self.filesBeingFetched addObject:docId];
+	[self refreshFileStatusForFile:docId];
+	__weak typeof(self) weakSelf = self;
+	[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf.filesBeingFetched removeObject:docId];
+		[strongSelf refreshFileStatusForFile:docId];
+		if (!path)
+			return;
+		[TGMessageService messagePropertiesWithChatId:strongSelf.chatId
+											messageId:documentMessageId.longLongValue
+										   completion:^(TDMessageProperties *properties, TDError *error) {
+			TGChatViewController *innerSelf = weakSelf;
+			if (!innerSelf)
+				return;
+			if (error != nil || !properties.canBeSaved) {
+				[TGSnackbar showInView:innerSelf.view
+								   text:TGStr_Toast_SavingContentRestricted()
+								seconds:3 onCommit:nil];
+				return;
+			}
+			NSString *documents = [NSSearchPathForDirectoriesInDomains(
+				NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
+			NSString *savedName = name.lastPathComponent;
+			NSString *docExtension = media.fileExtension;
+			if (docExtension.length && [[savedName pathExtension] length] == 0)
+				savedName = [savedName stringByAppendingPathExtension:docExtension];
+			NSString *saved = [documents stringByAppendingPathComponent:savedName];
+			NSFileManager *files = [NSFileManager defaultManager];
+			[files removeItemAtPath:saved error:nil];
+			NSError *copyError = nil;
+			[files copyItemAtPath:path toPath:saved error:&copyError];
+			if (copyError)
+				return;
+			if ([innerSelf offerOpenInForFileAtPath:saved fromRow:indexPath.row])
+				return;
+			[innerSelf showAlertTitle:name message:TGStr_WebApp_Download_SavedToFiles()];
+		}];
+	}];
 }
 
 - (void)tapFellThroughOnMessage:(TGMessagePresentation *)m {

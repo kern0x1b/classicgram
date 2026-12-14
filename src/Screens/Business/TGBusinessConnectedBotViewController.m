@@ -1,5 +1,6 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGBusinessConnectedBotListBridge.h"
+#import "TGActionSheet.h"
 #import "TGBusinessBotToggleModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
@@ -245,18 +246,15 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 
 - (void)confirmDisconnect {
 	__weak typeof(self) weakSelf = self;
-	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Business_DisconnectBot()
-				  message:TGStr_Business_DisconnectBotConfirmText()
-		cancelButtonTitle:TGStr_Common_Cancel()
-			okButtonTitle:TGStr_Business_DisconnectBot()
-		  completionBlock:^(bool okButtonPressed) {
-			  __strong typeof(weakSelf) strongSelf = weakSelf;
-			  if (!strongSelf || !okButtonPressed)
-				  return;
-			  [strongSelf disconnect];
-		  }];
-	[confirm show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Business_DisconnectBotConfirmText()
+							  destructiveTitle:TGStr_Business_DisconnectBot()
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
+									completion:^{
+										__strong typeof(weakSelf) strongSelf = weakSelf;
+										if (strongSelf)
+											[strongSelf disconnect];
+									}
+									 cancelled:nil];
 }
 
 - (void)disconnect {

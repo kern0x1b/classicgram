@@ -53,15 +53,18 @@
 		return;
 
 	self.checklistAddMessageId = messageId;
-	UIAlertView *askAlloc = [TGAlertView alloc];
-	UIAlertView *ask = [askAlloc initWithTitle:TGStr_Chat_Todo_ContextMenu_AddTask()
-									   message:nil
-									  delegate:self
-							 cancelButtonTitle:TGStr_Common_Cancel()
-							 otherButtonTitles:TGStr_Common_Done(), nil];
+	__weak typeof(self) weakSelf = self;
+	__block __weak TGAlertView *weakAlert = nil;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Todo_ContextMenu_AddTask()
+												  message:nil
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_Common_Done()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleChecklistAddAlert:weakAlert okButtonPressed:okButtonPressed];
+										  }];
+	weakAlert = ask;
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-	ask.tag = kChecklistAddAlertTag;
 	[ask show];
 }
 
@@ -95,10 +98,10 @@
 	}];
 }
 
-- (void)handleChecklistAddAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleChecklistAddAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	int64_t messageId = self.checklistAddMessageId;
 	self.checklistAddMessageId = 0;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageId)
+	if (!okButtonPressed || !messageId)
 		return;
 	NSString *text = [self textInAlert:alertView];
 	if (!text.length)
@@ -167,15 +170,22 @@
 	self.checklistMenuTaskId = taskId;
 	self.checklistMenuTaskText = text;
 
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGStr_Chat_Todo_ContextMenu_EditTask(),
-		TGStr_Chat_Todo_ContextMenu_DeleteTask(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kChecklistTaskMenuSheetTag;
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		self.checklistMenuMessageId = 0;
+		self.checklistMenuTaskId = 0;
+		self.checklistMenuTaskText = nil;
+	};
+	NSArray *actions = @[
+		[TGActionSheetAction actionWithTitle:TGStr_Chat_Todo_ContextMenu_EditTask() handler:^{
+			[self runChecklistTaskMenuOption:TGStr_Chat_Todo_ContextMenu_EditTask()];
+		}],
+		[TGActionSheetAction actionWithTitle:TGStr_Chat_Todo_ContextMenu_DeleteTask() handler:^{
+			[self runChecklistTaskMenuOption:TGStr_Chat_Todo_ContextMenu_DeleteTask()];
+		}],
+		cancel
+	];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
 	NSIndexPath *path = [NSIndexPath indexPathForRow:[self rowForMessageId:messageId] inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 	[sheet tg_showFromRect:cell.frame inView:self.table];
@@ -203,40 +213,47 @@
 }
 
 - (void)promptEditChecklistTaskWithText:(NSString *)text {
-	UIAlertView *askAlloc = [TGAlertView alloc];
-	UIAlertView *ask = [askAlloc initWithTitle:TGStr_Chat_Todo_ContextMenu_EditTask()
-										   message:nil
-										  delegate:self
-								 cancelButtonTitle:TGStr_Common_Cancel()
-								 otherButtonTitles:TGStr_Common_Done(), nil];
+	__weak typeof(self) weakSelf = self;
+	__block __weak TGAlertView *weakAlert = nil;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Todo_ContextMenu_EditTask()
+												  message:nil
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_Common_Done()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleChecklistEditAlert:weakAlert okButtonPressed:okButtonPressed];
+										  }];
+	weakAlert = ask;
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	if ([ask respondsToSelector:@selector(textFieldAtIndex:)])
 		[ask textFieldAtIndex:0].text = text;
-	ask.tag = kChecklistEditAlertTag;
 	[ask show];
 }
 
 - (void)promptDeleteChecklistTask {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
-											delegate:self
-								   cancelButtonTitle:TGStr_Common_Cancel()
-							  destructiveButtonTitle:TGStr_Common_Delete()
-								   otherButtonTitles:nil];
-	sheet.tag = kChecklistDeleteTaskSheetTag;
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		self.checklistDeleteMessageId = 0;
+		self.checklistDeleteTaskId = 0;
+	};
+	TGActionSheetAction *remove = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:nil type:TGActionSheetActionTypeDestructive];
+	remove.handler = ^{
+		[self performDeleteChecklistTask];
+	};
+	NSArray *actions = @[ remove, cancel ];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
 	NSInteger row = [self rowForMessageId:self.checklistDeleteMessageId];
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 	[sheet tg_showFromRect:cell.frame inView:self.table];
 }
 
-- (void)handleChecklistEditAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleChecklistEditAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	int64_t messageId = self.checklistEditMessageId;
 	int32_t taskId = self.checklistEditTaskId;
 	self.checklistEditMessageId = 0;
 	self.checklistEditTaskId = 0;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageId)
+	if (!okButtonPressed || !messageId)
 		return;
 	NSString *text = [self textInAlert:alertView];
 	if (!text.length)

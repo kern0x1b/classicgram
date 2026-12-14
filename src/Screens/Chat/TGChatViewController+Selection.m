@@ -165,7 +165,6 @@
 		button.frame = CGRectMake(floor(slice * i), 0,
 			floor(slice * (i + 1)) - floor(slice * i), height);
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
 		UIColor *ink = [titles[i] isEqualToString:TGStr_Common_Delete()]
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
@@ -376,12 +375,12 @@
 		[self openInfoForMessageId:[[self.selectedIds firstObject] longLongValue]];
 		return;
 	}
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:nil
-										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionMoreSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_MessageDialogRetry() handler:^{
+		[weakSelf runSelectionMore:TGStr_Conversation_MessageDialogRetry()];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_More()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
@@ -491,8 +490,8 @@
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"]) {
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
 			return NO;
@@ -518,8 +517,8 @@
 								 }];
 		return YES;
 	}
-	if ([kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageVideoNote"]) {
+	if (kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageVideoNote) {
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return NO;
@@ -544,8 +543,7 @@
 - (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
 	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : nil;
-	NSString *category = TGAutosaveCategoryForKind(kind);
+	NSString *category = TGAutosaveCategoryForKind(m.kind);
 	if (!category)
 		return;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
@@ -609,16 +607,17 @@
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
 	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
 	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:destructiveTitle
-								   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *destructiveAction = [[TGActionSheetAction alloc] initWithTitle:destructiveTitle action:nil type:TGActionSheetActionTypeDestructive];
+	destructiveAction.handler = ^{
+		[weakSelf deleteSelectedForEveryone:[destructiveTitle isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
+	};
+	NSMutableArray *actions = [NSMutableArray arrayWithObject:destructiveAction];
 	if (offerForEveryone)
-		[sheet addButtonWithTitle:TGStr_ChatList_DeleteForMe()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionDeleteSheetTag;
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_ChatList_DeleteForMe() handler:^{
+			[weakSelf deleteSelectedForEveryone:NO];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_Delete()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }

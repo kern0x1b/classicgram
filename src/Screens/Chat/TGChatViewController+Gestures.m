@@ -65,20 +65,28 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return;
 	self.peerMenuUserId = userId;
 	self.peerMenuName = [TGContactsService nameForUserId:userId];
-	UIActionSheet *sheet =
-		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
-									delegate:self
-						   cancelButtonTitle:nil
-					  destructiveButtonTitle:nil
-						   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuOpenProfile()];
-	[sheet addButtonWithTitle:TGStr_UserInfo_SendMessage()];
-	if (!self.postingBlocked)
-		[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuMention()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kPeerMenuSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuOpenProfile() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuOpenProfile()];
+	}]];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_UserInfo_SendMessage() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_UserInfo_SendMessage()];
+	}]];
+	if (!self.postingBlocked) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuMention() handler:^{
+			[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuMention()];
+		}]];
+	}
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.peerMenuUserId = 0;
+		weakSelf.peerMenuName = nil;
+	};
+	[actions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil) actions:actions actionBlock:nil target:nil];
 	UIView *anchor = view ?: self.view;
-	[sheet tg_showFromRect:anchor.bounds inView:anchor];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:anchor.bounds inView:anchor];
 }
 
 - (void)runPeerMenuOption:(NSString *)chosen {
@@ -443,7 +451,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	[self setComposeMode:TGComposeModeReply messageId:m.message.identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
@@ -455,7 +463,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		NSString *username = TGBotUsername(user);
 		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
-		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m.kind ?: @"message"))];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	}];
 }
 
@@ -472,8 +480,6 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	return self.table;
 }
 
-static const NSInteger kPeerTapTag = 0x9300;
-
 - (UILongPressGestureRecognizer *)peerHoldRecognizer {
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
 		initWithTarget:self
@@ -484,13 +490,17 @@ static const NSInteger kPeerTapTag = 0x9300;
 }
 
 - (void)attachPeerGesturesTo:(UIView *)view {
-	if (!view || view.tag == kPeerTapTag)
+	if (!view)
 		return;
+	if (!self.peerGestureViews)
+		self.peerGestureViews = [NSHashTable weakObjectsHashTable];
+	if ([self.peerGestureViews containsObject:view])
+		return;
+	[self.peerGestureViews addObject:view];
 	[view addGestureRecognizer:[[UITapGestureRecognizer alloc]
 								   initWithTarget:self
 										   action:@selector(peerTapped:)]];
 	[view addGestureRecognizer:[self peerHoldRecognizer]];
-	view.tag = kPeerTapTag;
 }
 
 - (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell {

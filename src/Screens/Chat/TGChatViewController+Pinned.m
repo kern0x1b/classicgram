@@ -18,10 +18,6 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGChatPinnedBannerLayout.h"
 
-static const NSInteger kPinnedBannerHighlightTag = 991;
-static const NSInteger kPinnedBannerCaptionTag = 992;
-static const NSInteger kPinnedBannerBodyTag = 993;
-
 @implementation TGChatViewController (Pinned)
 
 static NSString *TGPinnedBannerLoadingText(void) {
@@ -40,23 +36,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 			return trimmed;
 	}
 	return @"";
-}
-
-static NSString *TGPhraseFromContentType(NSString *ctype) {
-	NSString *rest = [ctype hasPrefix:@"message"] ? [ctype substringFromIndex:7] : ctype;
-	if (!rest.length)
-		return TGStr_Conversation_InputTextPlaceholder();
-	NSMutableString *out = [NSMutableString stringWithCapacity:rest.length + 8];
-	for (NSInteger i = 0; i < rest.length; i++) {
-		unichar c = [rest characterAtIndex:i];
-		if (i > 0 && c >= 'A' && c <= 'Z') {
-			[out appendString:@" "];
-			[out appendFormat:@"%C", (unichar)(c - 'A' + 'a')];
-		} else {
-			[out appendFormat:@"%C", c];
-		}
-	}
-	return out;
 }
 
 - (void)loadPinnedMessage {
@@ -131,8 +110,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *text = [self pinnedBannerBodyFor:m];
 	NSString *caption = [self pinnedBannerCaption];
 
-	UILabel *captionLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerCaptionTag];
-	UILabel *bodyLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerBodyTag];
+	UILabel *captionLabel = self.pinnedBannerCaptionLabel;
+	UILabel *bodyLabel = self.pinnedBannerBodyLabel;
 	if (captionLabel && bodyLabel) {
 		captionLabel.text = caption;
 		bodyLabel.text = text;
@@ -148,11 +127,11 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+	TDMessageContentKind kind = m.kind;
 	NSString *text = TGFirstLineOfText(m.text);
 
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"])
+	if (kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji)
 		return text.length ? TGStr_Message_StickerText(text) : TGStr_Message_Sticker();
 
 	if (text.length)
@@ -161,8 +140,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *label = TGQuoteKindLabel(m.flat);
 	if (label.length)
 		return label;
-	if (kind.length)
-		return TGPhraseFromContentType(kind);
+	NSString *kindLabel = TGMessageKindLabel(kind);
+	if (kindLabel.length)
+		return kindLabel;
 	return TGPinnedBannerLoadingText();
 }
 
@@ -171,7 +151,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return NO;
 	if (m.text.length)
 		return YES;
-	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
+	return m.kind != TDMessageContentKindUnknown;
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {
@@ -213,6 +193,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return;
 	[self.pinnedBanner removeFromSuperview];
 	self.pinnedBanner = nil;
+	self.pinnedBannerCaptionLabel = nil;
+	self.pinnedBannerBodyLabel = nil;
+	self.pinnedBannerHighlightPlate = nil;
 	UIEdgeInsets insets = self.table.contentInset;
 	insets.top -= self.pinnedBannerInset;
 	self.pinnedBannerInset = 0;
@@ -264,7 +247,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	caption.textColor = [UIColor colorWithRed:0.302f green:0.408f blue:0.549f alpha:1.0f];
 	caption.backgroundColor = [UIColor clearColor];
 	caption.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	caption.tag = kPinnedBannerCaptionTag;
+	self.pinnedBannerCaptionLabel = caption;
 	[banner addSubview:caption];
 
 	UILabel *body = [[TGEmojiLabel alloc] initWithFrame:
@@ -275,7 +258,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	body.backgroundColor = [UIColor clearColor];
 	body.numberOfLines = 1;
 	body.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	body.tag = kPinnedBannerBodyTag;
+	self.pinnedBannerBodyLabel = body;
 	[banner addSubview:body];
 
 	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -303,7 +286,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	litPlate.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	litPlate.userInteractionEnabled = NO;
 	litPlate.alpha = 0.0f;
-	litPlate.tag = kPinnedBannerHighlightTag;
+	self.pinnedBannerHighlightPlate = litPlate;
 	[banner addSubview:litPlate];
 
 	[self.view addSubview:banner];
@@ -318,12 +301,12 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[self updateShortContentInset];
 }
 
-- (void)pinnedBannerPressed:(UIControl *)banner {
-	[banner viewWithTag:kPinnedBannerHighlightTag].alpha = 1.0f;
+- (void)pinnedBannerPressed:(UIControl *)__unused banner {
+	self.pinnedBannerHighlightPlate.alpha = 1.0f;
 }
 
-- (void)pinnedBannerReleased:(UIControl *)banner {
-	UIView *lit = [banner viewWithTag:kPinnedBannerHighlightTag];
+- (void)pinnedBannerReleased:(UIControl *)__unused banner {
+	UIView *lit = self.pinnedBannerHighlightPlate;
 	[UIView animateWithDuration:0.2 delay:0.0
 						options:UIViewAnimationOptionBeginFromCurrentState
 					 animations:^{ lit.alpha = 0.0f; }
@@ -634,19 +617,19 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = canUnpinAll
-		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:TGStr_Chat_PanelUnpinAllMessages()
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil]
-		: [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil];
-	sheet.tag = kPinnedSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	if (canUnpinAll) {
+		TGActionSheetAction *unpinAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_PanelUnpinAllMessages() action:nil type:TGActionSheetActionTypeDestructive];
+		unpinAction.handler = ^{
+			[weakSelf unpinEverything];
+		};
+		[actions addObject:unpinAction];
+	}
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_PinnedListPreview_ShowAllMessages() handler:^{
+		[weakSelf showAllPinnedMessages];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned() actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.pinnedBanner.bounds inView:self.pinnedBanner];
 }
 

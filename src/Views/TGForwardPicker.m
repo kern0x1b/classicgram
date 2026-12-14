@@ -575,8 +575,8 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
-			   cancelButtonTitle:TGStr_Common_No()
-				   okButtonTitle:TGStr_Common_Yes()
+			   cancelButtonTitle:TGStr_Common_Cancel()
+				   okButtonTitle:TGStr_Conversation_ForwardTitle()
 			 completionBlock:^(bool okButtonPressed) {
 				 TGForwardPicker *strongSelf = weakSelf;
 				 if (!strongSelf || !okButtonPressed)

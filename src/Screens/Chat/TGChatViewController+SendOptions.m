@@ -44,19 +44,22 @@
 			return;
 		}
 		strongSelf.effectChoices = effects;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:nil];
-		for (TDMessageEffect *effect in effects)
-			[sheet addButtonWithTitle:([TGClient emojiOfMessageEffect:effect] ?: @"?")];
-		if (strongSelf.pendingEffectId)
-			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kEffectPickerSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSMutableArray *actions = [NSMutableArray array];
+		for (TDMessageEffect *effect in effects) {
+			NSInteger index = (NSInteger)actions.count;
+			[actions addObject:[TGActionSheetAction actionWithTitle:([TGClient emojiOfMessageEffect:effect] ?: @"?") handler:^{
+				[weakMe runEffectPickerIndex:index];
+			}]];
+		}
+		if (strongSelf.pendingEffectId) {
+			NSInteger noneIndex = (NSInteger)actions.count;
+			[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Stickers_SuggestNone() handler:^{
+				[weakMe runEffectPickerIndex:noneIndex];
+			}]];
+		}
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect() actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
 }
 
@@ -399,8 +402,7 @@
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
-	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
+	self.editingIsCaption = TGMessageKindTakesCaption(presented.kind);
 	self.editingCaptionAboveMedia = presented.captionAboveMedia;
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;

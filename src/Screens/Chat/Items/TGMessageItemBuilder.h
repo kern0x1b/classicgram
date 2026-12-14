@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 #import "TGMessage.h"
 #import "TGBubbleReuseIdentifier.h"
 
@@ -6,7 +7,7 @@
 @class TGMessageItemResolvedInputs;
 @class TGMessagePresentation;
 
-TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService);
+TGMessageContentKind TGMessageItemBuilderKind(TDMessageContentKind kind, NSString *restrictionReason, BOOL isService);
 
 @interface TGMessageItemBuilder : NSObject
 
