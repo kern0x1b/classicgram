@@ -247,7 +247,7 @@ the generated table (section 1), so a new function in a schema bump answers 501 
   5. `TG_DEMO` is defined for this target only. The demo-only guards are `#ifdef TG_DEMO` branches (section 4.1, below).
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
-  8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
+  8. The file set is `harness or demo` in `xmake.lua:593`, so `TGDebugHarness.m` is compiled into the demo.
      The harness URL scheme in the demo is `telegramdemo://` (`src/App/TGDebugScheme.h`). The harness build keeps
      `telegramdev://`.
   9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one

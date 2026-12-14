@@ -83,7 +83,7 @@ The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `l
 
 ## Debug harness
 
-Implemented in `src/App/AppDelegate+DebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
+Implemented in `src/App/TGDebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
 
 - `telegramdev://touch/X/Y` and `hold/X/Y/MS`: tap or hold, in points (screenshot pixels divided by 2). They reach only
   `UIControl`s, not table rows.

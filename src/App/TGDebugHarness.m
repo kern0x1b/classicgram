@@ -8,8 +8,10 @@
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TGChatDerivation.h"
-#import "AppDelegate+Private.h"
+#import "TGDebugHarness.h"
+#import "TGAppCoordinator.h"
 #import "TGAppCoordinator+URLRouting.h"
+#import "TGEmoji.h"
 #import "TGDebugScheme.h"
 #import <objc/runtime.h>
 #import "TGClient.h"
@@ -44,7 +46,26 @@
 #import "TGDebugHarnessRoute.h"
 #import "TGStickersViewController.h"
 
-@implementation AppDelegate (DebugHarness)
+@protocol TGTabBarHitTesting <NSObject>
+- (int)indexForLocation:(CGPoint)location;
+- (int)tabForSlot:(int)slot;
+@end
+
+@interface TGDebugHarness ()
+
+@property (nonatomic, strong) TGAppCoordinator *coordinator;
+@property (nonatomic, strong) NSDate *lastHarnessCommandDate;
+
+@end
+
+@implementation TGDebugHarness
+
+- (instancetype)initWithCoordinator:(TGAppCoordinator *)coordinator {
+	self = [super init];
+	if (self)
+		_coordinator = coordinator;
+	return self;
+}
 
 - (UIScrollView *)scrollViewToDrive {
 	UIViewController *top = [self topControllerOnScreen];
@@ -373,7 +394,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
 		NSCharacterSet *inArg = [NSCharacterSet characterSetWithCharactersInString:arg];
 		NSString *number = [digits isSupersetOfSet:inArg] ? [@"+" stringByAppendingString:arg] : arg;
-		self.appCoordinator.currentPhoneNumber = number;
+		self.coordinator.currentPhoneNumber = number;
 		[TGLoginService sendPhoneNumber:number];
 		return YES;
 	}
@@ -795,11 +816,11 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			NSString *text = [arg stringByReplacingPercentEscapesUsingEncoding:
 									 NSUTF8StringEncoding]
 				?: arg;
-			UIView *responder = [self firstResponderUnder:self.window];
+			UIView *responder = [self firstResponderUnder:self.coordinator.window];
 			if (!responder) {
-				UISearchBar *bar = [self searchBarUnder:self.window];
+				UISearchBar *bar = [self searchBarUnder:self.coordinator.window];
 				[bar becomeFirstResponder];
-				responder = [self firstResponderUnder:self.window] ?: bar;
+				responder = [self firstResponderUnder:self.coordinator.window] ?: bar;
 			}
 			if ([responder isKindOfClass:UITextField.class]) {
 				UITextField *field = (UITextField *)responder;
@@ -826,7 +847,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"search"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UINavigationController *nc = [self.appCoordinator navigationControllerForPush];
+			UINavigationController *nc = [self.coordinator navigationControllerForPush];
 			if (!nc) {
 				NSLog(@"search: no navigation controller on screen");
 				return;
@@ -848,7 +869,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"snackbar"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[TGSnackbar showInView:self.window.rootViewController.view
+			[TGSnackbar showInView:self.coordinator.window.rootViewController.view
 							  text:TGStr_Undo_ChatDeleted()
 						   seconds:5
 						  onCommit:^{ NSLog(@"snackbar: committed (test, no-op)"); }];
@@ -1052,7 +1073,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"back"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UIViewController *presented = self.appCoordinator.rootViewController.presentedViewController;
+			UIViewController *presented = self.coordinator.rootViewController.presentedViewController;
 			while (presented.presentedViewController)
 				presented = presented.presentedViewController;
 			if (presented) {
@@ -1076,7 +1097,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"tap"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UIViewController *presented = self.appCoordinator.rootViewController.presentedViewController;
+			UIViewController *presented = self.coordinator.rootViewController.presentedViewController;
 			while (presented.presentedViewController)
 				presented = presented.presentedViewController;
 			UIViewController *top;
@@ -1141,7 +1162,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"screenshot"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			@autoreleasepool {
-				UIImage *img = TGRenderImage(self.window.bounds.size, YES, 0.0f, ^{
+				UIImage *img = TGRenderImage(self.coordinator.window.bounds.size, YES, 0.0f, ^{
 					CGContextRef ctx = UIGraphicsGetCurrentContext();
 
 					for (UIWindow *w in [UIApplication sharedApplication].windows) {
@@ -1168,7 +1189,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (UITabBarController *)tabControllerForHarness {
-	id candidate = self.appCoordinator.rootViewController;
+	id candidate = self.coordinator.rootViewController;
 	if ([candidate isKindOfClass:UITabBarController.class])
 		return candidate;
 
@@ -1190,7 +1211,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (UIViewController *)presentedControllerOnScreen {
-	UIViewController *root = self.window.rootViewController;
+	UIViewController *root = self.coordinator.window.rootViewController;
 	UIViewController *presented = root.presentedViewController;
 	while (presented.presentedViewController)
 		presented = presented.presentedViewController;

@@ -20,6 +20,8 @@ void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline);
 
 void TGEmojiLogHealthOnce(void);
 
+void TGEmojiPurgeImages(void);
+
 UIFont *TGEmojiFontOfSize(CGFloat size);
 
 @interface TGEmojiLabel : UILabel
