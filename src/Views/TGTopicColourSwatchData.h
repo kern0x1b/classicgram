@@ -1,7 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "TGTableSlot.h"
 
-// A row of topic icon colours, one tappable swatch per colour. The selection is the index into `colours`.
 @interface TGTopicColourSwatchData : NSObject <TGTableSlotData>
 
 @property (nonatomic, readonly, assign) NSInteger selectedIndex;

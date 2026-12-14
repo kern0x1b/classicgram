@@ -3,7 +3,6 @@
 #import "TGTopicColourSwatchData.h"
 #import "TGStrings.h"
 
-// The swatch row: one item holding the colours and the selected index into them.
 @interface TGTopicComposeSwatchRow : NSObject <TGTopicComposeItem>
 
 @property (nonatomic, strong) id colours;
@@ -76,7 +75,6 @@
 }
 
 - (void)create {
-	// The spec disables the button through canCreate; the call is only made while it is enabled.
 	NSString *name = self.trimmedName;
 	self.created = YES;
 	[self refreshScreen];
