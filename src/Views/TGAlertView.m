@@ -247,7 +247,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 @interface TGAlertView () <UIAlertViewDelegate> {
 	UIAlertViewStyle _requestedStyle;
-	NSMutableDictionary *_buttonHandlers;
 	UIView *_panelHost;
 	TGAlertPanelView *_panel;
 	UILabel *_panelTitleLabel;
@@ -745,7 +744,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 		[delegate alertView:self clickedButtonAtIndex:index];
 
 	[self invokeCompletionWithResult:(self.cancelButtonIndex < 0 || index != self.cancelButtonIndex)];
-	[self invokeHandlerForButtonIndex:index];
 
 	if (delegate != nil && delegate != self && [delegate respondsToSelector:@selector(alertView:didDismissWithButtonIndex:)])
 		[delegate alertView:self didDismissWithButtonIndex:index];
@@ -768,23 +766,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	return _panelVisible ? YES : [super isVisible];
 }
 
-- (void)setHandler:(void (^)(void))handler forButtonAtIndex:(NSInteger)buttonIndex {
-	if (handler == nil) {
-		[_buttonHandlers removeObjectForKey:@(buttonIndex)];
-		return;
-	}
-
-	if (_buttonHandlers == nil)
-		_buttonHandlers = [[NSMutableDictionary alloc] init];
-	[_buttonHandlers setObject:[handler copy] forKey:@(buttonIndex)];
-}
-
-- (void)invokeHandlerForButtonIndex:(NSInteger)buttonIndex {
-	void (^handler)(void) = [_buttonHandlers objectForKey:@(buttonIndex)];
-	if (handler != nil)
-		handler();
-}
-
 - (void)invokeCompletionWithResult:(bool)okButtonPressed {
 	void (^block)(bool) = _completionBlock;
 	_completionBlock = nil;
@@ -795,7 +776,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	[self invokeCompletionWithResult:(alertView.cancelButtonIndex < 0 || buttonIndex != alertView.cancelButtonIndex)];
-	[self invokeHandlerForButtonIndex:buttonIndex];
 }
 
 - (void)alertViewCancel:(UIAlertView *)alertView {
