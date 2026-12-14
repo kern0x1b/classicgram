@@ -45,6 +45,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 @property (nonatomic, copy) NSString *timeZoneId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saveFailed;
 @property (nonatomic, assign) BOOL readOnly;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, assign) BOOL endInvalid;
@@ -102,6 +103,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)reloadModels {
+	self.saveFailed = NO;
 	self.list.models = [self buildRowModels];
 	[self refreshScreen];
 }
@@ -114,10 +116,6 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
 			TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
 			container.models = @[];
 			completion(container, [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
@@ -137,7 +135,15 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (NSString *)footerText {
+	if (self.loadFailed)
+		return TGStr_Toast_CouldNotLoadBusinessSettings();
+	if (self.saveFailed)
+		return TGStr_Toast_CouldNotSaveOpeningHours();
 	return self.readOnly ? TGStr_BusinessHoursSetup_TooComplexToEdit() : TGStr_Business_OpeningHoursInfo();
+}
+
+- (BOOL)formFailed {
+	return self.loadFailed || self.saveFailed;
 }
 
 - (BOOL)editable {
@@ -236,8 +242,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			return;
 		strongSelf.saving = NO;
 		if (error != nil) {
+			strongSelf.saveFailed = YES;
 			[strongSelf refreshScreen];
-			[strongSelf showAlert:TGStr_Toast_CouldNotSaveOpeningHours()];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
