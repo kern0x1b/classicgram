@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
+#import "TGGroupMembersFilter.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,14 +20,14 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId
-				filter:(NSString * _Nullable)filter
+				filter:(TGGroupMembersFilter)filter
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
 			completion:(void (^ _Nullable)(NSArray *members, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)searchMembersInGroup:(int64_t)chatId
 					   query:(NSString *)query
-					  filter:(NSString * _Nullable)filter
+					  filter:(TGGroupMembersFilter)filter
 					   limit:(NSInteger)limit
 				  completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
 

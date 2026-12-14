@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TGGroupMembersFilter.h"
 
 @class TDUser;
 @class TDChatPermissions;
@@ -23,5 +24,5 @@ TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags);
 TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags);
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions);
 NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender);
-TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query);
-TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter);
+TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(TGGroupMembersFilter filter, NSString *query);
+TDChatMembersFilter *TGGroupsChatMembersFilter(TGGroupMembersFilter filter);

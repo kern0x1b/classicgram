@@ -16,34 +16,36 @@ NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
 	};
 }
 
-TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
+TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(TGGroupMembersFilter filter, NSString *query) {
 	NSString *text = query ?: @"";
-	if ([filter isEqualToString:@"administrators"])
-		return [[TDSupergroupMembersFilterAdministrators alloc] init];
-	if ([filter isEqualToString:@"restricted"])
-		return [[TDSupergroupMembersFilterRestricted alloc] initWithQuery:text];
-	if ([filter isEqualToString:@"banned"])
-		return [[TDSupergroupMembersFilterBanned alloc] initWithQuery:text];
-	if ([filter isEqualToString:@"bots"])
-		return [[TDSupergroupMembersFilterBots alloc] init];
-	if ([filter isEqualToString:@"contacts"])
-		return [[TDSupergroupMembersFilterContacts alloc] initWithQuery:text];
-	if (text.length)
-		return [[TDSupergroupMembersFilterSearch alloc] initWithQuery:text];
+	switch (filter) {
+		case TGGroupMembersFilterAdministrators:
+			return [[TDSupergroupMembersFilterAdministrators alloc] init];
+		case TGGroupMembersFilterRestricted:
+			return [[TDSupergroupMembersFilterRestricted alloc] initWithQuery:text];
+		case TGGroupMembersFilterBanned:
+			return [[TDSupergroupMembersFilterBanned alloc] initWithQuery:text];
+		case TGGroupMembersFilterRecent:
+		case TGGroupMembersFilterMembers:
+			if (text.length)
+				return [[TDSupergroupMembersFilterSearch alloc] initWithQuery:text];
+			return [[TDSupergroupMembersFilterRecent alloc] init];
+	}
 	return [[TDSupergroupMembersFilterRecent alloc] init];
 }
 
-TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter) {
-	if ([filter isEqualToString:@"administrators"])
-		return [[TDChatMembersFilterAdministrators alloc] init];
-	if ([filter isEqualToString:@"restricted"])
-		return [[TDChatMembersFilterRestricted alloc] init];
-	if ([filter isEqualToString:@"banned"])
-		return [[TDChatMembersFilterBanned alloc] init];
-	if ([filter isEqualToString:@"bots"])
-		return [[TDChatMembersFilterBots alloc] init];
-	if ([filter isEqualToString:@"contacts"])
-		return [[TDChatMembersFilterContacts alloc] init];
+TDChatMembersFilter *TGGroupsChatMembersFilter(TGGroupMembersFilter filter) {
+	switch (filter) {
+		case TGGroupMembersFilterAdministrators:
+			return [[TDChatMembersFilterAdministrators alloc] init];
+		case TGGroupMembersFilterRestricted:
+			return [[TDChatMembersFilterRestricted alloc] init];
+		case TGGroupMembersFilterBanned:
+			return [[TDChatMembersFilterBanned alloc] init];
+		case TGGroupMembersFilterRecent:
+		case TGGroupMembersFilterMembers:
+			return [[TDChatMembersFilterMembers alloc] init];
+	}
 	return [[TDChatMembersFilterMembers alloc] init];
 }
 
