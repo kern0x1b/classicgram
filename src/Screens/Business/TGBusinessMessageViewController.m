@@ -331,13 +331,6 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 										  timeStyle:NSDateFormatterShortStyle];
 }
 
-- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
-	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
-		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	return rect;
-}
-
 - (void)openMessagePicker {
 	TGQuickReplyListViewController *list = [[TGQuickReplyListViewController alloc] initWithChatId:0];
 	__weak typeof(self) weakSelf = self;
@@ -378,7 +371,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
 }
 
 - (void)openSchedulePicker {
@@ -404,7 +397,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"schedule"] inView:self.tableView];
 }
 
 - (void)openStartDatePicker {
