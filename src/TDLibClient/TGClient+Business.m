@@ -4,7 +4,6 @@
 #import "TGBusinessDerivation.h"
 #import "TGStrings.h"
 #import "TDLib.h"
-#import "TDObject.h"
 
 static const int32_t TGBusinessFailureCode = 500;
 

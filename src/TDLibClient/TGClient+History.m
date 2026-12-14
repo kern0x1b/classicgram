@@ -4,7 +4,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
-#import "TGMessageTopic.h"
 #import "AppDelegate.h"
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
