@@ -6,8 +6,8 @@ export const contract: ScreenContract = {
   item: {viewerId: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {footerText: {bridge: "footerText", args: []}, canLoadMore: {bridge: "canLoadMore", args: []}, showsRetry: {bridge: "showsRetry", args: []}},
-  list: {items: "viewers", model: "NSDictionary", access: "dictionary", imports: ["TGStoryViewersFields.h"],
-    fields: {viewerId: {position: true}, title: {from: "self", via: "TGStoryViewersTitle"}, subtitle: {from: "self", via: "TGStoryViewersSubtitle"}}},
+  list: {items: "viewers", model: "TGStoryViewer", access: "object", imports: ["TGStoryViewer.h", "TGStoryViewersFields.h"],
+    fields: {viewerId: {from: "identifier"}, title: {from: "self", via: "TGStoryViewersTitle"}, subtitle: {from: "self", via: "TGStoryViewersSubtitle"}}},
 };
 
 export default (

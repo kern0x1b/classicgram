@@ -6,6 +6,7 @@
 #import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
 #import "TGStatisticsGraph.h"
+#import "TGStoryViewer.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
 #import "TGClient+TDSenders.h"
@@ -74,7 +75,7 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 @interface TGClient (StoriesInternal)
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
 - (void)handleFoundStories:(TDFoundStories *)result
 					 error:(TDError *)error
 				completion:(void (^)(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error))completion;
@@ -133,33 +134,17 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
+	NSMutableArray<TGStoryViewer *> *out = [NSMutableArray array];
 	for (TDStoryInteraction *one in interactions) {
 		int64_t actorId = TGStorySenderIdOf(one.actorId);
-		NSString *kind = @"view";
-		switch (one.type.kind) {
-			case TDStoryInteractionTypeKindStoryInteractionTypeForward:
-				kind = @"forward";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
-				kind = @"repost";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeView:
-			case TDStoryInteractionTypeKindUnknown:
-				break;
-		}
 		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]
 			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType
 			: nil;
-		[out addObject:@{
-			@"id" : @(actorId),
-			@"name" : TGStorySenderName(self, actorId),
-			@"date" : @(one.interactionDate),
-			@"emoji" : TGStoryReactionEmojiOf(reaction),
-			@"kind" : kind,
-			@"blocked" : @(one.blockList != nil),
-		}];
+		[out addObject:[TGStoryViewer viewerWithIdentifier:actorId
+													  name:TGStorySenderName(self, actorId)
+													 emoji:TGStoryReactionEmojiOf(reaction)
+													  date:one.interactionDate]];
 	}
 	return out;
 }
