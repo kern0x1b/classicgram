@@ -165,7 +165,9 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	NSArray *stickers = self.stickers;
-	NSInteger columns = [self gridColumns];
+	NSInteger columns = self.gridColumnCount;
+	if (columns < 1)
+		return rows;
 	for (NSInteger first = 0; first < (NSInteger)stickers.count; first += columns) {
 		TGTableStickerTilesRowData *data = [[TGTableStickerTilesRowData alloc] init];
 		NSMutableArray *tiles = [NSMutableArray array];

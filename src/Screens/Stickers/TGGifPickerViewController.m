@@ -462,8 +462,6 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 - (void)relayout {
 	CGFloat width = self.grid.bounds.size.width;
 	if (width < 1.0f)
-		width = self.view.bounds.size.width;
-	if (width < 1.0f)
 		return;
 
 	NSInteger columns = (NSInteger)floor(width / kGifColumnWidthTarget);

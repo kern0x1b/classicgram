@@ -392,13 +392,12 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (void)viewDidLayoutSubviews {
 	[super viewDidLayoutSubviews];
-	if (!TGStickersPageIsGrid(self.page))
-		return;
 	NSInteger columns = [self gridColumns];
-	if (columns != self.gridColumnCount) {
-		self.gridColumnCount = columns;
+	if (columns == self.gridColumnCount)
+		return;
+	self.gridColumnCount = columns;
+	if (TGStickersPageIsGrid(self.page))
 		[self refreshScreen];
-	}
 }
 
 - (TGDeferredRefresh *)deferredRefresh {
