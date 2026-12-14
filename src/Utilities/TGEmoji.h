@@ -1,8 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <CoreText/CoreText.h>
 
-@class TGRichTextLayout;
-
 BOOL TGEmojiTextNeedsSubstitution(NSString *text);
 
 CGSize TGEmojiTextSize(NSString *text, UIFont *font, CGSize limit,
@@ -22,8 +20,5 @@ void TGEmojiLogHealthOnce(void);
 
 UIFont *TGEmojiFontOfSize(CGFloat size);
 
-@interface TGEmojiLabel : UILabel
-
-@property (nonatomic, strong) TGRichTextLayout *richLayout;
-
-@end
+BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *colour,
+	CGRect rect, NSTextAlignment alignment, NSInteger maxLines);
