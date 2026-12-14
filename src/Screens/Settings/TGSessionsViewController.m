@@ -263,18 +263,15 @@ static const NSTimeInterval kLoginToastDuration = 5.0;
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmTitle()
-				  message:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
-			cancelButtonTitle:TGStr_Common_Cancel()
-				okButtonTitle:TGStr_AuthSessions_TerminateOtherSessions()
-			  completionBlock:^(bool okButtonPressed) {
-				  __strong typeof(weakSelf) strongSelf = weakSelf;
-				  if (!strongSelf || !okButtonPressed)
-					  return;
-				  [strongSelf performTerminateAll];
-			  }];
-	[confirm show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
+							  destructiveTitle:TGStr_AuthSessions_TerminateOtherSessions()
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
+									completion:^{
+										__strong typeof(weakSelf) strongSelf = weakSelf;
+										if (strongSelf)
+											[strongSelf performTerminateAll];
+									}
+								cancelled:nil];
 }
 
 - (void)showTtlPicker {

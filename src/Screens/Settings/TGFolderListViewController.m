@@ -1,4 +1,5 @@
 #import "TGFolderListViewController.h"
+#import "TGActionSheet.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -362,7 +363,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)deleteFolderWithIdentifier:(NSNumber *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue completion:^(NSArray *leaveChatIds, TDError *offerError) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *offerError) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

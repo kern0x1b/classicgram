@@ -98,11 +98,11 @@
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger index, NSString *title) {
-					  [weakSelf runMoreAction:title];
+					  [weakSelf runMoreAction:title anchor:tile];
 				  }];
 }
 
-- (void)runMoreAction:(NSString *)title {
+- (void)runMoreAction:(NSString *)title anchor:(UIView *)anchor {
 	if ([title isEqualToString:@"Add to contacts"]) {
 		if (!self.userId)
 			return;
@@ -207,7 +207,7 @@
 	}
 
 	if ([title isEqualToString:TGStr_DialogList_ClearHistoryConfirmation()]) {
-		[self confirmClearHistory];
+		[self confirmClearHistoryFromView:anchor];
 		return;
 	}
 
@@ -294,7 +294,7 @@
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
-- (void)confirmLeaveGroup {
+- (void)confirmLeaveGroupFromView:(UIView *)anchor {
 	if (self.chatOwner && self.chatId) {
 		__weak typeof(self) weakSelf = self;
 		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name, TDError *error) {
@@ -302,27 +302,27 @@
 				[weakSelf showToast:TGStr_Login_UnknownError()];
 				return;
 			}
-			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name];
+			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name fromView:anchor];
 		}];
 		return;
 	}
-	[self presentLeaveGroupConfirmationWithSuccessorName:nil];
+	[self presentLeaveGroupConfirmationWithSuccessorName:nil fromView:anchor];
 }
 
-- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name {
+- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name fromView:(UIView *)anchor {
 	if (!name.length) {
 		[self leaveGroupConfirmed];
 		return;
 	}
-	NSString *message = TGStr_LeaveGroup_Text(name);
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
-	confirm.tag = 72;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_LeaveGroup_Text(name)
+							  destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+									fromRect:[anchor convertRect:anchor.bounds toView:self.view]
+										inView:self.view
+									completion:^{
+										[weakSelf leaveGroupConfirmed];
+									}
+									 cancelled:nil];
 }
 
 - (void)exportContactVCard {
@@ -459,7 +459,7 @@
 					}];
 }
 
-- (void)confirmClearHistory {
+- (void)confirmClearHistoryFromView:(UIView *)anchor {
 	BOOL isPrivate = self.chatId && [TGProfileService isChatPrivate:self.chatId];
 	BOOL isSecret = self.chatId && [TGContactsService isSecretChat:self.chatId];
 	int64_t savedMessagesChatId = [TGSettingsService savedMessagesChatId];
@@ -479,21 +479,22 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 103;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:[anchor convertRect:anchor.bounds toView:self.view] inView:self.view];
 		return;
 	}
 
 	NSString *message = isSecret
 		? TGStr_PeerInfo_ClearConfirmationSecret()
 		: TGStr_PeerInfo_ClearConfirmationGroup();
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 71;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:message
+							  destructiveTitle:TGStr_WebSearch_RecentSectionClear()
+									fromRect:[anchor convertRect:anchor.bounds toView:self.view]
+										inView:self.view
+									completion:^{
+										[weakSelf clearHistoryConfirmed:NO];
+									}
+									 cancelled:nil];
 }
 
 - (void)toggleBlockedState {
@@ -883,12 +884,6 @@
 	if (alert.tag == 107) {
 		[self performShareMyPhoneNumber];
 		return;
-	}
-
-	if (alert.tag == 71 && self.chatId) {
-		[self clearHistoryConfirmed:NO];
-	} else if (alert.tag == 72 && self.chatId) {
-		[self leaveGroupConfirmed];
 	}
 }
 

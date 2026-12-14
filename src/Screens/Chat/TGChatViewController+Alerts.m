@@ -507,14 +507,6 @@
 		[self handleQuoteOutdatedAlert:alertView buttonIndex:buttonIndex];
 		return;
 	}
-	if (alertView.tag == kSuggestedPostDeleteWarningAlertTag) {
-		TGMessagePresentation *pendingMessage = self.pendingDeleteMessage;
-		BOOL pendingForEveryone = self.pendingDeleteForEveryone;
-		self.pendingDeleteMessage = nil;
-		if (buttonIndex != alertView.cancelButtonIndex && pendingMessage)
-			[self performDeleteMessage:pendingMessage forEveryone:pendingForEveryone];
-		return;
-	}
 	if (alertView.tag == kWallpaperRevertAlertTag) {
 		[self handleWallpaperRevertAlert:alertView buttonIndex:buttonIndex];
 		return;

@@ -928,7 +928,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 						 else if ([action isEqualToString:@"albumup"])
 							 [strongSelf moveAlbumUp:index];
 						 else if ([action isEqualToString:@"deletealbum"])
-							 [strongSelf deleteAlbum:row];
+							 [strongSelf deleteAlbum:row fromRect:[strongSelf rectForRowWithIdentifier:[strongSelf identifierForRowAtIndex:index]]];
 					 }
 						  target:self];
 	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]] inView:self.tableView];

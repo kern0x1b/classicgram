@@ -12,7 +12,7 @@
 #import "TGSavedMessagesText.h"
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
-#import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
 #import "TGMessageService.h"
@@ -278,11 +278,11 @@
 				  onChoice:^(NSInteger choice, NSString *title) {
 					  if (choice < 0 || choice >= (NSInteger)keys.count)
 						  return;
-					  [weakSelf runTopicAction:keys[choice]];
+					  [weakSelf runTopicAction:keys[choice] fromRect:rect];
 				  }];
 }
 
-- (void)runTopicAction:(NSString *)key {
+- (void)runTopicAction:(NSString *)key fromRect:(CGRect)rect {
 	TDSavedMessagesTopic *topic = self.actionTopic;
 	if (!topic)
 		return;
@@ -319,14 +319,25 @@
 
 	if ([key isEqualToString:@"delete"]) {
 		NSString *message = TGStr_ChatList_DeleteSavedPeerConfirmation(TGSavedTopicTitle(topic));
-		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Common_Delete(), nil];
-		alert.tag = kSavedDeleteAlertTag;
-		[alert show];
+		self.actionTopic = nil;
+		__weak typeof(self) weakSelf = self;
+		[TGActionSheet confirmDestructiveWithTitle:message
+								  destructiveTitle:TGStr_Common_Delete()
+										  fromRect:rect
+										inView:self.controller.tableView
+										completion:^{
+											if (!topicId)
+												return;
+											[TGMessageService deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
+												TGSavedMessagesDataSource *strongSelf = weakSelf;
+												if (!strongSelf)
+													return;
+												if (!ok)
+													[strongSelf showError:TGStr_Topics_CouldNotDelete()];
+												[strongSelf applyCachedTopics];
+											}];
+										}
+										 cancelled:nil];
 	}
 }
 
