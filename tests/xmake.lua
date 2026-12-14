@@ -354,6 +354,7 @@ local host_tests = {
     "support/host_shim/TGTableScreenControllerHost.m",
     "support/host_stubs.m",
     "support/tg_table_environment_double.m",
+    "support/tg_test_row_image_source.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",

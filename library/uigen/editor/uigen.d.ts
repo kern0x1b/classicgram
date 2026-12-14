@@ -46,7 +46,6 @@ declare module "uigen" {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
     badge?: number;
     busy?: boolean;
-    chatId?: number;
     copy?: boolean;
     current?: number;
     destructive?: boolean;
@@ -75,7 +74,6 @@ declare module "uigen" {
     titleStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     trailing?: TextValue;
-    userId?: number;
     value?: boolean;
   }
   export interface CheckmarkProps extends CommonProps {

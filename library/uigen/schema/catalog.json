@@ -126,8 +126,6 @@
         "titleLines": "number",
         "subtitle": "text",
         "detail": "text",
-        "userId": "number",
-        "chatId": "number",
         "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
         "current": "number",
         "options": "objects",

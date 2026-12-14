@@ -1,10 +1,12 @@
 #import "TGTableAvatarLoader.h"
+#import "TGAvatarRowImage.h"
 #import "TGContactRowMetrics.h"
 #import "TGFileDownloadService.h"
 #import "TGIcons.h"
 #import "TGImageDecode.h"
 #import "TGSettingsService.h"
 #import "TGStringTruncation.h"
+#import "TGTableRowImageSource.h"
 
 @interface TGTableAvatarLoader ()
 @property (nonatomic, strong) NSMutableDictionary *photos;
@@ -15,6 +17,15 @@
 
 @implementation TGTableAvatarLoader
 
++ (instancetype)shared {
+	static TGTableAvatarLoader *loader = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		loader = [[self alloc] init];
+	});
+	return loader;
+}
+
 - (instancetype)init {
 	self = [super init];
 	if (self) {
@@ -24,6 +35,10 @@
 		_chatRequested = [NSMutableSet set];
 	}
 	return self;
+}
+
+- (void)postChangedSource:(TGAvatarRowImage *)source {
+	[[NSNotificationCenter defaultCenter] postNotificationName:TGTableRowImageSourceDidChangeNotification object:source];
 }
 
 - (UIImage *)avatarForChatId:(int64_t)chatId name:(NSString *)name {
@@ -61,8 +76,7 @@
 						if (!innerSelf || !thumb)
 							return;
 						innerSelf.chatPhotos[key] = thumb;
-						if (innerSelf.chatPhotoLoaded)
-							innerSelf.chatPhotoLoaded(chatId);
+						[innerSelf postChangedSource:[TGAvatarRowImage chatAvatarWithChatId:chatId]];
 					});
 				}
 			});
@@ -111,8 +125,7 @@
 					if (!innerSelf || !thumb)
 						return;
 					innerSelf.photos[key] = thumb;
-					if (innerSelf.photoLoaded)
-						innerSelf.photoLoaded(userId);
+					[innerSelf postChangedSource:[TGAvatarRowImage userAvatarWithUserId:userId]];
 				});
 			}
 		});

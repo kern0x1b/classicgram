@@ -1,6 +1,8 @@
 #import "TGProfileHeaderCell.h"
 #import "TGProfileHeaderData.h"
+#import "TGAvatarRowImage.h"
 #import "TGHexColour.h"
+#import "TGTableAvatarLoader.h"
 #import "TGTableKit.h"
 
 static const CGFloat kTGProfileInset = 9;
@@ -36,9 +38,8 @@ static const CGFloat kTGProfilePhotoSide = 24;
 	UILabel *_status;
 	UILabel *_detail;
 	UIButton *_statusHit;
+	TGAvatarRowImage *_imageSource;
 }
-
-@synthesize avatarSource = _avatarSource;
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
 	self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
@@ -46,6 +47,7 @@ static const CGFloat kTGProfilePhotoSide = 24;
 		self.selectionStyle = UITableViewCellSelectionStyleNone;
 		self.backgroundColor = [UIColor clearColor];
 		self.contentView.backgroundColor = [UIColor clearColor];
+		[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(avatarSourceChanged:) name:TGTableRowImageSourceDidChangeNotification object:nil];
 		_avatar = [UIButton buttonWithType:UIButtonTypeCustom];
 		_avatar.exclusiveTouch = YES;
 		_avatar.imageView.contentMode = UIViewContentModeScaleAspectFill;
@@ -102,6 +104,10 @@ static const CGFloat kTGProfilePhotoSide = 24;
 	return self;
 }
 
+- (void)dealloc {
+	[[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
 - (void)prepareForReuse {
 	[super prepareForReuse];
 	_data = nil;
@@ -118,15 +124,9 @@ static const CGFloat kTGProfilePhotoSide = 24;
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
 	_data = (TGProfileHeaderData *)slotData;
 	self.hidden = _data.hidden;
-	if (!self.avatarSource)
-		self.avatarSource = [[TGTableKit environment] newAvatarSource];
-	__weak typeof(self) weakSelf = self;
-	self.avatarSource.photoLoaded = ^(int64_t userId) {
-		[weakSelf avatarLoaded];
-	};
-	self.avatarSource.chatPhotoLoaded = ^(int64_t chatId) {
-		[weakSelf avatarLoaded];
-	};
+	_imageSource = _data.chat
+		? [TGAvatarRowImage chatAvatarWithChatId:_data.chatId]
+		: [TGAvatarRowImage userAvatarWithUserId:_data.userId];
 	_name.text = _data.title;
 	_badgeLabel.text = _data.badge;
 	UIColor *badgeColour = nil;
@@ -157,22 +157,20 @@ static const CGFloat kTGProfilePhotoSide = 24;
 	[self setNeedsLayout];
 }
 
-- (void)avatarLoaded {
-	[self updateAvatarImage:YES];
+- (void)avatarSourceChanged:(NSNotification *)notification {
+	if (_imageSource && notification.object == _imageSource)
+		[self updateAvatarImage:YES];
 }
 
 - (BOOL)avatarIsPlaceholder {
-	if ([self.avatarSource respondsToSelector:@selector(imageIsPlaceholderForUserId:)] == NO)
-		return NO;
+	TGTableAvatarLoader *loader = [TGTableAvatarLoader shared];
 	return _data.chat
-		? [self.avatarSource imageIsPlaceholderForChatId:_data.chatId]
-		: [self.avatarSource imageIsPlaceholderForUserId:_data.userId];
+		? [loader imageIsPlaceholderForChatId:_data.chatId]
+		: [loader imageIsPlaceholderForUserId:_data.userId];
 }
 
 - (void)updateAvatarImage:(BOOL)crossfade {
-	UIImage *image = _data.chat
-		? [self.avatarSource avatarForChatId:_data.chatId name:_data.title]
-		: [self.avatarSource avatarForUserId:_data.userId name:_data.title];
+	UIImage *image = [_imageSource rowImageForTitle:_data.title];
 	UIImage *previous = [_avatar imageForState:UIControlStateNormal];
 	if (crossfade && previous && previous != image) {
 		CATransition *fade = [CATransition animation];

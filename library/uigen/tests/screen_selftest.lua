@@ -238,7 +238,7 @@ expect_has(status_controller, "section1.emptyFooter = UGStr_Common_Empty();", "a
 local avatar_row = '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} onPress={{select: true}} />'
 local avatar_report, avatar_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', avatar_row))
 expect(#avatar_report.errors == 0, "an avatar row passes the checker", table.concat(avatar_report.errors, "; "))
-expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[UGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key userId:item.userId action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];]=], "an avatar row takes its subtitle and user id")
+expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[[UGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withImageSource:[AcmeAvatarRowImage userAvatarWithUserId:item.userId]]];]=], "an avatar row takes its subtitle and a user image source")
 do
 local copy_report, copy_emit = check_and_emit(replace(replace(list_text, '<Screen title={{key: "Venue.Title"}}', '<Screen copied={{key: "Venue.Title"}} title={{key: "Venue.Title"}}'), '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} copy />'))
 expect(#copy_report.errors == 0, "a copying value Cell passes the checker", table.concat(copy_report.errors, "; "))
@@ -264,7 +264,7 @@ expect_has(gap_emit()["UGVenueController.m"], "section1.editingHeaderGap = 18;",
 end
 local chat_report, chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} onPress={{select: true}} />'))
 expect(#chat_report.errors == 0, "a chat avatar row passes the checker", table.concat(chat_report.errors, "; "))
-expect_has(chat_emit()["UGVenueController.m"], "chatAvatarRowWithIdentifier:", "an avatar row bound to a chat id is a chat avatar row")
+expect_has(chat_emit()["UGVenueController.m"], "withImageSource:[AcmeAvatarRowImage chatAvatarWithChatId:item.userId]", "an avatar row bound to a chat id takes a chat image source")
 local both_report, both_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" userId={item.userId} chatId={item.userId} onPress={{select: true}} />'))
 expect(#both_report.errors == 0 and refused(both_emit), "an avatar row with both a user and a chat id is refused by the emitter")
 local stray_report, stray_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="switch" value={item.selected} onValueChange={delegate.tapRow} />'))
@@ -537,7 +537,7 @@ expect_has(chosen_files["UGVenueController.m"], "action:^{ [weakSelf.bridge sele
 do
 local checked_chat_report, checked_chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} value={item.selected} onPress={{select: true}} />'))
 expect(#checked_chat_report.errors == 0, "an avatar Cell with value passes the checker", table.concat(checked_chat_report.errors, "; "))
-expect_has(checked_chat_emit()["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
+expect_has(checked_chat_emit()["UGVenueController.m"], "withImageSource:[AcmeAvatarRowImage chatAvatarWithChatId:item.userId]] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
 local stray_value_report, stray_value_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} value={item.selected} accessory="disclosure" onPress={{select: true}} />'))
 expect(#stray_value_report.errors == 0 and refused(stray_value_emit), "a value on a disclosure Cell is refused by the emitter")
 end

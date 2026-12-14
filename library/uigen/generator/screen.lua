@@ -56,7 +56,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -673,6 +673,50 @@ local function wrapped_row(row, props)
     return chain(row, "wrappingTitleToLines:" .. lines)
 end
 
+local function with_source_props(ctx, allowed)
+    local result = {}
+    for name in pairs(allowed) do
+        result[name] = true
+    end
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" then
+            for name in pairs(plugin.props) do
+                result[name] = true
+            end
+        end
+    end
+    return result
+end
+
+local function image_source_for(ctx, props)
+    local found = nil
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" and props[plugin.when] then
+            if found then
+                fail("a Cell takes exactly one of " .. found.when .. " and " .. plugin.when)
+            end
+            found = plugin
+        end
+    end
+    return found
+end
+
+local function image_source_expression(plugin, props, ctx)
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class
+    for index, name in ipairs(plugin.args) do
+        local node = required(props, name, plugin.kind)
+        local value = node.kind == "path" and expression(node, ctx) or number_expression(node, plugin.kind .. " " .. name)
+        call = call .. " " .. labels[index] .. ":" .. value
+    end
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    return call .. "]"
+end
+
 local function base_cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
@@ -682,8 +726,9 @@ local function base_cell_row(ctx, id, props)
     local switch = accessory == "switch"
     local choice = accessory == "choice"
     local plain = accessory == nil or accessory == "none"
-    if not avatar and (props.userId or props.chatId) then
-        fail("userId and chatId are for an avatar Cell")
+    local source = image_source_for(ctx, props)
+    if source and not avatar then
+        fail("a row image is for an avatar Cell")
     end
     if props.subtitle and not avatar and not (plain or disclosure or checkmark) then
         fail("a subtitle Cell is plain, an accessory disclosure or a checkmark")
@@ -826,16 +871,13 @@ local function base_cell_row(ctx, id, props)
     end
     if avatar then
         reject_props(props, {"busy", "detail"}, "an avatar Cell")
+        if not source then
+            fail("an avatar Cell takes a row image source that the app registers")
+        end
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
-        local row
-        if props.userId and not props.chatId then
-            row = styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
-        elseif props.chatId and not props.userId then
-            row = styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
-        else
-            fail("an avatar Cell takes exactly one of userId and chatId")
-        end
+        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]", props, ctx)
+        row = chain(row, "withImageSource:" .. image_source_expression(source, props, ctx))
         if props.value then
             row = chain(row, "checkedWhen:" .. expression(props.value, ctx))
         end
@@ -1110,6 +1152,8 @@ local function row_statement(ctx, section, id, child)
         end
     elseif not allowed then
         fail("<" .. child.name .. "> is not in this slice of the emitter")
+    elseif child.name == "Cell" then
+        allowed = with_source_props(ctx, allowed)
     end
     local props = props_of(child, allowed)
     if props.id then

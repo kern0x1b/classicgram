@@ -45,6 +45,24 @@
       "exactlyOne": [{"props": ["userId", "chatId"], "unless": "chat"}],
       "requires": {"chat": ["userId", "chatId"]},
       "children": "none"
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "userId",
+      "class": "AcmeAvatarRowImage",
+      "factory": "userAvatarWithUserId:",
+      "args": ["userId"],
+      "props": {"userId": "number"}
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "chatId",
+      "class": "AcmeAvatarRowImage",
+      "factory": "chatAvatarWithChatId:",
+      "args": ["chatId"],
+      "props": {"chatId": "number"}
     }
   ]
 }

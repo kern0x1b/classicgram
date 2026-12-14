@@ -90,6 +90,11 @@ that `Component` uses. `args` name the props passed to the factory, one for each
 checks the entries against the catalog, merges them into the catalog for the checker and the manifest check, and emits
 the row. Props that are not declared by a registration stay out of the library: the library names no app prop.
 
+An entry with `extends` adds props to a catalog kind. With `"role": "rowImage"` on a `Cell`, the entry names the prop
+that selects it (`when`) and a factory that builds a row image source from it. The runtime draws the cell as a subtitle
+row with that source: the source supplies the image for the row's title, its height and its corner radius, and posts
+`UGTableRowImageSourceDidChangeNotification` when the image changes, so the screen reloads the rows that hold it.
+
 ## 4. Outputs
 
 For each screen the generator writes, into the configured `output` directory:

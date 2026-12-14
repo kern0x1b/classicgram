@@ -1,5 +1,4 @@
 #import <UIKit/UIKit.h>
-#import "UGTableAvatarSource.h"
 #import "UGTableScreen.h"
 
 typedef NS_ENUM(NSInteger, UGTableButtonKind) {
@@ -30,8 +29,6 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (UIColor *)groupedListBackground;
 - (NSTextAlignment)leadingTextAlignment;
 - (CGFloat)actionRowHeight;
-- (CGFloat)avatarRowHeight;
-- (CGFloat)avatarCornerRadius;
 
 - (void)styleCell:(UITableViewCell *)cell;
 - (void)styleNavigationBar:(UINavigationBar *)bar;
@@ -64,7 +61,6 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected;
 
-- (id<UGTableAvatarSource>)newAvatarSource;
 - (BOOL)isImageSourceAvailable:(UGAvatarImageSource)source;
 - (void)presentImagePickerForSource:(UGAvatarImageSource)source completion:(void (^)(UIImage *image))completion;
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame;
