@@ -782,27 +782,13 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)buildEmptyContainer {
 	[self buildOverscrollFiller];
-	UIColor *ink = [UIColor colorWithRed:0x8b / 255.0f green:0x97 / 255.0f
-									blue:0xa5 / 255.0f
-								   alpha:1.0f];
 
-	self.emptyContainer = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
+	self.emptyContainer = [[TGEmptyStateView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
 	self.emptyContainer.userInteractionEnabled = YES;
 	self.emptyContainer.hidden = YES;
 
 	self.emptyContainer.iconView.image = [UIImage imageNamed:@"NoMessages.png"];
 
-	self.emptyContainer.titleLabel.textColor = ink;
-	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-
-	self.emptyContainer.bodyLabel.textColor = ink;
-	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
-
-	self.emptyContainer.actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.emptyContainer.actionButton.backgroundColor = [[TGTheme shared] accentColour];
-	self.emptyContainer.actionButton.layer.cornerRadius = 6;
-	self.emptyContainer.actionButton.clipsToBounds = YES;
-	[self.emptyContainer.actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.emptyContainer.actionButton addTarget:self action:@selector(emptyActionButtonTapped)
 							   forControlEvents:UIControlEventTouchUpInside];
 
@@ -875,14 +861,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)layoutEmptyContent {
-	CGFloat width = 250;
-	CGFloat height = [self.emptyContainer layoutContentWidth:width];
-
-	CGRect bounds = self.tableView.bounds;
-	CGRect frame = CGRectMake((int)((bounds.size.width - width) / 2),
-		bounds.origin.y + (int)((bounds.size.height - height) / 2), width, height);
-	if (!CGRectEqualToRect(self.emptyContainer.frame, frame))
-		self.emptyContainer.frame = frame;
+	[self.emptyContainer centerInBounds:self.tableView.bounds width:250];
 	if (self.emptyContainer.hidden) {
 		self.emptyContainer.hidden = NO;
 		[self.tableView bringSubviewToFront:self.emptyContainer];

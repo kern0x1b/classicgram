@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TGPillButton.h"
 #import <AVFoundation/AVFoundation.h>
 
 static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
@@ -61,40 +62,16 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	self.captionField.text = self.initialCaption;
 	[self.bottomBar addSubview:self.captionField];
 
-	self.onceButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.onceButton.layer.cornerRadius = 15;
-	self.onceButton.layer.borderWidth = 1.5f;
-	self.onceButton.layer.borderColor = [UIColor whiteColor].CGColor;
-	self.onceButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	[self.onceButton setTitle:@"1" forState:UIControlStateNormal];
-	[self.onceButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[self.onceButton addTarget:self action:@selector(toggleSendOnce)
-			   forControlEvents:UIControlEventTouchUpInside];
+	self.onceButton = [TGPillButton pillButtonWithTitle:@"1" target:self action:@selector(toggleSendOnce)];
 	self.onceButton.hidden = !self.allowsSendOnce;
 	[self.bottomBar addSubview:self.onceButton];
 	[self updateOnceButtonAppearance];
 
-	self.spoilerButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.spoilerButton.layer.cornerRadius = 15;
-	self.spoilerButton.layer.borderWidth = 1.5f;
-	self.spoilerButton.layer.borderColor = [UIColor whiteColor].CGColor;
-	self.spoilerButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	[self.spoilerButton setTitle:@"S" forState:UIControlStateNormal];
-	[self.spoilerButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[self.spoilerButton addTarget:self action:@selector(toggleSpoiler)
-				  forControlEvents:UIControlEventTouchUpInside];
+	self.spoilerButton = [TGPillButton pillButtonWithTitle:@"S" target:self action:@selector(toggleSpoiler)];
 	[self.bottomBar addSubview:self.spoilerButton];
 	[self updateSpoilerButtonAppearance];
 
-	self.silentButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.silentButton.layer.cornerRadius = 15;
-	self.silentButton.layer.borderWidth = 1.5f;
-	self.silentButton.layer.borderColor = [UIColor whiteColor].CGColor;
-	self.silentButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	[self.silentButton setTitle:@"\U0001F515" forState:UIControlStateNormal];
-	[self.silentButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[self.silentButton addTarget:self action:@selector(toggleSilentSend)
-				 forControlEvents:UIControlEventTouchUpInside];
+	self.silentButton = [TGPillButton pillButtonWithTitle:@"\U0001F515" target:self action:@selector(toggleSilentSend)];
 	self.silentButton.accessibilityLabel = TGStr_Conversation_SendMessage_SendSilently();
 	[self.bottomBar addSubview:self.silentButton];
 	[self updateSilentButtonAppearance];

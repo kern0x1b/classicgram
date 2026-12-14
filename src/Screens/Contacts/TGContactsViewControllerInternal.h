@@ -5,6 +5,7 @@
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
+#import "TGEmptyStateView.h"
 #import "TDUser.h"
 #import "TDBirthdate.h"
 
@@ -80,9 +81,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, assign) BOOL displayFirstNameFirst;
 @property (nonatomic, assign) BOOL sortByLastSeen;
 @property (nonatomic, strong) UIBarButtonItem *addBarItem;
-@property (nonatomic, strong) UIView *emptyPlaceholder;
-@property (nonatomic, strong) UILabel *emptyTitleLabel;
-@property (nonatomic, strong) UILabel *emptyHelpLabel;
+@property (nonatomic, strong) TGEmptyStateView *emptyPlaceholder;
 @property (nonatomic, strong) id userStatusChangedObserverToken;
 @property (nonatomic, strong) id addressBookOrderMayHaveChangedObserverToken;
 @property (nonatomic, strong) id contactsDidChangeObserverToken;
