@@ -1,6 +1,6 @@
 #import "TGTopicComposeViewController.h"
 #import "TGTopicComposeContent.h"
-#import "TGTopicColourSwatchData.h"
+#import "TGTableTopicColourSwatchData.h"
 #import "TGStrings.h"
 
 @interface TGTopicComposeSwatchRow : NSObject <TGTopicComposeItem>

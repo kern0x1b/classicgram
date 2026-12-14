@@ -1,15 +1,15 @@
-#import "TGTopicColourSwatchCell.h"
+#import "TGTableTopicColourSwatchCell.h"
 
-#import "TGTopicColourSwatchData.h"
+#import "TGTableTopicColourSwatchData.h"
 #import "TGHexColour.h"
 #import "TGTheme.h"
 
 static const CGFloat kTopicSwatchSide = 40.0f;
 static const CGFloat kTopicSwatchSpacing = 6.0f;
 
-@implementation TGTopicColourSwatchCell {
+@implementation TGTableTopicColourSwatchCell {
 	NSMutableArray *_swatches;
-	TGTopicColourSwatchData *_data;
+	TGTableTopicColourSwatchData *_data;
 }
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
@@ -22,7 +22,7 @@ static const CGFloat kTopicSwatchSpacing = 6.0f;
 }
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
-	_data = (TGTopicColourSwatchData *)slotData;
+	_data = (TGTableTopicColourSwatchData *)slotData;
 	for (UIView *view in [_swatches copy])
 		[view removeFromSuperview];
 	[_swatches removeAllObjects];

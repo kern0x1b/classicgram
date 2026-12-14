@@ -1,13 +1,13 @@
-#import "TGTopicColourSwatchData.h"
+#import "TGTableTopicColourSwatchData.h"
 
-#import "TGTopicColourSwatchCell.h"
+#import "TGTableTopicColourSwatchCell.h"
 
-@implementation TGTopicColourSwatchData
+@implementation TGTableTopicColourSwatchData
 
 + (instancetype)dataWithSelectedIndex:(NSInteger)selectedIndex
 							   colours:(NSArray *)colours
 							   changed:(void (^)(NSInteger index))changed {
-	TGTopicColourSwatchData *data = [[self alloc] init];
+	TGTableTopicColourSwatchData *data = [[self alloc] init];
 	data->_selectedIndex = selectedIndex;
 	data->_colours = [colours copy];
 	data->_changed = [changed copy];
@@ -15,13 +15,13 @@
 }
 
 - (Class)slotCellClass {
-	return [TGTopicColourSwatchCell class];
+	return [TGTableTopicColourSwatchCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {
-	if (![data isKindOfClass:[TGTopicColourSwatchData class]])
+	if (![data isKindOfClass:[TGTableTopicColourSwatchData class]])
 		return NO;
-	TGTopicColourSwatchData *other = (TGTopicColourSwatchData *)data;
+	TGTableTopicColourSwatchData *other = (TGTableTopicColourSwatchData *)data;
 	return self.selectedIndex == other.selectedIndex && [self.colours isEqualToArray:other.colours];
 }
 

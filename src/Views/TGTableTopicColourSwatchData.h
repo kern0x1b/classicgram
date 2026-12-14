@@ -1,7 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "TGTableSlot.h"
 
-@interface TGTopicColourSwatchData : NSObject <TGTableSlotData>
+@interface TGTableTopicColourSwatchData : NSObject <TGTableSlotData>
 
 @property (nonatomic, readonly, assign) NSInteger selectedIndex;
 @property (nonatomic, readonly, copy) NSArray *colours;

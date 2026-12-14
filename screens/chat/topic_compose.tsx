@@ -17,7 +17,7 @@ export default (
     </Section>
     <Section>
       <FlatList data={dto.swatchRows} keyExtractor="selectedIndex">
-        <Component data={{type: "TGTopicColourSwatchData", factory: "dataWithSelectedIndex:colours:changed:", args: [item.selectedIndex, item.colours]}}
+        <Component data={{type: "TGTableTopicColourSwatchData", factory: "dataWithSelectedIndex:colours:changed:", args: [item.selectedIndex, item.colours]}}
           height={64} onChange={{change: true}} />
       </FlatList>
     </Section>
