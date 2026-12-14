@@ -256,7 +256,10 @@ library changes one path:
 
 The app's build calls `generate_manifest` (with `uigen.app.json`) or `generate`
 (with `uigen.json`); the app's tools call `manifest` to check a single screen.
+A localized key becomes a call to `<prefix>Str_<key>()`, a function the app
+provides. The repository reaches the library through `tools/uigen.lua`, the one
+module that imports these names; moving the library changes that module only.
 
 Nothing in `library/` reads a file outside it. The library-neutral check of the
 repository fails for an app name or a path outside the library in any text file
-under `uigen/`.
+under `library/`.

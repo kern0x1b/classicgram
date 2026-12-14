@@ -73,7 +73,12 @@ its screens in a manifest, `uigen.app.json`, which lists each spec by id; the ma
 and unresolved screens together. The navigation graph is not stored: it is read from the `navigate` entries of the
 specs.
 
-### 3.5 Plugins
+### 3.5 Strings
+
+A localized key in a spec (`{key: "Section.Title"}`) becomes a call to `<P>Str_Section_Title()`, a function the app
+provides. The library never reads a localization file, so the app chooses the language and the table.
+
+### 3.6 Plugins
 
 A plugin is a hand-written Objective-C class for a component the kit does not draw. The app registers it by name in a
 registry file (`{"plugins": [...]}`): its kind, class, props, events, slots and children. The generator checks the
@@ -120,7 +125,7 @@ what the schema emits, and `emit.lua --validate` checks an app's `uigen.app.json
 - The library-neutral check of the repository fails for an app name in the library. The mechanism is
   `lint/neutral_names.lua`: it reads the app's global names from the app's sources and refuses a library identifier that
   renames one of them. The same check refuses the forbidden words and the path references in every text file under
-  `library/uigen/`.
+  `library/`.
 - The app uses the library through one documented entry point (`README.md`, "Using it from an app"). Moving the library
   out of the repository changes that one path.
 

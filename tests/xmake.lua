@@ -785,7 +785,7 @@ target("host-tests")
         target:add("files", path.join(fixtures, "*.m"))
         target:add("includedirs", fixtures)
         local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
-        local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
+        local uigen_generate = import("tools.uigen", {rootdir = os.projectdir()}).generate
         uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
         target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
         target:add("files", path.join(uigen_screens, "TGChatLinksContent.m"))
@@ -862,7 +862,7 @@ target("host-tests")
         target:add("files", path.join(roundtrip, "*.m"))
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
-        import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
+        import("tools.uigen", {rootdir = os.projectdir()}).copy.copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
         for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end

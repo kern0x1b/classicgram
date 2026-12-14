@@ -1,7 +1,8 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local reader = import("library.uigen.spec.reader", {rootdir = ROOT})
-local checker = import("library.uigen.spec.checker", {rootdir = ROOT})
-local screen = import("library.uigen.generator.screen", {rootdir = ROOT})
+local uigen = import("tools.uigen", {rootdir = ROOT})
+local reader = uigen.reader
+local checker = uigen.checker
+local screen = uigen.screen
 
 local checks, failures = 0, 0
 
