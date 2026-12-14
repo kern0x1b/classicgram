@@ -22,12 +22,12 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <AssetsLibrary/AssetsLibrary.h>
-#import "TGLazyFramework.h"
+#import <AVFoundation/AVFoundation.h>
+#import <CoreLocation/CoreLocation.h>
 #import "TGAssetPicker.h"
 #import "TGImageStaging.h"
 #import "TGMediaSendPreviewViewController.h"
 #import "TGLiveLocationExpiry.h"
-#import <float.h>
 #import "TGLiveLocationFix.h"
 
 static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
@@ -65,17 +65,16 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	if (![self cameraAvailable] || self.postingBlocked)
 		return;
 
-	if ([TGAVClass(AVCaptureDevice) respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
+	if ([AVCaptureDevice respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
 		AVAuthorizationStatus status =
-			[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
+			[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
 			[self showAlertTitle:@"" message:TGStr_AccessDenied_Camera()];
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
 			__weak typeof(self) weakSelf = self;
-			Class captureDeviceClass = TGAVClass(AVCaptureDevice);
-			[captureDeviceClass requestAccessForMediaType:TGAVString(AVMediaTypeVideo)
+			[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo
 										 completionHandler:^(BOOL granted) {
 				dispatch_async(dispatch_get_main_queue(), ^{
 					TGChatViewController *strongSelf = weakSelf;
@@ -178,7 +177,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 - (void)pickMusic {
 	if (self.postingBlocked)
 		return;
-	MPMediaPickerController *picker = [[TGMPClass(MPMediaPickerController) alloc]
+	MPMediaPickerController *picker = [[MPMediaPickerController alloc]
 		initWithMediaTypes:MPMediaTypeMusic];
 	picker.delegate = self;
 	picker.allowsPickingMultipleItems = NO;
@@ -190,20 +189,20 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[mediaPicker dismissViewControllerAnimated:YES completion:nil];
 
 	MPMediaItem *item = [collection.items firstObject];
-	NSURL *asset = [item valueForProperty:TGMPString(MPMediaItemPropertyAssetURL)];
+	NSURL *asset = [item valueForProperty:MPMediaItemPropertyAssetURL];
 	if (!asset) {
 		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 		return;
 	}
 
-	NSString *title = [item valueForProperty:TGMPString(MPMediaItemPropertyTitle)];
-	NSString *performer = [item valueForProperty:TGMPString(MPMediaItemPropertyArtist)];
-	NSNumber *seconds = [item valueForProperty:TGMPString(MPMediaItemPropertyPlaybackDuration)];
+	NSString *title = [item valueForProperty:MPMediaItemPropertyTitle];
+	NSString *performer = [item valueForProperty:MPMediaItemPropertyArtist];
+	NSNumber *seconds = [item valueForProperty:MPMediaItemPropertyPlaybackDuration];
 
-	AVURLAsset *source = [TGAVClass(AVURLAsset) URLAssetWithURL:asset options:nil];
-	AVAssetExportSession *export = [[TGAVClass(AVAssetExportSession) alloc]
+	AVURLAsset *source = [AVURLAsset URLAssetWithURL:asset options:nil];
+	AVAssetExportSession *export = [[AVAssetExportSession alloc]
 		initWithAsset:source
-		   presetName:TGAVString(AVAssetExportPresetAppleM4A)];
+		   presetName:AVAssetExportPresetAppleM4A];
 	if (!export) {
 		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 		return;
@@ -213,7 +212,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 			[NSString stringWithFormat:@"music-%.0f.m4a",
 				[[NSDate date] timeIntervalSince1970] * 1000]];
 	export.outputURL = [NSURL fileURLWithPath:path];
-	export.outputFileType = TGAVString(AVFileTypeAppleM4A);
+	export.outputFileType = AVFileTypeAppleM4A;
 
 	__weak typeof(self) weakSelf = self;
 	[export exportAsynchronouslyWithCompletionHandler:^{
@@ -261,17 +260,6 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[self presentViewController:picker animated:YES completion:nil];
 }
 
-static CLLocationAccuracy TGHundredMeters(void) {
-	CLLocationAccuracy *value = TGFrameworkSymbol(@"CoreLocation",
-		"kCLLocationAccuracyHundredMeters");
-	return value ? *value : 100.0;
-}
-
-static CLLocationDistance TGDistanceFilterNone(void) {
-	CLLocationDistance *value = TGFrameworkSymbol(@"CoreLocation", "kCLDistanceFilterNone");
-	return value ? *value : DBL_MAX;
-}
-
 static const NSInteger kLiveLocationMaxConsecutiveFailures = 3;
 static const NSInteger kLiveLocationTerminalErrorCode = 400;
 static const NSTimeInterval kLiveLocationRefreshInterval = 30.0;
@@ -287,7 +275,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.liveLocationFailureCount = 0;
 	[TGMessageService setHasActiveLiveLocationShare:NO];
 	TGSetAllowsBackgroundLocationUpdates(self.locationManager, NO);
-	self.locationManager.distanceFilter = TGDistanceFilterNone();
+	self.locationManager.distanceFilter = kCLDistanceFilterNone;
 	[self.locationManager stopUpdatingLocation];
 }
 
@@ -361,14 +349,9 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 - (void)sendCurrentLocation {
 	if (!self.locationManager) {
-		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
-		if (!managerClass) {
-			[self showAlertTitle:@"" message:TGStr_Chat_LocationIsNotAvailable()];
-			return;
-		}
-		self.locationManager = [[managerClass alloc] init];
+		self.locationManager = [[CLLocationManager alloc] init];
 		self.locationManager.delegate = self;
-		self.locationManager.desiredAccuracy = TGHundredMeters();
+		self.locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters;
 	}
 	[self startLocationUpdatesRequestingAuthorizationIfNeeded];
 }
@@ -512,10 +495,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if ([mode isEqualToString:@"venuePrefetch"]) {
 		self.locationMode = nil;
 		self.venuePrefetchedLocation = fix;
-		Class geocoderClass = TGFrameworkClass(@"CoreLocation", @"CLGeocoder");
-		if (!geocoderClass)
-			return;
-		CLGeocoder *geocoder = [[geocoderClass alloc] init];
+		CLGeocoder *geocoder = [[CLGeocoder alloc] init];
 		__weak typeof(self) weakSelf = self;
 		[geocoder reverseGeocodeLocation:fix completionHandler:^(NSArray *placemarks, NSError *error) {
 			TGChatViewController *strongSelf = weakSelf;
@@ -665,8 +645,8 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	}
 	if (movie) {
-		AVURLAsset *source = [TGAVClass(AVURLAsset) URLAssetWithURL:movie options:nil];
-		AVAssetTrack *track = [[source tracksWithMediaType:TGAVString(AVMediaTypeVideo)] firstObject];
+		AVURLAsset *source = [AVURLAsset URLAssetWithURL:movie options:nil];
+		AVAssetTrack *track = [[source tracksWithMediaType:AVMediaTypeVideo] firstObject];
 		CGSize natural = CGSizeApplyAffineTransform(track.naturalSize, track.preferredTransform);
 		[self presentSendPreviewForImage:nil
 								videoPath:movie.path
@@ -801,7 +781,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 }
 
 - (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage {
-	ALAssetsLibrary *library = [[TGALClass(ALAssetsLibrary) alloc] init];
+	ALAssetsLibrary *library = [[ALAssetsLibrary alloc] init];
 	__weak typeof(self) weakSelf = self;
 	void (^sendFallback)(void) = ^{
 		TGChatViewController *strongSelf = weakSelf;
@@ -847,10 +827,10 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			[self showAlertTitle:@"" message:TGStr_Chat_AGIFIsMadeFromA()];
 			return;
 		}
-		AVURLAsset *animationSource = [TGAVClass(AVURLAsset)
+		AVURLAsset *animationSource = [AVURLAsset
 			URLAssetWithURL:[NSURL fileURLWithPath:moviePath]
 					options:nil];
-		AVAssetTrack *animationTrack = [[animationSource tracksWithMediaType:TGAVString(AVMediaTypeVideo)]
+		AVAssetTrack *animationTrack = [[animationSource tracksWithMediaType:AVMediaTypeVideo]
 			firstObject];
 		CGSize animationSize = CGSizeApplyAffineTransform(animationTrack.naturalSize,
 			animationTrack.preferredTransform);
@@ -1081,7 +1061,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  strongSelf.liveLocationMessageId = message.identifier;
 											  strongSelf.locationMode = @"tracking";
 											  strongSelf.liveLocationFailureCount = 0;
-											  strongSelf.locationManager.desiredAccuracy = TGHundredMeters();
+											  strongSelf.locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters;
 											  strongSelf.locationManager.distanceFilter = 50;
 											  Class managerClass = [strongSelf.locationManager class];
 											  CLAuthorizationStatus authStatus = [managerClass respondsToSelector:@selector(authorizationStatus)]

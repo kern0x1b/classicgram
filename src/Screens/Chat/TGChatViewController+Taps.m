@@ -7,7 +7,7 @@
 #import "TGClient.h"
 #import "TGMessageService.h"
 #import "UIImage+WebP.h"
-#import "TGLazyFramework.h"
+#import <MediaPlayer/MediaPlayer.h>
 #import "TGLottieView.h"
 #import "TGMessageService.h"
 #import "TGClient+Messages.h"
@@ -94,7 +94,7 @@
 		if (!path)
 			return;
 		[strongSelf autosaveMessageIfNeeded:m];
-		MPMoviePlayerViewController *player = [[TGMPClass(MPMoviePlayerViewController) alloc]
+		MPMoviePlayerViewController *player = [[MPMoviePlayerViewController alloc]
 			initWithContentURL:[NSURL fileURLWithPath:path]];
 		[strongSelf presentMoviePlayerViewControllerAnimated:player];
 	}];

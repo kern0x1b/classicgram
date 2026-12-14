@@ -4,7 +4,6 @@
 #import "TGCallViewController.h"
 #import "TGStringTruncation.h"
 #import "TGCallEndText.h"
-#import "TGLazyFramework.h"
 #import "TGEmoji.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
@@ -373,7 +372,7 @@
 	[self stopTone];
 	if (self.speakerOn) {
 		self.speakerOn = NO;
-		AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+		AVAudioSession *session = [AVAudioSession sharedInstance];
 		[session overrideOutputAudioPort:AVAudioSessionPortOverrideNone
 								   error:nil];
 	}
@@ -552,13 +551,13 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	[self stopTone];
 	if (data == nil)
 		return;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if ([TGCall shared].state != TGCallStateEstablished) {
-		[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:nil];
+		[session setCategory:AVAudioSessionCategoryPlayback error:nil];
 		[session setActive:YES error:nil];
 	}
 	NSError *error = nil;
-	AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc] initWithData:data error:&error];
+	AVAudioPlayer *player = [[AVAudioPlayer alloc] initWithData:data error:&error];
 	if (player == nil)
 		return;
 	player.numberOfLoops = loop ? -1 : 0;
@@ -762,7 +761,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 }
 
 - (void)applySpeakerRoute {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	[session overrideOutputAudioPort:(self.speakerOn
 											 ? AVAudioSessionPortOverrideSpeaker
 											 : AVAudioSessionPortOverrideNone)
@@ -778,10 +777,10 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 - (void)audioRouteDidChange {
 	if (self.dismissing)
 		return;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	BOOL speaker = NO;
 	for (AVAudioSessionPortDescription *output in session.currentRoute.outputs)
-		if ([output.portType isEqualToString:TGAVString(AVAudioSessionPortBuiltInSpeaker)])
+		if ([output.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker])
 			speaker = YES;
 	self.speakerOn = speaker;
 	self.speakerButton.selected = speaker;

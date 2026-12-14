@@ -8,6 +8,4 @@
 
 + (BOOL)available;
 
-+ (void)warmAvailability;
-
 @end

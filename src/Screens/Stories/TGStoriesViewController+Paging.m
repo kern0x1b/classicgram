@@ -1,7 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>

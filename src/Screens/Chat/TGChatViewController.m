@@ -41,7 +41,6 @@
 #import "TGEmoji.h"
 #import "TGRichText.h"
 #import "TGCustomEmojiCache.h"
-#import "TGLazyFramework.h"
 #import "TGDiskCache.h"
 #import "TGByteFormat.h"
 #import <AddressBookUI/AddressBookUI.h>
@@ -607,7 +606,6 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self installMessageHandler];
 	[self installAnimatedEmojiHandler];
 	[self installPollHandler];
-	[TGAssetPicker warmAvailability];
 	[[TGMusicPlayer shared] chatOpened:self.chatId];
 	[TGChatService openChat:self.chatId];
 	[self updateBackButtonUnreadBadge];

@@ -17,7 +17,7 @@
 #import "TGVoiceRecorder.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGMusicPlayer.h"
-#import "TGLazyFramework.h"
+#import <AVFoundation/AVFoundation.h>
 #import "TGVideoNoteRingResume.h"
 #import "TGImageRender.h"
 
@@ -516,10 +516,10 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	circle.backgroundColor = [UIColor blackColor];
 	[plate addSubview:circle];
 
-	AVPlayer *player = [TGAVClass(AVPlayer) playerWithURL:[NSURL fileURLWithPath:path]];
+	AVPlayer *player = [AVPlayer playerWithURL:[NSURL fileURLWithPath:path]];
 	player.actionAtItemEnd = AVPlayerActionAtItemEndNone;
-	AVPlayerLayer *layer = [TGAVClass(AVPlayerLayer) playerLayerWithPlayer:player];
-	layer.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	AVPlayerLayer *layer = [AVPlayerLayer playerLayerWithPlayer:player];
+	layer.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	layer.frame = circle.bounds;
 	[circle.layer addSublayer:layer];
 
@@ -645,13 +645,13 @@ UIImage *TGRoundNoteMuteBadge(void) {
 
 - (void)applyVideoNoteVolume:(float)volume {
 	AVPlayerItem *item = self.videoNotePlayer.currentItem;
-	AVAssetTrack *track = [[item.asset tracksWithMediaType:TGAVString(AVMediaTypeAudio)] firstObject];
+	AVAssetTrack *track = [[item.asset tracksWithMediaType:AVMediaTypeAudio] firstObject];
 	if (!track)
 		return;
 	AVMutableAudioMixInputParameters *parameters =
-		[TGAVClass(AVMutableAudioMixInputParameters) audioMixInputParametersWithTrack:track];
+		[AVMutableAudioMixInputParameters audioMixInputParametersWithTrack:track];
 	[parameters setVolume:volume atTime:kCMTimeZero];
-	AVMutableAudioMix *mix = [TGAVClass(AVMutableAudioMix) audioMix];
+	AVMutableAudioMix *mix = [AVMutableAudioMix audioMix];
 	mix.inputParameters = @[ parameters ];
 	item.audioMix = mix;
 }

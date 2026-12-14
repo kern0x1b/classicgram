@@ -2,7 +2,6 @@
 #import "TGDurationText.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGVideoRecorder.h"
 #import "TGTheme.h"
 #import "TGNotificationCatalog.h"
@@ -786,10 +785,10 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.noteDiscard.userInteractionEnabled = YES;
 	self.noteSend.userInteractionEnabled = YES;
 
-	self.player = [TGAVClass(AVPlayer) playerWithURL:[NSURL fileURLWithPath:self.resultPath]];
+	self.player = [AVPlayer playerWithURL:[NSURL fileURLWithPath:self.resultPath]];
 	self.player.actionAtItemEnd = AVPlayerActionAtItemEndNone;
-	self.playerLayer = [TGAVClass(AVPlayerLayer) playerLayerWithPlayer:self.player];
-	self.playerLayer.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	self.playerLayer = [AVPlayerLayer playerLayerWithPlayer:self.player];
+	self.playerLayer.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.playerLayer.frame = self.circle.bounds;
 	[self.circle.layer insertSublayer:self.playerLayer atIndex:0];
 
@@ -814,13 +813,13 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 
 - (void)applyPreviewVolume:(float)volume {
 	AVPlayerItem *item = self.player.currentItem;
-	AVAssetTrack *track = [[item.asset tracksWithMediaType:TGAVString(AVMediaTypeAudio)] firstObject];
+	AVAssetTrack *track = [[item.asset tracksWithMediaType:AVMediaTypeAudio] firstObject];
 	if (track == nil)
 		return;
 	AVMutableAudioMixInputParameters *parameters =
-		[TGAVClass(AVMutableAudioMixInputParameters) audioMixInputParametersWithTrack:track];
+		[AVMutableAudioMixInputParameters audioMixInputParametersWithTrack:track];
 	[parameters setVolume:volume atTime:kCMTimeZero];
-	AVMutableAudioMix *mix = [TGAVClass(AVMutableAudioMix) audioMix];
+	AVMutableAudioMix *mix = [AVMutableAudioMix audioMix];
 	mix.inputParameters = @[ parameters ];
 	item.audioMix = mix;
 }
@@ -1208,9 +1207,9 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.timeDot.hidden = YES;
 	self.timeBadge.hidden = NO;
 
-	self.player = [TGAVClass(AVPlayer) playerWithURL:[NSURL fileURLWithPath:self.resultPath]];
-	self.playerLayer = [TGAVClass(AVPlayerLayer) playerLayerWithPlayer:self.player];
-	self.playerLayer.videoGravity = TGAVString((AVLayerVideoGravityResizeAspectFill));
+	self.player = [AVPlayer playerWithURL:[NSURL fileURLWithPath:self.resultPath]];
+	self.playerLayer = [AVPlayerLayer playerLayerWithPlayer:self.player];
+	self.playerLayer.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.playerLayer.frame = self.stage.bounds;
 	[self.stage.layer addSublayer:self.playerLayer];
 
