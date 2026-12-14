@@ -359,7 +359,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 	int64_t chatId = [track[TGMusicTrackChatId] longLongValue];
 	int64_t messageId = [track[TGMusicTrackMessageId] longLongValue];
 	BOOL voice = [track[TGMusicTrackIsVoice] boolValue];
-	NSString *filter = voice ? @"searchMessagesFilterVoiceNote" : @"searchMessagesFilterAudio";
+	TDSearchMessagesFilter *filter = voice ? [[TDSearchMessagesFilterVoiceNote alloc] init] : [[TDSearchMessagesFilterAudio alloc] init];
 
 	_playlistLoading = YES;
 	NSString *chatTitle = _chatTitle;
@@ -367,7 +367,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 	[TGMessageService sharedMessagesInChat:chatId
 								 topicId:0
 								   query:@""
-							  filterName:filter
+							  filter:filter
 						   fromMessageId:0
 								   limit:kPlaylistLimit
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {

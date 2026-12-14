@@ -175,10 +175,10 @@
 		[[TGSearchCalendarViewController alloc] initWithStyle:UITableViewStylePlain];
 	calendar.chatId = chatId;
 	calendar.chatTitle = title;
-	NSString *scopeFilter = [[self class] filterForScope:_scope];
+	TDSearchMessagesFilter *scopeFilter = [[self class] filterForScope:_scope];
 	BOOL scoped = _scopedChatId == chatId && scopeFilter != nil;
-	calendar.calendarFilterName = scoped ? scopeFilter : @"searchMessagesFilterPhotoAndVideo";
-	calendar.positionsFilterName = scoped ? scopeFilter : @"searchMessagesFilterEmpty";
+	calendar.calendarFilter = scoped ? scopeFilter : [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
+	calendar.positionsFilter = scoped ? scopeFilter : [[TDSearchMessagesFilterEmpty alloc] init];
 
 	NSString *name = title;
 	__weak typeof(self) weakSelf = self;
