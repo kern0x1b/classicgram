@@ -323,7 +323,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			if (!strongSelf)
 				return;
 			if (error != nil) {
-				[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotTerminateSecretChat() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotTerminateSecretChat() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf.navigationController popViewControllerAnimated:YES];

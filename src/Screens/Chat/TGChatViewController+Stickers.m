@@ -49,8 +49,8 @@
 			return;
 		if (TGStickerCustomEmojiId(sticker) != 0) {
 			if (![TGSettingsService isPremiumAccount]) {
-				[strongSelf showAlertTitle:TGStr_EmojiInput_PremiumEmojiToast_Text()
-									message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_EmojiInput_PremiumEmojiToast_Text()
+									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
 				return;
 			}
 			NSString *glyph = sticker.emoji;
@@ -91,7 +91,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		[strongSelf clearComposeState];
 		[strongSelf toggleStickerPanel];
@@ -159,12 +159,12 @@
 		[TGStickerCatalogService saveGifWithFileId:animation.animation.identifier completion:^(TDError *error) {
 			TGChatViewController *savedSelf = weakSelf;
 			if (savedSelf && error != nil)
-				[savedSelf showAlertTitle:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram() message:nil];
+				[savedSelf showAlertTitle:TGStr_Alert_Title_GifPicker_ThisGIFIsHostedOutsideTelegram() message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 		}];
 		void (^sendCompletion)(TDMessage *, TDError *) = ^(TDMessage *message, TDError *error) {
 			TGChatViewController *sentSelf = weakSelf;
 			if (sentSelf && error != nil)
-				[sentSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
+				[sentSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 		};
 		if (inlineResult != nil)
 			[TGMessageService sendInlineResult:inlineResult

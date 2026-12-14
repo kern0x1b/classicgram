@@ -108,7 +108,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 
 - (void)attachTapped {
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 

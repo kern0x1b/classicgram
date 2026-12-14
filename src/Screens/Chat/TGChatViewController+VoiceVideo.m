@@ -81,7 +81,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		strongSelf.input.text = @"";
 		[strongSelf clearComposeState];
@@ -291,7 +291,7 @@
 								   completion:^(__unused TDMessage *message, TDError *error) {
 				TGChatViewController *inner = weakSelf;
 				if (error && inner)
-					[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			}];
 	}];
 }

@@ -64,7 +64,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendQuickReply() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendQuickReply() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 

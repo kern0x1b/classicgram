@@ -77,7 +77,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Map_StopLiveLocationFailed() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Map_StopLiveLocationFailed() message:nil];
 			return;
 		}
 		if (strongSelf.liveLocationMessageId == messageId) {

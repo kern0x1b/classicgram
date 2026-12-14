@@ -165,7 +165,7 @@
 							  if (userId > 0) {
 								  [innerSelf openProfileForUserId:userId];
 							  } else {
-								  [innerSelf showAlertTitle:TGStr_Resolve_ErrorNotFound() message:nil];
+								  [innerSelf showAlertTitle:TGStr_Alert_Title_Resolve_ErrorNotFound() message:nil];
 							  }
 						  }];
 					  }
@@ -252,7 +252,7 @@
 		if (saved)
 			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
 		else
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveContact() message:nil];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }
@@ -355,7 +355,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	NSDictionary *me = [TGSettingsService me];
 	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
 	if (!savedMessagesChatId) {
-		[self showAlertTitle:TGStr_Chat_RemindersAreNotAvailable() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Chat_RemindersAreNotAvailable() message:nil];
 		return;
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();

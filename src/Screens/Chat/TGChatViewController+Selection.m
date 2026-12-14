@@ -415,7 +415,7 @@
 										if (!strongSelf)
 											return;
 										if (error)
-											[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+											[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 										[strongSelf endSelection];
 										[strongSelf reload];
 									}];

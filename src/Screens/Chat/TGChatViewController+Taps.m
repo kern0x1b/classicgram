@@ -253,7 +253,7 @@
 				if (!innerSelf)
 					return;
 				if (error != nil || !properties.canBeSaved) {
-					[[[TGAlertView alloc] initWithTitle:TGStr_Toast_SavingContentRestricted() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_SavingContentRestricted() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 					return;
 				}
 				NSString *documents = [NSSearchPathForDirectoriesInDomains(
@@ -453,7 +453,7 @@
 										if (!strongSelf)
 											return;
 										if (error) {
-											[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+											[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											return;
 										}
 										[strongSelf.sendStates removeObjectForKey:@(messageId)];

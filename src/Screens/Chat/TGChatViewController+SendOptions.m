@@ -37,7 +37,7 @@
 		if (!strongSelf)
 			return;
 		if (!effects.count) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Chat_NoMessageEffectsAvailable() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Chat_NoMessageEffectsAvailable() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		strongSelf.effectChoices = effects;
@@ -267,7 +267,7 @@
 		return;
 	NSTimeInterval stamp = [when timeIntervalSince1970];
 	if (stamp <= [[NSDate date] timeIntervalSince1970]) {
-		[[[TGAlertView alloc] initWithTitle:TGStr_ScheduledMessages_TimeHasPassed() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_ScheduledMessages_TimeHasPassed() message:TGStr_ScheduledMessages_TimeHasPassed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	if (suggestingPost) {

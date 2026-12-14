@@ -809,7 +809,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			}
 			strongSelf.input.text = text;
 			[strongSelf inputChanged];
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveEditedMessage() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveEditedMessage() message:nil];
 		};
 		NSArray *combinedEntities = TGCombinedComposerEntities(customEmojiEntities, mentionEntities,
 			styleEntities);
@@ -855,7 +855,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf showAlertTitle:TGStr_Toast_CouldNotSendScheduledMessage() message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSendScheduledMessage() message:nil];
 	};
 
 	if (self.directMessagesTopicId != 0) {

@@ -359,7 +359,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;
-												 [strongSelf showAlertTitle:TGStr_Toast_CouldNotUnpinMessage() message:nil];
+												 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnpinMessage() message:nil];
 											 }];
 				   }];
 
@@ -392,7 +392,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 									 return;
 								 }
 								 if (error != nil || fetched == nil) {
-									 [strongSelf showAlertTitle:TGStr_Toast_CouldNotJumpToMessage() message:nil];
+									 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotJumpToMessage() message:TGStr_Toast_CouldNotJumpToMessage()];
 									 return;
 								 }
 								 if ([strongSelf scrollToMessageId:messageId])
@@ -666,7 +666,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 						   TGChatViewController *strongSelf = weakSelf;
 						   if (!strongSelf || !error)
 							   return;
-						   [strongSelf showAlertTitle:TGStr_Chat_CouldNotUnpinAllMessages() message:nil];
+						   [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotUnpinAllMessages() message:nil];
 					   };
 					   if (threadId != 0) {
 						   [TGMessageService unpinAllForumTopicMessagesWithChatId:chatId

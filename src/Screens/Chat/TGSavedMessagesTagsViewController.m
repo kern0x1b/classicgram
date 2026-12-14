@@ -230,8 +230,8 @@
 - (void)askRenameForTagKey:(NSString *)key {
 	if (![TGSettingsService isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
-		premiumAlert = [premiumAlert initWithTitle:TGStr_Chat_RenameTagRequiresPremium()
-											message:nil
+		premiumAlert = [premiumAlert initWithTitle:TGStr_Alert_Title_Chat_SendAsNeedsPremium()
+											message:TGStr_Chat_RenameTagRequiresPremium()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil];

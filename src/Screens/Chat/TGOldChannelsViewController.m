@@ -123,7 +123,7 @@
 											  return;
 										  strongSelf.leaving = NO;
 										  if (anyFailed) {
-											  [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotLeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+											  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotLeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  return;
 										  }
 										  if (strongSelf.onLeft)

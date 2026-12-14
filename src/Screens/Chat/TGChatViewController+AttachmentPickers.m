@@ -139,7 +139,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	if ([self blockSendForSlowMode])
 		return;
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 	__typeof__(self.chatId) chatId = self.chatId;
@@ -189,7 +189,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	MPMediaItem *item = [collection.items firstObject];
 	NSURL *asset = [item valueForProperty:TGMPString(MPMediaItemPropertyAssetURL)];
 	if (!asset) {
-		[self showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Chat_ThisTrackCannotBeSent() message:nil];
 		return;
 	}
 
@@ -202,7 +202,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		initWithAsset:source
 		   presetName:TGAVString(AVAssetExportPresetAppleM4A)];
 	if (!export) {
-		[self showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Chat_ThisTrackCannotBeSent() message:nil];
 		return;
 	}
 
@@ -220,7 +220,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 			if (!strongSelf)
 				return;
 			if (status != AVAssetExportSessionStatusCompleted) {
-				[strongSelf showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_ThisTrackCannotBeSent() message:nil];
 				return;
 			}
 			[TGMessageService sendAudioAtPath:path
@@ -360,7 +360,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (!self.locationManager) {
 		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
 		if (!managerClass) {
-			[self showAlertTitle:TGStr_Chat_LocationIsNotAvailable() message:nil];
+			[self showAlertTitle:TGStr_Alert_Title_Chat_LocationIsNotAvailable() message:nil];
 			return;
 		}
 		self.locationManager = [[managerClass alloc] init];
@@ -414,7 +414,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.locationMode = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
-	[self showAlertTitle:TGStr_Chat_LocationIsNotAvailable() message:nil];
+	[self showAlertTitle:TGStr_Alert_Title_Chat_LocationIsNotAvailable() message:nil];
 }
 
 - (void)prefetchVenueLocation {
@@ -481,7 +481,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 									strongSelf.locationMode = nil;
 									[strongSelf stopLiveLocationTrackingCleanup];
 									[strongSelf refreshLiveLocationTimerState];
-									[strongSelf showAlertTitle:TGStr_Toast_CouldNotUpdateLiveLocation() message:nil];
+									[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUpdateLiveLocation() message:TGStr_Toast_CouldNotUpdateLiveLocation()];
 								   }];
 		}
 		return;
@@ -841,7 +841,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	if ([mode isEqualToString:@"animation"]) {
 		if (!moviePath.length) {
-			[self showAlertTitle:TGStr_Chat_AGIFIsMadeFromA() message:nil];
+			[self showAlertTitle:TGStr_Alert_Title_Chat_AGIFIsMadeFromA() message:nil];
 			return;
 		}
 		AVURLAsset *animationSource = [TGAVClass(AVURLAsset)
@@ -918,7 +918,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	}
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 
@@ -985,7 +985,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 										 return;
 									 if (error) {
 										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSendPhotos() message:nil];
+										 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSendPhotos() message:nil];
 										 [strongSelf reload];
 										 return;
 									 }
@@ -1062,7 +1062,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  if (!strongSelf)
 												  return;
 											  if (error || !message) {
-												  [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation()) message:nil];
+												  [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())];
 												  return;
 											  }
 											  strongSelf.liveLocationMessageId = message.identifier;
