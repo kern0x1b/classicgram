@@ -34,6 +34,8 @@
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 
+static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
+
 @implementation AppDelegate
 
 - (void)dealloc {
@@ -41,6 +43,18 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.floodWaitObserverToken];
 	if (self.slotRecoveredObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.slotRecoveredObserverToken];
+}
+
+- (void)runAfterLaunchSettles:(void (^)(void))work {
+	if (!self.appCoordinator.chatListWillLayOut) {
+		work();
+		return;
+	}
+	__block id token = nil;
+	token = [TGChatListFirstLayoutCommitted observe:^{
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+		work();
+	}];
 }
 
 - (void)buildWindowAndInitialUI {
@@ -146,24 +160,19 @@
 		[strongSelf finishAccountSlotRecovery];
 	}];
 	[self.appCoordinator applicationDidFinishLaunching];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			AppDelegate *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (![RootViewController iconBadgeWasPushed]) {
-				NSInteger lastKnownBadge = 0;
-				for (NSDictionary *account in [TGAccountManager shared].accounts)
-					lastKnownBadge += [account[@"unread"] integerValue];
-				[UIApplication sharedApplication].applicationIconBadgeNumber = lastKnownBadge < 0 ? 0 : lastKnownBadge;
-			}
-		});
+	[self runAfterLaunchSettles:^{
+		if (![RootViewController iconBadgeWasPushed]) {
+			NSInteger lastKnownBadge = 0;
+			for (NSDictionary *account in [TGAccountManager shared].accounts)
+				lastKnownBadge += [account[@"unread"] integerValue];
+			[UIApplication sharedApplication].applicationIconBadgeNumber = lastKnownBadge < 0 ? 0 : lastKnownBadge;
+		}
+	}];
 
 	if (!accounts.slotError)
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGDiskCache sweep];
-			});
+		[self runAfterLaunchSettles:^{
+			[TGDiskCache sweep];
+		}];
 
 	if (accounts.slotError) {
 		NSLog(@"TDLib not started: no account is opened");
@@ -261,7 +270,7 @@
 		[self startTDLib];
 	}
 
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30.0 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kCleanLaunchStabilityWindow * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive)
 				TGClearUncleanLaunches();

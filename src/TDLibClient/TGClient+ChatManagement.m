@@ -36,6 +36,8 @@ static int64_t TGCMSupergroupIdOf(TDChat *chat) {
 	return ((TDChatTypeSupergroup *)chat.type).supergroupId;
 }
 
+static const NSTimeInterval TGCMLoadChatsRetryDelay = 3.0;
+
 static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
@@ -1134,7 +1136,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				return;
 			}
 			NSLog(@"TGClient: loadChats main list failed: %@", error.message);
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGCMLoadChatsRetryDelay * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
 					if (!loader.chatListComplete)
 						[loader loadChats];

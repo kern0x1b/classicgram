@@ -61,10 +61,6 @@ void TGEnterBackgroundSuspension(UIApplication *application, BOOL safeMode) {
 
 	if (safeMode) {
 		TGSuspendTDLibForBackground();
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				TGEndBackgroundTask();
-			});
 		return;
 	}
 

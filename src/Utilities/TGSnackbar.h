@@ -18,6 +18,13 @@ typedef NS_ENUM(NSInteger, TGSnackbarKind) {
 			  kind:(TGSnackbarKind)kind
 		  onCommit:(void (^)(void))commit;
 
++ (void)showInView:(UIView *)host
+			  text:(NSString *)text
+		   seconds:(NSInteger)seconds
+			  kind:(TGSnackbarKind)kind
+		  onCommit:(void (^)(void))commit
+			onUndo:(void (^)(void))undo;
+
 + (void)commitNow;
 
 @end

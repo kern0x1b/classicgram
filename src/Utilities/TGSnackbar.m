@@ -25,6 +25,7 @@ static TGSnackbar *sOpenBar = nil;
 	CGFloat _total;
 	NSInteger _shown;
 	void (^_commit)(void);
+	void (^_onUndo)(void);
 	UILabel *_count;
 	UIImageView *_badge;
 	UIButton *_undo;
@@ -89,6 +90,15 @@ static TGSnackbar *sOpenBar = nil;
 		   seconds:(NSInteger)seconds
 			  kind:(TGSnackbarKind)kind
 		  onCommit:(void (^)(void))commit {
+	[self showInView:host text:text seconds:seconds kind:kind onCommit:commit onUndo:nil];
+}
+
++ (void)showInView:(UIView *)host
+			  text:(NSString *)text
+		   seconds:(NSInteger)seconds
+			  kind:(TGSnackbarKind)kind
+		  onCommit:(void (^)(void))commit
+			onUndo:(void (^)(void))undo {
 	if (!host)
 		return;
 	if (sOpenBar && sOpenBar->_kind == TGSnackbarKindDestructiveUndo && kind == TGSnackbarKindTransient)
@@ -104,6 +114,7 @@ static TGSnackbar *sOpenBar = nil;
 	bar->_shown = (NSInteger)bar->_total;
 	bar->_kind = kind;
 	bar->_commit = [commit copy];
+	bar->_onUndo = [undo copy];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
 	[bar buildWithText:text];
@@ -325,7 +336,11 @@ static TGSnackbar *sOpenBar = nil;
 	if (_finished)
 		return;
 	_undo.enabled = NO;
+	void (^undo)(void) = _onUndo;
+	_onUndo = nil;
 	[self finishCommitting:NO animated:YES];
+	if (undo)
+		undo();
 }
 
 @end
