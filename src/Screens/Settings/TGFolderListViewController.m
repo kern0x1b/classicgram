@@ -1,5 +1,6 @@
 #import "TGFolderListViewController.h"
 #import "TGActionSheet.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -19,7 +20,6 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TGChatService.h"
 #import "TGSettingsService.h"
 
@@ -302,11 +302,7 @@ static const CGFloat kCaptionInset = 20.0f;
 			return;
 		[strongSelf loadFolders];
 		if (strongSelf.view.window) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message,
-									   TGStr_ChatList_Context_PinFailed())
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_PinTitle(), TGFriendlyErrorText(error.message, TGStr_ChatList_Context_PinFailed()));
 		}
 	}];
 }
@@ -320,10 +316,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (!strongSelf)
 			return;
 		[strongSelf reloadModelsAndRefresh];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotChangeFolderTags()
-					   seconds:2
-					  onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_FolderTagsTitle(), nil);
 	}];
 }
 

@@ -19,6 +19,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL exhausted;
 @property (nonatomic, assign) BOOL moreAvailable;
+@property (nonatomic, assign) BOOL loadMoreFailed;
 @property (nonatomic, assign) NSUInteger loadGeneration;
 @property (nonatomic, strong) id userBlockedStateObserverToken;
 @end
@@ -89,6 +90,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 
 - (void)reload {
 	self.list.loadFailed = NO;
+	self.loadMoreFailed = NO;
 	__weak typeof(self) weakSelf = self;
 	[self.list loadWithCompletion:^(NSError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -145,6 +147,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
 										 strongSelf.loadingMore = NO;
+										 strongSelf.loadMoreFailed = error != nil;
 										 if (!error) {
 											 NSInteger fetchedCount = (NSInteger)senders.count;
 											 strongSelf.loadedOffset += fetchedCount;
@@ -157,6 +160,10 @@ static const NSInteger kBlockedUsersPageSize = 100;
 										 }
 										 [strongSelf refreshScreen];
 									 }];
+}
+
+- (void)retryLoadMore {
+	[self loadMoreSenders];
 }
 
 - (void)unblockSenderAt:(NSInteger)value {
@@ -177,7 +184,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 }
 
 - (BOOL)loadFailedNotice {
-	return TGListShowsLoadFailureNotice(self.list.loadFailed, self.list.models.count);
+	return TGListShowsLoadFailureNotice(self.list.loadFailed, self.list.models.count) || self.loadMoreFailed;
 }
 
 - (BOOL)isLoading {

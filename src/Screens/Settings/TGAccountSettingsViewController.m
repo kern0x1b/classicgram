@@ -1,4 +1,4 @@
-#import "TGSnackbar.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAccountDerivation.h"
 #import "TGImageStaging.h"
 #import "TDLib.h"

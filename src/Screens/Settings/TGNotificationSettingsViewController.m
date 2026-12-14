@@ -1,4 +1,5 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationsListBridge.h"
 #import "TGNotificationsModels.h"
 #import "TGNotificationsFields.h"
@@ -19,7 +20,6 @@
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGAccountManager.h"
@@ -351,10 +351,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		strongSelf.scopeSettings[scope] = previousSettings;
 		[strongSelf refreshForm];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }
@@ -414,10 +411,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		strongSelf.reactionDraft = previous;
 		[strongSelf refreshForm];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeReactionNotifications()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_ReactionNotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }

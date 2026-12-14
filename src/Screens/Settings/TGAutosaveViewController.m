@@ -1,10 +1,10 @@
 #import "TGAutosaveViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAutosaveListBridge.h"
 #import "TGAutosaveModels.h"
 #import "TGAutosaveFields.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
@@ -230,10 +230,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 			return;
 		[strongSelf setSettings:previous forScope:scope];
 		[strongSelf refreshListModels];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotChangeAutosave()
-					   seconds:2
-					  onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutosaveTitle(), nil);
 	}];
 }
 
@@ -257,10 +254,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish())
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SettingsTitle(), TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()));
 			return;
 		}
 		strongSelf.autosaveExceptions = @[];

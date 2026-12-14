@@ -1,11 +1,11 @@
 #import "TGSessionDetailViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGSessionDetailListBridge.h"
 #import "TGSessionDetailModels.h"
 #import "TGSessionDetailFields.h"
 #import "TGTheme.h"
 #import "TDSession.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
 #import "TGSessionsService.h"
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
@@ -168,10 +168,7 @@
 							   return;
 						   }
 						   [strongSelf refreshScreen];
-						   [TGSnackbar showInView:[strongSelf sheetHostView]
-											  text:TGStr_Toast_CouldNotChangeSessionSettings()
-										   seconds:2
-										  onCommit:nil];
+						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), nil);
 					   }];
 }
 
@@ -184,10 +181,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGStr_Toast_CouldNotConfirmSession()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), nil);
 			return;
 		}
 		[strongSelf.detailDelegate sessionDetailDidChangeSessions:strongSelf];
@@ -203,10 +197,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok) {
 			if (strongSelf)
-				[TGSnackbar showInView:[strongSelf sheetHostView]
-								  text:TGStr_AuthSessions_TerminateSessionFailed()
-							   seconds:2
-							  onCommit:nil];
+				TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), nil);
 			return;
 		}
 		[delegate sessionDetail:strongSelf didTerminateSession:session];
