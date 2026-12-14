@@ -19,18 +19,30 @@
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 
-NSString *TGProxyKindTitle(NSString *type) {
-	if ([type isEqualToString:@"mtproto"])
-		return TGStr_SocksProxySetup_ProxyTelegram();
-	if ([type isEqualToString:@"http"])
-		return TGStr_SocksProxySetup_ProxyHTTP();
-	if ([type isEqualToString:@"socks5"])
-		return TGStr_ChatSettings_ConnectionType_UseSocks5();
-	return TGStr_SocksProxySetup_ProxyUnsupported();
+NSString *TGProxyKindTitle(TDProxyTypeKind kind) {
+	switch (kind) {
+		case TDProxyTypeKindProxyTypeMtproto:
+			return TGStr_SocksProxySetup_ProxyTelegram();
+		case TDProxyTypeKindProxyTypeHttp:
+			return TGStr_SocksProxySetup_ProxyHTTP();
+		case TDProxyTypeKindProxyTypeSocks5:
+			return TGStr_ChatSettings_ConnectionType_UseSocks5();
+		case TDProxyTypeKindProxyTypeWeb:
+		case TDProxyTypeKindUnknown:
+			return TGStr_SocksProxySetup_ProxyUnsupported();
+	}
 }
 
 static BOOL TGProxyIsSupported(TDAddedProxy *proxy) {
-	return ![TGNetworkProxyKind(proxy.proxy.type) isEqualToString:@"unsupported"];
+	switch (TGNetworkProxyKind(proxy.proxy.type)) {
+		case TDProxyTypeKindProxyTypeMtproto:
+		case TDProxyTypeKindProxyTypeHttp:
+		case TDProxyTypeKindProxyTypeSocks5:
+			return YES;
+		case TDProxyTypeKindProxyTypeWeb:
+		case TDProxyTypeKindUnknown:
+			return NO;
+	}
 }
 
 static NSString *TGProxyPasteboardLink(void) {
@@ -78,7 +90,7 @@ static void TGProxyShowError(TDError *error) {
 
 @interface TGProxyEditViewController () <TGProxyEditListHandler>
 @property (nonatomic, strong) TGProxyEditListBridge *list;
-@property (nonatomic, strong) NSString *type;
+@property (nonatomic, assign) TDProxyTypeKind type;
 @property (nonatomic, strong) NSString *server;
 @property (nonatomic, strong) NSString *port;
 @property (nonatomic, strong) NSString *secret;
@@ -99,7 +111,7 @@ static void TGProxyShowError(TDError *error) {
 		return nil;
 	self.list = list;
 	list.handler = self;
-	self.type = @"mtproto";
+	self.type = TDProxyTypeKindProxyTypeMtproto;
 	return self;
 }
 
@@ -142,7 +154,7 @@ static void TGProxyShowError(TDError *error) {
 }
 
 - (BOOL)isMtproto {
-	return [self.type isEqualToString:@"mtproto"];
+	return self.type == TDProxyTypeKindProxyTypeMtproto;
 }
 
 - (NSArray *)typeModels {
@@ -200,9 +212,9 @@ static void TGProxyShowError(TDError *error) {
 - (void)selectTypeModel:(NSDictionary *)model {
 	NSString *identifier = [model objectForKey:@"identifier"];
 	if ([identifier isEqualToString:@"type_mtproto"])
-		[self chooseType:@"mtproto"];
+		[self chooseType:TDProxyTypeKindProxyTypeMtproto];
 	else if ([identifier isEqualToString:@"type_socks5"])
-		[self chooseType:@"socks5"];
+		[self chooseType:TDProxyTypeKindProxyTypeSocks5];
 }
 
 - (void)changeFieldsModel:(NSDictionary *)model text:(NSString *)text {
@@ -271,8 +283,8 @@ static void TGProxyShowError(TDError *error) {
 	[self applyLink:link announce:YES];
 }
 
-- (void)chooseType:(NSString *)picked {
-	if ([picked isEqualToString:self.type])
+- (void)chooseType:(TDProxyTypeKind)picked {
+	if (picked == self.type)
 		return;
 	[self.view endEditing:YES];
 	self.type = picked;
