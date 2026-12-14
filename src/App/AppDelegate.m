@@ -444,7 +444,20 @@ static void TGEndBackgroundTask(void) {
 	[[UIApplication sharedApplication] endBackgroundTask:TGBackgroundTask];
 }
 
+static void TGRunAfterLaunchSettles(void (^work)(void)) {
+	if (!TGChatListWillLayOut) {
+		work();
+		return;
+	}
+	__block id token = nil;
+	token = [TGChatListFirstLayoutCommitted observe:^{
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+		work();
+	}];
+}
+
 static const NSTimeInterval kBackgroundSuspendMargin = 20.0;
+static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 static const NSTimeInterval kLiveLocationSuspendRetryInterval = 20.0;
 static const NSTimeInterval kBackgroundSuspendMaxLead = 4.0 * 60.0 * 60.0;
 
@@ -704,24 +717,19 @@ static void TGWatchForIncomingCalls(void) {
 		[strongSelf openPendingNotificationChat];
 	}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			AppDelegate *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (![RootViewController iconBadgeWasPushed]) {
-				NSInteger lastKnownBadge = 0;
-				for (NSDictionary *account in [TGAccountManager shared].accounts)
-					lastKnownBadge += [account[@"unread"] integerValue];
-				[UIApplication sharedApplication].applicationIconBadgeNumber = lastKnownBadge < 0 ? 0 : lastKnownBadge;
-			}
-		});
+	TGRunAfterLaunchSettles(^{
+		if (![RootViewController iconBadgeWasPushed]) {
+			NSInteger lastKnownBadge = 0;
+			for (NSDictionary *account in [TGAccountManager shared].accounts)
+				lastKnownBadge += [account[@"unread"] integerValue];
+			[UIApplication sharedApplication].applicationIconBadgeNumber = lastKnownBadge < 0 ? 0 : lastKnownBadge;
+		}
+	});
 
 	if (!accounts.slotError)
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGDiskCache sweep];
-			});
+		TGRunAfterLaunchSettles(^{
+			[TGDiskCache sweep];
+		});
 
 	if (accounts.slotError) {
 		NSLog(@"TDLib not started: no account is opened");
@@ -892,10 +900,6 @@ static void TGWatchForIncomingCalls(void) {
 
 	if (TGSafeMode) {
 		TGSuspendTDLibForBackground();
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				TGEndBackgroundTask();
-			});
 		return;
 	}
 
@@ -932,7 +936,7 @@ static void TGWatchForIncomingCalls(void) {
 		[self startTDLib];
 	}
 
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30.0 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kCleanLaunchStabilityWindow * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive)
 				TGClearUncleanLaunches();
