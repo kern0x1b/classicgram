@@ -270,8 +270,9 @@ That means a source file is host-testable even when it imports UIKit, as long as
 does not depend on real glyph metrics. `src/Utilities/TGRichText.m` was brought in this way for
 `tests/rich_text/` (12 cases over `TGRichTextBuild`: link/spoiler/custom-emoji attribute mapping,
 UTF-16 entity offsets, clamping and malformed-entity handling) — its CoreText use links against the
-real framework on the host, and only `TGEmojiSubstituteInString`/`TGEmojiDrawImagesInLine` stay
-stubbed in `tests/support/host_stubs.m`.
+real framework on the host. The emoji matcher lives in `src/Utilities/TGEmojiSubstitution.m` and is
+compiled in for real; the system glyph probe is an explicit `TGEmojiGlyphs` input, so
+`tests/emoji_substitution/` drives it with a fixed probe.
 
 `src/Utilities/TGEmoji.m` itself is deliberately *not* compiled in: it owns `TGEmojiTextSize`, which
 the layout tests need to be the deterministic stub rather than real CoreText measurement. Any file
