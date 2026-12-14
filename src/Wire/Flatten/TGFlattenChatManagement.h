@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDChatMemberStatus.h"
 
 @class TDChat;
 @class TDChatEventAction;
