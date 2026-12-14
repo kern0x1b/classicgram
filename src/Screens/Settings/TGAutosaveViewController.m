@@ -7,7 +7,7 @@
 #import "TGStrings.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGAlertView.h"
+#import "TGActionSheet.h"
 
 static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
@@ -237,19 +237,14 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 #pragma mark - clear exceptions
 
 - (void)confirmClearAutosaveExceptions {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Autosave_DeleteAllExceptions()
-				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
-				 delegate:self
-			cancelButtonTitle:TGStr_Common_Cancel()
-			otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	[self confirmedClearAutosaveExceptions];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Notification_Exceptions_DeleteAllConfirmation()
+							destructiveTitle:TGStr_Notification_Exceptions_DeleteAll()
+									  fromRect:[self rectForRowWithIdentifier:@"section6_row1"] inView:self.tableView
+								  completion:^{
+									  [weakSelf confirmedClearAutosaveExceptions];
+								  }
+								   cancelled:nil];
 }
 
 - (void)confirmedClearAutosaveExceptions {

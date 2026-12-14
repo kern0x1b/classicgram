@@ -95,11 +95,11 @@
 		return;
 	}
 	if ([action isEqualToString:@"add"]) {
-		[self runMoreAction:@"Add to contacts"];
+		[self runMoreAction:@"Add to contacts" anchor:anchor];
 		return;
 	}
 	if ([action isEqualToString:@"share"]) {
-		[self runMoreAction:@"Share contact"];
+		[self runMoreAction:@"Share contact" anchor:anchor];
 		return;
 	}
 	if ([action isEqualToString:@"addmember"]) {
@@ -108,7 +108,7 @@
 		return;
 	}
 	if ([action isEqualToString:@"leave"]) {
-		[self confirmLeaveGroup];
+		[self confirmLeaveGroupFromView:anchor];
 		return;
 	}
 	if ([action isEqualToString:@"call"] || [action isEqualToString:@"video"]) {

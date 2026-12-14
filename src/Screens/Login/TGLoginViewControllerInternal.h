@@ -24,7 +24,6 @@ typedef NS_ENUM(NSInteger, TGLoginStep) {
 };
 
 static const NSInteger kLoginAlertTerms = 101;
-static const NSInteger kLoginAlertDeleteAccount = 102;
 static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 @interface TGLoginViewController () <UIAlertViewDelegate> {
@@ -301,9 +300,9 @@ static inline void tgStylePlaceholder(UITextField *field, UIFont *font, UIColor 
 
 - (void)extraTapped;
 
-- (void)showPasswordResetOptions;
+- (void)showPasswordResetOptionsFromView:(UIView *)anchor;
 
-- (void)confirmAccountDeletion;
+- (void)confirmAccountDeletionFromView:(UIView *)anchor;
 
 - (void)deleteAccountNow;
 
