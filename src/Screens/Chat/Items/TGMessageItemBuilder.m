@@ -7,7 +7,6 @@
 #import "TGMessageMedia.h"
 #import "TGMessagePresentation.h"
 #import "TGDisappearingMedia.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
 #import "TGTextContent.h"
 #import "TGPhotoContent.h"

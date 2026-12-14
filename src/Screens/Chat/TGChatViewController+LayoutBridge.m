@@ -19,6 +19,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGChatPresenter.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageItem.h"
+#import "TGBubbleCellCatalogue.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageStamp.h"
 #import "TGChatRowText.h"

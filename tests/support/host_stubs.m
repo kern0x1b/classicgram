@@ -4,7 +4,6 @@
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
@@ -97,10 +96,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 - (UIColor *)cellDetailColour {
 	return TGHostThemeColour(@"cellDetailColour");
-}
-
-- (UIColor *)typingColour {
-	return TGHostThemeColour(@"typingColour");
 }
 
 - (UIColor *)onlineColour {
