@@ -1,31 +1,80 @@
-#import "UGAvatarPicker.h"
-#import "UGHexColour.h"
-#import "UGTableKit.h"
+#import "TGAvatarPicker.h"
+#import "TGHexColour.h"
+#import "TGTableKit.h"
+#import <objc/runtime.h>
 
-static const CGFloat kUGAvatarSide = 70;
-static const CGFloat kUGAvatarTop = 14;
-static const CGFloat kUGAvatarGap = 14;
-static const CGFloat kUGAvatarRow = 44;
-static const CGFloat kUGAvatarNarrowInset = 10;
-static const CGFloat kUGAvatarWideInsetMin = 31;
-static const CGFloat kUGAvatarWideInsetMax = 45;
-static const CGFloat kUGAvatarFieldInset = 15;
-static const CGFloat kUGAvatarCaptionHeight = 17;
-static const unsigned int kUGAvatarCaptionShadow = 0x47586c;
+static const CGFloat kTGAvatarSide = 70;
+static const CGFloat kTGAvatarTop = 14;
+static const CGFloat kTGAvatarGap = 14;
+static const CGFloat kTGAvatarRow = 44;
+static const CGFloat kTGAvatarNarrowInset = 10;
+static const CGFloat kTGAvatarWideInsetMin = 31;
+static const CGFloat kTGAvatarWideInsetMax = 45;
+static const CGFloat kTGAvatarFieldInset = 15;
+static const CGFloat kTGAvatarCaptionHeight = 17;
+static const unsigned int kTGAvatarCaptionShadow = 0x47586c;
 
-static CGFloat UGAvatarInset(CGFloat width) {
+static char TGAvatarPickerImageDelegateKey;
+
+@interface TGAvatarPickerImageDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+
+@property (nonatomic, copy) void (^completion)(UIImage *image);
+
+@end
+
+@implementation TGAvatarPickerImageDelegate
+
+- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
+	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
+	[picker dismissViewControllerAnimated:YES completion:nil];
+	if (self.completion)
+		self.completion(image);
+}
+
+- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
+	[picker dismissViewControllerAnimated:YES completion:nil];
+	if (self.completion)
+		self.completion(nil);
+}
+
+@end
+
+static UIImagePickerControllerSourceType TGAvatarPickerSourceType(TGAvatarPickerSource source) {
+	return source == TGAvatarPickerSourceCamera
+		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
+}
+
+static BOOL TGAvatarPickerSourceAvailable(TGAvatarPickerSource source) {
+	return [UIImagePickerController isSourceTypeAvailable:TGAvatarPickerSourceType(source)];
+}
+
+static void TGAvatarPickerPresentImagePicker(TGAvatarPickerSource source, void (^completion)(UIImage *image)) {
+	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
+	picker.sourceType = TGAvatarPickerSourceType(source);
+	picker.allowsEditing = YES;
+	TGAvatarPickerImageDelegate *delegate = [[TGAvatarPickerImageDelegate alloc] init];
+	delegate.completion = completion;
+	picker.delegate = delegate;
+	objc_setAssociatedObject(picker, &TGAvatarPickerImageDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
+	while (presenter.presentedViewController)
+		presenter = presenter.presentedViewController;
+	[presenter presentViewController:picker animated:YES completion:nil];
+}
+
+static CGFloat TGAvatarPickerInset(CGFloat width) {
 	if (width <= 20)
 		return 0;
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad || width <= 400)
-		return kUGAvatarNarrowInset;
-	return MAX(kUGAvatarWideInsetMin, MIN(kUGAvatarWideInsetMax, width * 0.06f));
+		return kTGAvatarNarrowInset;
+	return MAX(kTGAvatarWideInsetMin, MIN(kTGAvatarWideInsetMax, width * 0.06f));
 }
 
-static BOOL UGAvatarSameText(NSString *left, NSString *right) {
+static BOOL TGAvatarPickerSameText(NSString *left, NSString *right) {
 	return left == right || [left isEqualToString:right];
 }
 
-static UIView *UGAvatarBackground(BOOL top) {
+static UIView *TGAvatarPickerBackground(BOOL top) {
 	UIImage *art = [UIImage imageNamed:top ? @"GroupedCellTop.png" : @"GroupedCellBottom.png"];
 	if (art) {
 		UIImage *stretched = [art stretchableImageWithLeftCapWidth:(NSInteger)(art.size.width / 2) topCapHeight:0];
@@ -33,51 +82,48 @@ static UIView *UGAvatarBackground(BOOL top) {
 	}
 	UIView *view = [[UIView alloc] initWithFrame:CGRectZero];
 	view.backgroundColor = [UIColor whiteColor];
-	UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, top ? kUGAvatarRow - 1 : 0, 0, 1)];
+	UIView *hairline = [[UIView alloc] initWithFrame:CGRectMake(0, top ? kTGAvatarRow - 1 : 0, 0, 1)];
 	hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	hairline.backgroundColor = [[UGTableKit environment] separatorColour];
+	hairline.backgroundColor = [[TGTableKit environment] separatorColour];
 	[view addSubview:hairline];
 	return view;
 }
 
-@interface UGAvatarPickerCell () <UITextFieldDelegate>
+@interface TGAvatarPickerCell () <UITextFieldDelegate>
 
-@property (nonatomic, strong) UGAvatarPickerData *data;
+@property (nonatomic, strong) TGAvatarPicker *data;
 
 @end
 
-@implementation UGAvatarPickerData
+@implementation TGAvatarPicker
 
-+ (instancetype)avatarPickerWithPlaceholder:(UGAvatarPickerPlaceholder)placeholder {
-	UGAvatarPickerData *data = [[self alloc] init];
-	data->_placeholder = placeholder;
-	data.height = 112;
-	return data;
++ (instancetype)avatarPicker {
+	TGAvatarPicker *picker = [[self alloc] init];
+	picker.height = 112;
+	return picker;
 }
 
 - (Class)slotCellClass {
-	return [UGAvatarPickerCell class];
+	return [TGAvatarPickerCell class];
 }
 
-- (BOOL)isEqualToSlotData:(id<UGTableSlotData>)slotData {
-	if (![slotData isKindOfClass:[UGAvatarPickerData class]])
+- (BOOL)isEqualToSlotData:(id<TGTableSlotData>)slotData {
+	if (![slotData isKindOfClass:[TGAvatarPicker class]])
 		return NO;
-	UGAvatarPickerData *other = slotData;
+	TGAvatarPicker *other = slotData;
 	return self.placeholder == other.placeholder && self.image == other.image && self.height == other.height
 		&& self.hidden == other.hidden && [self.sourceTypes isEqualToArray:other.sourceTypes]
-		&& UGAvatarSameText(self.addCaption, other.addCaption) && UGAvatarSameText(self.photoCaption, other.photoCaption)
+		&& TGAvatarPickerSameText(self.addCaption, other.addCaption) && TGAvatarPickerSameText(self.photoCaption, other.photoCaption)
 		&& [self.sourceTitles isEqualToArray:other.sourceTitles] && [self.fields isEqualToArray:other.fields];
 }
 
 @end
 
-@implementation UGAvatarPickerField
+@implementation TGAvatarPickerField
 
-+ (instancetype)fieldWithIdentifier:(NSString *)identifier value:(NSString *)value placeholder:(NSString *)placeholder {
-	UGAvatarPickerField *field = [[self alloc] init];
++ (instancetype)fieldWithIdentifier:(NSString *)identifier {
+	TGAvatarPickerField *field = [[self alloc] init];
 	field->_identifier = [identifier copy];
-	field.value = value;
-	field.placeholder = placeholder;
 	field.maxLength = -1;
 	return field;
 }
@@ -85,12 +131,12 @@ static UIView *UGAvatarBackground(BOOL top) {
 - (BOOL)isEqual:(id)object {
 	if (object == self)
 		return YES;
-	if (![object isKindOfClass:[UGAvatarPickerField class]])
+	if (![object isKindOfClass:[TGAvatarPickerField class]])
 		return NO;
-	UGAvatarPickerField *other = object;
+	TGAvatarPickerField *other = object;
 	return self.returnKey == other.returnKey && self.maxLength == other.maxLength
-		&& UGAvatarSameText(self.identifier, other.identifier) && UGAvatarSameText(self.value, other.value)
-		&& UGAvatarSameText(self.placeholder, other.placeholder);
+		&& TGAvatarPickerSameText(self.identifier, other.identifier) && TGAvatarPickerSameText(self.value, other.value)
+		&& TGAvatarPickerSameText(self.placeholder, other.placeholder);
 }
 
 - (NSUInteger)hash {
@@ -99,7 +145,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 
 @end
 
-@implementation UGAvatarPickerCell {
+@implementation TGAvatarPickerCell {
 	UIButton *_button;
 	UIImageView *_avatar;
 	UILabel *_addLabel;
@@ -128,10 +174,10 @@ static UIView *UGAvatarBackground(BOOL top) {
 		[self.contentView addSubview:_avatar];
 		CGFloat retina = [UIScreen mainScreen].scale > 1.0f ? 0.5f : 0.0f;
 		_addLabel = [self captionViewWithRetina:retina];
-		_addLabel.frame = CGRectMake(0, 16 + retina, kUGAvatarSide, kUGAvatarCaptionHeight);
+		_addLabel.frame = CGRectMake(0, 16 + retina, kTGAvatarSide, kTGAvatarCaptionHeight);
 		[_button addSubview:_addLabel];
 		_photoLabel = [self captionViewWithRetina:retina];
-		_photoLabel.frame = CGRectMake(0, 33, kUGAvatarSide, kUGAvatarCaptionHeight);
+		_photoLabel.frame = CGRectMake(0, 33, kTGAvatarSide, kTGAvatarCaptionHeight);
 		[_button addSubview:_photoLabel];
 		_nameContainer = [[UIView alloc] initWithFrame:CGRectZero];
 		_nameContainer.backgroundColor = [UIColor clearColor];
@@ -147,7 +193,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 	label.font = [UIFont boldSystemFontOfSize:14 + retina];
 	label.backgroundColor = [UIColor clearColor];
 	label.textColor = [UIColor whiteColor];
-	label.shadowColor = [UGColourFromHex(kUGAvatarCaptionShadow) colorWithAlphaComponent:0.5f];
+	label.shadowColor = [TGColourFromHex(kTGAvatarCaptionShadow) colorWithAlphaComponent:0.5f];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
 	return label;
@@ -162,8 +208,8 @@ static UIView *UGAvatarBackground(BOOL top) {
 	[_textFields removeAllObjects];
 	NSUInteger count = self.data.fields.count;
 	for (NSUInteger index = 0; index < count; index++) {
-		UGAvatarPickerField *field = self.data.fields[index];
-		UIView *background = UGAvatarBackground(index == 0);
+		TGAvatarPickerField *field = self.data.fields[index];
+		UIView *background = TGAvatarPickerBackground(index == 0);
 		[_nameContainer addSubview:background];
 		[_backgrounds addObject:background];
 		UITextField *textField = [[UITextField alloc] initWithFrame:CGRectZero];
@@ -172,7 +218,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 		textField.contentMode = UIViewContentModeLeft;
 		textField.clearButtonMode = UITextFieldViewModeWhileEditing;
 		textField.autocorrectionType = UITextAutocorrectionTypeNo;
-		textField.returnKeyType = field.returnKey == UGAvatarPickerReturnKeyNext ? UIReturnKeyNext : UIReturnKeyDone;
+		textField.returnKeyType = field.returnKey == TGAvatarPickerReturnKeyNext ? UIReturnKeyNext : UIReturnKeyDone;
 		textField.placeholder = field.placeholder;
 		textField.text = field.value;
 		textField.delegate = self;
@@ -196,15 +242,15 @@ static UIView *UGAvatarBackground(BOOL top) {
 	[_textFields removeAllObjects];
 }
 
-- (void)configureWithSlotData:(id<UGTableSlotData>)slotData {
-	self.data = (UGAvatarPickerData *)slotData;
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	self.data = (TGAvatarPicker *)slotData;
 	self.hidden = self.data.hidden;
-	NSString *normal = self.data.placeholder == UGAvatarPickerPlaceholderGeneric
+	NSString *normal = self.data.placeholder == TGAvatarPickerPlaceholderGeneric
 		? @"ProfilePhotoPlaceholderGeneric.png" : @"ProfilePhotoPlaceholder.png";
 	UIImage *art = [UIImage imageNamed:normal];
 	[_button setBackgroundImage:[art stretchableImageWithLeftCapWidth:(NSInteger)(art.size.width / 2) topCapHeight:0]
 					   forState:UIControlStateNormal];
-	NSString *pressed = self.data.placeholder == UGAvatarPickerPlaceholderProfile
+	NSString *pressed = self.data.placeholder == TGAvatarPickerPlaceholderProfile
 		? @"ProfilePhotoPlaceholder_Highlighted.png" : nil;
 	UIImage *pressedArt = [UIImage imageNamed:pressed];
 	if (pressedArt)
@@ -226,8 +272,8 @@ static UIView *UGAvatarBackground(BOOL top) {
 	NSMutableArray *titles = [NSMutableArray array];
 	NSMutableArray *types = [NSMutableArray array];
 	for (NSUInteger index = 0; index < self.data.sourceTitles.count && index < self.data.sourceTypes.count; index++) {
-		UGAvatarImageSource source = [self.data.sourceTypes[index] integerValue];
-		if (![[UGTableKit environment] isImageSourceAvailable:source])
+		TGAvatarPickerSource source = [self.data.sourceTypes[index] integerValue];
+		if (!TGAvatarPickerSourceAvailable(source))
 			continue;
 		[titles addObject:self.data.sourceTitles[index]];
 		[types addObject:self.data.sourceTypes[index]];
@@ -236,14 +282,14 @@ static UIView *UGAvatarBackground(BOOL top) {
 		return;
 	[self endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	[[UGTableKit environment] presentChoiceWithTitle:nil titles:titles target:self
+	[[TGTableKit environment] presentChoiceWithTitle:nil titles:titles target:self
 		fromRect:CGRectMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds), 1, 1) inView:self selected:^(NSInteger index) {
 		if (index < 0 || (NSUInteger)index >= types.count)
 			return;
-		[[UGTableKit environment] presentImagePickerForSource:[types[index] integerValue] completion:^(UIImage *image) {
+		TGAvatarPickerPresentImagePicker([types[index] integerValue], ^(UIImage *image) {
 			if (image && weakSelf.data.pickAction)
 				weakSelf.data.pickAction(image);
-		}];
+		});
 	}];
 }
 
@@ -251,7 +297,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 	NSUInteger index = [_textFields indexOfObject:textField];
 	if (index == NSNotFound || index >= self.data.fields.count)
 		return;
-	UGAvatarPickerField *field = self.data.fields[index];
+	TGAvatarPickerField *field = self.data.fields[index];
 	field.value = textField.text;
 	if (field.valueChanged)
 		field.valueChanged(textField.text);
@@ -261,7 +307,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 	NSUInteger index = [_textFields indexOfObject:textField];
 	if (index == NSNotFound || index >= self.data.fields.count)
 		return YES;
-	NSInteger limit = ((UGAvatarPickerField *)self.data.fields[index]).maxLength;
+	NSInteger limit = ((TGAvatarPickerField *)self.data.fields[index]).maxLength;
 	if (limit < 0)
 		return YES;
 	NSString *next = [textField.text stringByReplacingCharactersInRange:range withString:string];
@@ -271,7 +317,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
 	NSUInteger index = [_textFields indexOfObject:textField];
 	if (index != NSNotFound && index + 1 < _textFields.count
-		&& ((UGAvatarPickerField *)self.data.fields[index]).returnKey == UGAvatarPickerReturnKeyNext) {
+		&& ((TGAvatarPickerField *)self.data.fields[index]).returnKey == TGAvatarPickerReturnKeyNext) {
 		[_textFields[index + 1] becomeFirstResponder];
 	} else {
 		[textField resignFirstResponder];
@@ -284,8 +330,8 @@ static UIView *UGAvatarBackground(BOOL top) {
 	if (!self.data)
 		return;
 	CGFloat width = self.contentView.bounds.size.width;
-	CGFloat inset = UGAvatarInset(width);
-	CGRect avatar = CGRectMake(inset, kUGAvatarTop, kUGAvatarSide, kUGAvatarSide);
+	CGFloat inset = TGAvatarPickerInset(width);
+	CGRect avatar = CGRectMake(inset, kTGAvatarTop, kTGAvatarSide, kTGAvatarSide);
 	_button.frame = avatar;
 	_avatar.frame = avatar;
 	if (_textFields.count == 0) {
@@ -293,14 +339,14 @@ static UIView *UGAvatarBackground(BOOL top) {
 		return;
 	}
 	_nameContainer.hidden = NO;
-	CGFloat nameLeft = CGRectGetMaxX(avatar) + kUGAvatarGap;
+	CGFloat nameLeft = CGRectGetMaxX(avatar) + kTGAvatarGap;
 	CGFloat nameWidth = MAX(1.0f, width - nameLeft - inset);
-	_nameContainer.frame = CGRectMake(nameLeft, kUGAvatarTop, nameWidth, kUGAvatarRow * _textFields.count);
+	_nameContainer.frame = CGRectMake(nameLeft, kTGAvatarTop, nameWidth, kTGAvatarRow * _textFields.count);
 	for (NSUInteger index = 0; index < _textFields.count; index++) {
-		CGFloat top = kUGAvatarRow * index;
-		((UIView *)_backgrounds[index]).frame = CGRectMake(0, top, nameWidth, kUGAvatarRow);
-		((UITextField *)_textFields[index]).frame = CGRectMake(kUGAvatarFieldInset, top + 12,
-			MAX(1.0f, nameWidth - kUGAvatarFieldInset * 2), 22);
+		CGFloat top = kTGAvatarRow * index;
+		((UIView *)_backgrounds[index]).frame = CGRectMake(0, top, nameWidth, kTGAvatarRow);
+		((UITextField *)_textFields[index]).frame = CGRectMake(kTGAvatarFieldInset, top + 12,
+			MAX(1.0f, nameWidth - kTGAvatarFieldInset * 2), 22);
 	}
 }
 
