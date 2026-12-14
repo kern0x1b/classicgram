@@ -58,6 +58,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, weak) UIView *hostView;
 @property (nonatomic, copy) void (^completion)(NSString *action);
 @property (nonatomic, assign) BOOL presenting;
+@property (nonatomic, assign) CGPoint menuPoint;
 @property (nonatomic, assign) BOOL finished;
 @property (nonatomic, assign) BOOL canDeleteForMe;
 @property (nonatomic, assign) BOOL canDeleteForEveryone;
@@ -180,6 +181,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 		return;
 
 	self.presenting = NO;
+	self.menuPoint = point;
 
 	UIView *host = self.hostView;
 	if (host == nil || host.window == nil) {
@@ -526,7 +528,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 		  }
 			   target:self];
 	UIView *sheetHost = (host.window != nil ? host.window : host);
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(sheetHost.bounds), CGRectGetMidY(sheetHost.bounds), 1, 1) inView:sheetHost];
+	[self.currentActionSheet tg_showFromRect:[sheetHost convertRect:CGRectMake(self.menuPoint.x, self.menuPoint.y, 1, 1) fromView:host] inView:sheetHost];
 }
 
 #pragma mark - states
