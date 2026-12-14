@@ -80,15 +80,14 @@ BOOL TGMsgCanReactTo(TDAvailableReactions *reactions) {
 	return reactions.topReactions.count || reactions.recentReactions.count || reactions.popularReactions.count;
 }
 
-NSDictionary *TGMsgBrief(NSDictionary *m) {
-	if (![m isKindOfClass:NSDictionary.class])
+NSDictionary *TGMsgBrief(TDMessage *typedMessage) {
+	if (!typedMessage)
 		return nil;
 
-	TDMessage *typedMessage = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
 	TDMessageContent *typedContent = typedMessage.content;
 
 	NSString *text = @"";
-	if (TGMessageDisappears(m))
+	if (TGMessageDisappearsTyped(typedMessage))
 		text = TGDisappearingMediaLabel(typedContent) ?: @"";
 	else
 		text = TGMessageContentText(typedContent).text ?: TGMessageContentCaption(typedContent).text ?: @"";

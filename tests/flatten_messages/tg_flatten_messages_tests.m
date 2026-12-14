@@ -9,6 +9,10 @@
 #import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
 
+static NSDictionary *TGBriefOf(id raw) {
+	return TGMsgBrief([raw isKindOfClass:NSDictionary.class] ? [TDMessage objectWithJSON:raw] : nil);
+}
+
 static NSString *TGQuickReplyLabelForType(NSString *ctype) {
 	return ctype.length ? TGQuickReplyContentLabel(TDMessageContentKindForTypeName(ctype)) : @"";
 }
@@ -25,7 +29,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Hello there"})}),
 	});
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed message must flatten to a dictionary, not nil");
@@ -56,7 +60,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsPendingState(void) {
 		@"sending_state" : TDFixtureJSON(@"messageSendingStatePending", @{}),
 	};
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectTrue(&outcome, [flat[@"sendingState"] isEqualToString:@"pending"],
 			"messageSendingStatePending must map to the pending status");
@@ -80,8 +84,8 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsFailedStateWithCanRetryTrueAndFalse(
 		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{ @"can_retry" : @NO}),
 	};
 
-	NSDictionary *flatRetryable = TGMsgBrief(retryable);
-	NSDictionary *flatNotRetryable = TGMsgBrief(notRetryable);
+	NSDictionary *flatRetryable = TGBriefOf(retryable);
+	NSDictionary *flatNotRetryable = TGBriefOf(notRetryable);
 
 	TGTestExpectTrue(&outcome, [flatRetryable[@"sendingState"] isEqualToString:@"failed"],
 			"messageSendingStateFailed must map to the failed status");
@@ -108,8 +112,8 @@ TGTestOutcome TGFlattenMessagesTestBriefFallsBackToCaptionWhenNoText(void) {
 		@"content" : TDFixtureJSON(@"messageSticker", @{}),
 	};
 
-	NSDictionary *flatWithCaption = TGMsgBrief(withCaption);
-	NSDictionary *flatWithNeither = TGMsgBrief(withNeither);
+	NSDictionary *flatWithCaption = TGBriefOf(withCaption);
+	NSDictionary *flatWithNeither = TGBriefOf(withNeither);
 
 	TGTestExpectTrue(&outcome, [flatWithCaption[@"text"] isEqualToString:@"A caption"],
 			"when content.text is absent, text must fall back to content.caption.text");
@@ -131,7 +135,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsChatSenderIdentity(void) {
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"sent as a channel identity"})}),
 	});
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 0,
 		"a messageSenderChat must not collapse into a fake user id of the chat_id");
@@ -156,8 +160,8 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 		@"content" : TDFixtureJSON(@"messageText", @{}),
 	};
 
-	NSDictionary *flatUnderpriced = TGMsgBrief(underpriced);
-	NSDictionary *flatSent = TGMsgBrief(sent);
+	NSDictionary *flatUnderpriced = TGBriefOf(underpriced);
+	NSDictionary *flatSent = TGBriefOf(sent);
 
 	TGTestExpectEqualLongLong(&outcome, [flatUnderpriced[@"requiredPaidMessageStarCount"] longLongValue], 142,
 			"a failed message must surface the exact star count TDLib parsed from ALLOW_PAYMENT_REQUIRED_");
@@ -170,9 +174,9 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 TGTestOutcome TGFlattenMessagesTestBriefReturnsNilForNonDictionaryInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGMsgBrief(nil) == nil,
+	TGTestExpectTrue(&outcome, TGBriefOf(nil) == nil,
 			"a nil message must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGMsgBrief((NSDictionary *)@"not a dictionary") == nil,
+	TGTestExpectTrue(&outcome, TGBriefOf((NSDictionary *)@"not a dictionary") == nil,
 			"a non-dictionary message must flatten to nil, not crash");
 
 	return outcome;
@@ -715,11 +719,11 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 	};
 
 	TGTestExpectTrue(&outcome,
-			[TGMsgBrief(viewOnce)[@"text"] isEqualToString:@"Disappearing Photo"],
+			[TGBriefOf(viewOnce)[@"text"] isEqualToString:@"Disappearing Photo"],
 			"a brief of a photo meant to be seen once names the kind, and never repeats "
 			"the caption that was written to disappear with it");
 	TGTestExpectTrue(&outcome,
-			[TGMsgBrief(secret)[@"text"] isEqualToString:@"Disappearing Video"],
+			[TGBriefOf(secret)[@"text"] isEqualToString:@"Disappearing Video"],
 			"and the same holds for secret-chat media");
 
 	return outcome;

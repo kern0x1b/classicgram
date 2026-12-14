@@ -55,14 +55,6 @@ BOOL TGMessageDisappearsTyped(TDMessage *message) {
 	return message.selfDestructType != nil || TGMediaContentDisappears(message.content);
 }
 
-BOOL TGMessageDisappears(NSDictionary *message) {
-	if (![message isKindOfClass:NSDictionary.class])
-		return NO;
-	if ([TGFlattenDictOf(message)[@"self_destruct_type"] isKindOfClass:NSDictionary.class])
-		return YES;
-	return TGMediaContentDisappears([TDMessageContent decodeJSON:TGFlattenDictOf(message)[@"content"] source:TGDecodeSourceUpdate]);
-}
-
 NSString *TGDisappearingMediaLabel(TDMessageContent *content) {
 	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
