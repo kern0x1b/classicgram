@@ -3,20 +3,10 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void);
-TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void);
-
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void);
 TGTestOutcome TGFlattenStoryTestMissingIdReturnsNil(void);
 TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void);
 

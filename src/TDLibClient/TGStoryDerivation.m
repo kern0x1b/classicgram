@@ -186,75 +186,6 @@ int64_t TGStorySenderIdOf(TDMessageSender *sender) {
 	return 0;
 }
 
-NSDictionary *TGStoryAreaPresentation(TDStoryArea *area) {
-	NSString *kind = @"unsupported";
-	NSString *url = @"";
-	NSString *emoji = @"";
-	NSString *title = @"";
-	NSNumber *latitude = nil;
-	NSNumber *longitude = nil;
-	NSNumber *chatId = nil;
-	NSNumber *messageId = nil;
-	NSString *venueProvider = @"";
-	NSString *venueId = @"";
-	TDStoryAreaType *type = area.type;
-
-	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
-		TDStoryAreaTypeLocation *location = (TDStoryAreaTypeLocation *)type;
-		kind = @"location";
-		latitude = @(location.location.latitude);
-		longitude = @(location.location.longitude);
-		title = location.address.city ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
-		TDVenue *venue = ((TDStoryAreaTypeVenue *)type).venue;
-		kind = @"venue";
-		latitude = @(venue.location.latitude);
-		longitude = @(venue.location.longitude);
-		title = venue.title ?: @"";
-		venueProvider = venue.provider ?: @"";
-		venueId = venue.identifier ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
-		kind = @"reaction";
-		emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
-	} else if ([type isKindOfClass:[TDStoryAreaTypeMessage class]]) {
-		TDStoryAreaTypeMessage *message = (TDStoryAreaTypeMessage *)type;
-		kind = @"message";
-		chatId = @(message.chatId);
-		messageId = @(message.messageId);
-	} else if ([type isKindOfClass:[TDStoryAreaTypeLink class]]) {
-		kind = @"link";
-		url = ((TDStoryAreaTypeLink *)type).url ?: @"";
-	} else if ([type isKindOfClass:[TDStoryAreaTypeWeather class]]) {
-		TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
-		kind = @"weather";
-		emoji = weather.emoji ?: @"";
-		title = [NSString stringWithFormat:@"%.0f°", weather.temperature];
-	} else if ([type isKindOfClass:[TDStoryAreaTypeUpgradedGift class]]) {
-		kind = @"gift";
-		title = ((TDStoryAreaTypeUpgradedGift *)type).giftName ?: @"";
-	}
-
-	TDAreaPosition *position = area.position;
-	return @{
-		@"kind" : kind,
-		@"x" : @(position.xPercentage),
-		@"y" : @(position.yPercentage),
-		@"width" : @(position.widthPercentage),
-		@"height" : @(position.heightPercentage),
-		@"rotation" : @(position.rotationAngle),
-		@"cornerRadius" : @(position.cornerRadiusPercentage),
-		@"url" : url,
-		@"emoji" : emoji,
-		@"title" : title,
-		@"latitude" : latitude ?: @(0),
-		@"longitude" : longitude ?: @(0),
-		@"chatId" : chatId ?: @(0),
-		@"messageId" : messageId ?: @(0),
-		@"venueProvider" : venueProvider,
-		@"venueId" : venueId,
-	};
-}
-
 NSDictionary *TGStoryPresentation(TDStory *story) {
 	if (!story.identifier)
 		return nil;
@@ -287,10 +218,6 @@ NSDictionary *TGStoryPresentation(TDStory *story) {
 	NSString *repostFrom = @"";
 	if ([repost.origin isKindOfClass:[TDStoryOriginHiddenUser class]])
 		repostFrom = ((TDStoryOriginHiddenUser *)repost.origin).posterName ?: @"";
-
-	NSMutableArray *areas = [NSMutableArray array];
-	for (TDStoryArea *area in story.areas)
-		[areas addObject:TGStoryAreaPresentation(area)];
 
 	TDStoryPrivacySettings *privacy = story.privacySettings;
 	NSArray *privacyUserIds = @[];
@@ -339,7 +266,6 @@ NSDictionary *TGStoryPresentation(TDStory *story) {
 	out[@"expiredViewers"] = @(story.hasExpiredViewers);
 	out[@"repostFrom"] = repostFrom;
 	out[@"albumIds"] = story.albumIds ?: @[];
-	out[@"areas"] = areas;
 	return out;
 }
 

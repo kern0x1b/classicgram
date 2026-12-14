@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
 
-@class TDStoryArea;
+@class TGStoryArea;
 
 @interface TGStoryPage : UIView
 
@@ -19,8 +19,8 @@
 - (void)pauseVideo;
 - (void)resumeVideo;
 - (void)setCaption:(NSString *)caption;
-- (void)setAreas:(NSArray<TDStoryArea *> *)areas;
-- (TDStoryArea *)areaAtPoint:(CGPoint)point;
+- (void)setAreas:(NSArray<TGStoryArea *> *)areas;
+- (TGStoryArea *)areaAtPoint:(CGPoint)point;
 - (void)prepareForReuse;
 - (CGRect)captionFrame;
 - (void)beginLoading;

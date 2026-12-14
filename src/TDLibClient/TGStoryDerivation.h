@@ -11,7 +11,6 @@
 @class TDStoryPrivacySettings;
 @class TDStory;
 @class TDStoryAlbum;
-@class TDStoryArea;
 @class TDStoryVideo;
 @class TDReactionType;
 
@@ -29,7 +28,6 @@ TDInputStoryArea *_Nullable TGStoryInputArea(NSString *_Nullable kind,
 	int64_t chatId, int64_t messageId, NSString *_Nullable reactionEmoji);
 NSDictionary *_Nullable TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *_Nullable graph);
 NSDictionary *_Nullable TGStoryPresentation(TDStory *_Nullable story);
-NSDictionary *TGStoryAreaPresentation(TDStoryArea *_Nullable area);
 BOOL TGStoryIsVideo(TDStory *_Nullable story);
 TDStoryVideo *_Nullable TGStoryVideoOf(TDStory *_Nullable story);
 NSNumber *_Nullable TGStoryPhotoFileIdOf(TDStory *_Nullable story);
