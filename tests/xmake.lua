@@ -343,7 +343,6 @@ local host_tests = {
     "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_shim/TGTableScreenControllerHost.m",
-    "support/host_stubs.m",
     "support/tg_table_environment_double.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
