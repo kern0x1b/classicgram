@@ -226,13 +226,17 @@
 	if ([m.message.content.typeName isEqualToString:@"messageChecklist"])
 		resolved.checklistTitleText = m.checklistTitle;
 
-	NSString *sendState = [self sendStateForMessage:m];
-	if ([sendState isEqualToString:@"pending"])
-		resolved.sendState = TGMessageSendStatePending;
-	else if ([sendState isEqualToString:@"failed"])
-		resolved.sendState = TGMessageSendStateFailed;
-	else
-		resolved.sendState = TGMessageSendStateSent;
+	switch ([self sendStateForMessage:m]) {
+		case TGChatSendStatePending:
+			resolved.sendState = TGMessageSendStatePending;
+			break;
+		case TGChatSendStateFailed:
+			resolved.sendState = TGMessageSendStateFailed;
+			break;
+		case TGChatSendStateSent:
+			resolved.sendState = TGMessageSendStateSent;
+			break;
+	}
 
 	resolved.opensNewDay = [self rowOpensNewDay:row];
 	resolved.carriesUnreadBand = (row == [self unreadDividerRow]);
