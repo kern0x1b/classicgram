@@ -89,16 +89,44 @@ function uigen_runtime()
 end
 
 function uigen_app()
-    local dir = generated("uigen_screens")
+    local dir = generated("uigen_screens/app")
     return run_once("uigen_app", dir, function ()
-        import("library.uigen.generator.generate", {rootdir = os.projectdir()}).generate_manifest(path.join(os.projectdir(), "uigen.app.json"))
+        local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
+        local settings = uigen_generate.manifest_settings(path.join(os.projectdir(), "uigen.app.json"))
+        settings.output_dir = dir
+        uigen_generate.generate(settings)
     end)
 end
 
 function uigen_host()
-    local dir = generated("uigen_screens")
+    local dir = generated("uigen_screens/host")
     return run_once("uigen_host", dir, function ()
         local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
-        uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
+        local settings = uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json"))
+        settings.output_dir = dir
+        uigen_generate.generate(settings)
+    end)
+end
+
+function update_replay()
+    local dir = generated("update_replay")
+    return run_once("update_replay", dir, function ()
+        local tests = path.join(os.projectdir(), "tests")
+        import("update_replay.globals", {rootdir = tests}).generate(os.projectdir(), dir)
+        import("update_replay.fixtures", {rootdir = tests}).generate(os.projectdir(), dir)
+    end)
+end
+
+function chat_rows()
+    local dir = generated("chat_rows")
+    return run_once("chat_rows", dir, function ()
+        import("chat_rows.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), dir)
+    end)
+end
+
+function notification_catalog()
+    local dir = generated("notification_catalog")
+    return run_once("notification_catalog", dir, function ()
+        import("notification_catalog.roundtrip", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), dir)
     end)
 end

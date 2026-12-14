@@ -32,7 +32,7 @@
 #import "TGActionsMenu.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
-#import "AppDelegate.h"
+#import "TGLaunchTiming.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGAccountManager.h"

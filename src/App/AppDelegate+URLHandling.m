@@ -27,9 +27,17 @@
 #import "TGChatService.h"
 #import "TGSettingsService.h"
 #import "TGWebLinkService.h"
+#import "TDError.h"
+#import "TGBotAddToChat.h"
+#import "TGBotService.h"
+#import "TGBotStartLink.h"
+#import "TGChatFolderLinkPreviewViewController.h"
+#import "TGFriendlyError.h"
+#import "RootViewController.h"
 
 const NSInteger kAppLanguagePackAlertTag = 124;
 const NSInteger kAppJoinLinkAlertTag = 125;
+const NSInteger kAppBotStartAlertTag = 123;
 
 @implementation AppDelegate (URLHandling)
 
@@ -468,6 +476,141 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 						seconds:2
 					   onCommit:nil];
 	});
+}
+
+- (void)handleBotStartLinkURL:(NSURL *)url {
+	NSString *link = url.absoluteString;
+	__weak typeof(self) weakSelf = self;
+	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
+		AppDelegate *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				[TGSnackbar showInView:strongSelf.window.rootViewController.view
+								  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+							   seconds:3
+							  onCommit:nil];
+			});
+			return;
+		}
+		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
+		if (!startLink) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
+			return;
+		}
+		NSString *username = startLink.username;
+		if (!username.length) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
+			return;
+		}
+		if (startLink.kind != TGBotStartLinkKindPrivate) {
+			[strongSelf addBotFromLink:link];
+			return;
+		}
+		if (startLink.autostart) {
+			[strongSelf startPendingAppBotLink:link];
+			return;
+		}
+		strongSelf.pendingBotStartLink = link;
+		NSString *askTitle = [NSString stringWithFormat:@"@%@", username];
+		TGAlertView *ask = [TGAlertView alloc];
+		ask = [ask initWithTitle:askTitle
+						 message:TGStr_Chat_StartAChatWithThisBot()
+						delegate:strongSelf
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
+		ask.tag = kAppBotStartAlertTag;
+		[ask show];
+	}];
+}
+
+- (void)addBotFromLink:(NSString *)link {
+	__weak typeof(self) weakSelf = self;
+	[TGBotAddToChat presentForLink:link
+					fromController:self.window.rootViewController
+						completion:^(int64_t addedChatId, TDError *addError) {
+							AppDelegate *strongSelf = weakSelf;
+							if (!strongSelf)
+								return;
+							if (addedChatId) {
+								[strongSelf openChatFromNotification:addedChatId];
+								return;
+							}
+							if (!addError)
+								return;
+							[strongSelf showBotAddFailure:addError];
+						}];
+}
+
+- (void)showBotAddFailure:(TDError *)addError {
+	NSString *message = [addError.message isEqualToString:@"noChats"]
+		? TGStr_Bot_AddToChatNoChats()
+		: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[TGSnackbar showInView:self.window.rootViewController.view text:message seconds:3 onCommit:nil];
+	});
+}
+
+- (void)startPendingAppBotLink:(NSString *)link {
+	if (!link.length)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[TGBotService openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
+		AppDelegate *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (chatId) {
+			[strongSelf openChatFromNotification:chatId];
+			return;
+		}
+		if ([error.message isEqualToString:@"pickChat"]) {
+			[strongSelf addBotFromLink:link];
+			return;
+		}
+		if ([error.message isEqualToString:@"unsupported"]) {
+			[strongSelf showLinkCouldNotBeOpenedToast];
+			return;
+		}
+		dispatch_async(dispatch_get_main_queue(), ^{
+			NSString *message = [error.message isEqualToString:@"notFound"]
+				? TGStr_Resolve_ErrorNotFound()
+				: TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
+		});
+	}];
+}
+
+- (void)handleChatFolderInviteLinkURL:(NSURL *)url {
+	NSString *urlString = url.absoluteString;
+	__weak typeof(self) weakSelf = self;
+	[TGWebLinkService chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
+		AppDelegate *strongSelf = weakSelf;
+		if (!strongSelf || error || !inviteLink.length)
+			return;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			UINavigationController *nc = [strongSelf navigationControllerForPush];
+			if (!nc)
+				return;
+			[TGChatFolderLinkPreviewViewController presentForInviteLink:inviteLink
+											   fromNavigationController:nc];
+		});
+	}];
+}
+
+- (UINavigationController *)navigationControllerForPush {
+	UINavigationController *detail = [RootViewController detailNavigationController];
+	if (detail)
+		return detail;
+
+	UIViewController *top = self.rootViewController;
+	if ([top isKindOfClass:UITabBarController.class])
+		top = [(UITabBarController *)top selectedViewController];
+	if ([top isKindOfClass:UISplitViewController.class])
+		top = [[(UISplitViewController *)top viewControllers] lastObject];
+	if ([top isKindOfClass:UINavigationController.class])
+		return (UINavigationController *)top;
+	return top.navigationController;
 }
 
 @end
