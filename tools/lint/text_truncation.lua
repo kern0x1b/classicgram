@@ -5,7 +5,7 @@ local OWNER = "src/Utilities/TGStringTruncation.m"
 local HAND_ROLLED = [==[rangeOfComposedCharacterSequenceAtIndex:\s*0\s*\]]==]
 local FIXED_CUT = [==[substringToIndex:\s*[0-9]+\s*\]]==]
 local UI_DIRS = {"Screens", "Views"}
-local ASCII_ONLY = {["src/Screens/Chat/TGTranslationLanguageCode.m"] = true, ["src/Screens/Login/TGLoginViewController+Input.m"] = true}
+local ASCII_ONLY = {["src/Screens/Chat/TGTranslationLanguageCode.m"] = true}
 
 local function offenders_in(file, text)
     local found = {}

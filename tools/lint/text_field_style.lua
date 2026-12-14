@@ -43,7 +43,7 @@ function self_test()
         "\tUITextField *field = [alert textFieldAtIndex:0];\n"
         .. '\tfield.placeholder = TGL(@"A.B", @"Number");\n') == 0,
         "the field inside a system alert is the alert's own, not a field this app draws")
-    tree.ensure(#offenders_in("src/Screens/Login/TGLoginViewController+Chrome.m", '\tfield.placeholder = @"Phone";\n') == 0,
+    tree.ensure(#offenders_in("src/Screens/Login/TGLoginPhoneViewController.m", '\tfield.placeholder = @"Phone";\n') == 0,
         "the login screens carry their own chrome and are left alone")
 end
 
