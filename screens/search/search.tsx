@@ -11,7 +11,7 @@ export const contract: ScreenContract = {
     hasTags: "bool", sheetTitle: "text", senderOptions: "texts",
   },
   item: {
-    rowId: "text", sectionTitle: "text", first: "bool", clearable: "bool",
+    rowId: "text", sectionTitle: "text", first: "bool", clearKind: "int",
     isMessage: "bool", generic: "bool", removable: "bool", row: "object",
     title: "text", image: "object",
   },
@@ -40,13 +40,13 @@ export const contract: ScreenContract = {
     rows: {model: "TGSearchRowModel", access: "object", imports: ["TGSearchRowModel.h"],
       fields: {
         rowId: {from: "rowId"}, sectionTitle: {from: "sectionTitle"}, first: {from: "first"},
-        clearable: {from: "clearable"}, isMessage: {from: "isMessage"}, generic: {from: "generic"},
+        clearKind: {from: "clearKind"}, isMessage: {from: "isMessage"}, generic: {from: "generic"},
         removable: {from: "removable"}, row: {from: "row"}, title: {from: "title"}, image: {from: "image"},
       }},
     tags: {model: "TGSearchRowModel", access: "object", imports: ["TGSearchRowModel.h"],
       fields: {
         rowId: {from: "rowId"}, sectionTitle: {from: "sectionTitle"}, first: {from: "first"},
-        clearable: {from: "clearable"}, isMessage: {from: "isMessage"}, generic: {from: "generic"},
+        clearKind: {from: "clearKind"}, isMessage: {from: "isMessage"}, generic: {from: "generic"},
         removable: {from: "removable"}, row: {from: "row"}, title: {from: "title"}, image: {from: "image"},
       }},
   },
@@ -69,7 +69,7 @@ export default (
     </Section>
     <SectionList data={dto.rows} keyExtractor="rowId" sectionExtractor="sectionTitle"
       hasMore={dto.hasMore} onLoadMore={delegate.loadMore}
-      headerSlot={{type: "TGSearchCategoryHeaderData", factory: "dataWithTitle:first:clearable:", args: [item.sectionTitle, item.first, item.clearable], height: 25}}>
+      headerSlot={{type: "TGSearchCategoryHeaderData", factory: "dataWithTitle:first:clear:", args: [item.sectionTitle, item.first, item.clearKind], height: 25}}>
       <Component when={item.isMessage} data={{type: "TGSearchResultItem", factory: "dataWithItem:", args: [item.row]}} height={73} onPress={{select: true}} onLongPress={{longPress: true}} />
       <Component when={item.generic} data={{type: "TGSearchResultItem", factory: "dataWithItem:", args: [item.row]}} height={51} onPress={{select: true}} onLongPress={{longPress: true}} removeTitle={{key: "Appearance.RemoveTheme"}} removable={item.removable} onRemove={{remove: true}} />
     </SectionList>

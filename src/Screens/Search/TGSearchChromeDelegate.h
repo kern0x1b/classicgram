@@ -1,7 +1,8 @@
 #import <Foundation/Foundation.h>
+#import "TGSearchRowModel.h"
 
 @protocol TGSearchChromeDelegate <NSObject>
 
-- (void)searchCategoryHeaderDidTapClear:(NSString *)title;
+- (void)searchCategoryHeaderDidTapClear:(TGSearchClear)clear;
 
 @end
