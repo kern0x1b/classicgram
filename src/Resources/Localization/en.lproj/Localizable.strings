@@ -2891,6 +2891,7 @@ Tap on a sticker to view and add the whole set.";
 "Settings.DataSaver" = "Data Saver";
 "PeerInfo.DeleteToneTitle" = "Delete Sound";
 "Settings.DeviceInformation" = "Device Information";
+"Settings.CouldNotLoadAccount" = "Could not load your account";
 "Settings.Devices" = "Devices";
 "Settings.DurationNone" = "none";
 "Settings.Editable" = "Editable";
