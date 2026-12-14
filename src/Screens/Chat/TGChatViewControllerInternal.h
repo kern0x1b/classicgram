@@ -423,7 +423,6 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) UIButton *mentionButton;
 @property (nonatomic, assign) BOOL draftRestored;
 @property (nonatomic, copy) NSData *reportTextOptionId;
-@property (nonatomic, assign) BOOL reportTextOptional;
 @property (nonatomic, strong) UIView *datePickerPanel;
 @property (nonatomic, strong) UIDatePicker *schedulePicker;
 @property (nonatomic, strong) UIBarButtonItem *scheduleDoneButton;

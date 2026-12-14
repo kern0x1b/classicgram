@@ -1199,18 +1199,17 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 				TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
 				strongSelf.reportMessageIds = messageIds;
 				strongSelf.reportTextOptionId = required.optionId;
-				strongSelf.reportTextOptional = required.isOptional;
 				__weak typeof(strongSelf) weakReportSelf = strongSelf;
 				__block __weak TGAlertView *weakAsk = nil;
 				TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_ReportPeer_Report()
 					message:TGStr_ShareMenu_Comment()
-					cancelButtonTitle:(strongSelf.reportTextOptional ? TGStr_PhotoEditor_Skip() : TGStr_Common_Cancel())
+					cancelButtonTitle:TGStr_Common_Cancel()
 					okButtonTitle:TGStr_MediaPicker_Send()
 					completionBlock:^(bool okButtonPressed) {
 						TGChatViewController *reportSelf = weakReportSelf;
-						if (!reportSelf || (!okButtonPressed && !reportSelf.reportTextOptional))
+						if (!reportSelf || !okButtonPressed)
 							return;
-						NSString *text = okButtonPressed ? [weakAsk textFieldAtIndex:0].text : @"";
+						NSString *text = [weakAsk textFieldAtIndex:0].text;
 						[reportSelf reportMessages:reportSelf.reportMessageIds optionId:reportSelf.reportTextOptionId text:text];
 					}];
 				weakAsk = ask;
