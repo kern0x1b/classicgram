@@ -7,6 +7,7 @@
 #import "TGChatDateKind.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+FolderInviteLinks.h"
 #import "TGAvatarArrivalCoalescer.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -44,7 +45,7 @@
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
-#import "AppDelegate.h"
+#import "TGLaunchTiming.h"
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGAlertView.h"

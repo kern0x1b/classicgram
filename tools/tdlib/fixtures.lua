@@ -1,5 +1,5 @@
-import("schema", {rootdir = os.scriptdir()})
-import("model", {rootdir = os.scriptdir()})
+import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
+import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 
 local FIXTURE_GLOBS = {"tests/chat_rows/fixtures/*.json", "tests/update_replay/fixtures/*.jsonl"}
 

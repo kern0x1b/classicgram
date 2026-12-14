@@ -25,7 +25,7 @@ export default (
       </FlatList>
     </Section>
     <Section id="clear">
-      <Cell title={{key: "EmojiStatusPicker.ClearRecent"}} destructive={true} enabled={true} onPress={delegate.confirmClearRecent} />
+      <Cell id="clear_recent" title={{key: "EmojiStatusPicker.ClearRecent"}} destructive={true} enabled={true} onPress={delegate.confirmClearRecent} />
     </Section>
   </Screen>
 );

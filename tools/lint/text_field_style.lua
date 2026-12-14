@@ -6,7 +6,7 @@ local DECLARED = [==[UITextField\s*\*\s*_?(\w+)]==]
 local FROM_ALERT = [==[UITextField\s*\*\s*(\w+)\s*=\s*\[\s*\w+\s+textFieldAtIndex:]==]
 local ATTRIBUTED = [==[(\w[\w.]*)\.attributedPlaceholder\s*=]==]
 local STYLED = [==[TGStyle(?:TextField|TextFieldOverDarkness|SearchField)\(]==]
-local EXEMPT = {"src/Theme/", "src/Screens/Login/", "src/Screens/Search/", "src/Views/TGSearchBar", "src/Storage/TGPasscodeLock"}
+local EXEMPT = {"src/Theme/", "src/Screens/Login/", "src/Screens/Search/", "src/Views/TGSearchBar", "src/Screens/Passcode/TGPasscodeLockViewController"}
 
 local function offenders_in(file, text)
     if tree.contains_any(file, EXEMPT) then return {} end
