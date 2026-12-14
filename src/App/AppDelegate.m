@@ -180,10 +180,8 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
 
-	[self installMusicPlayerBarHooks];
 	[self installAccountStateResetHooks];
 	[self installClientStorageHooks];
-	[self installCrossLayerProviders];
 
 	TGHarnessInstall(self);
 
