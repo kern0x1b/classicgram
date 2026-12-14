@@ -133,6 +133,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[self.tableView addGestureRecognizer:hold];
 	[self measureGroupedInset];
 	self.screen = [self buildCurrentScreen];
+	self.tableView.userInteractionEnabled = !self.screen.busy;
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -641,6 +642,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			showsEmpty = NO;
 	}
 	NSString *status = showsEmpty ? nil : [self centredStatusText];
+	self.tableView.scrollEnabled = !(showsEmpty || status.length);
 	if (!showsEmpty && !status.length) {
 		self.tableView.backgroundView = nil;
 		return;
@@ -765,6 +767,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)replaceScreen:(UGTableScreen *)screen {
 	self.screen = screen;
+	self.tableView.userInteractionEnabled = !screen.busy;
 	self.rowCopiedIdentifier = nil;
 	self.tableRequestingMore = NO;
 	self.title = screen.title;
@@ -791,6 +794,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	NSIndexSet *footers = diffed ? UGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.rowCopiedIdentifier;
 	self.screen = screen;
+	self.tableView.userInteractionEnabled = !screen.busy;
 	self.rowCopiedIdentifier = nil;
 	self.tableRequestingMore = NO;
 	self.title = screen.title;

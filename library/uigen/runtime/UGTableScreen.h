@@ -131,6 +131,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, copy) dispatch_block_t editingEnded;
+@property (nonatomic, assign) BOOL busy;
 @property (nonatomic, weak) id<UGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(UGTableFidelity)fidelity;

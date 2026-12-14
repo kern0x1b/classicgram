@@ -888,6 +888,9 @@ local editing_report, editing_emit = check_and_emit(replace(mapped_text, 'fideli
 expect(#editing_report.errors == 0, "a Screen with onEditingEnd passes the checker", table.concat(editing_report.errors, "; "))
 local editing_files = editing_emit()
 expect_has(editing_files["UGVenueController.m"], "screen.editingEnded = ^{ [weakSelf.bridge editingDone]; };", "leaving edit mode calls the bridge")
+local busy_report, busy_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" busy={dto.saving}>'))
+expect(#busy_report.errors == 0, "a Screen with a busy binding passes the checker", table.concat(busy_report.errors, "; "))
+expect_has(busy_emit()["UGVenueController.m"], "screen.busy = content.saving;", "a busy binding is read from the contract")
 end
 do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
