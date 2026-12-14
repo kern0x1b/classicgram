@@ -1,4 +1,5 @@
 #import "TGCall.h"
+#import "TGCallEndReason.h"
 #import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGClient.h"
@@ -50,7 +51,7 @@ static Class TGCallsEngineClass(void) {
 @property (nonatomic, assign) BOOL pendingHangup;
 @property (nonatomic, assign) int32_t cancelledCallId;
 @property (nonatomic, strong) NSDate *establishedAt;
-@property (nonatomic, strong) NSString *endReason;
+@property (nonatomic, assign) TGCallEndReason endReason;
 @property (nonatomic, copy) NSArray *verificationEmojis;
 @property (nonatomic, strong) id<TGCallsEngineSession> engine;
 @property (nonatomic, strong) NSMutableArray *pendingSignaling;
@@ -121,10 +122,10 @@ static Class TGCallsEngineClass(void) {
 	self.muted = NO;
 	self.pendingHangup = NO;
 	self.cancelledCallId = 0;
-	self.endReason = nil;
+	self.endReason = TGCallEndReasonNone;
 	if (!TGCallsEngineClass()) {
 		self.awaitingCallId = NO;
-		self.endReason = @"Call failed";
+		self.endReason = TGCallEndReasonFailed;
 		self.state = TGCallStateFailed;
 		return;
 	}
@@ -147,7 +148,7 @@ static Class TGCallsEngineClass(void) {
 		self.pendingHangup = NO;
 		if (self.state == TGCallStateEnded || self.state == TGCallStateFailed)
 			return;
-		self.endReason = @"Call failed";
+		self.endReason = TGCallEndReasonFailed;
 		[self teardown];
 		self.state = TGCallStateFailed;
 		return;
@@ -251,7 +252,7 @@ static Class TGCallsEngineClass(void) {
 
 	if (!call.isOutgoing && callId != self.callId){
 		self.muted = NO;
-		self.endReason = nil;
+		self.endReason = TGCallEndReasonNone;
 		self.pendingSignaling = nil;
 	}
 	self.callId = callId;
@@ -281,24 +282,24 @@ static Class TGCallsEngineClass(void) {
 	} else if (state.kind == TDCallStateKindCallStateError){
 		TDError *error = ((TDCallStateError *)state).error;
 		NSLog(@"TGCall: error %d %@", error.code, error.message);
-		self.endReason = error.message;
+		self.endReason = TGCallEndReasonFailed;
 		[self teardown];
 		self.state = TGCallStateFailed;
 	}
 }
 
-- (NSString *)humanReason:(TDCallDiscardReasonKind)reason {
+- (TGCallEndReason)humanReason:(TDCallDiscardReasonKind)reason {
 	if (reason == TDCallDiscardReasonKindCallDiscardReasonDeclined)
-		return @"Declined";
+		return TGCallEndReasonDeclined;
 	if (reason == TDCallDiscardReasonKindCallDiscardReasonMissed)
-		return @"No answer";
+		return TGCallEndReasonNoAnswer;
 	if (reason == TDCallDiscardReasonKindCallDiscardReasonDisconnected)
-		return @"Disconnected";
+		return TGCallEndReasonDisconnected;
 	if (reason == TDCallDiscardReasonKindCallDiscardReasonHungUp)
-		return @"Call ended";
+		return TGCallEndReasonCallEnded;
 	if (reason == TDCallDiscardReasonKindCallDiscardReasonUpgradeToGroupCall)
-		return @"Moved to a group call";
-	return nil;
+		return TGCallEndReasonMovedToGroupCall;
+	return TGCallEndReasonNone;
 }
 
 #pragma mark - media
@@ -322,7 +323,7 @@ static Class TGCallsEngineClass(void) {
 - (void)failMediaStart:(NSString *)problem {
 	NSLog(@"TGCall: %@", problem);
 	[self discardAsDisconnected];
-	self.endReason = @"Call failed";
+	self.endReason = TGCallEndReasonFailed;
 	[self teardown];
 	self.state = TGCallStateFailed;
 }

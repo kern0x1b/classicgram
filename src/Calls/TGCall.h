@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import "TGCallEndReason.h"
 
 extern NSString *const TGCallStateDidChangeNotification;
 extern NSString *const TGCallVideoStateDidChangeNotification;
@@ -36,7 +37,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 @property (nonatomic, readonly) BOOL remoteVideoActive;
 @property (nonatomic, readonly) BOOL canSwitchCamera;
 
-@property (nonatomic, readonly) NSString *endReason;
+@property (nonatomic, readonly) TGCallEndReason endReason;
 @property (nonatomic, readonly, copy) NSArray *verificationEmojis;
 
 @property (nonatomic, copy) void (^onStateChanged)(TGCallState state);

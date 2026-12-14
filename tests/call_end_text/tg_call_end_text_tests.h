@@ -8,7 +8,7 @@ TGTestOutcome TGCallEndTextTestDeclinedReasonMapsToBusy(void);
 TGTestOutcome TGCallEndTextTestDisconnectedReasonMapsToCallFailed(void);
 TGTestOutcome TGCallEndTextTestCallEndedReasonMapsToCallEnded(void);
 TGTestOutcome TGCallEndTextTestMovedToGroupCallReasonMapsToMovedToGroupCall(void);
-TGTestOutcome TGCallEndTextTestEmptyAndNonStringReasonsUseFallback(void);
-TGTestOutcome TGCallEndTextTestUnrecognizedBackendMessageUsesFallbackNotItself(void);
+TGTestOutcome TGCallEndTextTestNoneReasonUsesFallback(void);
+TGTestOutcome TGCallEndTextTestFailedReasonUsesFallbackNotBackendText(void);
 
 #endif

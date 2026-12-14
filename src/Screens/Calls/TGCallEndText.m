@@ -2,18 +2,21 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-NSString *TGCallEndText(NSString *reason, NSString *fallback) {
-	if (![reason isKindOfClass:[NSString class]] || reason.length == 0)
-		return fallback;
-	if ([reason isEqualToString:@"No answer"])
-		return TGStr_Call_StatusNoAnswer();
-	if ([reason isEqualToString:@"Declined"])
-		return TGStr_Call_StatusBusy();
-	if ([reason isEqualToString:@"Disconnected"])
-		return TGStr_Call_StatusFailed();
-	if ([reason isEqualToString:@"Call ended"])
-		return TGStr_Call_StatusEnded();
-	if ([reason isEqualToString:@"Moved to a group call"])
-		return TGStr_Call_StatusMovedToGroupCall();
+NSString *TGCallEndText(TGCallEndReason reason, NSString *fallback) {
+	switch (reason) {
+		case TGCallEndReasonNone:
+		case TGCallEndReasonFailed:
+			return fallback;
+		case TGCallEndReasonNoAnswer:
+			return TGStr_Call_StatusNoAnswer();
+		case TGCallEndReasonDeclined:
+			return TGStr_Call_StatusBusy();
+		case TGCallEndReasonDisconnected:
+			return TGStr_Call_StatusFailed();
+		case TGCallEndReasonCallEnded:
+			return TGStr_Call_StatusEnded();
+		case TGCallEndReasonMovedToGroupCall:
+			return TGStr_Call_StatusMovedToGroupCall();
+	}
 	return fallback;
 }
