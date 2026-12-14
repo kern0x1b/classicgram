@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TDAutosaveSettingsScope.h"
+#import "TGAutoDownloadSettings.h"
 
 @class TDStorageStatisticsFast;
 @class TDStorageStatistics;
@@ -62,10 +63,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (TDAutoDownloadSettings * _Nullable)autoDownloadSettingsForNetwork:(TDNetworkType * _Nullable)type;
 
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion;
+- (void)autoDownloadPreset:(TGAutoDownloadPreset)preset
+				completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion;
 
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
+- (void)applyAutoDownloadPreset:(TGAutoDownloadPreset)preset
 						  toNetworks:(NSArray<TDNetworkType *> *)types
 						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
