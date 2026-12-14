@@ -121,9 +121,9 @@ NSArray *TGLottieValueAt(NSDictionary *prop, double frame, NSMapTable *cursors) 
 	return out;
 }
 
-double TGLottieScalarAt(NSDictionary *prop, double frame, double defaultValue, NSMapTable *cursors) {
+double TGLottieScalarAt(NSDictionary *prop, double frame, double fallback, NSMapTable *cursors) {
 	NSArray *v = TGLottieValueAt(prop, frame, cursors);
-	return v.count ? [v[0] doubleValue] : defaultValue;
+	return v.count ? [v[0] doubleValue] : fallback;
 }
 
 void TGLottieGradientColourAt(NSArray *stops, NSInteger stopCount, CGFloat at, CGFloat *out) {

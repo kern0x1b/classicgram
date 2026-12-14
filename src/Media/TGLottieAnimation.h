@@ -14,6 +14,6 @@
 @end
 
 NSArray *TGLottieValueAt(NSDictionary *prop, double frame, NSMapTable *cursors);
-double TGLottieScalarAt(NSDictionary *prop, double frame, double defaultValue, NSMapTable *cursors);
+double TGLottieScalarAt(NSDictionary *prop, double frame, double fallback, NSMapTable *cursors);
 void TGLottieGradientColourAt(NSArray *stops, NSInteger stopCount, CGFloat at, CGFloat *out);
 CGFloat TGLottieGradientAlphaAt(NSArray *stops, NSInteger stopCount, NSInteger transparencyStops, CGFloat at);
