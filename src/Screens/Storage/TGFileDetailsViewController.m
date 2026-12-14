@@ -1,5 +1,6 @@
 #import "TGFileDetailsViewController.h"
 #import "TGFileDetailsListBridge.h"
+#import "TGFileDetailsModels.h"
 #import "TGFileDetailsFields.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -63,10 +64,14 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFileDetailsModels *container, NSError *error))completion {
 	if (self.fileId <= 0) {
 		[self rebuildInfoRows];
-		completion([self modelsByList], nil);
+		NSDictionary *modelsByList = [self modelsByList];
+		TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
+		container.infoRows = modelsByList[@"infoRows"];
+		container.actionRows = modelsByList[@"actionRows"];
+		completion(container, nil);
 		return;
 	}
 
@@ -80,14 +85,22 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		if (!file) {
 			[strongSelf rebuildInfoRows];
 			[strongSelf showAlert:TGStr_Media_FileNoLongerAvailable()];
-			completion([strongSelf modelsByList], nil);
+			NSDictionary *modelsByList = [strongSelf modelsByList];
+			TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
+			container.infoRows = modelsByList[@"infoRows"];
+			container.actionRows = modelsByList[@"actionRows"];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.file = file;
 		[strongSelf rebuildInfoRows];
 		[strongSelf loadPrefixSize];
 		[strongSelf loadExtension];
-		completion([strongSelf modelsByList], nil);
+		NSDictionary *modelsByList = [strongSelf modelsByList];
+		TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
+		container.infoRows = modelsByList[@"infoRows"];
+		container.actionRows = modelsByList[@"actionRows"];
+		completion(container, nil);
 	}];
 }
 

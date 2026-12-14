@@ -16,6 +16,7 @@
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGStarsOverviewListBridge.h"
+#import "TGStarsOverviewModels.h"
 #import "TGStarsRowData.h"
 #import "TGStarsRowModel.h"
 #import "TGLocalization.h"
@@ -651,8 +652,16 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		@"giftRows": gifts, @"giftToolRows": giftTools, @"moreRows": more };
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGStarsOverviewModels *container, NSError *error))completion {
+	NSDictionary *modelsByList = [self modelsByList];
+	TGStarsOverviewModels *container = [[TGStarsOverviewModels alloc] init];
+	container.balanceRows = modelsByList[@"balanceRows"];
+	container.transactionRows = modelsByList[@"transactionRows"];
+	container.subscriptionRows = modelsByList[@"subscriptionRows"];
+	container.giftRows = modelsByList[@"giftRows"];
+	container.giftToolRows = modelsByList[@"giftToolRows"];
+	container.moreRows = modelsByList[@"moreRows"];
+	completion(container, nil);
 }
 
 - (void)selectTransactionRowsModel:(TGStarsRowModel *)model {
