@@ -14,7 +14,6 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 #import "TGPrivacyService.h"
-#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGContactsService.h"
 #import "TGSecretChatService.h"
@@ -565,7 +564,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotLoadContact() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		BOOL contact = user.isContact || user.isMutualContact;

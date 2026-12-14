@@ -268,7 +268,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self.spinner stopAnimating];
 	if (TGWebAppIsPolicyCancel(error))
 		return;
-	[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_Done() otherButtonTitles:nil] show];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotOpenApp() message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_Done() otherButtonTitles:nil] show];
 }
 
 @end

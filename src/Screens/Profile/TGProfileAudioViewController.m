@@ -16,7 +16,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGAccountDerivation.h"
 #import "TDLib.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGSettingsService.h"
 
 static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
@@ -128,7 +128,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		strongSelf.downloading = NO;
 		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			strongSelf.list.models = [strongSelf pickerModels];
 			[strongSelf refreshScreen];
 			return;
@@ -227,7 +227,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 			return;
 		if (!path.length) {
 			strongSelf.adding = NO;
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		NSString *title = TGProfileAudioTitle(audio);
@@ -257,10 +257,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Profile_SongCouldNotBeRemoved()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveSong() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }
@@ -280,10 +277,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Profile_SongsCouldNotBeReordered()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotReorderSongs() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }

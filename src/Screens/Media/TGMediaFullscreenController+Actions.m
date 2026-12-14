@@ -17,6 +17,7 @@
 #import "UIImage+WebP.h"
 #import "TGAlertView.h"
 #import "UIViewController+TGListPopover.h"
+#import "TGSnackbar.h"
 
 typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 	TGMediaFullscreenActionForward,
@@ -36,14 +37,8 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)showMessage:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 }
 
 - (void)actionsTapped {
@@ -324,12 +319,12 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
+			[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
 			return;
 		}
 		if (isVideo) {
 			if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-				[strongSelf showMessage:TGStr_Chat_ThisVideoCannotBeSaved()];
+				[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveVideo() message:TGStr_Chat_ThisVideoCannotBeSaved()];
 				return;
 			}
 			UISaveVideoAtPathToSavedPhotosAlbum(path, strongSelf,
@@ -345,7 +340,7 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 				if (!innerSelf)
 					return;
 				if (!decoded) {
-					[innerSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
+					[innerSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
 					return;
 				}
 				UIImageWriteToSavedPhotosAlbum(decoded, innerSelf,
@@ -356,9 +351,10 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)media:(id)item didFinishSavingWithError:(NSError *)error contextInfo:(void *)contextInfo {
-	[self showMessage:error
-		? TGStr_Toast_CouldNotSaveMedia()
-		: TGStr_WebApp_Download_SavedToPhotos()];
+	if (error)
+		[self showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
+	else
+		[TGSnackbar showInView:self.view text:TGStr_WebApp_Download_SavedToPhotos() seconds:2 onCommit:nil];
 }
 
 - (void)forwardCurrentItem {
@@ -403,7 +399,7 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 										TGMediaFullscreenController *strongSelf = weakSelf;
 										if (!strongSelf || (!error && forwarded.messages.count))
 											return;
-										[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
+										[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotForwardMessages() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
 									}];
 	};
 
@@ -430,7 +426,7 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 							   if (!strongSelf)
 								   return;
 							   if (error) {
-								   [strongSelf showMessage:TGStr_Toast_CouldNotDeleteMessages()];
+								   [strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotDeleteMessages() message:nil];
 								   return;
 							   }
 							   if (strongSelf.onMessageDeleted)

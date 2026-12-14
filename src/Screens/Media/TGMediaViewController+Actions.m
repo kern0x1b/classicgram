@@ -62,7 +62,7 @@
 		if (strongSelf.pendingDownloadFileIds.count == 0)
 			[strongSelf.spinner stopAnimating];
 		if (path.length == 0) {
-			[strongSelf showAlertMessage:TGStr_Media_CouldNotStartDownload()];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		if (isMusic) {
@@ -107,16 +107,6 @@
 	details.messageId = ((TDMessage *)item[@"message"]).identifier;
 	if (self.navigationController)
 		[self.navigationController pushViewController:details animated:YES];
-}
-
-- (void)showAlertMessage:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
 }
 
 - (void)previewFileAtPath:(NSString *)path {

@@ -139,7 +139,7 @@
 
 - (void)installBackgroundObserver;
 - (void)removeBackgroundObserver;
-- (void)showMessage:(NSString *)message;
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message;
 - (void)closeTapped;
 - (void)showCurrentItemInChat;
 - (void)saveCurrentItem;

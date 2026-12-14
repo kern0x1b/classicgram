@@ -42,7 +42,7 @@
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGStr_Media_CouldNotStartDownload()];
+			[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil];
 			return;
 		}
 		if (strongSelf.currentIndex != requestedIndex)
