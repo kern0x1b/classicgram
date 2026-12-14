@@ -1,18 +1,18 @@
 #import "tg_call_end_text_tests.h"
 #import "../../src/Screens/Calls/TGCallEndText.h"
 
-TGTestOutcome TGCallEndTextTestNoAnswerReasonMapsToLocalizedNoAnswer(void) {
+TGTestOutcome TGCallEndTextTestMissedMapsToLocalizedNoAnswer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *result = TGCallEndText(TGCallEndReasonNoAnswer, @"Call Failed");
+	NSString *result = TGCallEndText(TGCallEndReasonMissed, @"Call Failed");
 
 	TGTestExpectTrue(&outcome, [result isEqualToString:@"No Answer"],
-			"the NoAnswer reason must resolve to the localized No Answer status, not be shown raw");
+			"a missed call must resolve to the localized No Answer status");
 
 	return outcome;
 }
 
-TGTestOutcome TGCallEndTextTestDeclinedReasonMapsToBusy(void) {
+TGTestOutcome TGCallEndTextTestDeclinedMapsToBusy(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSString *result = TGCallEndText(TGCallEndReasonDeclined, @"Call Failed");
@@ -23,56 +23,46 @@ TGTestOutcome TGCallEndTextTestDeclinedReasonMapsToBusy(void) {
 	return outcome;
 }
 
-TGTestOutcome TGCallEndTextTestDisconnectedReasonMapsToCallFailed(void) {
+TGTestOutcome TGCallEndTextTestDisconnectedMapsToCallFailed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSString *result = TGCallEndText(TGCallEndReasonDisconnected, @"Call Ended");
 
 	TGTestExpectTrue(&outcome, [result isEqualToString:@"Call Failed"],
-			"a disconnect must read Call Failed rather than inheriting whichever fallback the caller passed");
+			"a disconnected call must read Call Failed");
 
 	return outcome;
 }
 
-TGTestOutcome TGCallEndTextTestCallEndedReasonMapsToCallEnded(void) {
+TGTestOutcome TGCallEndTextTestHungUpMapsToCallEnded(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *result = TGCallEndText(TGCallEndReasonCallEnded, @"Call Failed");
+	NSString *result = TGCallEndText(TGCallEndReasonHungUp, @"Call Failed");
 
 	TGTestExpectTrue(&outcome, [result isEqualToString:@"Call Ended"],
-			"a normally ended call must read Call Ended, not the failure fallback");
+			"a hung-up call must read Call Ended");
 
 	return outcome;
 }
 
-TGTestOutcome TGCallEndTextTestMovedToGroupCallReasonMapsToMovedToGroupCall(void) {
+TGTestOutcome TGCallEndTextTestMovedToGroupCallMapsToMovedToGroupCall(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSString *result = TGCallEndText(TGCallEndReasonMovedToGroupCall, @"Call Ended");
 
 	TGTestExpectTrue(&outcome, [result isEqualToString:@"Moved to a Group Call"],
-			"a call upgraded into a group call must say so instead of reading as an ordinary ended call");
+			"a call upgraded to a group call must say so");
 
 	return outcome;
 }
 
-TGTestOutcome TGCallEndTextTestNoneReasonUsesFallback(void) {
+TGTestOutcome TGCallEndTextTestNoneAndFailedUseTheCallersText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGCallEndText(TGCallEndReasonNone, @"Call Failed") isEqualToString:@"Call Failed"],
-			"no reason at all must fall back to the caller's status text");
-
-	return outcome;
-}
-
-TGTestOutcome TGCallEndTextTestFailedReasonUsesFallbackNotBackendText(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSString *result = TGCallEndText(TGCallEndReasonFailed, @"Call Failed");
-
-	TGTestExpectTrue(&outcome, [result isEqualToString:@"Call Failed"],
-			"a failed call must render as the localized fallback: the backend error text is never stored as a "
-			"displayable reason, so it cannot reach the user verbatim");
+	TGTestExpectTrue(&outcome, [TGCallEndText(TGCallEndReasonNone, @"Call Ended") isEqualToString:@"Call Ended"],
+			"a call with no discard reason must show the caller's text for its state");
+	TGTestExpectTrue(&outcome, [TGCallEndText(TGCallEndReasonFailed, @"Call Failed") isEqualToString:@"Call Failed"],
+			"a failed call, including a TDLib call error, must show the caller's localized text, never the error message");
 
 	return outcome;
 }

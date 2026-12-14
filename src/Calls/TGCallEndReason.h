@@ -2,10 +2,10 @@
 
 typedef NS_ENUM(NSInteger, TGCallEndReason) {
 	TGCallEndReasonNone,
-	TGCallEndReasonDeclined,
-	TGCallEndReasonNoAnswer,
-	TGCallEndReasonDisconnected,
-	TGCallEndReasonCallEnded,
-	TGCallEndReasonMovedToGroupCall,
 	TGCallEndReasonFailed,
+	TGCallEndReasonMissed,
+	TGCallEndReasonDeclined,
+	TGCallEndReasonDisconnected,
+	TGCallEndReasonHungUp,
+	TGCallEndReasonMovedToGroupCall,
 };

@@ -3,12 +3,11 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGCallEndTextTestNoAnswerReasonMapsToLocalizedNoAnswer(void);
-TGTestOutcome TGCallEndTextTestDeclinedReasonMapsToBusy(void);
-TGTestOutcome TGCallEndTextTestDisconnectedReasonMapsToCallFailed(void);
-TGTestOutcome TGCallEndTextTestCallEndedReasonMapsToCallEnded(void);
-TGTestOutcome TGCallEndTextTestMovedToGroupCallReasonMapsToMovedToGroupCall(void);
-TGTestOutcome TGCallEndTextTestNoneReasonUsesFallback(void);
-TGTestOutcome TGCallEndTextTestFailedReasonUsesFallbackNotBackendText(void);
+TGTestOutcome TGCallEndTextTestMissedMapsToLocalizedNoAnswer(void);
+TGTestOutcome TGCallEndTextTestDeclinedMapsToBusy(void);
+TGTestOutcome TGCallEndTextTestDisconnectedMapsToCallFailed(void);
+TGTestOutcome TGCallEndTextTestHungUpMapsToCallEnded(void);
+TGTestOutcome TGCallEndTextTestMovedToGroupCallMapsToMovedToGroupCall(void);
+TGTestOutcome TGCallEndTextTestNoneAndFailedUseTheCallersText(void);
 
 #endif

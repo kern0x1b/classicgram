@@ -1,5 +1,4 @@
 #import "TGCall.h"
-#import "TGCallEndReason.h"
 #import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGClient.h"
@@ -52,6 +51,7 @@ static Class TGCallsEngineClass(void) {
 @property (nonatomic, assign) int32_t cancelledCallId;
 @property (nonatomic, strong) NSDate *establishedAt;
 @property (nonatomic, assign) TGCallEndReason endReason;
+@property (nonatomic, copy) NSString *endErrorMessage;
 @property (nonatomic, copy) NSArray *verificationEmojis;
 @property (nonatomic, strong) id<TGCallsEngineSession> engine;
 @property (nonatomic, strong) NSMutableArray *pendingSignaling;
@@ -123,6 +123,7 @@ static Class TGCallsEngineClass(void) {
 	self.pendingHangup = NO;
 	self.cancelledCallId = 0;
 	self.endReason = TGCallEndReasonNone;
+	self.endErrorMessage = nil;
 	if (!TGCallsEngineClass()) {
 		self.awaitingCallId = NO;
 		self.endReason = TGCallEndReasonFailed;
@@ -253,6 +254,7 @@ static Class TGCallsEngineClass(void) {
 	if (!call.isOutgoing && callId != self.callId){
 		self.muted = NO;
 		self.endReason = TGCallEndReasonNone;
+		self.endErrorMessage = nil;
 		self.pendingSignaling = nil;
 	}
 	self.callId = callId;
@@ -276,29 +278,35 @@ static Class TGCallsEngineClass(void) {
 		if (state.kind == TDCallStateKindCallStateDiscarded)
 			reason = ((TDCallStateDiscarded *)state).reason.kind;
 		NSLog(@"TGCall: discarded, reason %ld", (long)reason);
-		self.endReason = [self humanReason:reason];
+		self.endReason = [self endReasonForDiscard:reason];
 		[self teardown];
 		self.state = TGCallStateEnded;
 	} else if (state.kind == TDCallStateKindCallStateError){
 		TDError *error = ((TDCallStateError *)state).error;
 		NSLog(@"TGCall: error %d %@", error.code, error.message);
 		self.endReason = TGCallEndReasonFailed;
+		self.endErrorMessage = error.message;
 		[self teardown];
 		self.state = TGCallStateFailed;
 	}
 }
 
-- (TGCallEndReason)humanReason:(TDCallDiscardReasonKind)reason {
-	if (reason == TDCallDiscardReasonKindCallDiscardReasonDeclined)
-		return TGCallEndReasonDeclined;
-	if (reason == TDCallDiscardReasonKindCallDiscardReasonMissed)
-		return TGCallEndReasonNoAnswer;
-	if (reason == TDCallDiscardReasonKindCallDiscardReasonDisconnected)
-		return TGCallEndReasonDisconnected;
-	if (reason == TDCallDiscardReasonKindCallDiscardReasonHungUp)
-		return TGCallEndReasonCallEnded;
-	if (reason == TDCallDiscardReasonKindCallDiscardReasonUpgradeToGroupCall)
-		return TGCallEndReasonMovedToGroupCall;
+- (TGCallEndReason)endReasonForDiscard:(TDCallDiscardReasonKind)reason {
+	switch (reason) {
+		case TDCallDiscardReasonKindUnknown:
+		case TDCallDiscardReasonKindCallDiscardReasonEmpty:
+			return TGCallEndReasonNone;
+		case TDCallDiscardReasonKindCallDiscardReasonMissed:
+			return TGCallEndReasonMissed;
+		case TDCallDiscardReasonKindCallDiscardReasonDeclined:
+			return TGCallEndReasonDeclined;
+		case TDCallDiscardReasonKindCallDiscardReasonDisconnected:
+			return TGCallEndReasonDisconnected;
+		case TDCallDiscardReasonKindCallDiscardReasonHungUp:
+			return TGCallEndReasonHungUp;
+		case TDCallDiscardReasonKindCallDiscardReasonUpgradeToGroupCall:
+			return TGCallEndReasonMovedToGroupCall;
+	}
 	return TGCallEndReasonNone;
 }
 

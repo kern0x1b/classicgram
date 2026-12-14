@@ -38,6 +38,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 @property (nonatomic, readonly) BOOL canSwitchCamera;
 
 @property (nonatomic, readonly) TGCallEndReason endReason;
+@property (nonatomic, readonly) NSString *endErrorMessage;
 @property (nonatomic, readonly, copy) NSArray *verificationEmojis;
 
 @property (nonatomic, copy) void (^onStateChanged)(TGCallState state);

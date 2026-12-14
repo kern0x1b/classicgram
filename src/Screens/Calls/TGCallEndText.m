@@ -7,13 +7,13 @@ NSString *TGCallEndText(TGCallEndReason reason, NSString *fallback) {
 		case TGCallEndReasonNone:
 		case TGCallEndReasonFailed:
 			return fallback;
-		case TGCallEndReasonNoAnswer:
+		case TGCallEndReasonMissed:
 			return TGStr_Call_StatusNoAnswer();
 		case TGCallEndReasonDeclined:
 			return TGStr_Call_StatusBusy();
 		case TGCallEndReasonDisconnected:
 			return TGStr_Call_StatusFailed();
-		case TGCallEndReasonCallEnded:
+		case TGCallEndReasonHungUp:
 			return TGStr_Call_StatusEnded();
 		case TGCallEndReasonMovedToGroupCall:
 			return TGStr_Call_StatusMovedToGroupCall();
