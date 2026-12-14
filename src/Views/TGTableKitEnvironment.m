@@ -10,7 +10,6 @@
 #import "TGLocalization.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableAvatarLoader.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
 #import "TGProfileStyle.h"
@@ -112,14 +111,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (CGFloat)actionRowHeight {
 	return TGActionRowHeight();
-}
-
-- (CGFloat)avatarRowHeight {
-	return kContactRowHeight;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return kContactAvatarCorner;
 }
 
 - (void)styleCell:(UITableViewCell *)cell {
@@ -259,10 +250,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 														 target:target];
 	[sheet tg_showFromRect:rect inView:view];
 	return sheet;
-}
-
-- (id<TGTableAvatarSource>)newAvatarSource {
-	return [[TGTableAvatarLoader alloc] init];
 }
 
 - (BOOL)isImageSourceAvailable:(TGAvatarImageSource)source {

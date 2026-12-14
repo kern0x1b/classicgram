@@ -84,7 +84,7 @@ local channels_report = checker.check_module(channels_module, catalog, "similar_
 expect(#channels_report.errors == 0, "the similar channels spec passes the checker", table.concat(channels_report.errors, "; "))
 local channels_files = screen.emit_screen(channels_module, channels_report, "SimilarChannels", start_page_options)
 expect_has(channels_files["UGSimilarChannelsController.m"], "screenWithTitle:titleText copiedText:nil", "the similar channels title is the derived count")
-expect_has(channels_files["UGSimilarChannelsController.m"], "[UGTableRow chatAvatarRowWithIdentifier:", "a chat avatar row takes its chat id")
+expect_has(channels_files["UGSimilarChannelsController.m"], "withImageSource:[TGAvatarRowImage chatAvatarWithChatId:", "a chat avatar row takes a chat image source")
 expect_has(channels_files["UGSimilarChannelsController.m"], "- (void)pickItem:(id<UGSimilarChannelsItem>)item {", "a similar channel row picks its item")
 expect_has(channels_files["UGSimilarChannelsBridge.h"], "- (NSString *)titleText;", "the similar channels title is a bridge method")
 local label_text = io.readfile(path.join(ROOT, "screens", "contacts", "phone_label.tsx"))

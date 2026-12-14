@@ -1,6 +1,5 @@
 #import <UIKit/UIKit.h>
 #import "TGTableSlot.h"
-#import "TGTableAvatarSource.h"
 #import "TGPhotoViewer.h"
 
 typedef NS_ENUM(NSInteger, TGProfileHeaderVariant) {

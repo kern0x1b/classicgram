@@ -1,6 +1,8 @@
 #import "UGTableRow.h"
 #import "UGTableOption.h"
 
+NSString *const UGTableRowImageSourceDidChangeNotification = @"UGTableRowImageSourceDidChangeNotification";
+
 @interface UGTableRow ()
 @property (nonatomic, copy, readwrite) NSString *identifier;
 @property (nonatomic, assign, readwrite) UGTableRowKind kind;
@@ -108,29 +110,9 @@
 	return row;
 }
 
-+ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
-								  title:(NSString *)title
-							   subtitle:(NSString *)subtitle
-								 userId:(int64_t)userId
-								 action:(dispatch_block_t)action {
-	UGTableRow *row = [self rowWithIdentifier:identifier kind:UGTableRowKindAvatar title:title];
-	row.detail = subtitle;
-	row.avatarUserId = userId;
-	row.action = action;
-	return row;
-}
-
-+ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
-									  title:(NSString *)title
-								   subtitle:(NSString *)subtitle
-									 chatId:(int64_t)chatId
-									 action:(dispatch_block_t)action {
-	UGTableRow *row = [self rowWithIdentifier:identifier kind:UGTableRowKindAvatar title:title];
-	row.detail = subtitle;
-	row.avatarIsChat = YES;
-	row.avatarChatId = chatId;
-	row.action = action;
-	return row;
+- (instancetype)withImageSource:(id<UGTableRowImageSource>)source {
+	self.imageSource = source;
+	return self;
 }
 
 - (instancetype)checkedWhen:(BOOL)checked {

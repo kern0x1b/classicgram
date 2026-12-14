@@ -2,7 +2,7 @@ local reader = import("reader", {rootdir = os.scriptdir()})
 local checker = import("checker", {rootdir = os.scriptdir()})
 
 local KIND_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
-local EXTENSION_KEYS = {"extends", "when", "class", "factory", "args", "props", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
+local EXTENSION_KEYS = {"extends", "when", "role", "class", "factory", "args", "props", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
 local PLACEMENTS = {row = true, tableHeader = true}
 local PRESENTS = {photoViewer = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
@@ -129,6 +129,10 @@ function check_plugins(plugins, catalog, file)
             check_keys(entry, EXTENSION_KEYS, where, fail)
             if type(entry.extends) ~= "string" or not catalog.kinds[entry.extends] then
                 fail(where .. " extends a catalog kind")
+            elseif entry.role ~= nil and (entry.role ~= "rowImage" or entry.extends ~= "Cell") then
+                fail(where .. " role is rowImage, on a Cell")
+            elseif entry.role == "rowImage" and #(entry.args or {}) ~= 1 then
+                fail(where .. " rowImage takes one arg, the identity it is built from")
             elseif type(entry.when) ~= "string" then
                 fail(where .. " extension names the prop that selects it in when")
             else
@@ -151,7 +155,7 @@ function check_plugins(plugins, catalog, file)
                     fail("extension " .. key .. " is registered twice")
                 else
                     local body = parse_body(entry, where, fail, props)
-                    kinds[key] = {kind = entry.extends, extends = entry.extends, when = entry.when, class = entry.class, factory = entry.factory, args = body.args, props = props, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties, required = {}, placement = "row", children = "none"}
+                    kinds[key] = {kind = entry.extends, extends = entry.extends, when = entry.when, role = entry.role, class = entry.class, factory = entry.factory, args = body.args, props = props, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties, required = {}, placement = "row", children = "none"}
                 end
             end
         else
