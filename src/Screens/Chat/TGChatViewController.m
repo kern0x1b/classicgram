@@ -158,7 +158,6 @@ UIColor *TGMessageLinkColour(void) {
 								 alpha:1.0f];
 	return colour;
 }
-const CGFloat kImageMax = 200.0f;
 const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
 const NSUInteger kMaxLivePictures = 12;
 const NSInteger kHistoryPageLimit = 60;
@@ -227,8 +226,6 @@ const CGFloat kChipsBubbleBottomPad = 6.0f;
 const CGFloat kChipsBareTopPad = 6.0f;
 const CGFloat kChipsBareBottomPad = 2.0f;
 
-const CGFloat kMapCardW = 220.0f;
-const CGFloat kMapCardH = 130.0f;
 
 UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
 	if (!source || points.width < 1 || points.height < 1)
@@ -266,12 +263,6 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 }
 
 #pragma mark - bubble cell
-
-NSString *TGFormatByteCount(long long bytes) {
-	if (bytes <= 0)
-		return @"";
-	return TGMediaFormatBytes(bytes);
-}
 
 #pragma mark - controller
 
