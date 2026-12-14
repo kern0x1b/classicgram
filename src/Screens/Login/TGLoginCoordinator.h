@@ -24,8 +24,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showCodeStep;
 - (void)leaveCodeStep;
 
-// The password step is pushed while TDLib waits for a password. Forgot leads to
-// the recovery steps, which stay on the stack until the password state is left.
 - (void)showPasswordStepWithHint:(nullable NSString *)hint recoveryEmailPattern:(nullable NSString *)recoveryEmailPattern;
 - (void)leavePasswordStep;
 

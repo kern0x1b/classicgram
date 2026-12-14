@@ -12,7 +12,6 @@
 @property (nonatomic, weak) UIWindow *window;
 @property (nonatomic, strong, nullable) TGLoginCodeViewController *codeViewController;
 @property (nonatomic, strong, nullable) TGLoginPasswordViewController *passwordViewController;
-// The password step and the recovery and new-password steps pushed after it.
 @property (nonatomic, strong) NSMutableArray *passwordFamilyControllers;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
@@ -199,7 +198,6 @@
 	[nav pushViewController:newPassword animated:NO];
 }
 
-// Takes one step off the stack: the top one is popped, any other is removed.
 - (void)removePasswordFamilyController:(UIViewController *)controller {
 	if (controller == nil)
 		return;
@@ -216,8 +214,6 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
-// Takes the password step and the steps after it off the stack, as the states
-// after the password step require.
 - (void)leavePasswordStep {
 	if (self.passwordViewController == nil)
 		return;
