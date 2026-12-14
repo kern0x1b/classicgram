@@ -1,6 +1,6 @@
+#import "TGDetailPlaceholderView.h"
 #import "AppDelegate+Private.h"
 #import "RootViewController.h"
-#import "TGDetailPlaceholderViewController.h"
 #import "TGAccountManager.h"
 #import "TGAppLog.h"
 #import "TGBackgroundSession.h"

@@ -1,10 +1,6 @@
 #import "TGPublicForwardsViewController.h"
 #import "TGPublicForwardsListBridge.h"
-<<<<<<< HEAD
 #import "TGPublicForward.h"
-=======
-#import "TGPublicForwardsModels.h"
->>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 #import "TGClient+Channels.h"
 #import "TGMessageService.h"
 #import "TDError.h"

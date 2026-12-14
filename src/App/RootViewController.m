@@ -27,8 +27,8 @@
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
 #import "TGAlertView.h"
-#import "TGDetailPlaceholderViewController.h"
 #import "TGMusicPlayerBar.h"
+#import "TGDetailPlaceholderView.h"
 
 const int kTabIndexContacts = 0;
 const int kTabIndexCalls = 1;
@@ -45,6 +45,16 @@ static NSString *TGTabBadgeText(NSInteger count) {
 	if (count < 1000000)
 		return [NSString stringWithFormat:@"%ldK", (long)(count / 1000)];
 	return [NSString stringWithFormat:@"%ldM", (long)(count / 1000000)];
+}
+
+static UIViewController *TGDetailPlaceholderController(void) {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view = [[TGDetailPlaceholderView alloc] initWithFrame:[UIScreen mainScreen].bounds];
+	return controller;
+}
+
+static BOOL TGIsDetailPlaceholder(UIViewController *controller) {
+	return controller.isViewLoaded && [controller.view isKindOfClass:[TGDetailPlaceholderView class]];
 }
 
 @interface RootViewController () <TGTabBarDelegate, UINavigationControllerDelegate,
@@ -274,7 +284,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	self.splitMaster = master;
 
 	self.detailNav = [[UINavigationController alloc]
-		initWithRootViewController:[[TGDetailPlaceholderViewController alloc] init]];
+		initWithRootViewController:TGDetailPlaceholderController()];
 	self.detailNav.delegate = self;
 	[[TGTheme shared] styleNavigationBar:self.detailNav.navigationBar];
 
@@ -364,7 +374,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 }
 
 - (BOOL)detailRootNeedsCloseButton:(UIViewController *)controller {
-	if (!controller || [controller isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (!controller || TGIsDetailPlaceholder(controller))
 		return NO;
 	return [self.detailNav.viewControllers firstObject] == controller;
 }
@@ -430,7 +440,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 		return NO;
 	[self dismissMasterPopover];
 	UIViewController *root = [self.detailNav.viewControllers firstObject];
-	if ([root isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (TGIsDetailPlaceholder(root))
 		return [self presentInDetail:controller];
 	[self.detailNav pushViewController:controller animated:YES];
 	[self restyleDetailNavigationBar];
@@ -448,7 +458,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	}
 	if (!self.splitController)
 		return;
-	[self presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+	[self presentInDetail:TGDetailPlaceholderController()];
 }
 
 + (void)showDetailEmptyState {
@@ -606,7 +616,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	[self selectTab:selected];
 
 	if ([TGDevice isPadIdiom] && [RootViewController detailNavigationController])
-		[RootViewController presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+		[RootViewController presentInDetail:TGDetailPlaceholderController()];
 }
 
 - (void)freezeStateChanged {

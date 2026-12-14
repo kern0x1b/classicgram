@@ -1,10 +1,6 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGBusinessConnectedBotListBridge.h"
-<<<<<<< HEAD
 #import "TGActionSheet.h"
-=======
-#import "TGBusinessConnectedBotModels.h"
->>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 #import "TGBusinessBotToggleModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"

@@ -5,11 +5,7 @@
 #import "TDLib.h"
 #import "TGChatFolderDerivation.h"
 #import "TGFolderListListBridge.h"
-<<<<<<< HEAD
 #import "TGFolderListRow.h"
-=======
-#import "TGFolderListModels.h"
->>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 #import "TGFolderListRowFields.h"
 #import "TGFolderSupport.h"
 #import "TGFolderEditorViewController.h"

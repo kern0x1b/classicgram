@@ -118,13 +118,8 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 	return @{@"mediaRows": media, @"loadingRows": loading};
 }
 
-<<<<<<< HEAD
 - (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
 	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(self.networkKind)];
-=======
-- (void)loadModelsWithCompletion:(void (^)(TGAutoDownloadKindModels *container, NSError *error))completion {
-	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(self.networkKind)];
->>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 	if (stored) {
 		self.draft = [TGAutoDownloadDraft draftFromSettings:stored];
 		TGAutoDownloadKindModels *container = [[TGAutoDownloadKindModels alloc] init];
