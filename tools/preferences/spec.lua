@@ -70,7 +70,7 @@ function exceptions()
         {key = "TGAutoDownloadPresetsBeforeSaver", files = {"src/Screens/Settings/TGSettingsDefaults.m", "src/Screens/Settings/TGDataViewController.m"}, reason = "a dictionary of presets saved while data saver is on"},
         {key = "TGAutoDownloadCustomSettingsBeforeSaver", files = {"src/Screens/Settings/TGSettingsDefaults.m", "src/Screens/Settings/TGDataViewController.m"}, reason = "a dictionary of custom settings saved while data saver is on"},
         {key = "TGAccountRecords", files = {"src/Storage/TGAccountManager.m"}, reason = "an array of account records, sorted and merged by TGAccountManager"},
-        {key = "tgUncleanLaunches", files = {"src/App/TGLaunchSafety.m"}, reason = "an array of launch timestamps, trimmed to a limit"},
+        {key = "tgUncleanLaunches", files = {"src/Utilities/TGLaunchSafety.m"}, reason = "an array of launch timestamps, trimmed to a limit"},
         {key = "TGDiskCacheProtected-%@-%@", files = {"src/Storage/TGDiskCache.m"}, reason = "a runtime family: one flag per protected cache path, not a fixed set of keys"},
     }
 end

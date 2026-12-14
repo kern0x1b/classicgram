@@ -3,7 +3,9 @@ function entries()
         {name = "TGAccentColorCatalogDidChangeNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
-        {name = "TGAccountSlotRecoveredNotification"},
+        {name = "TGAccountSlotRecoveredNotification", fields = {
+            {name = "waitsForFirstLayout", type = "bool"},
+        }},
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},
