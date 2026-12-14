@@ -23,6 +23,17 @@ local function labels_of(factory)
     return labels
 end
 
+local function factory_parts(entry)
+    local parts = {}
+    for _, arg in ipairs(entry.args or {}) do
+        table.insert(parts, arg)
+    end
+    for _, name in ipairs(entry.rowEvents or {}) do
+        table.insert(parts, name)
+    end
+    return parts
+end
+
 local function factory_valid(factory, args)
     if type(factory) ~= "string" then
         return false
@@ -114,7 +125,15 @@ local function parse_body(entry, where, fail, props)
             fail(where .. " properties maps " .. tostring(prop) .. " to a property name")
         end
     end
-    return {args = args, events = events, eventOrder = order, enums = enums, exactlyOne = entry.exactlyOne or {}, requires = entry.requires or {}, rowEvents = entry.rowEvents or {}, properties = entry.properties or {}, required = entry.required or {}}
+    local row_events = entry.rowEvents or {}
+    for _, name in ipairs(row_events) do
+        if not is_event(props[name]) then
+            fail(where .. " rowEvents names " .. tostring(name) .. " which is not an event prop")
+        elseif events[name] then
+            fail(where .. " rowEvents names " .. tostring(name) .. " which is also in events")
+        end
+    end
+    return {args = args, events = events, eventOrder = order, enums = enums, exactlyOne = entry.exactlyOne or {}, requires = entry.requires or {}, rowEvents = row_events, properties = entry.properties or {}, required = entry.required or {}}
 end
 
 function check_plugins(plugins, catalog, file)
@@ -145,7 +164,7 @@ function check_plugins(plugins, catalog, file)
                 local key = entry.extends .. "." .. entry.when
                 if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
                     fail(where .. " class must be a class name")
-                elseif factory_valid(entry.factory, entry.args or {}) == false then
+                elseif factory_valid(entry.factory, factory_parts(entry)) == false then
                     fail(where .. " factory is a selector whose labels are the args, one label for each arg")
                 elseif kinds[key] then
                     fail("extension " .. key .. " is registered twice")
@@ -183,7 +202,7 @@ function check_plugins(plugins, catalog, file)
             for name, ptype in pairs(entry.props or {}) do
                 props[name] = ptype
             end
-            if not factory_valid(entry.factory, entry.args or {}) then
+            if not factory_valid(entry.factory, factory_parts(entry)) then
                 fail(where .. " factory is a selector whose labels are the args, one label for each arg")
             end
             local body = parse_body(entry, where, fail, props)
