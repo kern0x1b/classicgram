@@ -104,7 +104,7 @@
         "placeholder": {"values": {"profile": "TGAvatarPickerPlaceholderProfile", "generic": "TGAvatarPickerPlaceholderGeneric"}}
       },
       "keyed": {
-        "sources": {"values": {"camera": "TGAvatarImageSourceCamera", "library": "TGAvatarImageSourceLibrary"}, "titles": "sourceTitles", "types": "sourceTypes"}
+        "sources": {"values": {"camera": "TGAvatarPickerSourceCamera", "library": "TGAvatarPickerSourceLibrary"}, "titles": "sourceTitles", "types": "sourceTypes"}
       }
     },
     {

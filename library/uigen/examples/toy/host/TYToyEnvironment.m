@@ -126,14 +126,6 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return nil;
 }
 
-- (BOOL)isImageSourceAvailable:(TYAvatarImageSource)source {
-    return NO;
-}
-
-- (void)presentImagePickerForSource:(TYAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
-    TYToyUnsupported();
-}
-
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
     return [[UILabel alloc] initWithFrame:frame];
 }
