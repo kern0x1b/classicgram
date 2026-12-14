@@ -260,87 +260,96 @@ static void TGMenuDrawPolicy(CGContextRef ctx, CGFloat s, CGFloat m) {
 	CGContextStrokePath(ctx);
 }
 
-static NSSet *TGKnownMenuGlyphNames(void) {
-	static NSSet *known = nil;
-	if (!known)
-		known = [NSSet setWithObjects:@"reply", @"undo", @"forward", @"copy",
-			@"edit", @"delete", @"pin", @"unpin", @"mute", @"unmute",
-			@"archive", @"unarchive", @"react",
-
-			@"notifications", @"privacy", @"data", @"chat", @"folder",
-			@"devices", @"language", @"faq", @"policy",
-
-			@"call", @"video", @"search", @"more", @"check", nil];
-	return known;
-}
-
 @implementation TGIcons (MenuGlyphs)
 
-+ (UIImage *)menuGlyphNamed:(NSString *)name {
-	if (![TGKnownMenuGlyphNames() containsObject:name])
-		return nil;
-
-	if ([name isEqualToString:@"search"]) {
++ (UIImage *)menuGlyph:(TGMenuGlyph)glyph {
+	if (glyph == TGMenuGlyphSearch) {
 		UIImage *art = TGArtworkTemplate(@"SearchBarIcon");
 		if (art)
 			return art;
 	}
 
-	NSString *key = [@"menu-" stringByAppendingString:name];
+	NSString *key = [NSString stringWithFormat:@"menu-%ld", (long)glyph];
 	return [self iconNamed:key draw:^(CGContextRef ctx, CGFloat s) {
 		CGContextSetLineWidth(ctx, 1.8f);
 		CGContextSetLineCap(ctx, kCGLineCapRound);
 		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 		CGFloat m = s * 0.18f;
 
-		if ([name isEqualToString:@"reply"] || [name isEqualToString:@"undo"]) {
+		switch (glyph) {
+		case TGMenuGlyphReply:
+		case TGMenuGlyphUndo:
 			TGMenuDrawReply(ctx, s, m);
-		} else if ([name isEqualToString:@"forward"]) {
+			break;
+		case TGMenuGlyphForward:
 			TGMenuDrawForward(ctx, s, m);
-		} else if ([name isEqualToString:@"copy"]) {
+			break;
+		case TGMenuGlyphCopy:
 			TGMenuDrawCopy(ctx, s, m);
-		} else if ([name isEqualToString:@"edit"]) {
+			break;
+		case TGMenuGlyphEdit:
 			TGMenuDrawEdit(ctx, s, m);
-		} else if ([name isEqualToString:@"delete"]) {
+			break;
+		case TGMenuGlyphDelete:
 			TGMenuDrawDelete(ctx, s, m);
-		} else if ([name isEqualToString:@"pin"] || [name isEqualToString:@"unpin"]) {
+			break;
+		case TGMenuGlyphPin:
+		case TGMenuGlyphUnpin:
 			TGMenuDrawPin(ctx, s, m);
-		} else if ([name isEqualToString:@"mute"] || [name isEqualToString:@"unmute"]) {
-			TGMenuDrawSpeaker(ctx, s, m, [name isEqualToString:@"mute"]);
-		} else if ([name isEqualToString:@"archive"] || [name isEqualToString:@"unarchive"]) {
+			break;
+		case TGMenuGlyphMute:
+		case TGMenuGlyphUnmute:
+			TGMenuDrawSpeaker(ctx, s, m, glyph == TGMenuGlyphMute);
+			break;
+		case TGMenuGlyphArchive:
+		case TGMenuGlyphUnarchive:
 			TGMenuDrawArchive(ctx, s, m);
-		} else if ([name isEqualToString:@"react"]) {
+			break;
+		case TGMenuGlyphReact:
 			TGMenuDrawReact(ctx, s, m);
-		} else if ([name isEqualToString:@"call"]) {
+			break;
+		case TGMenuGlyphCall:
 			TGMenuDrawCall(ctx, s, m);
-		} else if ([name isEqualToString:@"video"]) {
+			break;
+		case TGMenuGlyphVideo:
 			TGMenuDrawVideo(ctx, s, m);
-		} else if ([name isEqualToString:@"search"]) {
+			break;
+		case TGMenuGlyphSearch:
 			TGMenuDrawSearch(ctx, s, m);
-		} else if ([name isEqualToString:@"more"]) {
+			break;
+		case TGMenuGlyphMore:
 			TGMenuDrawMore(ctx, s, m);
-		} else if ([name isEqualToString:@"check"]) {
+			break;
+		case TGMenuGlyphCheck:
 			TGMenuDrawCheck(ctx, s, m);
-		} else if ([name isEqualToString:@"notifications"]) {
+			break;
+		case TGMenuGlyphNotifications:
 			TGMenuDrawNotifications(ctx, s, m);
-		} else if ([name isEqualToString:@"privacy"]) {
+			break;
+		case TGMenuGlyphPrivacy:
 			TGMenuDrawPrivacy(ctx, s, m);
-		} else if ([name isEqualToString:@"data"]) {
+			break;
+		case TGMenuGlyphData:
 			TGMenuDrawData(ctx, s, m);
-		} else if ([name isEqualToString:@"chat"]) {
+			break;
+		case TGMenuGlyphChat:
 			TGMenuDrawChat(ctx, s, m);
-		} else if ([name isEqualToString:@"folder"]) {
+			break;
+		case TGMenuGlyphFolder:
 			TGMenuDrawFolder(ctx, s, m);
-		} else if ([name isEqualToString:@"devices"]) {
+			break;
+		case TGMenuGlyphDevices:
 			TGMenuDrawDevices(ctx, s, m);
-		} else if ([name isEqualToString:@"language"]) {
+			break;
+		case TGMenuGlyphLanguage:
 			TGMenuDrawLanguage(ctx, s, m);
-		} else if ([name isEqualToString:@"faq"]) {
+			break;
+		case TGMenuGlyphFaq:
 			TGMenuDrawFaq(ctx, s, m);
-		} else if ([name isEqualToString:@"policy"]) {
+			break;
+		case TGMenuGlyphPolicy:
 			TGMenuDrawPolicy(ctx, s, m);
-		} else {
-			return;
+			break;
 		}
 	}];
 }
