@@ -16,6 +16,15 @@ typedef void (^TGImagePresenterCompletion)(NSDictionary *info);
 			   sourceType:(UIImagePickerControllerSourceType)sourceType
 			   mediaTypes:(NSArray *)mediaTypes
 			allowsEditing:(BOOL)allowsEditing
+			   anchorRect:(CGRect)anchorRect
+				   inView:(UIView *)view
+				configure:(void (^)(UIImagePickerController *picker))configure
+			   completion:(TGImagePresenterCompletion)completion;
+
++ (void)presentPickerFrom:(UIViewController *)presenter
+			   sourceType:(UIImagePickerControllerSourceType)sourceType
+			   mediaTypes:(NSArray *)mediaTypes
+			allowsEditing:(BOOL)allowsEditing
 			barButtonItem:(UIBarButtonItem *)barButtonItem
 			   completion:(TGImagePresenterCompletion)completion;
 
