@@ -1,7 +1,7 @@
 function main(...)
     local root = os.curdir()
     local generate = import("library.uigen.generator.generate", {rootdir = root})
-    local out = path.join(os.tmpdir(), "uigen-golden-new")
+    local out = os.tmpfile()
     os.tryrm(out)
     os.mkdir(out)
     generate.generate(generate.settings_for(root, path.join(root, "uigen.json"), {output = out}))

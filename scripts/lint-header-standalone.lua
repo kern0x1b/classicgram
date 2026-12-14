@@ -184,7 +184,7 @@ local function check(args, state)
         return 1
     end
 
-    state.work = path.join(os.tmpdir(), "lint-header-standalone-" .. os.time() .. "-" .. math.random(100000, 999999))
+    state.work = os.tmpfile()
     os.mkdir(path.join(state.work, "logs"))
     os.mkdir(path.join(state.work, "fails"))
 

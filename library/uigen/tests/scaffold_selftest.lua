@@ -44,7 +44,7 @@ local function read_manifest(file)
     return json.decode(io.readfile(file))
 end
 
-local work = path.join(os.tmpdir(), "uigen-scaffold-selftest")
+local work = os.tmpfile()
 os.tryrm(work)
 os.mkdir(work)
 

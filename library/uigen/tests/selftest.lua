@@ -20,7 +20,7 @@ check(generator.rewrite_text("UGSegmentedSwitch UGGroupedMetrics", "XX") == "XXS
 check(generator.rewrite_name("UGTableScreen.h", "XX") == "XXTableScreen.h", "a file name is renamed")
 check(generator.rewrite_name("UGtable.h", "XX") == "UGtable.h", "a file name without an uppercase letter after the prefix is kept")
 
-local out = path.join(os.tmpdir(), "uigen-selftest")
+local out = os.tmpfile()
 os.tryrm(out)
 local copied = generator.copy(path.join(ROOT, "uigen", "runtime"), out, "XX")
 local expected = #os.files(path.join(ROOT, "uigen", "runtime", "*.h")) + #os.files(path.join(ROOT, "uigen", "runtime", "*.m"))
