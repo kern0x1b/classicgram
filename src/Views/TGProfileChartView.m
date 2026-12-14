@@ -1,5 +1,4 @@
 #import "TGProfileChartView.h"
-#import "TGProfileStyle.h"
 #import "TGLocalization.h"
 #import "TGTheme.h"
 #import "TGIcons.h"

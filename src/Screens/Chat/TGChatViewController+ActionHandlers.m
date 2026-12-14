@@ -23,7 +23,6 @@
 #import "TGTheme.h"
 #import "TGSnackbar.h"
 #import "TGActionSheet.h"
-#import "TGPopupMenu.h"
 #import "TGForwardPicker.h"
 #import "TGClient+MessageContent.h"
 #import "TGReactionPickerView.h"

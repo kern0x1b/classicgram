@@ -28,7 +28,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGSearchService.h"

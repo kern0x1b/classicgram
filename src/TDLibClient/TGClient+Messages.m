@@ -12,7 +12,6 @@
 #import "TGFlattenMessages.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
-#import "TGFlattenMessages.h"
 #import "TGMessageTopic.h"
 #import "TGBase64.h"
 #import "TDLib.h"

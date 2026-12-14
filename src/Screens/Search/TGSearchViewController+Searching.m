@@ -30,7 +30,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGStringTruncation.h"
 #import "TGAccountManager.h"
 #import "TGContactsService.h"

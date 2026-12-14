@@ -1,6 +1,5 @@
 #import "TDLib.h"
 #import "TGSavedMessagesDataSource.h"
-#import "TGSavedMessagesViewController.h"
 
 extern const CGFloat kSavedAvatar;
 extern const NSInteger kSavedTopicPage;

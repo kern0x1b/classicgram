@@ -12,7 +12,6 @@
 #import "TGMessageService.h"
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGStickerPanelView.h"
 #import "TGStickersViewController.h"
 #import "TGGifPickerViewController.h"

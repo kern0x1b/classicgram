@@ -1,5 +1,5 @@
 #import <UIKit/UIKit.h>
-#import "TGEmoji.h"
+@class TGEmojiLabel;
 
 @interface TGReactionChipView : UIControl
 

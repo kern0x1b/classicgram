@@ -16,7 +16,6 @@
 #import "TGSettingsService.h"
 #import "TGLocalization.h"
 #import "TGStoryContactPicker.h"
-#import "TGStoryHelpers.h"
 #import "TGStrings.h"
 
 typedef NS_ENUM(NSInteger, TGStoryReactionSource) {

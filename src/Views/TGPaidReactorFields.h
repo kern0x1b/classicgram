@@ -1,5 +1,4 @@
 #import <Foundation/Foundation.h>
-#import "TGPaidReactors.h"
 
 NSString *TGPaidReactorName(NSString *name);
 long long TGPaidReactorUserId(int64_t senderId);

@@ -3,11 +3,9 @@
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
 #import "TGMessageTopic.h"
-<<<<<<< HEAD
 #import "TGLaunchTiming.h"
 
 @interface TGHistoryPrefetchSlot : NSObject
@@ -30,7 +28,8 @@
 
 @end
 =======
->>>>>>> origin/issue-60-layers
+#import "AppDelegate.h"
+>>>>>>> origin/issue-61-headers
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGMessagePresentation presentationsOfMessages:messages context:TGCurrentFlattenContext()];

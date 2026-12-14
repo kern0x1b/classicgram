@@ -16,14 +16,12 @@
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneController.h"
 #import "TGNotificationToneScreenBridge.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGAccountManager.h"
 #import "TGReactionService.h"
 
 static NSString *const TGSettingsContactRegisteredOption =

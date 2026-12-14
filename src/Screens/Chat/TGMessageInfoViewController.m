@@ -32,8 +32,6 @@
 #import "TGFlattenTranslationAnswer.h"
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
-#import "TGFriendlyError.h"
-#import "TGMessageService.h"
 #import "TGStoryService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"

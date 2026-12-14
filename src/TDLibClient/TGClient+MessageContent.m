@@ -15,7 +15,6 @@
 #import "TGStringTruncation.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGClient+TDSenders.h"
 
 static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];

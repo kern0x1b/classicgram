@@ -6,7 +6,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
-#import "TGSearchDerivation.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageTopic.h"
 #import "TGStrings.h"

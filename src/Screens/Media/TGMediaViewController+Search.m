@@ -1,5 +1,4 @@
 #import "TGMediaViewControllerInternal.h"
-#import "TGTheme.h"
 #import "TGViewRecycler.h"
 
 @implementation TGMediaViewController (Search)

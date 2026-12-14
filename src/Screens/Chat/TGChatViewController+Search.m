@@ -6,7 +6,6 @@
 #import "TGContactsService.h"
 #import "TGMessageService.h"
 #import "TGStringTruncation.h"
-#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"

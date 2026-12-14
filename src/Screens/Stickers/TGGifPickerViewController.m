@@ -16,7 +16,6 @@
 #import "TGGifDerivation.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerDerivation.h"
-#import "TDLib.h"
 #import "TGTheme.h"
 #import "TGEmptyStateView.h"
 

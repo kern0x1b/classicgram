@@ -3,7 +3,6 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGChatRowText.h"
 #import "TGMessageRowCell.h"
-#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGBubbleCellBase.h"
 #import "TGQuoteBadgeView.h"

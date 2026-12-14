@@ -9,10 +9,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGUserDisplayName.h"
 #import "TGClient+SecretChats.h"
-#import "TGClient+Private.h"
-#import "TGChatListPreviewAuthor.h"
-#import "TGChatListOutgoingState.h"
-#import "TGFlattenChatState.h"
 #import "TGUserStatusDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -32,10 +28,8 @@
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
 #import "TGCall.h"
-#import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
 #import "TGAccountManager.h"
-<<<<<<< HEAD
 #import "TGRemoteImageView.h"
 #import <UIKit/UIKit.h>
 =======
