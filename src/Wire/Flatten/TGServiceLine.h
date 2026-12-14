@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,7 +20,7 @@ NSString *TGServiceGroupCallLine(TDMessageGroupCall *call, BOOL mine);
 BOOL TGDrawableMessageKind(NSString *ctype);
 NSString *TGUnsupportedMessageTextValue(void);
 
-NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);
+NSString *_Nullable TGPinnedDescriptorForContentKind(TDMessageContentKind kind);
 NSString *_Nullable TGComposePinnedNotice(NSString *actor, NSString *_Nullable descriptor);
 
 NS_ASSUME_NONNULL_END
