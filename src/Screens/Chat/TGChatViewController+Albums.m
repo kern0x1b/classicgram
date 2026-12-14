@@ -246,7 +246,6 @@ static const NSInteger kDayJumpContextRows = 12;
 			return;
 		if (messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];

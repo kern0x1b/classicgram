@@ -415,7 +415,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	}
 	[self hidePinnedBanner];
 	self.messages = self.pinnedMessages;
-	self.anchorToBottom = NO;
 	[self.table reloadData];
 	[self updateEmptyState];
 	[self setPinnedListTitle];
@@ -513,7 +512,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 		index++;
 	[merged insertObject:message atIndex:index];
 	self.messages = merged;
-	self.anchorToBottom = NO;
 	return YES;
 }
 
@@ -530,7 +528,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 		strongSelf.deeperHistoryPending = NO;
 		if (messages.count > strongSelf.messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];

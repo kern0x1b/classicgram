@@ -160,7 +160,6 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSMutableSet *filesBeingFetched;
 @property (nonatomic, strong) NSMutableDictionary *minithumbnails;
 @property (nonatomic, assign) NSRange photoWindow;
-@property (nonatomic, assign) BOOL anchorToBottom;
 @property (nonatomic, strong) NSMutableDictionary *lottiePaths;
 @property (nonatomic, strong) NSMutableDictionary *stickerOutlineImages;
 @property (nonatomic, strong) NSMutableSet *stickerOutlinesRequested;

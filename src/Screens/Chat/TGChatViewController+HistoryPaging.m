@@ -153,9 +153,7 @@ static const CGFloat kOlderHistoryTriggerOffset = 400.0f;
 		self.olderHistoryExhausted = YES;
 		return;
 	}
-	BOOL wasAnchoredToBottom = self.anchorToBottom;
 	[self applyHistory:merged final:NO partial:NO];
-	self.anchorToBottom = wasAnchoredToBottom;
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {

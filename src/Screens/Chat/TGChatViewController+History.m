@@ -273,8 +273,6 @@ const NSInteger kHistoryPageLimit = 60;
 		[self.sendStates removeObjectForKey:key];
 		[self.sendStatesRequested removeObject:key];
 	}
-	self.anchorToBottom = (self.openAnchorFetchId == 0 && !self.openAnchorIsUnread &&
-		self.openAnchorRestoreId == 0);
 	if (changed) {
 		[self.table reloadData];
 		[self updateShortContentInset];
@@ -318,7 +316,6 @@ const NSInteger kHistoryPageLimit = 60;
 	if (self.focusMessageId && final) {
 		int64_t wanted = self.focusMessageId;
 		self.focusMessageId = 0;
-		self.anchorToBottom = NO;
 		if (![self scrollToMessageId:wanted])
 			[self loadDeeperHistoryAndScrollTo:wanted];
 	}
