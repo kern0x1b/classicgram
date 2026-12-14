@@ -229,11 +229,11 @@
 	CGRect caption = [page captionFrame];
 	if (page != nil && !CGRectIsEmpty(caption) &&
 		CGRectContainsPoint([self.view convertRect:caption fromView:page], point)) {
-		NSString *text = [self currentStory].caption.text;
-		if (text.length > 0) {
-			TGStoryTextViewController *reader = [[TGStoryTextViewController alloc] init];
-			reader.text = text;
-			reader.title = [self resolvedPosterName];
+		TDFormattedText *caption = [self currentStory].caption;
+		if (caption.text.length > 0) {
+			TGStoryTextViewController *reader = [[TGStoryTextViewController alloc]
+				initWithCaption:caption
+						  title:[self resolvedPosterName]];
 			[self.navigationController pushViewController:reader animated:YES];
 		}
 		return;
