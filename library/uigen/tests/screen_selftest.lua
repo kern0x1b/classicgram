@@ -150,9 +150,6 @@ expect(#failure_report.errors == 0 and refused(failure_emit), "a save failure wi
 local image_report, image_emit = variant('<Section footer={{key: "VenueSetup.Text"}}>', '<Section footer={{key: "VenueSetup.Text"}}><Image source="x" />')
 expect(#image_report.errors == 0 and refused(image_emit), "an element outside the table rows is refused by the emitter")
 
-local footer_bound_report, footer_bound_emit = variant('<Section footer={{key: "VenueSetup.Text"}}>', '<Section footer={dto.error}>')
-expect(#footer_bound_report.errors == 0, "a section footer bound to a field passes the checker", table.concat(footer_bound_report.errors, "; "))
-expect(has(footer_bound_emit()["UGVenueController.m"], "footer:") and has(footer_bound_emit()["UGVenueController.m"], "content.error"), "a section footer bound to a field reads that field when the screen is built")
 
 local returns_report, returns_emit = variant("maxLength={96} fill />", 'maxLength={96} fill returns="next" />')
 expect(#returns_report.errors == 0, "a next return key passes the checker", table.concat(returns_report.errors, "; "))
@@ -888,9 +885,13 @@ local editing_report, editing_emit = check_and_emit(replace(mapped_text, 'fideli
 expect(#editing_report.errors == 0, "a Screen with onEditingEnd passes the checker", table.concat(editing_report.errors, "; "))
 local editing_files = editing_emit()
 expect_has(editing_files["UGVenueController.m"], "screen.editingEnded = ^{ [weakSelf.bridge editingDone]; };", "leaving edit mode calls the bridge")
-local busy_report, busy_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" busy={dto.saving}>'))
+local busy_report, busy_emit = check_and_emit(replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, saving: "bool"},'), bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" busy={dto.saving}>'))
 expect(#busy_report.errors == 0, "a Screen with a busy binding passes the checker", table.concat(busy_report.errors, "; "))
 expect_has(busy_emit()["UGVenueController.m"], "screen.busy = content.saving;", "a busy binding is read from the contract")
+local footer_bound_report, footer_bound_emit = check_and_emit(replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, error: "text"},'), "<Section>", "<Section footer={dto.error}>"))
+expect(#footer_bound_report.errors == 0, "a section footer bound to a field passes the checker", table.concat(footer_bound_report.errors, "; "))
+local footer_bound_controller = footer_bound_emit()["UGVenueController.m"]
+expect(has(footer_bound_controller, "footer:") and has(footer_bound_controller, "content.error"), "a section footer bound to a field reads that field when the screen is built")
 end
 do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
