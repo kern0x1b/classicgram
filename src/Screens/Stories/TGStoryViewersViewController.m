@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStoryService.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersListBridge.h"
@@ -35,7 +36,7 @@
 
 - (BOOL)isChannelInteractions {
 	return self.chatId != 0 && [TGSettingsService me] != nil &&
-		self.chatId != TGStoryChatId([TGSettingsService me], @"id");
+		self.chatId != [TGSettingsService me].identifier;
 }
 
 - (NSString *)footerText {

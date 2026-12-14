@@ -70,12 +70,12 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 }
 
 + (void)bioForCurrentUserWithCompletion:(void (^)(TDFormattedText *_Nullable bio, TDError *_Nullable error))completion {
-	NSDictionary *me = [TGClient shared].me;
-	if (![me isKindOfClass:NSDictionary.class] || ![me[@"id"] isKindOfClass:NSNumber.class]) {
+	TDUser *me = [TGClient shared].me;
+	if (!me.identifier) {
 		completion(nil, TGAccountInfoFailure(@"missingAccount"));
 		return;
 	}
-	[[TGClient shared] bioForUser:[me[@"id"] longLongValue] completion:completion];
+	[[TGClient shared] bioForUser:me.identifier completion:completion];
 }
 
 + (void)profileAudiosForCurrentUserWithOffset:(NSInteger)offset limit:(NSInteger)limit completion:(void (^)(TDAudios *_Nullable audios, TDError *_Nullable error))completion {

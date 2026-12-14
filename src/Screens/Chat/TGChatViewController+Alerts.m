@@ -73,11 +73,11 @@
 	if (!okButtonPressed)
 		return;
 	TGClient *client = [TGClient shared];
-	[TGMessageService sendContactFirstName:client.me[@"first_name"]
-						 lastName:client.me[@"last_name"]
-							phone:client.me[@"phone"]
+	[TGMessageService sendContactFirstName:client.me.firstName
+						 lastName:client.me.lastName
+							phone:client.me.phoneNumber
 							vcard:@""
-						   userId:[client.me[@"id"] longLongValue]
+						   userId:client.me.identifier
 						   toChat:self.chatId
 						  options:[self sendOptionsDictionary]];
 }

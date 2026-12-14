@@ -9,6 +9,7 @@
 @class TDFunction;
 @class TDChat;
 @class TDMessage;
+@class TDUser;
 @class TDTextEntity;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -140,7 +141,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *chats;
 
-@property (nonatomic, readonly, nullable) NSDictionary *me;
+@property (nonatomic, readonly, nullable) TDUser *me;
 
 @property (nonatomic, readonly) NSArray *closeBirthdayUsers;
 

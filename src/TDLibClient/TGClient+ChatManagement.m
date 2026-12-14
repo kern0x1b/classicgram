@@ -275,7 +275,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 - (void)myRightsInChat:(int64_t)chatId
 			completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion {
-	int64_t myId = [self.me[@"id"] longLongValue];
+	int64_t myId = self.me.identifier;
 	if (!myId) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Current user is unknown"));
@@ -347,7 +347,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 				completion:(void (^)(NSArray<TDChatInviteLink *> *links, TDError *error))completion {
 	if (!completion)
 		return;
-	int64_t creatorId = [self.me[@"id"] longLongValue];
+	int64_t creatorId = self.me.identifier;
 	[self sendFunction:[[TDGetChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId
 														  isRevoked:revoked
 														 offsetDate:0
@@ -444,7 +444,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 - (void)deleteAllRevokedInviteLinksInChat:(int64_t)chatId
 							   completion:(void (^)(TDError *error))completion {
-	int64_t creatorId = [self.me[@"id"] longLongValue];
+	int64_t creatorId = self.me.identifier;
 	[self cm_runOk:[[TDDeleteAllRevokedChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId]
 		completion:completion];
 }
@@ -889,7 +889,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 
 			BOOL isMember = TGChatMemberIsMember(status);
-			int64_t myId = [innerSelf.me[@"id"] longLongValue];
+			int64_t myId = innerSelf.me.identifier;
 			[TGGroupService permissionsOfUser:myId
 								 inGroup:chatId
 							  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
@@ -1174,7 +1174,7 @@ NSString *TGDraftText(id draftMessage) {
 }
 
 - (int64_t)savedMessagesChatId {
-	int64_t ownId = [self.me[@"id"] longLongValue];
+	int64_t ownId = self.me.identifier;
 	if (ownId != 0)
 		return ownId;
 	return [TGPreferences savedMessagesChatId];
