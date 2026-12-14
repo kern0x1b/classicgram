@@ -2,7 +2,7 @@ import type { ScreenContract } from "uigen";
 import { Screen, Section, Cell } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {prizeTitle: "text", prizeDetail: "text", dateText: "text", onlyNewMembers: "bool", publicWinners: "bool", errorText: "text"},
+  content: {prizeTitle: "text", prizeDetail: "text", dateText: "text", onlyNewMembers: "bool", publicWinners: "bool", errorText: "text", launchFailed: "bool"},
   load: {bridge: "loadWithCompletion"},
   derived: {
     prizeTitle: {bridge: "prizeTitle", args: []},
@@ -11,6 +11,7 @@ export const contract: ScreenContract = {
     onlyNewMembers: {bridge: "onlyNewMembers", args: []},
     publicWinners: {bridge: "publicWinners", args: []},
     errorText: {bridge: "errorText", args: []},
+    launchFailed: {bridge: "launchFailed", args: []},
   },
 };
 
@@ -29,6 +30,6 @@ export default (
     <Section footer={{key: "BoostGift.WinnersInfo"}}>
       <Cell title={{key: "BoostGift.Winners"}} accessory="switch" value={dto.publicWinners} onValueChange={delegate.setPublicWinners} />
     </Section>
-    <Section footer={dto.errorText} />
+    <Section footer={dto.errorText} footerNegative={dto.launchFailed} />
   </Screen>
 );

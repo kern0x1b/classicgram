@@ -56,6 +56,10 @@
 	return self.launchError ?: @"";
 }
 
+- (BOOL)launchFailed {
+	return self.launchError.length > 0;
+}
+
 - (NSString *)dateText {
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
 	return [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];

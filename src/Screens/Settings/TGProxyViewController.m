@@ -138,6 +138,10 @@ static void TGProxyShowError(TDError *error) {
 	return !self.existing && self.pasteboardLink.length > 0;
 }
 
+- (BOOL)fieldsFailed {
+	return self.errorText.length > 0;
+}
+
 - (NSString *)fieldsFooter {
 	if (self.errorText.length)
 		return self.errorText;
