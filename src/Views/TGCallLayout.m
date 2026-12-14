@@ -20,6 +20,7 @@ static const CGFloat kButtonGap = 10.0f;
 static const CGFloat kRatingNameTop = 26.0f;
 static const CGFloat kRatingStatusGap = 2.0f;
 static const CGFloat kRatingPanelGap = 12.0f;
+static const CGFloat kKeyboardHeight = 216.0f;
 
 @implementation TGCallLayout
 
@@ -63,6 +64,7 @@ static const CGFloat kRatingPanelGap = 12.0f;
 		_statusFrame.size.width, _statusFrame.size.height);
 	CGFloat panelTop = CGRectGetMaxY(_ratingStatusFrame) + kRatingPanelGap;
 	_ratingPanelFrame = CGRectMake(0, panelTop, width, height - panelTop);
+	_keyboardHeight = kKeyboardHeight;
 
 	return self;
 }

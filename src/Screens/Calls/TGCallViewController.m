@@ -643,7 +643,7 @@
 	if (editing) {
 		if (self.keyboardShift > 0)
 			return;
-		CGFloat needed = CGRectGetMaxY(self.view.bounds) - 216 - (ratingView.commentBottom + 8);
+		CGFloat needed = CGRectGetMaxY(self.view.bounds) - self.callLayout.keyboardHeight - (ratingView.commentBottom + 8);
 		if (needed >= 0)
 			return;
 		self.keyboardShift = -needed;

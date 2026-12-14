@@ -23,4 +23,6 @@
 @property (nonatomic, readonly) CGRect ratingStatusFrame;
 @property (nonatomic, readonly) CGRect ratingPanelFrame;
 
+@property (nonatomic, readonly) CGFloat keyboardHeight;
+
 @end
