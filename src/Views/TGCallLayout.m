@@ -17,6 +17,9 @@ static const CGFloat kBottomInset = 20.0f;
 static const CGFloat kButtonHeight = 43.0f;
 static const CGFloat kButtonLift = 45.0f;
 static const CGFloat kButtonGap = 10.0f;
+static const CGFloat kRatingNameTop = 26.0f;
+static const CGFloat kRatingStatusGap = 2.0f;
+static const CGFloat kRatingPanelGap = 12.0f;
 
 @implementation TGCallLayout
 
@@ -54,6 +57,12 @@ static const CGFloat kButtonGap = 10.0f;
 		buttonWidth, _videoRowFrame.size.height);
 	_cameraSwitchFrame = CGRectMake(CGRectGetMaxX(_videoRowFrame) - buttonWidth,
 		_videoRowFrame.origin.y, buttonWidth, _videoRowFrame.size.height);
+
+	_ratingNameFrame = CGRectMake(_nameFrame.origin.x, kRatingNameTop, _nameFrame.size.width, _nameFrame.size.height);
+	_ratingStatusFrame = CGRectMake(_statusFrame.origin.x, CGRectGetMaxY(_ratingNameFrame) + kRatingStatusGap,
+		_statusFrame.size.width, _statusFrame.size.height);
+	CGFloat panelTop = CGRectGetMaxY(_ratingStatusFrame) + kRatingPanelGap;
+	_ratingPanelFrame = CGRectMake(0, panelTop, width, height - panelTop);
 
 	return self;
 }

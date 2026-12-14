@@ -53,6 +53,7 @@
 @property (nonatomic, assign) NSInteger lastDuration;
 @property (nonatomic, assign) BOOL rating;
 @property (nonatomic, strong) TGCallRatingView *ratingView;
+@property (nonatomic, strong) TGCallLayout *callLayout;
 @property (nonatomic, assign) CGFloat keyboardShift;
 @end
 
@@ -118,6 +119,7 @@
 	}
 
 	TGCallLayout *layout = [TGCallLayout layoutForBounds:self.view.bounds retinaPixel:retinaPixel];
+	self.callLayout = layout;
 
 	self.remoteVideoContainer = [[UIView alloc] initWithFrame:self.view.bounds];
 	self.remoteVideoContainer.backgroundColor = [UIColor blackColor];
@@ -595,21 +597,16 @@
 	self.endButton.hidden = YES;
 	self.videoNoticeLabel.hidden = YES;
 
-	CGRect b = self.view.bounds;
-
-	CGRect nameFrame = self.nameLabel.frame;
-	nameFrame.origin.y = 26;
-	CGRect statusFrame = self.statusLabel.frame;
-	statusFrame.origin.y = CGRectGetMaxY(nameFrame) + 2;
+	TGCallLayout *layout = self.callLayout;
+	self.nameLabel.frame = layout.nameFrame;
+	self.statusLabel.frame = layout.statusFrame;
 	[UIView animateWithDuration:0.2 animations:^{
 		self.avatarView.alpha = 0.0f;
-		self.nameLabel.frame = nameFrame;
-		self.statusLabel.frame = statusFrame;
+		self.nameLabel.frame = layout.ratingNameFrame;
+		self.statusLabel.frame = layout.ratingStatusFrame;
 	}];
 
-	CGFloat top = CGRectGetMaxY(statusFrame) + 12;
-	self.ratingView = [[TGCallRatingView alloc] initWithFrame:
-			CGRectMake(0, top, b.size.width, b.size.height - top)];
+	self.ratingView = [[TGCallRatingView alloc] initWithFrame:layout.ratingPanelFrame];
 	self.ratingView.delegate = self;
 	self.ratingView.alpha = 0.0f;
 	[self.view addSubview:self.ratingView];
