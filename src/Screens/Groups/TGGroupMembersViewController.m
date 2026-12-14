@@ -174,15 +174,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	if ([self hasSearchQuery])
 		return TGStr_GroupMembers_SectionSearchResults();
 	switch (self.mode) {
+		case 0:
+			return TGStr_GroupMembers_SectionMembers();
 		case 1:
 			return TGStr_GroupMembers_SectionAdministrators();
 		case 2:
 			return TGStr_GroupRemoved_UsersSectionTitle();
 		case 3:
 			return TGStr_GroupMembers_SectionRestrictedUsers();
-		default:
-			return TGStr_GroupMembers_SectionMembers();
 	}
+	return TGStr_GroupMembers_SectionMembers();
 }
 
 - (BOOL)hasManageActions {
@@ -216,54 +217,58 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (NSString *)listFilterForMode:(NSInteger)mode {
 	switch (mode) {
+		case 0:
+			return @"recent";
 		case 1:
 			return @"administrators";
 		case 2:
 			return @"banned";
 		case 3:
 			return @"restricted";
-		default:
-			return @"recent";
 	}
+	return @"recent";
 }
 
 - (NSString *)searchFilterForMode:(NSInteger)mode {
 	switch (mode) {
+		case 0:
+			return @"members";
 		case 1:
 			return @"administrators";
 		case 2:
 			return @"banned";
 		case 3:
 			return @"restricted";
-		default:
-			return @"members";
 	}
+	return @"members";
 }
 
 - (NSString *)emptyTextForMode:(NSInteger)mode {
 	switch (mode) {
+		case 0:
+			return TGStr_GroupMembers_EmptyMembers();
 		case 1:
 			return TGStr_GroupMembers_EmptyAdmins();
 		case 2:
 			return TGStr_GroupMembers_EmptyBanned();
 		case 3:
 			return TGStr_GroupMembers_EmptyRestricted();
-		default:
-			return TGStr_GroupMembers_EmptyMembers();
 	}
+	return TGStr_GroupMembers_EmptyMembers();
 }
 
 - (NSString *)emptyHelpForMode:(NSInteger)mode {
 	switch (mode) {
+		case 0:
+			return TGStr_GroupMembers_EmptyHelpMembers();
 		case 1:
 			return TGStr_GroupMembers_EmptyHelpAdmins();
 		case 2:
 			return TGStr_GroupMembers_EmptyHelpBanned();
 		case 3:
 			return TGStr_GroupMembers_EmptyHelpRestricted();
-		default:
-			return TGStr_GroupMembers_EmptyHelpMembers();
 	}
+	return TGStr_GroupMembers_EmptyHelpMembers();
 }
 
 - (BOOL)hasSearchQuery {
@@ -489,15 +494,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (BOOL)status:(NSString *)status belongsToMode:(NSInteger)mode {
 	switch (mode) {
+		case 0:
+			return ![status isEqualToString:@"banned"] && ![status isEqualToString:@"left"];
 		case 1:
 			return [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
 		case 2:
 			return [status isEqualToString:@"banned"];
 		case 3:
 			return [status isEqualToString:@"restricted"];
-		default:
-			return ![status isEqualToString:@"banned"] && ![status isEqualToString:@"left"];
 	}
+	return ![status isEqualToString:@"banned"] && ![status isEqualToString:@"left"];
 }
 
 - (void)replaceMemberAtIndex:(NSInteger)index withMember:(NSDictionary *)member {

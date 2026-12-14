@@ -34,13 +34,14 @@ static const int64_t kDeferredRefreshDelayNanoseconds = 100 * NSEC_PER_MSEC;
 
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
+		case TGStickerSuggestModeAll:
+			return TGStr_Stickers_SuggestAll();
 		case TGStickerSuggestModeInstalled:
 			return TGStr_Stickers_SuggestAdded();
 		case TGStickerSuggestModeNone:
 			return TGStr_Stickers_SuggestNone();
-		default:
-			return TGStr_Stickers_SuggestAll();
 	}
+	return TGStr_Stickers_SuggestAll();
 }
 
 NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
@@ -126,13 +127,14 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 			return TGStr_StickerPacksSettings_ArchivedPacks();
 		case TGStickersPageFavourites:
 			return TGStr_Stickers_FavoriteStickers();
+		case TGStickersPageRoot:
+			return TGStr_EmojiInput_TabStickers();
 		case TGStickersPageSet: {
 			NSString *title = [self currentSetTitle];
 			return title.length ? title : TGStr_EmojiInput_TabStickers();
 		}
-		default:
-			return TGStr_EmojiInput_TabStickers();
 	}
+	return TGStr_EmojiInput_TabStickers();
 }
 
 - (NSString *)currentSetTitle {

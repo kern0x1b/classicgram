@@ -159,9 +159,10 @@ static const TGDeviceRow *TGFindDevice(void) {
 			return TGStr_Device_TierLegacy();
 		case TGDeviceTierModern:
 			return TGStr_Device_TierModern();
-		default:
+		case TGDeviceTierFull:
 			return TGStr_Device_TierFull();
 	}
+	return TGStr_Device_TierFull();
 }
 
 + (NSString *)summary {

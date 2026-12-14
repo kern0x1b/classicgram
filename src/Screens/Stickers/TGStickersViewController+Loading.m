@@ -56,16 +56,19 @@
 		return;
 	}
 	switch (self.page) {
+		case TGStickersPageRoot:
+		case TGStickersPageTrending:
+		case TGStickersPageArchived:
+			[self reloadRoot];
+			return;
 		case TGStickersPageFavourites:
 			[self reloadFavourites];
-			break;
+			return;
 		case TGStickersPageSet:
 			[self reloadSet];
-			break;
-		default:
-			[self reloadRoot];
-			break;
+			return;
 	}
+	[self reloadRoot];
 }
 
 - (void)fetchArchivedFromSetId:(int64_t)offsetSetId

@@ -346,7 +346,7 @@ enum {
 		case TGStorageDownloadActionRemove:
 			[TGStorageService removeFileFromDownloads:fileId deleteFromCache:NO];
 			break;
-		default:
+		case TGStorageDownloadActionDelete:
 			[TGStorageService deleteCachedFile:fileId];
 			if (self.didChange)
 				self.didChange();

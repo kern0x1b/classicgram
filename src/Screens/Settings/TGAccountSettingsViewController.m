@@ -153,7 +153,7 @@
 			case 3: colourName = TGStr_Misc_ColourNameGreen(); break;
 			case 4: colourName = TGStr_Misc_ColourNameCyan(); break;
 			case 5: colourName = TGStr_Misc_ColourNameBlue(); break;
-			default: colourName = TGStr_Misc_ColourNamePink(); break;
+			case 6: colourName = TGStr_Misc_ColourNamePink(); break;
 		}
 		strongSelf.colourDetail = colourName;
 		[strongSelf refreshScreen];
