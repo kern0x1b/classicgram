@@ -120,7 +120,6 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 
 @end
 
-NSString *TGDraftText(id draftMessage);
 @class TGFlattenContext;
 TGFlattenContext *TGCurrentFlattenContext(void);
 NSDictionary *TGUserStatusInfo(NSDictionary *status);

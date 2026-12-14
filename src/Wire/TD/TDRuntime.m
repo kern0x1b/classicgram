@@ -70,20 +70,6 @@ double TDReadDouble(NSDictionary *json, NSString *key) {
 	return [value isKindOfClass:NSNumber.class] ? [value doubleValue] : 0;
 }
 
-BOOL TDReadBool(NSDictionary *json, NSString *key) {
-	id value = json[key];
-	return [value isKindOfClass:NSNumber.class] ? [value boolValue] : NO;
-}
-
-NSString *TDReadString(NSDictionary *json, NSString *key) {
-	id value = json[key];
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-NSData *TDReadBytes(NSDictionary *json, NSString *key) {
-	return TGBase64Decode(json[key]) ?: [NSData data];
-}
-
 id TDReadObject(NSDictionary *json, NSString *key, Class base) {
 	return [base objectWithJSON:json[key]];
 }

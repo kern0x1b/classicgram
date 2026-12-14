@@ -12,7 +12,6 @@ UIImage *TGTopicBadgeImage(void);
 UIImage *TGTopicBadgeHighlightedImage(void);
 NSString *TGTopicDate(NSTimeInterval unix);
 NSString *TGTopicInitial(NSString *name);
-UIImage *TGTopicPlateImage(void);
 CGFloat TGTopicAvatarCornerRadius(CGFloat side);
 UIImage *TGTopicDrawAvatar(NSString *initials, CGFloat size, NSInteger rgb);
 void TGTopicFlushAvatarCache(void);

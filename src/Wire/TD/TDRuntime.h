@@ -19,9 +19,6 @@ extern "C" {
 int32_t TDReadInt32(NSDictionary * _Nonnull json, NSString * _Nonnull key);
 int64_t TDReadInt64(NSDictionary * _Nonnull json, NSString * _Nonnull key);
 double TDReadDouble(NSDictionary * _Nonnull json, NSString * _Nonnull key);
-BOOL TDReadBool(NSDictionary * _Nonnull json, NSString * _Nonnull key);
-NSString * _Nonnull TDReadString(NSDictionary * _Nonnull json, NSString * _Nonnull key);
-NSData * _Nonnull TDReadBytes(NSDictionary * _Nonnull json, NSString * _Nonnull key);
 id _Nullable TDReadObject(NSDictionary * _Nonnull json, NSString * _Nonnull key, Class _Nonnull base);
 NSArray * _Nonnull TDReadArray(NSDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, Class _Nullable base);
 NSArray * _Nonnull TDReadMatrix(NSDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, Class _Nullable base);
