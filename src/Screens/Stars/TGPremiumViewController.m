@@ -343,7 +343,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (BOOL)featureIsSupported:(TDPremiumFeature *)feature {
-	return TGPremiumFeatureSupported(TGPremiumFeatureTag(feature));
+	return TGPremiumFeatureSupported(feature);
 }
 
 - (TGPremiumRow *)plainValueModelWithTitle:(NSString *)title detail:(NSString *)detail {
@@ -386,13 +386,11 @@ NSString *TGPremiumDateText(id value) {
 		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDPremiumLimit *limit in self.limits) {
-		NSString *tag = TGPremiumLimitTag(limit);
-		NSString *title = TGPremiumLimitTitle(tag);
-		NSString *name = title.length ? title : tag;
+		NSString *title = TGPremiumLimitTitle(limit.type);
 		NSString *comparison = [NSString stringWithFormat:@"%@ → %@",
 			[self formattedNumber:@(limit.defaultValue)],
 			[self formattedNumber:@(limit.premiumValue)]];
-		[rows addObject:[self actionValueModelWithTitle:name detail:comparison payload:limit]];
+		[rows addObject:[self actionValueModelWithTitle:title detail:comparison payload:limit]];
 	}
 	return rows;
 }
@@ -402,9 +400,7 @@ NSString *TGPremiumDateText(id value) {
 		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDPremiumFeature *feature in self.features) {
-		NSString *tag = TGPremiumFeatureTag(feature);
-		NSString *title = TGPremiumFeatureTitle(tag);
-		NSString *name = title.length ? title : tag;
+		NSString *name = TGPremiumFeatureTitle(feature);
 		if (![self featureIsSupported:feature]) {
 			TGPremiumRow *row = [[TGPremiumRow alloc] init];
 			row.title = name;
@@ -415,7 +411,7 @@ NSString *TGPremiumDateText(id value) {
 		}
 		TGPremiumRow *row = [[TGPremiumRow alloc] init];
 		row.title = name;
-		row.detail = TGPremiumFeatureSubtitle(tag);
+		row.detail = TGPremiumFeatureSubtitle(feature);
 		row.isActionSubtitle = YES;
 		row.payload = feature;
 		[rows addObject:row];
@@ -492,12 +488,11 @@ NSString *TGPremiumDateText(id value) {
 					   seconds:2
 					  onCommit:nil];
 	}];
-	NSString *tag = TGPremiumFeatureTag(feature);
-	NSString *subtitle = TGPremiumFeatureSubtitle(tag);
+	NSString *subtitle = TGPremiumFeatureSubtitle(feature);
 	if (!subtitle.length)
 		return;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGPremiumFeatureTitle(tag)
+	alert = [alert initWithTitle:TGPremiumFeatureTitle(feature)
 						 message:subtitle
 			   cancelButtonTitle:TGStr_Common_OK()
 				   okButtonTitle:nil
@@ -539,12 +534,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)showLimitDetail:(TDPremiumLimit *)limit {
-	NSString *type = TGPremiumLimitTag(limit);
-	NSString *title = TGPremiumLimitTitle(type);
-	if (!title.length)
-		title = type;
-	if (!type.length)
-		return;
+	NSString *title = TGPremiumLimitTitle(limit.type);
 	BOOL premium = [TGSettingsService isPremiumAccount];
 	[TGPremiumService premiumLimitWithLimitType:limit.type completion:^(TDPremiumLimit *fresh, TDError *error) {
 		TDPremiumLimit *shown = error == nil ? fresh : limit;

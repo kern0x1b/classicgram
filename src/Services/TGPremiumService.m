@@ -126,7 +126,7 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 		}
 		NSMutableArray<TDPremiumFeature *> *features = [NSMutableArray array];
 		for (TDPremiumFeature *feature in result.features) {
-			if (TGPremiumFeatureTag(feature).length)
+			if (feature.kind != TDPremiumFeatureKindUnknown)
 				[features addObject:feature];
 		}
 		completion(features, nil);
@@ -141,7 +141,7 @@ static NSArray<NSString *> *TGPremiumDisplayLimitTags(void) {
 		}
 		NSMutableArray<TDBusinessFeature *> *features = [NSMutableArray array];
 		for (TDBusinessFeature *feature in result.features) {
-			if (TGPremiumBusinessFeatureTag(feature).length)
+			if (feature.kind != TDBusinessFeatureKindUnknown)
 				[features addObject:feature];
 		}
 		completion(features, nil);
