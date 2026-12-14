@@ -26,7 +26,7 @@
 #import "TGStrings.h"
 #import "TGTabBar.h"
 #import "TGTopicsViewController.h"
-#import "TGAlertView.h"
+#import "TGVisibleAlerts.h"
 #import "RootViewController.h"
 #import "TDLib.h"
 
@@ -190,8 +190,8 @@
 	}
 	self.pendingNotificationChatId = 0;
 	self.pendingNotificationThreadId = 0;
-	[TGAlertView dismissAllVisible];
-[[TGNotificationManager shared] discardEverythingForAccountSwitch];
+	TGDismissVisibleAlertsInWindows([UIApplication sharedApplication].windows);
+	[[TGNotificationManager shared] discardEverythingForAccountSwitch];
 	[self endLoginFlow];
 	self.rootViewController = nil;
 	[RootViewController forgetSplitLayout];
@@ -309,7 +309,7 @@
 - (void)showLoginUI {
 	if (self.loginCoordinator)
 		return;
-	[TGAlertView dismissAllVisible];
+	TGDismissVisibleAlertsInWindows([UIApplication sharedApplication].windows);
 
 	TGLoginCoordinator *coordinator = [[TGLoginCoordinator alloc] initWithWindow:self.window];
 	coordinator.cancellable = [TGAccountManager shared].addingAccount;

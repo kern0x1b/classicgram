@@ -27,3 +27,16 @@ NSArray *TGVisibleAlertsInWindows(NSArray *windows) {
 	return found;
 }
 
+void TGDismissVisibleAlertsInWindows(NSArray *windows) {
+	for (id alert in TGVisibleAlertsInWindows(windows)) {
+		if ([alert isKindOfClass:[UIAlertView class]]) {
+			UIAlertView *view = alert;
+			view.delegate = nil;
+			[view dismissWithClickedButtonIndex:view.cancelButtonIndex animated:NO];
+			continue;
+		}
+		UIActionSheet *sheet = alert;
+		sheet.delegate = nil;
+		[sheet dismissWithClickedButtonIndex:sheet.cancelButtonIndex animated:NO];
+	}
+}

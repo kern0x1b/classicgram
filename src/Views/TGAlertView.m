@@ -45,11 +45,11 @@ static const CGFloat kAlertPanelScreenMargin = 20.0f;
 static const CGFloat kAlertPanelButtonLabelPadding = 24.0f;
 static const CGFloat kAlertPanelDimAlpha = 0.485f;
 
-static NSHashTable *TGAlertViewVisiblePanels(void) {
-	static NSHashTable *panels = nil;
+static NSMutableSet *TGAlertViewVisiblePanels(void) {
+	static NSMutableSet *panels = nil;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		panels = [NSHashTable weakObjectsHashTable];
+		panels = [[NSMutableSet alloc] init];
 	});
 
 	return panels;
@@ -362,13 +362,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 		return [self ownTextField];
 
 	return [super textFieldAtIndex:index];
-}
-
-+ (void)dismissAllVisible {
-	for (TGAlertView *alert in [TGAlertViewVisiblePanels() allObjects]) {
-		alert.delegate = nil;
-		[alert dismissWithClickedButtonIndex:alert.cancelButtonIndex animated:NO];
-	}
 }
 
 - (void)show {
