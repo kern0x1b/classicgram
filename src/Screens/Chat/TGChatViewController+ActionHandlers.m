@@ -993,7 +993,7 @@
 		return;
 	}
 	NSString *fallback = TGStr_Message_AudioTranscription_ErrorEmpty();
-	[self showAlertTitle:TGFriendlyErrorText(errorMessage, fallback) message:nil];
+	[self showAlertTitle:TGStr_Alert_Title_CouldNotTranscribeAudio() message:TGFriendlyErrorText(errorMessage, fallback)];
 }
 
 - (void)translateMessage:(int64_t)messageId {

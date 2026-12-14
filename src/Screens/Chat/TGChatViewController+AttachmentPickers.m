@@ -1062,7 +1062,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  if (!strongSelf)
 												  return;
 											  if (error || !message) {
-												  [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation()) message:nil];
+												  [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotShareLiveLocation() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())];
 												  return;
 											  }
 											  strongSelf.liveLocationMessageId = message.identifier;

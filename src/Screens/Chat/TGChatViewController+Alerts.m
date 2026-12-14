@@ -134,7 +134,7 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:nil];
 			return;
 		}
 		if ([error.message isEqualToString:@"notFound"]) {

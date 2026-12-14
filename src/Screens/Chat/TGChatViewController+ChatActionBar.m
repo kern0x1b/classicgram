@@ -253,7 +253,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf || ok)
 			return;
 		[strongSelf setChatActionBarInfo:dismissed];
-		[strongSelf showAlertTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:nil];
 	}];
 }
 

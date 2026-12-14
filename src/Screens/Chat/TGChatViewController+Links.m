@@ -72,7 +72,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
@@ -346,7 +346,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
@@ -355,7 +355,7 @@
 				if (!innerSelf)
 					return;
 				if (error) {
-					[innerSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+					[innerSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 					return;
 				}
 				int64_t messageId = info.message ? info.message.identifier : 0;
@@ -859,7 +859,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		NSString *text = TGWebLinkDeepLinkText(info);
@@ -925,7 +925,7 @@
 		if (!strongSelf)
 			return;
 		if (error || !info) {
-			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		NSString *target = url;
@@ -969,7 +969,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error || !opened.url.length) {
-									   [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 									   return;
 								   }
 								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];
