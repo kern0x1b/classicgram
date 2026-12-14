@@ -47,6 +47,14 @@
 
 @implementation TGProfileViewController (Actions)
 
+- (void)anchorSheetToView:(UIView *)view {
+	self.sheetAnchorRect = [view convertRect:view.bounds toView:self.view];
+}
+
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier {
+	self.sheetAnchorRect = [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:self.view];
+}
+
 - (void)showMoreMenuFrom:(UIView *)tile {
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
@@ -99,6 +107,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger index, NSString *title) {
+					  [weakSelf anchorSheetToView:tile];
 					  [weakSelf runMoreAction:title];
 				  }];
 }
@@ -292,7 +301,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 84;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmLeaveGroup {
@@ -401,7 +410,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 70;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showSecretAutoDeleteActions {
@@ -443,7 +452,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 106;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)toggleChatTranslatable {
@@ -480,7 +489,7 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 103;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 		return;
 	}
 
@@ -517,7 +526,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 101;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmUnblockUser {
