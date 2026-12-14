@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -151,7 +152,8 @@
 	if (!text.length)
 		return nil;
 	NSArray *entities = [self entitiesOf:m];
-	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
+	CGSize mosaic = [self messageCanTile:m] ? [self mosaicBoundsFor:m] : CGSizeZero;
+	CGFloat maxW = [self bodyMaxWidthFor:m mosaic:mosaic picture:[self imageSizeFor:m]];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
