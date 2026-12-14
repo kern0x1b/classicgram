@@ -512,7 +512,6 @@ local dependencies = {
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
-add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
@@ -605,7 +604,6 @@ local function telegram_application(harness, demo)
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
     add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
-    add_packages("backports")
     add_syslinks("z", "pthread")
     local shipped = {}
     for _, name in ipairs(packages) do
