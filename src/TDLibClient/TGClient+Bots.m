@@ -588,7 +588,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 				  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetMessageSenderBotVerification alloc] initWithBotUserId:botUserId
 																		 verifiedId:TGBotVerifiedSender(targetId, targetIsChat)
-																  customDescription:customDescription]
+																  customDescription:[[TDFormattedText alloc] initWithText:customDescription entities:@[]]]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);

@@ -5,6 +5,7 @@
 @class TDGiftCollections;
 @class TDGiftResaleResult;
 @class TDGiftsForResale;
+@class TDHttpUrl;
 @class TDOk;
 @class TDOptionValueInteger;
 @class TDReceivedGifts;
@@ -16,6 +17,7 @@
 + (void)sendGiftWithId:(int64_t)giftId toChatWithId:(int64_t)chatId text:(NSString *)text isPrivate:(BOOL)isPrivate payForUpgrade:(BOOL)payForUpgrade completion:(void (^)(TDOk *_Nullable result, TDError *_Nullable error))completion;
 + (void)buyResoldGiftWithName:(NSString *)name starCount:(int64_t)starCount completion:(void (^)(TDGiftResaleResult *_Nullable result, TDError *_Nullable error))completion;
 + (void)giftsForResaleWithGiftId:(int64_t)giftId offset:(NSString *)offset limit:(int32_t)limit completion:(void (^)(TDGiftsForResale *_Nullable result, TDError *_Nullable error))completion;
++ (void)mintingUrlWithReceivedGiftId:(NSString *)receivedGiftId password:(NSString *)password completion:(void (^)(TDHttpUrl *_Nullable result, TDError *_Nullable error))completion;
 + (void)giftCollectionsWithCompletion:(void (^)(TDGiftCollections *_Nullable result, TDError *_Nullable error))completion;
 + (void)createGiftCollectionWithName:(NSString *)name completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion;
 + (void)renameGiftCollectionWithId:(int32_t)collectionId name:(NSString *)name completion:(void (^)(TDGiftCollection *_Nullable result, TDError *_Nullable error))completion;

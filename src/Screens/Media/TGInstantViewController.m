@@ -709,7 +709,8 @@ static const CGFloat kPreviewBar = 2.0f;
 		__weak typeof(self) weakSelf = self;
 		TDInternalLinkTypePublicChat *linkType = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:username
 																											 draftText:@""
-																										   openProfile:NO];
+																										   openProfile:NO
+																										   unpaidMessagesToken:@""];
 		[TGWebLinkService internalLinkWithType:linkType isHttp:YES completion:^(TDHttpUrl *link, TDError *error) {
 			TGInstantViewController *strongSelf = weakSelf;
 			if (!strongSelf || error || !link.url.length)

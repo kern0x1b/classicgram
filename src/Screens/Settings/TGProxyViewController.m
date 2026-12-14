@@ -19,12 +19,18 @@
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 
-static NSString *TGProxyTypeTitle(NSString *type) {
+NSString *TGProxyKindTitle(NSString *type) {
 	if ([type isEqualToString:@"mtproto"])
 		return TGStr_SocksProxySetup_ProxyTelegram();
 	if ([type isEqualToString:@"http"])
 		return TGStr_SocksProxySetup_ProxyHTTP();
-	return TGStr_ChatSettings_ConnectionType_UseSocks5();
+	if ([type isEqualToString:@"socks5"])
+		return TGStr_ChatSettings_ConnectionType_UseSocks5();
+	return TGStr_SocksProxySetup_ProxyUnsupported();
+}
+
+static BOOL TGProxyIsSupported(TDAddedProxy *proxy) {
+	return ![TGNetworkProxyKind(proxy.proxy.type) isEqualToString:@"unsupported"];
 }
 
 static NSString *TGProxyPasteboardLink(void) {
@@ -517,7 +523,7 @@ static void TGProxyShowError(TDError *error) {
 	[models addObject:[self directModel]];
 	NSInteger index = 0;
 	for (TDAddedProxy *proxy in self.proxies) {
-		NSString *kindTitle = TGProxyTypeTitle(TGNetworkProxyKind(proxy.proxy.type));
+		NSString *kindTitle = TGProxyKindTitle(TGNetworkProxyKind(proxy.proxy.type));
 		NSString *ping = [self pingTextForProxy:proxy];
 		NSString *detail = ping.length
 			? [NSString stringWithFormat:@"%@ - %@", kindTitle, ping]
@@ -612,7 +618,7 @@ static void TGProxyShowError(TDError *error) {
 	if (!enabled)
 		return TGStr_SocksProxySetup_DirectConnection();
 	return [NSString stringWithFormat:@"%@ - %@",
-		TGProxyTypeTitle(TGNetworkProxyKind(enabled.proxy.type)), TGProxyServerLine(enabled)];
+		TGProxyKindTitle(TGNetworkProxyKind(enabled.proxy.type)), TGProxyServerLine(enabled)];
 }
 
 - (NSString *)proxiesFooter {
@@ -658,7 +664,7 @@ static void TGProxyShowError(TDError *error) {
 
 - (void)enableProxy:(TDAddedProxy *)proxy {
 	NSInteger proxyId = proxy.identifier;
-	if (proxyId <= 0)
+	if (proxyId <= 0 || !TGProxyIsSupported(proxy))
 		return;
 
 	__weak typeof(self) weakSelf = self;
@@ -794,6 +800,8 @@ static void TGProxyShowError(TDError *error) {
 }
 
 - (void)presentFormForProxy:(TDAddedProxy *)proxy withLink:(NSString *)link {
+	if (proxy && !TGProxyIsSupported(proxy))
+		return;
 	TGProxyEditViewController *form = [[TGProxyEditViewController alloc] init];
 	form.existing = proxy;
 	form.initialLink = link;
@@ -817,12 +825,14 @@ static void TGProxyShowError(TDError *error) {
 	self.pendingProxyId = proxy.identifier;
 
 	NSMutableArray *actions = [NSMutableArray array];
-	if (!proxy.isEnabled) {
+	BOOL supported = TGProxyIsSupported(proxy);
+	if (!proxy.isEnabled && supported) {
 		TGActionSheetAction *useAction = [TGActionSheetAction alloc];
 		[actions addObject:[useAction initWithTitle:TGStr_SocksProxySetup_UseProxy()
 											 action:@"use"]];
 	}
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
+	if (supported)
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
 	TGActionSheetAction *linkAction = [TGActionSheetAction alloc];
 	[actions addObject:[linkAction initWithTitle:TGStr_GroupInfo_InviteLink_CopyLink()
 										  action:@"link"]];

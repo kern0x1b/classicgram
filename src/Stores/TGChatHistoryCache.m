@@ -109,13 +109,9 @@ static id TGChatHistoryPlistSafe(id value) {
 	NSMutableDictionary *_messagesByKey;
 	NSMutableArray *_keysByAge;
 	BOOL _persistScheduled;
-	// Disk load in flight. While it is, the disk file holds entries this session has not merged yet,
-	// so persist is deferred until the load is applied.
 	BOOL _loadPending;
 	BOOL _persistAfterLoad;
-	// Bumped whenever a load starts or is abandoned; a load result from an older generation is dropped.
 	NSUInteger _loadGeneration;
-	// Chats the caller set to nil while the load was pending; the stored copy must not bring them back.
 	NSMutableSet *_suppressedKeys;
 	NSString *_directory;
 	NSString *_scope;
@@ -175,7 +171,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	return [NSString stringWithFormat:@"%lld:%lld", chatId, threadId];
 }
 
-// Before the disk load is applied this returns only what the session has written so far.
 - (NSArray *)messagesForChat:(int64_t)chatId thread:(int64_t)threadId {
 	return _messagesByKey[[self keyForChat:chatId thread:threadId]];
 }
@@ -208,9 +203,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	[_keysByAge removeAllObjects];
 }
 
-// Drops the in-flight load (its result is ignored when it arrives) and the persist that waited for it.
-// Entries on disk that were not merged yet are discarded with it, and so are writes made since the last
-// persist; clear and an account switch both drop them. The file on disk is left as it is.
 - (void)abandonPendingLoad {
 	_loadGeneration++;
 	_loadPending = NO;
@@ -218,8 +210,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	_suppressedKeys = nil;
 }
 
-// Note: while the old scope's load is still pending, its unmerged disk entries and any writes made since
-// the last persist are dropped with the scope switch; the cache is rebuilt from the network on a miss.
 - (void)setAccountScope:(NSString *)accountScope {
 	NSString *next = accountScope.length ? [accountScope copy] : nil;
 	if (next == _scope || [next isEqualToString:_scope])
@@ -253,7 +243,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	if (generation != _loadGeneration || !_loadPending)
 		return;
 	_loadPending = NO;
-	// Merge first: the suppressed set is what keeps chats cleared during the load from coming back.
 	[self mergeStored:decoded];
 	_suppressedKeys = nil;
 	if (_persistAfterLoad) {
@@ -262,8 +251,6 @@ static id TGChatHistoryPlistSafe(id value) {
 	}
 }
 
-// Stored chats are older than anything the session has written, so they go to the front of the age list
-// and never replace a chat that is already in memory.
 - (void)mergeStored:(NSDictionary *)stored {
 	for (NSString *key in stored) {
 		NSArray *messages = stored[key];
@@ -295,7 +282,6 @@ static id TGChatHistoryPlistSafe(id value) {
 
 - (void)persist {
 	if (_loadPending) {
-		// Writing now would replace the file without the entries the load has not merged yet.
 		_persistAfterLoad = YES;
 		return;
 	}

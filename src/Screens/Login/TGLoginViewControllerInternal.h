@@ -56,8 +56,6 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 @end
 
-// The step state lives in TGLoginSession; these properties forward to it, so
-// the flow files keep reading and writing `self.<name>`.
 @interface TGLoginViewController (Session)
 
 @property (nonatomic, assign) TGLoginStep currentStep;
@@ -82,7 +80,6 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 - (TGLoginSession *)loginSession;
 
-// The coordinator shares one session between the phone screen and this controller.
 - (void)adoptLoginSession:(TGLoginSession *)session;
 
 @end

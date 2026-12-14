@@ -16,7 +16,7 @@ static TDError *TGWebLinkFailure(void) {
 		completion(nil, TGWebLinkFailure());
 		return;
 	}
-	TDInternalLinkTypePublicChat *type = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:name draftText:@"" openProfile:NO];
+	TDInternalLinkTypePublicChat *type = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:name draftText:@"" openProfile:NO unpaidMessagesToken:@""];
 	[self internalLinkWithType:type isHttp:YES completion:^(TDHttpUrl *result, TDError *error) {
 		if (error != nil) {
 			completion(nil, error);
