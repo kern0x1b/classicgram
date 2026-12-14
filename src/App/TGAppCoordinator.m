@@ -10,6 +10,7 @@
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGDiskCache.h"
+#import "TGFloodWaitText.h"
 #import "TGIcons.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
@@ -22,6 +23,7 @@
 #import "TGPasscodeLock.h"
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
+#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
 #import "TGTopicsViewController.h"
@@ -42,6 +44,7 @@
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
 @property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
+@property (nonatomic, strong) id floodWaitObserverToken;
 
 @end
 
@@ -68,6 +71,8 @@
 		[center removeObserver:self.accountWillSwitchObserverToken];
 	if (self.accountDidSwitchObserverToken)
 		[center removeObserver:self.accountDidSwitchObserverToken];
+	if (self.floodWaitObserverToken)
+		[center removeObserver:self.floodWaitObserverToken];
 }
 
 - (void)start {
@@ -77,6 +82,19 @@
 - (void)observeAppEvents {
 	[self watchAccountSwitching];
 	__weak typeof(self) weakSelf = self;
+	self.floodWaitObserverToken = [TGClientFloodWait
+		observeObject:nil
+				queue:[NSOperationQueue mainQueue]
+				block:^(TGClientFloodWaitPayload *payload) {
+					TGAppCoordinator *strongSelf = weakSelf;
+					NSString *text = TGFloodWaitNoticeText(payload.seconds);
+					if (!text.length || !strongSelf.window.rootViewController.view)
+						return;
+					[TGSnackbar showInView:strongSelf.window.rootViewController.view
+									  text:text
+								   seconds:3
+								  onCommit:nil];
+				}];
 	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -280,7 +298,8 @@
 	[TGDiskCache releaseDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
 	self.window.rootViewController = nil;
 	[self showLaunchScreen];
-	[TGAccountSlotRecovered postObject:nil];
+	[self applyKnownAuthState];
+	[TGAccountSlotRecovered postObject:self waitsForFirstLayout:self.chatListWillLayOut];
 }
 
 - (void)showLoginUI {

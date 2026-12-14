@@ -3,6 +3,7 @@
 #import "TGAuthState.h"
 #import "TGLaunchTiming.h"
 #import "TGMemorySampler.h"
+#import "TGTDLibStarter.h"
 @class TDError;
 @class TDInternalLinkTypePublicChat;
 
@@ -19,21 +20,13 @@ extern void TGEmojiPurgeImages(void);
 
 @interface AppDelegate ()
 
-@property (nonatomic, strong) id floodWaitObserverToken;
-@property (nonatomic, strong) id slotRecoveredObserverToken;
-
-@property (nonatomic, assign) BOOL tdlibStartPending;
-@property (nonatomic, assign) BOOL tdlibStartDeferred;
+@property (nonatomic, strong) TGTDLibStarter *tdlibStarter;
 
 @end
 
 @interface AppDelegate (Private)
 
 - (void)buildWindowAndInitialUI;
-- (void)finishAccountSlotRecovery;
-- (void)scheduleTDLibStart;
-- (void)startTDLibAfterFirstLayout;
-- (void)startTDLib;
 - (void)installCrossLayerProviders;
 - (void)installMusicPlayerBarHooks;
 - (void)handleBotStartLinkURL:(NSURL *)url;

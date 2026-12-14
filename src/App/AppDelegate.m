@@ -36,13 +36,6 @@
 
 @implementation AppDelegate
 
-- (void)dealloc {
-	if (self.floodWaitObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.floodWaitObserverToken];
-	if (self.slotRecoveredObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.slotRecoveredObserverToken];
-}
-
 - (void)buildWindowAndInitialUI {
 	if (self.window.rootViewController)
 		return;
@@ -52,8 +45,6 @@
 	[self.window makeKeyAndVisible];
 	TGMarkFirstFrame(@"FIRST FRAME");
 	self.deferredUIBuild = NO;
-	if (!self.appCoordinator.chatListWillLayOut)
-		[self startTDLibAfterFirstLayout];
 	[self.appCoordinator applyKnownAuthState];
 }
 
@@ -130,6 +121,7 @@
 	TGMarkLaunchStage(@"window created");
 	self.appCoordinator = [[TGAppCoordinator alloc] initWithWindow:self.window];
 	[self.appCoordinator observeAppEvents];
+	self.tdlibStarter = [[TGTDLibStarter alloc] init];
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
@@ -138,12 +130,6 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.slotRecoveredObserverToken = [TGAccountSlotRecovered observe:^{
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf finishAccountSlotRecovery];
-	}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -168,11 +154,11 @@
 	if (accounts.slotError) {
 		NSLog(@"TDLib not started: no account is opened");
 	} else if (TGLaunchSafeMode()) {
-		self.tdlibStartDeferred = YES;
+		[self.tdlibStarter deferStart];
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		[self scheduleTDLibStart];
+		[self.tdlibStarter scheduleStartWaitingForFirstLayout:self.appCoordinator.chatListWillLayOut];
 	}
 	if (!accounts.slotError)
 		[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
@@ -216,7 +202,7 @@
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
-	[self startTDLibAfterFirstLayout];
+	[self.tdlibStarter startIfPending];
 	[[TGPasscodeLock shared] applicationDidEnterBackground];
 	[TGChatService saveCachedChats];
 	[TGIcons flush];
@@ -259,10 +245,7 @@
 	[self.appCoordinator openPendingNotificationChat];
 	[TGPreferenceFaultNotice presentPending];
 
-	if (self.tdlibStartDeferred) {
-		self.tdlibStartDeferred = NO;
-		[self startTDLib];
-	}
+	[self.tdlibStarter startIfDeferred];
 
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
