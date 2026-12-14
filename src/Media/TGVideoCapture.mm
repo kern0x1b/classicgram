@@ -33,10 +33,6 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 	return self;
 }
 
-- (BOOL)isFrontFacing {
-	return self.cameraPosition == AVCaptureDevicePositionFront;
-}
-
 - (BOOL)isRunning {
 	return self.running;
 }
