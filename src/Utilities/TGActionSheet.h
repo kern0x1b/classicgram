@@ -15,6 +15,7 @@ typedef enum {
 
 - (instancetype)initWithTitle:(NSString *)title action:(NSString *)action;
 - (instancetype)initWithTitle:(NSString *)title action:(NSString *)action type:(TGActionSheetActionType)type;
++ (instancetype)actionWithTitle:(NSString *)title handler:(void (^)(void))handler;
 
 @end
 
