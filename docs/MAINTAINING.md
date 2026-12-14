@@ -82,11 +82,13 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
 - `TGDetailPlaceholderViewController`: the iPad detail pane shown while no chat is open: the wallpaper and one line.
 - `TGAssetPicker`: picks several photos and videos from the library at once. `UIImagePickerController` of iOS 6 picks
   one item, so the grid of library thumbnails stays custom.
-- `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: grids of animated thumbnails loaded
-  from TDLib files, the same panel the chat input uses. They are tiles, not rows.
+- `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: a grid of animated thumbnails from
+  TDLib files. A spec builds table rows only, and a collection view is outside the app's rules (AGENTS.md). The start
+  page picker hosts `TGStickerPanelView`, the panel the chat input uses.
 - `TGBusinessLocationPickerViewController`: a full-screen map with a pin fixed at its centre, moved by dragging the
   map, as Maps drops a pin.
-- `TGCallViewController`: the call screen: the peer, the call state and the call buttons.
+- `TGCallViewController`: the call screen, a fixed layout of the peer, the call state line and the call buttons. It
+  has no rows.
 - `TGVideoCaptureViewController`, `TGQRViewController`: the camera preview, for a round video and for a QR code.
 - `TGMediaFullscreenController`: the full-screen photo and video pager with its own zoom and paging.
 - `TGMediaSendPreviewViewController`: the media about to be sent, full screen, with its caption field.
@@ -96,16 +98,18 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
 - `TGPasscodeLockViewController`: the passcode lock over the whole app.
 - `TGWebViewController`, `TGWebAppViewController`, `TGPaymentWebViewController`: a `UIWebView` with its toolbar.
 
-- `TGInstantViewController`: reads a TDLib page as a list of mixed blocks (text runs, photos, embeds) laid out by its
-  own cells. The block grammar is the page's, not a settings table, so it stays custom. Its web-page part is the
-  candidate for `UIWebView` once the page can be rendered as HTML.
+- `TGInstantViewController`: a TDLib page as a table of blocks (text runs, photos, embeds), each drawn by its own cell.
+  A block's cell could be a Component row, but it stays custom: a link in a text block is followed from the touch point
+  inside that block (`TGInstantViewTextCell` keeps `lastTouchInCell`), and a Component row's `onPress` reports only the
+  row. Its web-page part is the candidate for `UIWebView` once the page can be rendered as HTML.
 - `TGQuickReplyPreviewViewController`: a preview of the chat's own message bubbles, which are drawn by the chat
   layout (every message in a bubble, see AGENTS.md). A spec cannot draw a bubble, so it stays custom.
 - `TGChatViewController`: the chat transcript, a table of messages drawn in bubbles, with its own scrolling and
   message loading. Bubbles are the chat layout's, not a spec's, so it stays custom.
 - `TGMusicPlayerViewController`: the audio player. No iOS 6 system component plays TDLib audio (`MPMusicPlayerController`
-  reads only the device library, `MPMoviePlayerViewController` takes video), so the transport stays custom. Its playlist
-  table sits inside that custom layout and could move to a spec later.
+  reads only the device library, `MPMoviePlayerViewController` takes video). The transport has its own play, next,
+  previous, shuffle, repeat and flip buttons and a scrubber, and a Component row has one `onPress`, so the screen cannot
+  be one spec. Its playlist table could become a spec section once the transport has a place to go.
 
 ## Chat event text
 
