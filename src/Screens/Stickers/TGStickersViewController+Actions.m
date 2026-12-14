@@ -10,7 +10,6 @@
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TGOwnedStickerSetsViewController.h"
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerEmojiKeywordsViewController.h"
@@ -364,10 +363,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (strongSelf.archivedCount > 0)
 			strongSelf.archivedCount--;
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotArchiveSet()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotArchiveSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 	self.archivedCount++;
 	[self refreshScreen];
@@ -396,10 +392,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (wasArchivePage)
 			strongSelf.archivedCount++;
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotUninstallSet()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 }
 
@@ -417,10 +410,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 			return;
 		[strongSelf.pendingInstallIds removeObject:@(identifier)];
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Stickers_CouldNotInstallSet()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotAddSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			[strongSelf refreshScreen];
 			return;
 		}
@@ -544,10 +534,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotRemoveFromFavorites()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveFavorite() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];

@@ -7,7 +7,7 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
@@ -76,8 +76,12 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
+									  NSString *text = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+									  if (strongSelf.loadedOnce)
+										  strongSelf.loadMoreFailureText = text;
+									  else
+										  strongSelf.loadFailureText = text;
 									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
 									  return;
 								  }
 								  [strongSelf applyPageResult:messages
@@ -159,7 +163,7 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotFindMessage() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 									  return;
 								  }
 								  TDMessage *top = messages.firstObject;
@@ -226,6 +230,8 @@
 	}
 
 	self.loadedOnce = YES;
+	self.loadFailureText = nil;
+	self.loadMoreFailureText = nil;
 
 	NSInteger added = 0;
 	for (TDMessage *message in messages) {

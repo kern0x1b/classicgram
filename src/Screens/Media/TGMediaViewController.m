@@ -209,7 +209,7 @@ static NSString *TGMediaItemMonth(NSDictionary *item) {
 }
 
 - (NSString *)emptyTitle {
-	return TGMediaEmptyTextForScope(self.scope);
+	return self.loadFailureText ?: TGMediaEmptyTextForScope(self.scope);
 }
 
 - (id)emptyImage {
@@ -217,7 +217,15 @@ static NSString *TGMediaItemMonth(NSDictionary *item) {
 }
 
 - (BOOL)hasMore {
-	return self.canLoadMore;
+	return self.canLoadMore && self.loadMoreFailureText == nil;
+}
+
+- (BOOL)loadFailed {
+	return self.loadMoreFailureText != nil;
+}
+
+- (NSString *)loadFailedText {
+	return self.loadMoreFailureText;
 }
 
 - (id)bannerView {
@@ -227,6 +235,12 @@ static NSString *TGMediaItemMonth(NSDictionary *item) {
 #pragma mark - bridge actions
 
 - (void)loadMore {
+	[self loadNextPage];
+}
+
+- (void)retryLoadMore {
+	self.loadMoreFailureText = nil;
+	[self refreshScreen];
 	[self loadNextPage];
 }
 

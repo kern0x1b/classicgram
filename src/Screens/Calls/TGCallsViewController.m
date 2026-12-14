@@ -26,7 +26,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const NSInteger kCallPageSize = 50;
