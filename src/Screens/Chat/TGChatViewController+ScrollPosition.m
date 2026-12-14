@@ -309,4 +309,36 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	TGRememberChatPosition(self.chatId, self.threadId, top, delta);
 }
 
+- (void)updateShortContentInset {
+	if (!self.table)
+		return;
+	UIEdgeInsets insets = self.table.contentInset;
+	CGFloat fixed = insets.top - self.shortContentInset;
+	CGFloat room = self.table.bounds.size.height - fixed - insets.bottom;
+	NSInteger rows = [self displayRowCount];
+	if (self.shortContentInset <= 0 && rows * kMessageLayoutSystemPlateHeight > room)
+		return;
+	CGFloat pad = rows ? room - self.table.contentSize.height : 0;
+	if (pad < 0)
+		pad = 0;
+	if (fabs(pad - self.shortContentInset) < 0.5f)
+		return;
+	insets.top = fixed + pad;
+	self.shortContentInset = pad;
+	self.table.contentInset = insets;
+	self.table.scrollIndicatorInsets = insets;
+}
+
+- (void)scrollToBottomAnimated:(BOOL)animated {
+	if (![self displayRowCount])
+		return;
+	NSIndexPath *last = [NSIndexPath indexPathForRow:[self displayRowCount] - 1
+										   inSection:0];
+	[self.table scrollToRowAtIndexPath:last
+					  atScrollPosition:UITableViewScrollPositionBottom
+							  animated:animated];
+	[self updateScrollDownButton];
+}
+
+
 @end
