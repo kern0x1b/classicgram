@@ -125,6 +125,7 @@ typedef NS_ENUM(NSInteger, TGChatSendOption) {
 };
 
 extern const NSInteger kHistoryPageLimit;
+extern const NSTimeInterval kDeferredActionDelay;
 
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
