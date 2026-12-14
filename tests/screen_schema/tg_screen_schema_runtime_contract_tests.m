@@ -223,6 +223,25 @@ TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestTextAreaHeight(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(20, 44, 150) == 44, "a short text area keeps the minimum height");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(90, 44, 150) == 90, "a text area grows with its text");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(400, 44, 150) == 150, "a long text area stops growing at the maximum and scrolls");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestLoadFailure(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenShowsLoadFailure(YES, NO, NO), "a failed load with no rows shows the failure state");
+	TGTestExpectTrue(&outcome, !TGTableScreenShowsLoadFailure(YES, YES, NO), "a failed load keeps its rows and shows no failure state");
+	TGTestExpectTrue(&outcome, !TGTableScreenShowsLoadFailure(YES, NO, YES), "a load that is running again shows no failure state");
+	TGTestExpectTrue(&outcome, !TGTableScreenShowsLoadFailure(NO, NO, NO), "a screen that has not failed shows no failure state");
+	return outcome;
+}
+
 static TGTableRow *TGScreenSchemaRuntimeTestTextRow(NSString *identifier, BOOL focuses) {
 	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier title:identifier text:nil placeholder:nil numeric:NO secure:NO changed:nil];
 	row.focusesOnShow = focuses;

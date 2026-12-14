@@ -4,7 +4,7 @@ import { Screen, Section, FlatList, Cell } from "uigen";
 export const contract: ScreenContract = {
   content: {shelves: {list: "item"}},
   item: {shelfId: "text", title: "text"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadShelves"}}},
+  load: {bridge: "loadWithCompletion"},
 };
 
 export default (

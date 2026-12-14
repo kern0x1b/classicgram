@@ -1,4 +1,5 @@
 #import "TGTableKitEnvironment.h"
+#import "TGTableFailureView.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
@@ -166,6 +167,10 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	return TGStr_Common_Close();
 }
 
+- (NSString *)localizedRetry {
+	return TGStr_Common_Retry();
+}
+
 - (NSString *)localizedJustNow {
 	return TGStr_Time_JustNow();
 }
@@ -258,6 +263,10 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
 	return TGTableUnreadBadge(count);
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
+	return [[TGTableFailureView alloc] initWithText:text retryTitle:TGStr_Common_Retry() retry:retry];
 }
 
 - (UIView *)richFooterViewWithText:(NSAttributedString *)text width:(CGFloat)width link:(void (^)(NSDictionary *link))link {

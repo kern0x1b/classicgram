@@ -47,6 +47,20 @@ The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `T
 `Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
 a plugin, described in section 3.6. `parity.md` lists the features each element takes.
 
+A `TextInput` with `multiline={true}` is a multi-line text area: its row grows with the text between a minimum and a
+maximum height and scrolls past the maximum, the table is updated without a reload so the field keeps focus. The same
+attributes as a single-line field apply (`maxLength`, `sanitize`, `placeholder`, `debounce`). `multiline` takes only
+`true`; a `false` or a non-literal value is refused.
+
+A link `Cell` (`accessory="link"`) is a plate-less row: its title is accent by default and `tone` sets another tone. With
+`align="center"` the title is centred, which is the button row of a grouped table (a row that only performs an action,
+without a plate). `align` takes only `center` and is accepted by a link Cell only.
+
+A screen with a `load` shows its failure state when the load fails and no row is left: the environment's failure view
+(`failureViewWithText:retry:`, text from the error) with a retry that runs the load again. A load has no failure toast;
+a success clears an earlier failure. A `Section` with `onLoadMore` and `retryWhen={dto.<bool>}` shows a centred accent
+Retry row at its end while the flag is set; tapping it repeats `onLoadMore`, the page that failed.
+
 ### 3.2 Contract
 
 The contract declares what the bridge provides and what the generator owns:

@@ -33,6 +33,7 @@
 @property (nonatomic, strong) id<{{name}}Bridge> ownedBridge;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, copy) NSString *loadErrorText;
 @property (nonatomic, assign) BOOL saving;
 
 - (UGTableScreen *)buildScreen;

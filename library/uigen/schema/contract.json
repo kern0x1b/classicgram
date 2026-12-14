@@ -32,8 +32,7 @@
   "generated": {"canSave": "bool", "isEditing": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
   "sections": {
     "load": {
-      "bridge": {"type": "string", "required": true},
-      "failed": {"type": "unknown"}
+      "bridge": {"type": "string", "required": true}
     },
     "save": {
       "bridge": {"type": "string", "required": true},

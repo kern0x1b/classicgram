@@ -17,7 +17,7 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, editableEnabled = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
+    hasMore = true, onLoadMore = true, retryWhen = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
     ctx[flag] = true
     ctx.listed = ctx.listed or {}
@@ -50,8 +50,8 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
+    Cell = {align = true, current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -512,6 +512,12 @@ local function text_row(ctx, id, props)
     if props.maxLength then
         row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
     end
+    if props.multiline then
+        if props.multiline.kind ~= "bool" or props.multiline.value ~= true then
+            fail("multiline is true or not given")
+        end
+        row = chain(row, "multiline")
+    end
     if props.email then
         row = chain(row, "emailKeyboardWhen:" .. bool_expression(props.email, ctx, "email"))
     end
@@ -720,6 +726,9 @@ local function base_cell_row(ctx, id, props)
     local avatar = accessory == "avatar"
     local checkmark = accessory == "checkmark"
     local link = accessory == "link"
+    if props.align and not link then
+        fail("align is for a link Cell")
+    end
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
     local choice = accessory == "choice"
@@ -826,6 +835,12 @@ local function base_cell_row(ctx, id, props)
             end
         end
         local row = "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowTone" .. tone .. " action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        if props.align then
+            if props.align.kind ~= "string" or props.align.value ~= "center" then
+                fail("align is center")
+            end
+            row = chain(row, "centred")
+        end
         if props.detail then
             row = chain(row, "withDetail:" .. expression(props.detail, ctx))
         end
@@ -1828,6 +1843,18 @@ local function section_lines(ctx, node, index, body)
             end
         end
     end
+    if props.retryWhen then
+        if not props.onLoadMore then
+            fail("a section's retryWhen needs onLoadMore, the page it retries")
+        end
+        local name, payload = delegate_info(props.onLoadMore, ctx)
+        if payload ~= "none" then
+            fail("onLoadMore names a bridge method with no payload")
+        end
+        body[#body + 1] = "if (" .. bool_expression(props.retryWhen, ctx, "retryWhen") .. ") {"
+        body[#body + 1] = "    [" .. var .. " addRow:[[UGTableRow linkRowWithIdentifier:@\"" .. ident .. "_retry\" title:[[UGTableKit environment] localizedRetry] tone:UGTableRowToneAccent action:^{ [weakSelf.bridge " .. name .. "]; }] centred]];"
+        body[#body + 1] = "}"
+    end
     local add = "[screen addSection:" .. var .. "];"
     if props.when then
         add = "if (" .. expression(props.when, ctx) .. ") " .. add
@@ -2200,6 +2227,11 @@ local function build_method(ctx)
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)
     end
+    if ctx.load then
+        body[#body + 1] = "screen.loadFailed = self.loadFailed;"
+        body[#body + 1] = "screen.loadFailedText = self.loadErrorText;"
+        body[#body + 1] = "screen.loadRetryAction = ^{ [weakSelf loadContent]; };"
+    end
     if props.emptyState then
         empty_state_lines(ctx, props.emptyState, body)
     end
@@ -2311,15 +2343,10 @@ end
 
 local function load_method(ctx)
     local load = ctx.contract.load or {}
-    local model = {name = ctx.name, load_name = ctx.load.name, has_failed_toast = false, failed_toast = "nil"}
     if load.failed then
-        if not load.failed.toast or not load.failed.toast.key then
-            fail("load failed is {toast: {key}}")
-        end
-        model.has_failed_toast = true
-        model.failed_toast = key_expression(load.failed.toast.key)
+        fail("a load has no failure toast: a failed load shows the screen's failure state")
     end
-    return render.fragment("method_load", model)
+    return render.fragment("method_load", {name = ctx.name, load_name = ctx.load.name})
 end
 
 local function result_message(name, args)

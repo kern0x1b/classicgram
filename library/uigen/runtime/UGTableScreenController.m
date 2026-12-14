@@ -28,7 +28,7 @@
 
 @end
 
-@interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
+@interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate, UITextViewDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
 @property (nonatomic, assign, readwrite) CGRect selectedRowRect;
 @property (nonatomic, assign, readwrite) CGFloat groupedInset;
@@ -69,6 +69,10 @@ static const CGFloat kUGTableScreenBottomBarHeight = 60;
 static const NSInteger kUGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kUGTableScreenPrefixTag = 0x7450;
 static const NSInteger kUGTableScreenColumnTag = 0x7451;
+static const NSInteger kUGTableScreenTextAreaHintTag = 0x7452;
+static const CGFloat kUGTableScreenTextAreaPadding = 8;
+static const CGFloat kUGTableScreenTextAreaMinHeight = 44;
+static const CGFloat kUGTableScreenTextAreaMaxHeight = 150;
 static const CGFloat kUGTableScreenRemoveIndent = 38;
 
 static UITableViewCell *UGTableScreenCellContaining(UIView *view) {
@@ -671,6 +675,22 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)updateEmptyState {
+	BOOL hasRows = NO;
+	BOOL loading = NO;
+	for (UGTableSection *section in self.screen.sections) {
+		if (section.rows.count)
+			hasRows = YES;
+		if (section.loading)
+			loading = YES;
+	}
+	if (UGTableScreenShowsLoadFailure(self.screen.loadFailed, hasRows, loading)) {
+		self.tableView.scrollEnabled = NO;
+		UIView *failure = [[UGTableKit environment] failureViewWithText:self.screen.loadFailedText retry:self.screen.loadRetryAction];
+		failure.frame = self.tableView.bounds;
+		failure.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		self.tableView.backgroundView = failure;
+		return;
+	}
 	BOOL showsEmpty = self.screen.emptyTitle.length != 0;
 	for (UGTableSection *section in self.screen.sections) {
 		if (section.rows.count || section.loading)
@@ -1075,6 +1095,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (row.kind == UGTableRowKindComponent)
 		return row.componentHeight;
 	CGFloat detailLineHeight = row.detailLines > 1 ? UGTableScreenDetailLineHeight(row.detailStyle) : 0;
+	if (row.multilineText)
+		return [self textAreaHeightForRow:row tableView:tableView];
 	if (row.imageSource)
 		return UGTableScreenDetailRowHeight([row.imageSource rowImageHeight], row.detailLines, detailLineHeight);
 	CGFloat height = UGTableScreenRowHeight(row.kind, [[UGTableKit environment] actionRowHeight], self.screen.fidelity.rowHeight);
@@ -1135,6 +1157,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	cell.textLabel.text = row.title;
 	if (UGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = [[UGTableKit environment] leadingTextAlignment];
+	if (row.centeredText)
+		cell.textLabel.textAlignment = NSTextAlignmentCenter;
 	cell.textLabel.numberOfLines = row.titleLines;
 	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)
@@ -1197,7 +1221,9 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[marker addTarget:self action:@selector(markerTapped:) forControlEvents:UIControlEventTouchUpInside];
 		cell.accessoryView = marker;
 	}
-	if (row.kind == UGTableRowKindText) {
+	if (row.kind == UGTableRowKindText && row.multilineText) {
+		[self addTextAreaToCell:cell row:row tableView:tableView];
+	} else if (row.kind == UGTableRowKindText) {
 		UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, kUGTableScreenTextFieldWidth, 31)];
 		field.text = row.textValue;
 		field.placeholder = row.placeholder;
@@ -1242,6 +1268,43 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		}
 	}
 	return cell;
+}
+
+- (CGFloat)textAreaHeightForRow:(UGTableRow *)row tableView:(UITableView *)tableView {
+	CGFloat padding = kUGTableScreenTextAreaPadding;
+	CGFloat textWidth = tableView.bounds.size.width - 2 * kUGTableScreenRowInset;
+	CGSize fitted = [(row.textValue ?: @"") sizeWithFont:[UIFont systemFontOfSize:17] constrainedToSize:CGSizeMake(textWidth, CGFLOAT_MAX) lineBreakMode:NSLineBreakByWordWrapping];
+	return UGTableScreenTextAreaHeight(ceil(fitted.height) + 2 * padding, kUGTableScreenTextAreaMinHeight, kUGTableScreenTextAreaMaxHeight);
+}
+
+- (void)addTextAreaToCell:(UITableViewCell *)cell row:(UGTableRow *)row tableView:(UITableView *)tableView {
+	CGFloat padding = kUGTableScreenTextAreaPadding;
+	CGFloat width = tableView.bounds.size.width - 2 * kUGTableScreenRowInset + 2 * padding;
+	UITextView *area = [[UITextView alloc] initWithFrame:CGRectMake(kUGTableScreenRowInset - padding, 0, width, [self textAreaHeightForRow:row tableView:tableView])];
+	area.font = [UIFont systemFontOfSize:17];
+	area.text = row.textValue;
+	area.textColor = [self titleColourForTone:row.tone];
+	area.backgroundColor = [UIColor clearColor];
+	area.delegate = self;
+	area.editable = !row.disabled;
+	area.returnKeyType = row.returnsToNext ? UIReturnKeyNext : UIReturnKeyDefault;
+	if (row.emailText || row.secureText || row.exactText || row.textSanitizer != UGTableTextSanitizerNone) {
+		area.autocapitalizationType = UITextAutocapitalizationTypeNone;
+		area.autocorrectionType = UITextAutocorrectionTypeNo;
+	}
+	area.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	if (row.placeholder.length) {
+		UILabel *hint = [[UILabel alloc] initWithFrame:CGRectMake(padding, padding, width - 2 * padding, 22)];
+		hint.tag = kUGTableScreenTextAreaHintTag;
+		hint.text = row.placeholder;
+		hint.font = area.font;
+		hint.textColor = [[UGTableKit environment] secondaryTextColour];
+		hint.backgroundColor = [UIColor clearColor];
+		hint.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		hint.hidden = row.textValue.length > 0;
+		[area addSubview:hint];
+	}
+	[cell.contentView addSubview:area];
 }
 
 - (void)addTitleColumnToCell:(UITableViewCell *)cell row:(UGTableRow *)row field:(UITextField *)field tableView:(UITableView *)tableView {
@@ -1482,6 +1545,31 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 			return NO;
 	}
 	return NO;
+}
+
+- (BOOL)textView:(UITextView *)textView shouldChangeTextInRange:(NSRange)range replacementText:(NSString *)text {
+	UGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:UGTableScreenCellContaining(textView)]];
+	return UGTableScreenTextAccepts(row.textLimit, textView.text ?: @"", range, text);
+}
+
+- (void)textViewDidChange:(UITextView *)textView {
+	UGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:UGTableScreenCellContaining(textView)]];
+	if (row.textSanitizer != UGTableTextSanitizerNone) {
+		NSString *clean = [UGTableRow sanitizedText:textView.text ?: @"" sanitizer:row.textSanitizer];
+		if (![clean isEqualToString:textView.text])
+			textView.text = clean;
+	}
+	row.textValue = textView.text;
+	UIView *hint = [textView viewWithTag:kUGTableScreenTextAreaHintTag];
+	if (hint)
+		hint.hidden = textView.text.length > 0;
+	if (row.textChanged)
+		row.textChanged(textView.text);
+	if (row.debounceAction)
+		[self scheduleDebounceForRow:row];
+	[self.tableView beginUpdates];
+	[self.tableView endUpdates];
+	[textView scrollRangeToVisible:textView.selectedRange];
 }
 
 - (void)textFieldChanged:(UITextField *)field {
