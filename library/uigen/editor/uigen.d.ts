@@ -115,6 +115,7 @@ declare module "uigen" {
     onPress?: EventValue;
   }
   export interface ScreenProps extends CommonProps {
+    background?: "clear";
     bottomButton?: Record<string, unknown>;
     closesWithDone?: boolean;
     copied?: TextValue;

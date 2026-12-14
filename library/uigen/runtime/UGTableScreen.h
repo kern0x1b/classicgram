@@ -3,6 +3,7 @@
 #import "UGTableSection.h"
 #import "UGPhotoViewer.h"
 
+@class UIColor;
 @class UIImage;
 @class UIViewController;
 
@@ -97,6 +98,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) NSString *searchStatus;
 @property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
+@property (nonatomic, strong) UIColor *background;
 @property (nonatomic, copy) NSString *intro;
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
