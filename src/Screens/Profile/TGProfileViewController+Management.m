@@ -789,7 +789,7 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray *chats, NSInteger total, TDError *error) {
+	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray<TDChat *> *chats, NSInteger total, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

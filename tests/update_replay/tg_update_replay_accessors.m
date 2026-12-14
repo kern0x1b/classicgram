@@ -215,9 +215,6 @@ static void TGReplayAddSupergroupReads(NSMutableArray *list) {
 	TGReplayAdd(list, @"TGGroupsStatusName(supergroup.status)", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return TGGroupsStatusName([c supergroupForChat:[c chatForId:i]].status);
 	});
-	TGReplayAdd(list, @"TGChannelsSimilarChatEntry", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
-		return TGChannelsSimilarChatEntry([c chatForId:i]);
-	});
 }
 
 static void TGReplayAddUserReads(NSMutableArray *list) {
