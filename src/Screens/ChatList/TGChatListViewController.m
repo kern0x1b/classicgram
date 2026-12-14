@@ -112,11 +112,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)buildRowCaches {
 	self.chats = @[];
-	self.avatars = [NSMutableDictionary dictionary];
-	self.avatarMinis = [NSMutableDictionary dictionary];
-	self.avatarsRequested = [NSMutableSet set];
-	self.avatarsInFlight = [NSMutableSet set];
-	self.avatarsFailedOnce = [NSMutableSet set];
+	self.avatarCache = [[TGChatListAvatarCache alloc] init];
 	self.listUnread = [NSMutableDictionary dictionary];
 	self.listUnreadIsNative = [NSMutableSet set];
 	self.storyPostersById = [NSMutableDictionary dictionary];

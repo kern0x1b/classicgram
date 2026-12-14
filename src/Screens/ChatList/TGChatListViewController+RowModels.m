@@ -135,7 +135,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	}
 
 	NSString *avatarKey = TGAvatarKeyForChat(chat);
-	UIImage *photo = avatarKey.length ? self.avatars[avatarKey] : nil;
+	UIImage *photo = avatarKey.length ? self.avatarCache.images[avatarKey] : nil;
 	if (isSaved)
 		photo = [TGIcons savedMessagesAvatarOfSide:kAvatar];
 	if (!photo)
