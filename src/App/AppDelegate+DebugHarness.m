@@ -1166,4 +1166,120 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	return YES;
 }
 
+- (UITabBarController *)tabControllerForHarness {
+	id candidate = self.rootViewController;
+	if ([candidate isKindOfClass:UITabBarController.class])
+		return candidate;
+
+	UIViewController *windowRoot = [UIApplication sharedApplication].keyWindow.rootViewController;
+	if ([windowRoot isKindOfClass:UISplitViewController.class]) {
+		for (UIViewController *pane in [(UISplitViewController *)windowRoot viewControllers]) {
+			if ([pane isKindOfClass:UITabBarController.class])
+				return (UITabBarController *)pane;
+			if ([pane isKindOfClass:UINavigationController.class]) {
+				UIViewController *root = [(UINavigationController *)pane viewControllers].firstObject;
+				if ([root isKindOfClass:UITabBarController.class])
+					return (UITabBarController *)root;
+			}
+		}
+	}
+	if ([windowRoot isKindOfClass:UITabBarController.class])
+		return (UITabBarController *)windowRoot;
+	return nil;
+}
+
+- (UIViewController *)presentedControllerOnScreen {
+	UIViewController *root = self.window.rootViewController;
+	UIViewController *presented = root.presentedViewController;
+	while (presented.presentedViewController)
+		presented = presented.presentedViewController;
+	if (!presented)
+		return nil;
+	if ([presented isKindOfClass:[UINavigationController class]])
+		return [(UINavigationController *)presented topViewController];
+	return presented;
+}
+
+- (UIViewController *)topControllerOnScreen {
+	UIViewController *presented = [self presentedControllerOnScreen];
+	if (presented)
+		return presented;
+	UINavigationController *detail = [RootViewController detailNavigationController];
+	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+		return detail.topViewController;
+	UITabBarController *tabs = [self tabControllerForHarness];
+	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)
+		return nil;
+	id nc = tabs.viewControllers[tabs.selectedIndex];
+	return [nc isKindOfClass:UINavigationController.class]
+		? [(UINavigationController *)nc topViewController]
+		: nc;
+}
+
+- (UITableView *)firstTableViewIn:(UIView *)root {
+	if ([root isKindOfClass:UITableView.class])
+		return (UITableView *)root;
+	for (UIView *sub in root.subviews) {
+		UITableView *found = [self firstTableViewIn:sub];
+		if (found)
+			return found;
+	}
+	return nil;
+}
+
+- (UIScrollView *)deepestScrollViewIn:(UIView *)root {
+	UIScrollView *found = nil;
+	for (UIView *sub in root.subviews) {
+		if ([sub isKindOfClass:UIScrollView.class])
+			found = (UIScrollView *)sub;
+		UIScrollView *nested = [self deepestScrollViewIn:sub];
+		if (nested)
+			found = nested;
+	}
+	return found;
+}
+
+- (UIView *)firstResponderUnder:(UIView *)view {
+	if (view.isFirstResponder)
+		return view;
+	for (UIView *sub in view.subviews) {
+		UIView *found = [self firstResponderUnder:sub];
+		if (found)
+			return found;
+	}
+	return nil;
+}
+
+- (UISearchBar *)searchBarUnder:(UIView *)view {
+	if ([view isKindOfClass:UISearchBar.class] && !view.hidden)
+		return (UISearchBar *)view;
+	for (UIView *sub in view.subviews) {
+		UISearchBar *found = [self searchBarUnder:sub];
+		if (found)
+			return found;
+	}
+	return nil;
+}
+
+- (void)fireGestureRecognizer:(UIGestureRecognizer *)recognizer {
+	NSArray *targets = [recognizer valueForKey:@"_targets"];
+	for (id container in targets) {
+		Ivar targetIvar = class_getInstanceVariable([container class], "_target");
+		Ivar actionIvar = class_getInstanceVariable([container class], "_action");
+		if (!targetIvar || !actionIvar)
+			continue;
+		id target = object_getIvar(container, targetIvar);
+		SEL action = *(SEL *)((__bridge void *)container + ivar_getOffset(actionIvar));
+		if (!target || !action || ![target respondsToSelector:action])
+			continue;
+		NSMethodSignature *signature = [target methodSignatureForSelector:action];
+		NSInvocation *call = [NSInvocation invocationWithMethodSignature:signature];
+		call.selector = action;
+		call.target = target;
+		if (signature.numberOfArguments > 2)
+			[call setArgument:&recognizer atIndex:2];
+		[call invoke];
+	}
+}
+
 @end

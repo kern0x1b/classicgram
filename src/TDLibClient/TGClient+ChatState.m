@@ -35,7 +35,6 @@
 #import "TGDiskCache.h"
 #import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
-#import "AppDelegate.h"
 #import <UIKit/UIKit.h>
 
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {

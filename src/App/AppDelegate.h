@@ -2,19 +2,6 @@
 #import "TGLoginCoordinator.h"
 #import "TGPerfLogging.h"
 
-void TGMarkLaunchStage(NSString *stage);
-void TGMarkOpenStage(NSString *stage);
-void TGBeginOpenTiming(void);
-void TGBeginOpenTimingFromTap(void);
-void TGMarkFirstFrame(NSString *stage);
-void TGRedirectLogToFile(void);
-void TGNoteImageReady(NSTimeInterval when);
-void TGMarkOpenFrame(NSString *stage);
-void TGMarkOpenSettledFrame(NSString *stage);
-
-unsigned long long TGResidentBytes(void);
-void TGMemMark(NSString *tag);
-
 @interface AppDelegate : UIResponder <UIApplicationDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) UIWindow *window;
