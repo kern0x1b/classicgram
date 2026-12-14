@@ -86,6 +86,8 @@ extern NSString *const TGThemeChangedNotification;
 - (UIColor *)groupedInfoColour;
 - (UIColor *)groupedDisabledColour;
 - (UIColor *)emptyStateColour;
+- (UIFont *)emptyStateTitleFont;
+- (UIFont *)emptyStateBodyFont;
 
 #pragma mark - service messages
 

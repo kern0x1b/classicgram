@@ -128,12 +128,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)buildSearchBar {
-	CGFloat searchWidth = self.view.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = self.tableView.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = [UIScreen mainScreen].applicationFrame.size.width;
-	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, searchWidth, 44)];
+	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
 	self.searchBar.placeholder = TGStr_DialogList_SearchLabelCompact();
 	[self styleSearchBar];
@@ -153,10 +148,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[[TGTheme shared] styleTabBar:self.tabBarController.tabBar];
-}
-
-- (void)loadView {
-	[super loadView];
 }
 
 - (void)viewDidLoad {
@@ -806,27 +797,13 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)buildEmptyContainer {
 	[self buildOverscrollFiller];
-	UIColor *ink = [UIColor colorWithRed:0x8b / 255.0f green:0x97 / 255.0f
-									blue:0xa5 / 255.0f
-								   alpha:1.0f];
 
-	self.emptyContainer = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
+	self.emptyContainer = [[TGEmptyStateView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
 	self.emptyContainer.userInteractionEnabled = YES;
 	self.emptyContainer.hidden = YES;
 
 	self.emptyContainer.iconView.image = [UIImage imageNamed:@"NoMessages.png"];
 
-	self.emptyContainer.titleLabel.textColor = ink;
-	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-
-	self.emptyContainer.bodyLabel.textColor = ink;
-	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
-
-	self.emptyContainer.actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.emptyContainer.actionButton.backgroundColor = [[TGTheme shared] accentColour];
-	self.emptyContainer.actionButton.layer.cornerRadius = 6;
-	self.emptyContainer.actionButton.clipsToBounds = YES;
-	[self.emptyContainer.actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.emptyContainer.actionButton addTarget:self action:@selector(emptyActionButtonTapped)
 							   forControlEvents:UIControlEventTouchUpInside];
 
@@ -899,14 +876,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)layoutEmptyContent {
-	CGFloat width = 250;
-	CGFloat height = [self.emptyContainer layoutContentWidth:width];
-
-	CGRect bounds = self.tableView.bounds;
-	CGRect frame = CGRectMake((int)((bounds.size.width - width) / 2),
-		bounds.origin.y + (int)((bounds.size.height - height) / 2), width, height);
-	if (!CGRectEqualToRect(self.emptyContainer.frame, frame))
-		self.emptyContainer.frame = frame;
+	[self.emptyContainer centerInBounds:self.tableView.bounds width:250];
 	if (self.emptyContainer.hidden) {
 		self.emptyContainer.hidden = NO;
 		[self.tableView bringSubviewToFront:self.emptyContainer];
@@ -950,10 +920,6 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)rebuildTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (width < 1)
-		width = self.view.bounds.size.width;
-	if (width < 1)
-		width = [UIScreen mainScreen].applicationFrame.size.width;
 	NSInteger archivedCount = [TGSettingsService archivedChats].count;
 	BOOL hasArchive = !self.showsArchive && self.folderId == 0 && archivedCount > 0;
 	if (!hasArchive)
