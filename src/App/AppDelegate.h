@@ -5,7 +5,7 @@
 void TGRedirectLogToFile(void);
 void TGMemMark(NSString *tag);
 
-@interface AppDelegate : UIResponder <UIApplicationDelegate, UIAlertViewDelegate>
+@interface AppDelegate : UIResponder <UIApplicationDelegate>
 
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) TGAppCoordinator *appCoordinator;
@@ -18,10 +18,7 @@ void TGMemMark(NSString *tag);
 @property (nonatomic, strong) NSString *filesCache;
 @property (nonatomic, strong) NSString *thumbDocCache;
 
-@property (nonatomic, copy) NSString *pendingBotStartLink;
 @property (nonatomic, strong) NSDate *lastHarnessCommandDate;
-@property (nonatomic, copy) NSString *pendingLanguagePackId;
-@property (nonatomic, copy) NSString *pendingInviteLink;
 @property (nonatomic, strong) NSString *token;
 @property (nonatomic, assign) BOOL showNotifications;
 @property (nonatomic, assign) BOOL deferredUIBuild;

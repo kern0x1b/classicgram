@@ -15,6 +15,9 @@
 @property (nonatomic, strong) UIViewController *rootViewController;
 @property (nonatomic, copy) NSString *currentPhoneNumber;
 @property (nonatomic, assign, readonly) BOOL chatListWillLayOut;
+@property (nonatomic, copy) NSString *pendingBotStartLink;
+@property (nonatomic, copy) NSString *pendingInviteLink;
+@property (nonatomic, copy) NSString *pendingLanguagePackId;
 
 - (void)applyKnownAuthState;
 - (void)notePendingNotificationChatId:(int64_t)chatId threadId:(int64_t)threadId;

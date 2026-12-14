@@ -1,5 +1,6 @@
 #import "TGDetailPlaceholderView.h"
 #import "AppDelegate+Private.h"
+#import "TGAppCoordinator+URLRouting.h"
 #import "RootViewController.h"
 #import "TGAccountManager.h"
 #import "TGAppLog.h"
@@ -7,6 +8,7 @@
 #import "TGBackgroundSuspension.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
+#import "TGDebugScheme.h"
 #import "TGChatHistoryCache.h"
 #import "TGChatListHelpers.h"
 #import "TGChatService.h"
@@ -189,10 +191,25 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 	if ([launchURL isKindOfClass:[NSURL class]]) {
 		__weak typeof(self) weakDelegate = self;
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[weakDelegate handleAppURL:launchURL];
+			[weakDelegate handleURL:launchURL];
 		});
 	}
 	return YES;
+}
+
+- (BOOL)application:(UIApplication *)application
+			openURL:(NSURL *)url
+  sourceApplication:(NSString *)sourceApplication
+		 annotation:(id)annotation {
+	return [self handleURL:url];
+}
+
+- (BOOL)handleURL:(NSURL *)url {
+#if TG_INTERNAL_BUILD
+	if ([url.scheme isEqualToString:TG_DEBUG_SCHEME])
+		return [self handleDebugHarnessURL:url];
+#endif
+	return [self.appCoordinator handleAppURL:url];
 }
 
 #pragma mark - memory
@@ -270,26 +287,6 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 		return;
 	}
 	[self.appCoordinator notePendingNotificationChatId:chatId threadId:threadId];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kAppLanguagePackAlertTag) {
-		[self handleLanguagePackAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-
-	if (alertView.tag == kAppJoinLinkAlertTag) {
-		[self handleJoinLinkAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-
-	if (alertView.tag != kAppBotStartAlertTag)
-		return;
-	NSString *link = self.pendingBotStartLink;
-	self.pendingBotStartLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !link.length)
-		return;
-	[self startPendingAppBotLink:link];
 }
 
 @end
