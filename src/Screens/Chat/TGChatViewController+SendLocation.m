@@ -225,7 +225,6 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)sendVenueWithCachedLocation:(CLLocation *)fix {
 	if (!fix || !self.venueTitle.length)
 		return;
-	__weak typeof(self) weakSelf = self;
 	[TGMessageService sendVenueWithTitle:self.venueTitle
 								  address:(self.venueAddress ?: @"")
 				 latitude:fix.coordinate.latitude
@@ -233,9 +232,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 								   toChat:self.chatId
 								  replyTo:self.replyToId
 								  options:[self sendOptionsDictionary]
-							   completion:^(TDMessage *message, TDError *error) {
-								   [weakSelf reload];
-							   }];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 	self.venueTitle = nil;
 	self.venueAddress = nil;
 	self.venuePrefetchedLocation = nil;

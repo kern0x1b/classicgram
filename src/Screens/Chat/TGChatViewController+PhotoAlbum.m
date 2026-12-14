@@ -120,9 +120,8 @@
 								  spoiler:spoiler
 					  selfDestructSeconds:[self mediaSelfDestruct]
 								  options:sendOptions
-							   completion:[self mediaSendCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
 								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
-								   [chat reload];
 							   }]];
 		[self clearMediaSelfDestruct];
 		return;

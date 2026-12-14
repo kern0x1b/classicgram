@@ -116,18 +116,14 @@
 	[self presentSendPreviewForImage:image videoPath:nil videoDuration:0 videoSize:CGSizeZero];
 }
 
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text {
-	return [self mediaSendCompletionWithText:text afterSend:nil];
-}
-
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendCompletionWithText:(NSString *)text afterSend:(void (^)(TGChatViewController *chat))afterSend {
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendCompletionWithTitle:(NSString *)title afterSend:(void (^)(TGChatViewController *chat))afterSend {
 	__weak typeof(self) weakSelf = self;
-	return ^(__unused TDMessage *message, TDError *error) {
+	return ^(TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error)
-			[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+		if (error && !message)
+			[strongSelf showAlertTitle:title message:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish())];
 		if (afterSend)
 			afterSend(strongSelf);
 	};
@@ -213,7 +209,7 @@
 								  spoiler:spoiler
 					  selfDestructSeconds:destruct
 								  options:sendOptions
-							   completion:[strongSelf mediaSendCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+							   completion:[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
 								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
 							   }]];
 			[strongSelf clearComposeState];
@@ -224,9 +220,8 @@
 		__typeof__(strongSelf.directMessagesTopicId) topicId = strongSelf.directMessagesTopicId;
 		__typeof__(strongSelf.replyToId) replyToId = strongSelf.replyToId;
 		void (^sent)(TDMessage *, TDError *) =
-			[strongSelf mediaSendCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
+			[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
 				[TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
-				[chat reload];
 			}];
 		[strongSelf clearComposeState];
 		[strongSelf stageImageForSending:image completion:^(NSString *path) {

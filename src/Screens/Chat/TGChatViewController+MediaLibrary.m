@@ -117,9 +117,7 @@
 								 duration:(NSInteger)[seconds doubleValue]
 								  caption:@""
 								  options:[strongSelf sendOptionsDictionary]
-							   completion:[strongSelf mediaSendCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
-								   [chat reload];
-							   }]];
+							   completion:[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 			[strongSelf clearComposeState];
 		});
 	}];
@@ -172,9 +170,7 @@
 									width:(NSInteger)fabs(animationSize.width)
 								   height:(NSInteger)fabs(animationSize.height)
 								  options:[self sendOptionsDictionary]
-							   completion:[self mediaSendCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
-								   [chat reload];
-							   }]];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 		[self clearComposeState];
 		return;
 	}

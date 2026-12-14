@@ -202,7 +202,7 @@ const NSInteger kAlbumBatchLimit = 10;
 								 duration:(NSInteger)duration
 									 side:side
 								  options:sendOptions
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 
 	[self clearComposeState];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
