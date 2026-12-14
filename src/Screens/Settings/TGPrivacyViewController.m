@@ -1,5 +1,6 @@
 #import "TGPasswordCheckOutcome.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGPrivacyListBridge.h"
@@ -323,17 +324,16 @@
 
 #pragma mark - flows
 
-- (void)confirmAccountDeletion {
+- (void)confirmAccountDeletionFromView:(UIView *)view {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-													message:TGStr_DeleteAccount_ConfirmationAlertText()
-											  cancelButtonTitle:TGStr_Common_Cancel()
-													okButtonTitle:TGStr_Common_Delete()
-												 completionBlock:^(bool okButtonPressed) {
-													 if (okButtonPressed)
-														 [weakSelf beginAccountDeletion];
-												 }];
-	[alert show];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:@"delete" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"delete"])
+				[weakSelf beginAccountDeletion];
+		}
+		target:self];
+	[sheet tg_showFromRect:view.bounds inView:view];
 }
 
 - (void)beginAccountDeletion {

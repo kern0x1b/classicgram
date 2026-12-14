@@ -1,5 +1,6 @@
 #import "TGPasswordCheckOutcome.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGComplaintAlert.h"
 #import "TGPrivacyViewController.h"
 #import "TGDateUtils.h"
@@ -734,26 +735,26 @@
 
 - (void)confirmStartingPasswordReset {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
-													message:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
-											  cancelButtonTitle:TGStr_Common_Cancel()
-													okButtonTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction()
-												completionBlock:^(bool okButtonPressed) {
-													if (okButtonPressed)
-														[weakSelf startPasswordReset];
-												}];
-	[alert show];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction() action:@"reset" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"reset"])
+				[weakSelf startPasswordReset];
+		}
+		target:self];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"start_reset"] inView:self.tableView];
 }
 
 - (void)confirmDisablingPassword {
 	__weak typeof(self) weakSelf = self;
-	[self confirmWithTitle:nil
-				   message:TGStr_TwoStepAuth_RemovePasswordConfirmText()
-			   cancelTitle:TGStr_Common_Cancel()
-				   okTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff()
-				   perform:^{
-					   [weakSelf startDisablePassword];
-				   }];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_TwoStepAuth_RemovePasswordConfirmText()
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff() action:@"remove" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"remove"])
+				[weakSelf startDisablePassword];
+		}
+		target:self];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"remove_password"] inView:self.tableView];
 }
 
 - (void)confirmCancellingReset {
