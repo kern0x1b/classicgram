@@ -57,6 +57,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 - (void)handleUpdate:(TDCall *)call;
 
 - (void)reactivateAudioSessionAfterInterruption;
+- (void)activateToneAudioSession;
 
 - (NSTimeInterval)duration;
 
