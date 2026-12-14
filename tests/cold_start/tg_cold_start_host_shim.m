@@ -11,7 +11,7 @@ CGSize TGColdStartExpectedSize(NSString *text, UIFont *font) {
 	return CGSizeMake(ceil(text.length * font.pointSize * 0.5), ceil(font.lineHeight));
 }
 
-CGSize TGEmojiTextSizeUncached(NSString *text, UIFont *font, CGSize limit,
+CGSize TGColdStartFreshMeasure(NSString *text, UIFont *font, CGSize limit,
 	NSLineBreakMode mode, NSInteger maxLines) {
 	return TGColdStartExpectedSize(text, font);
 }

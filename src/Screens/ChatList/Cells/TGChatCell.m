@@ -575,7 +575,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		tagWidth = MIN(64, tagTextWidth + 10);
 		titleWidth -= tagWidth + 6;
 	}
-	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
+	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1, TGEmojiTextSize).width);
 	if (titleWidth < 0)
 		titleWidth = 0;
 	CGFloat titleHeight = MAX(20.0f, ceil(self.titleLabel.font.lineHeight));
@@ -619,7 +619,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		previewFrame.size.height -= authorHeight - 2;
 	}
 	CGSize previewFits = TGChatCellMeasure(self.previewLabel.text, self.previewLabel.font,
-		previewFrame.size, NSLineBreakByTruncatingTail, 2);
+		previewFrame.size, NSLineBreakByTruncatingTail, 2, TGEmojiTextSize);
 	if (previewFits.height > 0)
 		previewFrame.size.height = MIN(previewFrame.size.height,
 			ceil(previewFits.height));
