@@ -36,6 +36,23 @@ struct GeneratedTypecheckTests {
         #expect(request.fields.first?.description == "Chat identifier @unrelated text")
     }
 
+    @Test func functionsDeclareTheirResponseType() throws {
+        let tl = """
+        //@class Sample @description A sample abstract type
+
+        //@description A sample object
+        sampleObject = Sample;
+
+        ---functions---
+
+        //@description A sample request
+        sampleRequest = Sample;
+        """
+        let generation = try Generator(schema: Parser(text: tl).parse()).generate()
+        let file = try #require(generation.files.first { $0.path == "Functions/SampleRequest.swift" })
+        #expect(file.text.contains("extension SampleRequest: TDFunction {\n    public typealias Response = Sample\n}"))
+    }
+
     @Test func pinnedSchemaGeneratesAndTypechecks() throws {
         let schemaURL = repositoryRoot.appendingPathComponent("tdlib/td_api.tl")
         let schema = try Parser(text: String(contentsOf: schemaURL, encoding: .utf8)).parse()
