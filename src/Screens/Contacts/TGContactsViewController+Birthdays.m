@@ -43,7 +43,7 @@
 			[weakSelf sendBirthdaySuggestionToUser:u date:picked.date];
 	};
 	CGRect anchor = [self rectForUserRow:u];
-	if (CGRectIsNull(anchor))
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && CGRectIsNull(anchor))
 		return;
 	[sheet showFromRect:anchor inView:self.tableView];
 }

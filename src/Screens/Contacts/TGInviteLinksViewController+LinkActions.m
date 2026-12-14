@@ -149,9 +149,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForLinkRow:link revoked:revoked] inView:self.tableView];
 }
 
 - (void)failedWithMessage:(NSString *)message {

@@ -172,11 +172,7 @@
 			 cancelButtonIndex:&cancelButtonIndex];
 	self.actionKeys = keys;
 	sheet.tag = 2;
-	CGRect anchor = [self rectForUserRow:u];
-	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && !CGRectIsNull(anchor))
-		[sheet showFromRect:anchor inView:self.tableView animated:YES];
-	else
-		[self presentSheet:sheet];
+	[self presentSheet:sheet forUserRow:u];
 }
 
 - (void)startSecretChatWithUser:(TDUser *)u {
@@ -292,7 +288,18 @@
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = 7;
-	[self presentSheet:sheet];
+	[self presentSheet:sheet forUserRow:u];
+}
+
+- (void)presentSheet:(UIActionSheet *)sheet forUserRow:(TDUser *)u {
+	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
+		[self presentSheet:sheet];
+		return;
+	}
+	CGRect anchor = [self rectForUserRow:u];
+	if (CGRectIsNull(anchor))
+		return;
+	[sheet showFromRect:anchor inView:self.tableView animated:YES];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {

@@ -128,6 +128,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 - (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath;
 - (CGRect)rectForUserRow:(TDUser *)user;
+- (void)presentSheet:(UIActionSheet *)sheet forUserRow:(TDUser *)u;
 
 @end
 

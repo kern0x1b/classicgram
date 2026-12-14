@@ -1,4 +1,22 @@
 #import "TGInviteLinksFields.h"
+#import "TDLib.h"
+
+NSString *TGInviteLinksLinkKey(TDChatInviteLink *link) {
+	return [@"link:" stringByAppendingString:link.inviteLink ?: @""];
+}
+
+NSString *TGInviteLinksRowKey(NSDictionary *row) {
+	id link = [row isKindOfClass:[NSDictionary class]] ? row[@"link"] : nil;
+	if ([link isKindOfClass:TDChatInviteLink.class])
+		return TGInviteLinksLinkKey(link);
+	id request = [row isKindOfClass:[NSDictionary class]] ? row[@"request"] : nil;
+	if ([request isKindOfClass:TDChatJoinRequest.class])
+		return [NSString stringWithFormat:@"request:%lld", (long long)((TDChatJoinRequest *)request).userId];
+	id action = [row isKindOfClass:[NSDictionary class]] ? row[@"action"] : nil;
+	if ([action isKindOfClass:NSString.class])
+		return [@"action:" stringByAppendingString:action];
+	return TGInviteLinksRowTitle(row) ?: @"";
+}
 
 NSString *TGInviteLinksRowTitle(NSDictionary *row) {
 	id value = [row isKindOfClass:[NSDictionary class]] ? row[@"title"] : nil;
