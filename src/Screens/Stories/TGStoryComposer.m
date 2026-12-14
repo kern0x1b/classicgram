@@ -18,8 +18,9 @@
 #import "TGStoryComposerPrivacyReset.h"
 #import "TGStoryHelpers.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
-@interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
+@interface TGStoryComposer () {
 	UIViewController *_host;
 	NSArray<TGStoryPostTarget *> *_chats;
 	int64_t _asChatId;
@@ -279,43 +280,39 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 }
 
 - (void)openPickerWithSource:(UIImagePickerControllerSourceType)source video:(BOOL)video {
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	if (video) {
-		picker.mediaTypes = [NSArray arrayWithObject:(NSString *)kUTTypeMovie];
-		picker.videoQuality = UIImagePickerControllerQualityTypeMedium;
-		picker.videoMaximumDuration = 60.0;
-	} else {
-		picker.mediaTypes = [NSArray arrayWithObject:(NSString *)kUTTypeImage];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:_host sourceType:source mediaTypes:video ? @[ (NSString *)kUTTypeMovie ] : @[ (NSString *)kUTTypeImage ]
+						  allowsEditing:YES
+							 anchorRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view
+							  configure:^(UIImagePickerController *picker) {
+		if (video) {
+			picker.videoQuality = UIImagePickerControllerQualityTypeMedium;
+			picker.videoMaximumDuration = 60.0;
+		}
 	}
-	[_host presentViewController:picker animated:YES completion:nil];
+							 completion:^(NSDictionary *info) {
+		TGStoryComposer *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!info)
+			[strongSelf finishPosted:NO];
+		else
+			[strongSelf handlePickedMediaInfo:info];
+	}];
 }
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	(void)picker;
-	[_host tg_dismissListControllerAnimated:YES completion:nil];
-	[self finishPosted:NO];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	(void)picker;
-
+- (void)handlePickedMediaInfo:(NSDictionary *)info {
 	_stageFailure = nil;
 
 	NSURL *movie = [info objectForKey:UIImagePickerControllerMediaURL];
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
-		[_host tg_dismissListControllerAnimated:YES completion:^{
-			if (![self isOpen])
-				return;
-			if (staged)
-				[self presentOptions];
-			else
-				[self failStaging:TGStr_Stories_CouldNotPrepareTheVideo()];
-		}];
+		if (![self isOpen])
+			return;
+		if (staged)
+			[self presentOptions];
+		else
+			[self failStaging:TGStr_Stories_CouldNotPrepareTheVideo()];
 		return;
 	}
 
@@ -324,14 +321,12 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		image = [info objectForKey:UIImagePickerControllerOriginalImage];
 
 	void (^finish)(BOOL) = ^(BOOL staged) {
-		[_host tg_dismissListControllerAnimated:YES completion:^{
-			if (![self isOpen])
-				return;
-			if (staged)
-				[self presentOptions];
-			else
-				[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
-		}];
+		if (![self isOpen])
+			return;
+		if (staged)
+			[self presentOptions];
+		else
+			[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
 	};
 	if ([image isKindOfClass:[UIImage class]])
 		[self stageImage:image completion:finish];
