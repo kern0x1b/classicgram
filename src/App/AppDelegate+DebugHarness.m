@@ -807,7 +807,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"search"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UINavigationController *nc = [self navigationControllerForPush];
+			UINavigationController *nc = [self.appCoordinator navigationControllerForPush];
 			if (!nc) {
 				NSLog(@"search: no navigation controller on screen");
 				return;
