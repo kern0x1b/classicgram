@@ -2,7 +2,7 @@
 #import "TGDeviceListBridge.h"
 #import "TGDeviceModels.h"
 #import "TGDeviceFields.h"
-#import "TGCapabilities.h"
+#import "TGDeviceCapabilities.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -29,7 +29,7 @@
 - (void)loadModelsWithCompletion:(void (^)(TGDeviceModels *container, NSError *error))completion {
 	NSMutableArray *models = [NSMutableArray array];
 	NSInteger index = 0;
-	for (TGCapability *capability in [TGCapabilities all]) {
+	for (TGCapability *capability in [TGDeviceCapabilities all]) {
 		NSString *identifier = [NSString stringWithFormat:@"capability.%ld", (long)index];
 		NSString *detail = capability.available
 			? TGStr_Device_CapabilityOn()
@@ -93,7 +93,7 @@
 }
 
 - (NSString *)featuresFooter {
-	if ([TGCapabilities all].count == 0)
+	if ([TGDeviceCapabilities all].count == 0)
 		return TGStr_Device_NoFeaturesFooter();
 	return TGStr_Device_FeaturesFooter();
 }

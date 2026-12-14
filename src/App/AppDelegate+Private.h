@@ -27,8 +27,6 @@ extern void TGEmojiPurgeImages(void);
 @interface AppDelegate (Private)
 
 - (void)buildWindowAndInitialUI;
-- (void)installCrossLayerProviders;
-- (void)installMusicPlayerBarHooks;
 - (void)handleBotStartLinkURL:(NSURL *)url;
 - (void)startPendingAppBotLink:(NSString *)link;
 - (void)addBotFromLink:(NSString *)link;
