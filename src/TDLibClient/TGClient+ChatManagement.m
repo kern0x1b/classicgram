@@ -894,7 +894,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
 									  return;
 								  }
-								  BOOL canSend = [[permissions flagDictionary][@"can_send_basic_messages"] boolValue];
+								  BOOL canSend = permissions.canSendBasicMessages;
 								  int64_t supergroupId = TGCMSupergroupIdOf(chat);
 								  if (!isChannel && supergroupId) {
 									  [innerSelf sendFunction:[[TDGetSupergroupFullInfo alloc]

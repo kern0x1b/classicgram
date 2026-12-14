@@ -58,7 +58,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 @property (nonatomic, strong) TDBasicGroup *groupBasicGroup;
 @property (nonatomic, strong) TDSupergroup *groupSupergroup;
 @property (nonatomic, strong) TDSupergroupFullInfo *groupSupergroupFullInfo;
-@property (nonatomic, strong) NSDictionary *myRights;
+@property (nonatomic, strong) TDChatAdministratorRights *myRights;
 @property (nonatomic, copy) NSString *myStatus;
 @property (nonatomic, copy) NSArray *manageActions;
 @property (nonatomic, assign) int64_t pendingUserId;
@@ -429,7 +429,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							 if (!strongSelf)
 								 return;
 							 if (member)
-								 strongSelf.myRights = TGGroupsAdministratorRightFlags(member.status);
+								 strongSelf.myRights = TGGroupsAdministratorRightsOf(member.status);
 							 if (member)
 								 strongSelf.myStatus = TGGroupsStatusName(member.status);
 							 [strongSelf refreshScreen];
@@ -574,11 +574,11 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return [NSArray array];
 
 	NSMutableArray *actions = [NSMutableArray array];
-	if ([self iMay:@"can_invite_users"])
+	if ([self iMayInviteUsers])
 		[actions addObject:@"addMembers"];
-	if ([self isSupergroup] && [self iMay:@"can_restrict_members"])
+	if ([self isSupergroup] && [self iMayRestrictMembers])
 		[actions addObject:@"defaultPermissions"];
-	if ([self isSupergroup] && [self iMay:@"can_change_info"])
+	if ([self isSupergroup] && [self iMayChangeInfo])
 		[actions addObject:@"publicLink"];
 	if (![self isSupergroup] && [self.myStatus isEqualToString:@"creator"])
 		[actions addObject:@"upgrade"];
@@ -718,7 +718,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 										   if (!last)
 											   return;
 										   if (member)
-											   last.myRights = TGGroupsAdministratorRightFlags(member.status);
+											   last.myRights = TGGroupsAdministratorRightsOf(member.status);
 										   if (member)
 											   last.myStatus = TGGroupsStatusName(member.status);
 										   [last reload];
@@ -729,12 +729,28 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   }];
 }
 
-- (BOOL)iMay:(NSString *)right {
-	if ([self.myStatus isEqualToString:@"creator"])
-		return YES;
-	if (![self.myRights isKindOfClass:NSDictionary.class])
-		return NO;
-	return [[self.myRights objectForKey:right] boolValue];
+- (BOOL)iAmCreator {
+	return [self.myStatus isEqualToString:@"creator"];
+}
+
+- (BOOL)iMayInviteUsers {
+	return [self iAmCreator] || self.myRights.canInviteUsers;
+}
+
+- (BOOL)iMayRestrictMembers {
+	return [self iAmCreator] || self.myRights.canRestrictMembers;
+}
+
+- (BOOL)iMayChangeInfo {
+	return [self iAmCreator] || self.myRights.canChangeInfo;
+}
+
+- (BOOL)iMayPromoteMembers {
+	return [self iAmCreator] || self.myRights.canPromoteMembers;
+}
+
+- (BOOL)iMayDeleteMessages {
+	return [self iAmCreator] || self.myRights.canDeleteMessages;
 }
 
 #pragma mark - member menu
@@ -828,9 +844,9 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return [NSArray array];
 
 	NSMutableArray *actions = [NSMutableArray array];
-	BOOL mayRestrict = [self iMay:@"can_restrict_members"];
-	BOOL mayPromote = [self iMay:@"can_promote_members"];
-	BOOL mayDelete = [self iMay:@"can_delete_messages"];
+	BOOL mayRestrict = [self iMayRestrictMembers];
+	BOOL mayPromote = [self iMayPromoteMembers];
+	BOOL mayDelete = [self iMayDeleteMessages];
 
 	if ([status isEqualToString:@"banned"]) {
 		if (mayRestrict)
