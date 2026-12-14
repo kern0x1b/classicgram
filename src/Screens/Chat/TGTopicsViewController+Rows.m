@@ -12,14 +12,14 @@
 	NSMutableArray *rest = [NSMutableArray array];
 	if (self.searchResults) {
 		for (TDForumTopic *topic in self.searchResults) {
-			BOOL canDelete = !self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic];
+			BOOL canDelete = !self.isEditing && !topic.info.isGeneral && [self canDeleteTopic:topic];
 			[rest addObject:[TGTopicRowModel modelWithTopic:topic avatar:[self avatarForTopic:topic] canDelete:canDelete]];
 		}
 	} else {
 		NSInteger pinnedCount = [self pinnedCount];
 		for (NSInteger index = 0; index < (NSInteger)self.topics.count; index++) {
 			TDForumTopic *topic = self.topics[index];
-			BOOL canDelete = !self.reordering && !topic.info.isGeneral && [self canDeleteTopic:topic];
+			BOOL canDelete = !self.isEditing && !topic.info.isGeneral && [self canDeleteTopic:topic];
 			TGTopicRowModel *model = [TGTopicRowModel modelWithTopic:topic avatar:[self avatarForTopic:topic] canDelete:canDelete];
 			if (index < pinnedCount)
 				[pinned addObject:model];
@@ -59,7 +59,7 @@
 }
 
 - (void)openTopic:(TDForumTopic *)topic {
-	if (self.reordering)
+	if (self.isEditing)
 		return;
 	[self.view endEditing:YES];
 

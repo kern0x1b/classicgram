@@ -40,7 +40,7 @@
 }
 
 - (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId {
-	if (self.reordering)
+	if (self.isEditing)
 		return;
 
 	CGPoint where = CGPointZero;
