@@ -69,10 +69,6 @@ UIColor *TGSenderColour(int64_t userId);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-extern const NSInteger kVideoNoteOverlayTag;
-extern const NSInteger kRoundNoteRimTag;
-extern const NSInteger kRoundNoteBadgeTag;
-extern const NSInteger kRoundNoteMuteTag;
 
 extern const CGFloat kRoundNoteRimInset;
 extern const CGFloat kRoundNoteRingWidth;
@@ -414,6 +410,15 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSArray<TGMessagePresentation *> *pinnedMessages;
 @property (nonatomic, assign) NSInteger pinnedIndex;
 @property (nonatomic, strong) UIView *pinnedBanner;
+@property (nonatomic, strong) UILabel *pinnedBannerCaptionLabel;
+@property (nonatomic, strong) UILabel *pinnedBannerBodyLabel;
+@property (nonatomic, strong) UIView *pinnedBannerHighlightPlate;
+@property (nonatomic, strong) UIView *videoNoteOverlayPlate;
+@property (nonatomic, strong) UIView *actionBarCloseButton;
+@property (nonatomic, strong) NSMutableArray *actionBarButtons;
+@property (nonatomic, strong) NSMutableArray *actionBarDividers;
+@property (nonatomic, strong) NSHashTable *peerGestureViews;
+@property (nonatomic, strong) NSMapTable *spoilerCoversByView;
 @property (nonatomic, assign) CGFloat pinnedBannerInset;
 @property (nonatomic, strong) NSArray *messagesBeforePinnedList;
 @property (nonatomic, strong) UIBarButtonItem *rightItemBeforePinnedList;
@@ -568,7 +573,8 @@ extern const NSInteger kHistoryPageLimit;
 #import "TGChatViewController+Checklist.h"
 #import "TGChatViewController+ComposeBanner.h"
 #import "TGChatViewController+Composer.h"
-#import "TGChatViewController+Core.h"
+#import "TGChatViewController+DisplayRows.h"
+#import "TGChatViewController+MessageUpdates.h"
 #import "TGChatViewController+Downloads.h"
 #import "TGChatViewController+Drafts.h"
 #import "TGChatViewController+FloatingControls.h"

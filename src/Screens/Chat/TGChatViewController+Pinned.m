@@ -18,10 +18,6 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGChatPinnedBannerLayout.h"
 
-static const NSInteger kPinnedBannerHighlightTag = 991;
-static const NSInteger kPinnedBannerCaptionTag = 992;
-static const NSInteger kPinnedBannerBodyTag = 993;
-
 @implementation TGChatViewController (Pinned)
 
 static NSString *TGPinnedBannerLoadingText(void) {
@@ -131,8 +127,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *text = [self pinnedBannerBodyFor:m];
 	NSString *caption = [self pinnedBannerCaption];
 
-	UILabel *captionLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerCaptionTag];
-	UILabel *bodyLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerBodyTag];
+	UILabel *captionLabel = self.pinnedBannerCaptionLabel;
+	UILabel *bodyLabel = self.pinnedBannerBodyLabel;
 	if (captionLabel && bodyLabel) {
 		captionLabel.text = caption;
 		bodyLabel.text = text;
@@ -213,6 +209,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return;
 	[self.pinnedBanner removeFromSuperview];
 	self.pinnedBanner = nil;
+	self.pinnedBannerCaptionLabel = nil;
+	self.pinnedBannerBodyLabel = nil;
+	self.pinnedBannerHighlightPlate = nil;
 	UIEdgeInsets insets = self.table.contentInset;
 	insets.top -= self.pinnedBannerInset;
 	self.pinnedBannerInset = 0;
@@ -264,7 +263,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	caption.textColor = [UIColor colorWithRed:0.302f green:0.408f blue:0.549f alpha:1.0f];
 	caption.backgroundColor = [UIColor clearColor];
 	caption.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	caption.tag = kPinnedBannerCaptionTag;
+	self.pinnedBannerCaptionLabel = caption;
 	[banner addSubview:caption];
 
 	UILabel *body = [[TGEmojiLabel alloc] initWithFrame:
@@ -275,7 +274,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	body.backgroundColor = [UIColor clearColor];
 	body.numberOfLines = 1;
 	body.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	body.tag = kPinnedBannerBodyTag;
+	self.pinnedBannerBodyLabel = body;
 	[banner addSubview:body];
 
 	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -303,7 +302,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	litPlate.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	litPlate.userInteractionEnabled = NO;
 	litPlate.alpha = 0.0f;
-	litPlate.tag = kPinnedBannerHighlightTag;
+	self.pinnedBannerHighlightPlate = litPlate;
 	[banner addSubview:litPlate];
 
 	[self.view addSubview:banner];
@@ -318,12 +317,12 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[self updateShortContentInset];
 }
 
-- (void)pinnedBannerPressed:(UIControl *)banner {
-	[banner viewWithTag:kPinnedBannerHighlightTag].alpha = 1.0f;
+- (void)pinnedBannerPressed:(UIControl *)__unused banner {
+	self.pinnedBannerHighlightPlate.alpha = 1.0f;
 }
 
-- (void)pinnedBannerReleased:(UIControl *)banner {
-	UIView *lit = [banner viewWithTag:kPinnedBannerHighlightTag];
+- (void)pinnedBannerReleased:(UIControl *)__unused banner {
+	UIView *lit = self.pinnedBannerHighlightPlate;
 	[UIView animateWithDuration:0.2 delay:0.0
 						options:UIViewAnimationOptionBeginFromCurrentState
 					 animations:^{ lit.alpha = 0.0f; }

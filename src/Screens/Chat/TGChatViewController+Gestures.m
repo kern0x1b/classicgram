@@ -472,8 +472,6 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	return self.table;
 }
 
-static const NSInteger kPeerTapTag = 0x9300;
-
 - (UILongPressGestureRecognizer *)peerHoldRecognizer {
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
 		initWithTarget:self
@@ -484,13 +482,17 @@ static const NSInteger kPeerTapTag = 0x9300;
 }
 
 - (void)attachPeerGesturesTo:(UIView *)view {
-	if (!view || view.tag == kPeerTapTag)
+	if (!view)
 		return;
+	if (!self.peerGestureViews)
+		self.peerGestureViews = [NSHashTable weakObjectsHashTable];
+	if ([self.peerGestureViews containsObject:view])
+		return;
+	[self.peerGestureViews addObject:view];
 	[view addGestureRecognizer:[[UITapGestureRecognizer alloc]
 								   initWithTarget:self
 										   action:@selector(peerTapped:)]];
 	[view addGestureRecognizer:[self peerHoldRecognizer]];
-	view.tag = kPeerTapTag;
 }
 
 - (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell {

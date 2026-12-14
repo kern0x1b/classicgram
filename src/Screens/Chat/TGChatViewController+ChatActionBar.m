@@ -96,9 +96,6 @@
 }
 
 - (void)buildActionBarViewWithSpecs:(NSArray *)specs {
-	static const NSInteger kActionBarCloseTag = 8999;
-	static const NSInteger kActionBarButtonBase = 9100;
-
 	if (!self.actionBarView) {
 		self.actionBarView = [[UIView alloc] initWithFrame:
 				TGChatActionBarFrame(self.view.bounds.size.width, CGRectGetMinY(self.inputBar.frame))];
@@ -115,7 +112,7 @@
 		[self.actionBarView addSubview:hair];
 
 		UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
-		close.tag = kActionBarCloseTag;
+		self.actionBarCloseButton = close;
 		close.titleLabel.font = [UIFont systemFontOfSize:20];
 		[close setTitle:@"×" forState:UIControlStateNormal];
 		[close setTitleColor:[[TGTheme shared] secondaryTextColour]
@@ -129,12 +126,13 @@
 	}
 
 	CGFloat width = self.actionBarView.bounds.size.width;
-	for (UIView *sub in [self.actionBarView.subviews copy])
-		if (sub.tag >= kActionBarButtonBase)
-			[sub removeFromSuperview];
-
-	UIView *close = [self.actionBarView viewWithTag:kActionBarCloseTag];
-	close.frame = TGChatActionBarCloseFrame(width);
+	for (UIView *sub in self.actionBarButtons)
+		[sub removeFromSuperview];
+	for (UIView *sub in self.actionBarDividers)
+		[sub removeFromSuperview];
+	self.actionBarButtons = [NSMutableArray array];
+	self.actionBarDividers = [NSMutableArray array];
+	self.actionBarCloseButton.frame = TGChatActionBarCloseFrame(width);
 
 	NSInteger count = (NSInteger)specs.count;
 	if (!count) {
@@ -149,7 +147,7 @@
 		[actions addObject:spec[@"action"] ?: NSNull.null];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.tag = kActionBarButtonBase + i;
+		[self.actionBarButtons addObject:button];
 		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
 		button.frame = TGChatActionBarButtonFrame(width, count, i);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
@@ -166,7 +164,7 @@
 		if (i > 0) {
 			UIView *divider = [[UIView alloc] initWithFrame:
 					TGChatActionBarDividerFrame(width, count, i)];
-			divider.tag = kActionBarButtonBase + 50 + i;
+			[self.actionBarDividers addObject:divider];
 			divider.backgroundColor = [[TGTheme shared] separatorColour];
 			divider.userInteractionEnabled = NO;
 			[self.actionBarView addSubview:divider];
@@ -217,7 +215,7 @@
 }
 
 - (void)actionBarButtonTapped:(UIButton *)sender {
-	NSInteger index = sender.tag - 9100;
+	NSInteger index = [self.actionBarButtons indexOfObjectIdenticalTo:sender];
 	if (index < 0 || index >= (NSInteger)self.actionBarActions.count)
 		return;
 	id entry = self.actionBarActions[index];

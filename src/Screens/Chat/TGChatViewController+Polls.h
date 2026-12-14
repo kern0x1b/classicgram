@@ -7,4 +7,6 @@
 - (void)retractPollVoteForRow:(NSInteger)row;
 - (NSString *)pollSubtitleFor:(TGMessagePresentation *)m;
 
+- (void)installPollHandler;
+
 @end

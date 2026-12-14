@@ -165,7 +165,6 @@
 		button.frame = CGRectMake(floor(slice * i), 0,
 			floor(slice * (i + 1)) - floor(slice * i), height);
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
 		UIColor *ink = [titles[i] isEqualToString:TGStr_Common_Delete()]
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]

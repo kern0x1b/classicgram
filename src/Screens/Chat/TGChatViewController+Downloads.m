@@ -804,15 +804,17 @@ static const NSUInteger kMaxLivePictures = 12;
 }
 
 - (void)setMediaSpoilerCoverVisible:(BOOL)visible onView:(UIImageView *)view {
-	static const NSInteger kCoverTag = 0x5901;
-	UIView *cover = [view viewWithTag:kCoverTag];
 	if (!visible) {
-		[cover removeFromSuperview];
+		[[self.spoilerCoversByView objectForKey:view] removeFromSuperview];
+		[self.spoilerCoversByView removeObjectForKey:view];
 		return;
 	}
+	if (!self.spoilerCoversByView)
+		self.spoilerCoversByView = [NSMapTable weakToStrongObjectsMapTable];
+	UIView *cover = [self.spoilerCoversByView objectForKey:view];
 	if (!cover) {
 		cover = [[UIView alloc] initWithFrame:view.bounds];
-		cover.tag = kCoverTag;
+		[self.spoilerCoversByView setObject:cover forKey:view];
 		cover.userInteractionEnabled = NO;
 		cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 		cover.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35f];

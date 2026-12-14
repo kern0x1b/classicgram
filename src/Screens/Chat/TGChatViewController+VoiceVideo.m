@@ -308,10 +308,6 @@
 
 #pragma mark - video notes
 
-const NSInteger kVideoNoteOverlayTag = 0xF119;
-const NSInteger kRoundNoteRimTag = 0xF11A;
-const NSInteger kRoundNoteBadgeTag = 0xF11B;
-const NSInteger kRoundNoteMuteTag = 0xF11C;
 
 const CGFloat kRoundNoteRimInset = 2.5f;
 const CGFloat kRoundNoteRingWidth = 4.0f;
@@ -506,7 +502,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	plate.layer.cornerRadius = side / 2;
 	plate.layer.borderWidth = TGRoundNoteRimWidth();
 	plate.layer.borderColor = TGRoundNoteRimColour().CGColor;
-	plate.tag = kVideoNoteOverlayTag;
+	self.videoNoteOverlayPlate = plate;
 
 	CGFloat inner = side - kRoundNoteRimInset * 2;
 	UIView *circle = [[UIView alloc] initWithFrame:
@@ -722,7 +718,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		}
 		[self.videoNotePlayer pause];
 		[self.videoNoteRing removeAnimationForKey:@"fill"];
-		[[self.view viewWithTag:kVideoNoteOverlayTag] removeFromSuperview];
+		[self.videoNoteOverlayPlate removeFromSuperview];
+		self.videoNoteOverlayPlate = nil;
 		self.videoNoteLayer = nil;
 		self.videoNoteRing = nil;
 		self.videoNoteMute = nil;

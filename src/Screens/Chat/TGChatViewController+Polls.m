@@ -293,4 +293,29 @@
 							   }];
 }
 
+
+- (void)installPollHandler {
+	if (self.pollObserverToken)
+		return;
+	__weak typeof(self) weakSelf = self;
+	self.pollObserverToken = [TGPollDidChange
+		observeOnMainQueue:^(TGPollDidChangePayload *payload) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		NSIndexSet *changed = nil;
+		NSArray *merged = TGMessagesWithUpdatedPoll(strongSelf.messages,
+				payload.poll, &changed);
+		if (!changed.count)
+			return;
+		strongSelf.messages = [merged mutableCopy];
+		[changed enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
+			(void)stop;
+			TGMessagePresentation *message = strongSelf.messages[index];
+			[strongSelf tg_invalidateLayoutForMessageId:message.message.identifier];
+		}];
+		[strongSelf.table reloadData];
+	}];
+}
+
 @end
