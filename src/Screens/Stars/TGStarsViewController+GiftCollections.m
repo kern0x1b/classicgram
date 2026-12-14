@@ -72,7 +72,7 @@
 	host.moreAvailable = holder.moreAvailable;
 	host.loadMoreBlock = holder.loadMoreBlock;
 	host.emptyText = holder.emptyText.length ? holder.emptyText : self.emptyText;
-	[host.tableView reloadData];
+	[host refreshIfLoaded];
 	if (tab.hasScrollOffset)
 		[host.tableView setContentOffset:tab.scrollOffset animated:NO];
 	else
@@ -500,7 +500,7 @@
 								   if (!innerSelf || !createList)
 									   return;
 								   createList.loading = YES;
-								   [createList.tableView reloadData];
+								   [createList refreshIfLoaded];
 								   [TGStarGiftService createGiftCollectionWithName:text
 																		completion:^(__unused TDGiftCollection *created, TDError *createError) {
 																			typeof(self) doneSelf = weakSelf;
