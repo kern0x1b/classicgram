@@ -134,15 +134,15 @@
 
 - (TGProfileButtonsRowData *)buttonsDataWithLeft:(NSDictionary *)left right:(NSDictionary *)right {
 	TGProfileButtonsRowData *data = [[TGProfileButtonsRowData alloc] init];
-	data.leftKey = left[@"action"];
+	data.leftAction = [left[@"action"] integerValue];
 	data.leftTitle = left[@"title"];
 	data.leftEnabled = !TGProfileBool(left[@"disabled"]);
-	data.rightKey = right[@"action"];
+	data.rightAction = [right[@"action"] integerValue];
 	data.rightTitle = right[@"title"];
 	data.rightEnabled = right != nil && !TGProfileBool(right[@"disabled"]);
 	__weak typeof(self) weakSelf = self;
-	data.tapped = ^(NSString *key, UIView *anchor) {
-		[weakSelf performActionNamed:key anchor:anchor];
+	data.tapped = ^(TGProfileAction action, UIView *anchor) {
+		[weakSelf performAction:action anchor:anchor];
 	};
 	return data;
 }
@@ -252,7 +252,7 @@
 }
 
 - (id)storyData {
-	NSDictionary *left = @{@"action": @"story", @"title": TGStr_Story_Privacy_PostStory()};
+	NSDictionary *left = @{@"action": @(TGProfileActionStory), @"title": TGStr_Story_Privacy_PostStory()};
 	return [self buttonsDataWithLeft:left right:nil];
 }
 
