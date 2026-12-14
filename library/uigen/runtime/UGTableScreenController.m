@@ -494,7 +494,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	[[UGTableKit environment] styleNavigationBar:self.navigationController.navigationBar];
+	if (!UGTableScreenIsEmbedded(self))
+		[[UGTableKit environment] styleNavigationBar:self.navigationController.navigationBar];
 	if (UGTableScreenReloadsOnAppear(self.screen))
 		[self replaceScreen:[self buildCurrentScreen]];
 }

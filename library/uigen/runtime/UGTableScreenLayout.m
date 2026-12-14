@@ -250,6 +250,11 @@ UIColor *UGTableScreenBackgroundColour(UGTableScreen *screen, UIColor *fallback)
 	return screen.background ?: fallback;
 }
 
+BOOL UGTableScreenIsEmbedded(UIViewController *controller) {
+	UIViewController *parent = controller.parentViewController;
+	return parent && parent != controller.navigationController;
+}
+
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind) {
 	return screen.fidelity.alignment == UGTableAlignmentLeading && !UGTableRowIsPlate(kind);
 }

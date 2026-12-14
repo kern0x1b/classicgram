@@ -28,3 +28,23 @@ TGTestOutcome TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback(void) {
 		"a clear background replaces the style's colour on the table");
 	return outcome;
 }
+
+TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	UIViewController *root = [[UIViewController alloc] init];
+	UIViewController *child = [[UIViewController alloc] init];
+	TGTestExpectTrue(&outcome, !TGTableScreenIsEmbedded(root), "a controller with no parent is not embedded");
+	[root addChildViewController:child];
+	TGTestExpectTrue(&outcome, TGTableScreenIsEmbedded(child), "a controller added as a child is embedded");
+
+	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:root];
+	UIViewController *pushed = [[UIViewController alloc] init];
+	[navigation pushViewController:pushed animated:NO];
+	TGTestExpectTrue(&outcome, !TGTableScreenIsEmbedded(pushed), "a controller pushed onto a navigation stack is not embedded");
+
+	UIViewController *inside = [[UIViewController alloc] init];
+	[pushed addChildViewController:inside];
+	TGTestExpectTrue(&outcome, TGTableScreenIsEmbedded(inside), "a child of a pushed controller is embedded");
+	return outcome;
+}

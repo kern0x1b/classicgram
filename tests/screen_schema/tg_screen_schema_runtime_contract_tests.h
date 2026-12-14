@@ -5,5 +5,6 @@
 
 TGTestOutcome TGScreenSchemaRuntimeTestBackgroundDefaultsToNil(void);
 TGTestOutcome TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void);
 
 #endif

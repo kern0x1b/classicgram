@@ -3657,6 +3657,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestBackgroundDefaultsToNil},
 			{"screen_schema_runtime_background_replaces_fallback",
 				TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback},
+			{"screen_schema_runtime_embedded_child_is_detected",
+				TGScreenSchemaRuntimeTestEmbeddedChildIsDetected},
 			{"screen_schema_passcode_fidelity",
 				TGScreenSchemaPasscodeTestFidelity},
 			{"screen_schema_account_usernames_active_shape",
