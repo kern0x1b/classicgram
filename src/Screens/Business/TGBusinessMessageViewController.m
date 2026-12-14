@@ -36,6 +36,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, assign) TGBusinessMessageKind kind;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saveFailed;
 @property (nonatomic, assign) BOOL enabled;
 @property (nonatomic, assign) NSInteger shortcutId;
 @property (nonatomic, copy) NSString *shortcutName;
@@ -163,9 +164,15 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 }
 
 - (NSString *)enabledFooter {
+	if (self.saveFailed)
+		return TGStr_Toast_CouldNotSaveBusinessMessage();
 	return self.kind == TGBusinessMessageGreeting
 		? TGStr_BusinessMessageSetup_TextGreetingMessage()
 		: TGStr_BusinessMessageSetup_TextAwayMessage();
+}
+
+- (BOOL)formFailed {
+	return self.saveFailed;
 }
 
 - (NSString *)messageHeader {
@@ -224,6 +231,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 }
 
 - (void)save {
+	self.saveFailed = NO;
 	if (!self.enabled) {
 		if (self.kind == TGBusinessMessageGreeting)
 			[TGBusinessService setBusinessGreetingMessage:nil completion:[self saveCompletion]];
@@ -299,11 +307,8 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotSaveSettings()
-										 message:nil
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			strongSelf.saveFailed = YES;
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view

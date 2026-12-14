@@ -25,6 +25,7 @@
 @property (nonatomic, copy) NSArray *recipientExcludedChatIds;
 @property (nonatomic, assign) BOOL recipientExcludeSelected;
 @property (nonatomic, strong) TDBusinessBotRights *rights;
+@property (nonatomic, copy) NSString *formErrorText;
 
 @end
 
@@ -147,13 +148,11 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotLoadSettings()
-										 message:nil
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			strongSelf.formErrorText = TGStr_Toast_CouldNotLoadBusinessSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
+		strongSelf.formErrorText = nil;
 		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
@@ -186,6 +185,14 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 }
 
+- (NSString *)footerText {
+	return self.formErrorText ?: TGStr_ChatbotSetup_Text();
+}
+
+- (BOOL)formFailed {
+	return self.formErrorText != nil;
+}
+
 - (BOOL)hasBot {
 	return self.botUserId != 0;
 }
@@ -216,16 +223,14 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
+	self.formErrorText = nil;
 	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotSaveSettings()
-										 message:nil
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			strongSelf.formErrorText = TGStr_Business_Error_CouldNotSaveBotSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view

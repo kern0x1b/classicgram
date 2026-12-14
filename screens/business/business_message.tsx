@@ -3,7 +3,7 @@ import { Screen, Section, Cell } from "uigen";
 
 export const contract: ScreenContract = {
   content: {
-    screenTitle: "text", saveEnabled: "bool", enabled: "bool", enabledTitle: "text", enabledFooter: "text",
+    screenTitle: "text", saveEnabled: "bool", enabled: "bool", enabledTitle: "text", enabledFooter: "text", formFailed: "bool",
     messageHeader: "text", shortcutDetail: "text", hasPreview: "bool", shortcutPreview: "text",
     recipientExistingChats: "bool", recipientNewChats: "bool", recipientContacts: "bool", recipientNonContacts: "bool",
     scheduleHeader: "text", isGreeting: "bool", isAway: "bool", isCustomSchedule: "bool",
@@ -16,6 +16,7 @@ export const contract: ScreenContract = {
     enabled: {bridge: "enabled", args: []},
     enabledTitle: {bridge: "enabledTitle", args: []},
     enabledFooter: {bridge: "enabledFooter", args: []},
+    formFailed: {bridge: "formFailed", args: []},
     messageHeader: {bridge: "messageHeader", args: []},
     shortcutDetail: {bridge: "shortcutDetail", args: []},
     hasPreview: {bridge: "hasPreview", args: []},
@@ -39,7 +40,7 @@ export const contract: ScreenContract = {
 export default (
   <Screen title={dto.screenTitle} tableStyle="grouped" fidelity="settings_leading"
     rightItem={{title: {key: "Common.Save"}, onPress: delegate.save, enabled: dto.saveEnabled}}>
-    <Section footer={dto.enabledFooter}>
+    <Section footer={dto.enabledFooter} footerNegative={dto.formFailed}>
       <Cell id="enabled" title={dto.enabledTitle} accessory="switch" value={dto.enabled} onValueChange={delegate.setEnabled} />
     </Section>
     <Section header={dto.messageHeader}>
