@@ -291,10 +291,11 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
+		TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
+		NSString *body = [strongSelf textOf:presented];
 		if (body.length)
 			return body;
-		return TGQuoteKindLabel(m);
+		return TGQuoteKindLabel(presented.kind, m);
 	};
 	screen.onReschedule = ^(int64_t messageId, NSTimeInterval sendDate) {
 		TGChatViewController *strongSelf = weakSelf;

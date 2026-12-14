@@ -1,9 +1,10 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import "TDLib.h"
 
 @class TGMessagePresentation;
 
-NSString *TGQuoteKindLabel(NSDictionary *original);
+NSString *TGQuoteKindLabel(TDMessageContentKind kind, NSDictionary *original);
 NSString *TGQuoteAuthorText(TGMessagePresentation *m, NSDictionary *original);
 NSString *TGQuoteBodyTextFor(TGMessagePresentation *m, NSDictionary *original, BOOL missing);
 NSString *TGQuoteDisplayText(TGMessagePresentation *m, NSDictionary *original, BOOL missing);
