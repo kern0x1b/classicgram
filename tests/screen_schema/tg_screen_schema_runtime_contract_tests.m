@@ -125,6 +125,15 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexForIdentifier(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGScreenSchemaRuntimeTestTextScreen();
+	TGTestExpectTrue(&outcome, TGTableScreenSectionIndexForIdentifier(screen, @"second") == 1, "a section identifier selects its section");
+	TGTestExpectTrue(&outcome, TGTableScreenSectionIndexForIdentifier(screen, @"missing") == -1, "an unknown section identifier selects nothing");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

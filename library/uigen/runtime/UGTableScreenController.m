@@ -598,6 +598,21 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	return CGRectZero;
 }
 
+- (void)scrollToTopAnimated:(BOOL)animated {
+	[self.tableView setContentOffset:CGPointMake(0, -self.tableView.contentInset.top) animated:animated];
+}
+
+- (void)scrollToSectionWithIdentifier:(NSString *)identifier animated:(BOOL)animated {
+	NSInteger section = UGTableScreenSectionIndexForIdentifier(self.screen, identifier);
+	if (section < 0)
+		return;
+	[self.tableView scrollRectToVisible:[self.tableView rectForSection:section] animated:animated];
+}
+
+- (void)resignTextEditing {
+	[self.tableView endEditing:YES];
+}
+
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
 	if (self.tablePhotoViewer.presented)

@@ -283,6 +283,15 @@ NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *tit
 	return 0;
 }
 
+NSInteger UGTableScreenSectionIndexForIdentifier(UGTableScreen *screen, NSString *identifier) {
+	NSArray *sections = screen.sections;
+	for (NSUInteger section = 0; section < sections.count; section++) {
+		if ([((UGTableSection *)sections[section]).identifier isEqualToString:identifier])
+			return (NSInteger)section;
+	}
+	return -1;
+}
+
 NSIndexPath *UGTableScreenFocusIndexPath(UGTableScreen *screen) {
 	for (NSUInteger section = 0; section < screen.sections.count; section++) {
 		NSArray *rows = ((UGTableSection *)screen.sections[section]).rows;

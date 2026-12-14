@@ -51,6 +51,7 @@ typedef NS_ENUM(NSInteger, UGTableReturnAction) {
 };
 
 NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *title);
+NSInteger UGTableScreenSectionIndexForIdentifier(UGTableScreen *screen, NSString *identifier);
 NSIndexPath *UGTableScreenFocusIndexPath(UGTableScreen *screen);
 NSIndexPath *UGTableScreenTextRowAfter(UGTableScreen *screen, NSIndexPath *from);
 BOOL UGTableScreenTextAccepts(NSInteger limit, NSString *current, NSRange range, NSString *replacement);
