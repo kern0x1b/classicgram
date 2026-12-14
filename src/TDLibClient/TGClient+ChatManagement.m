@@ -644,15 +644,6 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 		completion:completion];
 }
 
-- (void)processAllJoinRequestsInChat:(int64_t)chatId
-						  inviteLink:(NSString *)inviteLink
-							 approve:(BOOL)approve
-						  completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDProcessChatJoinRequests alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
-															 approve:approve]
-		completion:completion];
-}
-
 - (void)pendingJoinRequestCountForChat:(int64_t)chatId
 							completion:(void (^)(NSInteger count, TDError *error))completion {
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
@@ -1151,13 +1142,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			if (strongSelf && !strongSelf.chatListComplete)
 				[strongSelf loadChats];
 		});
-}
-
-NSString *TGDraftText(id draftMessage) {
-	if (![draftMessage isKindOfClass:NSDictionary.class])
-		return @"";
-	id text = ((NSDictionary *)draftMessage)[@"content"][@"text"][@"text"];
-	return [text isKindOfClass:NSString.class] ? text : @"";
 }
 
 - (void)cacheProfilePhoto:(TDUser *)user {

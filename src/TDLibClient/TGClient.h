@@ -60,7 +60,6 @@ NSString *TGSavedMessagesTitle(void);
 extern "C" {
 #endif
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
 NSString *TGTDLibTypeOf(id _Nullable object);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);

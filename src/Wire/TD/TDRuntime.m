@@ -70,20 +70,6 @@ double TDReadDouble(NSDictionary *json, NSString *key) {
 	return [value isKindOfClass:NSNumber.class] ? [value doubleValue] : 0;
 }
 
-BOOL TDReadBool(NSDictionary *json, NSString *key) {
-	id value = json[key];
-	return [value isKindOfClass:NSNumber.class] ? [value boolValue] : NO;
-}
-
-NSString *TDReadString(NSDictionary *json, NSString *key) {
-	id value = json[key];
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-NSData *TDReadBytes(NSDictionary *json, NSString *key) {
-	return TGBase64Decode(json[key]) ?: [NSData data];
-}
-
 id TDReadObject(NSDictionary *json, NSString *key, Class base) {
 	return [base objectWithJSON:json[key]];
 }
@@ -100,36 +86,6 @@ NSArray *TDReadMatrix(NSDictionary *json, NSString *key, TDValueKind kind, Class
 	for (id row in raw)
 		[rows addObject:TDDecodeArray(row, kind, base)];
 	return rows;
-}
-
-void TDWriteInt32(NSMutableDictionary *json, NSString *key, int32_t value) {
-	json[key] = @(value);
-}
-
-void TDWriteInt53(NSMutableDictionary *json, NSString *key, int64_t value) {
-	json[key] = @(value);
-}
-
-void TDWriteInt64(NSMutableDictionary *json, NSString *key, int64_t value) {
-	json[key] = [@(value) stringValue];
-}
-
-void TDWriteDouble(NSMutableDictionary *json, NSString *key, double value) {
-	json[key] = @(value);
-}
-
-void TDWriteBool(NSMutableDictionary *json, NSString *key, BOOL value) {
-	json[key] = @(value);
-}
-
-void TDWriteString(NSMutableDictionary *json, NSString *key, NSString *value) {
-	if (value)
-		json[key] = value;
-}
-
-void TDWriteBytes(NSMutableDictionary *json, NSString *key, NSData *value) {
-	if (value)
-		json[key] = TGBase64Encode(value);
 }
 
 void TDWriteObject(NSMutableDictionary *json, NSString *key, TDObject *value) {

@@ -118,7 +118,6 @@ extern const NSUInteger kSearchRecentsLimit;
 - (BOOL)scopeIsSavedMessages;
 - (void)loadSavedTagsIfNeeded;
 - (BOOL)tagIsSelected:(TDSavedMessagesTag *)tag;
-- (NSArray *)flattenSavedMessages:(NSArray *)messages;
 - (void)loadTaggedSavedMessagesPage:(NSString *)query generation:(NSUInteger)generation;
 @end
 

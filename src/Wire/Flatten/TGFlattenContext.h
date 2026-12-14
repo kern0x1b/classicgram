@@ -24,8 +24,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-NSData *TGCliBase64(id value);
-
 NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, NSTimeInterval now);
 NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeInterval now);
 
