@@ -9,6 +9,7 @@
 #import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGImageRender.h"
+#import "TGAlertView.h"
 
 static const CGFloat kBarHeight = 40.0f;
 static const CGFloat kArtSide = 28.0f;
@@ -19,6 +20,7 @@ static const CGFloat kRateWidth = 38.0f;
 static TGMusicPlayerBar *sBar = nil;
 static UIView * (^sHostProvider)(void) = nil;
 static id sStartObserverToken = nil;
+static id sPresentAlertObserverToken = nil;
 static void (^sFullPlayerPresenter)(void) = nil;
 
 #pragma mark - glyphs
@@ -177,6 +179,14 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 			return;
 		sBar = [[TGMusicPlayerBar alloc] initWithFrame:CGRectMake(0, 0, 0, kBarHeight)];
 		[sBar sync];
+	}];
+	sPresentAlertObserverToken = [TGMusicPlayerPresentAlert observeOnMainQueue:^(TGMusicPlayerPresentAlertPayload *payload) {
+		TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+														message:payload.message
+													   delegate:nil
+											  cancelButtonTitle:TGStr_Common_OK()
+											  otherButtonTitles:nil];
+		[alert show];
 	}];
 }
 
