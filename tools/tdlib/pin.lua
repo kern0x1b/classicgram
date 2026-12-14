@@ -10,8 +10,7 @@ local function read_pin(schema_path)
     return {commit = commit, digest = digest}
 end
 
-local function package_commit(xmake_lua)
-    local text = io.readfile(xmake_lua)
+function built_commit(text)
     local start = text:find('package("tdlib")', 1, true)
     if not start then
         return nil
@@ -29,7 +28,7 @@ function verify(schema_path, xmake_lua)
     if digest ~= pin.digest then
         return string.format("%s does not match the sha256 in tdlib/PIN (file %s, pinned %s); the schema is vendored unmodified, so update it with: xmake lua tools/tdlib/update.lua <commit>", schema_path, digest, pin.digest)
     end
-    local built = package_commit(xmake_lua)
+    local built = built_commit(import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..", "..")}).collect(xmake_lua))
     if not built then
         return "no tdlib package version found in " .. xmake_lua
     end

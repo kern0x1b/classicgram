@@ -1,4 +1,6 @@
 build/
+# tools/build/ is source (the build's generator modules), not output
+!tools/build/
 
 certificates
 src/Resources/Config/tg_config.h

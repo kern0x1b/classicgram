@@ -23,6 +23,9 @@ extern NSString *const TGPasscodeLockDidUnlockNotification;
 - (BOOL)isLocked;
 - (BOOL)isLockedOrWillLockOnReturn;
 
+- (void)finishUnlock;
+- (void)didFinishUnlockAnimation;
+
 - (void)prefetchRecordInBackground;
 - (void)applicationDidFinishLaunching;
 - (void)applicationWillResignActive;

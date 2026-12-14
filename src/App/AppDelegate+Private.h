@@ -1,14 +1,15 @@
 #import "AppDelegate.h"
+#import "TGAppCoordinator.h"
 #import "TGAuthState.h"
+#import "TGLaunchTiming.h"
+#import "TGMemorySampler.h"
+@class TDError;
 @class TDInternalLinkTypePublicChat;
 
 extern const NSInteger kAppLanguagePackAlertTag;
 extern const NSInteger kAppJoinLinkAlertTag;
+extern const NSInteger kAppBotStartAlertTag;
 
-extern volatile BOOL TGStackSamplingOn;
-extern void TGStartMemorySampler(void);
-extern void TGMemZoneReport(NSString *tag);
-extern void TGRegionReport(NSString *tag);
 extern void TGEmojiPurgeImages(void);
 
 @protocol TGTabBarHitTesting <NSObject>
@@ -16,11 +17,29 @@ extern void TGEmojiPurgeImages(void);
 - (int)tabForSlot:(int)slot;
 @end
 
+@interface AppDelegate ()
+
+@property (nonatomic, strong) id floodWaitObserverToken;
+@property (nonatomic, strong) id slotRecoveredObserverToken;
+
+@property (nonatomic, assign) BOOL tdlibStartPending;
+@property (nonatomic, assign) BOOL tdlibStartDeferred;
+
+@end
+
 @interface AppDelegate (Private)
 
+- (void)buildWindowAndInitialUI;
+- (void)finishAccountSlotRecovery;
+- (void)scheduleTDLibStart;
+- (void)startTDLibAfterFirstLayout;
+- (void)startTDLib;
+- (void)installCrossLayerProviders;
+- (void)installMusicPlayerBarHooks;
 - (void)handleBotStartLinkURL:(NSURL *)url;
 - (void)startPendingAppBotLink:(NSString *)link;
 - (void)addBotFromLink:(NSString *)link;
+- (void)showBotAddFailure:(TDError *)addError;
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url;
 - (BOOL)handleAppURL:(NSURL *)url;
 - (BOOL)handleDebugHarnessURL:(NSURL *)url;
@@ -48,10 +67,5 @@ extern void TGEmojiPurgeImages(void);
 - (UISearchBar *)searchBarUnder:(UIView *)view;
 - (void)fireGestureRecognizer:(UIGestureRecognizer *)recognizer;
 - (UINavigationController *)navigationControllerForPush;
-- (void)openChatFromNotification:(int64_t)chatId
-					focusMessageId:(int64_t)messageId
-						  threadId:(int64_t)threadId;
-- (void)applyAuthState:(TGAuthState)state;
-- (void)adoptSystemLanguagePackIfNeeded;
 
 @end
