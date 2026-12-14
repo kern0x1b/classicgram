@@ -166,6 +166,7 @@
 }
 
 - (void)runSwipeAction:(NSString *)kind forCell:(TGChatCell *)cell {
+	[self anchorSheetToView:cell];
 	if (!cell)
 		return;
 	NSIndexPath *path = [self.tableView indexPathForCell:cell];

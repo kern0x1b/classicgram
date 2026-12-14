@@ -197,7 +197,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	[compose setImage:[UIImage imageNamed:@"ComposeMessageIcon"] forState:UIControlStateNormal];
 	compose.accessibilityLabel = TGStr_VoiceOver_Navigation_Compose();
 	compose.frame = CGRectMake(0, 0, 30, 30);
-	[compose addTarget:self action:@selector(composeTapped) forControlEvents:UIControlEventTouchUpInside];
+	[compose addTarget:self action:@selector(composeTapped:) forControlEvents:UIControlEventTouchUpInside];
 	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:compose];
 }
 
@@ -431,6 +431,7 @@ static void TGMarkFirstLayoutCommit(void) {
 - (void)editHeld:(UILongPressGestureRecognizer *)hold {
 	if (hold.state != UIGestureRecognizerStateBegan)
 		return;
+	[self anchorSheetToView:hold.view];
 	[self actionsTapped];
 }
 
@@ -582,7 +583,7 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	self.titleLabelView.userInteractionEnabled = NO;
 	arrow.userInteractionEnabled = NO;
-	[holder addTarget:self action:@selector(foldersTapped)
+	[holder addTarget:self action:@selector(foldersTapped:)
 		forControlEvents:UIControlEventTouchUpInside];
 	self.navigationItem.titleView = holder;
 }
@@ -890,7 +891,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		return;
 	}
 	if (!self.showsArchive && self.searchResults == nil)
-		[self composeTapped];
+		[self composeTapped:self.emptyContainer.actionButton];
 }
 
 - (void)openFolder:(NSInteger)identifier {

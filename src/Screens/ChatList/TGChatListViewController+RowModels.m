@@ -216,6 +216,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 }
 
 - (void)removeModel:(TGChatListRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"pinned_" stringByAppendingString:model.identifier]];
 	if (model.chat)
 		[self confirmDeleteChat:model.chat];
 }
