@@ -1,0 +1,41 @@
+set_project("uigen")
+set_version("1.0.0")
+
+local revenant = os.getenv("REVENANT_PATH") or ""
+if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
+    printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
+end
+add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
+add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
+set_config("apple_minimum", "6.0")
+includes("@addon/revenant/apple-ios")
+on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+
+set_allowedplats("iphoneos")
+set_allowedarchs("iphoneos|armv7")
+set_defaultplat("iphoneos")
+set_defaultarchs("iphoneos|armv7")
+
+local root = os.scriptdir()
+local toy = path.join(root, "examples", "toy")
+local build = path.join(root, "build", "toy")
+
+target("uigen-toy")
+    add_rules("@addon/revenant/app")
+    set_basename("UigenToy")
+    add_files(path.join(toy, "host", "*.m"), path.join(toy, "app", "objc", "*.m"))
+    add_includedirs(path.join(toy, "app", "objc"))
+    add_frameworks("Foundation", "UIKit")
+    add_values("app.plist", "CFBundleIdentifier=dev.uigen.toy", "CFBundleDisplayName=uigen Toy")
+    on_load(function (target)
+        local generator = import("generator.generate", {rootdir = root})
+        local copy = import("generator.copy", {rootdir = root})
+        local runtime = path.join(build, "runtime")
+        local screens = path.join(build, "screens")
+        copy.copy(path.join(root, "runtime"), runtime, "TY")
+        generator.generate(generator.settings_for(toy, path.join(toy, "uigen.json"), {output = screens}))
+        target:add("files", path.join(runtime, "*.m"))
+        target:add("files", path.join(screens, "*.m"))
+        target:add("includedirs", runtime, screens)
+    end)
+target_end()
