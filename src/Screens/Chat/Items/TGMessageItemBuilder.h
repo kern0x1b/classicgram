@@ -9,6 +9,7 @@
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
 						reuseIdentifier:(NSString *)reuseIdentifier
+							  cellClass:(Class)cellClass
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved;
 

@@ -241,12 +241,12 @@ static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentat
 	NSString *reuse = TGChatRowsReuseIdentifier(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-			reuseIdentifier:reuse albumMembers:@[] resolved:resolved];
+			reuseIdentifier:reuse cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
 	}];
 	if (isAlbum && item) {
 		[run guardStage:@"item" key:@"itemFromPresentation(album)" work:^{
 			item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-				reuseIdentifier:reuse albumMembers:@[item.message] resolved:resolved];
+				reuseIdentifier:reuse cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
 		}];
 	}
 	return item;
