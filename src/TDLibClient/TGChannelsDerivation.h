@@ -1,12 +1,10 @@
 #import <Foundation/Foundation.h>
 
-@class TDChat;
 @class TDStatisticalGraph;
 @class TGStatisticsGraph;
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSDictionary *TGChannelsSimilarChatEntry(TDChat *chat);
 NSString *_Nullable TGChannelsGraphJson(TDStatisticalGraph *_Nullable graph);
 NSString *_Nullable TGChannelsGraphToken(TDStatisticalGraph *_Nullable graph);
 NSString *_Nullable TGChannelsGraphError(TDStatisticalGraph *_Nullable graph);

@@ -2,14 +2,6 @@
 #import "TDLib.h"
 #import "TGStatisticsGraph.h"
 
-NSDictionary *TGChannelsSimilarChatEntry(TDChat *chat) {
-	return @{
-		@"id" : @(chat.identifier),
-		@"title" : chat.title,
-		@"photoFileId" : @(chat.photo.small.identifier),
-	};
-}
-
 NSString *TGChannelsGraphJson(TDStatisticalGraph *graph) {
 	if (graph.kind != TDStatisticalGraphKindStatisticalGraphData)
 		return nil;

@@ -3,6 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDChat;
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
 @class TDError;
@@ -79,7 +80,7 @@ NS_ASSUME_NONNULL_BEGIN
 						  completion:(void (^_Nullable)(TDChatBoostLevelFeatures *_Nullable features, TDError *_Nullable error))completion;
 
 - (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
+				 completion:(void (^ _Nullable)(NSArray<TDChat *> *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)similarChatCountForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;

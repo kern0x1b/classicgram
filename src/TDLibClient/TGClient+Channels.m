@@ -448,7 +448,7 @@ static TDError *TGChFailure(NSString *message) {
 #pragma mark - similar channels
 
 - (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion {
+				 completion:(void (^)(NSArray<TDChat *> *chats, NSInteger totalCount, TDError *error))completion {
 	[self sendFunction:[[TDGetChatSimilarChats alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChats *result, TDError *error) {
 			if (error) {
@@ -463,7 +463,7 @@ static TDError *TGChFailure(NSString *message) {
 					completion(@[], total, nil);
 				return;
 			}
-			NSMutableArray *chats = [NSMutableArray arrayWithCapacity:ids.count];
+			NSMutableArray<TDChat *> *chats = [NSMutableArray arrayWithCapacity:ids.count];
 			for (NSUInteger i = 0; i < ids.count; i++)
 				[chats addObject:[NSNull null]];
 			__block NSUInteger remaining = ids.count;
@@ -475,7 +475,7 @@ static TDError *TGChFailure(NSString *message) {
 						if (chatError)
 							firstError = firstError ?: chatError;
 						else
-							chats[index] = TGChannelsSimilarChatEntry(chat);
+							chats[index] = chat;
 						if (--remaining > 0 || !completion)
 							return;
 						if (firstError) {
