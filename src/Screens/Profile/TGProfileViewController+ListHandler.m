@@ -3,6 +3,7 @@
 #import "TGProfileListBridge.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGStoryPostChat.h"
 #import "TGNotificationCatalog.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
@@ -559,14 +560,12 @@
 
 - (void)loadStoryPosting {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray<TGStoryPostChat *> *chats, TDError *error) {
 		if (error != nil)
 			return;
 		int64_t match = 0;
-		for (id chat in chats) {
-			if (![chat isKindOfClass:[NSDictionary class]])
-				continue;
-			int64_t identifier = TGProfileInt64(chat[@"id"]);
+		for (TGStoryPostChat *chat in chats) {
+			int64_t identifier = chat.chatId;
 			if (!identifier)
 				continue;
 			if (identifier == weakSelf.chatId || (weakSelf.userId && identifier == weakSelf.userId)) {
