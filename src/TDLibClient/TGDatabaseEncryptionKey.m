@@ -22,9 +22,6 @@ BOOL TGDatabaseEncryptionKeyPersisted(NSData *written, NSData *readBack) {
 	return [readBack isEqualToData:written];
 }
 
-// TDLib 1.8.71 td/telegram/TdDb.cpp:184 returns Status::Error(401, "Wrong database encryption key") only when the
-// binlog rejects the key. TDLib uses 401 for other authorization errors too, so the code alone cannot tell a wrong
-// key from them; the message is the identifier. A wrong key must never log the user out, so keep this match exact.
 static const NSInteger TGDatabaseKeyRejectedCode = 401;
 static NSString *const TGDatabaseKeyRejectedMessage = @"Wrong database encryption key";
 
