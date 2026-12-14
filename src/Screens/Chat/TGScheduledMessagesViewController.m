@@ -292,15 +292,14 @@ static const NSInteger kItemSheetTag = 71;
 	if (!messageId)
 		return;
 	int64_t chatId = self.chatId;
-	[self removeMessageWithId:messageId];
-
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
 					  text:TGStr_Chat_DeletedForYou()
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
+					  [weakSelf removeMessageWithId:messageId];
+													 [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 												 __strong typeof(weakSelf) strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
@@ -313,8 +312,6 @@ static const NSInteger kItemSheetTag = 71;
 												 }
 											 }];
 				  }];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 }
 
 @end

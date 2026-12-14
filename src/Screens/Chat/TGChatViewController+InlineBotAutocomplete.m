@@ -237,9 +237,6 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	self.input.text = @"";
 	[self inputChanged];
 	[self clearInlineBotQuery];
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 }
 
 - (void)clearInlineBotQuery {
