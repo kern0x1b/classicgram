@@ -197,8 +197,20 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return self.botUserId != 0;
 }
 
+- (BOOL)hasRecipients {
+	return self.recipientExistingChats || self.recipientNewChats || self.recipientContacts || self.recipientNonContacts;
+}
+
+- (BOOL)recipientsInvalid {
+	return ![self hasRecipients];
+}
+
+- (NSString *)recipientsFooter {
+	return [self recipientsInvalid] ? TGStr_BusinessMessageSetup_Recipients_NoneSelected() : nil;
+}
+
 - (BOOL)canSave {
-	return self.botUserId != 0;
+	return self.botUserId != 0 && [self hasRecipients];
 }
 
 - (void)askForBotUsername {
@@ -218,10 +230,6 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 - (void)save {
 	if (!self.botUserId)
 		return;
-	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
-		return;
-	}
 	__weak typeof(self) weakSelf = self;
 	self.formErrorText = nil;
 	void (^completion)(TDError *) = ^(TDError *error) {
@@ -243,15 +251,6 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 										  recipients:[self recipientsForSave]
 											  rights:self.rights
 										  completion:completion];
-}
-
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
 }
 
 - (void)confirmDisconnect {

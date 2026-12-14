@@ -190,7 +190,7 @@
 							  return;
 						  if (error != nil) {
 							  TGAlertView *alert = [[TGAlertView alloc]
-									  initWithTitle:nil
+									  initWithTitle:TGStr_Contacts_Error_CouldNotStartSecretChat()
 											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
@@ -210,7 +210,7 @@
 - (void)confirmSharePhoneWithUser:(TDUser *)u {
 	self.phoneShareUser = u;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:nil
+			initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 				  message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(TGContactName(u))
 				 delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
@@ -248,7 +248,7 @@
 			return;
 		strongSelf.creatingChannel = NO;
 		if (error != nil || chat == nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotCreateChannel()
 										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -350,7 +350,7 @@
 		if (!strongSelf)
 			return;
 		if (!user.identifier) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_FolderLinkExpired()
 										message:TGStr_Chat_ErrorFolderLinkExpired()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -412,7 +412,7 @@
 			if (!strongSelf)
 				return;
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:nil
+					initWithTitle:(error == nil ? TGStr_Contacts_PhoneNumberShared() : TGStr_Contacts_Error_CouldNotSharePhone())
 						  message:(error == nil
 									  ? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGContactName(u))
 									  : TGStr_Login_UnknownError())

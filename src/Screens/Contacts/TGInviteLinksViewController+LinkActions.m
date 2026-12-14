@@ -152,7 +152,7 @@
 }
 
 - (void)failedWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
+	[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotCompleteAction() message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }

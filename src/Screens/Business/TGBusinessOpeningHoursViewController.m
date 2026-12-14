@@ -8,7 +8,6 @@
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
-#import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGTimeZonePickerViewController.h"
 #import "TGBusinessOpeningDay.h"
@@ -129,8 +128,6 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
 		container.models = [strongSelf buildRowModels];
 		completion(container, nil);
-		if (strongSelf.readOnly)
-			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
 	}];
 }
 
@@ -139,11 +136,13 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		return TGStr_Toast_CouldNotLoadBusinessSettings();
 	if (self.saveFailed)
 		return TGStr_Toast_CouldNotSaveOpeningHours();
+	if (self.endInvalid)
+		return TGStr_BusinessHoursSetup_OvernightNotSupported();
 	return self.readOnly ? TGStr_BusinessHoursSetup_TooComplexToEdit() : TGStr_Business_OpeningHoursInfo();
 }
 
 - (BOOL)formFailed {
-	return self.loadFailed || self.saveFailed;
+	return self.loadFailed || self.saveFailed || self.endInvalid;
 }
 
 - (BOOL)editable {
@@ -151,7 +150,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (BOOL)saveEnabled {
-	return !self.saving && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
+	return !self.saving && !self.endInvalid && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
 }
 
 - (void)selectModel:(TGBusinessHoursRowModel *)model {
@@ -205,10 +204,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		return;
 	}
 	if (minute <= entry.startMinute) {
-		if (!self.endInvalid) {
-			self.endInvalid = YES;
-			[self showAlert:TGStr_BusinessHoursSetup_OvernightNotSupported()];
-		}
+		self.endInvalid = YES;
+		[self refreshScreen];
 		return;
 	}
 	self.endInvalid = NO;
@@ -254,14 +251,5 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	}];
 }
 
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
-}
 
 @end

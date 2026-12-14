@@ -103,7 +103,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)createLink {
 	if (self.links.count >= (NSUInteger)self.linkLimit) {
-		[self showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
+		[self showAlertWithTitle:TGStr_Business_Error_TooManyLinks() message:TGStr_Business_Links_ErrorTooManyLinks()];
 		return;
 	}
 	[self pushEditorForLink:nil];
@@ -205,9 +205,9 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 	}];
 }
 
-- (void)showAlert:(NSString *)message {
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
+	alert = [alert initWithTitle:title message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
