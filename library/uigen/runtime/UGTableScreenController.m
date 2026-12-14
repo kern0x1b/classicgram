@@ -15,7 +15,6 @@
 @property (nonatomic, assign) UGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *rowCopiedIdentifier;
 @property (nonatomic, strong) id tableChoiceSheet;
-@property (nonatomic, strong) id<UGTableAvatarSource> rowAvatarLoader;
 @property (nonatomic, assign) BOOL tableRequestingMore;
 @property (nonatomic, strong) UISearchBar *tableSearchBar;
 @property (nonatomic, strong) UIView *tableSearchHeader;
@@ -140,14 +139,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.rowAvatarLoader = [[UGTableKit environment] newAvatarSource];
-	__weak typeof(self) weakSelf = self;
-	self.rowAvatarLoader.photoLoaded = ^(int64_t userId) {
-		[weakSelf avatarLoaded:userId];
-	};
-	self.rowAvatarLoader.chatPhotoLoaded = ^(int64_t chatId) {
-		[weakSelf chatAvatarLoaded:chatId];
-	};
+	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(rowImageSourceChanged:) name:UGTableRowImageSourceDidChangeNotification object:nil];
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)];
 	[self.tableView addGestureRecognizer:hold];
 	self.screen = [self buildCurrentScreen];
@@ -791,22 +783,17 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[[UGTableKit environment] setGroupedCommentText:own.effectiveFooter positive:own.footerPositive inView:footer];
 }
 
-- (void)avatarLoaded:(int64_t)userId {
-	[self reloadAvatarRowsForChat:NO identifier:userId];
+- (void)dealloc {
+	[[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (void)chatAvatarLoaded:(int64_t)chatId {
-	[self reloadAvatarRowsForChat:YES identifier:chatId];
-}
-
-- (void)reloadAvatarRowsForChat:(BOOL)chat identifier:(int64_t)identifier {
+- (void)rowImageSourceChanged:(NSNotification *)notification {
 	NSMutableArray *paths = [NSMutableArray array];
 	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
 		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
 		for (NSUInteger index = 0; index < rows.count; index++) {
 			UGTableRow *row = rows[index];
-			int64_t rowIdentifier = chat ? row.avatarChatId : row.avatarUserId;
-			if (row.kind == UGTableRowKindAvatar && row.avatarIsChat == chat && rowIdentifier == identifier)
+			if (row.imageSource && row.imageSource == notification.object)
 				[paths addObject:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]];
 		}
 	}
@@ -1005,8 +992,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (row.kind == UGTableRowKindText && row.multilineText)
 		return kUGTableScreenMultilineTextHeight;
 	CGFloat detailLineHeight = row.detailLines > 1 ? UGTableScreenDetailLineHeight(row.detailStyle) : 0;
-	if (row.kind == UGTableRowKindAvatar)
-		return UGTableScreenDetailRowHeight([[UGTableKit environment] avatarRowHeight], row.detailLines, detailLineHeight);
+	if (row.imageSource)
+		return UGTableScreenDetailRowHeight([row.imageSource rowImageHeight], row.detailLines, detailLineHeight);
 	CGFloat height = UGTableScreenRowHeight(row.kind, [[UGTableKit environment] actionRowHeight], self.screen.fidelity.rowHeight);
 	return UGTableScreenDetailRowHeight(height == UGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines, detailLineHeight);
 }
@@ -1027,9 +1014,9 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.kind == UGTableRowKindComponent)
 		return [self componentCellForRow:row tableView:tableView];
-	BOOL avatared = row.kind == UGTableRowKindAvatar;
+	BOOL avatared = row.imageSource != nil;
 	BOOL subtitled = row.kind == UGTableRowKindSubtitle || row.kind == UGTableRowKindImage || avatared;
-	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
+	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"source" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
 		cell = [[UITableViewCell alloc] initWithStyle:subtitled ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1
@@ -1105,10 +1092,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (avatared) {
 		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
 		cell.imageView.clipsToBounds = YES;
-		cell.imageView.layer.cornerRadius = [[UGTableKit environment] avatarCornerRadius];
-		cell.imageView.image = row.avatarIsChat
-			? [self.rowAvatarLoader avatarForChatId:row.avatarChatId name:row.title]
-			: [self.rowAvatarLoader avatarForUserId:row.avatarUserId name:row.title];
+		cell.imageView.layer.cornerRadius = [row.imageSource rowImageCornerRadius];
+		cell.imageView.image = [row.imageSource rowImageForTitle:row.title];
 	}
 	if (row.kind == UGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];

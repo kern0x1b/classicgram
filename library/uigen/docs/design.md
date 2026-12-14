@@ -1,45 +1,53 @@
-# uigen: a generic UI generator for iOS 6 apps
+# uigen: design
 
-Status: approved at the go; built in phases P1 to P3 (section 12), where P3 is the styles, PNG, emitter and registry part and the layout part (section 6) waits for the Revenant Yoga package; the mapper add-on P3b (section 10) is a documented option, not built; the 10-screen proof (P4) follows P3 and the layout part. Measurements come from the worktree `screenspec2` at main `6e6eee2b`, read in the session that wrote this revision; each measured value names its file and lines. "Estimate" marks a projection, not a measurement. Code lines are `.h` plus `.m` unless stated otherwise; spec lines are file lines.
-
-## 0. Summary
-
-- uigen generates native iOS 6 UIKit code at build time from data. Nothing runs as script and no JavaScript engine ships in the app.
-- The data uses React Native and React names where they exist: spec files are a static subset of TSX (JSX with literal props, no code); styles are `StyleSheet.create` objects in `.ts` files, with a small set of named extensions (states, scale variants, slot styles, path values).
-- One parser (about 450 Lua lines, estimate) reads both kinds of file, and it refuses anything outside the subset with a line and column. TypeScript and editors see the same types, from a generated `.d.ts`.
-- Layout: Yoga, React Native's flexbox engine, behind a layout interface; we write no layout engine (section 6). Yoga is 11,789 source lines (19 `.cpp`, 59 headers, tests excluded) and about 96 KB of armv7 `__text`, measured in the paseo-app reference copy. Its package in Revenant is pending.
-- Appearance lives only in style files. Hand-written Objective-C carries no look; the per-chat bubble colour is a runtime override of a token, not code.
-- Custom components (chat bubble, media viewer, CGContext icons) are plugins: an ObjC class registered by name with a catalog entry that lists properties, events and style slots.
-- Hand code per screen is one bridge: it calls the app's library, maps library models to UI DTOs and performs business actions. It holds no UIKit, no navigation and no knowledge of the caller.
-- Accounting is unchanged: marginal per screen = bridge lines after − controller and data-source lines before + spec lines after − before. One-time cost is new lines in `uigen/` and app glue. The stop rule reads the marginal average only.
+uigen generates native iOS 6 UIKit screens at build time from data. Nothing runs as a script inside the app and no
+JavaScript engine ships in it. An app supplies its configuration, screen specs, style files, plugins and bridges; uigen
+writes the rest. The library knows no app: its names are the neutral prefix `UG` and whatever prefix the config gives.
 
 ## 1. Boundary
 
-uigen knows nothing about the app: no TDLib, no TGClient, no `TG`/`TD` names, no Telegram look. The app supplies a configuration, screen files, style files, plugins and bridges. A bridge is hand-written code that calls the app's own library, maps library models to UI DTOs and performs business actions. It contains no UIKit and no navigation, and it does not know which screen called it.
+- The library generates what every app shares: the spec reader and checker, the style resolver, the screen emitters,
+  the table runtime (`UG*`), the lint mechanism and the UIKit shim for host tests.
+- An app supplies, outside the library: the config file (`prefix`, `output`, `fidelityModule`, options), the screen
+  specs (`screens/<group>/<name>.tsx`), the style files, the plugin registry, the bridge classes and the strings.
+- A bridge is hand-written code that calls the app's own model layer, maps it to the screen's content and performs the
+  screen's actions. It holds no UIKit and no navigation, and it does not know which screen called it.
+- The library reads the app through its public inputs only (section 6). It never opens a file by an app path, and it
+  has no app name in its source, tests, docs or examples. A check (`tools/lint/library_neutral.lua`) enforces this.
 
 ## 2. Layout
 
 ```
-uigen/                          generic; extractable as is
-  spec/*.lua                    reader, checker, .d.ts emitter (xmake runs their selftests)
-  generator/*.lua               prefix rewrite at copy time
-  schema/catalog.json           component kinds: props, value types, events, style slots, children
-  runtime/UG*.{h,m}             iOS 6 kit: table, cells, text, image, buttons, switch, Yoga frame applier, path drawing
-  tests/lua/, tests/host/       generator selftests with golden output; ObjC host tests of pure logic
-  lint/*.lua                    no-app-identifiers, sdk-ceiling
-<app>/ui/                       app-specific
-  app.json                      prefix, targets, accessor templates, plugin registrations
-  styles/*.ts                   tokens and StyleSheet.create objects
-  screens/<area>/<name>.tsx     one screen: contract + view tree
-  plugins/<Name>.{h,m}          hand-written plugin components (custom drawing)
-  bridges/<Name>Bridge.{h,m}    hand-written bridges, one per screen
+library/uigen/
+  spec/         reader (a literal subset of TSX and TS), checker, styles, plugin registry, PNG, .d.ts emitter
+  generator/    generate (the entry point), manifest, screen (Objective-C emitter), screen_swift (Swift emitter),
+                template_render, copy (runtime copy with the prefix rewrite)
+  template/     template engine (a Mustache subset)
+  templates/    template sets per target: objc/ and swift/ under screen/
+  runtime/      UG* table kit, copied with the app prefix at build
+  schema/       options.json (config options), catalog.json (components), contract.json, manifest.json
+  editor/       emitted editor files (uigen.d.ts, JSON schemas) and their validator
+  scaffold/     new-app and new-screen commands and their templates
+  host/UIKit/   a UIKit shim for host tests
+  lint/         neutral_names: the mechanism of the library-neutral check
+  tests/        self-tests and their fixtures; examples/toy/ is a second, complete app
+  docs/         this document, and parity.md (what the grammar expresses)
 ```
 
-Prefix. The runtime uses the neutral prefix `UG`, so `uigen/` holds no app identifier. At build the generator copies `runtime/` to `build/generated/uigen/` and rewrites `UG` followed by an uppercase letter to the app prefix. Rejected: a macro alias per symbol (doubles the symbol table, makes crash logs unreadable). Enforcement: lint `no-app-identifiers` fails on `TG`, `TD`, `Telegram` or `tdjson` as whole words under `uigen/`.
+## 3. Inputs
 
-## 3. Spec formats
+### 3.1 Spec files
 
-### 3.1 Decision
+A screen is one `.tsx` file: a static subset of TSX with one `export const contract` object and one `export default`
+element tree. The subset is what the checker accepts: literal attributes, bindings rooted at `dto`, `item`,
+`delegate`, `actions`, `styles` and `tokens`, and no code (no calls, arrows, spreads or operators). Anything else fails
+with a file, line, column and the construct's name. TypeScript reads the same files through the emitted `.d.ts`.
+
+The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `TextInput`, `Segmented`, `SearchBar`,
+`Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
+a plugin, described in section 3.6. `parity.md` lists the features each element takes.
+
+### 3.2 Contract
 
 - Screens: `.tsx`, a static subset of JSX. One file per screen, holding the contract object and one element tree.
 - Styles: `.ts`, `export const tokens = {...}` and `export const styles = StyleSheet.create({...})`, the RN style objects with the extensions in section 5.

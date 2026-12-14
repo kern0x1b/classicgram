@@ -1,9 +1,6 @@
 # Parity: what the uigen TSX grammar expresses
 
-Status: the migration of the legacy Lua specs is finished. `screens/` holds 138 uigen TSX specs and no Lua spec, and
-`uigen.app.json` lists all 138. The converter that moved the Lua specs, the inventory that counted them and the screen
-generator that read them were removed once the last Lua spec had moved. This file records what the grammar expresses
-now; it is not a plan.
+Status: this file records what the grammar expresses now; it is not a plan.
 
 The grammar is `library/uigen/schema/catalog.json`, the emitter is `library/uigen/generator/screen.lua`, and the runtime
 (`library/uigen/runtime/UG*`) implements the same features. For a new feature, change the grammar, the emitter and the
@@ -14,7 +11,7 @@ runtime together (`library/uigen/docs/design.md`).
 Screen:
 
 - `title` as a localized key or as a text binding; `style` grouped or plain; the fidelity preset, named in
-  `tokens/fidelity.lua`.
+  the config's `fidelityModule`.
 - Right and left bar items with a title, an action, `enabled`, `bold`, `busy` and `visible`; several items on one side.
 - A navigation search bar (`SearchBar`), a segmented control (`Segmented`), and `revealsChecked`.
 
@@ -51,18 +48,18 @@ content class, not spec features. The spec names the getter; the controller supp
 
 ## Generated per screen
 
-For each spec, `library/uigen/generator/screen.lua` writes into `build/generated/uigen_screens` (the `output` of
-`uigen.json`):
+For each spec, `library/uigen/generator/screen.lua` writes into the `output` directory of the config. With the prefix `AC`
+and a screen `notes/editor.tsx`:
 
-- `TG<Name>Content.{h,m}`: the content the controller fills in.
-- `TG<Name>Bridge.h`: the protocol the hand-written controller implements.
-- `TG<Name>Controller.{h,m}`: the generated controller that owns the table.
-- `TG<Name>ListBridge.{h,m}`, when the contract has a list.
+- `ACEditorContent.{h,m}`: the content the controller fills in.
+- `ACEditorBridge.h`: the protocol the hand-written controller implements.
+- `ACEditorController.{h,m}`: the generated controller that owns the table.
+- `ACEditorListBridge.{h,m}`, when the contract has a list.
 
-The hand-written part is `src/Screens/<area>/TG<Name>ViewController.{h,m}`. It conforms to `TG<Name>Bridge` and holds
-the logic; the screen's files are never edited by hand.
+The hand-written part is the app's controller, a subclass of the generated one. It conforms to the bridge and holds
+the logic; the generated files are never edited by hand.
 
 ## Fidelity presets
 
-The spec names a preset (`settings_grouped`, `plain_rows`, `media_list`, and the others in `tokens/fidelity.lua`). The
-generator reads the same names from `tokens/fidelity.lua`, so a preset is renamed in one place only.
+The spec names a preset (`settings_grouped`, `plain_rows`, `media_list`, and the others the app's fidelity module returns).
+The generator reads the same names from that module, so a preset is renamed in one place only.

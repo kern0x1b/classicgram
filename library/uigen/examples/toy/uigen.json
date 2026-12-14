@@ -2,5 +2,5 @@
   "prefix": "TY",
   "fidelityModule": "tokens.fidelity",
   "templateDir": "templates",
-  "output": "build/generated/uigen_screens"
+  "output": "generated/uigen_screens"
 }

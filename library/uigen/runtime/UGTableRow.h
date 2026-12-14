@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "UGTableSlot.h"
+#import "UGTableRowImageSource.h"
 
 @class UIImage;
 
@@ -12,7 +13,6 @@ typedef NS_ENUM(NSInteger, UGTableRowKind) {
 	UGTableRowKindLink,
 	UGTableRowKindChoice,
 	UGTableRowKindSubtitle,
-	UGTableRowKindAvatar,
 	UGTableRowKindImage,
 	UGTableRowKindText,
 	UGTableRowKindComponent
@@ -74,10 +74,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) NSInteger choiceCurrent;
 @property (nonatomic, copy) NSString *choiceTitle;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
-@property (nonatomic, assign) int64_t avatarUserId;
-@property (nonatomic, assign) int64_t avatarChatId;
-@property (nonatomic, assign) BOOL avatarIsChat;
 @property (nonatomic, strong) UIImage *image;
+@property (nonatomic, strong) id<UGTableRowImageSource> imageSource;
 @property (nonatomic, assign) UGTableTextStyle titleStyle;
 @property (nonatomic, assign) UGTableTextStyle detailStyle;
 @property (nonatomic, assign) NSInteger titleLines;
@@ -158,18 +156,6 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 								 subtitle:(NSString *)subtitle
 								   action:(dispatch_block_t)action;
 
-+ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
-								  title:(NSString *)title
-							   subtitle:(NSString *)subtitle
-								 userId:(int64_t)userId
-								 action:(dispatch_block_t)action;
-
-+ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
-									  title:(NSString *)title
-								   subtitle:(NSString *)subtitle
-									 chatId:(int64_t)chatId
-									 action:(dispatch_block_t)action;
-
 + (instancetype)imageRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
 							  subtitle:(NSString *)subtitle
@@ -226,6 +212,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)withoutCorrection;
 
 - (instancetype)tappedWith:(dispatch_block_t)tap;
+- (instancetype)withImageSource:(id<UGTableRowImageSource>)source;
 
 - (instancetype)sanitizedWith:(UGTableTextSanitizer)sanitizer;
 

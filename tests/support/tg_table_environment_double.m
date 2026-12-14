@@ -63,14 +63,6 @@
 	return 44;
 }
 
-- (CGFloat)avatarRowHeight {
-	return 51;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return 4;
-}
-
 - (void)styleCell:(UITableViewCell *)cell {
 }
 
@@ -155,10 +147,6 @@
 }
 
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected {
-	return nil;
-}
-
-- (id<TGTableAvatarSource>)newAvatarSource {
 	return nil;
 }
 

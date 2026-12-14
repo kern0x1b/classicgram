@@ -64,7 +64,7 @@ expect(#validator.validate(options_schema, read_manifest(config_file)) == 0, "th
 expect(read_manifest(manifest_file).app == "Acme", "the app name is written into the manifest")
 
 generate.generate_manifest(manifest_file)
-local output = path.join(app, "build", "generated", "uigen_screens")
+local output = path.join(app, "generated", "uigen_screens")
 for _, rel in ipairs({"ACSampleController.m", "ACSampleController.h", "ACSampleBridge.h", "ACSampleContent.h"}) do
     expect(os.isfile(path.join(output, rel)), "the scaffolded app generates " .. rel)
 end

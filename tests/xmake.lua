@@ -1,3 +1,5 @@
+local uigen_runtime = import("tools.uigen", {rootdir = os.projectdir()}).runtime_dir
+
 local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatCellWidths.m",
@@ -118,11 +120,11 @@ local host_sources = {
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
     "../src/Screens/Profile/TGDirectMessagesSettingsDataSource.m",
-    "../library/uigen/runtime/UGGroupedMetrics.m",
-    "../library/uigen/runtime/UGTableRow.m",
-    "../library/uigen/runtime/UGTableScreen.m",
-    "../library/uigen/runtime/UGTableScreenLayout.m",
-    "../library/uigen/runtime/UGTableSection.m",
+    path.join(uigen_runtime, "UGGroupedMetrics.m"),
+    path.join(uigen_runtime, "UGTableRow.m"),
+    path.join(uigen_runtime, "UGTableScreen.m"),
+    path.join(uigen_runtime, "UGTableScreenLayout.m"),
+    path.join(uigen_runtime, "UGTableSection.m"),
     "../src/Services/TGChatService.m",
     "../src/Services/TGContactsService.m",
     "../src/Services/TGStickerCatalogService.m",
@@ -366,6 +368,7 @@ local host_tests = {
     "support/host_shim/TGTableScreenControllerHost.m",
     "support/host_stubs.m",
     "support/tg_table_environment_double.m",
+    "support/tg_test_row_image_source.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",
@@ -721,7 +724,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
-    "../library/uigen/runtime",
+    uigen_runtime,
     "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",

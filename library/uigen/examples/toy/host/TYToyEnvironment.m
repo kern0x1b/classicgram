@@ -30,8 +30,6 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 - (UIColor *)groupedListBackground { return [UIColor colorWithWhite:0.95 alpha:1]; }
 - (NSTextAlignment)leadingTextAlignment { return NSTextAlignmentLeft; }
 - (CGFloat)actionRowHeight { return 44; }
-- (CGFloat)avatarRowHeight { return 44; }
-- (CGFloat)avatarCornerRadius { return 22; }
 
 - (void)styleCell:(UITableViewCell *)cell {
 }
@@ -126,18 +124,6 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected {
     TYToyUnsupported();
     return nil;
-}
-
-- (id<TYTableAvatarSource>)newAvatarSource {
-    return nil;
-}
-
-- (BOOL)isImageSourceAvailable:(TYAvatarImageSource)source {
-    return NO;
-}
-
-- (void)presentImagePickerForSource:(TYAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
-    TYToyUnsupported();
 }
 
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
