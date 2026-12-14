@@ -1,0 +1,14 @@
+# Raw "@type" keys outside the generated layer (src/Wire/TD is exempt). tools/lint/tdlib_raw_access.lua
+# fails when a file has more than its count here, and when a count is lower than the file really has
+# (lower the number then). Counts only go down: convert a site to a generated TD class, do not add one.
+src/TDLibClient/TGAuthorizationRoute.m 2
+src/TDLibClient/TGChatPositions.m 2
+src/TDLibClient/TGClient+ChatManagement.m 2
+src/TDLibClient/TGClient+SecretChats.m 1
+src/TDLibClient/TGClient+UpdateHandling.m 3
+src/TDLibClient/TGClient.m 6
+src/TDLibClient/TGResultIsError.m 1
+src/TDLibClient/TGUpdateDecode.m 1
+src/Wire/Flatten/TGFlattenMessageContent.m 1
+src/Wire/Flatten/TGFlattenMessages.m 2
+src/Wire/Message/TGMessageModel.m 2

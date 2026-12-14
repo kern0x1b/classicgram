@@ -82,13 +82,10 @@
 		if (table)
 			return table;
 	}
-	// iPhone: there is no split view, the screen is the selected tab's top controller.
 	UIViewController *top = [self topControllerOnScreen];
 	return top ? [self firstTableViewIn:top.view] : nil;
 }
 
-// The first alert view in any window, or nil. A modal alert covers the screen,
-// so a tab or chat change made behind it is not visible to the user.
 - (UIAlertView *)alertViewOnScreenForHarness {
 	NSMutableArray<UIView *> *queue = [NSMutableArray array];
 	for (UIWindow *window in [UIApplication sharedApplication].windows)
@@ -392,9 +389,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		return YES;
 	}
 
-	// alert/dismiss: close the alert on screen with its cancel button only. Never
-	// another button: a confirm button can act on the account. AGENTS.md: no debug
-	// URL acts on the signed-in account. Refuses and logs when there is no cancel button.
 	if ([host isEqualToString:@"alert"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UIAlertView *alert = [self alertViewOnScreenForHarness];
