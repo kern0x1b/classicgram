@@ -21,7 +21,7 @@ export default (
     rightItem={{title: {key: "Common.Done"}, onPress: delegate.close}}>
     <Segmented placement="bar" background="plate" inset={8} shownAbove={2} touch="down" style="buttonGroup"
       items={dto.filterTitles} selected={dto.selectedFilterIndex} onChange={delegate.selectFilter} />
-    <Section status={{loading: {key: "Channel.NotificationLoading"}, empty: {key: "ReactionPicker.NobodyHasReactedYet"}, loadingWhen: dto.isLoading}}
+    <Section id="reactors" status={{loading: {key: "Channel.NotificationLoading"}, empty: {key: "ReactionPicker.NobodyHasReactedYet"}, loadingWhen: dto.isLoading}}
       hasMore={dto.hasMoreRows} onLoadMore={delegate.loadMoreRows}>
       <FlatList data={dto.reactors} keyExtractor="position">
         <Component data={{type: "TGReactionRowData", factory: "dataWithName:emoji:senderId:photo:", args: [item.name, item.emoji, item.senderId, item.photo]}}

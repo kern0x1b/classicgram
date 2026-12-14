@@ -317,7 +317,8 @@
 - (void)longPressModel:(TGReactionRowData *)model {
 	if (model.senderId == 0)
 		return;
-	[self showModerationForSender:model.senderId name:model.name];
+	NSString *identifier = [NSString stringWithFormat:@"reactors_%lu", (unsigned long)[self.list.models indexOfObjectIdenticalTo:model]];
+	[self showModerationForSender:model.senderId name:model.name anchor:[self rectForRowWithIdentifier:identifier]];
 }
 
 - (void)openProfileForSender:(int64_t)senderId name:(NSString *)name {
@@ -336,7 +337,7 @@
 	}];
 }
 
-- (void)showModerationForSender:(int64_t)senderId name:(NSString *)name {
+- (void)showModerationForSender:(int64_t)senderId name:(NSString *)name anchor:(CGRect)anchor {
 	if (!_canDelete && !_canReport)
 		return;
 
@@ -375,7 +376,7 @@
 			  actions:actions
 		  actionBlock:handler
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1)
+	[sheet tg_showFromRect:anchor
 					inView:self.tableView];
 }
 
