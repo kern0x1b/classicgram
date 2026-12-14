@@ -390,19 +390,36 @@
 - (void)showFactCheckPromptForMessage:(int64_t)messageId existing:(NSString *)existing {
 	self.factCheckMessageId = messageId;
 	BOOL hasExisting = [existing isKindOfClass:NSString.class] && existing.length > 0;
-	UIAlertView *ask = hasExisting
-		? [[TGAlertView alloc] initWithTitle:TGStr_Message_FactCheck()
-									 message:TGStr_FactCheck_Placeholder()
-									delegate:self
-						   cancelButtonTitle:TGStr_Common_Cancel()
-						   otherButtonTitles:TGStr_Appearance_RemoveTheme(), TGStr_Conversation_LinkDialogSave(), nil]
-		: [[TGAlertView alloc] initWithTitle:TGStr_Message_FactCheck()
-									 message:TGStr_FactCheck_Placeholder()
-									delegate:self
-						   cancelButtonTitle:TGStr_Common_Cancel()
-						   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
+	if (!hasExisting) {
+		[self presentFactCheckFieldWithText:nil];
+		return;
+	}
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_ContextMenuEditFactCheck() action:@"edit"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_ContextMenuRemoveFactCheck() action:@"remove" type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel] ];
+	__weak typeof(self) weakSelf = self;
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil
+														actions:actions
+													actionBlock:^(__unused id target, NSString *action) {
+														TGChatViewController *strongSelf = weakSelf;
+														if ([action isEqualToString:@"edit"])
+															[strongSelf presentFactCheckFieldWithText:existing];
+														else if ([action isEqualToString:@"remove"])
+															[strongSelf applyFactCheckText:@""];
+													}
+														 target:self];
+	[sheet tg_showFromRect:self.messageActionsAnchor inView:self.view];
+}
+
+- (void)presentFactCheckFieldWithText:(NSString *)existing {
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Message_FactCheck()
+												  message:TGStr_FactCheck_Placeholder()
+												 delegate:self
+										cancelButtonTitle:TGStr_Common_Cancel()
+										otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-	if (hasExisting)
+	if (existing.length)
 		[ask textFieldAtIndex:0].text = existing;
 	ask.tag = kFactCheckAlertTag;
 	[ask show];
@@ -411,13 +428,15 @@
 - (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
+	NSString *text = [alertView textFieldAtIndex:0].text;
+	if (!text.length)
+		return;
+	[self applyFactCheckText:text];
+}
+
+- (void)applyFactCheckText:(NSString *)text {
 	int64_t messageId = self.factCheckMessageId;
 	if (!messageId)
-		return;
-
-	BOOL isRemove = alertView.numberOfButtons == 3 && buttonIndex == 1;
-	NSString *text = isRemove ? @"" : [alertView textFieldAtIndex:0].text;
-	if (!isRemove && !text.length)
 		return;
 
 	int64_t chatId = self.chatId;
