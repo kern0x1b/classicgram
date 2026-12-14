@@ -160,7 +160,7 @@
 		model.title = TGStr_PrivacyLastSeenSettings_AlwaysShareWith();
 		model.detail = self.allowedUsers.count ? TGStr_UserCount((NSInteger)self.allowedUsers.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
 		model.isDisclosure = YES;
-		model.kind = @"allowed";
+		model.kind = TGPrivacyExceptionKindAllowed;
 		[models addObject:model];
 	}
 	if ([self showsRestrictedRow]) {
@@ -169,7 +169,7 @@
 		model.title = TGStr_PrivacyLastSeenSettings_NeverShareWith();
 		model.detail = self.restrictedUsers.count ? TGStr_UserCount((NSInteger)self.restrictedUsers.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
 		model.isDisclosure = YES;
-		model.kind = @"restricted";
+		model.kind = TGPrivacyExceptionKindRestricted;
 		[models addObject:model];
 	}
 	if ([self showsBotsRow]) {
@@ -179,7 +179,7 @@
 		model.title = everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots();
 		model.value = everybody ? self.restrictBots : self.allowBots;
 		model.isSwitch = YES;
-		model.kind = @"bots";
+		model.kind = TGPrivacyExceptionKindBots;
 		[models addObject:model];
 	}
 	if ([self showsPremiumRow]) {
@@ -188,7 +188,7 @@
 		model.title = TGStr_Privacy_IncludePremiumUsers();
 		model.value = self.allowPremiumUsers;
 		model.isSwitch = YES;
-		model.kind = @"premium";
+		model.kind = TGPrivacyExceptionKindPremium;
 		[models addObject:model];
 	}
 	return models;
@@ -214,10 +214,18 @@
 }
 
 - (void)selectExceptionsModel:(TGPrivacyRuleRowModel *)model {
-	if ([model.kind isEqualToString:@"allowed"])
-		[self editExceptionsAllowed:YES];
-	else if ([model.kind isEqualToString:@"restricted"])
-		[self editExceptionsAllowed:NO];
+	switch (model.kind) {
+		case TGPrivacyExceptionKindAllowed:
+			[self editExceptionsAllowed:YES];
+			break;
+		case TGPrivacyExceptionKindRestricted:
+			[self editExceptionsAllowed:NO];
+			break;
+		case TGPrivacyExceptionKindNone:
+		case TGPrivacyExceptionKindBots:
+		case TGPrivacyExceptionKindPremium:
+			break;
+	}
 }
 
 - (BOOL)isSelectedExceptionsModel:(TGPrivacyRuleRowModel *)model {
@@ -226,10 +234,18 @@
 }
 
 - (void)setExceptionsModel:(TGPrivacyRuleRowModel *)model on:(BOOL)on {
-	if ([model.kind isEqualToString:@"bots"])
-		[self toggleBotsOn:on];
-	else if ([model.kind isEqualToString:@"premium"])
-		[self togglePremiumOn:on];
+	switch (model.kind) {
+		case TGPrivacyExceptionKindBots:
+			[self toggleBotsOn:on];
+			break;
+		case TGPrivacyExceptionKindPremium:
+			[self togglePremiumOn:on];
+			break;
+		case TGPrivacyExceptionKindNone:
+		case TGPrivacyExceptionKindAllowed:
+		case TGPrivacyExceptionKindRestricted:
+			break;
+	}
 }
 
 - (void)saveExceptionsAllowed:(NSArray *)allowed restricted:(NSArray *)restricted {

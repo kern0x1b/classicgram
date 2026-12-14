@@ -1,5 +1,13 @@
 #import <Foundation/Foundation.h>
 
+typedef NS_ENUM(NSInteger, TGPrivacyExceptionKind) {
+	TGPrivacyExceptionKindNone = 0,
+	TGPrivacyExceptionKindAllowed,
+	TGPrivacyExceptionKindRestricted,
+	TGPrivacyExceptionKindBots,
+	TGPrivacyExceptionKindPremium
+};
+
 @interface TGPrivacyRuleRowModel : NSObject
 
 @property (nonatomic, copy) NSString *identifier;
@@ -11,6 +19,6 @@
 @property (nonatomic, assign) BOOL isSwitch;
 @property (nonatomic, assign) BOOL selected;
 @property (nonatomic, copy) NSString *key;
-@property (nonatomic, copy) NSString *kind;
+@property (nonatomic, assign) TGPrivacyExceptionKind kind;
 
 @end
