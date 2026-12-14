@@ -270,7 +270,6 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		if ([self placeRow:row atTopWithDelta:delta]) {
 			self.initialPlacementDone = YES;
 			self.openAnchorFetchId = 0;
-			self.anchorToBottom = NO;
 			self.openedOnAnAnchor = YES;
 			[self updateScrollDownButton];
 			[self readWhatIsOnScreenSoon];

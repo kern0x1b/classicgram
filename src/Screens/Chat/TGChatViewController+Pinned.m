@@ -344,15 +344,13 @@ static NSString *TGFirstLineOfText(NSString *text) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;
+												 [strongSelf loadPinnedMessage];
 												 [TGSnackbar showInView:strongSelf.view
 																   text:TGStr_Toast_CouldNotUnpinMessage()
 																seconds:2
 															   onCommit:nil];
 											 }];
-				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 - (void)jumpToPinnedMessage:(TGMessagePresentation *)message withId:(int64_t)messageId {
@@ -417,7 +415,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	}
 	[self hidePinnedBanner];
 	self.messages = self.pinnedMessages;
-	self.anchorToBottom = NO;
 	[self.table reloadData];
 	[self updateEmptyState];
 	[self setPinnedListTitle];
@@ -515,7 +512,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 		index++;
 	[merged insertObject:message atIndex:index];
 	self.messages = merged;
-	self.anchorToBottom = NO;
 	return YES;
 }
 
@@ -532,7 +528,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 		strongSelf.deeperHistoryPending = NO;
 		if (messages.count > strongSelf.messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];
@@ -654,6 +649,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 						   TGChatViewController *strongSelf = weakSelf;
 						   if (!strongSelf || !error)
 							   return;
+						   [strongSelf loadPinnedMessage];
 						   [TGSnackbar showInView:strongSelf.view
 											 text:TGStr_Chat_CouldNotUnpinAllMessages()
 										  seconds:2
@@ -671,10 +667,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 						   return;
 					   }
 					   [TGMessageService unpinAllChatMessagesWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
-				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 @end

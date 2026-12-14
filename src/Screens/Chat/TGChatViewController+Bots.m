@@ -315,8 +315,6 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 								 [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 								 return;
 							 }
-							 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-								 dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 						 }];
 		return;
 	}
@@ -833,8 +831,6 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 	};
 
 	if ([kind isEqualToString:@"requestUsers"]) {

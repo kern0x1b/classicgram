@@ -202,14 +202,11 @@ const NSInteger kAlbumBatchLimit = 10;
 								 duration:(NSInteger)duration
 									 side:side
 								  options:sendOptions
-							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
+							   }]];
 
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-			[self reload];
-		});
 }
 
 - (void)attachGiftTapped {
