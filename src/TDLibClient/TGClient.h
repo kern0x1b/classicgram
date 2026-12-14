@@ -153,7 +153,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)saveCachedChats;
 - (void)clearCachedChats;
 
-- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *result))completion;
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
 
 #pragma mark - files
@@ -169,7 +168,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)sendPhoneNumber:(NSString *)phoneNumber;
 - (void)setTdlibLogVerbosity:(NSInteger)level;
 
-- (void)send:(NSDictionary *)request;
+- (void)send:(TDFunction *)function;
 
 - (void)resetBridgeCounts;
 - (void)logBridgeCounts;
