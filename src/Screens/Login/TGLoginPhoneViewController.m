@@ -265,11 +265,12 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 							  isCurrentNumber:NO
 								   completion:^(TDError *error, NSInteger retryAfterSeconds) {
 									   TGLoginPhoneViewController *strongSelf = weakSelf;
-									   if (strongSelf == nil || !error)
+									   if (strongSelf == nil)
 										   return;
 									   strongSelf.busy = NO;
 									   [strongSelf refreshScreen];
-									   [strongSelf showMessage:[strongSelf messageForError:TGStr_Login_UnknownError()
+									   if (error)
+											   [strongSelf showMessage:[strongSelf messageForError:TGStr_Login_UnknownError()
 																		retryAfterSeconds:retryAfterSeconds]];
 								   }];
 }

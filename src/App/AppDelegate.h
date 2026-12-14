@@ -29,7 +29,6 @@ void TGMemMark(NSString *tag);
 @property (nonatomic, strong) NSString *filesCache;
 @property (nonatomic, strong) NSString *thumbDocCache;
 
-@property (nonatomic, copy) NSString *currentPhoneNumber;
 @property (nonatomic, copy) NSString *pendingBotStartLink;
 @property (nonatomic, strong) NSDate *lastHarnessCommandDate;
 @property (nonatomic, copy) NSString *pendingLanguagePackId;
