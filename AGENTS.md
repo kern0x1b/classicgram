@@ -53,6 +53,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 - No rebase, amend, reset, stash or force push. Commit messages are in English.
 - The repository is public. Nothing personal or secret is committed; tracked files hold no path of this machine
   (`scripts/check-tracked-files.lua`).
+- Test data, fixtures and previews use invented people only: no real name, login, phone number or e-mail, the owner's
+  least of all. `scripts/check-tracked-files.lua` rejects the account name of the machine it runs on.
 - Stop only processes you started, by pid. System settings (`diskutil`, `mdutil`, `tmutil`) change only after the
   owner's explicit yes.
 - Never print a Wi-Fi password or a login number. Never touch the owner's data, photos, files or accounts.
