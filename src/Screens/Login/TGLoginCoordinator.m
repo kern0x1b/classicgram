@@ -6,6 +6,7 @@
 #import "TGLoginNewPasswordViewController.h"
 #import "TGLoginEmailViewController.h"
 #import "TGLoginEmailCodeViewController.h"
+#import "TGLoginRegistrationViewController.h"
 #import "TGLoginSession.h"
 #import "TGLoginViewControllerInternal.h"
 
@@ -18,6 +19,7 @@
 @property (nonatomic, strong, nullable) TGLoginEmailViewController *emailViewController;
 @property (nonatomic, strong, nullable) TGLoginEmailCodeViewController *emailCodeViewController;
 @property (nonatomic, strong) NSMutableArray *emailFamilyControllers;
+@property (nonatomic, strong, nullable) TGLoginRegistrationViewController *registrationViewController;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
 @property (nonatomic, strong, nullable) TGLoginPhoneViewController *phoneViewController;
@@ -315,7 +317,38 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
+- (void)showRegistrationStep {
+	if (self.registrationViewController != nil || self.loginSession == nil)
+		return;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+
+	TGLoginRegistrationViewController *registration = [[TGLoginRegistrationViewController alloc] initWithSession:self.loginSession];
+	__weak typeof(self) weakSelf = self;
+	registration.onBack = ^{
+		[weakSelf leaveRegistrationStep];
+		[weakSelf showPhoneStep];
+	};
+	self.registrationViewController = registration;
+	[nav pushViewController:registration animated:NO];
+}
+
+- (void)leaveRegistrationStep {
+	TGLoginRegistrationViewController *registration = self.registrationViewController;
+	if (registration == nil)
+		return;
+	self.registrationViewController = nil;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+	NSMutableArray *stack = [nav.viewControllers mutableCopy];
+	[stack removeObject:registration];
+	[nav setViewControllers:stack animated:NO];
+}
+
 - (void)finish {
+	self.registrationViewController = nil;
 	self.emailViewController = nil;
 	self.emailCodeViewController = nil;
 	[self.emailFamilyControllers removeAllObjects];

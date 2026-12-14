@@ -34,6 +34,13 @@ typedef NS_ENUM(NSInteger, UGTableRowTone) {
 	UGTableRowToneDisabled
 };
 
+typedef NS_ENUM(NSInteger, UGTableTextCapitalization) {
+	UGTableTextCapitalizationNone,
+	UGTableTextCapitalizationWords,
+	UGTableTextCapitalizationSentences,
+	UGTableTextCapitalizationAllCharacters
+};
+
 typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 	UGTableTextStyleDefault,
 	UGTableTextStyleSystem,
@@ -87,6 +94,9 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
 @property (nonatomic, assign) BOOL returnsToNext;
+@property (nonatomic, assign) BOOL overridesCapitalization;
+@property (nonatomic, assign) UGTableTextCapitalization textCapitalization;
+@property (nonatomic, assign) UGTableTextStyle textFieldStyle;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
@@ -224,6 +234,10 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)limitedToLength:(NSInteger)length;
 
 - (instancetype)returningToNext;
+
+- (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization;
+
+- (instancetype)styledTextWith:(UGTableTextStyle)style;
 
 - (instancetype)fillingRow;
 

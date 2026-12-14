@@ -32,7 +32,7 @@ Row:
 - An action with a `request` (its `call`, and the `onSuccess` and `onFailure` policies `reload`, `pop` and `alert`), an
   `alert`, a `confirm` or a `prompt`. A switch takes a request or an alert, not a confirm or a prompt.
 - A text field (`TextInput`): value, placeholder, `maxLength`, `returns`, `fill`, `secure`, `numeric`, `email`, `exact`,
-  `disabled`, `focus` and `onSubmit` and `onBlur`.
+  `disabled`, `focus`, `onSubmit`, `onBlur` and `capitalization` (none, words, sentences or all, overriding the keyboard's default) and `textStyle` (the same font names as `titleStyle`, the 17-point system font by default). `bold15` is added to the title and detail styles as well.
 - A multi-line text field (`TextInput multiline`, or `multiline={dto.<flag>}`): a `UITextView` row of a fixed height,
   with the placeholder shown while it is empty. It takes the value, the placeholder, `disabled` and `onChangeText`; it
   refuses the other text-field options (title, prefill, fill, prefix, the keyboard and secure flags, `maxLength`,

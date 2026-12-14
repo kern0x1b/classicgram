@@ -101,6 +101,10 @@ typedef NS_ENUM(NSInteger, TGLoginEmailResetState) {
 
 + (BOOL)emailPatternAccepted:(NSString *)pattern;
 
++ (NSString *)termsPopupMessageWhenShown:(BOOL)shown text:(NSString *)text minAgeLine:(NSString *)minAgeLine;
+
++ (NSString *)trimmedRegistrationName:(NSString *)typed;
+
 - (BOOL)applyEmailResetState:(TGLoginEmailResetState)state resetIn:(NSInteger)resetIn;
 
 @end

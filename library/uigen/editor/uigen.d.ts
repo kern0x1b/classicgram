@@ -223,6 +223,7 @@ declare module "uigen" {
     numberOfLines?: number;
   }
   export interface TextInputProps extends CommonProps {
+    capitalization?: "none" | "words" | "sentences" | "all";
     debounce?: number;
     disabled?: boolean;
     email?: boolean;
@@ -251,6 +252,7 @@ declare module "uigen" {
     returns?: "next" | "done";
     sanitize?: "username" | "phone";
     secure?: boolean;
+    textStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     title?: TextValue;
     titleColumn?: boolean;
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
