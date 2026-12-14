@@ -61,7 +61,7 @@ function exceptions()
     return {
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},
-        {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+Data.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
+        {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+ScrollPosition.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
         {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController.m", "src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},
         {key = "TGStorageCachePolicy", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary decoded by TGStorageCachePolicy"},
         {key = "TGStorageAutoDownloadSettings", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary of auto-download settings per network"},
