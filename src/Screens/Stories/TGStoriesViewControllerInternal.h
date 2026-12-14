@@ -194,7 +194,8 @@
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude
 									  title:(NSString *)title
 								   provider:(NSString *)provider
-									venueId:(NSString *)venueId;
+									venueId:(NSString *)venueId
+									 anchor:(CGRect)anchor;
 
 - (void)openAreaMessageInChat:(int64_t)chatId messageId:(int64_t)messageId;
 
