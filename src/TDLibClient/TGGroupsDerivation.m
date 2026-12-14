@@ -83,10 +83,6 @@ TDChatAdministratorRights *TGGroupsAdministratorRightsOf(TDChatMemberStatus *sta
 		canDeleteStories:NO canManageDirectMessages:NO canManageTags:NO canSendWelcomeMessages:NO isAnonymous:NO];
 }
 
-NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *status) {
-	return [TGGroupsAdministratorRightsOf(status) flagDictionary];
-}
-
 BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
 	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
 }

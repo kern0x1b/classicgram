@@ -235,7 +235,7 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 		@"is_anonymous" : @YES,
 	})];
 	TGTestExpectTrue(&outcome, anonymous != nil, "a creator status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(anonymous);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(anonymous) flagDictionary];
 	for (NSString *key in TGGroupsAdministratorRightKeys()) {
 		if ([key isEqualToString:@"is_anonymous"])
 			continue;
@@ -247,7 +247,7 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 		@"is_member" : @YES,
 		@"is_anonymous" : @NO,
 	})];
-	TGTestExpectTrue(&outcome, ![TGGroupsAdministratorRightFlags(named)[@"is_anonymous"] boolValue],
+	TGTestExpectTrue(&outcome, !TGGroupsAdministratorRightsOf(named).isAnonymous,
 			"a creator that is not anonymous must not be flagged anonymous");
 
 	return outcome;
@@ -263,7 +263,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightFlagsReadItsRights(void) {
 		@"rights" : rights,
 	})];
 	TGTestExpectTrue(&outcome, status != nil, "an administrator status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(status);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(status) flagDictionary];
 	TGTestExpectTrue(&outcome, [flags[@"can_manage_chat"] boolValue],
 			"a granted administrator right must be reported as granted");
 	TGTestExpectTrue(&outcome, ![flags[@"can_restrict_members"] boolValue],
@@ -277,7 +277,7 @@ TGTestOutcome TGGroupsDerivationTestNonAdministratorsHoldNoRightFlags(void) {
 
 	TDChatMemberStatus *member = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})];
 	TGTestExpectTrue(&outcome, member != nil, "a member status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(member);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(member) flagDictionary];
 	for (NSString *key in TGGroupsAdministratorRightKeys())
 		TGTestExpectTrue(&outcome, ![flags[key] boolValue], "a plain member must hold no administrator right");
 
