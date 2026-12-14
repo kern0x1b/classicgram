@@ -103,7 +103,9 @@ expect_has(controller_m, 'destructiveRowWithIdentifier:@"section3_row1" title:UG
 expect_has(controller_m, "- (BOOL)canSave {\n\treturn !self.saving && self.loaded && !self.loadFailed;\n}", "canSave reads the load state and the saving flag")
 
 expect_has(controller_m, "- (void)loadContent {", "the controller loads the content")
-expect_has(controller_m, "[[UGTableKit environment] presentToastText:UGStr_Toast_CouldNotLoadVenueSettings() inView:strongSelf.navigationController.view];", "a failed load shows its toast")
+expect(not has(controller_m, "presentToastText"), "a failed load shows no toast, it shows the failure state")
+local failed_load_report, failed_load_emit = check_and_emit(replace(mapped_text, 'load: {bridge: "loadWithCompletion"}', 'load: {bridge: "loadWithCompletion", failed: {toast: {key: "Venue.Title"}}}'))
+expect(#failed_load_report.errors > 0 or refused(failed_load_emit), "a load with a failure toast is refused")
 expect_has(controller_m, "NSString *trimmedAddressText = [content.addressText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];", "the save trims the guarded text")
 expect_has(controller_m, "if (!trimmedAddressText.length && content.hasPoint) {", "the guard checks the trimmed text and the flag")
 expect_has(controller_m, "[[UGTableKit environment] presentAlertText:UGStr_VenueSetup_ErrorAddressEmpty_Text()];", "the guard alert is the alert text")
@@ -191,7 +193,7 @@ import { Screen, Section, Cell, FlatList } from "uigen";
 export const contract: ScreenContract = {
   content: {rows: {list: "item"}},
   item: {key: "text", title: "text", userId: "int64", flag: "bool"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadVenueSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveRows", args: [], success: {pop: true}, failure: {toast: {key: "Toast.CouldNotSaveVenue"}}},
 };
 
@@ -675,8 +677,16 @@ do
 local tone_report, tone_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" detailStyle="default" detailLines={1} tone="muted" />'))
 expect(#tone_report.errors == 0, "a muted bold14 title passes the checker", table.concat(tone_report.errors, "; "))
 expect_has(tone_emit()["UGVenueController.m"], "styledWithTitleStyle:UGTableTextStyleBold14 detailStyle:UGTableTextStyleDefault detailLines:1 disclosed:NO] withTitleTone:UGTableRowToneMuted]", "a subtitle row takes its title tone after its styles")
-local tone_bad_report, tone_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
-expect(#tone_bad_report.errors == 0 and refused(tone_bad_emit), "a tone on a link Cell is refused by the emitter")
+local tone_link_report, tone_link_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
+expect(#tone_link_report.errors == 0, "a link Cell passes the checker with a tone", table.concat(tone_link_report.errors, "; "))
+expect_has(tone_link_emit()["UGVenueController.m"], "tone:UGTableRowToneMuted", "a link Cell takes its tone")
+local centred_report, centred_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" align="center" onPress={{select: true}} />'))
+expect(#centred_report.errors == 0, "a centred link Cell passes the checker", table.concat(centred_report.errors, "; "))
+expect_has(centred_emit()["UGVenueController.m"], "] centred]", "a link Cell takes a centred title")
+local align_word_report, align_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" align="left" onPress={{select: true}} />'))
+expect(#align_word_report.errors > 0 or refused(align_word_emit), "an align other than center is refused")
+local align_disclosure_report, align_disclosure_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="disclosure" align="center" onPress={{select: true}} />'))
+expect(#align_disclosure_report.errors == 0 and refused(align_disclosure_emit), "align on a Cell that is not a link is refused by the emitter")
 local trailing_bad_report, trailing_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="switch" value={item.selected} trailing={item.title} onValueChange={{toggle: true}} />'))
 expect(#trailing_bad_report.errors == 0 and refused(trailing_bad_emit), "trailing text on a switch Cell is refused by the emitter")
 local tone_word_report, tone_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" tone="purple" />'))
@@ -766,8 +776,8 @@ export default (
     <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} when={dto.flag} />
     <Section footerPositive={dto.on} footerNegative={dto.flag} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
       <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} titleStyle="bold17" id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
-      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} onPress={delegate.open} />
-      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
+      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} hiddenWhen={dto.isEditing} onPress={delegate.open} />
+      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
     </Section>
   </Screen>
 );
@@ -781,7 +791,11 @@ expect_has(pack_controller, "#import \"UGTableFormat.h\"", "a date argument impo
 expect_has(pack_controller, "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];\n\trightBarItem.busy = content.busy;", "a bar item with only busy is a spinner")
 expect_has(pack_controller, "withDetail:content.pairs] tappedWith:^{ [weakSelf.bridge open]; [weakSelf refreshScreen]; }] enabledWhen:content.flag] wrappingTitleToLines:0]", "a switch Cell takes detail, a tap and enabled, and titleLines 0")
 expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGStr_Venue_Title() tone:UGTableRowToneNormal", "a link Cell takes a tone")
+expect_has(pack_controller, "if (!(self.isEditing)) [section1 addRow:", "a Cell is hidden while the table is editing, from the generated edit state")
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
+expect_has(pack_controller, "] multiline", "a text input can take several lines")
+local multiline_bad_report, multiline_bad_emit = check_and_emit(replace(pack_text, 'multiline={true}', 'multiline={false}'))
+expect(#multiline_bad_report.errors == 0 and refused(multiline_bad_emit), "a multiline text input that is not true is refused by the emitter")
 expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
 expect_has(pack_controller, "section1.footerNegative = content.flag;", "a section footer can be negative, as a form error")
 expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
@@ -865,6 +879,12 @@ expect_has(reorder_files["UGVenueBridge.h"], "- (void)moveRow:(NSInteger)from to
 expect_has(reorder_files["UGVenueListBridge.m"], "[self.handler moveRow:from to:to];", "the list bridge forwards the move to the handler")
 local reorder_bad_report, reorder_bad_emit = check_and_emit(replace(reorder_text, 'editable={true}', 'editable={false}'))
 expect(#reorder_bad_report.errors == 0 and refused(reorder_bad_emit), "editable false is refused by the emitter")
+local edit_enabled_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableEnabled={dto.isLoading}>')
+local edit_enabled_report, edit_enabled_emit = check_and_emit(edit_enabled_text)
+expect(#edit_enabled_report.errors == 0, "an Edit button enabled by a bool field passes the checker", table.concat(edit_enabled_report.errors, "; "))
+expect_has(edit_enabled_emit()["UGVenueController.m"], "screen.editableDisabled = !(content.isLoading);", "the Edit button is disabled while the bool field is false")
+local edit_alone_report, edit_alone_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editableEnabled={dto.isLoading}>'))
+expect(#edit_alone_report.errors == 0 and refused(edit_alone_emit), "editableEnabled without editable is refused by the emitter")
 end
 do
 local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
@@ -1488,6 +1508,56 @@ local width_plain_report, width_plain_emit = check_and_emit(list_text)
 expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
 end
 
+local swift_screen = import("generator.screen_swift", {rootdir = path.join(ROOT, "uigen")})
+swift_screen.set_swift_types(swift_screen.swift_types({}))
+local swift_text = [[
+export const contract: ScreenContract = {
+  content: {heading: "text", flag: "bool"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload">
+    <Section>
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
+      <TextInput value={dto.heading} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} />
+    </Section>
+  </Screen>
+);
+]]
+local swift_module = reader.parse_module(swift_text, "venue.tsx")
+local swift_report = checker.check_module(swift_module, catalog, "venue.tsx")
+expect(#swift_report.errors == 0, "a Swift screen with a hidden-while-editing Cell passes the checker", table.concat(swift_report.errors, "; "))
+local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_controller, "if !(isEditing) { ", "a Cell is hidden while the table is editing in the Swift target")
+expect_has(swift_controller, "if content.flag && !(isEditing) { ", "a Cell with when and hiddenWhen takes both conditions in the Swift target")
+local swift_edit_text = replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editable={true} editableLeft={true} editableEnabled={dto.flag}>')
+local swift_edit_module = reader.parse_module(swift_edit_text, "venue.tsx")
+local swift_edit_report = checker.check_module(swift_edit_module, catalog, "venue.tsx")
+expect(#swift_edit_report.errors == 0, "a Swift screen with an Edit button passes the checker", table.concat(swift_edit_report.errors, "; "))
+local swift_edit_controller = swift_screen.emit_swift_screen(swift_edit_module, swift_edit_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_edit_controller, "screen.editable = true", "a Swift screen is editable")
+expect_has(swift_edit_controller, "screen.editableLeft = true", "a Swift screen is editable on the left")
+expect_has(swift_edit_controller, "screen.editableDisabled = !(content.flag)", "a Swift Edit button is disabled while the bool field is false")
+local swift_alone_module = reader.parse_module(replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editableEnabled={dto.flag}>'), "venue.tsx")
+local swift_alone_report = checker.check_module(swift_alone_module, catalog, "venue.tsx")
+expect(refused(function () return swift_screen.emit_swift_screen(swift_alone_module, swift_alone_report, "Venue", options) end), "editableEnabled without editable is refused by the Swift emitter")
+expect_has(swift_controller, ".multiline()", "a multiline text input is a multiline row in the Swift target")
+local swift_multiline_module = reader.parse_module(replace(swift_text, 'multiline={true}', 'multiline={false}'), "venue.tsx")
+local swift_multiline_report = checker.check_module(swift_multiline_module, catalog, "venue.tsx")
+expect(#swift_multiline_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_multiline_module, swift_multiline_report, "Venue", options) end), "a multiline text input that is not true is refused by the Swift emitter")
+local swift_link_text = replace(swift_text, 'onPress={delegate.open} hiddenWhen={dto.isEditing} />', 'accessory="link" tone="muted" align="center" onPress={delegate.open} />')
+local swift_link_module = reader.parse_module(swift_link_text, "venue.tsx")
+local swift_link_report = checker.check_module(swift_link_module, catalog, "venue.tsx")
+expect(#swift_link_report.errors == 0, "a Swift link Cell with a tone and a centred title passes the checker", table.concat(swift_link_report.errors, "; "))
+local swift_link_controller = swift_screen.emit_swift_screen(swift_link_module, swift_link_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_link_controller, "UGTableRow.linkRow(withIdentifier: ", "a Swift link Cell is a link row")
+expect_has(swift_link_controller, "tone: .muted", "a Swift link Cell takes its tone")
+expect_has(swift_link_controller, ".centred()", "a Swift link Cell takes a centred title")
+local swift_align_module = reader.parse_module(replace(swift_text, 'onPress={delegate.open} hiddenWhen={dto.isEditing} />', 'accessory="disclosure" align="center" onPress={delegate.open} />'), "venue.tsx")
+local swift_align_report = checker.check_module(swift_align_module, catalog, "venue.tsx")
+expect(#swift_align_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_align_module, swift_align_report, "Venue", options) end), "align on a Cell that is not a link is refused by the Swift emitter")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

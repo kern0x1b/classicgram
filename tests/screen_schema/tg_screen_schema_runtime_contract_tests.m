@@ -184,6 +184,25 @@ TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestEditingChanged(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenEditingChanged(NO, YES), "starting to edit rebuilds the screen");
+	TGTestExpectTrue(&outcome, TGTableScreenEditingChanged(YES, NO), "ending the edit rebuilds the screen");
+	TGTestExpectTrue(&outcome, !TGTableScreenEditingChanged(YES, YES), "a set that stays in edit mode does not rebuild");
+	TGTestExpectTrue(&outcome, !TGTableScreenEditingChanged(NO, NO), "a set that stays out of edit mode does not rebuild");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestTrailingSeparators(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenHidesTrailingSeparators(TGTableStylePlain, 0), "a plain table without a footer gets an empty footer that hides the separators after its last row");
+	TGTestExpectTrue(&outcome, !TGTableScreenHidesTrailingSeparators(TGTableStyleGrouped, 0), "a grouped table does not need the empty footer");
+	TGTestExpectTrue(&outcome, !TGTableScreenHidesTrailingSeparators(TGTableStylePlain, 20), "a plain table with a footer height keeps its footer");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -201,6 +220,15 @@ TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
 	TGTestExpectTrue(&outcome, !TGTableScreenWidthChanged(320, 320), "a steady width does not rebuild the screen");
 	TGTestExpectTrue(&outcome, TGTableScreenWidthChanged(480, 320), "a rotated width rebuilds the screen");
 	TGTestExpectTrue(&outcome, !TGTableScreenWidthChanged(0, 320), "a table with no width does not rebuild the screen");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestTextAreaHeight(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(20, 44, 150) == 44, "a short text area keeps the minimum height");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(90, 44, 150) == 90, "a text area grows with its text");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(400, 44, 150) == 150, "a long text area stops growing at the maximum and scrolls");
 	return outcome;
 }
 

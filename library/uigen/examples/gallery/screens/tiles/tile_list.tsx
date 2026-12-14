@@ -4,7 +4,7 @@ import { Screen, Section, FlatList, Component } from "uigen";
 export const contract: ScreenContract = {
   content: {tiles: {list: "tile"}},
   tile: {tileId: "number", title: "text"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadTiles"}}},
+  load: {bridge: "loadWithCompletion"},
 };
 
 export default (
