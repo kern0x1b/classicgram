@@ -7,6 +7,7 @@
 #import "TGDatabaseEncryptionKey.h"
 
 @class TDFunction;
+@class TDChatFolderInfo;
 @class TDChat;
 @class TDMessage;
 @class TDTextEntity;
@@ -132,7 +133,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *archivedChats;
 
-@property (nonatomic, readonly) NSArray *folders;
+@property (nonatomic, readonly) NSArray<TDChatFolderInfo *> *folders;
 
 @property (nonatomic, readonly) BOOL folderTagsEnabled;
 

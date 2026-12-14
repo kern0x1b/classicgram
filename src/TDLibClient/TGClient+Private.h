@@ -62,7 +62,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *autosaveSettingsByScope;
 @property (nonatomic, strong) NSMutableDictionary *autosaveExceptionsByChatId;
 @property (nonatomic, strong) NSArray<TDChat *> *archivedChats;
-@property (nonatomic, strong) NSArray *folders;
+@property (nonatomic, strong) NSArray<TDChatFolderInfo *> *folders;
 @property (nonatomic, assign) BOOL folderTagsEnabled;
 @property (nonatomic, assign) NSInteger mainChatListPosition;
 @property (nonatomic, strong) NSMutableDictionary *folderDefinitionsById;

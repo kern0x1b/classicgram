@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
 #import "TGFolderListListBridge.h"
 #import "TGFolderListRowFields.h"
 #import "TGFolderSupport.h"
@@ -133,14 +134,10 @@ static const CGFloat kCaptionInset = 20.0f;
 #pragma mark - data
 
 - (void)loadFolders {
-	NSArray *known = [TGSettingsService folders];
-	if (![known isKindOfClass:[NSArray class]])
-		known = nil;
+	NSArray<TDChatFolderInfo *> *known = [TGSettingsService folders];
 	[self.folders removeAllObjects];
-	for (NSDictionary *folder in known) {
-		if ([folder isKindOfClass:[NSDictionary class]] && folder[@"id"])
-			[self.folders addObject:folder];
-	}
+	for (TDChatFolderInfo *folder in known)
+		[self.folders addObject:folder];
 	if (!self.orderDirty)
 		self.mainListPosition = [TGSettingsService mainChatListPosition];
 	if (self.mainListPosition > (NSInteger)self.folders.count)
@@ -159,13 +156,11 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)refreshCounts {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *folder in self.folders) {
-		NSNumber *identifier = folder[@"id"];
-		if (![identifier isKindOfClass:[NSNumber class]])
-			continue;
+	for (TDChatFolderInfo *folder in self.folders) {
+		NSNumber *identifier = @(folder.identifier);
 		if (self.counts[identifier])
 			continue;
-		[TGFolderService folderWithId:identifier.integerValue
+		[TGFolderService folderWithId:folder.identifier
 							 completion:^(TDChatFolder *definition, TDError *error) {
 								 if (error || !definition)
 									 return;
@@ -263,7 +258,8 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (NSInteger)indexOfFolderWithIdentifier:(NSNumber *)identifier {
 	for (NSInteger index = 0; index < (NSInteger)self.folders.count; index++) {
-		if ([self.folders[(NSUInteger)index][@"id"] isEqual:identifier])
+		TDChatFolderInfo *folder = self.folders[(NSUInteger)index];
+		if (folder.identifier == identifier.integerValue)
 			return index;
 	}
 	return -1;
@@ -294,11 +290,8 @@ static const CGFloat kCaptionInset = 20.0f;
 		return;
 	self.orderDirty = NO;
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *folder in self.folders) {
-		NSNumber *identifier = folder[@"id"];
-		if ([identifier isKindOfClass:[NSNumber class]])
-			[ids addObject:identifier];
-	}
+	for (TDChatFolderInfo *folder in self.folders)
+		[ids addObject:@(folder.identifier)];
 	NSInteger position = MIN(MAX(self.mainListPosition, 0), (NSInteger)ids.count);
 	__weak typeof(self) weakSelf = self;
 	[TGFolderService reorderFolders:ids mainListPosition:position completion:^(TDError *error) {
@@ -350,10 +343,10 @@ static const CGFloat kCaptionInset = 20.0f;
 	NSInteger index = [self indexOfFolderWithIdentifier:identifier];
 	if (index < 0)
 		return;
-	NSString *title = self.folders[(NSUInteger)index][@"title"];
+	TDChatFolderInfo *folder = self.folders[(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle([title isKindOfClass:[NSString class]] ? title : @"this folder")
+			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle(TGChatFolderTitle(folder))
 				  message:TGStr_ChatList_RemoveFolderConfirmation()
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:@[ TGStr_Common_Delete() ]
@@ -412,9 +405,11 @@ static const CGFloat kCaptionInset = 20.0f;
 			[models addObject:@{@"key": @"all"}];
 			continue;
 		}
-		NSDictionary *folder = entry;
-		NSNumber *identifier = folder[@"id"];
-		NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:folder];
+		TDChatFolderInfo *folder = entry;
+		NSNumber *identifier = @(folder.identifier);
+		NSMutableDictionary *model = [NSMutableDictionary dictionary];
+		model[@"id"] = identifier;
+		model[@"title"] = TGChatFolderTitle(folder);
 		model[@"key"] = [NSString stringWithFormat:@"folder.%@", identifier];
 		NSString *icon = self.icons[identifier];
 		if (icon.length)
