@@ -7,5 +7,6 @@ TGTestOutcome TGScreenSchemaRuntimeTestBackgroundDefaultsToNil(void);
 TGTestOutcome TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback(void);
 TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void);
 TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void);
+TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void);
 
 #endif

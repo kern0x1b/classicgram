@@ -1072,7 +1072,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	}
 	cell.imageView.image = row.kind == UGTableRowKindImage ? row.image : nil;
 	if (avatared) {
-		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
+		cell.imageView.contentMode = UGTableRowImageContentModeFor(row.imageSource);
 		cell.imageView.clipsToBounds = YES;
 		cell.imageView.layer.cornerRadius = [row.imageSource rowImageCornerRadius];
 		cell.imageView.image = [row.imageSource rowImageForTitle:row.title];

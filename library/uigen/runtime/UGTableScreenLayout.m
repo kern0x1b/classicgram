@@ -255,6 +255,12 @@ BOOL UGTableScreenIsEmbedded(UIViewController *controller) {
 	return parent && parent != controller.navigationController;
 }
 
+UIViewContentMode UGTableRowImageContentModeFor(id<UGTableRowImageSource> source) {
+	if ([source respondsToSelector:@selector(rowImageContentMode)])
+		return [source rowImageContentMode];
+	return UIViewContentModeScaleAspectFill;
+}
+
 CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth) {
 	if (tableWidth < 1)
 		return -1;

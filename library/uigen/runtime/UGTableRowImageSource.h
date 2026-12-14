@@ -8,4 +8,7 @@ extern NSString *const UGTableRowImageSourceDidChangeNotification;
 - (CGFloat)rowImageHeight;
 - (CGFloat)rowImageCornerRadius;
 
+@optional
+- (UIViewContentMode)rowImageContentMode;
+
 @end

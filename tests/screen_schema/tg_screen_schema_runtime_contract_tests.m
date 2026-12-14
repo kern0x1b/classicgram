@@ -58,3 +58,55 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void) {
 	TGTestExpectTrue(&outcome, TGTableScreenGroupedInset(10, 300, 0) < 0, "a table with no width gives no inset yet");
 	return outcome;
 }
+
+@interface TGScreenSchemaRuntimeFitSource : NSObject <TGTableRowImageSource>
+@end
+
+@implementation TGScreenSchemaRuntimeFitSource
+
+- (UIImage *)rowImageForTitle:(NSString *)title {
+	return nil;
+}
+
+- (CGFloat)rowImageHeight {
+	return 44;
+}
+
+- (CGFloat)rowImageCornerRadius {
+	return 0;
+}
+
+- (UIViewContentMode)rowImageContentMode {
+	return UIViewContentModeScaleAspectFit;
+}
+
+@end
+
+@interface TGScreenSchemaRuntimeAvatarSource : NSObject <TGTableRowImageSource>
+@end
+
+@implementation TGScreenSchemaRuntimeAvatarSource
+
+- (UIImage *)rowImageForTitle:(NSString *)title {
+	return nil;
+}
+
+- (CGFloat)rowImageHeight {
+	return 44;
+}
+
+- (CGFloat)rowImageCornerRadius {
+	return 22;
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableRowImageContentModeFor([[TGScreenSchemaRuntimeFitSource alloc] init]) == UIViewContentModeScaleAspectFit,
+		"a source that states a content mode shows its thumbnail that way");
+	TGTestExpectTrue(&outcome, TGTableRowImageContentModeFor([[TGScreenSchemaRuntimeAvatarSource alloc] init]) == UIViewContentModeScaleAspectFill,
+		"a source that states none keeps the aspect fill of avatars");
+	return outcome;
+}

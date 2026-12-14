@@ -3661,6 +3661,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestEmbeddedChildIsDetected},
 			{"screen_schema_runtime_grouped_inset_from_cell_origin",
 				TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin},
+			{"screen_schema_runtime_image_source_content_mode",
+				TGScreenSchemaRuntimeTestImageSourceContentMode},
 			{"screen_schema_passcode_fidelity",
 				TGScreenSchemaPasscodeTestFidelity},
 			{"screen_schema_account_usernames_active_shape",
