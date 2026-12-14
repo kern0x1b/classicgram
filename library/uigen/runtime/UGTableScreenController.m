@@ -9,10 +9,31 @@
 #import "UGTableKit.h"
 #import "UGPhotoViewer.h"
 
+@interface UGTableGroupedInsetProbe : NSObject <UITableViewDataSource>
+@end
+
+@implementation UGTableGroupedInsetProbe
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+	return 1;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+	return 1;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+	return [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+}
+
+@end
+
 @interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
 @property (nonatomic, assign, readwrite) CGRect selectedRowRect;
 @property (nonatomic, assign, readwrite) CGFloat groupedInset;
+@property (nonatomic, assign) CGFloat groupedInsetWidth;
+@property (nonatomic, strong) UGTableGroupedInsetProbe *groupedInsetProbe;
 @property (nonatomic, copy) UGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) UGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *rowCopiedIdentifier;
@@ -109,6 +130,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(rowImageSourceChanged:) name:UGTableRowImageSourceDidChangeNotification object:nil];
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)];
 	[self.tableView addGestureRecognizer:hold];
+	[self measureGroupedInset];
 	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -460,20 +482,30 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[self layoutTableEmptyState];
 	[self layoutSegmentedBar];
 	[self layoutBottomBar];
-	[self measureGroupedInset];
+	if ([self measureGroupedInset] && self.screen)
+		[self refreshScreen];
 }
 
-- (void)measureGroupedInset {
-	if (self.tableStyle != UGTableStyleGrouped)
-		return;
-	for (UITableViewCell *cell in self.tableView.visibleCells) {
-		CGFloat inset = UGTableScreenGroupedInset(cell.frame.origin.x, cell.contentView.bounds.size.width, self.tableView.bounds.size.width);
-		if (inset < 0)
-			continue;
-		if (fabs(inset - self.groupedInset) >= 0.5f)
-			self.groupedInset = inset;
-		return;
+- (BOOL)measureGroupedInset {
+	CGFloat width = self.tableView.bounds.size.width;
+	if (self.tableStyle != UGTableStyleGrouped || width < 1 || fabs(width - self.groupedInsetWidth) < 0.5f)
+		return NO;
+	self.groupedInsetWidth = width;
+	UITableView *probe = [[UITableView alloc] initWithFrame:CGRectMake(0, 0, width, 44) style:UITableViewStyleGrouped];
+	self.groupedInsetProbe = [[UGTableGroupedInsetProbe alloc] init];
+	probe.dataSource = self.groupedInsetProbe;
+	[probe reloadData];
+	[probe layoutIfNeeded];
+	CGFloat inset = -1;
+	for (UITableViewCell *cell in probe.visibleCells) {
+		inset = UGTableScreenGroupedInset(cell.frame.origin.x, cell.contentView.bounds.size.width, width);
+		if (inset >= 0)
+			break;
 	}
+	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
+		return NO;
+	self.groupedInset = inset;
+	return YES;
 }
 
 - (void)bottomButtonTapped {
