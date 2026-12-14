@@ -186,19 +186,15 @@
 }
 
 - (BOOL)showsNewTopicButton {
-	return self.canCreateTopics && !self.reordering;
-}
-
-- (BOOL)isReordering {
-	return self.reordering;
+	return self.canCreateTopics && !self.isEditing;
 }
 
 - (void)newTopicPressed {
 	[self beginCreatingTopic];
 }
 
-- (void)finishReordering {
-	[self endReordering];
+- (BOOL)canReorder {
+	return [self pinnedCount] >= 2;
 }
 
 #pragma mark - chrome

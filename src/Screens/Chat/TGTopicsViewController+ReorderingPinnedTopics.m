@@ -13,15 +13,11 @@
 		return;
 
 	self.actionTopic = nil;
-	self.reordering = YES;
 	self.orderDirty = NO;
-	[self refreshModels];
-	[self.tableView setEditing:YES animated:YES];
+	[self setEditing:YES animated:YES];
 }
 
 - (void)endReordering {
-	self.reordering = NO;
-	[self.tableView setEditing:NO animated:YES];
 	[self refreshModels];
 
 	BOOL remoteChangeWhileReordering = self.reloadPendingAfterReorder;
