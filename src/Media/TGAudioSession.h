@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <AVFoundation/AVFoundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -13,7 +14,15 @@ typedef NS_ENUM(NSInteger, TGAudioSessionMode) {
 
 + (instancetype)shared;
 
-- (void)setMode:(TGAudioSessionMode)mode forUser:(id)user;
+- (BOOL)setMode:(TGAudioSessionMode)mode forUser:(id)user;
+
+- (void)setSpeakerOverride:(BOOL)speaker;
+- (BOOL)isSpeakerRouted;
+
+- (BOOL)inputIsAvailable;
+- (BOOL)recordPermissionSupported;
+- (AVAudioSessionRecordPermission)recordPermission;
+- (void)requestRecordPermission:(void (^)(BOOL granted))completion;
 
 @end
 
