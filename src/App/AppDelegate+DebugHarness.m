@@ -33,7 +33,7 @@
 #import "TGDeviceViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "AppDelegate+I18nDump.h"
+#import "TGI18nDump.h"
 #import "TGPasscodeLock.h"
 #import "TGVisibleAlerts.h"
 #import "TGChatLayoutBridge.h"
@@ -200,7 +200,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"i18n"]) {
-		[self i18nDumpForLanguage:arg];
+		[[[TGI18nDump alloc] init] i18nDumpForLanguage:arg];
 		return YES;
 	}
 

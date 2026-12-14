@@ -1,4 +1,4 @@
-#import "AppDelegate+Private.h"
+#import "TGI18nDump.h"
 #import "TGClient+Translation.h"
 #import "TGLocalization.h"
 #import "TGMessageService.h"
@@ -55,7 +55,7 @@ static NSString *TGI18nEscaped(NSString *text) {
 	return out;
 }
 
-@implementation AppDelegate (I18nDump)
+@implementation TGI18nDump
 
 - (NSArray *)i18nCustomKeys {
 	NSString *path = [[NSBundle mainBundle] pathForResource:@"CustomKeys" ofType:@"txt"];
