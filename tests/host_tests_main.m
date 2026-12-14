@@ -144,6 +144,8 @@ static void TGInstallFatalSignalReporting(void) {
 #import "tdlib_strict/tg_tdlib_strict_tests.h"
 #import "decode_faults/tg_decode_fault_tests.h"
 #import "decode_fault_log/tg_decode_fault_log_tests.h"
+#import "decode_object/tg_decode_object_tests.h"
+#import "message_stamp/tg_message_stamp_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1656,6 +1658,24 @@ int main(void) {
 				TGDecodeFaultLogTestCapKeepsTheNewestLinesWithinSixtyFourKilobytes},
 			{"decode_fault_log_repeated_fault_is_persisted_at_powers_of_two",
 				TGDecodeFaultLogTestRepeatedFaultIsPersistedAtPowersOfTwo},
+			{"decode_object_correct_message_decodes_to_its_typed_object",
+				TGDecodeObjectTestCorrectMessageDecodesToItsTypedObject},
+			{"decode_object_missing_field_is_refused_and_named",
+				TGDecodeObjectTestMissingFieldIsRefusedAndNamed},
+			{"decode_object_wrong_typed_field_is_refused_and_named",
+				TGDecodeObjectTestWrongTypedFieldIsRefusedAndNamed},
+			{"decode_object_unknown_kind_is_refused_not_guessed",
+				TGDecodeObjectTestUnknownKindIsRefusedNotGuessed},
+			{"decode_object_missing_field_reaches_the_decode_fault",
+				TGDecodeObjectTestDecodeOfMissingFieldReachesTGDecodeFault},
+			{"message_stamp_compact_count_keeps_small_counts_exact",
+				TGMessageStampTestCompactCountKeepsSmallCountsExact},
+			{"message_stamp_compact_count_rounds_thousands_and_millions",
+				TGMessageStampTestCompactCountRoundsThousandsAndMillions},
+			{"message_stamp_is_the_same_within_one_minute",
+				TGMessageStampTestStampIsTheSameWithinOneMinute},
+			{"message_stamp_edited_message_wraps_the_time",
+				TGMessageStampTestEditedMessageWrapsTheTime},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",
