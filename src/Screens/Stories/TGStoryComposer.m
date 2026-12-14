@@ -30,6 +30,7 @@
 	TGStoryPostOptions *_options;
 	UINavigationController *_optionsNavigation;
 	void (^_completion)(BOOL posted);
+	CGRect _sheetAnchor;
 }
 @end
 
@@ -43,11 +44,13 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 @implementation TGStoryComposer
 
 + (void)presentFrom:(UIViewController *)controller
+			 anchor:(CGRect)anchor
 		 completion:(void (^)(BOOL posted))completion {
 	if (controller == nil)
 		return;
 	TGStoryComposer *composer = [[TGStoryComposer alloc] init];
 	composer->_host = controller;
+	composer->_sheetAnchor = anchor;
 	composer->_completion = [completion copy];
 	[TGStoryComposersInFlight() addObject:composer];
 	[composer chooseChat];
@@ -163,7 +166,10 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 					  }
 						   target:self];
 	UIView *chooserAnchorView = (_options != nil ? _options.view : _host.view);
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(chooserAnchorView.bounds), CGRectGetMidY(chooserAnchorView.bounds), 1, 1) inView:chooserAnchorView];
+	CGRect chooserAnchor = _options != nil
+		? [chooserAnchorView convertRect:[_options rectForRowWithIdentifier:@"change_chat"] fromView:_options.tableView]
+		: [chooserAnchorView convertRect:_sheetAnchor fromView:nil];
+	[sheet tg_showFromRect:chooserAnchor inView:chooserAnchorView];
 }
 
 - (void)checkChat:(int64_t)chatId {
@@ -277,7 +283,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 							  [strongSelf finishPosted:NO];
 					  }
 						   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(_host.view.bounds), CGRectGetMidY(_host.view.bounds), 1, 1) inView:_host.view];
+	[sheet tg_showFromRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view];
 }
 
 - (void)openPickerWithSource:(UIImagePickerControllerSourceType)source video:(BOOL)video {

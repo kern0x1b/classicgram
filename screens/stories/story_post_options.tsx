@@ -17,7 +17,7 @@ export default (
       <TextInput value={dto.caption} placeholder={{key: "MediaPicker.AddCaption"}} onChangeText={delegate.changeCaption} />
     </Section>
     <Section when={dto.showsChat}>
-      <Cell title={{key: "Story.Privacy.PostStoryAs"}} detail={dto.chatTitle} accessory="disclosure" onPress={delegate.changeChat} />
+      <Cell id="change_chat" title={{key: "Story.Privacy.PostStoryAs"}} detail={dto.chatTitle} accessory="disclosure" onPress={delegate.changeChat} />
     </Section>
     <Section when={dto.showsPrivacy}>
       <Cell title={{key: "Story.Context.Privacy"}} detail={dto.privacyDetail} accessory="disclosure" onPress={delegate.changePrivacy} />
