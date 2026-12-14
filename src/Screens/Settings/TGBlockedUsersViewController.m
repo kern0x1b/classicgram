@@ -114,7 +114,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 											 if (existing.count) {
 												 TGBlockedUsersModels *container = [[TGBlockedUsersModels alloc] init];
 												 container.models = existing;
-											 completion(container, nil);
+												 completion(container, nil);
 												 return;
 											 }
 											 TGBlockedUsersModels *container = [[TGBlockedUsersModels alloc] init];
