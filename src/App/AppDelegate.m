@@ -185,7 +185,10 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 	[self installAccountStateResetHooks];
 	[self installClientStorageHooks];
 
-	TGHarnessInstall(self);
+#if TG_INTERNAL_BUILD
+	self.debugHarness = [[TGDebugHarness alloc] initWithCoordinator:self.appCoordinator];
+	[self.debugHarness installHarnessCommandWatcher];
+#endif
 
 	NSURL *launchURL = launchOptions[UIApplicationLaunchOptionsURLKey];
 	if ([launchURL isKindOfClass:[NSURL class]]) {
@@ -206,8 +209,8 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 
 - (BOOL)handleURL:(NSURL *)url {
 #if TG_INTERNAL_BUILD
-	if ([url.scheme isEqualToString:TG_DEBUG_SCHEME])
-		return [self handleDebugHarnessURL:url];
+	if ([url.scheme isEqualToString:TGDebugURLScheme()])
+		return [self.debugHarness handleDebugHarnessURL:url];
 #endif
 	return [self.appCoordinator handleAppURL:url];
 }

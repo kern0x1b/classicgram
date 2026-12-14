@@ -305,7 +305,7 @@ LLVM is built from source, so the first configure on a machine takes hours
 The app is a fat binary for armv7 (iOS 6.0) and arm64 (iOS 7.0); armv7 is the slice the project is
 written for and the only one exercised on hardware. `Telegram-harness` additionally compiles in a
 `telegramdev://` URL-scheme debug harness (screenshot capture, memory/stack probes, synthetic taps
-and scrolls - see `src/App/AppDelegate+DebugHarness.m`); the `Telegram` target never compiles that
+and scrolls - see `src/App/TGDebugHarness.m`); the `Telegram` target never compiles that
 file, so production has zero trace of it.
 
 The build checks the binaries it produces and refuses what the device could not run: an object or
