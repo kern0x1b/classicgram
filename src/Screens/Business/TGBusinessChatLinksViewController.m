@@ -174,10 +174,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 					 }
 						  target:self];
 	NSIndexPath *rowIndexPath = [NSIndexPath indexPathForRow:index inSection:0];
-	UITableViewCell *rowCell = [self.tableView cellForRowAtIndexPath:rowIndexPath];
-	CGRect anchorRect = rowCell ? rowCell.frame
-		: CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:anchorRect inView:self.tableView];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:rowIndexPath] inView:self.tableView];
 }
 
 - (void)pushEditorForLink:(TDBusinessChatLink *)link {
