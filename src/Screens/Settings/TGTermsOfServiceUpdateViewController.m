@@ -15,7 +15,6 @@
 #import "TGAlertView.h"
 #import "TGSettingsService.h"
 
-
 static void TGTermsOfServiceComplain(NSString *message) {
 	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
@@ -26,7 +25,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceBridge>
+@interface TGTermsOfServiceUpdateViewController () <TGTermsOfServiceBridge>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
 @property (nonatomic, assign) BOOL accepting;
@@ -119,7 +118,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
 							destructiveTitle:TGStr_Common_Delete()
-									  fromRect:[self rectForRowWithIdentifier:@"section1_row1"] inView:self.tableView
+									  fromRect:[self rectForRowWithIdentifier:@"decline"] inView:self.tableView
 								  completion:^{
 									  [weakSelf beginAccountDeletion];
 								  }

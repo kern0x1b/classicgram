@@ -11,7 +11,7 @@ export default (
   <Screen title={{key: "Login.TermsOfServiceHeader"}} tableStyle="grouped" fidelity="settings_grouped"
     rightItem={{title: {key: "Call.Accept"}, onPress: delegate.acceptTapped, enabled: dto.canAccept}}>
     <Section richFooter={dto.body} onFooterLink={delegate.openLink}>
-      <Cell title={{key: "Call.Decline"}} destructive onPress={delegate.confirmDecline} />
+      <Cell id="decline" title={{key: "Call.Decline"}} destructive onPress={delegate.confirmDecline} />
     </Section>
   </Screen>
 );

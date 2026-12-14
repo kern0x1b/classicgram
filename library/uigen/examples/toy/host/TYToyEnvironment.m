@@ -118,7 +118,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     [self.toasts addObject:text];
 }
 
-- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
+- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button fromRect:(CGRect)rect inView:(UIView *)view perform:(void (^)(void))perform {
     TYToyUnsupported();
 }
 

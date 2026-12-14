@@ -201,12 +201,15 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	[TGSnackbar showInView:view text:text seconds:2 onCommit:nil];
 }
 
-- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
-		if (okButtonPressed)
-			perform();
-	}];
-	[alert show];
+- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button fromRect:(CGRect)rect inView:(UIView *)view perform:(void (^)(void))perform {
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message.length ? message : title
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:button action:@"perform" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"perform"])
+				perform();
+		}
+		target:self];
+	[sheet tg_showFromRect:rect inView:view];
 }
 
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {

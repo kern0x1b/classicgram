@@ -43,9 +43,9 @@ export default (
       <Cell when={dto.showsSetupEmail} title={{key: "TwoStepAuth.SetupEmail"}} accessory="link" tone="accent" onPress={delegate.recoveryEmailPressed} />
     </Section>
     <Section when={dto.hasPassword} footer={dto.removalFooter}>
-      <Cell title={{key: "TwoStepAuth.RemovePassword"}} destructive onPress={delegate.confirmDisablingPassword} />
+      <Cell id="remove_password" title={{key: "TwoStepAuth.RemovePassword"}} destructive onPress={delegate.confirmDisablingPassword} />
       <Cell when={dto.awaitingCancellableReset} title={{key: "TwoStepAuth.CancelResetTitle"}} accessory="link" tone="accent" onPress={delegate.resetRowPressed} />
-      <Cell when={dto.canStartReset} title={{key: "TwoStepAuth.RecoveryUnavailableResetTitle"}} accessory="link" tone="destructive" onPress={delegate.resetRowPressed} />
+      <Cell id="start_reset" when={dto.canStartReset} title={{key: "TwoStepAuth.RecoveryUnavailableResetTitle"}} accessory="link" tone="destructive" onPress={delegate.resetRowPressed} />
     </Section>
   </Screen>
 );

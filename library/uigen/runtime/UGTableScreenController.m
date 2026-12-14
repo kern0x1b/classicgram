@@ -854,7 +854,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)screen:(UGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
-	[[UGTableKit environment] presentConfirmWithTitle:title message:message button:button perform:perform];
+	[[UGTableKit environment] presentConfirmWithTitle:title message:message button:button fromRect:self.selectedRowRect inView:self.tableView perform:perform];
 }
 
 - (void)screen:(UGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {
