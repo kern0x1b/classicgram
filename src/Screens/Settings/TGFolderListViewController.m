@@ -241,7 +241,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  TGFolderListViewController *strongSelf = weakSelf;
 									  if (!strongSelf || error != nil || value <= 0 || strongSelf.folderLimit == value)

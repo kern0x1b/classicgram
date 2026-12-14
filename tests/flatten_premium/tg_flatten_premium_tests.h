@@ -3,8 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenPremiumTestFullTypeAddsPrefixToShortTag(void);
-TGTestOutcome TGFlattenPremiumTestTagStripsPrefixFromFullType(void);
 TGTestOutcome TGFlattenPremiumTestFeatureSupportedForKnownUnsupportedFeature(void);
 TGTestOutcome TGFlattenPremiumTestFeatureSupportedForUnknownFeature(void);
 TGTestOutcome TGFlattenPremiumTestFeatureSubtitleLooksUpKnownAndNilFeatures(void);
