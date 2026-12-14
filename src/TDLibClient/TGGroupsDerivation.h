@@ -12,7 +12,6 @@
 
 NSArray *TGGroupsAdministratorRightKeys(void);
 NSString *TGGroupsStatusName(TDChatMemberStatus *_Nullable status);
-NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *_Nullable status);
 BOOL TGGroupsCanBeEdited(TDChatMemberStatus *_Nullable status);
 NSString *TGGroupsProfileTabName(TDProfileTab *_Nullable tab);
 NSString *TGTitleForAdministratorRightKey(NSString *_Nullable key);

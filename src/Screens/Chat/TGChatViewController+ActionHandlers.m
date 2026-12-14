@@ -510,10 +510,10 @@
 								  TGChatViewController *strongSelf = weakSelf;
 								  if (!strongSelf || !member || !strongSelf.view.window)
 									  return;
-								  NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
+								  TDChatAdministratorRights *rights = TGGroupsAdministratorRightsOf(member.status);
 								  BOOL isCreator = member.status.kind == TDChatMemberStatusKindChatMemberStatusCreator;
-								  BOOL canRestrict = [rights[@"can_restrict_members"] boolValue] || isCreator;
-								  BOOL canDeleteMessages = [rights[@"can_delete_messages"] boolValue] || isCreator;
+								  BOOL canRestrict = rights.canRestrictMembers || isCreator;
+								  BOOL canDeleteMessages = rights.canDeleteMessages || isCreator;
 								  if (!canRestrict && !canDeleteMessages)
 									  return;
 
