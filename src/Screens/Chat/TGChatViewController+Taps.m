@@ -115,6 +115,7 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:NO];
+	[self anchorSheetToRow:indexPath.row];
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
 		return;
@@ -846,7 +847,7 @@ static NSString *TGChatGiveawayStatusText(int64_t chatId, TDGiveawayInfo *info) 
 											   video:video];
 		  }
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)openProfileForUserId:(int64_t)userId {
