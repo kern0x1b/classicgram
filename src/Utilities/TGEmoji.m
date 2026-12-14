@@ -718,7 +718,7 @@ void TGEmojiTextDraw(NSString *text, UIFont *font, UIColor *colour, CGRect rect,
 	TGEmojiDrawLines(lines, font, rect, alignment);
 }
 
-static BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *colour,
+BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *colour,
 	CGRect rect, NSTextAlignment alignment, NSInteger maxLines) {
 	CGContextRef context = UIGraphicsGetCurrentContext();
 	if (!context || !styled.length || rect.size.width < 1 || rect.size.height < 1)

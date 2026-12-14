@@ -30,7 +30,7 @@ function self_test()
         "a typed parameter is not an allocation")
     tree.ensure(#offenders_in("src/Views/TGAlertView.m", "\tUIAlertView *base = [UIAlertView alloc];\n") == 0,
         "the house wrapper may allocate the system class")
-    tree.ensure(#offenders_in("src/Utilities/TGActionSheet.m", "\tUIActionSheet *base = [UIActionSheet alloc];\n") == 0,
+    tree.ensure(#offenders_in("src/Views/TGActionSheet.m", "\tUIActionSheet *base = [UIActionSheet alloc];\n") == 0,
         "the house wrapper may allocate the system class")
 end
 

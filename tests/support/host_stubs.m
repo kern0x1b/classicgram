@@ -1,5 +1,6 @@
 #import "UIKit.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
