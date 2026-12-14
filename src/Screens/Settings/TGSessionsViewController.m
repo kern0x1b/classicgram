@@ -305,7 +305,7 @@
 					  return;
 				  innerSelf.ttlDays = previous;
 				  [innerSelf refreshScreen];
-				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), TGStr_Toast_CouldNotChangeSessionTimeout());
+				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), TGStr_Settings_Error_SessionTimeoutMessage());
 			  }];
 		  }
 			   target:self];

@@ -137,7 +137,7 @@ static NSArray *TGDataArchiveTitles(void) {
 			return;
 		if (error) {
 			[strongSelf refreshScreen];
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_DataSaverTitle(), TGStr_Toast_CouldNotChangeDataSaver());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_DataSaverTitle(), TGStr_Settings_Error_DataSaverMessage());
 			return;
 		}
 		[strongSelf applyDataSaver:enabled];
@@ -153,7 +153,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Settings_Error_AutoDownloadMessage());
 	};
 
 	if (on) {

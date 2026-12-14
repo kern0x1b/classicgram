@@ -164,7 +164,7 @@
 							   return;
 						   }
 						   [strongSelf refreshScreen];
-						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), TGStr_Toast_CouldNotChangeSessionSettings());
+						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), TGStr_Settings_Error_SessionMessage());
 					   }];
 }
 
@@ -177,7 +177,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), TGStr_Toast_CouldNotConfirmSession());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), TGStr_Settings_Error_SessionConfirmMessage());
 			return;
 		}
 		[strongSelf.detailDelegate sessionDetailDidChangeSessions:strongSelf];

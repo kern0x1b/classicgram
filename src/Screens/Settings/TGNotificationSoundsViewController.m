@@ -99,7 +99,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), TGStr_Toast_CouldNotChangeNotificationSettings());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), TGStr_Settings_Error_NotificationsMessage());
 			return;
 		}
 		NSMutableArray *rest = [NSMutableArray array];

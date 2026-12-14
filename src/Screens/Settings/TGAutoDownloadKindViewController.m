@@ -193,7 +193,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
 		[strongSelf refreshScreen];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Settings_Error_AutoDownloadMessage());
 	}];
 }
 
@@ -273,7 +273,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		if (!strongSelf)
 			return;
 		if (!preset) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Settings_Error_AutoDownloadMessage());
 			return;
 		}
 		TDAutoDownloadSettings *previous = [strongSelf.draft settings];
@@ -296,7 +296,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			innerSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
 			[TGAutoDownloadPresets rememberPreset:previousPresetName forNetwork:innerSelf.networkKind];
 			[innerSelf refreshScreen];
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Settings_Error_AutoDownloadMessage());
 		}];
 	}];
 }

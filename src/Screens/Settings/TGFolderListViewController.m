@@ -321,7 +321,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (!strongSelf)
 			return;
 		[strongSelf reloadModelsAndRefresh];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_FolderTagsTitle(), TGStr_Toast_CouldNotChangeFolderTags());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_FolderTagsTitle(), TGStr_Settings_Error_FolderTagsMessage());
 	}];
 }
 
