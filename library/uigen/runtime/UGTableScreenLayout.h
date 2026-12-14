@@ -63,6 +63,7 @@ NSIndexPath *UGTableScreenFocusIndexPath(UGTableScreen *screen);
 NSIndexPath *UGTableScreenTextRowAfter(UGTableScreen *screen, NSIndexPath *from);
 BOOL UGTableScreenTextAccepts(NSInteger limit, NSString *current, NSRange range, NSString *replacement);
 CGFloat UGTableScreenTextAreaHeight(CGFloat contentHeight, CGFloat minimum, CGFloat maximum);
+BOOL UGTableScreenShowsLoadFailure(BOOL loadFailed, BOOL hasRows, BOOL loading);
 BOOL UGTableScreenShouldRequestMore(BOOL hasMore, BOOL hasAction, BOOL requesting, NSInteger row, NSInteger count, NSInteger threshold);
 NSString *UGTableSectionStatusText(BOOL loading, NSString *loadingFooter, BOOL failed, NSString *failedFooter, BOOL empty, NSString *emptyFooter);
 BOOL UGTableScreenIsSubtitled(UGTableRowKind kind, BOOL avatared);

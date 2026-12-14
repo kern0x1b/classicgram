@@ -97,6 +97,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 - (NSString *)localizedEdit { return @"Edit"; }
 - (NSString *)localizedCancel { return @"Cancel"; }
 - (NSString *)localizedClose { return @"Close"; }
+- (NSString *)localizedRetry { return @"Retry"; }
 - (NSString *)localizedJustNow { return @"just now"; }
 - (NSString *)localizedMinutesAgo:(NSInteger)minutes { return [NSString stringWithFormat:@"%ld min ago", (long)minutes]; }
 - (NSString *)localizedHoursAgo:(NSInteger)hours { return [NSString stringWithFormat:@"%ld h ago", (long)hours]; }
@@ -143,6 +144,11 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
+    TYToyUnsupported();
+    return nil;
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
     TYToyUnsupported();
     return nil;
 }

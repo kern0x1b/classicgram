@@ -362,6 +362,10 @@ CGFloat UGTableScreenTextAreaHeight(CGFloat contentHeight, CGFloat minimum, CGFl
 	return MIN(MAX(contentHeight, minimum), maximum);
 }
 
+BOOL UGTableScreenShowsLoadFailure(BOOL loadFailed, BOOL hasRows, BOOL loading) {
+	return loadFailed && !hasRows && !loading;
+}
+
 BOOL UGTableScreenShouldRequestMore(BOOL hasMore, BOOL hasAction, BOOL requesting, NSInteger row, NSInteger count, NSInteger threshold) {
 	return hasMore && hasAction && !requesting && row >= count - threshold;
 }

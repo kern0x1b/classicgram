@@ -3,7 +3,7 @@ import { Screen, Section, Component } from "uigen";
 
 export const contract: ScreenContract = {
   content: {summary: "object"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadSummary"}}},
+  load: {bridge: "loadWithCompletion"},
 };
 
 export default (

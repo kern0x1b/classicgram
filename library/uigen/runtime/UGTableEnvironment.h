@@ -58,6 +58,7 @@ typedef NS_ENUM(NSInteger, UGTableFooterTone) {
 - (NSString *)localizedEdit;
 - (NSString *)localizedCancel;
 - (NSString *)localizedClose;
+- (NSString *)localizedRetry;
 - (NSString *)localizedJustNow;
 - (NSString *)localizedMinutesAgo:(NSInteger)minutes;
 - (NSString *)localizedHoursAgo:(NSInteger)hours;
@@ -74,6 +75,7 @@ typedef NS_ENUM(NSInteger, UGTableFooterTone) {
 - (UILabel *)headerStatusLabelWithFrame:(CGRect)frame;
 - (void)applyStatusDate:(long long)date toLabel:(UILabel *)label;
 - (UIView *)unreadBadgeWithCount:(NSInteger)count;
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry;
 - (UIView *)richFooterViewWithText:(NSAttributedString *)text width:(CGFloat)width link:(void (^)(NSDictionary *link))link;
 - (CGFloat)richFooterHeightForText:(NSAttributedString *)text width:(CGFloat)width;
 

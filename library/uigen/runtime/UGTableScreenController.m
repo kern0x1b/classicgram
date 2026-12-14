@@ -675,6 +675,22 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)updateEmptyState {
+	BOOL hasRows = NO;
+	BOOL loading = NO;
+	for (UGTableSection *section in self.screen.sections) {
+		if (section.rows.count)
+			hasRows = YES;
+		if (section.loading)
+			loading = YES;
+	}
+	if (UGTableScreenShowsLoadFailure(self.screen.loadFailed, hasRows, loading)) {
+		self.tableView.scrollEnabled = NO;
+		UIView *failure = [[UGTableKit environment] failureViewWithText:self.screen.loadFailedText retry:self.screen.loadRetryAction];
+		failure.frame = self.tableView.bounds;
+		failure.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		self.tableView.backgroundView = failure;
+		return;
+	}
 	BOOL showsEmpty = self.screen.emptyTitle.length != 0;
 	for (UGTableSection *section in self.screen.sections) {
 		if (section.rows.count || section.loading)

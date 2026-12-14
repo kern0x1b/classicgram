@@ -3,7 +3,7 @@ import { Screen, Section, Cell, TextInput } from "uigen";
 
 export const contract: ScreenContract = {
   content: {titleText: "text", messageText: "text", sticker: "object", hasSticker: "bool", stickerText: "text"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadBusinessSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveStartPage", args: ["titleText", "messageText", "sticker"],
     success: {pop: true, toast: {key: "Toast.StartPageSaved"}}, failure: {toast: {key: "Toast.CouldNotSaveStartPage"}}},
   derived: {hasSticker: {bridge: "hasSticker", args: ["sticker"]}, stickerText: {bridge: "stickerText", args: ["sticker"]}},

@@ -26,6 +26,7 @@
         "headerSlot": "object",
         "hasMore": "bool",
         "onLoadMore": "event:none",
+        "retryWhen": "bool",
         "removeTitle": "text",
         "onRemove": "event:number",
         "onReorder": "event:move"

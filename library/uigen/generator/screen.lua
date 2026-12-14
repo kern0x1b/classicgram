@@ -17,7 +17,7 @@ local FIDELITY_WORDS = {
 }
 local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, editableEnabled = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
+    hasMore = true, onLoadMore = true, retryWhen = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
     ctx[flag] = true
     ctx.listed = ctx.listed or {}
@@ -1843,6 +1843,18 @@ local function section_lines(ctx, node, index, body)
             end
         end
     end
+    if props.retryWhen then
+        if not props.onLoadMore then
+            fail("a section's retryWhen needs onLoadMore, the page it retries")
+        end
+        local name, payload = delegate_info(props.onLoadMore, ctx)
+        if payload ~= "none" then
+            fail("onLoadMore names a bridge method with no payload")
+        end
+        body[#body + 1] = "if (" .. bool_expression(props.retryWhen, ctx, "retryWhen") .. ") {"
+        body[#body + 1] = "    [" .. var .. " addRow:[[UGTableRow linkRowWithIdentifier:@\"" .. ident .. "_retry\" title:[[UGTableKit environment] localizedRetry] tone:UGTableRowToneAccent action:^{ [weakSelf.bridge " .. name .. "]; }] centred]];"
+        body[#body + 1] = "}"
+    end
     local add = "[screen addSection:" .. var .. "];"
     if props.when then
         add = "if (" .. expression(props.when, ctx) .. ") " .. add
@@ -2214,6 +2226,11 @@ local function build_method(ctx)
     end
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)
+    end
+    if ctx.load then
+        body[#body + 1] = "screen.loadFailed = self.loadFailed;"
+        body[#body + 1] = "screen.loadFailedText = self.loadErrorText;"
+        body[#body + 1] = "screen.loadRetryAction = ^{ [weakSelf loadContent]; };"
     end
     if props.emptyState then
         empty_state_lines(ctx, props.emptyState, body)

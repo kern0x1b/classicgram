@@ -3669,6 +3669,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestWidthChanged},
 			{"screen_schema_runtime_text_area_height",
 				TGScreenSchemaRuntimeTestTextAreaHeight},
+			{"screen_schema_runtime_load_failure",
+				TGScreenSchemaRuntimeTestLoadFailure},
 			{"screen_schema_runtime_footer_follows_its_text",
 				TGScreenSchemaRuntimeTestFooterFollowsItsText},
 			{"screen_schema_runtime_footer_tone",

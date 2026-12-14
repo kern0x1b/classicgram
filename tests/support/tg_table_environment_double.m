@@ -129,6 +129,10 @@
 	return TGStr_Common_Close();
 }
 
+- (NSString *)localizedRetry {
+	return TGStr_Common_Retry();
+}
+
 - (NSString *)localizedJustNow {
 	return TGStr_Time_JustNow();
 }
@@ -166,6 +170,10 @@
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
+	return nil;
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
 	return nil;
 }
 

@@ -56,6 +56,11 @@ A link `Cell` (`accessory="link"`) is a plate-less row: its title is accent by d
 `align="center"` the title is centred, which is the button row of a grouped table (a row that only performs an action,
 without a plate). `align` takes only `center` and is accepted by a link Cell only.
 
+A screen with a `load` shows its failure state when the load fails and no row is left: the environment's failure view
+(`failureViewWithText:retry:`, text from the error) with a retry that runs the load again. A load has no failure toast;
+a success clears an earlier failure. A `Section` with `onLoadMore` and `retryWhen={dto.<bool>}` shows a centred accent
+Retry row at its end while the flag is set; tapping it repeats `onLoadMore`, the page that failed.
+
 ### 3.2 Contract
 
 The contract declares what the bridge provides and what the generator owns:

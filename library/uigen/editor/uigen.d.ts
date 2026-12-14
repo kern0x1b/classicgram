@@ -157,6 +157,7 @@ declare module "uigen" {
     footerPositive?: boolean;
     footerNegative?: boolean;
     hasMore?: boolean;
+    retryWhen?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
     id?: string;
