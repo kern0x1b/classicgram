@@ -361,6 +361,7 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSArray *reportMessageIds;
 @property (nonatomic, copy) NSData *reportSelectionOptionId;
 @property (nonatomic, assign) int64_t factCheckMessageId;
+@property (nonatomic, assign) CGRect messageActionsAnchor;
 @property (nonatomic, assign) int64_t suggestedPostMessageId;
 @property (nonatomic, assign) int64_t suggestPostStarCount;
 @property (nonatomic, assign) int64_t suggestPostMessageIdForSchedule;

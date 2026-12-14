@@ -54,7 +54,7 @@
 		return;
 	}
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
+	alert = [alert initWithTitle:TGStr_Common_Done()
 						 message:TGStr_WebApp_Download_SavedToPhotos()
 		delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()

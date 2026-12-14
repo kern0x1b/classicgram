@@ -36,4 +36,7 @@
 - (void)revertAutoTranslatedMessages;
 - (void)summarizeMessage:(int64_t)messageId;
 
+- (void)presentFactCheckFieldWithText:(NSString *)existing;
+- (void)applyFactCheckText:(NSString *)text;
+
 @end

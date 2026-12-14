@@ -761,7 +761,7 @@
 	__weak typeof(self) weakSelf = self;
 	[self confirmWithTitle:nil
 				   message:TGStr_TwoStepAuth_CancelResetText()
-			   cancelTitle:TGStr_Common_No()
+			   cancelTitle:TGStr_Common_Cancel()
 				   okTitle:TGStr_TwoStepAuth_CancelResetTitle()
 				   perform:^{
 					   [weakSelf cancelPasswordReset];
