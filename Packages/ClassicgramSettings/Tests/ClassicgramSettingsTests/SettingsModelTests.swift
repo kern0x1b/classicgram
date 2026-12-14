@@ -1,4 +1,5 @@
 import ClassicgramCore
+import ClassicgramCoreTesting
 import Foundation
 import Testing
 import TDLibSwift
@@ -17,7 +18,7 @@ struct SettingsModelTests {
         #expect(model.state == .loaded)
         #expect(model.profile?.id == 42)
         #expect(model.profile?.fullName == "Ada Lovelace")
-        #expect(model.photoURL == nil)
+        #expect(model.photo == nil)
     }
 
     @Test func staysLoadingUntilGetMeAnswers() async {
@@ -97,7 +98,7 @@ struct SettingsModelTests {
 
         await model.refreshPhoto()
 
-        #expect(model.photoURL == URL(filePath: "/tmp/photo.jpg"))
+        #expect(model.photo?.path == "/tmp/photo.jpg")
     }
 
     @Test func updateFileCompletesProfilePhoto() async {
@@ -113,12 +114,13 @@ struct SettingsModelTests {
         let model = SettingsModel(session: session)
         await model.load()
         await model.refreshPhoto()
-        #expect(model.photoURL == nil)
+        #expect(model.photo == nil)
 
         let completed = SettingsFixtures.file(id: 7, uniqueId: "photo-1", path: "/tmp/photo.jpg", completed: true)
         await session.process(.updateFile(UpdateFile(file: completed)))
 
-        #expect(model.photoURL == URL(filePath: "/tmp/photo.jpg"))
+        #expect(model.photo?.path == "/tmp/photo.jpg")
+        #expect(model.photo?.uniqueId == "photo-1")
     }
 
     @Test func photoDownloadErrorKeepsTheScreenLoaded() async {
@@ -137,7 +139,7 @@ struct SettingsModelTests {
 
         #expect(model.state == .loaded)
         #expect(model.profile?.fullName == "Alexander Havrysh")
-        #expect(model.photoURL == nil)
+        #expect(model.photo == nil)
     }
 
     @Test func logOutCallsTheClientOnce() async throws {

@@ -4,6 +4,11 @@ import Observation
 import TDLibSwift
 import os
 
+public struct SettingsPhoto: Equatable, Sendable {
+    public let uniqueId: String
+    public let path: String
+}
+
 @Observable
 @MainActor
 public final class SettingsModel {
@@ -25,10 +30,10 @@ public final class SettingsModel {
     public private(set) var signOutFailed = false
     public let showsStories: Bool
 
-    private let session: ClassicgramCore.Session
+    private let session: AccountSession
     private let logger = Logger(subsystem: "ClassicgramSettings", category: "SettingsModel")
 
-    public init(session: ClassicgramCore.Session, showsStories: Bool = true) {
+    public init(session: AccountSession, showsStories: Bool = true) {
         self.session = session
         self.showsStories = showsStories
     }
@@ -37,11 +42,11 @@ public final class SettingsModel {
         session.me.map(SettingsProfile.init)
     }
 
-    public var photoURL: URL? {
+    public var photo: SettingsPhoto? {
         guard let uniqueId = profile?.photoUniqueId, let path = session.files.localPath(uniqueId: uniqueId) else {
             return nil
         }
-        return URL(filePath: path)
+        return SettingsPhoto(uniqueId: uniqueId, path: path)
     }
 
     public var connectionStatus: ConnectionStatus {

@@ -1,12 +1,13 @@
 import Foundation
 import Testing
 import TDLibSwift
+import ClassicgramCoreTesting
 @testable import ClassicgramCore
 
 @MainActor
-func makeSession(_ responder: @escaping ScriptedTransport.Responder = { _ in nil }) -> (ClassicgramCore.Session, ScriptedTransport) {
+func makeSession(_ responder: @escaping ScriptedTransport.Responder = { _ in nil }) -> (AccountSession, ScriptedTransport) {
     let transport = ScriptedTransport(responder: responder)
-    let session = ClassicgramCore.Session(client: TDClient(transport: transport), configuration: Fixtures.configuration)
+    let session = AccountSession(client: TDClient(transport: transport), configuration: Fixtures.configuration)
     return (session, transport)
 }
 

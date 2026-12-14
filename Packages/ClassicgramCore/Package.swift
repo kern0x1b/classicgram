@@ -5,11 +5,12 @@ import PackageDescription
 let package = Package(
     name: "ClassicgramCore",
     platforms: [
-        .iOS(.v26),
-        .macOS(.v26),
+        .iOS(.v17),
+        .macOS(.v14),
     ],
     products: [
         .library(name: "ClassicgramCore", targets: ["ClassicgramCore"]),
+        .library(name: "ClassicgramCoreTesting", targets: ["ClassicgramCoreTesting"]),
     ],
     dependencies: [
         .package(path: "../TDLibSwift"),
@@ -21,9 +22,15 @@ let package = Package(
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
             ]
         ),
+        .target(
+            name: "ClassicgramCoreTesting",
+            dependencies: [
+                .product(name: "TDLibSwift", package: "TDLibSwift"),
+            ]
+        ),
         .testTarget(
             name: "ClassicgramCoreTests",
-            dependencies: ["ClassicgramCore"]
+            dependencies: ["ClassicgramCore", "ClassicgramCoreTesting"]
         ),
     ]
 )

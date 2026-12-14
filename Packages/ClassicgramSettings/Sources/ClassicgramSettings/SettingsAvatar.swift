@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 enum AvatarPalette {
@@ -19,27 +20,71 @@ enum AvatarPalette {
     }
 }
 
+actor AvatarThumbnails {
+    static let shared = AvatarThumbnails()
+
+    private static let capacity = 32
+    private var images: [String: CGImage] = [:]
+
+    func thumbnail(for photo: SettingsPhoto, pixelSide: Int) -> CGImage? {
+        let key = "\(photo.uniqueId)#\(pixelSide)"
+        if let cached = images[key] {
+            return cached
+        }
+        guard let image = Self.decode(path: photo.path, pixelSide: pixelSide) else {
+            return nil
+        }
+        if images.count >= Self.capacity {
+            images.removeAll()
+        }
+        images[key] = image
+        return image
+    }
+
+    private static func decode(path: String, pixelSide: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(URL(filePath: path) as CFURL, nil) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: pixelSide,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
+
 struct SettingsAvatar: View {
     let userId: Int64
     let name: String
     let side: CGFloat
     let cornerRadius: CGFloat
-    var photoURL: URL?
+    var photo: SettingsPhoto?
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var thumbnail: CGImage?
 
     var body: some View {
         Group {
-            if let photoURL {
-                AsyncImage(url: photoURL) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    placeholder
-                }
+            if let thumbnail {
+                Image(decorative: thumbnail, scale: displayScale)
+                    .resizable()
+                    .scaledToFill()
             } else {
                 placeholder
             }
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .task(id: photo) {
+            guard let photo else {
+                thumbnail = nil
+                return
+            }
+            let pixelSide = Int((side * displayScale).rounded(.up))
+            thumbnail = await AvatarThumbnails.shared.thumbnail(for: photo, pixelSide: pixelSide)
+        }
     }
 
     private var placeholder: some View {

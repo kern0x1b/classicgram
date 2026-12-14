@@ -5,6 +5,8 @@ import TDLibSwift
 @Observable
 public final class ChatStore {
     private var chatsById: [Int64: ChatState] = [:]
+    private var positionsRevision = 0
+    @ObservationIgnored private var orderedIdsByList: [ChatList: [Int64]] = [:]
     @ObservationIgnored private let service: ChatService
 
     init(service: ChatService) {
@@ -16,15 +18,27 @@ public final class ChatStore {
     }
 
     public func orderedChats(in list: ChatList) -> [ChatState] {
+        _ = positionsRevision
+        let ids = orderedIdsByList[list] ?? sortedIds(in: list)
+        orderedIdsByList[list] = ids
+        return ids.compactMap { chatsById[$0] }
+    }
+
+    private func sortedIds(in list: ChatList) -> [Int64] {
         chatsById.values
-            .compactMap { chat -> (chat: ChatState, order: Int64)? in
+            .compactMap { chat -> (id: Int64, order: Int64)? in
                 guard let position = chat.position(in: list) else { return nil }
-                return (chat, position.order)
+                return (chat.id, position.order)
             }
             .sorted { lhs, rhs in
-                lhs.order != rhs.order ? lhs.order > rhs.order : lhs.chat.id > rhs.chat.id
+                lhs.order != rhs.order ? lhs.order > rhs.order : lhs.id > rhs.id
             }
-            .map(\.chat)
+            .map(\.id)
+    }
+
+    private func positionsChanged() {
+        positionsRevision &+= 1
+        orderedIdsByList.removeAll()
     }
 
     public func loadChats(_ list: ChatList, limit: Int32 = 100) async throws -> Bool {
@@ -42,15 +56,18 @@ public final class ChatStore {
         }
         let state = ChatState(try await service.chat(id))
         chatsById[state.id] = state
+        positionsChanged()
         return state
     }
 
     func apply(_ update: UpdateNewChat) {
         chatsById[update.chat.id] = ChatState(update.chat)
+        positionsChanged()
     }
 
     func apply(_ update: UpdateChatPosition) {
         mutate(update.chatId) { $0.setPosition(update.position) }
+        positionsChanged()
     }
 
     func apply(_ update: UpdateChatLastMessage) {
@@ -58,6 +75,7 @@ public final class ChatStore {
             $0.lastMessage = update.lastMessage
             $0.positions = update.positions
         }
+        positionsChanged()
     }
 
     func apply(_ update: UpdateChatDraftMessage) {
@@ -65,6 +83,7 @@ public final class ChatStore {
             $0.draftMessage = update.draftMessage
             $0.positions = update.positions
         }
+        positionsChanged()
     }
 
     func apply(_ update: UpdateChatTitle) {

@@ -5,8 +5,8 @@ import PackageDescription
 let package = Package(
     name: "ClassicgramSettings",
     platforms: [
-        .iOS(.v26),
-        .macOS(.v26),
+        .iOS(.v17),
+        .macOS(.v14),
     ],
     products: [
         .library(name: "ClassicgramSettings", targets: ["ClassicgramSettings"]),
@@ -21,6 +21,7 @@ let package = Package(
             dependencies: [
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
                 .product(name: "ClassicgramCore", package: "ClassicgramCore"),
+                .product(name: "ClassicgramCoreTesting", package: "ClassicgramCore"),
             ],
             resources: [
                 .process("Resources"),

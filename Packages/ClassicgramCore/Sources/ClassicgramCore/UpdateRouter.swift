@@ -2,7 +2,7 @@ import TDLibSwift
 
 @MainActor
 enum UpdateRouter {
-    static func route(_ update: Update, in session: Session) async {
+    static func route(_ update: Update, in session: AccountSession) async {
         switch update {
         case .updateAuthorizationState(let change):
             await session.authorizationChanged(change.authorizationState)

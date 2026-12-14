@@ -4,7 +4,7 @@ import TDLibSwift
 @testable import ClassicgramCore
 
 @MainActor
-struct SessionTests {
+struct AccountSessionTests {
     @Test func waitingForParametersSendsTdlibParametersThenLocalization() async throws {
         let (session, transport) = makeSession { function in
             function == "setTdlibParameters" || function == "setOption" ? Ok() : nil

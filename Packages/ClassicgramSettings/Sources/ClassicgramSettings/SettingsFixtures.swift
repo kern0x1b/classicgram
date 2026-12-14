@@ -1,10 +1,11 @@
 import ClassicgramCore
+import ClassicgramCoreTesting
 import Foundation
 import TDLibSwift
 
 public enum SettingsFixtures {
     @MainActor
-    public static func session(answers: @escaping ScriptedTransport.Responder = { _ in nil }) -> ClassicgramCore.Session {
+    public static func session(answers: @escaping ScriptedTransport.Responder = { _ in nil }) -> AccountSession {
         let configuration = TDLibConfiguration(
             apiId: 1,
             apiHash: "fixture",
@@ -15,7 +16,7 @@ public enum SettingsFixtures {
             systemVersion: "6.1.3",
             applicationVersion: "fixture"
         )
-        return ClassicgramCore.Session(client: TDClient(transport: ScriptedTransport(responder: answers)), configuration: configuration)
+        return AccountSession(client: TDClient(transport: ScriptedTransport(responder: answers)), configuration: configuration)
     }
 
     public static func user(

@@ -4,17 +4,19 @@ import TDLibSwift
 
 @MainActor
 @Observable
-public final class Session {
+public final class AccountSession {
     public private(set) var authorizationState: AuthorizationState?
     public private(set) var connectionState: ConnectionState?
     public private(set) var meId: Int64?
     public private(set) var failure: String?
+    public private(set) var premiumPurchase: AuthorizationStateWaitPremiumPurchase?
 
     public let users: UserStore
     public let chats: ChatStore
     public let files: FileStore
     public let options: OptionStore
     public let account: AccountService
+    public let chatService: ChatService
     public let proxies: ProxyService
 
     @ObservationIgnored private let client: TDClient
@@ -24,9 +26,10 @@ public final class Session {
         self.client = client
         self.configuration = configuration
         account = AccountService(client: client)
+        chatService = ChatService(client: client)
         proxies = ProxyService(client: client)
         users = UserStore(service: UserService(client: client))
-        chats = ChatStore(service: ChatService(client: client))
+        chats = ChatStore(service: chatService)
         files = FileStore(service: FileService(client: client))
         options = OptionStore()
     }
@@ -64,10 +67,12 @@ public final class Session {
             } catch {
                 failure = Self.message(for: error)
             }
+        case .authorizationStateWaitPremiumPurchase(let payload):
+            premiumPurchase = payload
+            await logOutAfterPremiumRequirement()
         case .authorizationStateClosed:
             meId = nil
         case .authorizationStateWaitPhoneNumber,
-            .authorizationStateWaitPremiumPurchase,
             .authorizationStateWaitEmailAddress,
             .authorizationStateWaitEmailCode,
             .authorizationStateWaitCode,
@@ -91,6 +96,14 @@ public final class Session {
                 SetOption(name: "localization_target", value: .optionValueString(OptionValueString(value: "ios")))
             )
             failure = nil
+        } catch {
+            failure = Self.message(for: error)
+        }
+    }
+
+    private func logOutAfterPremiumRequirement() async {
+        do {
+            try await account.logOut()
         } catch {
             failure = Self.message(for: error)
         }
