@@ -15,7 +15,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.screenTitle} tableStyle="grouped" fidelity="settings_grouped"
+  <Screen title={dto.screenTitle} tableStyle="grouped" fidelity="settings_grouped" editable={true} editableLeft={true}
     rightItems={[
       {title: {key: "Common.Create"}, onPress: delegate.createTapped, enabled: dto.canCreate, visible: dto.showsCreate, bold: true},
       {title: {key: "Common.More"}, onPress: delegate.actionsTapped, visible: dto.showsActions},
