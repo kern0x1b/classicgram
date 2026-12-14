@@ -829,8 +829,6 @@
 }
 
 - (NSString *)textFromAlert:(UIAlertView *)alert {
-	if (![alert respondsToSelector:@selector(textFieldAtIndex:)])
-		return nil;
 	return TGProfileText([alert textFieldAtIndex:0].text);
 }
 

@@ -138,8 +138,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 					delegate:self
 		   cancelButtonTitle:TGStr_Common_Cancel()
 		   otherButtonTitles:TGStr_Common_Next(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kTGWebBrowserAddExceptionAlertTag;
 	[ask show];
 }

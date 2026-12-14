@@ -580,8 +580,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_MediaPicker_Send(), nil];
-		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-			ask.alertViewStyle = UIAlertViewStyleSecureTextInput;
+		ask.alertViewStyle = UIAlertViewStyleSecureTextInput;
 		ask.tag = kBotPasswordAlertTag;
 		[ask show];
 		return;

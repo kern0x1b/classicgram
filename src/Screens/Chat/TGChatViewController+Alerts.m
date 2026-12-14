@@ -23,8 +23,6 @@
 @implementation TGChatViewController (Alerts)
 
 - (NSString *)textInAlert:(UIAlertView *)alertView {
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		return @"";
 	return [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }

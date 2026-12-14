@@ -228,14 +228,8 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	}
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		NSString *oga = nil;
 		self.pendingWaveform = nil;
-		@try {
-			oga = [self encodePCMAtPath:pcmPath];
-		} @catch (NSException *exception) {
-			NSLog(@"TGVoiceRecorder: encode exception %@", exception);
-			oga = nil;
-		}
+		NSString *oga = [self encodePCMAtPath:pcmPath];
 		NSData *waveform = self.pendingWaveform;
 		self.pendingWaveform = nil;
 		[[NSFileManager defaultManager] removeItemAtPath:pcmPath error:nil];

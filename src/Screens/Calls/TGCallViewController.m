@@ -151,8 +151,7 @@
 			CGRectMake(9, avatarY + side + 18 + retinaPixel, b.size.width - 18, 24)];
 	self.nameLabel.text = self.peerName.length ? self.peerName : TGStr_User_DeletedAccount();
 	self.nameLabel.adjustsFontSizeToFitWidth = YES;
-	if ([self.nameLabel respondsToSelector:@selector(setMinimumScaleFactor:)])
-		self.nameLabel.minimumScaleFactor = 0.7f;
+	self.nameLabel.minimumScaleFactor = 0.7f;
 	self.nameLabel.font = [UIFont boldSystemFontOfSize:19];
 	self.nameLabel.textColor = [UIColor whiteColor];
 	self.nameLabel.shadowColor = chromeShadow;

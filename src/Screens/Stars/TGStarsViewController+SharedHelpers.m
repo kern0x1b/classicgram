@@ -122,8 +122,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 									   return;
 								   handler(text);
 							   }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	UITextField *field = [alert textFieldAtIndex:0];
 	if (numeric)
 		field.keyboardType = UIKeyboardTypeNumberPad;
@@ -155,8 +154,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 									   return;
 								   handler(password);
 							   }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStyleSecureTextInput;
+	alert.alertViewStyle = UIAlertViewStyleSecureTextInput;
 	[alert show];
 }
 

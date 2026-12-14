@@ -586,8 +586,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 		if (strongSelf == nil || !okButtonPressed)
 			return;
 		NSString *name = nil;
-		if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-			name = [weakAlert textFieldAtIndex:0].text;
+		name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
 		NSArray *empty = [NSArray array];
@@ -599,8 +598,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 								 okButtonTitle:TGStr_Common_Create()
 							   completionBlock:entered];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -624,8 +622,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 		if (strongSelf == nil || !okButtonPressed)
 			return;
 		NSString *name = nil;
-		if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-			name = [weakAlert textFieldAtIndex:0].text;
+		name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
 		[TGStoryService setStoryAlbumNameWithChatId:strongSelf.chatId storyAlbumId:albumId name:name completion:renamed];

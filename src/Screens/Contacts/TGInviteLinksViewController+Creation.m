@@ -71,11 +71,9 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Create(), nil];
 	alert.tag = kInviteSubscriptionPriceAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
-		[alert textFieldAtIndex:0].placeholder = TGStr_InviteLink_Create_Subscription_Placeholder();
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
+	[alert textFieldAtIndex:0].placeholder = TGStr_InviteLink_Create_Subscription_Placeholder();
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});

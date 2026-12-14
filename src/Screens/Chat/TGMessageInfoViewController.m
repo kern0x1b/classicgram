@@ -411,8 +411,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					 delegate:self
 			cancelButtonTitle:TGStr_Common_Cancel()
 			otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-			ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 		ask.tag = kInfoCaptionAlertTag;
 		[ask show];
 		return;
@@ -501,8 +500,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if (alertView.tag != kInfoCaptionAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
 	NSString *caption = @"";
-	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		caption = [alertView textFieldAtIndex:0].text;
+	caption = [alertView textFieldAtIndex:0].text;
 	[TGMessageService editCaptionOfMessage:self.messageId inChat:self.chatId caption:caption
 						 entities:nil
 		  showCaptionAboveMedia:[TGMessagePresentation presentationOfFlat:self.message context:TGCurrentFlattenContext()].captionAboveMedia

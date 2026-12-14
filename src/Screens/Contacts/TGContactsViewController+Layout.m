@@ -147,7 +147,7 @@
 	subtitleLabel.shadowOffset = CGSizeMake(0, 1);
 	subtitleLabel.numberOfLines = 0;
 	subtitleLabel.textAlignment = NSTextAlignmentCenter;
-	if (!askingForAccess && [UILabel instancesRespondToSelector:@selector(setAttributedText:)]) {
+	if (!askingForAccess) {
 		NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
 			initWithString:body
 				attributes:@{NSFontAttributeName : [UIFont systemFontOfSize:bodySize],

@@ -216,8 +216,7 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	const CGFloat w = kMessageLayoutViewsEyeWidth;
 	const CGFloat h = kMessageLayoutViewsEyeHeight;
 	CGFloat r = 0, g = 0, b = 0, a = 0;
-	if (![tint respondsToSelector:@selector(getRed:green:blue:alpha:)] ||
-		![tint getRed:&r green:&g blue:&b alpha:&a]) {
+	if (![tint getRed:&r green:&g blue:&b alpha:&a]) {
 		r = g = b = 0.5f;
 		a = 1.0f;
 	}
