@@ -151,6 +151,7 @@
     "chat_link_edit": {"$ref": "screens/business/chat_link_edit.tsx"},
     "message_statistics": {"$ref": "screens/profile/message_statistics.tsx"},
     "story_statistics": {"$ref": "screens/stories/story_statistics.tsx"},
-    "login_phone": {"$ref": "screens/login/login_phone.tsx"}
+    "login_phone": {"$ref": "screens/login/login_phone.tsx"},
+    "login_code": {"$ref": "screens/login/login_code.tsx"}
   }
 }
