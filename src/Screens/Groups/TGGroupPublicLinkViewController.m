@@ -2,6 +2,7 @@
 #import "TGGroupPublicLinkViewController.h"
 #import "TGGroupPublicLinkListBridge.h"
 #import "TGPublicChatRowModel.h"
+#import "TGPublicChatEntry.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
@@ -45,11 +46,8 @@
 
 - (NSArray *)publicChatModels {
 	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.publicChats.count];
-	for (id entry in self.publicChats) {
-		NSDictionary *chat = [entry isKindOfClass:[NSDictionary class]] ? entry : nil;
-		if (chat)
-			[models addObject:[TGPublicChatRowModel modelWithChat:chat]];
-	}
+	for (TGPublicChatEntry *entry in self.publicChats)
+		[models addObject:[TGPublicChatRowModel modelWithChat:entry]];
 	return models;
 }
 
@@ -161,7 +159,7 @@
 
 - (void)loadCreatedPublicChats {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService createdPublicChatsWithCompletion:^(NSArray<TGPublicChatEntry *> *chats, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -200,12 +198,11 @@
 - (void)confirmRevokeUsernameForOtherChatAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.publicChats.count)
 		return;
-	id entry = [self.publicChats objectAtIndex:(NSUInteger)row];
-	NSDictionary *chat = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
-	int64_t otherChatId = [chat[@"id"] longLongValue];
+	TGPublicChatEntry *chat = [self.publicChats objectAtIndex:(NSUInteger)row];
+	int64_t otherChatId = chat.chatId;
 	if (!otherChatId)
 		return;
-	NSString *title = TGMembersString(chat, @"title");
+	NSString *title = chat.title;
 
 	[self.tableView endEditing:YES];
 	__weak typeof(self) weakSelf = self;
