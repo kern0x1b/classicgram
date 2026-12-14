@@ -1,5 +1,6 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsListListBridge.h"
+#import "TGLoadFailureView.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 
@@ -132,6 +133,7 @@
 - (void)finishLoadingWithMore:(BOOL)more {
 	self.loading = NO;
 	self.moreAvailable = more;
+	[TGLoadFailureView hideInView:self.view];
 	[self refreshIfLoaded];
 	TGStarsListViewController *mirror = self.mirrorTarget;
 	if (mirror && mirror != self) {
@@ -146,7 +148,7 @@
 	self.loading = NO;
 	self.moreAvailable = NO;
 	if (self.rows.count == 0) {
-		self.emptyText = text;
+		[TGLoadFailureView showInView:self.view text:text];
 		[self refreshIfLoaded];
 		return;
 	}
