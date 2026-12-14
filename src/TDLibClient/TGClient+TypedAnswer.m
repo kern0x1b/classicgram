@@ -6,7 +6,7 @@
 
 - (void)sendFunction:(TDFunction *)function typedCompletion:(TDAnswerCompletion)completion {
 	if (!completion) {
-		[self sendFunction:function completion:nil];
+		[self send:function];
 		return;
 	}
 	Class resultClass = [[function class] resultClass];

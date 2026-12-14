@@ -74,6 +74,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	self.tgTestResetForAccountSwitchCallCount++;
 }
 
+- (void)send:(TDFunction *)function {
+	[self sendFunction:function completion:nil];
+}
+
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
 	if ([function isKindOfClass:[TDLogOut class]]) {
 		self.tgTestLogOutCallCount++;
