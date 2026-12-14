@@ -232,7 +232,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.available = YES;
 	self.running = YES;
 
-	[self send:[[TDGetAuthorizationState alloc] init].jsonRepresentation];
+	[self send:[[TDGetAuthorizationState alloc] init]];
 
 	[NSThread detachNewThreadSelector:@selector(receiveLoop) toTarget:self withObject:nil];
 
@@ -644,7 +644,11 @@ static const double kRecvBackgroundTimeout = 1.0;
 	[self.outboxLock unlock];
 }
 
-- (void)send:(NSDictionary *)request {
+- (void)send:(TDFunction *)function {
+	[self sendWire:[function jsonRepresentation]];
+}
+
+- (void)sendWire:(NSDictionary *)request {
 	if (!self.parametersSent && ![self requestSurvivesUninitialised:request]) {
 		if (!self.preInitRequests)
 			self.preInitRequests = [NSMutableArray array];
@@ -696,7 +700,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^)(NSDictionary *))completion {
 	if (!completion) {
-		[self send:request];
+		[self sendWire:request];
 		return;
 	}
 	NSString *extra = [NSString stringWithFormat:@"r%lu", (unsigned long)(++self.requestSeq)];
@@ -705,7 +709,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		@"deadline" : @([NSDate timeIntervalSinceReferenceDate] + deadline),
 	};
 
-	[self send:TDWithExtra(request, extra)];
+	[self sendWire:TDWithExtra(request, extra)];
 	[self startPendingSweepTimer];
 }
 
@@ -716,7 +720,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 #pragma mark - authorization steps
 
 - (void)setTdlibLogVerbosity:(NSInteger)level {
-	[self send:[[TDSetLogVerbosityLevel alloc] initWithTdNewVerbosityLevel:(int32_t)level].jsonRepresentation];
+	[self send:[[TDSetLogVerbosityLevel alloc] initWithTdNewVerbosityLevel:(int32_t)level]];
 }
 
 - (void)sendPhoneNumber:(NSString *)phoneNumber {
@@ -734,7 +738,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		return;
 	NSString *number = self.pendingPhoneNumber;
 	self.pendingPhoneNumber = nil;
-	[self send:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:number settings:nil].jsonRepresentation];
+	[self send:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:number settings:nil]];
 }
 
 #pragma mark - shared notification names and flatten context

@@ -104,6 +104,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 - (void)request:(NSDictionary *)request
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^_Nullable)(NSDictionary *))completion;
+- (void)sendWire:(NSDictionary *)request;
 - (void)sendUnguarded:(NSDictionary *)request;
 - (void)flushPendingPhoneNumber;
 - (void)saveCachedFolders;

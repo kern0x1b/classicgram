@@ -56,8 +56,7 @@
 - (void)saveCachedFolders {
 }
 
-- (void)send:(NSDictionary *)request {
-	[self request:request deadline:0 completion:nil];
+- (void)sendWire:(NSDictionary *)request {
 }
 
 - (void)migrateLegacyAutoDownloadMirror {
