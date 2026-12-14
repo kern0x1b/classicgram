@@ -24,7 +24,7 @@
 	return symbol.length ? symbol : nil;
 }
 
-+ (void)offerToLeaveChatsForFolder:(NSInteger)identifier inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
++ (void)offerToLeaveChatsForFolder:(NSInteger)identifier fromRect:(CGRect)rect inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
 	[TGFolderService chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
 		if (error) {
 			if (completion)
@@ -42,19 +42,19 @@
 			return;
 		}
 		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
-		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message actions:@[
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder() action:@"folder"],
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() action:@"chats" type:TGActionSheetActionTypeDestructive],
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel],
-		] actionBlock:^(__unused id target, NSString *action) {
-			if (!completion)
-				return;
-			if ([action isEqualToString:@"chats"])
-				completion(chatIds, nil);
-			else if ([action isEqualToString:@"folder"])
+		TGActionSheetAction *removeFolder = [[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder() action:nil];
+		removeFolder.handler = ^{
+			if (completion)
 				completion(nil, nil);
-		} target:[NSNull null]];
-		[TGActionSheet showRetainedSheet:sheet inView:view];
+		};
+		TGActionSheetAction *removeFolderAndChats = [[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() action:nil type:TGActionSheetActionTypeDestructive];
+		removeFolderAndChats.handler = ^{
+			if (completion)
+				completion(chatIds, nil);
+		};
+		TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message actions:@[ removeFolder, removeFolderAndChats, cancel ] actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:rect inView:view];
 	}];
 }
 

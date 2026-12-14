@@ -147,7 +147,7 @@ static const NSInteger kTGWebBrowserAddExceptionAlertTag = 1;
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
 							destructiveTitle:TGStr_Common_Delete()
-									  inView:self.view
+									  fromRect:[self rectForRowWithIdentifier:@"section4_row2"] inView:self.tableView
 								  completion:^{
 		[TGSettingsService removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;

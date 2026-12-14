@@ -596,7 +596,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_Settings_LogoutConfirmationTitle()
 							  destructiveTitle:TGStr_LogoutOptions_Title()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:@"logout"] inView:self.tableView
 									completion:^{
 										[weakSelf confirmedLogOut];
 									}

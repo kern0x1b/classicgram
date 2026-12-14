@@ -285,7 +285,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_ChatList_RemoveFolderConfirmation()
 							  destructiveTitle:TGStr_Common_Delete()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:@"delete"]
+										inView:self.tableView
 									completion:^{
 										[weakSelf offerToLeaveChatsThenDelete];
 									}
@@ -295,7 +296,7 @@
 - (void)offerToLeaveChatsThenDelete {
 	NSInteger identifier = self.folderId;
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier inView:self.view completion:^(NSArray *leaveChatIds, TDError *error) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier fromRect:[self rectForRowWithIdentifier:@"delete"] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *error) {
 		if (error) {
 			[TGFolderSupport showFolderErrorAlert:error];
 			return;

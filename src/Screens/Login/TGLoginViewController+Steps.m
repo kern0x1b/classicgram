@@ -456,6 +456,7 @@
 	__weak TGLoginViewController *weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
 							  destructiveTitle:TGStr_Common_Delete()
+									fromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
 										inView:self.view
 									completion:^{
 										[weakSelf deleteAccountNow];

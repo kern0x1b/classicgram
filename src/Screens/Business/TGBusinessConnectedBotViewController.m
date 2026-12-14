@@ -248,7 +248,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_Business_DisconnectBotConfirmText()
 							  destructiveTitle:TGStr_Business_DisconnectBot()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
 									completion:^{
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (strongSelf)

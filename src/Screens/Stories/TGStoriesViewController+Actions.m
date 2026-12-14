@@ -471,7 +471,7 @@
 	}
 
 	if ([action isEqualToString:@"delete"]) {
-		[self confirmDeleteStoryId:storyId];
+		[self confirmDeleteStoryId:storyId fromView:_actionButton];
 		return;
 	}
 
@@ -697,12 +697,13 @@
 	}];
 }
 
-- (void)confirmDeleteStoryId:(NSInteger)storyId {
+- (void)confirmDeleteStoryId:(NSInteger)storyId fromView:(UIView *)source {
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_StoryList_DeleteConfirmation_Title(1)
 							  destructiveTitle:TGStr_Common_Delete()
-										inView:self.view
+										fromRect:source.bounds
+										inView:source
 									completion:^{
 										[TGStoryService deleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
 											TGStoriesViewController *strongSelf = weakSelf;

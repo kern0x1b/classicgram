@@ -355,7 +355,8 @@ static const CGFloat kCaptionInset = 20.0f;
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle([title isKindOfClass:[NSString class]] ? title : @"this folder")
 							  destructiveTitle:TGStr_Common_Delete()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]]
+										inView:self.tableView
 									completion:^{
 										[weakSelf deleteFolderWithIdentifier:identifier];
 									}
@@ -364,7 +365,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)deleteFolderWithIdentifier:(NSNumber *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue inView:self.view completion:^(NSArray *leaveChatIds, TDError *offerError) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *offerError) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

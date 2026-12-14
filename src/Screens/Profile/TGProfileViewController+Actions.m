@@ -318,6 +318,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_LeaveGroup_Text(name)
 							  destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+									fromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
 										inView:self.view
 									completion:^{
 										[weakSelf leaveGroupConfirmed];
@@ -489,6 +490,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:message
 							  destructiveTitle:TGStr_WebSearch_RecentSectionClear()
+									fromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
 										inView:self.view
 									completion:^{
 										[weakSelf clearHistoryConfirmed:NO];

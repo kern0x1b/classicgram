@@ -372,7 +372,7 @@ static long long TGStickerSetEditorFileId(id item) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_StickerPack_Delete_Text()
 							destructiveTitle:TGStr_Common_Delete()
-									  inView:self.view
+									  fromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view
 								  completion:^{
 									  [weakSelf confirmedDeleteSet];
 								  }

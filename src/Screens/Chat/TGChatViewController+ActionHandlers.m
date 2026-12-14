@@ -455,9 +455,14 @@
 		if (!pendingMessage)
 			return;
 		__weak typeof(strongSelf) weakOwner = strongSelf;
+		NSInteger row = [strongSelf rowForMessageId:pendingMessage.message.identifier];
+		CGRect anchorRect = (row != NSNotFound)
+			? [strongSelf.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]]
+			: strongSelf.table.bounds;
 		[TGActionSheet confirmDestructiveWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Text()
 								  destructiveTitle:TGStr_Common_Delete()
-											inView:strongSelf.view
+										  fromRect:anchorRect
+											inView:strongSelf.table
 										completion:^{
 											[weakOwner performDeleteMessage:pendingMessage forEveryone:pendingForEveryone];
 										}

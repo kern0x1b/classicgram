@@ -119,7 +119,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
 							destructiveTitle:TGStr_Common_Delete()
-									  inView:self.view
+									  fromRect:[self rectForRowWithIdentifier:@"section1_row1"] inView:self.tableView
 								  completion:^{
 									  [weakSelf beginAccountDeletion];
 								  }

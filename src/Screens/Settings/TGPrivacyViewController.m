@@ -328,7 +328,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
 							  destructiveTitle:TGStr_Common_Delete()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:@"section4_row2"] inView:self.tableView
 									completion:^{
 										[weakSelf beginAccountDeletion];
 									}

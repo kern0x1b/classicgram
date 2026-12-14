@@ -57,7 +57,7 @@
 	}
 	UIButton *leave = [TGIcons headerButtonWithTitle:[self leaveButtonTitle] bold:YES
 											  target:self
-											  action:@selector(leaveChosen)];
+											  action:@selector(leaveChosen:)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:leave];
 }
@@ -85,13 +85,14 @@
 	[self refreshScreen];
 }
 
-- (void)leaveChosen {
+- (void)leaveChosen:(UIButton *)sender {
 	if (self.leaving || !self.chosen.count)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:[self leaveButtonTitle]
 							destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
-									  inView:self.view
+									fromRect:sender.bounds
+										inView:sender
 								  completion:^{
 									  [weakSelf performLeaveChosen];
 								  }

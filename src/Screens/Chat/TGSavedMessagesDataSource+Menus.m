@@ -129,6 +129,7 @@
 - (void)commitRangeDayPicker {
 	NSDate *chosen = self.rangeDayPicker.date;
 	UIView *panel = self.rangeDayPanel;
+	CGRect anchor = panel.frame;
 	self.rangeDayPanel = nil;
 	self.rangeDayPicker = nil;
 	[panel removeFromSuperview];
@@ -146,6 +147,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_MessageCalendar_DeleteAlertText(1)
 							  destructiveTitle:TGStr_MessageCalendar_ClearHistoryForThisDay()
+									fromRect:anchor
 										inView:self.controller.view
 									completion:^{
 										[weakSelf clearConfirmedRange];

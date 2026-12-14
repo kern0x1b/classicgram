@@ -262,7 +262,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
 							  destructiveTitle:TGStr_AuthSessions_TerminateOtherSessions()
-										inView:self.view
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
 									completion:^{
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (strongSelf)

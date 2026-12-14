@@ -737,7 +737,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
 							  destructiveTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction()
-										inView:self.view
+									fromRect:[self rectForRowWithIdentifier:@"section5_row3"]
+										inView:self.tableView
 									completion:^{
 										[weakSelf startPasswordReset];
 									}
@@ -748,7 +749,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_TwoStepAuth_RemovePasswordConfirmText()
 							  destructiveTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff()
-										inView:self.view
+									fromRect:[self rectForRowWithIdentifier:@"section5_row1"]
+										inView:self.tableView
 									completion:^{
 										[weakSelf startDisablePassword];
 									}

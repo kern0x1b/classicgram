@@ -164,7 +164,7 @@
 		[self beginReordering];
 		return;
 	} else if ([key isEqualToString:@"delete"]) {
-		[self confirmDeleteTopic:t];
+		[self confirmDeleteTopic:t fromRect:[self rectForRowWithIdentifier:[TGTopicRowModel identifierForTopic:t]]];
 		return;
 	} else if ([key isEqualToString:@"hide"]) {
 		[self setGeneralTopicHidden:!t.info.isHidden];
@@ -282,7 +282,7 @@
 	}];
 }
 
-- (void)confirmDeleteTopic:(TDForumTopic *)topic {
+- (void)confirmDeleteTopic:(TDForumTopic *)topic fromRect:(CGRect)rect {
 	NSString *name = topic.info.name;
 	if (!name.length)
 		name = TGStr_Topics_FallbackName();
@@ -290,7 +290,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:question
 							  destructiveTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
-										inView:self.view
+									  fromRect:rect
+										inView:self.tableView
 									completion:^{
 										[weakSelf deleteTopic:[weakSelf topicIdOf:topic]];
 									}

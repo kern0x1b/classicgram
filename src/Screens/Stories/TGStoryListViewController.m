@@ -625,13 +625,14 @@ static TDError *TGStoryListMissingFailure(void) {
 	[alert show];
 }
 
-- (void)deleteAlbum:(NSDictionary *)album {
+- (void)deleteAlbum:(NSDictionary *)album fromRect:(CGRect)rect {
 	NSInteger albumId = TGStoryNumber(album, @"id");
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_Stories_DeleteAlbum_Confirmation(TGStoryString(album, @"name") ?: @"")
 							  destructiveTitle:TGStr_Common_Delete()
-										inView:self.view
+										fromRect:rect
+										inView:self.tableView
 									completion:^{
 										[TGStoryService deleteStoryAlbumWithChatId:chatId storyAlbumId:(int32_t)albumId completion:^(__unused TDOk *ok, TDError *error) {
 											TGStoryListViewController *strongSelf = weakSelf;
@@ -911,7 +912,7 @@ static TDError *TGStoryListMissingFailure(void) {
 						 else if ([action isEqualToString:@"albumup"])
 							 [strongSelf moveAlbumUp:index];
 						 else if ([action isEqualToString:@"deletealbum"])
-							 [strongSelf deleteAlbum:row];
+							 [strongSelf deleteAlbum:row fromRect:[strongSelf rectForRowWithIdentifier:[strongSelf identifierForRowAtIndex:index]]];
 					 }
 						  target:self];
 	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]] inView:self.tableView];

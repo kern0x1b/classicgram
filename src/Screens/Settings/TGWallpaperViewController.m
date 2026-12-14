@@ -256,7 +256,7 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_Wallpaper_ResetWallpapersInfo()
 							destructiveTitle:TGStr_Wallpaper_ResetWallpapersConfirmation()
-									  inView:self.view
+									  fromRect:[self rectForRowWithIdentifier:@"reset"] inView:self.tableView
 								  completion:^{
 									  [weakSelf confirmedResetInstalledBackgrounds];
 								  }

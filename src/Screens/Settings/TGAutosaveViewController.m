@@ -240,7 +240,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 	__weak typeof(self) weakSelf = self;
 	[TGActionSheet confirmDestructiveWithTitle:TGStr_Notification_Exceptions_DeleteAllConfirmation()
 							destructiveTitle:TGStr_Notification_Exceptions_DeleteAll()
-									  inView:self.view
+									  fromRect:[self rectForRowWithIdentifier:@"section6_row1"] inView:self.tableView
 								  completion:^{
 									  [weakSelf confirmedClearAutosaveExceptions];
 								  }

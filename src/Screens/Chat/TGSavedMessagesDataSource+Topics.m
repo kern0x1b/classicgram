@@ -277,11 +277,11 @@
 				  onChoice:^(NSInteger choice, NSString *title) {
 					  if (choice < 0 || choice >= (NSInteger)keys.count)
 						  return;
-					  [weakSelf runTopicAction:keys[choice]];
+					  [weakSelf runTopicAction:keys[choice] fromRect:rect];
 				  }];
 }
 
-- (void)runTopicAction:(NSString *)key {
+- (void)runTopicAction:(NSString *)key fromRect:(CGRect)rect {
 	TDSavedMessagesTopic *topic = self.actionTopic;
 	if (!topic)
 		return;
@@ -322,7 +322,8 @@
 		__weak typeof(self) weakSelf = self;
 		[TGActionSheet confirmDestructiveWithTitle:message
 								  destructiveTitle:TGStr_Common_Delete()
-											inView:self.controller.view
+										  fromRect:rect
+										inView:self.controller.tableView
 										completion:^{
 											if (!topicId)
 												return;

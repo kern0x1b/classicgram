@@ -62,7 +62,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 - (UIImage *)avatarForTopic:(TDSavedMessagesTopic *)topic;
 - (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic;
 - (void)showTopicMenuForTopic:(TDSavedMessagesTopic *)topic identifier:(NSString *)identifier;
-- (void)runTopicAction:(NSString *)key;
+- (void)runTopicAction:(NSString *)key fromRect:(CGRect)rect;
 - (void)openTopic:(TDSavedMessagesTopic *)topic;
 
 @end
