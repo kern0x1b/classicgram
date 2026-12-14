@@ -8,6 +8,7 @@
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 #import "TGReusableView.h"
+#import "TGPillButton.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageRender.h"
 
@@ -346,18 +347,10 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	[_panel addSubview:_cancelButton];
 
 	CGFloat spoilerSide = 30.0f;
-	_spoilerButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	_spoilerButton = [TGPillButton pillButtonWithTitle:@"S" target:self action:@selector(toggleSpoiler)];
 	_spoilerButton.frame = CGRectMake(CGRectGetMaxX(_cancelButton.frame) + 8,
 		(CGFloat)(int)((height - spoilerSide) / 2.0f), spoilerSide, spoilerSide);
 	_spoilerButton.exclusiveTouch = YES;
-	_spoilerButton.layer.cornerRadius = spoilerSide / 2.0f;
-	_spoilerButton.layer.borderWidth = 1.5f;
-	_spoilerButton.layer.borderColor = [UIColor whiteColor].CGColor;
-	_spoilerButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	[_spoilerButton setTitle:@"S" forState:UIControlStateNormal];
-	[_spoilerButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[_spoilerButton addTarget:self action:@selector(toggleSpoiler)
-			 forControlEvents:UIControlEventTouchUpInside];
 	[_panel addSubview:_spoilerButton];
 	[self updateSpoilerButtonAppearance];
 

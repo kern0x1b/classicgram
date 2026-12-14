@@ -204,21 +204,15 @@
 	background.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	background.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 
-	UIColor *ink = TGColourFromHex(0x8b97a5);
-
-	self.emptyContainer = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
+	self.emptyContainer = [[TGEmptyStateView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
 	self.emptyContainer.userInteractionEnabled = NO;
 	self.emptyContainer.hidden = YES;
 	[background addSubview:self.emptyContainer];
 
 	self.emptyContainer.iconView.image = [UIImage imageNamed:@"NoMessages.png"];
 
-	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.emptyContainer.titleLabel.textColor = ink;
 	self.emptyContainer.titleLabel.text = TGStr_ChatList_EmptyTopicsTitle();
 
-	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
-	self.emptyContainer.bodyLabel.textColor = ink;
 	self.emptyContainer.bodyLabel.text = TGStr_ChatList_EmptyTopicsText();
 
 	self.spinner = [[UIActivityIndicatorView alloc]
@@ -297,13 +291,9 @@
 }
 
 - (void)layoutEmptyContent {
-	CGFloat width = 250;
-	CGFloat height = [self.emptyContainer layoutContentWidth:width];
-
 	UIView *background = self.tableView.backgroundView;
 	CGRect bounds = background ? background.bounds : self.tableView.bounds;
-	self.emptyContainer.frame = CGRectMake((int)((bounds.size.width - width) / 2),
-		(int)((bounds.size.height - height) / 2), width, height);
+	[self.emptyContainer centerInBounds:bounds width:250];
 }
 
 - (void)themeChanged {
