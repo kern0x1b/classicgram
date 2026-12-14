@@ -1,4 +1,5 @@
 #import "TDUser.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersListBridge.h"
@@ -28,8 +29,6 @@
 @property (nonatomic, assign) BOOL adding;
 
 @end
-
-static const NSTimeInterval kGroupAddMembersSearchDebounce = 0.3;
 
 @implementation TGGroupAddMembersViewController
 
@@ -94,8 +93,7 @@ static const NSTimeInterval kGroupAddMembersSearchDebounce = 0.3;
 
 - (void)setSearchText:(NSString *)text {
 	_searchText = [text copy];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runDelayedSearch) object:nil];
-	[self performSelector:@selector(runDelayedSearch) withObject:nil afterDelay:kGroupAddMembersSearchDebounce];
+	[self tg_scheduleSearch:@selector(runDelayedSearch)];
 }
 
 - (void)runDelayedSearch {

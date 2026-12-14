@@ -1,4 +1,5 @@
 #import "TGNewContactViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGNewContactListBridge.h"
 #import "TGNewContactPhoneRow.h"
 #import "TGPhoneLabelController.h"
@@ -20,8 +21,6 @@
 @property (nonatomic, assign) BOOL hadText;
 
 @end
-
-static const NSTimeInterval kPhoneLookupDebounce = 1.0;
 
 @implementation TGNewContactPhoneEntry
 
@@ -322,9 +321,7 @@ static const NSTimeInterval kPhoneLookupDebounce = 1.0;
 - (void)schedulePhoneLookup {
 	if ([self hasKnownPeer])
 		return;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runPhoneLookup)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runPhoneLookup)];
 	NSString *phone = [self primaryPhone];
 	if ([phone isEqualToString:self.resolvedForPhone])
 		return;
@@ -338,7 +335,7 @@ static const NSTimeInterval kPhoneLookupDebounce = 1.0;
 	}
 	if ([self digitsOf:phone].length < 5)
 		return;
-	[self performSelector:@selector(runPhoneLookup) withObject:nil afterDelay:kPhoneLookupDebounce];
+	[self tg_scheduleSearch:@selector(runPhoneLookup)];
 }
 
 - (void)runPhoneLookup {

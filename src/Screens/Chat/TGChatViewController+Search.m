@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGMessageLayoutBuilder.h"
+#import "TGSearchDebounce.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatService.h"
@@ -26,8 +27,6 @@
 #import "TGSettingsService.h"
 
 static const NSInteger kChatSearchPageSize = 50;
-static const NSTimeInterval kChatSearchDebounce = 0.35;
-
 @implementation TGChatViewController (Search)
 
 - (void)toggleChatSearch {
@@ -223,7 +222,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 
 	self.chatSearchLoadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatSearchDebounce * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || strongSelf.chatSearchGeneration != generation)
