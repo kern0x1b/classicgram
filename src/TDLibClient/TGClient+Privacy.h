@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGPrivacyRule.h"
 
 @class TDError;
 @class TDNewChatPrivacySettings;
@@ -23,7 +24,7 @@ NS_ASSUME_NONNULL_BEGIN
 				 completion:(void (^ _Nullable)(TGPrivacyRule * _Nullable rule, TDError * _Nullable error))completion;
 
 - (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
+					to:(TGPrivacyBaseValue)value
 		  allowedUsers:(NSArray<NSNumber *> *)allowedUserIds
 	   restrictedUsers:(NSArray<NSNumber *> *)restrictedUserIds
 		  allowedChats:(NSArray<NSNumber *> *)allowedChatIds
