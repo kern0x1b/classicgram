@@ -44,7 +44,7 @@ element tree. The subset is what the checker accepts: literal attributes, bindin
 with a file, line, column and the construct's name. TypeScript reads the same files through the emitted `.d.ts`.
 
 The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `TextInput`, `Segmented`, `SearchBar`,
-`Chips`, `Bar`, `AvatarPicker`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
+`Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
 a plugin, described in section 3.6. `parity.md` lists the features each element takes.
 
 ### 3.2 Contract
@@ -89,6 +89,14 @@ class conforms to `UGTableSlotData` and is built by its factory, and the element
 that `Component` uses. `args` name the props passed to the factory, one for each label of the selector. The generator
 checks the entries against the catalog, merges them into the catalog for the checker and the manifest check, and emits
 the row. Props that are not declared by a registration stay out of the library: the library names no app prop.
+
+A registration places its element with `placement`: `row` (a row of a section), `tableHeader` (the screen's table header,
+one at most) or `child` (an element inside its parent, which the parent names with `childKind`). A parent with
+`childKind` takes the children written in its spec: each one is built by the child's registration and stored in the
+array named by the child's `into`. `keyed` maps a prop written as `{key: {key: "..."}}` to two arrays on the object: the
+localized titles (`titles`) and the enum values (`types`), one per option, where each option name is a `values` key
+that the registration maps to an enum value of the app. A `keyed` prop takes no other form, and an option not listed is
+refused. Both are general: the library does not name the element that uses them.
 
 An entry with `extends` adds props to a catalog kind. With `"role": "rowImage"` on a `Cell`, the entry names the prop
 that selects it (`when`) and a factory that builds a row image source from it. The runtime draws the cell as a subtitle
