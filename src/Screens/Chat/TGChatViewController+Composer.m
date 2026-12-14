@@ -10,6 +10,7 @@
 #import "TGCustomEmojiCache.h"
 #import "UIView+SafeTint.h"
 #import "TGClient.h"
+#import "TGChatComposerLayout.h"
 #import "TGClient+Messages.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+MessageContent.h"
@@ -462,10 +463,10 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 	CGFloat width = self.inputBar.bounds.size.width;
 	CGFloat text = (self.composerTextHeight > 1) ? self.composerTextHeight
 												 : kComposerBaseTextHeight;
-	self.inputPlate.frame = CGRectMake(40, 4 - retinaPixel, width - 106, text);
-	self.input.frame = CGRectMake(41, 4 - retinaPixel, width - 142, text);
-	self.inputPlaceholder.frame = CGRectMake(49, 4 - retinaPixel, width - 158,
-		kComposerBaseTextHeight);
+	TGChatComposerTextFrames frames = TGChatComposerTextFramesMake(width, text, kComposerBaseTextHeight, retinaPixel);
+	self.inputPlate.frame = frames.plate;
+	self.input.frame = frames.input;
+	self.inputPlaceholder.frame = frames.placeholder;
 }
 
 - (void)remeasureComposerForNewWidth {
