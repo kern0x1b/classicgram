@@ -125,7 +125,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 82;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)deleteContactConfirmed {
