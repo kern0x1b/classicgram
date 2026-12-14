@@ -240,7 +240,7 @@ static UIView *UGAvatarBackground(BOOL top) {
 		fromRect:CGRectMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds), 1, 1) inView:self selected:^(NSInteger index) {
 		if (index < 0 || (NSUInteger)index >= types.count)
 			return;
-		[[UGTableKit environment] presentImagePickerForSource:[types[index] integerValue] completion:^(UIImage *image) {
+		[[UGTableKit environment] presentImagePickerForSource:[types[index] integerValue] anchorRect:weakSelf.bounds inView:weakSelf completion:^(UIImage *image) {
 			if (image && weakSelf.data.pickAction)
 				weakSelf.data.pickAction(image);
 		}];

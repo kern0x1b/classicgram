@@ -136,7 +136,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return NO;
 }
 
-- (void)presentImagePickerForSource:(TYAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
+- (void)presentImagePickerForSource:(TYAvatarImageSource)source anchorRect:(CGRect)anchorRect inView:(UIView *)view completion:(void (^)(UIImage *image))completion {
     TYToyUnsupported();
 }
 
