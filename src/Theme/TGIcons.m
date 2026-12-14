@@ -408,4 +408,38 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 	return image;
 }
 
++ (UIImage *)plainConversationGlyph {
+	CGSize size = CGSizeMake(47, 39);
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+
+		CGRect body = CGRectMake(1, 1, 45, 30);
+		CGFloat radius = 6;
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMinY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
+		CGContextClosePath(ctx);
+		CGContextStrokePath(ctx);
+
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, 11, 30.5f);
+		CGContextAddLineToPoint(ctx, 23, 30.5f);
+		CGContextAddLineToPoint(ctx, 12, 38.5f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
+	return image;
+}
+
 @end
