@@ -47,7 +47,6 @@
 #import "TGChatIdPickerViewController.h"
 #import "TGChatCell.h"
 #import "TGChatListViewControllerInternal.h"
-#import "TGChatListViewController+Birthdays.h"
 #import "TGChatListListBridge.h"
 #import "TGChatListRowModel.h"
 #import "TGChatListViewController+RowModels.h"
