@@ -738,7 +738,36 @@ void UIGraphicsPopContext(void) {
 @implementation UIDocumentInteractionController
 @end
 
-@implementation UIButton
+@implementation UIButton {
+	NSMutableDictionary *_titles;
+}
+
++ (instancetype)buttonWithType:(UIButtonType)type {
+	return [[self alloc] initWithFrame:CGRectZero];
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+	self = [super initWithFrame:frame];
+	if (self) {
+		_titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		_titles = [NSMutableDictionary dictionary];
+	}
+	return self;
+}
+
+- (void)setTitle:(NSString *)title forState:(UIControlState)state {
+	_titles[@(state)] = title ?: @"";
+	if (state == UIControlStateNormal)
+		_titleLabel.text = title;
+}
+
+- (NSString *)titleForState:(UIControlState)state {
+	return _titles[@(state)];
+}
+
+- (void)setTitleColor:(UIColor *)colour forState:(UIControlState)state {
+}
+
 @end
 
 @implementation UIImageView
