@@ -213,7 +213,7 @@ const NSInteger kAlbumBatchLimit = 10;
 								 duration:(NSInteger)duration
 									 side:side
 								  options:sendOptions
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 
 	[self clearComposeState];
 	[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];

@@ -55,8 +55,6 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <float.h>
 
-const NSTimeInterval kDeferredActionDelay = 1.0;
-
 @implementation TGChatViewController (Camera)
 - (void)takePhoto {
 	if (![self cameraAvailable] || self.postingBlocked)
@@ -118,13 +116,16 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 	[self presentSendPreviewForImage:image videoPath:nil videoDuration:0 videoSize:CGSizeZero];
 }
 
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text {
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendCompletionWithTitle:(NSString *)title afterSend:(void (^)(TGChatViewController *chat))afterSend {
 	__weak typeof(self) weakSelf = self;
-	return ^(__unused TDMessage *message, TDError *error) {
+	return ^(TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!error || !strongSelf)
+		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+		if (error && !message)
+			[strongSelf showAlertTitle:title message:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish())];
+		if (afterSend)
+			afterSend(strongSelf);
 	};
 }
 
@@ -208,12 +209,10 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 								  spoiler:spoiler
 					  selfDestructSeconds:destruct
 								  options:sendOptions
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
+							   }]];
 			[strongSelf clearComposeState];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					[TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-				});
 			return;
 		}
 		__typeof__(strongSelf.chatId) chatId = strongSelf.chatId;
@@ -221,7 +220,9 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 		__typeof__(strongSelf.directMessagesTopicId) topicId = strongSelf.directMessagesTopicId;
 		__typeof__(strongSelf.replyToId) replyToId = strongSelf.replyToId;
 		void (^sent)(TDMessage *, TDError *) =
-			[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
+			[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
+				[TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
+			}];
 		[strongSelf clearComposeState];
 		[strongSelf stageImageForSending:image completion:^(NSString *path) {
 			[TGMessageService sendChatAction:@"uploadingPhoto" toChat:chatId thread:threadId];
@@ -235,11 +236,6 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 						  selfDestructSeconds:destruct
 									  options:sendOptions
 								   completion:sent];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
-					[strongSelf reload];
-				});
 		}];
 	};
 	if (videoPath.length) {
