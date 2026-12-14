@@ -232,7 +232,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 								   newer:(NSInteger)newerWanted
 								   limit:(NSInteger)limit
 							  completion:(void (^_Nullable)(NSArray *messages))completion;
-- (void)resetHistoryPrefetchCachesForAccountSwitch;
+- (void)resetHistoryPrefetchCaches;
 @end
 
 NS_ASSUME_NONNULL_END

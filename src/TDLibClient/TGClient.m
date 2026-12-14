@@ -347,7 +347,7 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	[self resetQuickReplyCachesForAccountSwitch];
 	[self resetChatListCachesForAccountSwitch];
 	[self resetDirectMessagesCachesForAccountSwitch];
-	[self resetHistoryPrefetchCachesForAccountSwitch];
+	[self resetHistoryPrefetchCaches];
 	[self resetSavedMessagesCachesForAccountSwitch];
 	[self resetSecretChatCachesForAccountSwitch];
 	[self resetUserStatusCachesForAccountSwitch];
@@ -452,6 +452,9 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
+	[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+		[weakSelf resetHistoryPrefetchCaches];
+	}];
 	[TGApplicationDidEnterBackground observeOnMainQueue:^{
 		weakSelf.idlePolling = YES;
 		[weakSelf setSelfOnline:NO];
