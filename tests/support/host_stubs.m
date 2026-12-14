@@ -171,11 +171,7 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 @implementation TGBubbleCellCatalogue
 
-+ (NSString *)reuseIdentifierForKind:(TGChatRowKind)kind {
-	return @"TGBubbleCell.HostTest";
-}
-
-+ (Class)cellClassForReuseIdentifier:(NSString *)identifier {
++ (Class)cellClassForKind:(TGBubbleCellKind)kind {
 	return [NSObject class];
 }
 

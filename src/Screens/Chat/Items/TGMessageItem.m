@@ -29,7 +29,7 @@ static uint32_t TGMessageItemAlbumFNV1a(NSArray<TGMessage *> *members) {
 					 senderChatId:(int64_t)senderChatId
 						  message:(TGMessage *)message
 					 albumMembers:(NSArray<TGMessage *> *)albumMembers
-				  reuseIdentifier:(NSString *)reuseIdentifier
+				  cellKind:(TGBubbleCellKind)cellKind
 						cellClass:(Class)cellClass
 					  opensNewDay:(BOOL)opensNewDay
 				carriesUnreadBand:(BOOL)carriesUnreadBand
@@ -96,7 +96,8 @@ static uint32_t TGMessageItemAlbumFNV1a(NSArray<TGMessage *> *members) {
 	_senderChatId = senderChatId;
 	_message = message;
 	_albumMembers = [albumMembers copy];
-	_reuseIdentifier = [reuseIdentifier copy];
+	_cellKind = cellKind;
+	_reuseIdentifier = TGBubbleReuseIdentifierForCellKind(cellKind);
 	_cellClass = cellClass;
 	_opensNewDay = opensNewDay;
 	_carriesUnreadBand = carriesUnreadBand;

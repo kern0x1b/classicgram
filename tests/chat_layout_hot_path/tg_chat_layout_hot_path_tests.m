@@ -161,6 +161,12 @@ static NSArray<TDPageBlock *> *TGHotPathBlocks(void) {
 
 static volatile NSUInteger TGHotPathSink = 0;
 
+static NSString *TGHotPathCellIdentifier(NSString *kind, BOOL isAlbum, BOOL isService, BOOL isAnimatedSticker,
+		BOOL rendersAsSticker, BOOL burnsOnOpening) {
+	return TGBubbleReuseIdentifierForCellKind(TGBubbleCellKindForMessage(kind, isAlbum, isService,
+			isAnimatedSticker, rendersAsSticker, burnsOnOpening));
+}
+
 TGTestOutcome TGChatLayoutHotPathTestCachedResultsMatchUncached(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -180,7 +186,7 @@ TGTestOutcome TGChatLayoutHotPathTestCachedResultsMatchUncached(void) {
 			BOOL rendersAsSticker = (flags & 8) != 0;
 			BOOL burnsOnOpening = (flags & 16) != 0;
 			TGTestExpectTrue(&outcome,
-				[TGBubbleReuseIdentifierForKind(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burnsOnOpening)
+				[TGHotPathCellIdentifier(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burnsOnOpening)
 					isEqualToString:TGReferenceReuseIdentifier(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burnsOnOpening)],
 				"every kind and flag combination must keep its original cell identifier");
 		}
@@ -245,10 +251,10 @@ static void TGHotPathMeasure(CFAbsoluteTime *times) {
 	for (NSUInteger round = 0; round < 2000; round++) {
 		for (id entry in kinds) {
 			NSString *kind = entry == [NSNull null] ? nil : entry;
-			TGHotPathSink += [TGBubbleReuseIdentifierForKind(kind, NO, NO, NO, NO, NO) length];
-			TGHotPathSink += [TGBubbleReuseIdentifierForKind(kind, NO, NO, NO, YES, YES) length];
-			TGHotPathSink += [TGBubbleReuseIdentifierForKind(kind, YES, NO, NO, NO, NO) length];
-			TGHotPathSink += [TGBubbleReuseIdentifierForKind(kind, NO, YES, YES, NO, NO) length];
+			TGHotPathSink += [TGHotPathCellIdentifier(kind, NO, NO, NO, NO, NO) length];
+			TGHotPathSink += [TGHotPathCellIdentifier(kind, NO, NO, NO, YES, YES) length];
+			TGHotPathSink += [TGHotPathCellIdentifier(kind, YES, NO, NO, NO, NO) length];
+			TGHotPathSink += [TGHotPathCellIdentifier(kind, NO, YES, YES, NO, NO) length];
 		}
 	}
 	CFAbsoluteTime cachedReuse = CFAbsoluteTimeGetCurrent() - start;

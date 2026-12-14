@@ -1,9 +1,17 @@
+extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
+
 #import "TGClient+ChatManagement.h"
 #import "TDLib.h"
 #import "TGReactionModels.h"
 #import "TGClient+UserStatus.h"
 #import "TGSenderNameColour.h"
 #import "TGDurationText.h"
+#import "TDLib.h"
+#import "TGTheme.h"
+#import "TGPreferences.h"
+#import "TGRichText.h"
+#import "TGPerfLogging.h"
+#import "TGCacheTrim.h"
 #import "TGLinkPreviewPresentation.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -14,6 +22,7 @@
 #import "TGMessageItemBuilder.h"
 #import "TGMessageStamp.h"
 #import "TGChatRowText.h"
+#import "TGChatMessageText.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -253,7 +262,7 @@
 	return resolved;
 }
 
-- (TGMessageItem *)tg_itemForRow:(NSInteger)row reuseIdentifier:(NSString *)reuseIdentifier {
+- (TGMessageItem *)tg_itemForRow:(NSInteger)row cellKind:(TGBubbleCellKind)cellKind {
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return nil;
@@ -264,7 +273,7 @@
 
 	NSArray *cached = self.stableMessageEntries[@(messageId)];
 	if (cached && cached[0] == m && [cached[1] unsignedIntValue] == sideRevision &&
-		[cached[3] isEqualToString:reuseIdentifier])
+		[cached[3] integerValue] == cellKind)
 		return cached[2];
 
 	TGMessageItemResolvedInputs *resolved = [self tg_resolvedInputsForMessage:presented atRow:row sideRevision:sideRevision];
@@ -272,10 +281,10 @@
 	TGMessageItem *item = [TGMessageItemBuilder
 		itemFromPresentation:presented
 					  chatId:self.chatId
-			 reuseIdentifier:reuseIdentifier
+				 cellKind:cellKind
 				albumMembers:@[]
 					resolved:resolved];
-	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, reuseIdentifier ];
+	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, @(cellKind) ];
 	return item;
 }
 
@@ -284,8 +293,8 @@
 	NSInteger count = [self displayRowCount];
 	for (NSInteger row = 0; row < count; row++) {
 		NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
-		NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:path];
-		TGMessageItem *item = [self tg_itemForRow:row reuseIdentifier:reuse];
+		TGBubbleCellKind cellKind = [self bubbleCellKindAtIndexPath:path];
+		TGMessageItem *item = [self tg_itemForRow:row cellKind:cellKind];
 		if (item)
 			[self.layoutBridge setItem:item forRow:row];
 	}
@@ -300,8 +309,8 @@
 	if (!row)
 		return;
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row.integerValue inSection:0];
-	NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:path];
-	TGMessageItem *item = [self tg_itemForRow:row.integerValue reuseIdentifier:reuse];
+	TGBubbleCellKind cellKind = [self bubbleCellKindAtIndexPath:path];
+	TGMessageItem *item = [self tg_itemForRow:row.integerValue cellKind:cellKind];
 	if (item)
 		[self.layoutBridge setItem:item forRow:row.integerValue];
 }
@@ -472,6 +481,209 @@ UIColor *TGSenderColour(int64_t userId) {
 						   green:((rgb >> 8) & 0xff) / 255.0f
 							blue:(rgb & 0xff) / 255.0f
 						   alpha:1.0f];
+}
+
+- (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
+	if (m.forwardFrom.length == 0)
+		return NO;
+
+	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
+		return NO;
+
+	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
+		return m.forwardChatId != 0 && m.forwardMessageId != 0;
+
+	if (m.forwardUserId != 0)
+		return YES;
+
+	return m.forwardChatId != 0;
+}
+
+- (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m {
+	if (!m.forwardFrom.length)
+		return NO;
+	if (self.chatId != [TGSettingsService savedMessagesChatId])
+		return NO;
+	return m.forwardUserId != 0 || m.forwardChatId != 0;
+}
+
+- (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m {
+	BOOL outgoing = m.message.isOutgoing;
+	BOOL indented = NO;
+	if (!outgoing) {
+		if (self.group) {
+			int64_t senderChatId = TGMessageSenderChatId(m);
+			BOOL isChannelPost = m.message.isChannelPost;
+			NSString *senderName = (senderChatId != 0 && !isChannelPost)
+				? [TGChatService cachedTitleForChatId:senderChatId]
+				: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
+			indented = senderName.length > 0;
+		} else {
+			indented = [self rowCarriesForwardAvatar:m];
+		}
+	}
+	TGMessageBubbleWidthInputs inputs = {
+		outgoing,
+		indented,
+		[self forwardOriginIsReachable:m],
+		[self viewCountTextFor:m],
+		TGMessageStampText(m.message),
+	};
+	return TGMessageLayoutMaxBubbleWidthFor(inputs, [self tg_buildLayoutContext]);
+}
+
+- (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
+	TGMessageLargeEmojiInputs inputs = {
+		.enabled = [TGPreferences stickersLargeEmojiEnabled],
+		.plainText = [m.message.content isKindOfClass:TDMessageText.class] || [self animatedEmojiWithoutSticker:m],
+		.service = m.isService,
+		.quoted = [self quoteTextFor:m] != nil,
+		.forwarded = m.forwardFrom.length > 0,
+		.previewed = [self previewSizeFor:m].height > 0,
+	};
+	return TGMessageLayoutLargeEmojiCount([self textOf:m], inputs);
+}
+
+- (UIFont *)bodyFontFor:(TGMessagePresentation *)m {
+	NSInteger emoji = [self largeEmojiCountFor:m];
+	if (emoji > 0)
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(emoji)];
+	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(1)];
+	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
+}
+
+- (NSString *)bubbleTextFor:(TGMessagePresentation *)m {
+	NSString *burn = TGBurnLabelText(m);
+	if (burn.length)
+		return burn;
+	if ([self messageIsSticker:m])
+		return nil;
+	if ([m.message.content isKindOfClass:TDMessageLocation.class])
+		return nil;
+	if ([m.message.content isKindOfClass:TDMessageLiveLocation.class]) {
+		NSString *countdown = TGLiveLocationLineText(m);
+		NSString *caption = [self textOf:m];
+		if (countdown.length)
+			return [NSString stringWithFormat:@"%@\n%@",
+				caption.length ? caption : TGStr_Message_LiveLocation(), countdown];
+	}
+	NSString *withFactCheck = TGAppendingFactCheck([self textOf:m], m, NULL);
+	return TGAppendingSuggestedPost(withFactCheck, m, NULL);
+}
+
+- (BOOL)bubbleTextUsesPlainMessageText:(TGMessagePresentation *)m {
+	if (TGBurnLabelText(m).length)
+		return NO;
+	if ([self messageIsSticker:m])
+		return NO;
+	if ([m.message.content isKindOfClass:TDMessageLocation.class])
+		return NO;
+	if ([m.message.content isKindOfClass:TDMessageLiveLocation.class] &&
+		TGLiveLocationLineText(m).length)
+		return NO;
+	return YES;
+}
+
+- (NSArray<TDTextEntity *> *)entitiesOf:(TGMessagePresentation *)m {
+	if ([self messageBurnsOnOpening:m])
+		return nil;
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+	if (messageId && self.aiSummaries[messageId])
+		return nil;
+	if (messageId && self.translations[messageId])
+		return self.translationEntities[messageId];
+	NSArray *entities = TGMessageTextEntities(m.message, m.text);
+	NSArray *base = entities.count ? entities : nil;
+
+	if (![self bubbleTextUsesPlainMessageText:m])
+		return base;
+
+	NSRange quoteRange;
+	NSString *withFactCheck = TGAppendingFactCheck([self textOf:m], m, &quoteRange);
+	NSRange postRange;
+	TGAppendingSuggestedPost(withFactCheck, m, &postRange);
+
+	if (quoteRange.location == NSNotFound && postRange.location == NSNotFound)
+		return base;
+
+	NSMutableArray<TDTextEntity *> *out = base ? [base mutableCopy] : [NSMutableArray array];
+	if (quoteRange.location != NSNotFound) {
+		[out addObject:TGTypedEntityMake(quoteRange.location, quoteRange.length,
+			[[TDTextEntityTypeBlockQuote alloc] init])];
+		NSInteger factCheckStart = quoteRange.location
+			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
+		NSArray *factCheckEntities = TGMessageFactCheckEntities(m.message);
+		[out addObjectsFromArray:TGShiftedTypedEntities(factCheckEntities, factCheckStart)];
+	}
+	if (postRange.location != NSNotFound) {
+		[out addObject:TGTypedEntityMake(postRange.location, postRange.length,
+			[[TDTextEntityTypeBlockQuote alloc] init])];
+	}
+	return out;
+}
+
+- (TGRichTextPalette *)bodyPaletteFor:(TGMessagePresentation *)m {
+	TGTheme *theme = [TGTheme shared];
+	UIColor *ink = TGMessageBodyColour();
+	UIColor *accent = TGActiveChatThemeAccentColour(self.chatId) ?: [theme accentColour];
+	TGRichTextPalette *palette =
+		[TGRichTextPalette paletteWithFont:[self bodyFontFor:m]
+									colour:ink
+								linkColour:TGMessageLinkColour()
+							  accentColour:accent];
+	palette.codeBackgroundColour = [UIColor colorWithWhite:0.0f alpha:0.07f];
+	return palette;
+}
+
+- (CGFloat)bodyMaxWidthFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
+	return TGMessageLayoutBodyMaxWidth([self maxBubbleWidthFor:m],
+		TGMessageItemBuilderKind(m.kind, m.restrictionReason, m.isService), mosaic, picture);
+}
+
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
+	NSArray *entities = [self entitiesOf:m];
+	if (!entities.count)
+		return nil;
+	NSString *text = [self bubbleTextFor:m];
+	if (!text.length)
+		return nil;
+
+	CGFloat maxW = [self bodyMaxWidthFor:m mosaic:mosaic picture:picture];
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
+	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
+	NSString *key = [NSString stringWithFormat:@"%@|%.0f|%.1f|%d|%lu|%lu",
+		messageId ?: @0, maxW, TGMessageBaseFontSize(), revealed ? 1 : 0,
+		(unsigned long)expanded.count, (unsigned long)text.hash];
+
+	NSArray *cached = messageId ? self.bodyLayouts[messageId] : nil;
+	if (cached.count == 2 && [cached[0] isEqualToString:key])
+		return cached[1];
+
+	NSAttributedString *styled = TGRichTextBuild(text, entities,
+		[self bodyPaletteFor:m], revealed);
+	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
+	TGRichTextLayout *layout = [TGRichTextLayout
+		layoutWithText:styled
+				 width:maxW
+			  maxLines:0
+			 alignment:alignment
+		expandedBlocks:expanded];
+	if (messageId && layout) {
+		[self.bodyLayoutOrder removeObject:messageId];
+		[self.bodyLayoutOrder addObject:messageId];
+		NSArray *stale = TGCacheTrimKeys(self.bodyLayoutOrder, 200, 150);
+		if (stale.count) {
+			[self.bodyLayouts removeObjectsForKeys:stale];
+			[self.bodyLayoutOrder removeObjectsInArray:stale];
+			if (TGPerfLogging())
+				NSLog(@"PERF cachetrim bodyLayouts dropped=%lu left=%lu",
+					(unsigned long)stale.count, (unsigned long)self.bodyLayouts.count);
+		}
+		self.bodyLayouts[messageId] = @[ key, layout ];
+	}
+	return layout;
 }
 
 @end
