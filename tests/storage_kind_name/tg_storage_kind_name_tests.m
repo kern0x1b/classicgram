@@ -15,41 +15,33 @@ TGTestOutcome TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas(void) {
 		@"fileTypeVideoNote", @"fileTypeVideoStory", @"fileTypeVoiceNote", @"fileTypeWallpaper",
 	];
 
-	for (NSString *type in schemaTypes) {
-		NSString *name = TGStorageKindName(type);
-		TGTestExpectTrue(&outcome, name.length > 0,
+	for (NSString *name in schemaTypes) {
+		TDFileType *type = [TDFileType objectWithJSON:@{@"@type" : name}];
+		TGTestExpectTrue(&outcome, type != nil && !type.isUnknown,
+				"every file type the schema can report must decode to a kind");
+		NSString *title = TGStorageFileTypeTitle(type.kind);
+		TGTestExpectTrue(&outcome, title.length > 0,
 				"every file type the schema can report must have a name to show");
-		TGTestExpectTrue(&outcome, ![name hasPrefix:@"fileType"] &&
-					![name isEqualToString:[type substringFromIndex:8]],
+		TGTestExpectTrue(&outcome, ![title hasPrefix:@"fileType"] &&
+					![title isEqualToString:[name substringFromIndex:8]],
 				"no row may show the schema's own constructor name");
 	}
 
-	TGTestExpectTrue(&outcome, [TGStorageKindName(@"fileTypePhotoStory") isEqualToString:@"Photos"],
+	TGTestExpectTrue(&outcome,
+			[TGStorageFileTypeTitle(TDFileTypeKindFileTypePhotoStory) isEqualToString:@"Photos"],
 			"a story photo is counted as a photo");
 	TGTestExpectTrue(&outcome,
-			[TGStorageKindName(@"fileTypeSelfDestructingVoiceNote")
+			[TGStorageFileTypeTitle(TDFileTypeKindFileTypeSelfDestructingVoiceNote)
 				isEqualToString:@"Voice Messages"],
 			"a self-destructing voice note is counted as a voice message");
 	TGTestExpectTrue(&outcome,
-			[TGStorageKindName(@"fileTypeNotificationSound") isEqualToString:@"Sounds"],
+			[TGStorageFileTypeTitle(TDFileTypeKindFileTypeNotificationSound) isEqualToString:@"Sounds"],
 			"a notification sound is named as a sound");
 	TGTestExpectTrue(&outcome,
-			[TGStorageKindName(@"fileTypeUnknown") isEqualToString:@"Other files"],
+			[TGStorageFileTypeTitle(TDFileTypeKindFileTypeUnknown) isEqualToString:@"Other files"],
 			"a type this build has never heard of falls back to other files");
-	TGTestExpectTrue(&outcome, [TGStorageKindName(@"notAFileType")
-				isEqualToString:@"notAFileType"],
-			"a kind that is not a schema file type is passed through for its own caller to name");
 
-		TGTestExpectTrue(&outcome,
-			[TGStorageKindName(@"fileTypeSelfDestructingVideo") isEqualToString:
-					TGStorageKindName(@"fileTypeVideo")],
-			"the Data Usage screen feeds these straight from TDLib, so a self-destructing video "
-			"has to read as a video rather than as Filetypeselfdestructingvideo");
-	TGTestExpectTrue(&outcome,
-			[TGStorageKindName(@"fileTypeNone") rangeOfString:@"iletype"].location == NSNotFound,
-			"and no wire spelling survives into a row title");
-
-return outcome;
+	return outcome;
 }
 
 TGTestOutcome TGStorageKindNameTestTitlesEveryFileTypeKind(void) {

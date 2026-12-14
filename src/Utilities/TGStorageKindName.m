@@ -36,51 +36,48 @@ NSString *TGStorageFileTypeName(TDFileTypeKind kind) {
 }
 
 NSString *TGStorageFileTypeTitle(TDFileTypeKind kind) {
-	return TGStorageKindName(TGStorageFileTypeName(kind));
-}
-
-NSString *TGStorageKindName(NSString *kind) {
-	if ([kind isEqualToString:@"fileTypePhoto"])
-		return TGStr_Cache_Photos();
-	if ([kind isEqualToString:@"fileTypeVideo"])
-		return TGStr_Cache_Videos();
-	if ([kind isEqualToString:@"fileTypeVideoNote"])
-		return TGStr_AutoDownloadSettings_VideoMessagesTitle();
-	if ([kind isEqualToString:@"fileTypeAnimation"])
-		return TGStr_Stickers_Gifs();
-	if ([kind isEqualToString:@"fileTypeDocument"])
-		return TGStr_StorageManagement_SectionFiles();
-	if ([kind isEqualToString:@"fileTypeAudio"])
-		return TGStr_Cache_Music();
-	if ([kind isEqualToString:@"fileTypeVoiceNote"])
-		return TGStr_AutoDownloadSettings_VoiceMessagesTitle();
-	if ([kind isEqualToString:@"fileTypeSticker"])
-		return TGStr_StorageManagement_SectionStickers();
-	if ([kind isEqualToString:@"fileTypeProfilePhoto"])
-		return TGStr_Cache_ProfilePhotos();
-	if ([kind isEqualToString:@"fileTypeThumbnail"])
-		return TGStr_Cache_Thumbnails();
-	if ([kind isEqualToString:@"fileTypeWallpaper"])
-		return TGStr_Cache_Wallpapers();
-	if ([kind isEqualToString:@"fileTypeSecret"])
-		return TGStr_Cache_SecretMedia();
-	if ([kind isEqualToString:@"fileTypeSecretThumbnail"])
-		return TGStr_Cache_SecretThumbnails();
-	if ([kind isEqualToString:@"fileTypePhotoStory"] ||
-		[kind isEqualToString:@"fileTypeSelfDestructingPhoto"])
-		return TGStr_Cache_Photos();
-	if ([kind isEqualToString:@"fileTypeVideoStory"] ||
-		[kind isEqualToString:@"fileTypeLivePhotoVideo"] ||
-		[kind isEqualToString:@"fileTypeSelfDestructingVideo"] ||
-		[kind isEqualToString:@"fileTypeSelfDestructingLivePhotoVideo"])
-		return TGStr_Cache_Videos();
-	if ([kind isEqualToString:@"fileTypeSelfDestructingVideoNote"])
-		return TGStr_AutoDownloadSettings_VideoMessagesTitle();
-	if ([kind isEqualToString:@"fileTypeSelfDestructingVoiceNote"])
-		return TGStr_AutoDownloadSettings_VoiceMessagesTitle();
-	if ([kind isEqualToString:@"fileTypeNotificationSound"])
-		return TGStr_Notifications_SoundsSection();
-	if ([kind hasPrefix:@"fileType"])
-		return TGStr_Storage_OtherFiles();
-	return kind;
+	switch (kind) {
+		case TDFileTypeKindFileTypePhoto:
+		case TDFileTypeKindFileTypePhotoStory:
+		case TDFileTypeKindFileTypeSelfDestructingPhoto:
+			return TGStr_Cache_Photos();
+		case TDFileTypeKindFileTypeVideo:
+		case TDFileTypeKindFileTypeVideoStory:
+		case TDFileTypeKindFileTypeLivePhotoVideo:
+		case TDFileTypeKindFileTypeSelfDestructingVideo:
+		case TDFileTypeKindFileTypeSelfDestructingLivePhotoVideo:
+			return TGStr_Cache_Videos();
+		case TDFileTypeKindFileTypeVideoNote:
+		case TDFileTypeKindFileTypeSelfDestructingVideoNote:
+			return TGStr_AutoDownloadSettings_VideoMessagesTitle();
+		case TDFileTypeKindFileTypeAnimation:
+			return TGStr_Stickers_Gifs();
+		case TDFileTypeKindFileTypeDocument:
+			return TGStr_StorageManagement_SectionFiles();
+		case TDFileTypeKindFileTypeAudio:
+			return TGStr_Cache_Music();
+		case TDFileTypeKindFileTypeVoiceNote:
+		case TDFileTypeKindFileTypeSelfDestructingVoiceNote:
+			return TGStr_AutoDownloadSettings_VoiceMessagesTitle();
+		case TDFileTypeKindFileTypeSticker:
+			return TGStr_StorageManagement_SectionStickers();
+		case TDFileTypeKindFileTypeProfilePhoto:
+			return TGStr_Cache_ProfilePhotos();
+		case TDFileTypeKindFileTypeThumbnail:
+			return TGStr_Cache_Thumbnails();
+		case TDFileTypeKindFileTypeWallpaper:
+			return TGStr_Cache_Wallpapers();
+		case TDFileTypeKindFileTypeSecret:
+			return TGStr_Cache_SecretMedia();
+		case TDFileTypeKindFileTypeSecretThumbnail:
+			return TGStr_Cache_SecretThumbnails();
+		case TDFileTypeKindFileTypeNotificationSound:
+			return TGStr_Notifications_SoundsSection();
+		case TDFileTypeKindFileTypeNone:
+		case TDFileTypeKindFileTypeSecure:
+		case TDFileTypeKindFileTypeUnknown:
+		case TDFileTypeKindUnknown:
+			return TGStr_Storage_OtherFiles();
+	}
+	return TGStr_Storage_OtherFiles();
 }
