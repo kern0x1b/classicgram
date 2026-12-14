@@ -1,5 +1,6 @@
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationSoundsListBridge.h"
+#import "TGNotificationSoundsModels.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGListLoadFailure.h"
@@ -27,17 +28,21 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGNotificationSoundsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			completion(@[], [NSError errorWithDomain:@"TGNotificationSounds" code:error.code userInfo:nil]);
+			TGNotificationSoundsModels *container = [[TGNotificationSoundsModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGNotificationSounds" code:error.code userInfo:nil]);
 			return;
 		}
-		completion(sounds, nil);
+		TGNotificationSoundsModels *container = [[TGNotificationSoundsModels alloc] init];
+		container.models = sounds;
+		completion(container, nil);
 	}];
 }
 

@@ -1,6 +1,7 @@
 #import "TGWallpaperViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGWallpaperListBridge.h"
+#import "TGWallpaperModels.h"
 #import "TGWallpaperFields.h"
 #import "TGTableSection.h"
 #import "TGWallpaperGradientViewController.h"
@@ -137,10 +138,16 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGWallpaperModels *container, NSError *error))completion {
 	[self loadWallpaperPage];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGWallpaperModels *container = [[TGWallpaperModels alloc] init];
+		NSDictionary *models = [self modelsByList];
+		container.chooserRows = models[@"chooserRows"];
+		container.builtinRows = models[@"builtinRows"];
+		container.accountRows = models[@"accountRows"];
+		completion(container, nil);
+	}
 }
 
 - (NSDictionary *)modelsByList {

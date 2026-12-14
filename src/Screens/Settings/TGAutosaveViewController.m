@@ -1,5 +1,6 @@
 #import "TGAutosaveViewController.h"
 #import "TGAutosaveListBridge.h"
+#import "TGAutosaveModels.h"
 #import "TGAutosaveFields.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
@@ -55,7 +56,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
 #pragma mark - data
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAutosaveModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService autosaveSettingsWithCompletion:^(TDAutosaveSettings *settings, TDError *error) {
 		TGAutosaveViewController *strongSelf = weakSelf;
@@ -63,7 +64,13 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 			return;
 		if (!settings || !settings.privateChatSettings || !settings.groupSettings || !settings.channelSettings) {
 			strongSelf.autosaveFailed = YES;
-			completion([strongSelf modelsByList], nil);
+			TGAutosaveModels *container = [[TGAutosaveModels alloc] init];
+			NSDictionary *models = [strongSelf modelsByList];
+			container.privateRows = models[@"privateRows"];
+			container.groupRows = models[@"groupRows"];
+			container.channelRows = models[@"channelRows"];
+			container.exceptionRows = models[@"exceptionRows"];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.autosaveFailed = NO;
@@ -75,7 +82,13 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 		[strongSelf setSettings:settings.channelSettings
 					   forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
 		strongSelf.autosaveExceptions = settings.exceptions;
-		completion([strongSelf modelsByList], nil);
+		TGAutosaveModels *container = [[TGAutosaveModels alloc] init];
+		NSDictionary *models = [strongSelf modelsByList];
+		container.privateRows = models[@"privateRows"];
+		container.groupRows = models[@"groupRows"];
+		container.channelRows = models[@"channelRows"];
+		container.exceptionRows = models[@"exceptionRows"];
+		completion(container, nil);
 		[strongSelf loadTitlesForAutosaveExceptions];
 	}];
 }

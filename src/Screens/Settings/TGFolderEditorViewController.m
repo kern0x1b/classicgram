@@ -1,5 +1,6 @@
 #import "TGFolderEditorInternal.h"
 #import "TGFolderEditorListBridge.h"
+#import "TGFolderEditorModels.h"
 #import "TGFolderEditorFields.h"
 #import "TDLib.h"
 #import "TGTableRow.h"
@@ -65,15 +66,23 @@ static const unsigned int kFolderTagColours[7] = {
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFolderEditorModels *container, NSError *error))completion {
 	[self loadDraft];
 	[self loadChosenChatLimit];
 	if (self.folderId)
 		[self loadInviteLinks];
 	else
 		[self loadFolderLimit];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGFolderEditorModels *container = [[TGFolderEditorModels alloc] init];
+		NSDictionary *models = [self modelsByList];
+		container.detailRows = models[@"detailRows"];
+		container.includeRows = models[@"includeRows"];
+		container.excludeRows = models[@"excludeRows"];
+		container.inviteRows = models[@"inviteRows"];
+		container.deleteRows = models[@"deleteRows"];
+		completion(container, nil);
+	}
 }
 
 - (NSDictionary *)modelsByList {
