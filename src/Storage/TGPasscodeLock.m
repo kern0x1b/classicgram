@@ -833,8 +833,13 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 		return;
 	[self.window endEditing:YES];
 	self.window.hidden = YES;
-	UIWindow *previous = self.previousKeyWindow
-		?: [UIApplication sharedApplication].delegate.window;
+	UIWindow *previous = self.previousKeyWindow;
+	if (!previous) {
+		for (UIWindow *window in [UIApplication sharedApplication].windows) {
+			if (window != self.window && !window.hidden && window.windowLevel == UIWindowLevelNormal)
+				previous = window;
+		}
+	}
 	[previous makeKeyAndVisible];
 }
 
