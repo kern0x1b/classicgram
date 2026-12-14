@@ -20,7 +20,7 @@
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGAccountManager.h"
-#import <AudioToolbox/AudioToolbox.h>
+#import "TGInAppFeedback.h"
 
 static const NSInteger kNotificationGroupCountMax = 5;
 static const NSInteger kNotificationGroupSizeMax = 10;
@@ -663,9 +663,9 @@ static NSString *TGNotificationSoundName(long long soundId) {
 							silent:(BOOL)silent {
 	if (!silent) {
 		if ([TGPreferences inAppSoundsEnabled])
-			[TGNotificationManager previewToneId:[TGNotificationTone selectedToneId]];
+			[TGInAppFeedback previewToneId:[TGNotificationTone selectedToneId]];
 		if ([TGPreferences inAppVibrateEnabled])
-			AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
+			[TGInAppFeedback vibrate];
 	}
 	if (![TGPreferences inAppPreviewEnabled])
 		return;
@@ -769,27 +769,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (![info isKindOfClass:[NSDictionary class]])
 		return 0;
 	return [info[@"topicId"] longLongValue];
-}
-
-#pragma mark - tones
-
-+ (void)previewToneId:(long long)toneId {
-	NSString *stem = [NSString stringWithFormat:@"%lld", toneId];
-	NSString *path = [[NSBundle mainBundle] pathForResource:stem ofType:@"caf"];
-	if (!path.length)
-		return;
-
-	static SystemSoundID playing = 0;
-	if (playing != 0) {
-		AudioServicesDisposeSystemSoundID(playing);
-		playing = 0;
-	}
-	NSURL *url = [NSURL fileURLWithPath:path];
-	if (AudioServicesCreateSystemSoundID((__bridge CFURLRef)url, &playing) != kAudioServicesNoError) {
-		playing = 0;
-		return;
-	}
-	AudioServicesPlaySystemSound(playing);
 }
 
 @end
