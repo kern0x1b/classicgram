@@ -18,6 +18,7 @@ function preferences()
             {name = "showsTranslateButton", key = "TGShowTranslateButton", type = "bool", default = true},
             {name = "callsTabEnabled", key = "TGShowCallsTab", type = "bool", default = true},
             {name = "systemLanguagePackAttempted", key = "TGLocalizationSystemPackAttempted", type = "bool", default = false},
+            {name = "backgroundDeliveryEnabled", key = "backgroundDeliveryEnabled", type = "bool", default = true},
             {name = "launchSnapshotInstalled", key = "tgLaunchSnapshotInstalled", type = "bool", default = false},
             {name = "wasSignedIn", key = "tgWasSignedIn", type = "bool", default = false, durable = true},
             {name = "captureFrames", key = "tgCaptureFrames", type = "bool", default = false},

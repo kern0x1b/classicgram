@@ -144,6 +144,10 @@ static void TGVoipMarkPrimarySocket(int fd) {
 
 #pragma mark - gate
 
++ (BOOL)enabled {
+	return [TGPreferences backgroundDeliveryEnabled];
+}
+
 - (BOOL)isLegacySystem {
 	return [[UIDevice currentDevice].systemVersion intValue] <= 8;
 }
@@ -163,6 +167,12 @@ static void TGVoipMarkPrimarySocket(int fd) {
 	}
 
 	self.hookInstalled = YES;
+	if (![TGBackgroundSession enabled]) {
+		setter(NULL);
+		NSLog(@"BGSESSION disabled by user default backgroundDeliveryEnabled");
+		return;
+	}
+
 	setter(&TGVoipMarkPrimarySocket);
 	NSLog(@"BGSESSION primary socket hook installed");
 }
@@ -202,7 +212,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 #pragma mark - lifecycle
 
 - (void)applicationDidFinishLaunching:(UIApplication *)application {
-	if (![self isLegacySystem])
+	if (![self isLegacySystem] || ![TGBackgroundSession enabled])
 		return;
 	if (application.applicationState != UIApplicationStateBackground)
 		return;
@@ -229,7 +239,7 @@ static void TGVoipMarkPrimarySocket(int fd) {
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
-	if (![self isLegacySystem])
+	if (![self isLegacySystem] || ![TGBackgroundSession enabled])
 		return;
 	[self installKeepAliveWithSource:@"background_enter"];
 }
@@ -298,6 +308,8 @@ static void TGVoipMarkPrimarySocket(int fd) {
 - (void)performHealthCheck {
 	UIApplication *application = [UIApplication sharedApplication];
 	if (application.applicationState == UIApplicationStateActive)
+		return;
+	if (![TGBackgroundSession enabled])
 		return;
 	if (self.healthCheckRunning)
 		return;
