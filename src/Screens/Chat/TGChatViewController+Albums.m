@@ -13,6 +13,8 @@
 #import "TGClient+Search.h"
 #import "TGMessageService.h"
 
+static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
+
 @implementation TGChatViewController (Albums)
 
 - (BOOL)messageCanTile:(TGMessagePresentation *)m {
@@ -143,21 +145,25 @@
 	[self.table scrollToRowAtIndexPath:path
 					  atScrollPosition:UITableViewScrollPositionMiddle
 							  animated:YES];
+	_jumpHighlightRow = @(row);
+	return YES;
+}
+
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView {
+	if (scrollView != self.table || !_jumpHighlightRow)
+		return;
+	NSInteger row = [_jumpHighlightRow integerValue];
+	_jumpHighlightRow = nil;
+	if (self.actionsSheet)
+		return;
+	[self setPressedRow:row];
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatJumpHighlightDuration * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.actionsSheet)
-				return;
-			[strongSelf setPressedRow:row];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.65 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					TGChatViewController *innerSelf = weakSelf;
-					if (innerSelf && innerSelf.pressedRow == row)
-						[innerSelf setPressedRow:-1];
-				});
+			if (strongSelf && strongSelf.pressedRow == row)
+				[strongSelf setPressedRow:-1];
 		});
-	return YES;
 }
 
 - (BOOL)dayHeadersOpenTheCalendar {

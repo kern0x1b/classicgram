@@ -227,6 +227,9 @@ static TGClient *gSharedInstanceOverride = nil;
 
 #pragma mark - background suspension
 
+static const NSTimeInterval TGClientCloseTimeout = 15.0;
+static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
+
 - (void)suspendForBackgroundWithCompletion:(void (^)(void))completion {
 	if (self.suspended || (!self.running && !self.client)) {
 		self.suspended = YES;
@@ -247,7 +250,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self sendUnguarded:[[TDClose alloc] init]];
 
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15.0 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGClientCloseTimeout * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGClient *strongSelf = weakSelf;
 			if (!strongSelf || !strongSelf.suspending)
