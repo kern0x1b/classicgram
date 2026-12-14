@@ -234,30 +234,30 @@ local function text_value(node, ctx, what)
 end
 
 local PAYLOAD_PARTS = {
-	string = {{type = "NSString *", name = "value"}},
-	bool = {{type = "BOOL", name = "value"}},
-	number = {{type = "NSInteger", name = "value"}},
-	image = {{type = "UIImage *", name = "image"}},
-	link = {{type = "NSDictionary *", name = "value"}},
-	interval = {{type = "NSTimeInterval", name = "value"}},
-	url = {{type = "NSURL *", name = "url"}},
-	point = {{type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}},
-	move = {{type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}},
+    string = {{type = "NSString *", name = "value"}},
+    bool = {{type = "BOOL", name = "value"}},
+    number = {{type = "NSInteger", name = "value"}},
+    image = {{type = "UIImage *", name = "image"}},
+    link = {{type = "NSDictionary *", name = "value"}},
+    interval = {{type = "NSTimeInterval", name = "value"}},
+    url = {{type = "NSURL *", name = "url"}},
+    point = {{type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}},
+    move = {{type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}},
 }
 
 local function payload_parts(name, payload)
-	if payload == "none" then
-		return {}
-	end
-	local shape = PAYLOAD_PARTS[payload]
-	if not shape then
-		return nil
-	end
-	local parts = {}
-	for index, part in ipairs(shape) do
-		parts[index] = {label = index == 1 and name or part.label, type = part.type, name = part.name}
-	end
-	return parts
+    if payload == "none" then
+        return {}
+    end
+    local shape = PAYLOAD_PARTS[payload]
+    if not shape then
+        return nil
+    end
+    local parts = {}
+    for index, part in ipairs(shape) do
+        parts[index] = {label = index == 1 and name or part.label, type = part.type, name = part.name}
+    end
+    return parts
 end
 
 local function delegate_info(node, ctx)
@@ -1114,21 +1114,45 @@ local function component_row(ctx, id, props)
     return long_pressed(ctx, row, props)
 end
 
+local function row_event_block(ctx, plugin, name)
+    local payload = plugin.props[name]:sub(7)
+    local parts = payload_parts("value", payload)
+    if not parts then
+        fail(plugin.kind .. " " .. name .. " names a payload the bridge does not carry")
+    end
+    ctx.row_events = ctx.row_events or {}
+    if ctx.row_events[name] and ctx.row_events[name] ~= payload then
+        fail(plugin.kind .. " " .. name .. " is used with payloads " .. ctx.row_events[name] .. " and " .. payload)
+    end
+    ctx.row_events[name] = payload
+    local params, sends = {}, {}
+    for index, part in ipairs(parts) do
+        local separator = part.type:sub(-1) == "*" and "" or " "
+        params[index] = part.type .. separator .. part.name
+        sends[index] = " " .. part.label .. ":" .. part.name
+    end
+    local head = #parts == 0 and "^" or "^(" .. table.concat(params, ", ") .. ")"
+    return head .. " { [weakSelf.bridge " .. name .. ":item" .. table.concat(sends) .. "]; }"
+end
+
 local function plugin_row(ctx, id, props, plugin)
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
     local call = "[" .. plugin.class
-    if #plugin.args == 0 then
+    if #labels == 0 then
         call = call .. " " .. plugin.factory
     else
-        local labels = {}
-        for label in plugin.factory:gmatch("([%a_][%w_]*):") do
-            labels[#labels + 1] = label
-        end
         for index, arg in ipairs(plugin.args) do
             local node = required(props, arg, plugin.kind)
             if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
                 fail(plugin.kind .. " " .. arg .. " is an item or dto binding, true, false or a number")
             end
             call = call .. " " .. labels[index] .. ":" .. expression(node, ctx)
+        end
+        for index, name in ipairs(plugin.rowEvents) do
+            call = call .. " " .. labels[#plugin.args + index] .. ":" .. row_event_block(ctx, plugin, name)
         end
     end
     call = call .. "]"
@@ -2510,6 +2534,15 @@ local function bridge_members(ctx)
     end
     if ctx.changes then
         members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item value:(NSInteger)value;"
+    end
+    if ctx.row_events then
+        for _, name in ipairs(sorted_keys(ctx.row_events)) do
+            local parts = {{label = name, type = "id<" .. ctx.name .. "Item>", name = "item"}}
+            for _, part in ipairs(payload_parts("value", ctx.row_events[name])) do
+                parts[#parts + 1] = part
+            end
+            members[#members + 1] = "- (void)" .. selector(parts) .. ";"
+        end
     end
     if ctx.text_changes then
         members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item text:(NSString *)text;"

@@ -201,6 +201,8 @@ function check_plugins(plugins, catalog, file)
             local placement = entry.placement or "row"
             if not PLACEMENTS[placement] then
                 fail(where .. " placement is row or tableHeader")
+            elseif placement ~= "row" and #(entry.rowEvents or {}) > 0 then
+                fail(where .. " rowEvents need a row placement")
             end
             local props = {}
             for name, ptype in pairs(entry.props or {}) do

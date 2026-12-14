@@ -84,7 +84,7 @@ An element the catalog does not draw is registered by the app. The registry file
 (`{"plugins": [...]}`), holds one entry per element: `kind`, `class`, `factory`, `args`, `props` and `children`. A prop
 `onX` typed `event:<payload>` takes any payload the checker's `PAYLOADS` lists (`none`, `string`, `bool`, `number`,
 `point`, `move`, `link`, `image`, `interval` as `NSTimeInterval`, `url` as `NSURL *`). The bridge method and the block
-the element's event property receives take the same arguments, both from the generator's `PAYLOAD_PARTS` table. The
+the element's event property receives take the same arguments, both from the generator's `PAYLOAD_PARTS` table. A row element (`placement: row`) lists its events in `rowEvents` instead: each is passed to the factory as a trailing label after the args, and the block it receives calls the bridge method `<event>:(id<Item>)item value:(...)` with the row's item, so the event needs no prop in the spec. The
 class conforms to `UGTableSlotData` and is built by its factory, and the element is drawn by the same component row
 that `Component` uses. `args` name the props passed to the factory, one for each label of the selector. The generator
 checks the entries against the catalog, merges them into the catalog for the checker and the manifest check, and emits

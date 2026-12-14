@@ -81,6 +81,17 @@ expect(#plugin_errors(typed) == 0, "an event with an interval and a url payload 
 local unknown = bubble({kind = "Seekbar", props = {outgoing = "bool", onSeek = "event:nosuch"}, events = {onSeek = {property = "seekAction"}}, eventOrder = {"onSeek"}})
 expect(#plugin_errors(unknown) > 0, "an event with an unknown payload is refused")
 
+local row = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(row) == 0, "a row event is a trailing factory label", table.concat(plugin_errors(row), "; "))
+local labelled = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(labelled) > 0, "a row event needs its own factory label")
+local notEvent = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "text"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(notEvent) > 0, "a row event names an event prop")
+local both = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, events = {onLink = {property = "linkAction"}}, eventOrder = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(both) > 0, "a row event is not also an events entry")
+local header = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "tableHeader", children = "none"}
+expect(#plugin_errors(header) > 0, "row events need a row placement")
+
 local catalog = registry.merged_catalog(checker.load_catalog(CATALOG_PATH), kinds)
 
 local ts = dts.emit_uigen(catalog)
