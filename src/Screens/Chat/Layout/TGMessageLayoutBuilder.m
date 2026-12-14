@@ -42,6 +42,9 @@ const CGFloat kMessageLayoutStampLineHeight = 14.0f;
 const CGFloat kMessageLayoutLargeEmojiBaseSize = 94.0f;
 const NSUInteger kMessageLayoutLargeEmojiTextLimit = 64;
 const CGFloat kMessageLayoutSystemPlateHeight = 21.0f;
+const CGFloat kMessageLayoutImageMax = 200.0f;
+const CGFloat kMessageLayoutMapCardW = 220.0f;
+const CGFloat kMessageLayoutMapCardH = 130.0f;
 static const CGFloat kSignatureHeight = kMessageLayoutSignatureHeight;
 static const CGFloat kSignatureTopGap = kMessageLayoutSignatureTopGap;
 static const CGFloat kChipsBubbleTopPad = 4.0f;
@@ -71,6 +74,70 @@ CGFloat TGMessageLayoutHeaderHeight(TGMessageItem *item) {
 	if (item.carriesUnreadBand)
 		h += kMessageLayoutUnreadRowHeight;
 	return h;
+}
+
+static CGSize TGMessageLayoutStickerFittedSize(CGSize source, BOOL animated) {
+	CGFloat side = animated ? 180.0f : 184.0f;
+	if (source.width < 1 || source.height < 1)
+		return CGSizeMake(side, side);
+	CGFloat scale = MIN(side / source.width, side / source.height);
+	return CGSizeMake(floor(source.width * scale), floor(source.height * scale));
+}
+
+static CGFloat TGMessageLayoutMediaMaxSide(TGChatLayoutContext *context) {
+	CGFloat budget = TGMessageLayoutBubbleWidthBudget(context);
+	if (budget <= kMessageLayoutBubbleMaxW)
+		return kMessageLayoutImageMax;
+	return floor(kMessageLayoutImageMax * budget / kMessageLayoutBubbleMaxW);
+}
+
+static CGSize TGMessageLayoutDrawnSizeForImage(CGSize source, TGChatLayoutContext *context) {
+	if (source.width < 1 || source.height < 1)
+		return CGSizeZero;
+	CGFloat side = TGMessageLayoutMediaMaxSide(context);
+	CGFloat scale = MIN(side / source.width, side / source.height);
+	scale = MIN(scale, 1.0f);
+	return CGSizeMake(floor(source.width * scale), floor(source.height * scale));
+}
+
+static CGSize TGMessageLayoutReservedPictureSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context) {
+	if (inputs.videoNote)
+		return CGSizeMake(178, 178);
+	if (inputs.sticker)
+		return TGMessageLayoutStickerFittedSize(CGSizeZero, NO);
+	return TGMessageLayoutDrawnSizeForImage(CGSizeMake(800, 600), context);
+}
+
+CGSize TGMessageLayoutPictureDrawnSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context) {
+	if (inputs.tile.width >= 1 && inputs.tile.height >= 1)
+		return inputs.tile;
+	if (inputs.mapCard)
+		return TGMessageLayoutDrawnSizeForImage(CGSizeMake(kMessageLayoutMapCardW, kMessageLayoutMapCardH), context);
+	if (inputs.sticker)
+		return TGMessageLayoutStickerFittedSize(inputs.declared, NO);
+	if (inputs.declared.width >= 1 && inputs.declared.height >= 1)
+		return TGMessageLayoutDrawnSizeForImage(inputs.declared, context);
+	return TGMessageLayoutReservedPictureSize(inputs, context);
+}
+
+CGSize TGMessageLayoutPictureSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context) {
+	if (inputs.mapCard)
+		return TGMessageLayoutDrawnSizeForImage(CGSizeMake(kMessageLayoutMapCardW, kMessageLayoutMapCardH), context);
+	if (inputs.burnsOnOpening)
+		return CGSizeZero;
+	if (inputs.sticker) {
+		CGSize source = inputs.declared;
+		if (source.width < 1 || source.height < 1)
+			source = inputs.loaded;
+		return TGMessageLayoutStickerFittedSize(source, NO);
+	}
+	if (inputs.declared.width >= 1 && inputs.declared.height >= 1)
+		return TGMessageLayoutDrawnSizeForImage(inputs.declared, context);
+	if (inputs.loaded.width >= 1 && inputs.loaded.height >= 1)
+		return TGMessageLayoutDrawnSizeForImage(inputs.loaded, context);
+	if (inputs.carriesPicture)
+		return TGMessageLayoutReservedPictureSize(inputs, context);
+	return CGSizeZero;
 }
 
 CGFloat TGGapUnderMedia(CGSize body) {

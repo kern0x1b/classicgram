@@ -5,6 +5,55 @@
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
 #import "TGMessagePresentation.h"
+#import "TDLib.h"
+#import "TGMessageMedia.h"
+#import "TGByteFormat.h"
+
+NSString *TGFormatByteCount(long long bytes) {
+	if (bytes <= 0)
+		return @"";
+	return TGMediaFormatBytes(bytes);
+}
+
+TGFileStatusKind TGMediaStatusKindForMessage(TGMessagePresentation *m, NSDictionary *state) {
+	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue])
+		return TGFileStatusKindProgress;
+	if ([state[@"local"] boolValue] || ([m.message.content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)m.message.content).video.supportsStreaming))
+		return TGFileStatusKindPlay;
+	if ([state[@"size"] longLongValue] > 0)
+		return TGFileStatusKindDownload;
+	return TGFileStatusKindPlay;
+}
+
+NSString *TGMediaBadgeTextForMessage(TGMessagePresentation *m, NSDictionary *state) {
+	NSString *kind = m.kind;
+	BOOL isGif = [kind isEqualToString:@"messageAnimation"];
+	if (!isGif && ![kind isEqualToString:@"messageVideo"])
+		return nil;
+
+	NSMutableArray *parts = [NSMutableArray array];
+	if (isGif) {
+		[parts addObject:TGStr_Message_Animation()];
+	} else {
+		NSInteger seconds = [TGMessageMedia mediaOf:m.message].duration;
+		if (seconds > 0)
+			[parts addObject:TGDurationText(seconds)];
+	}
+
+	if (![state[@"local"] boolValue]) {
+		NSString *size = [state[@"active"] boolValue]
+			? [NSString stringWithFormat:@"%@ / %@",
+				  TGFormatByteCount([state[@"downloaded"] longLongValue]),
+				  TGFormatByteCount([state[@"size"] longLongValue])]
+			: TGFormatByteCount([state[@"size"] longLongValue]);
+		if (size.length)
+			[parts addObject:size];
+	}
+
+	if (!parts.count)
+		return nil;
+	return [parts componentsJoinedByString:@", "];
+}
 
 NSString *TGPinnedDescriptor(TGMessagePresentation *target) {
 	NSString *descriptor = TGPinnedDescriptorForContentKind(target.message.content.kind);

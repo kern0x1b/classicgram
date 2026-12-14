@@ -620,7 +620,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (UIImage *)mapCardForLatitude:(double)lat longitude:(double)lon {
-	CGSize size = CGSizeMake(kMapCardW, kMapCardH);
+	CGSize size = CGSizeMake(kMessageLayoutMapCardW, kMessageLayoutMapCardH);
 	UIImage *card = TGRenderImage(size, YES, 0, ^{
 		CGContextRef ctx = UIGraphicsGetCurrentContext();
 
@@ -704,8 +704,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[TGMessageService mapThumbnailForLatitude:m.location.latitude
 						  longitude:m.location.longitude
 							   zoom:16
-							  width:(NSInteger)kMapCardW
-							 height:(NSInteger)kMapCardH
+							  width:(NSInteger)kMessageLayoutMapCardW
+							 height:(NSInteger)kMessageLayoutMapCardH
 							  scale:1
 							 inChat:self.chatId
 						 completion:^(TDFile *file, TDError *error) {
@@ -715,13 +715,13 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 							 [TGFileDownloadService downloadFile:file.identifier completion:^(NSString *path) {
 								 if (!path.length)
 									 return;
-								 CGFloat cardPixels = MAX(kMapCardW, kMapCardH) * [UIScreen mainScreen].scale;
+								 CGFloat cardPixels = MAX(kMessageLayoutMapCardW, kMessageLayoutMapCardH) * [UIScreen mainScreen].scale;
 								 dispatch_async(TGImageDecodeQueue(), ^{
 									 UIImage *tile = TGDecodeThumbnail(path, cardPixels);
 									 if (!tile)
 										 return;
-									 UIImage *pinned = TGImageDrawnAtPointSize(tile, CGSizeMake(kMapCardW, kMapCardH));
-									 UIImage *card = TGMapCardWithPin(pinned, CGSizeMake(kMapCardW, kMapCardH));
+									 UIImage *pinned = TGImageDrawnAtPointSize(tile, CGSizeMake(kMessageLayoutMapCardW, kMessageLayoutMapCardH));
+									 UIImage *card = TGMapCardWithPin(pinned, CGSizeMake(kMessageLayoutMapCardW, kMessageLayoutMapCardH));
 									 dispatch_async(dispatch_get_main_queue(), ^{
 										 TGChatViewController *innerSelf = weakSelf;
 										 if (!innerSelf)

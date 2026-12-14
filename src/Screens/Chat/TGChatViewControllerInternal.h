@@ -48,8 +48,6 @@ extern const NSTimeInterval kTranscriptFallbackDelay;
 extern const CGFloat kInputHeight;
 extern const CGFloat kSignatureHeight;
 extern const CGFloat kSignatureTopGap;
-extern const CGFloat kMapCardW;
-extern const CGFloat kMapCardH;
 extern const CGFloat kChipsBareTopPad;
 extern const CGFloat kChipsBubbleTopPad;
 extern const CGFloat kChipsBareBottomPad;
@@ -73,7 +71,6 @@ extern const CGFloat kFloatingButtonSide;
 BOOL TGTextIsRightToLeft(NSString *text);
 NSString *TGFoldLineBreaks(NSString *text);
 UIColor *TGMessageLinkColour(void);
-NSString *TGFormatByteCount(long long bytes);
 
 @interface NSObject (TGReadingList)
 + (id)defaultReadingList;
@@ -94,7 +91,6 @@ NSString *TGFormatByteCount(long long bytes);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-extern const CGFloat kImageMax;
 extern const NSUInteger kPictureMemoryBudget;
 extern const NSUInteger kMaxLivePictures;
 
@@ -1222,10 +1218,6 @@ BOOL TGChatIsPad(void);
 - (UIImage *)retryGlyphOfSide:(CGFloat)side;
 - (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m;
 - (CGSize)imageSizeFor:(TGMessagePresentation *)m;
-- (CGFloat)mediaMaxSide;
-- (CGSize)drawnSizeForImageSize:(CGSize)source;
-- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
-- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m;
 - (CGFloat)decodeLimitFor:(TGMessagePresentation *)m;
 - (NSString *)bubbleTextFor:(TGMessagePresentation *)m;
 - (NSString *)dayStringForMessage:(TGMessagePresentation *)m;

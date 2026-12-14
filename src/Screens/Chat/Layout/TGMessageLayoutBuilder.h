@@ -40,3 +40,6 @@ extern const CGFloat kMessageLayoutStampLineHeight;
 extern const CGFloat kMessageLayoutLargeEmojiBaseSize;
 extern const NSUInteger kMessageLayoutLargeEmojiTextLimit;
 extern const CGFloat kMessageLayoutSystemPlateHeight;
+extern const CGFloat kMessageLayoutImageMax;
+extern const CGFloat kMessageLayoutMapCardW;
+extern const CGFloat kMessageLayoutMapCardH;
