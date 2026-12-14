@@ -315,15 +315,14 @@
 		[self leaveGroupConfirmed];
 		return;
 	}
-	NSString *message = TGStr_LeaveGroup_Text(name);
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
-	confirm.tag = 72;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_LeaveGroup_Text(name)
+							  destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+										inView:self.view
+									completion:^{
+										[weakSelf leaveGroupConfirmed];
+									}
+									 cancelled:nil];
 }
 
 - (void)exportContactVCard {
@@ -487,14 +486,14 @@
 	NSString *message = isSecret
 		? TGStr_PeerInfo_ClearConfirmationSecret()
 		: TGStr_PeerInfo_ClearConfirmationGroup();
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 71;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:message
+							  destructiveTitle:TGStr_WebSearch_RecentSectionClear()
+										inView:self.view
+									completion:^{
+										[weakSelf clearHistoryConfirmed:NO];
+									}
+									 cancelled:nil];
 }
 
 - (void)toggleBlockedState {
@@ -887,12 +886,6 @@
 	if (alert.tag == 107) {
 		[self performShareMyPhoneNumber];
 		return;
-	}
-
-	if (alert.tag == 71 && self.chatId) {
-		[self clearHistoryConfirmed:NO];
-	} else if (alert.tag == 72 && self.chatId) {
-		[self leaveGroupConfirmed];
 	}
 }
 

@@ -8,6 +8,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGFolderService.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -23,7 +24,7 @@
 	return symbol.length ? symbol : nil;
 }
 
-+ (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
++ (void)offerToLeaveChatsForFolder:(NSInteger)identifier inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
 	[TGFolderService chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
 		if (error) {
 			if (completion)
@@ -41,16 +42,19 @@
 			return;
 		}
 		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
-		TGAlertView *sheet = [TGAlertView alloc];
-		sheet = [sheet initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats()
-							 message:message
-				   cancelButtonTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder()
-				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
-					 completionBlock:^(bool leave) {
-						 if (completion)
-							 completion(leave ? chatIds : nil, nil);
-					 }];
-		[sheet show];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message actions:@[
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder() action:@"folder"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() action:@"chats" type:TGActionSheetActionTypeDestructive],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel],
+		] actionBlock:^(__unused id target, NSString *action) {
+			if (!completion)
+				return;
+			if ([action isEqualToString:@"chats"])
+				completion(chatIds, nil);
+			else if ([action isEqualToString:@"folder"])
+				completion(nil, nil);
+		} target:[NSNull null]];
+		[TGActionSheet showRetainedSheet:sheet inView:view];
 	}];
 }
 

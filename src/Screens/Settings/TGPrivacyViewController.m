@@ -1,4 +1,5 @@
 #import "TGPasswordCheckOutcome.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
@@ -325,15 +326,13 @@
 
 - (void)confirmAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-													message:TGStr_DeleteAccount_ConfirmationAlertText()
-											  cancelButtonTitle:TGStr_Common_Cancel()
-													okButtonTitle:TGStr_Common_Delete()
-												 completionBlock:^(bool okButtonPressed) {
-													 if (okButtonPressed)
-														 [weakSelf beginAccountDeletion];
-												 }];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+							  destructiveTitle:TGStr_Common_Delete()
+										inView:self.view
+									completion:^{
+										[weakSelf beginAccountDeletion];
+									}
+									 cancelled:nil];
 }
 
 - (void)beginAccountDeletion {

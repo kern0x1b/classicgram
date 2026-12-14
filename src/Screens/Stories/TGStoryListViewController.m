@@ -629,22 +629,20 @@ static TDError *TGStoryListMissingFailure(void) {
 	NSInteger albumId = TGStoryNumber(album, @"id");
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
-	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGStr_Stories_DeleteAlbum_Confirmation(TGStoryString(album, @"name") ?: @"")
-					  cancelButtonTitle:TGStr_Common_Cancel()
-						  okButtonTitle:TGStr_Common_Delete()
-						completionBlock:^(bool okButtonPressed) {
-							if (!okButtonPressed)
-								return;
-							[TGStoryService deleteStoryAlbumWithChatId:chatId storyAlbumId:(int32_t)albumId completion:^(__unused TDOk *ok, TDError *error) {
-								TGStoryListViewController *strongSelf = weakSelf;
-								if (!strongSelf)
-									return;
-								if (error != nil)
-									[strongSelf showMessage:TGStr_Stories_CouldNotDeleteTheAlbum()];
-								[strongSelf reload];
-							}];
-						}] show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Stories_DeleteAlbum_Confirmation(TGStoryString(album, @"name") ?: @"")
+							  destructiveTitle:TGStr_Common_Delete()
+										inView:self.view
+									completion:^{
+										[TGStoryService deleteStoryAlbumWithChatId:chatId storyAlbumId:(int32_t)albumId completion:^(__unused TDOk *ok, TDError *error) {
+											TGStoryListViewController *strongSelf = weakSelf;
+											if (!strongSelf)
+												return;
+											if (error != nil)
+												[strongSelf showMessage:TGStr_Stories_CouldNotDeleteTheAlbum()];
+											[strongSelf reload];
+										}];
+									}
+									 cancelled:nil];
 }
 
 - (void)moveAlbumUp:(NSUInteger)index {

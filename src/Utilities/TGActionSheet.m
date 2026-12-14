@@ -30,6 +30,33 @@
 
 @implementation TGActionSheet
 
+static NSMutableSet *TGActionSheetConfirmations(void) {
+	static NSMutableSet *sheets = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		sheets = [[NSMutableSet alloc] init];
+	});
+	return sheets;
+}
+
++ (void)confirmDestructiveWithTitle:(NSString *)title destructiveTitle:(NSString *)destructiveTitle inView:(UIView *)view completion:(void (^)(void))completion cancelled:(void (^)(void))cancelled {
+	TGActionSheetAction *destructive = [[TGActionSheetAction alloc] initWithTitle:destructiveTitle action:@"confirm" type:TGActionSheetActionTypeDestructive];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:@[ destructive ] actionBlock:^(__unused id target, NSString *action) {
+		if ([action isEqualToString:@"confirm"]) {
+			if (completion != nil)
+				completion();
+		} else if (cancelled != nil) {
+			cancelled();
+		}
+	} target:[NSNull null]];
+	[self showRetainedSheet:sheet inView:view];
+}
+
++ (void)showRetainedSheet:(TGActionSheet *)sheet inView:(UIView *)view {
+	[TGActionSheetConfirmations() addObject:sheet];
+	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+}
+
 static NSString *TGActionSheetCancelTitle() {
 	NSString *title = TGStr_Common_Cancel();
 	if (title.length == 0 || [title isEqualToString:@"Common.Cancel"])
@@ -125,6 +152,7 @@ static NSString *TGActionSheetCancelTitle() {
 	self.delegate = nil;
 	self.actionBlock = nil;
 	self.target = nil;
+	[TGActionSheetConfirmations() removeObject:self];
 }
 
 - (BOOL)canBecomeFirstResponder {

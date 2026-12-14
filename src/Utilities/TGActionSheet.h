@@ -21,6 +21,9 @@ typedef enum {
 
 - (instancetype)initWithTitle:(NSString *)title actions:(NSArray *)actions actionBlock:(void (^)(id target, NSString *action))actionBlock target:(id)target;
 
++ (void)confirmDestructiveWithTitle:(NSString *)title destructiveTitle:(NSString *)destructiveTitle inView:(UIView *)view completion:(void (^)(void))completion cancelled:(void (^)(void))cancelled;
++ (void)showRetainedSheet:(TGActionSheet *)sheet inView:(UIView *)view;
+
 @end
 
 @interface UIActionSheet (TGPopoverPresentation)

@@ -143,13 +143,16 @@
 	self.rangeMinDate = (NSInteger)start;
 	self.rangeMaxDate = (NSInteger)start + 86399;
 
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_MessageCalendar_Title()
-													message:TGStr_MessageCalendar_DeleteAlertText(1)
-												   delegate:self
-										  cancelButtonTitle:TGStr_Common_Cancel()
-										  otherButtonTitles:TGStr_MessageCalendar_ClearHistoryForThisDay(), nil];
-	alert.tag = kSavedRangeAlertTag;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_MessageCalendar_DeleteAlertText(1)
+							  destructiveTitle:TGStr_MessageCalendar_ClearHistoryForThisDay()
+										inView:self.controller.view
+									completion:^{
+										[weakSelf clearConfirmedRange];
+									}
+									 cancelled:^{
+										 weakSelf.rangeTopicId = 0;
+									 }];
 }
 
 - (void)clearConfirmedRange {
@@ -297,36 +300,6 @@
 											[weakSelf reloadReminders];
 										}];
 	}
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kSavedRangeAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self clearConfirmedRange];
-		else
-			self.rangeTopicId = 0;
-		return;
-	}
-
-	TDSavedMessagesTopic *topic = self.actionTopic;
-	self.actionTopic = nil;
-
-	if (alertView.tag != kSavedDeleteAlertTag || buttonIndex == alertView.cancelButtonIndex)
-		return;
-
-	int64_t topicId = topic.identifier;
-	if (!topicId)
-		return;
-
-	__weak typeof(self) weakSelf = self;
-	[TGMessageService deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
-		TGSavedMessagesDataSource *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!ok)
-			[strongSelf showError:TGStr_Topics_CouldNotDelete()];
-		[strongSelf applyCachedTopics];
-	}];
 }
 
 @end
