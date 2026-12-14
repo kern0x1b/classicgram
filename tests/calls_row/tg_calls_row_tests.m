@@ -2,7 +2,7 @@
 #import "../../src/Calls/TGCallHistoryGroup.h"
 #import "../../src/Calls/TGCallHistoryItem.h"
 #import "../../src/Screens/Calls/TGCallsRowText.h"
-#import "../../src/Screens/Calls/TGCallListCell.h"
+#import "../../src/Layout/TGCallListRowLayout.h"
 #import "../../src/Screens/Calls/Items/TGCallsItem.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 
@@ -166,8 +166,6 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 95) ])
 													photo:nil];
 
-	TGTestExpectTrue(&outcome, item.slotCellClass == [TGCallListCell class],
-			"a call group is drawn by the call cell");
 	TGTestExpectTrue(&outcome, [item.nameText isEqualToString:@"Ada"], "the caller's name is the title");
 	TGTestExpectTrue(&outcome, [item.subtitleText isEqualToString:@"Incoming Call (1:35)"],
 			"a single call reads as its kind and length");
@@ -237,42 +235,96 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 	return outcome;
 }
 
-TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void) {
+static CGSize TGCallsRowTestMeasure(NSString *text, UIFont *font, CGSize limit,
+		NSLineBreakMode mode, NSInteger maxLines) {
+	return CGSizeMake(7.0 * text.length, limit.height);
+}
+
+static TGCallListRowInputs TGCallsRowTestLayoutInputs(NSString *name) {
+	TGCallListRowInputs inputs;
+	inputs.viewSize = CGSizeMake(280, 56);
+	inputs.nameLineHeight = 20;
+	inputs.nameAscender = 15;
+	inputs.subtitleLineHeight = 16;
+	inputs.dateLineHeight = 14;
+	inputs.dateAscender = 11;
+	inputs.nameText = name;
+	inputs.nameFont = nil;
+	inputs.hasDate = NO;
+	inputs.dateTextWidth = 0;
+	inputs.hasCount = NO;
+	inputs.countTextWidth = 0;
+	inputs.hasArrow = NO;
+	return inputs;
+}
+
+TGTestOutcome TGCallsRowTestLayoutPlacesTheNameAndTheSubtitleBesideTheArrow(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallHistoryGroup *group = TGCallsRowTestGroup(@"Ada", @[
-		TGCallsRowTestCall(NO, NO, NO, NO, 95),
-		TGCallsRowTestCall(NO, NO, NO, NO, 10),
-	]);
-	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:group photo:nil];
-	TGCallListCell *cell = [[TGCallListCell alloc] initWithStyle:UITableViewCellStyleDefault
-												reuseIdentifier:@"TGCallListCell"];
+	TGCallListRowInputs inputs = TGCallsRowTestLayoutInputs(@"Ada");
+	inputs.hasArrow = YES;
+	TGCallListRowFrames frames = TGCallListRowLayoutMake(inputs, TGCallsRowTestMeasure);
 
-	[cell configureWithSlotData:item];
-	TGTestExpectTrue(&outcome, [cell.nameLabel.text isEqualToString:@"Ada"],
-			"the cell shows the item's name");
-	TGTestExpectTrue(&outcome, [cell.countLabel.text isEqualToString:@"(2)"],
-			"and its repeat count");
-	TGTestExpectTrue(&outcome, [cell.subtitleLabel.text isEqualToString:item.subtitleText],
-			"and its subtitle");
-	TGTestExpectTrue(&outcome, cell.nameLabel.textColor == item.nameColour &&
-					cell.countLabel.textColor == item.nameColour,
-			"the name and the count are coloured together, so a missed call reddens both");
-	TGTestExpectTrue(&outcome, cell.avatarView.image == item.avatarImage,
-			"with no photo loaded the placeholder is drawn");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.nameFrame, CGRectMake(54, 9, 21, 20)),
+			"the name is as wide as its text and sits on the first line");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.arrowFrame, CGRectMake(54, 31, 14, 14)),
+			"the arrow sits at the start of the subtitle line");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.subtitleFrame, CGRectMake(71, 30, 203, 16)),
+			"the subtitle starts after the arrow and runs to the right padding");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.countFrame, CGRectZero),
+			"without a repeat count there is no count frame");
 
-	TGHostSetNamedImageSize(@"TGHostCallPhoto", CGSizeMake(kCallAvatarSide, kCallAvatarSide));
-	UIImage *photo = [UIImage imageNamed:@"TGHostCallPhoto"];
-	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:group photo:photo];
-	[cell configureWithSlotData:withPhoto];
-	TGTestExpectTrue(&outcome, cell.avatarView.image == photo,
-			"a loaded photo replaces the placeholder");
+	return outcome;
+}
 
-	TGCallsItem *plain = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Bob", @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
-													 photo:nil];
-	[cell configureWithSlotData:plain];
-	TGTestExpectTrue(&outcome, cell.countLabel.text == nil,
-			"a reused cell must not keep the previous row's repeat count");
+TGTestOutcome TGCallsRowTestLayoutTruncatesTheNameBeforeTheRepeatCount(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGCallListRowInputs inputs = TGCallsRowTestLayoutInputs(@"A very long caller name");
+	inputs.hasDate = YES;
+	inputs.dateTextWidth = 40;
+	inputs.hasCount = YES;
+	inputs.countTextWidth = 10;
+	TGCallListRowFrames frames = TGCallListRowLayoutMake(inputs, TGCallsRowTestMeasure);
+
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.dateFrame, CGRectMake(234, 13, 40, 14)),
+			"the date sits at the right edge, left of the padding and a gap");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.nameFrame, CGRectMake(54, 9, 160, 20)),
+			"the name is cut to the room left once the repeat count and its gap take theirs");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.countFrame, CGRectMake(218, 9, 14, 20)),
+			"the repeat count follows the shown name");
+
+	return outcome;
+}
+
+TGTestOutcome TGCallsRowTestLayoutCapsTheDatePlate(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGCallListRowInputs inputs = TGCallsRowTestLayoutInputs(@"Ada");
+	inputs.hasDate = YES;
+	inputs.dateTextWidth = 200;
+	TGCallListRowFrames frames = TGCallListRowLayoutMake(inputs, TGCallsRowTestMeasure);
+
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.dateFrame, CGRectMake(181, 13, 93, 14)),
+			"a date wider than a third of the row is capped to a third");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.nameFrame, CGRectMake(54, 9, 21, 20)),
+			"the name keeps its width when the date leaves room for it");
+
+	return outcome;
+}
+
+TGTestOutcome TGCallsRowTestLayoutWithoutArrowOrDateUsesTheFullWidth(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGCallListRowInputs inputs = TGCallsRowTestLayoutInputs(@"Ada");
+	TGCallListRowFrames frames = TGCallListRowLayoutMake(inputs, TGCallsRowTestMeasure);
+
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.subtitleFrame, CGRectMake(54, 30, 220, 16)),
+			"with no arrow the subtitle starts at the text edge and takes the whole row");
+	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.arrowFrame, CGRectZero),
+			"with no arrow there is no arrow frame");
+	TGTestExpectTrue(&outcome, frames.dateFrame.size.width == 0,
+			"with no date the date frame is empty");
 
 	return outcome;
 }
