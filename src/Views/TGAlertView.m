@@ -1,4 +1,5 @@
 #import "TGAlertView.h"
+#import "TGVisiblePanels.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -45,15 +46,6 @@ static const CGFloat kAlertPanelScreenMargin = 20.0f;
 static const CGFloat kAlertPanelButtonLabelPadding = 24.0f;
 static const CGFloat kAlertPanelDimAlpha = 0.485f;
 
-static NSHashTable *TGAlertViewVisiblePanels(void) {
-	static NSHashTable *panels = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		panels = [NSHashTable weakObjectsHashTable];
-	});
-
-	return panels;
-}
 
 static UIFont *TGAlertPanelTitleFont(void) {
 	return [UIFont boldSystemFontOfSize:17.0f];
@@ -225,7 +217,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 @end
 
-@interface TGAlertView () <UIAlertViewDelegate> {
+@interface TGAlertView () <UIAlertViewDelegate, TGVisiblePanel> {
 	UIAlertViewStyle _requestedStyle;
 	UIView *_panelHost;
 	TGAlertPanelView *_panel;
@@ -364,11 +356,9 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	return [super textFieldAtIndex:index];
 }
 
-+ (void)dismissAllVisible {
-	for (TGAlertView *alert in [TGAlertViewVisiblePanels() allObjects]) {
-		alert.delegate = nil;
-		[alert dismissWithClickedButtonIndex:alert.cancelButtonIndex animated:NO];
-	}
+- (void)closeWithoutAction {
+	self.delegate = nil;
+	[self dismissWithClickedButtonIndex:self.cancelButtonIndex animated:NO];
 }
 
 - (void)show {
@@ -416,7 +406,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 	_panelVisible = YES;
 	_panelKeyboardHeight = 0.0f;
-	[TGAlertViewVisiblePanels() addObject:self];
+	TGVisiblePanelRegister(self);
 
 	_panelHost = [[UIView alloc] initWithFrame:host.bounds];
 	_panelHost.backgroundColor = [UIColor colorWithWhite:0.0f alpha:kAlertPanelDimAlpha];
@@ -731,7 +721,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 		[delegate alertView:self didDismissWithButtonIndex:index];
 
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGAlertViewVisiblePanels() removeObject:self];
+		TGVisiblePanelUnregister(self);
 	});
 }
 
