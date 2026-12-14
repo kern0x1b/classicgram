@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesListBridge.h"
@@ -197,13 +198,14 @@ static const NSInteger kItemSheetTag = 71;
 }
 
 - (BOOL)messageSupportsTextEdit:(NSDictionary *)m {
-	NSString *kind = TGMessageModel(m).content.typeName;
-	if (!kind.length)
-		return NO;
-	if ([kind isEqualToString:@"messageText"])
-		return YES;
-	return [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:kind];
+	TDMessageContent *content = TGMessageModel(m).content;
+	return [content isKindOfClass:TDMessageText.class] ||
+		[content isKindOfClass:TDMessagePhoto.class] ||
+		[content isKindOfClass:TDMessageVideo.class] ||
+		[content isKindOfClass:TDMessageAnimation.class] ||
+		[content isKindOfClass:TDMessageDocument.class] ||
+		[content isKindOfClass:TDMessageAudio.class] ||
+		[content isKindOfClass:TDMessageVoiceNote.class];
 }
 
 - (void)presentActionsForMessage:(NSDictionary *)m {
