@@ -5,8 +5,8 @@ import PackageDescription
 let package = Package(
     name: "TDLibSwift",
     platforms: [
-        .iOS(.v26),
-        .macOS(.v26),
+        .iOS(.v17),
+        .macOS(.v14),
     ],
     products: [
         .library(name: "TDLibSwift", targets: ["TDLibSwift"]),
