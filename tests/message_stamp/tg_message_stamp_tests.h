@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_MESSAGE_STAMP_TESTS_H
+#define TG_HOST_TESTS_MESSAGE_STAMP_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGMessageStampTestCompactCountKeepsSmallCountsExact(void);
+TGTestOutcome TGMessageStampTestCompactCountRoundsThousandsAndMillions(void);
+TGTestOutcome TGMessageStampTestStampIsTheSameWithinOneMinute(void);
+TGTestOutcome TGMessageStampTestEditedMessageWrapsTheTime(void);
+
+#endif

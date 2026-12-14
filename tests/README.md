@@ -14,10 +14,10 @@ prints one `RUN`/`OK`/`FAIL` line per case.
 
 ## Expect
 
-1865 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1873 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1865 test case(s), 122928 check(s), 0 failure(s)
+PASSED: 1873 test case(s), 122928 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
