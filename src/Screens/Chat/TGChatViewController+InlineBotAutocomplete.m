@@ -11,7 +11,8 @@
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGInlineQueryResultStrip.h"
+#import "TGInlineQueryResultsViewController.h"
+#import "TGTheme.h"
 #import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
 #import "TGMessageService.h"
@@ -140,10 +141,11 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		[self buildInlineQueryStrip];
 	}
 	NSUInteger rowCount = results.count + (buttonText.length ? 1 : 0);
-	CGFloat height = [TGInlineQueryResultStrip heightForResultCount:rowCount];
-	CGRect frame = self.inlineQueryStrip.frame;
+	CGFloat height = [self.inlineQueryStrip heightForResultCount:rowCount];
+	CGRect frame = self.inlineQueryStrip.view.frame;
 	frame.size.height = height;
-	self.inlineQueryStrip.frame = frame;
+	self.inlineQueryStrip.view.frame = frame;
+	[self updateInlineQueryStripRule];
 	[self.inlineQueryStrip setButtonText:buttonText];
 	[self.inlineQueryStrip showResults:results];
 	[self layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
@@ -167,12 +169,25 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 - (void)buildInlineQueryStrip {
 	CGRect b = self.view.bounds;
-	CGFloat height = [TGInlineQueryResultStrip heightForResultCount:1];
-	TGInlineQueryResultStrip *strip = [[TGInlineQueryResultStrip alloc]
-		initWithFrame:CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
-						  b.size.width, height)];
-	strip.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+	TGInlineQueryResultsViewController *strip = [[TGInlineQueryResultsViewController alloc] init];
+	CGFloat height = [strip heightForResultCount:1];
+	[self addChildViewController:strip];
+	strip.view.frame = CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
+		b.size.width, height);
+	strip.view.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
+	strip.view.hidden = YES;
+	[self.view addSubview:strip.view];
+	[strip didMoveToParentViewController:self];
+
+	UIView *rule = [[UIView alloc] initWithFrame:CGRectZero];
+	rule.backgroundColor = [[TGTheme shared] separatorColour];
+	rule.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+		UIViewAutoresizingFlexibleTopMargin;
+	rule.hidden = YES;
+	[self.view addSubview:rule];
+	self.inlineQueryStripRule = rule;
+	self.inlineQueryStrip = strip;
 
 	__weak typeof(self) weakSelf = self;
 	strip.onResultPicked = ^(TGInlineResultItem *result) {
@@ -185,6 +200,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		[strongSelf updateInlineQueryStripRule];
 		[strongSelf layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
 	};
 	strip.onButtonPicked = ^{
@@ -208,9 +224,15 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			return;
 		[strongSelf loadMoreInlineQueryResults];
 	};
+}
 
-	[self.view addSubview:strip];
-	self.inlineQueryStrip = strip;
+- (void)updateInlineQueryStripRule {
+	UIView *view = self.inlineQueryStrip.view;
+	CGFloat pixel = 1.0f / [UIScreen mainScreen].scale;
+	self.inlineQueryStripRule.frame = CGRectMake(view.frame.origin.x, view.frame.origin.y - pixel,
+		view.frame.size.width, pixel);
+	self.inlineQueryStripRule.hidden = view.hidden;
+	[self.view bringSubviewToFront:self.inlineQueryStripRule];
 }
 
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result {
