@@ -244,7 +244,7 @@ usually the SDK, the hardware, or a deliberate decision, never "not yet gotten t
 ## Building
 
 Toolchain: a Mac with the Xcode Command Line Tools and a checkout of
-[revenant](https://github.com/kern0x1b/revenant), the toolchain this project builds with. `xmake.lua`
+[revenant](https://github.com/revenant-ios/revenant), the toolchain this project builds with. `xmake.lua`
 reads it from the directory that the `REVENANT_PATH` environment variable names. The variable must be set
 to a revenant checkout, the directory holding `toolchain/addon.lua` and `xmakew`; otherwise xmake stops
 with a message saying so. revenant supplies everything else as packages: the iOS SDK (`iphoneos-sdk`), the
@@ -263,7 +263,7 @@ brew install cmake ninja
 git clone <this repository>
 cd classicgram
 pin=$(awk -F'"' '/\["revenant@/{r=1} r && /commit = /{print $2; exit}' xmake-requires.lock)
-git clone https://github.com/kern0x1b/revenant.git ../revenant
+git clone https://github.com/revenant-ios/revenant.git ../revenant
 git -C ../revenant checkout --detach "$pin"
 export REVENANT_PATH="$(cd ../revenant && pwd)"
 ```
@@ -300,7 +300,7 @@ segment past the armv7 Thumb branch's 16 MB reach.
 Every call takes `-P .` from the project root: `xmakew` hands its arguments on unchanged, and a call without
 `-P` builds revenant's own project. xmake builds every package missing from the store;
 LLVM is built from source, so the first configure on a machine takes hours
-([revenant's getting-started guide](https://github.com/kern0x1b/revenant/blob/main/docs/guides/getting-started.md)).
+([revenant's getting-started guide](https://github.com/revenant-ios/revenant/blob/main/docs/guides/getting-started.md)).
 
 The app is a fat binary for armv7 (iOS 6.0) and arm64 (iOS 7.0); armv7 is the slice the project is
 written for and the only one exercised on hardware. `Telegram-harness` additionally compiles in a
@@ -312,7 +312,7 @@ The build checks the binaries it produces and refuses what the device could not 
 archive member recording a minimum other than the target's, a rebased code pointer whose Thumb bit
 disagrees with the function it names, a wrong `__PAGEZERO`, an import iOS 6's own dyld cache does
 not export, a bundled library still loading the runtime it carries from the system, or a signature
-missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. The C++ runtime and the iOS 6 compatibility libraries the app links ship as their own packages, installed under `/usr/lib/revenant/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on them, so a package manager installs them with it.
+missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. libc++ and libc++abi ship as the `libcxx` package, installed once under `/private/var/revenant/lib/libcxx/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on that package, so a package manager installs it with the app, and the app loads it from there.
 
 What the dependencies carry on top of upstream is small and stated where it is declared: TDLib takes
 one patch, `patches/tdlib/voip-primary-socket-callback.patch`, handing the app the socket iOS 6's

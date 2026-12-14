@@ -12,7 +12,7 @@ review.
   `"$REVENANT_PATH/xmakew" run -P . host-tests`. The build refuses a
   binary the device could not launch - a wrong minimum iOS version, a mismatched Thumb pointer, a
   missing entitlement - so a build that finishes is one the checks passed.
-- Install cmake and ninja (`brew install cmake ninja`), clone [revenant](https://github.com/kern0x1b/revenant),
+- Install cmake and ninja (`brew install cmake ninja`), clone [revenant](https://github.com/revenant-ios/revenant),
   and export `REVENANT_PATH` as that checkout. `xmake.lua` reads its toolchain from there and stops with a
   message if the variable is unset.
 - Install the hook: `"$REVENANT_PATH/xmakew" check -P . --install-hook`. Before each commit it runs the checks

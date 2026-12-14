@@ -7,7 +7,7 @@ local revenant = os.getenv("REVENANT_PATH") or ""
 if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
     printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
 end
-add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
+add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
 includes("@addon/revenant/apple-ios")
@@ -521,8 +521,6 @@ for _, dependency in ipairs(dependencies) do
     add_requires(requirement, {alias = dependency[1], configs = dependency[4]})
     table.insert(packages, dependency[1])
 end
-add_requireconfs("**.libcxx", {configs = {packaged = true}})
-add_requireconfs("libcxx", {configs = {packaged = true}})
 
 local function source_include_dirs()
     local skipped = {"src/Resources/images", "src/Resources/AppIcon", "src/Resources/Localization", "src/CallsEngine"}
@@ -619,7 +617,7 @@ local function telegram_application(harness, demo)
     set_values("app.plist-file", demo and "build/generated/demo/Info.plist" or "src/Resources/Info.plist")
     add_values("app.resources", "src/Resources/images", "build/generated/localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
-    add_values("app.frameworks", "libcxx", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
+    add_values("app.frameworks", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
     set_values("revenant.entitlements", demo and "build/generated/demo/entitlements.plist" or "src/Resources/entitlements.plist")
     set_values("revenant.strip", "-S -x")
     set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
