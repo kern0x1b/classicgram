@@ -5,10 +5,10 @@
 	<key>Label</key>
 	<string>com.kern0x1b.telegramd</string>
 	<key>Program</key>
-	<string>/usr/libexec/telegramd</string>
+	<string>@DAEMON_BINARY@</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/libexec/telegramd</string>
+		<string>@DAEMON_BINARY@</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
