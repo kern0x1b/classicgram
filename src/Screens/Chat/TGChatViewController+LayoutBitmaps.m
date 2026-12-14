@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatRowText.h"
 #import "TGMessageRowCell.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -111,7 +112,7 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.fileStatus.discColour = TGBitmapDiscColour();
 		cell.fileStatus.glyphColour = [UIColor whiteColor];
 		cell.fileStatus.extensionText = nil;
-		[cell.fileStatus setKind:[self mediaStatusKindFor:m state:state]
+		[cell.fileStatus setKind:TGMediaStatusKindForMessage(m, state)
 						progress:[state[@"progress"] floatValue]];
 	}
 }

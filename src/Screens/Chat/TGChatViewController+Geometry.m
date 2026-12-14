@@ -674,35 +674,21 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	return [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 }
 
-- (CGFloat)mediaMaxSide {
-	CGFloat budget = TGMessageLayoutBubbleWidthBudget([self tg_buildLayoutContext]);
-	if (budget <= kMessageLayoutBubbleMaxW)
-		return kImageMax;
-	return floor(kImageMax * budget / kMessageLayoutBubbleMaxW);
-}
-
-- (CGSize)drawnSizeForImageSize:(CGSize)source {
-	if (source.width < 1 || source.height < 1)
-		return CGSizeZero;
-	CGFloat side = [self mediaMaxSide];
-	CGFloat scale = MIN(side / source.width, side / source.height);
-	scale = MIN(scale, 1.0f);
-	return CGSizeMake(floor(source.width * scale), floor(source.height * scale));
+- (TGMessagePictureInputs)pictureInputsFor:(TGMessagePresentation *)m {
+	TGMessagePictureInputs inputs = {
+		.mapCard = [self messageCarriesMapCard:m],
+		.burnsOnOpening = [self messageBurnsOnOpening:m],
+		.sticker = [self messageIsSticker:m],
+		.videoNote = [[self pictureKindOf:m] isEqualToString:@"messageVideoNote"],
+		.declared = [self declaredPixelSizeFor:m],
+	};
+	return inputs;
 }
 
 - (CGSize)drawnPointSizeFor:(TGMessagePresentation *)m {
-	CGSize tile = [self tileSizeForMessage:m];
-	if (tile.width >= 1 && tile.height >= 1)
-		return tile;
-	if ([self messageCarriesMapCard:m])
-		return [self drawnSizeForImageSize:CGSizeMake(kMapCardW, kMapCardH)];
-
-	CGSize declared = [self declaredPixelSizeFor:m];
-	if ([self messageIsSticker:m])
-		return TGStickerFittedSize(declared, NO);
-	if (declared.width >= 1 && declared.height >= 1)
-		return [self drawnSizeForImageSize:declared];
-	return [self reservedPictureSizeFor:m];
+	TGMessagePictureInputs inputs = [self pictureInputsFor:m];
+	inputs.tile = [self tileSizeForMessage:m];
+	return TGMessageLayoutPictureDrawnSize(inputs, [self tg_buildLayoutContext]);
 }
 
 - (CGFloat)decodeLimitFor:(TGMessagePresentation *)m {
@@ -768,48 +754,6 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	return CGSizeMake(media.width.floatValue, media.height.floatValue);
 }
 
-- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m
-								 state:(NSDictionary *)state {
-	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue])
-		return TGFileStatusKindProgress;
-	if ([state[@"local"] boolValue] || ([m.message.content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)m.message.content).video.supportsStreaming))
-		return TGFileStatusKindPlay;
-	if ([state[@"size"] longLongValue] > 0)
-		return TGFileStatusKindDownload;
-	return TGFileStatusKindPlay;
-}
-
-- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m {
-	NSString *kind = m.kind;
-	BOOL isGif = [kind isEqualToString:@"messageAnimation"];
-	if (!isGif && ![kind isEqualToString:@"messageVideo"])
-		return nil;
-
-	NSMutableArray *parts = [NSMutableArray array];
-	if (isGif) {
-		[parts addObject:TGStr_Message_Animation()];
-	} else {
-		NSInteger seconds = [TGMessageMedia mediaOf:m.message].duration;
-		if (seconds > 0)
-			[parts addObject:TGDurationText(seconds)];
-	}
-
-	NSDictionary *state = [self fileStateFor:m];
-	if (![state[@"local"] boolValue]) {
-		NSString *size = [state[@"active"] boolValue]
-			? [NSString stringWithFormat:@"%@ / %@",
-				  TGFormatByteCount([state[@"downloaded"] longLongValue]),
-				  TGFormatByteCount([state[@"size"] longLongValue])]
-			: TGFormatByteCount([state[@"size"] longLongValue]);
-		if (size.length)
-			[parts addObject:size];
-	}
-
-	if (!parts.count)
-		return nil;
-	return [parts componentsJoinedByString:@", "];
-}
-
 - (BOOL)animatedEmojiWithoutSticker:(TGMessagePresentation *)m {
 	if (![m.kind isEqualToString:@"messageAnimatedEmoji"])
 		return NO;
@@ -836,45 +780,14 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	return [self messageDiceHasFinalArtwork:m];
 }
 
-static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
-	CGFloat side = animated ? 180.0f : 184.0f;
-	if (source.width < 1 || source.height < 1)
-		return CGSizeMake(side, side);
-	CGFloat scale = MIN(side / source.width, side / source.height);
-	return CGSizeMake(floor(source.width * scale),
-		floor(source.height * scale));
-}
-
-- (CGSize)reservedPictureSizeFor:(TGMessagePresentation *)m {
-	NSString *kind = [self pictureKindOf:m];
-	if ([kind isEqualToString:@"messageVideoNote"])
-		return CGSizeMake(178, 178);
-	if ([self messageIsSticker:m])
-		return TGStickerFittedSize(CGSizeZero, NO);
-	return [self drawnSizeForImageSize:CGSizeMake(800, 600)];
-}
-
 - (CGSize)imageSizeFor:(TGMessagePresentation *)m {
-	if ([self messageCarriesMapCard:m])
-		return [self drawnSizeForImageSize:CGSizeMake(kMapCardW, kMapCardH)];
-	if ([self messageBurnsOnOpening:m])
-		return CGSizeZero;
-
-	CGSize declared = [self declaredPixelSizeFor:m];
-	if ([self messageIsSticker:m]) {
-		if (declared.width < 1 || declared.height < 1)
-			declared = [self imageFor:m].size;
-		return TGStickerFittedSize(declared, NO);
+	TGMessagePictureInputs inputs = [self pictureInputsFor:m];
+	if (!inputs.mapCard && !inputs.burnsOnOpening) {
+		UIImage *img = [self imageFor:m];
+		inputs.loaded = img ? img.size : CGSizeZero;
 	}
-	if (declared.width >= 1 && declared.height >= 1)
-		return [self drawnSizeForImageSize:declared];
-
-	UIImage *img = [self imageFor:m];
-	if (img)
-		return [self drawnSizeForImageSize:img.size];
-	if ([self messageCarriesPicture:m])
-		return [self reservedPictureSizeFor:m];
-	return CGSizeZero;
+	inputs.carriesPicture = [self messageCarriesPicture:m];
+	return TGMessageLayoutPictureSize(inputs, [self tg_buildLayoutContext]);
 }
 
 - (UIImage *)minithumbnailImageFor:(TGMessagePresentation *)m {
