@@ -14,7 +14,6 @@
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
 #import "TGStoryService.h"
-#import "TGStoryComposer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDObject.h"
@@ -799,7 +798,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 - (void)resetStoryPostCachesForAccountSwitch {
 	[TGStoryService cancelStoryPostsForAccountSwitch];
-	[TGStoryComposer cancelAllForAccountSwitch];
+	[TGStoryComposerCancelAllRequested postObject:nil];
 }
 
 @end

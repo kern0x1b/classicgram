@@ -1,7 +1,6 @@
 #import "TGActionsMenu.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFolderStore.h"
 #import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -119,6 +118,7 @@ static const NSUInteger kMenuFolderWindow = 3;
 + (void)showFromRect:(CGRect)rect
 			  inView:(UIView *)host
 	 currentFolderId:(NSInteger)currentFolderId
+			 folders:(NSArray *)folders
 		titleForList:(NSString * (^)(NSInteger listId, NSString *title))titleForList
 			onAction:(void (^)(NSString *action, NSInteger folderId))onAction;
 
@@ -142,6 +142,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 	BOOL _dismissed;
 
 	NSInteger _currentFolderId;
+	NSArray *_folders;
 	NSUInteger _folderOffset;
 	BOOL _showingFolders;
 	NSString * (^_titleForList)(NSInteger, NSString *);
@@ -176,7 +177,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 		@"folder" : @0,
 		@"current" : [NSNumber numberWithBool:_currentFolderId == 0]}];
 
-	NSArray *folders = [TGFolderStore folders];
+	NSArray *folders = _folders;
 	if (![folders isKindOfClass:[NSArray class]])
 		folders = @[];
 
@@ -682,6 +683,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 + (void)showFromRect:(CGRect)rect
 			  inView:(UIView *)host
 	 currentFolderId:(NSInteger)currentFolderId
+			 folders:(NSArray *)folders
 		titleForList:(NSString * (^)(NSInteger, NSString *))titleForList
 			onAction:(void (^)(NSString *, NSInteger))onAction {
 	if (host == nil)
@@ -700,6 +702,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 	menu->_hostSize = hostBounds.size;
 	menu->_anchorRect = rect;
 	menu->_currentFolderId = currentFolderId;
+	menu->_folders = folders;
 	menu->_titleForList = [titleForList copy];
 	menu->_onAction = [onAction copy];
 	[menu buildPage];
@@ -731,11 +734,13 @@ static TGActionsMenuView *sOpenMenu = nil;
 + (void)showFromRect:(CGRect)rect
 			  inView:(UIView *)host
 	 currentFolderId:(NSInteger)currentFolderId
+			 folders:(NSArray *)folders
 		titleForList:(NSString * (^)(NSInteger, NSString *))titleForList
 			onAction:(void (^)(NSString *, NSInteger))onAction {
 	[TGActionsMenuView showFromRect:rect
 							 inView:host
 					currentFolderId:currentFolderId
+							folders:folders
 					   titleForList:titleForList
 						   onAction:onAction];
 }

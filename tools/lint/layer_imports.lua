@@ -2,7 +2,7 @@ import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
 local LAYER_RANK = {Model = 0, ["Wire/Types"] = 0, Wire = 2, Stores = 1, Layout = 1, Theme = 1, Utilities = 1,
-    Views = 2, Media = 2, Storage = 2, Calls = 2, Services = 2, Companions = 2, App = 5}
+    Views = 2, Media = 2, Storage = 2, Calls = 2, Services = 2, Companions = 2, TDLibClient = 2, App = 5}
 local SCREENS_RANK = 5
 local IMPORT = [==[#\s*import\s*"([^"]+)"]==]
 local ERROR_CHECK = [==[static\s+BOOL\s+(TG\w*IsError)\s*\(]==]

@@ -1,6 +1,7 @@
 function entries()
     return {
         {name = "TGAccentColorCatalogDidChangeNotification"},
+        {name = "TGAccountCachesWillResetNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
         {name = "TGAccountWillSwitchNotification"},
@@ -120,6 +121,9 @@ function entries()
         }},
         {name = "TGContactsDidChangeNotification"},
         {name = "TGCustomEmojiImagesDidChangeNotification"},
+        {name = "TGDefaultBackgroundDidChangeNotification", fields = {
+            {name = "background", type = "object", class = "TDBackground", header = "TDBackground.h", optional = true},
+        }},
         {name = "TGDirectMessagesChatTopicsUpdatedNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
@@ -166,6 +170,11 @@ function entries()
             {name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
         }},
         {name = "TGPasscodeLockDidUnlockNotification"},
+        {name = "TGPasscodeLockHideRequestedNotification"},
+        {name = "TGPasscodeLockPresentRequestedNotification", fields = {
+            {name = "askForIt", type = "bool"},
+        }},
+        {name = "TGPasscodeLockUnlockAnimationRequestedNotification"},
         {name = "TGPollDidChangeNotification", fields = {
             {name = "poll", type = "object", class = "TDPoll", header = "TDPoll.h"},
         }},
@@ -177,6 +186,7 @@ function entries()
         {name = "TGQuickReplyShortcutsUpdatedNotification"},
         {name = "TGReactionCustomEmojiResolvedNotification"},
         {name = "TGRecentStickersDidChangeNotification"},
+        {name = "TGRemoteImageMemoryPurgeRequestedNotification"},
         {name = "TGSavedAnimationsDidChangeNotification"},
         {name = "TGSavedMessagesTagsDidChangeNotification", fields = {
             {name = "topicId", key = "TGSavedMessagesTagsTopicIdKey", type = "int64"},
@@ -196,6 +206,7 @@ function entries()
             {name = "stars", type = "int64"},
             {name = "nanos", type = "int32"},
         }},
+        {name = "TGStoryComposerCancelAllRequestedNotification"},
         {name = "TGStoryUpdateNotification", fields = {
 			{name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
 		}},

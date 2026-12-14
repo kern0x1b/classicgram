@@ -1,6 +1,7 @@
 #import "TGBubbleCellBase.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGQuoteBadgeView.h"
 #import "TGLinkPreviewView.h"
 #import "TGReactionPickerView.h"

@@ -94,7 +94,7 @@
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, count,
 		[self mosaicBoundsFor:album[0]],
-		kAlbumGap, NO,
+		kAlbumGap, NO, [UIScreen mainScreen].scale,
 		tiles, kMosaicMaxItems, &total);
 	if (laid < 2)
 		return nil;
