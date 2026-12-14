@@ -7,6 +7,7 @@
 @class TGStoryAlbum;
 @class TGStoryRow;
 @class TGStoryForward;
+@class TGStoryHiddenPoster;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;
 @class TGStoryAlbumItem;

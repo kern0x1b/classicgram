@@ -23,6 +23,7 @@
 #import "TGStoryAlbumItem.h"
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
+#import "TGStoryHiddenPoster.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -140,6 +141,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 			model = [self storyRowModelForRow:row index:position];
 		else if (self.mode == TGStoryListForwards)
 			model = [self forwardRowModelForForward:row index:position];
+		else if (self.mode == TGStoryListHidden)
+			model = [self hiddenRowModelForPoster:row index:position];
 		else
 			model = [self rowModelForRow:row index:position];
 		[models addObject:model];
@@ -541,12 +544,12 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		return;
 	}
 
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
-
 	if (self.mode == TGStoryListHidden) {
-		[self unhidePoster:row];
+		[self unhidePoster:[_rows objectAtIndex:(NSUInteger)index]];
 		return;
 	}
+
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListExceptions) {
 		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];

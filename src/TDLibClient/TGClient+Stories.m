@@ -19,6 +19,7 @@
 #import "TGStoryAlbumItem.h"
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
+#import "TGStoryHiddenPoster.h"
 #import "TGStoryService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -431,7 +432,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray<TGStoryHiddenPoster *> *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListStories alloc] init]
 																	  offset:0
@@ -443,7 +444,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGStoryHiddenPoster *> *out = [NSMutableArray array];
 			for (TDMessageSender *sender in result.senders) {
 				int64_t senderId = TGStorySenderIdOf(sender);
 				if (!senderId)

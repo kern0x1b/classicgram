@@ -347,7 +347,7 @@ local host_sources = {
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
     "../src/Screens/Settings/TGConnectedWebsiteFields.m",
-    "../src/Screens/Settings/TGHiddenPosterFields.m",
+    "../src/Model/TGStoryHiddenPoster.m",
     "../src/Screens/Settings/TGBlockedUsersFields.m",
     "../src/Screens/Settings/TGNotificationExceptionFields.m",
     "../src/Screens/Settings/TGAgeVerificationDataSource.m",
