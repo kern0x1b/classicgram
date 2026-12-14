@@ -1,5 +1,6 @@
 #import "TGTableRichFooterView.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 
 static const CGFloat kTGTableRichFooterInsetX = 15;
 static const CGFloat kTGTableRichFooterInsetY = 7;
@@ -14,7 +15,8 @@ static TGRichTextLayout *TGTableRichFooterLayout(NSAttributedString *text, CGFlo
 									  width:TGTableRichFooterContentWidth(width)
 								   maxLines:0
 								  alignment:NSTextAlignmentLeft
-							 expandedBlocks:nil];
+							 expandedBlocks:nil
+									 glyphs:TGEmojiSystemGlyphs()];
 }
 
 CGFloat TGTableRichFooterHeight(NSAttributedString *text, CGFloat width) {

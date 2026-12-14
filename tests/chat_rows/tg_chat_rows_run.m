@@ -1,6 +1,7 @@
 #import "tg_chat_rows_run.h"
 #import "TDFixtures.h"
 #import "tg_chat_rows_tests.h"
+#import "../support/tg_layout_test_metrics.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -241,12 +242,12 @@ static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentat
 	TGBubbleCellKind cellKind = TGChatRowsCellKind(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-			cellKind:cellKind albumMembers:@[] resolved:resolved];
+			cellKind:cellKind cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
 	}];
 	if (isAlbum && item) {
 		[run guardStage:@"item" key:@"itemFromPresentation(album)" work:^{
 			item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-				cellKind:cellKind albumMembers:@[item.message] resolved:resolved];
+				cellKind:cellKind cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
 		}];
 	}
 	return item;
@@ -272,7 +273,8 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	}
 	[run walkObject:item path:@"item"];
 	TGChatLayoutContext *context = [[TGChatLayoutContext alloc] initWithTableWidth:360 baseFontSize:16
-		screenScale:2 isGroup:run.group isWideLayout:NO isSelecting:NO generation:1];
+		screenScale:2 isGroup:run.group isWideLayout:NO isSelecting:NO generation:1
+		metrics:TGChatLayoutTestMetrics()];
 	__block TGMessageLayout *layout = nil;
 	[run guardStage:@"layout" key:@"layoutForItem" work:^{
 		TGMessageLayoutCache *cache = [[TGMessageLayoutCache alloc] initWithCapacity:8];

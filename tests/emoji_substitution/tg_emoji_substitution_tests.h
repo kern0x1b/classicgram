@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_EMOJI_SUBSTITUTION_TESTS_H
+#define TG_HOST_TESTS_EMOJI_SUBSTITUTION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGEmojiSubstitutionTestWithoutFontOrImageTextIsUntouched(void);
+TGTestOutcome TGEmojiSubstitutionTestImageReplacesEmojiWhenTheFontIsMissing(void);
+TGTestOutcome TGEmojiSubstitutionTestDrawnGlyphIsNotReplaced(void);
+
+#endif

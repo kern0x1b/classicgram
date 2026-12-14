@@ -111,6 +111,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "burn_label_line/tg_burn_label_line_tests.h"
 #import "call_end_text/tg_call_end_text_tests.h"
 #import "rich_text/tg_rich_text_tests.h"
+#import "emoji_substitution/tg_emoji_substitution_tests.h"
 #import "pure_helpers/tg_pure_helpers_tests.h"
 #import "checklist_tasks/tg_checklist_tasks_tests.h"
 #import "search_chat_hits/tg_search_chat_hits_tests.h"
@@ -1416,6 +1417,12 @@ int main(void) {
 				TGRichTextTestEntityOffsetsAreUtf16UnitsNotCharacters},
 			{"rich_text_blockquote_entity_marks_its_range_and_numbers_blocks",
 				TGRichTextTestBlockquoteEntityMarksItsRangeAndNumbersBlocks},
+			{"emoji_substitution_without_font_or_image_text_is_untouched",
+				TGEmojiSubstitutionTestWithoutFontOrImageTextIsUntouched},
+			{"emoji_substitution_image_replaces_emoji_when_the_font_is_missing",
+				TGEmojiSubstitutionTestImageReplacesEmojiWhenTheFontIsMissing},
+			{"emoji_substitution_drawn_glyph_is_not_replaced",
+				TGEmojiSubstitutionTestDrawnGlyphIsNotReplaced},
 			{"player_clock_formats_minutes_and_pads_seconds",
 				TGPlayerClockTestFormatsMinutesAndPadsSeconds},
 			{"player_clock_rounds_to_the_nearest_second",

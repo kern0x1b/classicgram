@@ -425,7 +425,8 @@ static const CGFloat kPreviewBar = 2.0f;
 															  width:textWidth
 														   maxLines:0
 														  alignment:NSTextAlignmentLeft
-													 expandedBlocks:nil];
+													 expandedBlocks:nil
+															 glyphs:TGEmojiSystemGlyphs()];
 		return ceil(layout.size.height) + 11 + top;
 	}
 	CGSize s = [text sizeWithFont:[self fontForBlock:block]
@@ -632,7 +633,8 @@ static const CGFloat kPreviewBar = 2.0f;
 													  width:body.frame.size.width
 												   maxLines:0
 												  alignment:NSTextAlignmentLeft
-											 expandedBlocks:nil];
+											 expandedBlocks:nil
+													 glyphs:TGEmojiSystemGlyphs()];
 	}
 	return cell;
 }

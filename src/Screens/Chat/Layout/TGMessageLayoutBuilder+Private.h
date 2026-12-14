@@ -58,7 +58,8 @@ typedef struct {
 CGFloat TGMessageLayoutMaxBubbleWidthFor(TGMessageBubbleWidthInputs inputs, TGChatLayoutContext *context);
 CGFloat TGMessageLayoutStampGutterWidth(NSString *viewCountText,
 	NSString *stampText,
-	BOOL outgoing);
+	BOOL outgoing,
+	TGChatLayoutContext *context);
 BOOL TGMessageLayoutRowIsAvatarIndented(TGMessageItem *item, TGChatLayoutContext *context);
 CGRect TGMessageLayoutAvatarFrame(CGRect bubble, BOOL outgoing);
 CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context);
@@ -103,6 +104,7 @@ typedef struct {
 } TGMessageLayoutReactionGeometry;
 
 TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	CGFloat contentBottom,
 	CGFloat boxWidth,
 	CGFloat inset,

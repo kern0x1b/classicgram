@@ -18,6 +18,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGChatPresenter.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageItem.h"
+#import "TGBubbleCellCatalogue.h"
+#import "TGEmoji.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageStamp.h"
 #import "TGChatRowText.h"
@@ -43,8 +45,29 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGMessageService.h"
 #import "TGMessageBubbleRules.h"
 #import "TGRichTextMessagePalette.h"
+#import "TGTheme.h"
+#import "TGIcons.h"
+#import "TGReactionPickerView.h"
+#import "TGChatLayoutMetrics.h"
 
 @implementation TGChatViewController (LayoutBridge)
+
+static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
+	static TGChatLayoutMetrics *metrics = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		metrics = [[TGChatLayoutMetrics alloc]
+			initWithBubbleCornerRadius:[TGTheme shared].bubbleCornerRadius
+					 bubbleBorderWidth:[TGTheme shared].bubbleBorderWidth
+							checksSize:[TGIcons messageChecksRead:YES white:NO].size
+					 reactionRowHeight:[TGReactionChipsView rowHeight]
+						   measureText:^CGSize(NSString *text, UIFont *font, CGSize limit,
+							   NSLineBreakMode mode, NSInteger maxLines) {
+							   return TGEmojiTextSize(text, font, limit, mode, maxLines);
+						   }];
+	});
+	return metrics;
+}
 
 - (TGChatLayoutContext *)tg_buildLayoutContext {
 	CGFloat width = self.table ? self.table.bounds.size.width : self.view.bounds.size.width;
@@ -55,7 +78,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 				   isGroup:self.group
 			  isWideLayout:TGChatIsPad()
 			   isSelecting:self.selecting
-				generation:self.layoutContextGeneration];
+				generation:self.layoutContextGeneration
+				   metrics:TGChatLayoutSystemMetrics()];
 }
 
 - (void)tg_captureLayoutContextInputs {
@@ -281,6 +305,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		itemFromPresentation:presented
 					  chatId:self.chatId
 				 cellKind:cellKind
+				cellClass:[TGBubbleCellCatalogue cellClassForKind:cellKind]
 				albumMembers:@[]
 					resolved:resolved];
 	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, @(cellKind) ];
@@ -658,7 +683,8 @@ static TGMessageBubbleTextFacts TGBubbleTextFactsFor(TGChatViewController *contr
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded];
+		expandedBlocks:expanded
+				glyphs:TGEmojiSystemGlyphs()];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];

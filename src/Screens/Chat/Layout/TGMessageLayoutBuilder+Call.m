@@ -2,7 +2,6 @@
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
 static const CGFloat kCallGlyphSide = 30.0f;
 static const CGFloat kCallGlyphGap = 10.0f;
@@ -64,8 +63,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 		computed.row.tail = outgoing
 			? CGRectMake(x + bubbleW - 1, bubbleH - 10, 6, 10)
 			: CGRectMake(x - 5, bubbleH - 10, 6, 10);
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 	}
 
 	if (hasSender) {
@@ -105,7 +104,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, top + contentH, bubbleW, kMessageLayoutPadH, NO, NO);
+		item, context, top + contentH, bubbleW, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;

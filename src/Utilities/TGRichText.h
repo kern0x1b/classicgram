@@ -6,6 +6,8 @@ UIImage *TGRichTextCustomEmojiImage(long long customEmojiId);
 void TGRichTextRequestCustomEmojiImage(long long customEmojiId);
 #import <CoreText/CoreText.h>
 
+@class TGEmojiGlyphs;
+
 extern NSString *const TGRichLinkAttribute;
 extern NSString *const TGRichSpoilerAttribute;
 extern NSString *const TGRichBlockAttribute;
@@ -44,7 +46,8 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 							   width:(CGFloat)width
 							maxLines:(NSInteger)maxLines
 						   alignment:(NSTextAlignment)alignment
-					  expandedBlocks:(NSSet *)expandedBlocks;
+					  expandedBlocks:(NSSet *)expandedBlocks
+							  glyphs:(TGEmojiGlyphs *)glyphs;
 
 @property (nonatomic, readonly) CGSize size;
 @property (nonatomic, readonly) BOOL carriesSpoilers;

@@ -60,6 +60,7 @@ TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
 	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()] chatId:chatId
 						   cellKind:cellKind
+						  cellClass:[NSObject class]
 						 albumMembers:albumMembers
 							 resolved:resolved];
 }

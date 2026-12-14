@@ -3,7 +3,6 @@
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
@@ -15,13 +14,6 @@ CGSize TGEmojiTextSize(NSString *text, UIFont *font, CGSize limit,
 
 BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
 	return NO;
-}
-
-NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source) {
-	return source;
-}
-
-void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
 }
 
 @implementation TGEmojiLabel
@@ -169,18 +161,3 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 @end
 
-@implementation TGBubbleCellCatalogue
-
-+ (Class)cellClassForKind:(TGBubbleCellKind)kind {
-	return [NSObject class];
-}
-
-@end
-
-@implementation TGReactionChipsView
-
-+ (CGFloat)rowHeight {
-	return 24.0f;
-}
-
-@end
