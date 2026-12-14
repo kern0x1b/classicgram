@@ -5,7 +5,7 @@ commands understood by sbdriver:
   passcode NNNN           attemptDeviceUnlockWithPassword:lockViewOwner:
   finish                  full controller-level unlock sequence (diagnostic)
 notes:
-  - coordinates are POINTS. iPad 2 is non-retina, so points == screenshot pixels (768x1024).
+  - coordinates are POINTS. On a non-retina device points == screenshot pixels; on retina, pixels / 2.
   - first run in a session pushes the dylib; each call copies it to a unique path so the
     constructor re-fires (dlopen of the same path would not re-run it).
 environment: TG_DEVICE (or IP) and TG_DEVICE_PASSWORD are required; TG_DEVICE_PORT is the SSH port, 22 when unset

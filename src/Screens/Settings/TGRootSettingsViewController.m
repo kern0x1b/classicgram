@@ -393,8 +393,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)takeProfilePhoto:(UIImage *)image {
-	// Resize and encode off the main thread; the upload starts on main once the file is written.
-	// A unique name keeps a second pick from overwriting a file an earlier upload still reads.
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
 		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
 	__weak typeof(self) weakSelf = self;

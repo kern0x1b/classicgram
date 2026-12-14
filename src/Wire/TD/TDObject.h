@@ -10,7 +10,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (nullable instancetype)objectWithJSON:(nullable id)json;
 + (BOOL)isAbstract;
-/// The TDLib @type of a concrete class; generated classes override it. Abstract classes return nil.
 + (nullable NSString *)tdTypeName;
 
 - (instancetype)initWithJSON:(NSDictionary *)json;

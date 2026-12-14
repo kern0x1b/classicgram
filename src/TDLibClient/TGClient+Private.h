@@ -18,11 +18,9 @@ typedef const char *_Nullable (*td_exec_fn)(void *_Nullable client, const char *
 typedef void (*td_destroy_fn)(void *_Nonnull client);
 
 @interface TGClient () {
-	// The receive loop that owns the current instance; see TGClientLifecycle.h.
 	TGReceiveLoopState _receiveLoop;
 }
 @property (nonatomic, assign, readwrite) TGDatabaseEncryptionKeyError databaseKeyFailure;
-// Whether the current instance reported authorizationStateLoggingOut, i.e. the app's own logout (reset per instance).
 @property (nonatomic, assign) BOOL authLoggingOutSeen;
 @property (nonatomic, assign) void *handle;
 @property (nonatomic, assign, nullable) void *client;

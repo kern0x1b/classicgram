@@ -313,7 +313,6 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
 		TGUpdateGroup group = TGUpdateGroupForKind(kind);
-		// An ignored update reaches no handler, so it is never decoded: the dispatch returns at once for it.
 		if (group == TGUpdateGroupIgnored) {
 			[self dispatchUpdate:obj typed:nil group:group];
 			return;
@@ -1292,8 +1291,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 				case TGClosedAuthActionIgnore:
 					return;
 				case TGClosedAuthActionKeepUI:
-					// TDLib closed the instance on its own. The UI stays as it is, and the instance that is created
-					// again reports the real state (see restartAfterUnexpectedClose).
 					NSLog(@"TGClient: TDLib reported closed without a logout - keeping the current screen");
 					return;
 				case TGClosedAuthActionShowLogin:
@@ -1352,8 +1349,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorNone;
 	NSData *encryptionKey = [TGDatabaseEncryptionKey obtainKeyForDatabaseDirectory:db scope:scope error:&keyError];
 	if (TGTdlibParametersActionForKeyError(keyError) == TGTdlibParametersActionFailKey) {
-		// TDLib keeps waiting for its parameters: they are sent when the loading screen retries the key. Nothing
-		// is returned silently; the failure is shown there (see retryDatabaseKeyAccess).
 		self.parametersSent = NO;
 		self.databaseKeyFailure = keyError;
 		[self reportDatabaseKeyError:keyError];

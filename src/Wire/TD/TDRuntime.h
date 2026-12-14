@@ -34,8 +34,6 @@ void TDWriteBool(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, B
 void TDWriteString(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, NSString * _Nullable value);
 void TDWriteBytes(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, NSData * _Nullable value);
 
-// The "@type" of a TDLib JSON object, or nil if it has none. Reads one key and decodes nothing, so a hot path can
-// test the type (against a generated class's +tdTypeName or a *KindForTypeName helper) and decode only on a match.
 NSString * _Nullable TDTypeNameOf(id _Nullable json);
 NSString * _Nullable TDExtraOf(id _Nullable json);
 NSDictionary * _Nonnull TDWithExtra(NSDictionary * _Nonnull json, NSString * _Nonnull extra);
