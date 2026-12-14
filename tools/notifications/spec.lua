@@ -159,8 +159,10 @@ function entries()
 		}},
         {name = "TGMusicPlayerProgressNotification"},
         {name = "TGMusicPlayerStateChangedNotification"},
-        {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {
+        {name = "TGNotificationManagerDidRequestBannerNotification", fields = {
             {name = "chatId", type = "int64"},
+            {name = "title", type = "string"},
+            {name = "body", type = "string", optional = true},
         }},
         {name = "TGNotificationUpdateNotification", fields = {
             {name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
