@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGClient+Private.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
@@ -73,7 +74,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (innerError.code == 404) {
+			if (innerError.code == TGTDLibErrorCodeNotFound) {
 				[innerSelf adoptPinnedMessages:@[]];
 				return;
 			}
@@ -389,7 +390,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
-								 if (error != nil && error.code == 404) {
+								 if (error != nil && error.code == TGTDLibErrorCodeNotFound) {
 									 if (notFound)
 										 notFound();
 									 return;

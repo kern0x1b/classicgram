@@ -1,5 +1,6 @@
 #import "TGChatDerivation.h"
 #import "TGStrings.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
@@ -211,7 +212,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		return;
 	NSArray *entries = [self.pendingRequests allValues];
 	[self.pendingRequests removeAllObjects];
-	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: @"request abandoned"].jsonRepresentation;
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: TGStr_Request_Abandoned()].jsonRepresentation;
 	for (NSDictionary *entry in entries) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -1203,7 +1204,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 
 - (void)handleErrorObject:(TDError *)error {
 	NSLog(@"TGClient: ERROR code=%d msg=%@", error.code, error.message);
-	if (error.code == 404)
+	if (error.code == TGTDLibErrorCodeNotFound)
 		return;
 	NSLog(@"TGClient: error: %@", error.rawJSON);
 	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError(error.code, error.message);

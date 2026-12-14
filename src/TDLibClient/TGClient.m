@@ -1,4 +1,5 @@
 #import "TGResultIsError.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
 #import "TGNotificationCatalog.h"
@@ -102,7 +103,7 @@ NSString *TGResultErrorMessage(NSDictionary *result) {
 }
 
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
-	if (TGResultErrorCode(result) != 429)
+	if (TGResultErrorCode(result) != TGTDLibErrorCodeFlood)
 		return -1;
 	return TGFloodWaitSecondsFromMessage(TGResultErrorMessage(result));
 }
