@@ -15,7 +15,6 @@
 #import "TGSectionHeaderTitle.h"
 
 static const NSInteger kTGWebBrowserAddExceptionAlertTag = 1;
-static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 @interface TGWebBrowserSettingsViewController () <TGWebBrowserSettingsListHandler, UIAlertViewDelegate>
 
@@ -145,21 +144,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 }
 
 - (void)deleteAllExceptions {
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
-							 message:nil
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Common_Delete(), nil];
-	confirm.tag = kTGWebBrowserDeleteAllExceptionsAlertTag;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kTGWebBrowserDeleteAllExceptionsAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		__weak typeof(self) weakSelf = self;
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
+							destructiveTitle:TGStr_Common_Delete()
+									  fromRect:[self rectForRowWithIdentifier:@"section4_row2"] inView:self.tableView
+								  completion:^{
 		[TGSettingsService removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
@@ -168,9 +157,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[strongSelf reloadScreen];
 		}];
-		return;
 	}
+								   cancelled:nil];
+}
 
+- (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
 	if (alertView.tag != kTGWebBrowserAddExceptionAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
 	NSString *entered = [alertView textFieldAtIndex:0].text;

@@ -125,5 +125,4 @@ UIImage *TGTopicAvatarImage(NSString *initials, CGFloat size, NSInteger rgb) {
 }
 
 const NSInteger kTopicNameAlertEdit = 92;
-const NSInteger kTopicDeleteAlert = 93;
 const NSInteger kTopicUnpinAllAlert = 94;

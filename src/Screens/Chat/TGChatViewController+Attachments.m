@@ -75,7 +75,6 @@ const NSInteger kBankCardSheetTag = 121;
 const NSInteger kGroupBotCommandsPickSheetTag = 125;
 const NSInteger kQuoteOutdatedAlertTag = 126;
 const NSInteger kWallpaperRevertAlertTag = 127;
-const NSInteger kSuggestedPostDeleteWarningAlertTag = 128;
 const NSInteger kBotRequestPhoneAlertTag = 129;
 const NSInteger kBotRequestLocationAlertTag = 130;
 const NSInteger kModerationConfirmSheetTag = 131;
