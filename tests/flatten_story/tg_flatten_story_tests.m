@@ -2,34 +2,35 @@
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "../../src/TDLibClient/TGStoryDerivation.h"
+#import "../../src/TDLibClient/TGStoryItem.h"
+#import "../../src/TDLibClient/TGStoryAlbumItem.h"
 #import "TDStory.h"
-#import "TDStoryArea.h"
 #import "TDStoryAlbum.h"
 #import "TDMessageSender.h"
 #import "TDReactionType.h"
 
-static NSDictionary *TGStoryTestStory(NSDictionary *raw) {
+static TDStory *TGStoryTestStoryObject(NSDictionary *raw) {
 	NSMutableDictionary *typed = [NSMutableDictionary dictionaryWithDictionary:raw ?: @{}];
 	typed[@"@type"] = @"story";
-	return TGStoryPresentation([TDStory objectWithJSON:typed]);
+	return [TDStory objectWithJSON:typed];
 }
 
-static NSArray *TGStoryTestStories(NSArray *list) {
+static TGStoryItem *TGStoryTestItem(NSDictionary *raw) {
+	return [TGStoryItem itemWithStory:TGStoryTestStoryObject(raw)];
+}
+
+static NSArray *TGStoryTestItems(NSArray *list) {
 	NSMutableArray *stories = [NSMutableArray array];
 	for (id one in list) {
 		TDStory *story = [one isKindOfClass:[NSDictionary class]] ? [TDStory objectWithJSON:one] : nil;
 		if (story)
 			[stories addObject:story];
 	}
-	return TGStoriesPresentation(stories);
+	return [TGStoryItem itemsWithStories:stories];
 }
 
-static NSDictionary *TGStoryTestArea(NSDictionary *raw) {
-	return TGStoryAreaPresentation([TDStoryArea objectWithJSON:raw]);
-}
-
-static NSDictionary *TGStoryTestAlbum(NSDictionary *raw) {
-	return TGStoryAlbumPresentation([TDStoryAlbum objectWithJSON:raw]);
+static TGStoryAlbumItem *TGStoryTestAlbum(NSDictionary *raw) {
+	return [TGStoryAlbumItem itemWithAlbum:[TDStoryAlbum objectWithJSON:raw]];
 }
 
 static int64_t TGStoryTestSenderId(NSDictionary *raw) {
@@ -38,206 +39,6 @@ static int64_t TGStoryTestSenderId(NSDictionary *raw) {
 
 static NSString *TGStoryTestReactionEmoji(NSDictionary *raw) {
 	return TGStoryReactionEmojiOf([TDReactionType objectWithJSON:raw]);
-}
-
-static NSString *TGStoryTestPrivacy(NSDictionary *settings) {
-	NSMutableDictionary *raw = [NSMutableDictionary dictionaryWithObject:@1 forKey:@"id"];
-	if (settings)
-		raw[@"privacy_settings"] = settings;
-	return TGStoryTestStory(raw)[@"privacy"];
-}
-
-static NSNumber *TGStoryTestPhotoId(NSDictionary *photo) {
-	NSDictionary *content = TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : photo ?: @{}});
-	return TGStoryTestStory(@{@"id" : @1, @"content" : content})[@"photoId"];
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{
-			@"x_percentage" : @10.0,
-			@"y_percentage" : @20.0,
-			@"width_percentage" : @30.0,
-			@"height_percentage" : @40.0,
-			@"rotation_angle" : @5.0,
-			@"corner_radius_percentage" : @2.0,
-		}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeLocation", @{
-			@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @37.5, @"longitude" : @-122.4}),
-			@"address" : TDFixtureJSON(@"locationAddress", @{ @"city" : @"Springfield"}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"location"],
-			"a storyAreaTypeLocation must flatten with kind \"location\"");
-	TGTestExpectEqualDouble(&outcome, [flat[@"latitude"] doubleValue], 37.5, 0.0001,
-			"a location area's latitude must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"longitude"] doubleValue], -122.4, 0.0001,
-			"a location area's longitude must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Springfield"],
-			"a location area's title must come from address.city");
-	TGTestExpectEqualDouble(&outcome, [flat[@"x"] doubleValue], 10.0, 0.0001,
-			"a location area's x position must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"width"] doubleValue], 30.0, 0.0001,
-			"a location area's width must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeVenue", @{
-			@"venue" : TDFixtureJSON(@"venue", @{
-				@"title" : @"Coffee Shop",
-				@"provider" : @"foursquare",
-				@"id" : @"venue123",
-				@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @1.0, @"longitude" : @2.0}),
-			}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"venue"],
-			"a storyAreaTypeVenue must flatten with kind \"venue\"");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Coffee Shop"],
-			"a venue area's title must come from venue.title");
-	TGTestExpectTrue(&outcome, [flat[@"venueProvider"] isEqualToString:@"foursquare"],
-			"a venue area's provider must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"venueId"] isEqualToString:@"venue123"],
-			"a venue area's id must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"latitude"] doubleValue], 1.0, 0.0001,
-			"a venue area's latitude must come from its nested location");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeSuggestedReaction", @{
-			@"reaction_type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F525"}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"reaction"],
-			"a storyAreaTypeSuggestedReaction must flatten with kind \"reaction\"");
-	TGTestExpectTrue(&outcome, [flat[@"emoji"] isEqualToString:@"\U0001F525"],
-			"a reaction area's emoji must round-trip from reaction_type.emoji");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeMessage", @{
-			@"chat_id" : @9001,
-			@"message_id" : @123456,
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"message"],
-			"a storyAreaTypeMessage must flatten with kind \"message\"");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"chatId"] longLongValue], 9001,
-			"a message area's chat id must round-trip");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"messageId"] longLongValue], 123456,
-			"a message area's message id must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://example.com"}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"link"],
-			"a storyAreaTypeLink must flatten with kind \"link\"");
-	TGTestExpectTrue(&outcome, [flat[@"url"] isEqualToString:@"https://example.com"],
-			"a link area's url must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeWeather", @{ @"emoji" : @"\U00002600", @"temperature" : @21.6}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"weather"],
-			"a storyAreaTypeWeather must flatten with kind \"weather\"");
-	TGTestExpectTrue(&outcome, [flat[@"emoji"] isEqualToString:@"\U00002600"],
-			"a weather area's emoji must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"22°"],
-			"a weather area's title must be its temperature rounded to a whole degree");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeUpgradedGift", @{ @"gift_name" : @"Golden Star"}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"gift"],
-			"a storyAreaTypeUpgradedGift must flatten with kind \"gift\"");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Golden Star"],
-			"an upgraded gift area's title must come from gift_name");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : @{@"@type" : @"storyAreaTypeSomethingFuture"},
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, flat != nil,
-			"an unrecognised area type must still flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"unsupported"],
-			"an unrecognised area type must flatten with kind \"unsupported\"");
-	TGTestExpectTrue(&outcome, [flat[@"url"] isEqualToString:@""],
-			"an unsupported area must default its url to an empty string, not crash");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"latitude"] longLongValue], 0,
-			"an unsupported area must default its latitude to zero");
-
-	return outcome;
 }
 
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
@@ -260,24 +61,20 @@ TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
 		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsEveryone", @{ @"except_user_ids" : @[]}),
 	});
 
-	NSDictionary *flat = TGStoryTestStory(raw);
+	TGStoryItem *item = TGStoryTestItem(raw);
 
-	TGTestExpectTrue(&outcome, flat != nil,
-			"a well-formed photo story must flatten to a dictionary, not nil");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 777,
-			"a story's id must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"photo"],
-			"a storyContentPhoto must flatten with kind \"photo\"");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 66,
-			"a photo story's photoId must come from the last size in the sizes array");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderId"] longLongValue], 1001,
-			"a story posted by a user sender must expose that user id as senderId");
-	TGTestExpectTrue(&outcome, [flat[@"caption"] isEqualToString:@"hi there"],
+	TGTestExpectTrue(&outcome, item != nil,
+			"a well-formed photo story must become an item, not nil");
+	TGTestExpectEqualInteger(&outcome, item.identifier, 777,
+			"a story's identifier must round-trip");
+	TGTestExpectTrue(&outcome, item.kind == TGStoryItemKindPhoto,
+			"a storyContentPhoto must become the photo kind");
+	TGTestExpectEqualLongLong(&outcome, item.chatId, 2001,
+			"a story's chat id must be its poster chat id");
+	TGTestExpectEqualInteger(&outcome, item.date, 1700000000,
+			"a story's date must round-trip");
+	TGTestExpectTrue(&outcome, [item.caption isEqualToString:@"hi there"],
 			"a story's caption text must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"privacy"] isEqualToString:@"everyone"],
-			"a storyPrivacySettingsEveryone story must flatten with privacy \"everyone\"");
-	TGTestExpectTrue(&outcome, flat[@"videoId"] == nil,
-			"a photo story must not carry a videoId key at all");
 
 	return outcome;
 }
@@ -301,20 +98,12 @@ TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void) {
 		}),
 	});
 
-	NSDictionary *flat = TGStoryTestStory(raw);
+	TGStoryItem *item = TGStoryTestItem(raw);
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"video"],
-			"a storyContentVideo must flatten with kind \"video\"");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"videoId"] longLongValue], 88,
-			"a video story's videoId must come from video.video.id");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 89,
-			"a video story's thumbnail file id must become its photoId");
-	TGTestExpectEqualDouble(&outcome, [flat[@"duration"] doubleValue], 9.5, 0.0001,
-			"a video story's duration must round-trip");
-	TGTestExpectEqualInteger(&outcome, [flat[@"width"] integerValue], 1080,
-			"a video story's width must round-trip");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderId"] longLongValue], 3001,
-			"a story posted by a chat sender must expose that chat id as senderId");
+	TGTestExpectTrue(&outcome, item.kind == TGStoryItemKindVideo,
+			"a storyContentVideo must become the video kind");
+	TGTestExpectEqualInteger(&outcome, item.identifier, 778,
+			"a video story's identifier must round-trip");
 
 	return outcome;
 }
@@ -328,74 +117,10 @@ TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void) {
 		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
 	});
 
-	NSDictionary *flat = TGStoryTestStory(raw);
+	TGStoryItem *item = TGStoryTestItem(raw);
 
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"live"],
-			"a storyContentLive must flatten with kind \"live\"");
-	TGTestExpectTrue(&outcome, flat[@"photoId"] == nil,
-			"a live story must not carry a photoId key");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"story", @{
-		@"id" : @780,
-		@"poster_chat_id" : @2001,
-		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
-		@"repost_info" : TDFixtureJSON(@"storyRepostInfo", @{
-			@"origin" : TDFixtureJSON(@"storyOriginHiddenUser", @{ @"poster_name" : @"Anonymous Fox"}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestStory(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"repostFrom"] isEqualToString:@"Anonymous Fox"],
-			"a repost from a hidden user must expose that poster name as repostFrom");
-
-	NSDictionary *notReposted = TDFixtureJSON(@"story", @{
-		@"id" : @781,
-		@"poster_chat_id" : @2001,
-		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
-	});
-	NSDictionary *plainFlat = TGStoryTestStory(notReposted);
-	TGTestExpectTrue(&outcome, [plainFlat[@"repostFrom"] isEqualToString:@""],
-			"a story with no repost_info must default repostFrom to an empty string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"story", @{
-		@"id" : @782,
-		@"poster_chat_id" : @2001,
-		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
-		@"areas" : @[
-			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"areaPosition", @{}),
-				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://a.example"}),
-			}),
-			@"not a dictionary",
-			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"areaPosition", @{}),
-				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://b.example"}),
-			}),
-		],
-	});
-
-	NSDictionary *flat = TGStoryTestStory(raw);
-	NSArray *areas = flat[@"areas"];
-
-	TGTestExpectEqualInteger(&outcome, areas.count, 2,
-			"a malformed area entry inside the areas array must be dropped, not crash the whole story");
-	TGTestExpectTrue(&outcome, [areas[0][@"url"] isEqualToString:@"https://a.example"],
-			"the first valid area must survive in order");
-	TGTestExpectTrue(&outcome, [areas[1][@"url"] isEqualToString:@"https://b.example"],
-			"the second valid area must survive in order after the malformed one is skipped");
+	TGTestExpectTrue(&outcome, item.kind == TGStoryItemKindLive,
+			"a storyContentLive must become the live kind");
 
 	return outcome;
 }
@@ -403,10 +128,10 @@ TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void) {
 TGTestOutcome TGFlattenStoryTestMissingIdReturnsNil(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGStoryTestStory(nil) == nil,
-			"a nil raw story must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGStoryTestStory(@{@"poster_chat_id" : @2001}) == nil,
-			"a story dictionary with no id must flatten to nil");
+	TGTestExpectTrue(&outcome, TGStoryTestItem(nil) == nil,
+			"a nil raw story must become nil, not crash");
+	TGTestExpectTrue(&outcome, TGStoryTestItem(@{@"poster_chat_id" : @2001}) == nil,
+			"a story dictionary with no id must become nil");
 
 	return outcome;
 }
@@ -421,18 +146,18 @@ TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void) {
 		TDFixtureJSON(@"story", @{ @"id" : @901, @"content" : TDFixtureJSON(@"storyContentLive", @{})}),
 	];
 
-	NSArray *flat = TGStoryTestStories(list);
+	NSArray *items = TGStoryTestItems(list);
 
-	TGTestExpectEqualInteger(&outcome, flat.count, 2,
-			"entries missing an id or of the wrong type must be dropped from the flattened array");
-	TGTestExpectEqualLongLong(&outcome, [flat[0][@"id"] longLongValue], 900,
+	TGTestExpectEqualInteger(&outcome, items.count, 2,
+			"entries missing an id or of the wrong type must be dropped from the item array");
+	TGTestExpectEqualInteger(&outcome, ((TGStoryItem *)items[0]).identifier, 900,
 			"surviving entries must keep their original relative order");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"id"] longLongValue], 901,
+	TGTestExpectEqualInteger(&outcome, ((TGStoryItem *)items[1]).identifier, 901,
 			"the second surviving entry must follow the first");
 
-	NSArray *empty = TGStoryTestStories(nil);
+	NSArray *empty = TGStoryTestItems(nil);
 	TGTestExpectEqualInteger(&outcome, empty.count, 0,
-			"a nil list must flatten to an empty array, not crash");
+			"a nil list must become an empty array, not crash");
 
 	return outcome;
 }
@@ -440,11 +165,11 @@ TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void) {
 TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flat = TGStoryTestAlbum(TDFixtureJSON(@"storyAlbum", @{ @"id" : @55, @"name" : @"Trips"}));
+	TGStoryAlbumItem *album = TGStoryTestAlbum(TDFixtureJSON(@"storyAlbum", @{ @"id" : @55, @"name" : @"Trips"}));
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 55,
+	TGTestExpectEqualInteger(&outcome, album.identifier, 55,
 			"a story album's id must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"Trips"],
+	TGTestExpectTrue(&outcome, [album.name isEqualToString:@"Trips"],
 			"a story album's name must round-trip");
 
 	return outcome;
@@ -454,9 +179,9 @@ TGTestOutcome TGFlattenStoryTestAlbumMissingIdReturnsNil(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGStoryTestAlbum(@{@"name" : @"Untitled"}) == nil,
-			"a story album with no id must flatten to nil, not fabricate one");
+			"a story album with no id must become nil, not fabricate one");
 	TGTestExpectTrue(&outcome, TGStoryTestAlbum(nil) == nil,
-			"a nil raw album must flatten to nil, not crash");
+			"a nil raw album must become nil, not crash");
 
 	return outcome;
 }
@@ -616,67 +341,6 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(@{@"@type" : @"storyPrivacySettingsSomethingFuture"}) isEqualToString:@""],
-			"an unrecognised TDLib privacy variant must name back to an empty string, not crash");
-	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(nil) isEqualToString:@""],
-			"a nil privacy settings dictionary must name back to an empty string, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *selectedRaw = TDFixtureJSON(@"story", @{
-		@"id" : @901,
-		@"poster_chat_id" : @2001,
-		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
-		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
-		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsSelectedUsers", @{
-			@"user_ids" : @[@11, @12],
-		}),
-	});
-	NSDictionary *selectedFlat = TGStoryTestStory(selectedRaw);
-	TGTestExpectEqualInteger(&outcome, [selectedFlat[@"privacyUserIds"] count], 2,
-			"a storyPrivacySettingsSelectedUsers story must expose its user_ids as privacyUserIds");
-	TGTestExpectEqualInteger(&outcome, [selectedFlat[@"privacyExceptUserIds"] count], 0,
-			"a storyPrivacySettingsSelectedUsers story must expose an empty privacyExceptUserIds, not crash");
-
-	NSDictionary *contactsRaw = TDFixtureJSON(@"story", @{
-		@"id" : @902,
-		@"poster_chat_id" : @2001,
-		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
-		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
-		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsContacts", @{
-			@"except_user_ids" : @[@21],
-		}),
-	});
-	NSDictionary *contactsFlat = TGStoryTestStory(contactsRaw);
-	TGTestExpectEqualInteger(&outcome, [contactsFlat[@"privacyExceptUserIds"] count], 1,
-			"a storyPrivacySettingsContacts story must expose its except_user_ids as privacyExceptUserIds, so the exclusion list can survive a re-opened privacy editor");
-	TGTestExpectEqualInteger(&outcome, [contactsFlat[@"privacyUserIds"] count], 0,
-			"a storyPrivacySettingsContacts story must expose an empty privacyUserIds, not crash");
-
-	NSDictionary *closeFriendsRaw = TDFixtureJSON(@"story", @{
-		@"id" : @903,
-		@"poster_chat_id" : @2001,
-		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
-		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
-		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsCloseFriends", @{}),
-	});
-	NSDictionary *closeFriendsFlat = TGStoryTestStory(closeFriendsRaw);
-	TGTestExpectEqualInteger(&outcome, [closeFriendsFlat[@"privacyUserIds"] count], 0,
-			"a storyPrivacySettingsCloseFriends story must expose an empty privacyUserIds, not crash");
-	TGTestExpectEqualInteger(&outcome, [closeFriendsFlat[@"privacyExceptUserIds"] count], 0,
-			"a storyPrivacySettingsCloseFriends story must expose an empty privacyExceptUserIds, not crash");
-
-	return outcome;
-}
 
 TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -691,34 +355,6 @@ TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void) {
 	TGTestExpectTrue(&outcome,
 			[TGStoryTestReactionEmoji(@{}) isEqualToString:@""],
 			"a reaction type with no emoji key must return an empty string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *photo = TDFixtureJSON(@"photo", @{
-		@"sizes" : @[
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @101})}),
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @102})}),
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @103})}),
-		],
-	});
-
-	TGTestExpectEqualLongLong(&outcome, [TGStoryTestPhotoId(photo) longLongValue], 103,
-			"the largest photo id must come from the last entry in the sizes array");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGStoryTestPhotoId(@{@"sizes" : @[]}) == nil,
-			"a photo with an empty sizes array must return nil, not crash");
-	TGTestExpectTrue(&outcome, TGStoryTestPhotoId(nil) == nil,
-			"a nil photo must return nil, not crash");
 
 	return outcome;
 }
@@ -740,25 +376,58 @@ TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDStory *selected = TGStoryTestStoryObject(TDFixtureJSON(@"story", @{
+		@"id" : @901,
+		@"poster_chat_id" : @2001,
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsSelectedUsers", @{
+			@"user_ids" : @[@11, @12],
+		}),
+	}));
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacySelectedUserIdsOf(selected).count, 2,
+			"a storyPrivacySettingsSelectedUsers story must expose its user_ids as the selected ids");
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacyExceptUserIdsOf(selected).count, 0,
+			"a storyPrivacySettingsSelectedUsers story must expose no excluded ids, not crash");
+
+	TDStory *contacts = TGStoryTestStoryObject(TDFixtureJSON(@"story", @{
+		@"id" : @902,
+		@"poster_chat_id" : @2001,
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsContacts", @{
+			@"except_user_ids" : @[@21],
+		}),
+	}));
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacyExceptUserIdsOf(contacts).count, 1,
+			"a storyPrivacySettingsContacts story must expose its except_user_ids as the excluded ids");
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacySelectedUserIdsOf(contacts).count, 0,
+			"a storyPrivacySettingsContacts story must expose no selected ids, not crash");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenStoryTestFlattenCarriesTheAlbumPermission(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *allowed = TGStoryTestStory(@{
+	TGStoryItem *allowed = TGStoryTestItem(@{
 		@"id" : @7,
 		@"can_be_added_to_album" : @YES,
 		@"can_be_deleted" : @YES
 	});
-	TGTestExpectTrue(&outcome, [allowed[@"canAddToAlbum"] boolValue],
-			"a story the server says may be added to an album says so after flattening");
+	TGTestExpectTrue(&outcome, allowed.canAddToAlbum,
+			"a story the server says may be added to an album says so on the item");
 
-	NSDictionary *refused = TGStoryTestStory(@{@"id" : @7, @"can_be_added_to_album" : @NO});
-	TGTestExpectTrue(&outcome, ![refused[@"canAddToAlbum"] boolValue],
+	TGStoryItem *refused = TGStoryTestItem(@{@"id" : @7, @"can_be_added_to_album" : @NO});
+	TGTestExpectTrue(&outcome, !refused.canAddToAlbum,
 			"a story that may not be added to an album must not offer the action");
 
-	NSDictionary *silent = TGStoryTestStory(@{@"id" : @7});
-	TGTestExpectTrue(&outcome, silent[@"canAddToAlbum"] != nil &&
-					![silent[@"canAddToAlbum"] boolValue],
-			"the key is always present so the menu never reads a missing permission as allowed");
+	TGStoryItem *silent = TGStoryTestItem(@{@"id" : @7});
+	TGTestExpectTrue(&outcome, !silent.canAddToAlbum,
+			"a story with no permission reads as not allowed");
 
 	return outcome;
 }

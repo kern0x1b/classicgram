@@ -18,6 +18,8 @@ local host_sources = {
     "../src/TDLibClient/TGDirectMessagesDerivation.m",
     "../src/TDLibClient/TGHistoryDerivation.m",
     "../src/TDLibClient/TGStoryDerivation.m",
+    "../src/TDLibClient/TGStoryItem.m",
+    "../src/TDLibClient/TGStoryAlbumItem.m",
     "../src/TDLibClient/TGPremiumDerivation.m",
     "../src/TDLibClient/TGBusinessDerivation.m",
     "../src/TDLibClient/TGContactDerivation.m",
