@@ -26,7 +26,6 @@ extern NSString *const TGContactActionLink;
 NSUInteger TGContactPhotoCost(UIImage *image);
 BOOL TGContactsTabletLayout(void);
 BOOL TGContactsShowInDetailPane(UIViewController *sender, UIViewController *target);
-CGFloat TGContactsScreenWidth(void);
 UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
 NSString *TGContactSortKey(TDUser *u, BOOL byFirstName);
 NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);

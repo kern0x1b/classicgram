@@ -631,8 +631,6 @@
 
 - (NSInteger)gridColumns {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (width <= 0)
-		width = self.view.bounds.size.width;
 	NSInteger columns = (NSInteger)floor((width - kTileInset * 2 + kTileGap) /
 		(kTileSide + kTileGap));
 	if (columns < 3)
