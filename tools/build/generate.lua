@@ -89,17 +89,22 @@ function uigen_runtime()
 end
 
 function uigen_app()
-    local dir = generated("uigen_screens")
+    local dir = generated("uigen_screens/app")
     return run_once("uigen_app", dir, function ()
-        import("library.uigen.generator.generate", {rootdir = os.projectdir()}).generate_manifest(path.join(os.projectdir(), "uigen.app.json"))
+        local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
+        local settings = uigen_generate.manifest_settings(path.join(os.projectdir(), "uigen.app.json"))
+        settings.output_dir = dir
+        uigen_generate.generate(settings)
     end)
 end
 
 function uigen_host()
-    local dir = generated("uigen_screens")
+    local dir = generated("uigen_screens/host")
     return run_once("uigen_host", dir, function ()
         local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
-        uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
+        local settings = uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json"))
+        settings.output_dir = dir
+        uigen_generate.generate(settings)
     end)
 end
 
