@@ -3,7 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerSuggestionStrip.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGInlineQueryResultStrip.h"
 #import "TGChatStackLayout.h"
 
