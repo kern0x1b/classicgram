@@ -16,7 +16,7 @@
 #import "TGSnackbar.h"
 #import "TGVideoCaptureViewController.h"
 #import "TGStarsViewController.h"
-#import "AppDelegate.h"
+#import "TGPerfLogging.h"
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"

@@ -46,7 +46,6 @@
 		return;
 	[self.window makeKeyAndVisible];
 	TGMarkFirstFrame(@"FIRST FRAME");
-	self.deferredUIBuild = NO;
 	[self.appCoordinator applyKnownAuthState];
 }
 
@@ -91,27 +90,13 @@
 	NSLog(@"start...");
 	TGWatchForIncomingCalls();
 
-	self.syncData = [[NSOperationQueue alloc] init];
-	self.syncData.maxConcurrentOperationCount = 2;
-
 	for (NSString *name in @[ @"s", @"peer", @"images", @"files", @"docThumbs" ]) {
 		NSString *path = [cache stringByAppendingPathComponent:name];
 		[NSFileManager.defaultManager createDirectoryAtPath:path
 								withIntermediateDirectories:YES
 												 attributes:nil
 													  error:NULL];
-		if ([name isEqualToString:@"s"])
-			self.smallPhotoCache = path;
-		else if ([name isEqualToString:@"peer"])
-			self.peerPhotoCache = path;
-		else if ([name isEqualToString:@"images"])
-			self.imagesCache = path;
-		else if ([name isEqualToString:@"files"])
-			self.filesCache = path;
-		else
-			self.thumbDocCache = path;
 	}
-	self.showNotifications = [TGPreferences showNotifications];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
@@ -125,11 +110,8 @@
 	[self.appCoordinator observeAppEvents];
 	self.tdlibStarter = [[TGTDLibStarter alloc] init];
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
-	if (isBackgroundLaunch) {
-		self.deferredUIBuild = YES;
-	} else {
+	if (!isBackgroundLaunch)
 		[self buildWindowAndInitialUI];
-	}
 
 	__weak typeof(self) weakSelf = self;
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
@@ -237,8 +219,7 @@
 }
 
 - (void)applicationWillEnterForeground:(UIApplication *)application {
-	if (self.deferredUIBuild)
-		[self buildWindowAndInitialUI];
+	[self buildWindowAndInitialUI];
 	[[TGPasscodeLock shared] applicationWillEnterForeground];
 	[[TGBackgroundSession shared] applicationWillEnterForeground:application];
 	TGEndBackgroundTask();

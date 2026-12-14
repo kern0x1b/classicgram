@@ -10,7 +10,7 @@
 #import "TGMessageRowCell.h"
 #import "TGMosaicTileView.h"
 #import "TGImageDecode.h"
-#import "AppDelegate.h"
+#import "TGPerfLogging.h"
 #import "TGMusicPlayer.h"
 #import "UIImage+WebP.h"
 #import "TGAutoDownloadDecision.h"
