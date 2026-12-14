@@ -29,6 +29,7 @@
 #import "AppDelegate.h"
 #import "TGAlertView.h"
 #import "TGDetailPlaceholderViewController.h"
+#import "TGMusicPlayerBar.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
@@ -400,6 +401,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	[self.detailNav setViewControllers:@[ controller ] animated:NO];
 	[self applyDetailChromeTo:controller];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 	return YES;
 }
 
@@ -470,6 +472,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	self.masterPopover = nil;
 	[self applyDetailChromeTo:[self.detailNav.viewControllers firstObject]];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 }
 
 - (void)splitViewController:(UISplitViewController *)svc
@@ -566,6 +569,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 - (void)navigationController:(UINavigationController *)navigationController
 	   didShowViewController:(UIViewController *)viewController
 					animated:(BOOL)animated {
+	[TGMusicPlayerBar reanchor];
 	if (navigationController == self.detailNav)
 		return;
 	NSUInteger index = [[self viewControllers] indexOfObject:navigationController];
