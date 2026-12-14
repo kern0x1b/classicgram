@@ -6,6 +6,7 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+#import "TGBubbleReuseIdentifier.h"
 #import "TGNotificationCatalog.h"
 @class TDBackground;
 @class TDChatActionBar;
@@ -872,7 +873,7 @@ BOOL TGChatIsPad(void);
 - (NSString *)audioClockTextFor:(TGMessagePresentation *)m current:(BOOL)current;
 - (NSString *)clockTextForSeconds:(NSInteger)seconds;
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m;
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath;
+- (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath;
 
 @end
 

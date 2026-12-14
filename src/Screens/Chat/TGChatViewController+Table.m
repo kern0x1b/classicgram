@@ -314,21 +314,22 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 							 expandedBlocks:nil];
 }
 
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath {
+- (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath {
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
-		return @"TGBubbleCell.Empty";
+		return TGBubbleCellKindEmpty;
 	BOOL isAlbum = [self albumAtRow:indexPath.row] != nil &&
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.kind, isAlbum, m.isService,
+	return TGBubbleCellKindForMessage(m.kind, isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:indexPath];
-	if ([reuse isEqualToString:@"TGBubbleCell.Empty"]) {
+	TGBubbleCellKind kind = [self bubbleCellKindAtIndexPath:indexPath];
+	if (kind == TGBubbleCellKindEmpty) {
+		NSString *reuse = TGBubbleReuseIdentifierForCellKind(kind);
 		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 		if (!cell)
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault

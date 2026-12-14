@@ -736,44 +736,58 @@ BOOL TGMessageLayoutBubbleArtworkExists(BOOL tall, BOOL outgoing) {
 
 + (TGMessageLayout *)layoutForItem:(TGMessageItem *)item
 						   context:(TGChatLayoutContext *)context {
-	NSString *reuse = item.reuseIdentifier;
 	TGMessageLayoutComputed computed = TGMessageLayoutComputedZero();
-	BOOL known = YES;
 
-	if ([reuse isEqualToString:@"TGBubbleCell.Service"])
-		computed = TGMessageLayoutBuildService(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Text"])
-		computed = TGMessageLayoutBuildText(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Photo"])
-		computed = TGMessageLayoutBuildPhoto(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.File"])
-		computed = TGMessageLayoutBuildFile(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Voice"])
-		computed = TGMessageLayoutBuildVoice(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Sticker"])
-		computed = TGMessageLayoutBuildSticker(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.AnimatedSticker"])
-		computed = TGMessageLayoutBuildAnimatedSticker(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.BareEmoji"])
-		computed = TGMessageLayoutBuildBareEmoji(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.VideoNote"])
-		computed = TGMessageLayoutBuildVideoNote(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Album"])
-		computed = TGMessageLayoutBuildAlbum(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Poll"])
-		computed = TGMessageLayoutBuildPoll(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Checklist"])
-		computed = TGMessageLayoutBuildChecklist(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Call"])
-		computed = TGMessageLayoutBuildCall(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.RichMessage"])
-		computed = TGMessageLayoutBuildRichMessage(item, context);
-	else if ([reuse isEqualToString:@"TGBubbleCell.Location"])
-		computed = TGMessageLayoutBuildLocation(item, context);
-	else
-		known = NO;
-
-	NSAssert(known, @"TGMessageLayoutBuilder has no kind builder for reuse identifier %@", reuse);
+	switch (item.cellKind) {
+		case TGBubbleCellKindEmpty:
+			NSAssert(NO, @"TGMessageLayoutBuilder has no layout for an empty row");
+			break;
+		case TGBubbleCellKindService:
+			computed = TGMessageLayoutBuildService(item, context);
+			break;
+		case TGBubbleCellKindText:
+			computed = TGMessageLayoutBuildText(item, context);
+			break;
+		case TGBubbleCellKindPhoto:
+			computed = TGMessageLayoutBuildPhoto(item, context);
+			break;
+		case TGBubbleCellKindFile:
+			computed = TGMessageLayoutBuildFile(item, context);
+			break;
+		case TGBubbleCellKindVoice:
+			computed = TGMessageLayoutBuildVoice(item, context);
+			break;
+		case TGBubbleCellKindSticker:
+			computed = TGMessageLayoutBuildSticker(item, context);
+			break;
+		case TGBubbleCellKindAnimatedSticker:
+			computed = TGMessageLayoutBuildAnimatedSticker(item, context);
+			break;
+		case TGBubbleCellKindBareEmoji:
+			computed = TGMessageLayoutBuildBareEmoji(item, context);
+			break;
+		case TGBubbleCellKindVideoNote:
+			computed = TGMessageLayoutBuildVideoNote(item, context);
+			break;
+		case TGBubbleCellKindAlbum:
+			computed = TGMessageLayoutBuildAlbum(item, context);
+			break;
+		case TGBubbleCellKindPoll:
+			computed = TGMessageLayoutBuildPoll(item, context);
+			break;
+		case TGBubbleCellKindChecklist:
+			computed = TGMessageLayoutBuildChecklist(item, context);
+			break;
+		case TGBubbleCellKindCall:
+			computed = TGMessageLayoutBuildCall(item, context);
+			break;
+		case TGBubbleCellKindRichMessage:
+			computed = TGMessageLayoutBuildRichMessage(item, context);
+			break;
+		case TGBubbleCellKindLocation:
+			computed = TGMessageLayoutBuildLocation(item, context);
+			break;
+	}
 
 	CGFloat headerHeight = TGMessageLayoutHeaderHeight(item);
 	if (item.opensNewDay)

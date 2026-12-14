@@ -259,7 +259,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return resolved;
 }
 
-- (TGMessageItem *)tg_itemForRow:(NSInteger)row reuseIdentifier:(NSString *)reuseIdentifier {
+- (TGMessageItem *)tg_itemForRow:(NSInteger)row cellKind:(TGBubbleCellKind)cellKind {
 	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return nil;
@@ -270,7 +270,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
 	NSArray *cached = self.stableMessageEntries[@(messageId)];
 	if (cached && cached[0] == m && [cached[1] unsignedIntValue] == sideRevision &&
-		[cached[3] isEqualToString:reuseIdentifier])
+		[cached[3] integerValue] == cellKind)
 		return cached[2];
 
 	TGMessageItemResolvedInputs *resolved = [self tg_resolvedInputsForMessage:presented atRow:row sideRevision:sideRevision];
@@ -278,10 +278,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	TGMessageItem *item = [TGMessageItemBuilder
 		itemFromPresentation:presented
 					  chatId:self.chatId
-			 reuseIdentifier:reuseIdentifier
+				 cellKind:cellKind
 				albumMembers:@[]
 					resolved:resolved];
-	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, reuseIdentifier ];
+	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, @(cellKind) ];
 	return item;
 }
 
@@ -290,8 +290,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSInteger count = [self displayRowCount];
 	for (NSInteger row = 0; row < count; row++) {
 		NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
-		NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:path];
-		TGMessageItem *item = [self tg_itemForRow:row reuseIdentifier:reuse];
+		TGBubbleCellKind cellKind = [self bubbleCellKindAtIndexPath:path];
+		TGMessageItem *item = [self tg_itemForRow:row cellKind:cellKind];
 		if (item)
 			[self.layoutBridge setItem:item forRow:row];
 	}
@@ -306,8 +306,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (!row)
 		return;
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row.integerValue inSection:0];
-	NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:path];
-	TGMessageItem *item = [self tg_itemForRow:row.integerValue reuseIdentifier:reuse];
+	TGBubbleCellKind cellKind = [self bubbleCellKindAtIndexPath:path];
+	TGMessageItem *item = [self tg_itemForRow:row.integerValue cellKind:cellKind];
 	if (item)
 		[self.layoutBridge setItem:item forRow:row.integerValue];
 }

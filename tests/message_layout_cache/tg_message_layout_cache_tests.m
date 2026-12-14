@@ -30,7 +30,7 @@ static TGMessageItem *TGCacheTestItem(int64_t messageId) {
 	resolved.stampText = @"19:38";
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:@"TGBubbleCell.Text"
+									 cellKind:TGBubbleCellKindText
 										albumMembers:nil
 											resolved:resolved];
 }
