@@ -15,7 +15,6 @@
 #import "TGIcons.h"
 #import "TGIncomingCallRouter.h"
 #import "TGLaunchSafety.h"
-#import "TGProviders.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
 #import "TGLaunchTiming.h"
@@ -171,8 +170,6 @@
 			notePendingNotificationChatId:[[TGNotificationManager shared] chatIdForLocalNotification:launchNotification]
 								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
-
-	[TGProviders install];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
 		[self installHarnessCommandWatcher];
