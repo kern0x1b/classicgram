@@ -346,7 +346,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 												 [strongSelf loadPinnedMessage];
 												 if (!strongSelf || !error)
 													 return;
-												 [strongSelf showAlertTitle:TGStr_Toast_CouldNotUnpinMessage() message:nil];
+												 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnpinMessage() message:nil];
 											 }];
 				   }
 				   onUndo:^{

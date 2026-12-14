@@ -188,10 +188,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 			return;
 		if (error) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (strongSelf.onSent)
@@ -226,10 +223,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 			TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 			if (!strongSelf || !error)
 				return;
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotRetryQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotResend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		return;
 	}
@@ -278,17 +272,11 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		return;
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsText()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsText() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	if (![self shortcutStillExists]) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CouldNotSaveQuickReply()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -298,10 +286,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotSaveQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -326,10 +311,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotEditQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotEdit() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -361,10 +343,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotDeleteQuickReplyMessage()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotDeleteMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -381,6 +360,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 @property (nonatomic, assign) BOOL autoPresentCreateAlert;
 @property (nonatomic, assign) BOOL sendingShortcut;
 @property (nonatomic, strong) id shortcutsChangedObserverToken;
+@property (nonatomic, strong) TGEmptyStateView *loadFailureView;
 
 @end
 
@@ -478,13 +458,31 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 	__weak typeof(self) weakSelf = self;
 	[TGQuickReplyService loadQuickReplyShortcutsWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || !error)
+		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					   seconds:2
-					  onCommit:nil];
+		if (!error) {
+			strongSelf.loadFailureView.hidden = YES;
+			return;
+		}
+		NSString *message = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+		if (strongSelf.shortcuts.count) {
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotLoad() message:message delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			return;
+		}
+		[strongSelf showLoadFailureWithMessage:message];
 	}];
+}
+
+- (void)showLoadFailureWithMessage:(NSString *)message {
+	if (!self.loadFailureView) {
+		self.loadFailureView = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+		self.loadFailureView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		[self.view addSubview:self.loadFailureView];
+	}
+	self.loadFailureView.titleLabel.text = TGStr_Error_QuickReply_CouldNotLoad();
+	self.loadFailureView.bodyLabel.text = message;
+	self.loadFailureView.hidden = NO;
+	[self.loadFailureView centerInBounds:self.view.bounds width:250];
 }
 
 #pragma mark - bridge
@@ -526,10 +524,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 			return;
 		strongSelf.sendingShortcut = NO;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (strongSelf.onSent)
@@ -561,10 +556,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		TGQuickReplyListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotDeleteQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotDelete() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -587,10 +579,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		if (!strongSelf || !error)
 			return;
 		[strongSelf shortcutsChanged];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotReorderQuickReplies()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotReorder() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -641,10 +630,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		}
 	}
 	if (duplicate) {
-		[TGSnackbar showInView:self.view
-						  text:TGStr_QuickReply_ShortcutExistsInlineError()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_ShortcutExists() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -654,20 +640,14 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_InvalidName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[TGQuickReplyService setQuickReplyShortcutNameWithShortcutId:shortcutId name:name completion:^(__unused TDOk *renamed, TDError *renameError) {
 			TGQuickReplyListViewController *innerSelf = weakSelf;
 			if (!innerSelf || !renameError)
 				return;
-			[TGSnackbar showInView:innerSelf.view
-							  text:TGStr_Toast_CouldNotRename()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotRename() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 	}];
 }
@@ -680,10 +660,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 
 	NSString *name = [alertView textFieldAtIndex:0].text;
 	if (!name.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsAName()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -693,10 +670,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_InvalidName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (!text.length) {
@@ -716,10 +690,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsText()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsText() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	[self submitNewShortcutNamed:name text:text];
@@ -732,10 +703,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSaveQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.view

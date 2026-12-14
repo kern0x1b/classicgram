@@ -152,7 +152,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	if ([self blockSendForSlowMode])
 		return;
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 	__typeof__(self.chatId) chatId = self.chatId;
@@ -829,7 +829,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	}
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 
@@ -894,7 +894,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 										 return;
 									 if (error) {
 										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSendPhotos() message:nil];
+										 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSendPhotos() message:nil];
 										 [strongSelf reload];
 										 return;
 									 }

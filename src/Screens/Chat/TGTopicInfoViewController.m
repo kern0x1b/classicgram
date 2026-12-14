@@ -15,12 +15,14 @@
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 #import "TGSnackbar.h"
 
 @interface TGTopicInfoViewController () <TGTopicInfoListHandler>
 @property (nonatomic, strong) TGTopicInfoListBridge *list;
 @property (nonatomic, strong) TDForumTopic *topic;
 @property (nonatomic, strong) NSArray<TDMessage *> *recent;
+@property (nonatomic, copy) NSString *recentErrorText;
 @property (nonatomic, strong) id forumTopicObserverToken;
 @end
 
@@ -122,6 +124,9 @@
 }
 
 - (NSArray *)recentModels {
+	if (self.recentErrorText.length) {
+		return @[@{@"title": self.recentErrorText, @"isEmpty": @YES, @"isRecent": @NO}];
+	}
 	if (!self.recent.count) {
 		return @[@{@"title": TGStr_Conversation_EmptyPlaceholder(), @"isEmpty": @YES, @"isRecent": @NO}];
 	}
@@ -150,10 +155,7 @@
 						   if (!strongSelf)
 							   return;
 						   if (error) {
-							   [TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-								   seconds:2
-								   onCommit:nil];
+							   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Topic_CouldNotLoad() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 							   return;
 						   }
 						   strongSelf.topic = topic;
@@ -171,12 +173,11 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-				text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-				seconds:2
-				onCommit:nil];
+			strongSelf.recentErrorText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf applyModels];
 			return;
 		}
+		strongSelf.recentErrorText = nil;
 		strongSelf.recent = [[result.messages reverseObjectEnumerator] allObjects];
 		[strongSelf applyModels];
 	}];
@@ -196,10 +197,7 @@
 					   if (!strongSelf)
 						   return;
 					   if (error) {
-						   [TGSnackbar showInView:strongSelf.navigationController.view
-										text:TGStr_Chat_CouldNotUnpinAllMessages()
-									 seconds:2
-									onCommit:nil];
+						   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Topic_CouldNotUnpinAll() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						   return;
 					   }
 					   [strongSelf loadTopic];

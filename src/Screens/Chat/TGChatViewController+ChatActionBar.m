@@ -322,7 +322,7 @@
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotBlockUser() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotBlockUser() message:nil];
 		}];
 	}
 	[self recomputeComposerState];
@@ -354,7 +354,7 @@
 				[innerSelf setChatActionBarInfo:nil];
 				return;
 			}
-			[innerSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
+			[innerSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveContact() message:nil];
 		};
 		[strongSelf.navigationController pushViewController:form animated:YES];
 	}];
@@ -399,7 +399,7 @@
 	if (!self.composerState.slowModeBlocked)
 		return NO;
 	NSInteger seconds = MAX(self.composerState.slowModeSecondsRemaining, (NSInteger)1);
-	[self showAlertTitle:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds)) message:nil];
+	[self showAlertTitle:TGStr_Alert_Title_Toast_SlowModeWaitFormat() message:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))];
 	return YES;
 }
 
@@ -631,7 +631,7 @@
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[strongSelf showAlertTitle:TGStr_Toast_CouldNotUnblockUser() message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnblockUser() message:nil];
 	}];
 	[self recomputeComposerState];
 }

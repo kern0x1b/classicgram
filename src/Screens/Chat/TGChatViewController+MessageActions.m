@@ -254,7 +254,7 @@
 		if (saved)
 			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
 		else
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveContact() message:nil];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }

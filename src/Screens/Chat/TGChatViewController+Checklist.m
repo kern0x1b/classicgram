@@ -84,7 +84,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotUpdateChecklistTask() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUpdateChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -113,7 +113,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotAddChecklistTask() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotAddChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -146,7 +146,7 @@
 			case TGChecklistTaskMenuOutcomeHide:
 				break;
 			case TGChecklistTaskMenuOutcomeFailed:
-				[strongSelf showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotEditChecklistTask() message:nil];
 				break;
 		}
 	}];
@@ -247,7 +247,7 @@
 
 	NSString *title = m.checklistTitle;
 	if (!title) {
-		[self showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotEditChecklistTask() message:nil];
 		return;
 	}
 	NSArray *updated = TGChecklistTasksByReplacingTaskId(m.checklistTasks, taskId, text);
@@ -264,7 +264,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotEditChecklistTask() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotEditChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -285,7 +285,7 @@
 
 	NSString *title = m.checklistTitle;
 	if (!title) {
-		[self showAlertTitle:TGStr_Toast_CouldNotDeleteChecklistTask() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotDeleteChecklistTask() message:nil];
 		return;
 	}
 	NSArray *updated = TGChecklistTasksByRemovingTaskId(m.checklistTasks, taskId);
@@ -302,7 +302,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteChecklistTask() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotDeleteChecklistTask() message:nil];
 			return;
 		}
 		[strongSelf reload];

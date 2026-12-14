@@ -1,3 +1,4 @@
+#import "TGAlertView.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TDLib.h"
@@ -64,10 +65,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotSendQuickReply()
-					   seconds:3
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendQuickReply() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 

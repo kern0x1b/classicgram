@@ -9,7 +9,6 @@
 #import "TGEmoji.h"
 #import "TGRichText.h"
 #import "TGTheme.h"
-#import "TGSnackbar.h"
 #import "TGActionSheet.h"
 #import "TGPopupMenu.h"
 #import "TGForwardPicker.h"
@@ -301,12 +300,7 @@
 		NSArray *allowed = availability.emoji;
 		if (allowed.count == 0) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
-			UIView *host = strongSelf.navigationController.view ?: strongSelf.view;
-			if (host)
-				[TGSnackbar showInView:host
-								   text:TGStr_Chat_SendReactionRestricted()
-								seconds:2
-							   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Chat_SendReactionRestricted() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSString *emoji = [TGReactionService quickReactionEmoji];
