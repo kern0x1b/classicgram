@@ -3671,6 +3671,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestFooterFollowsItsText},
 			{"screen_schema_runtime_section_index_for_identifier",
 				TGScreenSchemaRuntimeTestSectionIndexForIdentifier},
+			{"screen_schema_runtime_editing_ended",
+				TGScreenSchemaRuntimeTestEditingEnded},
 			{"screen_schema_runtime_section_index_and_focus",
 				TGScreenSchemaRuntimeTestSectionIndexAndFocus},
 			{"screen_schema_runtime_text_rows_and_limits",

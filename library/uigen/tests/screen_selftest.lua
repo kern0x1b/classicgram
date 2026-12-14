@@ -884,6 +884,12 @@ expect_has(refresh_files["UGVenueController.m"], "screen.refreshAction = ^{ [wea
 expect_has(refresh_files["UGVenueBridge.h"], "- (void)reloadAll;", "the bridge protocol has the refresh method")
 end
 do
+local editing_report, editing_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" onEditingEnd={delegate.editingDone}>'))
+expect(#editing_report.errors == 0, "a Screen with onEditingEnd passes the checker", table.concat(editing_report.errors, "; "))
+local editing_files = editing_emit()
+expect_has(editing_files["UGVenueController.m"], "screen.editingEnded = ^{ [weakSelf.bridge editingDone]; };", "leaving edit mode calls the bridge")
+end
+do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
 expect(#wrapped_report.errors == 0, "a subtitle Cell with titleLines passes the checker", table.concat(wrapped_report.errors, "; "))
 expect_has(wrapped_emit()["UGVenueController.m"], "disclosed:YES] wrappingTitleToLines:2]", "a subtitle row wraps its title to the given lines")

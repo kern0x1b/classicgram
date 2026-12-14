@@ -129,6 +129,7 @@ declare module "uigen" {
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
     onRefresh?: EventValue;
+    onEditingEnd?: EventValue;
     plainWhen?: boolean;
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;

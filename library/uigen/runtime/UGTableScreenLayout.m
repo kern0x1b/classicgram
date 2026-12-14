@@ -274,6 +274,10 @@ BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut) {
 	return width >= 1 && fabs(width - laidOut) >= 0.5f;
 }
 
+BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing) {
+	return wasEditing && !editing;
+}
+
 NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *title) {
 	NSArray *sections = screen.sections;
 	for (NSUInteger section = 0; section < sections.count; section++) {

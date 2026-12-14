@@ -15,7 +15,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -2179,6 +2179,9 @@ local function build_method(ctx)
     end
     if props.onRefresh then
         body[#body + 1] = "screen.refreshAction = " .. delegate_block(props.onRefresh, ctx) .. ";"
+    end
+    if props.onEditingEnd then
+        body[#body + 1] = "screen.editingEnded = " .. delegate_block(props.onEditingEnd, ctx) .. ";"
     end
     if props.indexTitles then
         local titles = props.indexTitles

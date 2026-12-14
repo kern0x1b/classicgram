@@ -125,6 +125,16 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestEditingEnded(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, UGTableScreenEditingEnded(YES, NO), "leaving edit mode ends editing");
+	TGTestExpectTrue(&outcome, !UGTableScreenEditingEnded(NO, NO), "a table that was not editing does not end editing");
+	TGTestExpectTrue(&outcome, !UGTableScreenEditingEnded(YES, YES), "staying in edit mode does not end editing");
+	TGTestExpectTrue(&outcome, !UGTableScreenEditingEnded(NO, YES), "entering edit mode does not end editing");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexForIdentifier(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

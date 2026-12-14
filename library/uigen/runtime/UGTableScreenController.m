@@ -220,9 +220,12 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated {
+	BOOL wasEditing = self.isEditing;
 	[super setEditing:editing animated:animated];
 	if (self.isViewLoaded)
 		[self updateBarItems];
+	if (UGTableScreenEditingEnded(wasEditing, editing) && self.screen.editingEnded)
+		self.screen.editingEnded();
 }
 
 - (void)updateRefreshControl {
