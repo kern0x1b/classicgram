@@ -76,6 +76,7 @@
     "group_members": {"$ref": "screens/groups/group_members.tsx"},
     "appearance": {"$ref": "screens/settings/appearance.tsx"},
     "colour": {"$ref": "screens/misc/colour.tsx"},
+    "qr_code": {"$ref": "screens/misc/qr_code.tsx"},
     "owned_sets": {"$ref": "screens/stickers/owned_sets.tsx"},
     "story_menu": {"$ref": "screens/stories/story_menu.tsx"},
     "story_text": {"$ref": "screens/stories/story_text.tsx"},

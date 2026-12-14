@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
+#import "TGQRCodeController.h"
 
-@interface TGQRCodeViewController : UIViewController
+@interface TGQRCodeViewController : TGQRCodeController
 - (id)initWithLink:(NSString *)link caption:(NSString *)caption;
 - (id)initWithLink:(NSString *)link
 		   caption:(NSString *)caption
