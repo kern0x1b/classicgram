@@ -11,6 +11,8 @@
 #import "TGImageRender.h"
 #import "TGVideoCaptureArt.h"
 #import "TGVideoCaptureLayout.h"
+#import "TGVideoCaptureSession.h"
+#import "TGVideoCaptureGesture.h"
 
 static const NSTimeInterval kVideoCaptureMinimum = 0.6;
 
@@ -18,8 +20,6 @@ static const CGFloat kNoteCircleSide = 216.0f;
 static const CGFloat kNoteShadowInset = 19.0f;
 static const CGFloat kNoteRingSide = 234.0f;
 static const CGFloat kNoteRingWidth = 4.0f;
-static const CGFloat kNoteCancelSlide = 110.0f;
-static const CGFloat kNoteLockRise = 46.0f;
 
 typedef NS_ENUM(NSInteger, TGNoteStage) {
 	TGNoteStageIdle = 0,
@@ -31,9 +31,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 @property (nonatomic, assign) BOOL roundVideoNote;
 @property (nonatomic, assign) BOOL reviewing;
-@property (nonatomic, assign) BOOL prepared;
-
-@property (nonatomic, strong) TGVideoRecorder *recorder;
+@property (nonatomic, strong) TGVideoCaptureSession *session;
 
 @property (nonatomic, strong) UIView *stage;
 @property (nonatomic, strong) CAShapeLayer *progressRing;
@@ -66,7 +64,6 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 @property (nonatomic, assign) TGNoteStage noteStage;
 @property (nonatomic, assign) BOOL locked;
 @property (nonatomic, assign) BOOL holding;
-@property (nonatomic, assign) BOOL startWhenReady;
 @property (nonatomic, assign) BOOL sendWhenFinished;
 @property (nonatomic, assign) BOOL previewMuted;
 @property (nonatomic, assign) BOOL sendingResult;
@@ -98,9 +95,9 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	if (self) {
 		_roundVideoNote = round;
 		TGVideoRecorderMode mode = round ? TGVideoRecorderModeNote : TGVideoRecorderModeVideo;
-		_recorder = [[TGVideoRecorder alloc] initWithMode:mode];
-		_recorder.delegate = self;
-		_maximumDuration = _recorder.maximumDuration;
+		_session = [[TGVideoCaptureSession alloc] initWithMode:mode];
+		_session.recorder.delegate = self;
+		_maximumDuration = _session.recorder.maximumDuration;
 		_minimumDuration = kVideoCaptureMinimum;
 		_previewMuted = YES;
 		self.wantsFullScreenLayout = YES;
@@ -119,8 +116,8 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	if (_stagePreviewReachedEndObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_stagePreviewReachedEndObserverToken];
 	[_player pause];
-	_recorder.delegate = nil;
-	[_recorder teardown];
+	_session.recorder.delegate = nil;
+	[_session.recorder teardown];
 }
 
 - (void)viewDidLoad {
@@ -419,11 +416,11 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 - (void)beginHold {
 	self.holding = YES;
-	self.startWhenReady = YES;
+	self.session.startWhenReady = YES;
 	self.sendWhenFinished = YES;
-	if (!self.prepared)
+	if (!self.session.prepared)
 		[self startSession];
-	if (self.recorder.ready)
+	if (self.session.recorder.ready)
 		[self beginRecording];
 }
 
@@ -431,23 +428,24 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	if (!self.holding || self.noteStage == TGNoteStagePreview)
 		return;
 
-	if (offset.x < -kNoteCancelSlide) {
-		[self cancelHold];
-		return;
-	}
-	if (offset.y < -kNoteLockRise) {
-		[self engageLock];
-		return;
+	switch ([TGVideoCaptureGesture actionForOffset:offset]) {
+		case TGVideoCaptureHoldActionCancel:
+			[self cancelHold];
+			return;
+		case TGVideoCaptureHoldActionLock:
+			[self engageLock];
+			return;
+		default:
+			break;
 	}
 
-	CGFloat slide = MAX(0.0f, -offset.x - 5.0f);
+	CGFloat slide = [TGVideoCaptureGesture slideForOffset:offset];
 	self.noteSlide.transform = CGAffineTransformMakeTranslation(-slide, 0);
-	CGFloat free = self.slideFree;
-	CGFloat drag = slide > free ? free - slide : 0.0f;
+	CGFloat drag = [TGVideoCaptureGesture dragForSlide:slide free:self.slideFree];
 	self.noteDot.transform = CGAffineTransformMakeTranslation(drag, 0);
 	self.noteClock.transform = CGAffineTransformMakeTranslation(drag, 0);
 
-	CGFloat rise = MIN(kNoteLockRise, MAX(0.0f, -offset.y));
+	CGFloat rise = [TGVideoCaptureGesture riseForOffset:offset];
 	self.lockPlate.alpha = MIN(1.0f, rise / 12.0f);
 	self.lockPlate.transform = CGAffineTransformMakeTranslation(0, -rise / 4.0f);
 }
@@ -462,7 +460,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	self.lockPlate.image = [TGVideoCaptureArt lockPlateEngaged:YES];
 	self.lockPlate.alpha = 1.0f;
 	[UIView animateWithDuration:0.2 animations:^{
-		self.lockPlate.transform = CGAffineTransformMakeTranslation(0, -kNoteLockRise / 4.0f);
+		self.lockPlate.transform = CGAffineTransformMakeTranslation(0, -[TGVideoCaptureGesture lockRise] / 4.0f);
 	} completion:^(BOOL finished) {
 		[UIView animateWithDuration:0.25 delay:0.25 options:0 animations:^{
 			self.lockPlate.alpha = 0.0f;
@@ -496,30 +494,30 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 		[self cancelHold];
 		return;
 	}
-	if (self.recorder.duration < self.minimumDuration) {
+	if (self.session.recorder.duration < self.minimumDuration) {
 		[self cancelHold];
 		return;
 	}
 	self.sendWhenFinished = YES;
 	[self stopNoteRecordingChrome];
-	[self.recorder stopRecording];
+	[self.session.recorder stopRecording];
 }
 
 - (void)cancelHold {
 	self.holding = NO;
 	self.sendWhenFinished = NO;
-	if (self.recorder.recording)
-		[self.recorder cancel];
+	if (self.session.recorder.recording)
+		[self.session.recorder cancel];
 	[self cancelPressed];
 }
 
 - (void)beginLockedRecording {
-	self.startWhenReady = YES;
+	self.session.startWhenReady = YES;
 	self.sendWhenFinished = NO;
 	self.holding = NO;
-	if (!self.prepared)
+	if (!self.session.prepared)
 		[self startSession];
-	if (self.recorder.ready)
+	if (self.session.recorder.ready)
 		[self beginRecording];
 
 	self.noteSlide.alpha = 0.0f;
@@ -532,9 +530,9 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 - (void)stopPressed {
 	self.noteStop.userInteractionEnabled = NO;
 	self.sendWhenFinished = NO;
-	if (self.recorder.recording) {
+	if (self.session.recorder.recording) {
 		[self stopNoteRecordingChrome];
-		[self.recorder stopRecording];
+		[self.session.recorder stopRecording];
 	}
 }
 
@@ -622,7 +620,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	}];
 	[self.player play];
 
-	self.recorder.previewLayer.hidden = YES;
+	self.session.recorder.previewLayer.hidden = YES;
 }
 
 - (void)applyPreviewVolume:(float)volume {
@@ -681,7 +679,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 }
 
 - (void)attachPreviewLayer {
-	CALayer *preview = self.recorder.previewLayer;
+	CALayer *preview = self.session.recorder.previewLayer;
 	if (preview == nil || self.stage == nil)
 		return;
 	[CATransaction begin];
@@ -856,34 +854,24 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 }
 
 - (void)startSession {
-	if (!self.prepared) {
-		self.prepared = YES;
-		[self.recorder prepare];
-	}
+	[self.session prepare];
 	[self attachPreviewLayer];
-	self.shutter.enabled = self.recorder.ready;
+	self.shutter.enabled = self.session.recorder.ready;
 	[self updateChrome];
 }
 
 - (void)stopSession {
-	if (!self.prepared)
-		return;
-	self.prepared = NO;
-	[self.recorder teardown];
+	[self.session stop];
 }
 
 - (void)shutterPressed {
-	if (self.recorder.recording)
-		[self.recorder stopRecording];
-	else
-		[self beginRecording];
+	[self.session toggleRecording];
 }
 
 - (void)beginRecording {
-	if (!self.prepared)
+	if (!self.session.prepared)
 		[self startSession];
-	self.startWhenReady = NO;
-	[self.recorder startRecording];
+	[self.session startRecording];
 }
 
 - (void)showRecordingChrome {
@@ -913,7 +901,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self attachPreviewLayer];
 	self.shutter.enabled = YES;
 	[self updateChrome];
-	if (self.startWhenReady && !recorder.recording)
+	if (self.session.startWhenReady && !recorder.recording)
 		[self beginRecording];
 }
 
@@ -1082,13 +1070,13 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 - (void)updateChrome {
 	if (self.roundVideoNote)
 		return;
-	self.flip.hidden = self.reviewing || self.recorder.recording || !self.recorder.canSwitchCamera;
+	self.flip.hidden = self.reviewing || self.session.recorder.recording || !self.session.recorder.canSwitchCamera;
 	self.progressRing.hidden = self.reviewing;
-	self.recorder.previewLayer.hidden = self.reviewing;
+	self.session.recorder.previewLayer.hidden = self.reviewing;
 }
 
 - (void)flipPressed {
-	if (self.recorder.recording || !self.recorder.canSwitchCamera)
+	if (self.session.recorder.recording || !self.session.recorder.canSwitchCamera)
 		return;
 
 	UIView *snapshot = [[UIView alloc] initWithFrame:self.stage.bounds];
@@ -1137,8 +1125,8 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 - (void)cancelPressed {
 	self.holding = NO;
-	if (self.recorder.recording) {
-		[self.recorder cancel];
+	if (self.session.recorder.recording) {
+		[self.session.recorder cancel];
 		if (!self.roundVideoNote) {
 			[self resetToCamera];
 			return;
