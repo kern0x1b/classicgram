@@ -7,6 +7,7 @@
 #import "TGClient+Channels.h"
 #import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
+#import "TGDiscussionCandidate.h"
 #import "TGChatSummary.h"
 #import "TGFlattenMessages.h"
 #import "TGLocalization.h"
@@ -93,7 +94,7 @@ static TDError *TGChFailure(NSString *message) {
 }
 
 - (void)tgch_discussionCandidateForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *entry, TDError *error))completion {
+							 completion:(void (^)(TGDiscussionCandidate *candidate, TDError *error))completion {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			completion(nil, error);
@@ -101,31 +102,27 @@ static TDError *TGChFailure(NSString *message) {
 		}
 		TDChatType *type = chat.type;
 		if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			completion(@{@"id" : @(chatId), @"title" : chat.title, @"ineligibility" : @"needsUpgrade"}, nil);
+			completion([TGDiscussionCandidate candidateWithChatId:chatId title:chat.title ineligibility:TGDiscussionIneligibilityNeedsUpgrade], nil);
 			return;
 		}
 		if (type.kind != TDChatTypeKindChatTypeSupergroup) {
 			completion(nil, nil);
 			return;
 		}
-		NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"id" : @(chatId),
-			@"title" : chat.title,
-		}];
+		NSString *title = chat.title;
 		[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId]
 			typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
 				if (fullError) {
 					completion(nil, fullError);
 					return;
 				}
-				if (!full.isAllHistoryAvailable)
-					entry[@"ineligibility"] = @"needsHistoryToggle";
-				completion(entry, nil);
+				TGDiscussionIneligibility ineligibility = full.isAllHistoryAvailable ? TGDiscussionIneligibilityNone : TGDiscussionIneligibilityNeedsHistoryToggle;
+				completion([TGDiscussionCandidate candidateWithChatId:chatId title:title ineligibility:ineligibility], nil);
 			}];
 	}];
 }
 
-- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
+- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray<TGDiscussionCandidate *> *chats, TDError *error))completion {
 	[self sendFunction:[[TDGetSuitableDiscussionChats alloc] init] typedCompletion:^(TDChats *result, TDError *error) {
 		if (error) {
 			if (completion)
@@ -146,20 +143,20 @@ static TDError *TGChFailure(NSString *message) {
 		for (NSUInteger i = 0; i < ids.count; i++) {
 			NSUInteger index = i;
 			[self tgch_discussionCandidateForChat:ids[i].longLongValue
-									   completion:^(NSDictionary *entry, TDError *candidateError) {
+									   completion:^(TGDiscussionCandidate *candidate, TDError *candidateError) {
 				if (candidateError)
 					firstError = firstError ?: candidateError;
-				else if (entry)
-					candidates[index] = entry;
+				else if (candidate)
+					candidates[index] = candidate;
 				if (--pending > 0 || !completion)
 					return;
 				if (firstError) {
 					completion(nil, firstError);
 					return;
 				}
-				NSMutableArray *out = [NSMutableArray array];
+				NSMutableArray<TGDiscussionCandidate *> *out = [NSMutableArray array];
 				for (id entry in candidates)
-					if ([entry isKindOfClass:NSDictionary.class])
+					if ([entry isKindOfClass:TGDiscussionCandidate.class])
 						[out addObject:entry];
 				completion(out, nil);
 			}];

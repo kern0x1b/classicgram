@@ -706,29 +706,24 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray<TGDiscussionCandidate *> *chats, TDError *error) {
 		if (error) {
 			[weakSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
-		NSMutableArray *usable = [NSMutableArray array];
-		if (![chats isKindOfClass:[NSArray class]])
-			chats = @[];
-		for (id chat in chats) {
-			if (![chat isKindOfClass:[NSDictionary class]])
-				continue;
-			if (TGProfileInt64(chat[@"id"]))
+		NSMutableArray<TGDiscussionCandidate *> *usable = [NSMutableArray array];
+		for (TGDiscussionCandidate *chat in chats)
+			if (chat.chatId)
 				[usable addObject:chat];
-		}
 		if (!usable.count) {
 			[weakSelf showToast:TGStr_Toast_NoGroupToLink()];
 			return;
 		}
 		weakSelf.discussionCandidates = usable;
 		NSMutableArray *titles = [NSMutableArray array];
-		for (NSDictionary *chat in usable) {
-			NSString *title = TGProfileText(chat[@"title"]) ?: TGStr_Conversation_InfoGroup();
-			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat[@"ineligibility"]];
+		for (TGDiscussionCandidate *chat in usable) {
+			NSString *title = TGProfileText(chat.title) ?: TGStr_Conversation_InfoGroup();
+			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat.ineligibility];
 			if (suffix.length)
 				title = [NSString stringWithFormat:@"%@ (%@)", title, suffix];
 			[titles addObject:title];
@@ -767,22 +762,26 @@
 	}];
 }
 
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag {
-	if (![tag isKindOfClass:NSString.class])
-		return nil;
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
-	return nil;
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
+		case TGDiscussionIneligibilityNone:
+			return nil;
+	}
 }
 
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag {
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Toast_DiscussionGroupNeedsUpgrade();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
-	return TGStr_Toast_CouldNotChangeDiscussionGroup();
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Toast_DiscussionGroupNeedsUpgrade();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
+		case TGDiscussionIneligibilityNone:
+			return TGStr_Toast_CouldNotChangeDiscussionGroup();
+	}
 }
 
 - (void)showSimilarChannels {
