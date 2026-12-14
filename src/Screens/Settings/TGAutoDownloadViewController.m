@@ -1,4 +1,5 @@
 #import "TGAutoDownloadViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAutoDownloadListBridge.h"
 #import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadKindViewController.h"
@@ -7,7 +8,6 @@
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
 #import "TGPreferences.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 
 static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDownloadSettings *settings, BOOL useLess) {
@@ -63,10 +63,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 			return;
 		[TGPreferences setUseLessDataForCalls:previous];
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
 	}];
 }
 

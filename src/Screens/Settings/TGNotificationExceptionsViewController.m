@@ -1,4 +1,5 @@
 #import "TGNotificationExceptionsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationCatalog.h"
 #import "TGNotificationExceptionsListBridge.h"
 #import "TGNotificationExceptionFields.h"
@@ -6,7 +7,6 @@
 #import "TDError.h"
 #import "TGSettingsService.h"
 #import "TGPopupMenu.h"
-#import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"
 #import "TGListLoadFailure.h"
@@ -193,10 +193,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 }
 
 - (void)reportExceptionSettingCouldNotBeChanged {
-	[TGSnackbar showInView:self.view
-					   text:TGStr_Toast_CouldNotChangeNotificationSettings()
-					seconds:2
-				   onCommit:nil];
+	TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), TGStr_Toast_CouldNotChangeNotificationSettings());
 }
 
 - (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted {
@@ -291,10 +288,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		strongSelf.exceptions = restored;
 		strongSelf.list.models = [strongSelf exceptionModels];
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeNotificationException()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationExceptionTitle(), TGStr_Toast_CouldNotChangeNotificationException());
 	}];
 }
 

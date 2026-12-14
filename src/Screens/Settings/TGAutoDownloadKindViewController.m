@@ -1,4 +1,5 @@
 #import "TGAutoDownloadKindViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAutoDownloadKindListBridge.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -7,7 +8,6 @@
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
 #import "TGByteFormat.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 
 static NSArray *TGAutoDownloadKindKeys(void) {
@@ -193,10 +193,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
 	}];
 }
 
@@ -276,10 +273,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		if (!strongSelf)
 			return;
 		if (!preset) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-							seconds:2
-						   onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
 			return;
 		}
 		TDAutoDownloadSettings *previous = [strongSelf.draft settings];
@@ -302,10 +296,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			innerSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
 			[TGAutoDownloadPresets rememberPreset:previousPresetName forNetwork:innerSelf.networkKind];
 			[innerSelf refreshScreen];
-			[TGSnackbar showInView:innerSelf.view
-							   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-							seconds:2
-						   onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
 		}];
 	}];
 }

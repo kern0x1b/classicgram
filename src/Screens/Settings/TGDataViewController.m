@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGComplaintAlert.h"
 #import "TGFriendlyError.h"
 #import "TGDataViewController.h"
@@ -18,7 +19,6 @@
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGSettingsDefaults.h"
-#import "TGSnackbar.h"
 #import "TGStorageViewController.h"
 #import "TGStrings.h"
 #import "TGWebBrowserSettingsViewController.h"
@@ -137,10 +137,7 @@ static NSArray *TGDataArchiveTitles(void) {
 			return;
 		if (error) {
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotChangeDataSaver()
-							seconds:2
-						   onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_DataSaverTitle(), TGStr_Toast_CouldNotChangeDataSaver());
 			return;
 		}
 		[strongSelf applyDataSaver:enabled];
@@ -156,10 +153,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Toast_CouldNotChangeAutoDownloadSettings());
 	};
 
 	if (on) {

@@ -1,11 +1,11 @@
 #import "TGSessionsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGSessionsListBridge.h"
 #import "TGSessionFields.h"
 #import "TGSessionDetailViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGActionSheet.h"
 #import "TGQRViewController.h"
-#import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGLoginLinkRecognition.h"
 #import "TGSessionsService.h"
@@ -213,10 +213,7 @@
 			if (!ok) {
 				[strongSelf refresh];
 				if (strongSelf)
-					[TGSnackbar showInView:[strongSelf sheetHostView]
-									  text:TGStr_AuthSessions_TerminateSessionFailed()
-								   seconds:2
-								  onCommit:nil];
+					TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), TGStr_AuthSessions_TerminateSessionFailed());
 			}
 		}];
 	}
@@ -248,10 +245,7 @@
 		TGSessionsViewController *strongSelf = weakSelf;
 		[strongSelf refresh];
 		if (!ok && strongSelf)
-			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGStr_AuthSessions_TerminateAllSessionsFailed()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionsTerminateTitle(), TGStr_AuthSessions_TerminateAllSessionsFailed());
 	}];
 }
 
@@ -311,10 +305,7 @@
 					  return;
 				  innerSelf.ttlDays = previous;
 				  [innerSelf refreshScreen];
-				  [TGSnackbar showInView:[innerSelf sheetHostView]
-									text:TGStr_Toast_CouldNotChangeSessionTimeout()
-								 seconds:2
-								onCommit:nil];
+				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), TGStr_Toast_CouldNotChangeSessionTimeout());
 			  }];
 		  }
 			   target:self];
