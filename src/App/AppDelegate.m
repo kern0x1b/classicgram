@@ -204,7 +204,7 @@
 - (BOOL)handleURL:(NSURL *)url {
 #if TG_INTERNAL_BUILD
 	if ([url.scheme isEqualToString:TG_DEBUG_SCHEME])
-		return [self handleDebugHarnessURL:url];
+		return [self.debugHarness handleDebugHarnessURL:url];
 #endif
 	return [self.appCoordinator handleAppURL:url];
 }

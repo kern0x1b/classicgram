@@ -18,6 +18,8 @@ TGEmojiGlyphs *TGEmojiSystemGlyphs(void);
 
 void TGEmojiLogHealthOnce(void);
 
+void TGEmojiPurgeImages(void);
+
 UIFont *TGEmojiFontOfSize(CGFloat size);
 
 BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *colour,

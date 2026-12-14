@@ -4,17 +4,16 @@
 #import "TGLaunchTiming.h"
 #import "TGMemorySampler.h"
 #import "TGTDLibStarter.h"
-
-extern void TGEmojiPurgeImages(void);
-
-@protocol TGTabBarHitTesting <NSObject>
-- (int)indexForLocation:(CGPoint)location;
-- (int)tabForSlot:(int)slot;
-@end
+#if TG_INTERNAL_BUILD
+#import "TGDebugHarness.h"
+#endif
 
 @interface AppDelegate ()
 
 @property (nonatomic, strong) TGTDLibStarter *tdlibStarter;
+#if TG_INTERNAL_BUILD
+@property (nonatomic, strong) TGDebugHarness *debugHarness;
+#endif
 
 @end
 

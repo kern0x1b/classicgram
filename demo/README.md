@@ -250,8 +250,8 @@ the generated table (section 1), so a new function in a schema bump answers 501 
      `src/Utilities/TGFlavorHooks.m` (see the outward actions above).
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
-  8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
-     The harness URL scheme in the demo is `telegramdemo://` (the bundle's devrun entry). The harness build keeps
+  8. The file set is `harness or demo` in `xmake.lua:593`, so `TGDebugHarness.m` is compiled into the demo.
+     The harness URL scheme in the demo is `telegramdemo://` (`src/App/TGDebugScheme.h`). The harness build keeps
      `telegramdev://`.
   9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one
      scheme, `telegramdemo`. `tools/demo/generate.lua` writes it, and `xmake.lua:625` selects it for this target. The

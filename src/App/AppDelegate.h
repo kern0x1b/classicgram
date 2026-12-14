@@ -18,7 +18,6 @@ void TGMemMark(NSString *tag);
 @property (nonatomic, strong) NSString *filesCache;
 @property (nonatomic, strong) NSString *thumbDocCache;
 
-@property (nonatomic, strong) NSDate *lastHarnessCommandDate;
 @property (nonatomic, strong) NSString *token;
 @property (nonatomic, assign) BOOL showNotifications;
 @property (nonatomic, assign) BOOL deferredUIBuild;
