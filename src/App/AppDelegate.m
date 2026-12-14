@@ -1304,7 +1304,6 @@ static void TGWatchForIncomingCalls(void) {
 			break;
 		case TGAuthStateWaitCode:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showCodeStepWithPhoneNumber:self.currentPhoneNumber];
 			break;
 		case TGAuthStateWaitEmailAddress:
 			[self showLoginUI];
@@ -1346,8 +1345,13 @@ static void TGWatchForIncomingCalls(void) {
 
 	if (state == TGAuthStateWaitPhoneNumber)
 		[self.loginCoordinator showPhoneStep];
-	else
+	else if (state != TGAuthStateWaitCode)
 		[self.loginCoordinator leavePhoneStep];
+
+	if (state == TGAuthStateWaitCode)
+		[self.loginCoordinator showCodeStep];
+	else
+		[self.loginCoordinator leaveCodeStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {

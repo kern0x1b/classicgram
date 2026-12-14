@@ -1,10 +1,12 @@
 #import "TGLoginCoordinator.h"
 #import "TGLoginPhoneViewController.h"
+#import "TGLoginCodeViewController.h"
 #import "TGLoginViewControllerInternal.h"
 
 @interface TGLoginCoordinator ()
 
 @property (nonatomic, weak) UIWindow *window;
+@property (nonatomic, strong, nullable) TGLoginCodeViewController *codeViewController;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
 @property (nonatomic, strong, nullable) TGLoginPhoneViewController *phoneViewController;
@@ -94,7 +96,39 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
+- (void)showCodeStep {
+	if (self.codeViewController != nil || self.loginSession == nil)
+		return;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+
+	TGLoginCodeViewController *code = [[TGLoginCodeViewController alloc] initWithSession:self.loginSession];
+	__weak typeof(self) weakSelf = self;
+	code.onBack = ^{
+		[weakSelf leaveCodeStep];
+	};
+	self.codeViewController = code;
+	[nav pushViewController:code animated:NO];
+}
+
+- (void)leaveCodeStep {
+	TGLoginCodeViewController *code = self.codeViewController;
+	if (code == nil)
+		return;
+	self.codeViewController = nil;
+	UINavigationController *nav = code.navigationController;
+	if (nav.topViewController == code) {
+		[nav popViewControllerAnimated:YES];
+		return;
+	}
+	NSMutableArray *stack = [nav.viewControllers mutableCopy];
+	[stack removeObject:code];
+	[nav setViewControllers:stack animated:NO];
+}
+
 - (void)finish {
+	self.codeViewController = nil;
 	self.phoneViewController = nil;
 	self.loginSession = nil;
 	self.loginViewController = nil;
