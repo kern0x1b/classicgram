@@ -331,24 +331,23 @@
 								   provider:(NSString *)provider
 									venueId:(NSString *)venueId
 									 anchor:(CGRect)anchor {
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *mapsAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:nil];
+	mapsAction.handler = ^{
+		[weakSelf openAreaMapAtLatitude:latitude longitude:longitude title:title];
+	};
+	TGActionSheetAction *searchAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:nil];
+	searchAction.handler = ^{
+		[weakSelf openVenueSearchWithProvider:provider venueId:venueId title:title];
+	};
 	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:@"maps"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:@"search"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+			mapsAction,
+		searchAction,
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil
 											  type:TGActionSheetActionTypeCancel],
 		nil];
-	__weak typeof(self) weakSelf = self;
-	void (^chosen)(id, NSString *) = ^(__unused id target, NSString *action) {
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if ([action isEqualToString:@"maps"])
-			[strongSelf openAreaMapAtLatitude:latitude longitude:longitude title:title];
-		else if ([action isEqualToString:@"search"])
-			[strongSelf openVenueSearchWithProvider:provider venueId:venueId title:title];
-	};
 	NSString *sheetTitle = title.length > 0 ? title : nil;
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:sheetTitle actions:actions actionBlock:chosen target:self];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:sheetTitle actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:anchor inView:self.view];
 }
 
