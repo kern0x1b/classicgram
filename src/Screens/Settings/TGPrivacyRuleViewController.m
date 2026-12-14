@@ -16,7 +16,7 @@
 @interface TGPrivacyRuleViewController () <TGPrivacyRuleListHandler>
 @property (nonatomic, strong) TGPrivacyRuleListBridge *list;
 @property (nonatomic, strong) NSString *setting;
-@property (nonatomic, strong) NSString *value;
+@property (nonatomic, assign) TGPrivacyBaseValue value;
 @property (nonatomic, strong) NSArray *allowedUsers;
 @property (nonatomic, strong) NSArray *restrictedUsers;
 @property (nonatomic, strong) NSArray *allowedChats;
@@ -46,7 +46,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error || !rule.value) {
+		if (error || rule.value == TGPrivacyBaseValueUnknown) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
 			completion(@{@"values": @[], @"exceptions": @[]}, nil);
 			return;
@@ -75,28 +75,32 @@
 
 - (NSArray *)values {
 	if ([self.setting isEqualToString:@"AllowFindingByPhoneNumber"])
-		return [NSArray arrayWithObjects:@"everybody", @"contacts", nil];
-	return [NSArray arrayWithObjects:@"everybody", @"contacts", @"nobody", nil];
+		return @[@(TGPrivacyBaseValueEverybody), @(TGPrivacyBaseValueContacts)];
+	return @[@(TGPrivacyBaseValueEverybody), @(TGPrivacyBaseValueContacts), @(TGPrivacyBaseValueNobody)];
 }
 
-- (NSString *)titleForValue:(NSString *)value {
-	if ([value isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([value isEqualToString:@"nobody"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
+- (NSString *)titleForValue:(TGPrivacyBaseValue)value {
+	switch (value) {
+		case TGPrivacyBaseValueContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGPrivacyBaseValueNobody:
+			return TGStr_PrivacySettings_LastSeenNobody();
+		case TGPrivacyBaseValueEverybody:
+		case TGPrivacyBaseValueUnknown:
+			return TGStr_PrivacySettings_LastSeenEverybody();
+	}
 }
 
 - (BOOL)showsAllowedRow {
 	if (![TGPrivacyRule settingSupportsExceptions:self.setting])
 		return NO;
-	return ![self.value isEqualToString:@"everybody"];
+	return self.value != TGPrivacyBaseValueEverybody;
 }
 
 - (BOOL)showsRestrictedRow {
 	if (![TGPrivacyRule settingSupportsExceptions:self.setting])
 		return NO;
-	return ![self.value isEqualToString:@"nobody"];
+	return self.value != TGPrivacyBaseValueNobody;
 }
 
 - (BOOL)showsBotsRow {
@@ -104,7 +108,7 @@
 }
 
 - (BOOL)showsPremiumRow {
-	return self.loaded && [self.setting isEqualToString:@"AllowChatInvites"] && ![self.value isEqualToString:@"everybody"];
+	return self.loaded && [self.setting isEqualToString:@"AllowChatInvites"] && self.value != TGPrivacyBaseValueEverybody;
 }
 
 - (BOOL)showsExceptions {
@@ -125,13 +129,14 @@
 	NSMutableArray *models = [NSMutableArray array];
 	if (!self.loaded)
 		return models;
-	for (NSString *value in [self values]) {
+	for (NSNumber *boxed in [self values]) {
+		TGPrivacyBaseValue value = (TGPrivacyBaseValue)boxed.integerValue;
 		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
-		model.identifier = [@"value_" stringByAppendingString:value];
+		model.identifier = [@"value_" stringByAppendingString:TGPrivacyBaseValueName(value)];
 		model.title = [self titleForValue:value];
 		model.isCheck = YES;
-		model.selected = [value isEqualToString:self.value];
-		model.key = value;
+		model.selected = value == self.value;
+		model.key = TGPrivacyBaseValueName(value);
 		[models addObject:model];
 	}
 	return models;
@@ -160,7 +165,7 @@
 		[models addObject:model];
 	}
 	if ([self showsBotsRow]) {
-		BOOL everybody = [self.value isEqualToString:@"everybody"];
+		BOOL everybody = self.value == TGPrivacyBaseValueEverybody;
 		TGPrivacyRuleRowModel *model = [[TGPrivacyRuleRowModel alloc] init];
 		model.identifier = @"bots";
 		model.title = everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots();
@@ -188,7 +193,7 @@
 }
 
 - (void)selectValuesModel:(TGPrivacyRuleRowModel *)model {
-	[self chooseValue:model.key];
+	[self chooseValue:TGPrivacyBaseValueNamed(model.key)];
 }
 
 - (BOOL)isSelectedValuesModel:(TGPrivacyRuleRowModel *)model {
@@ -257,7 +262,7 @@
 	BOOL previousRestrictBots = self.restrictBots;
 	BOOL previousPremium = self.allowPremiumUsers;
 
-	if ([self.value isEqualToString:@"everybody"])
+	if (self.value == TGPrivacyBaseValueEverybody)
 		self.restrictBots = on;
 	else
 		self.allowBots = on;
@@ -328,11 +333,11 @@
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
-- (void)chooseValue:(NSString *)picked {
-	if (!self.loaded || [picked isEqualToString:self.value])
+- (void)chooseValue:(TGPrivacyBaseValue)picked {
+	if (!self.loaded || picked == self.value)
 		return;
 
-	NSString *previous = self.value;
+	TGPrivacyBaseValue previous = self.value;
 	self.value = picked;
 	[self refreshModels];
 
