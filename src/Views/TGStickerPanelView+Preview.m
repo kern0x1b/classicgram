@@ -7,7 +7,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @implementation TGStickerPanelView (Preview)
 
@@ -249,10 +249,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[TGSnackbar showInView:strongSelf.window ?: strongSelf
-									   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
-									seconds:2
-								   onCommit:nil];
+					[TGAlertView presentErrorWithTitle:TGStr_Stickers_CouldNotRemoveFromFavorites() message:nil];
 					return;
 				}
 				[strongSelf refreshFavourites];
@@ -265,10 +262,7 @@
 			if (!strongSelf)
 				return;
 			if (error)
-				[TGSnackbar showInView:strongSelf.window ?: strongSelf
-								   text:TGStr_Stickers_CouldNotAddToFavorites()
-								seconds:2
-							   onCommit:nil];
+				[TGAlertView presentErrorWithTitle:TGStr_Stickers_CouldNotAddToFavorites() message:nil];
 			[strongSelf refreshFavourites];
 		}];
 		return;

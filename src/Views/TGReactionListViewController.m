@@ -15,7 +15,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @interface TGReactionListViewController () <TGReactionListListHandler> {
 	int64_t _chatId;
@@ -392,10 +392,7 @@
 			return;
 		if (!ok) {
 			[strongSelf reload];
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotModerateReactions()
-							seconds:2
-						   onCommit:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotModerateReactions() message:nil];
 			return;
 		}
 		[strongSelf removeRowsFromSender:senderId];

@@ -86,7 +86,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		return YES;
 	}
 
-	[self showLinkCouldNotBeOpenedToast];
+	[self showLinkCouldNotBeOpenedAlert];
 	return YES;
 }
 
@@ -122,7 +122,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				[strongSelf openChatInviteLinkURL:invite];
 				return;
 			}
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeUserToken) {
@@ -131,10 +131,10 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				[strongSelf openUserTokenLinkURL:token];
 				return;
 			}
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
-		[strongSelf showLinkCouldNotBeOpenedToast];
+		[strongSelf showLinkCouldNotBeOpenedAlert];
 	}];
 }
 
@@ -145,7 +145,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (!info) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		int64_t known = info.chatId;
@@ -230,7 +230,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 										message:TGStr_Chat_VerificationDeclinedMessage()];
 			return;
 		}
-		[strongSelf showLinkCouldNotBeOpenedToast];
+		[strongSelf showLinkCouldNotBeOpenedAlert];
 	}];
 }
 
@@ -242,7 +242,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		int64_t userId = user.identifier;
 		if (!userId) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		[TGContactsService ensureUserName:userId completion:^{
@@ -251,7 +251,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				return;
 			NSString *name = [TGContactsService nameForUserId:userId];
 			if (!name) {
-				[nameSelf showLinkCouldNotBeOpenedToast];
+				[nameSelf showLinkCouldNotBeOpenedAlert];
 				return;
 			}
 			[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
@@ -259,7 +259,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				if (!innerSelf)
 					return;
 				if (!chatId) {
-					[innerSelf showLinkCouldNotBeOpenedToast];
+					[innerSelf showLinkCouldNotBeOpenedAlert];
 					return;
 				}
 				[TGProfileViewController showProfileForChatId:chatId
@@ -278,7 +278,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (error || !chatId) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		int64_t resolvedChatId = [chatId longLongValue];
@@ -287,7 +287,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			if (!innerSelf)
 				return;
 			if (channelError) {
-				[innerSelf showLinkCouldNotBeOpenedToast];
+				[innerSelf showLinkCouldNotBeOpenedAlert];
 				return;
 			}
 			TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
@@ -301,7 +301,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)openPublicChatLinkWithInfo:(TDInternalLinkTypePublicChat *)info {
 	NSString *username = info.chatUsername;
 	if (!username.length) {
-		[self showLinkCouldNotBeOpenedToast];
+		[self showLinkCouldNotBeOpenedAlert];
 		return;
 	}
 	BOOL openProfile = info.openProfile;
@@ -311,7 +311,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		if (openProfile) {
@@ -333,7 +333,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (error || !info.chatId) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		int64_t messageId = info.message ? info.message.identifier : 0;
@@ -350,7 +350,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		NSString *name = info.kind == TDInternalLinkTypeKindInternalLinkTypeStickerSet ? ((TDInternalLinkTypeStickerSet *)info).stickerSetName : nil;
 		if (!name.length) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		[strongSelf openStickerSetLinkWithName:name];
@@ -364,7 +364,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (!set) {
-			[strongSelf showStickerSetNotFoundToast];
+			[strongSelf showStickerSetNotFoundAlert];
 			return;
 		}
 		TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
@@ -382,7 +382,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		if (!strongSelf)
 			return;
 		if (error || !proxy) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		[TGProxyViewController presentFormForProxyLink:link inNavigationController:[strongSelf navigationControllerForPush]];
@@ -398,7 +398,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		NSString *packId = info.kind == TDInternalLinkTypeKindInternalLinkTypeLanguagePack ? ((TDInternalLinkTypeLanguagePack *)info).languagePackId : nil;
 		if (!packId.length) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		[TGSettingsService languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
@@ -406,7 +406,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			if (!innerSelf)
 				return;
 			if (!pack) {
-				[innerSelf showLinkCouldNotBeOpenedToast];
+				[innerSelf showLinkCouldNotBeOpenedAlert];
 				return;
 			}
 			NSString *name = pack.nativeName;
@@ -442,7 +442,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 				? TGStr_ApplyLanguage_LanguageNotSupportedError()
 				: TGStr_Login_UnknownError();
 			dispatch_async(dispatch_get_main_queue(), ^{
-				[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
+				[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotApplyLanguage() message:message];
 			});
 			return;
 		}
@@ -452,21 +452,15 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	}];
 }
 
-- (void)showLinkCouldNotBeOpenedToast {
+- (void)showLinkCouldNotBeOpenedAlert {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGSnackbar showInView:self.window.rootViewController.view
-						   text:TGStr_Toast_CouldNotOpenLink()
-						seconds:2
-					   onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
 	});
 }
 
-- (void)showStickerSetNotFoundToast {
+- (void)showStickerSetNotFoundAlert {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGSnackbar showInView:self.window.rootViewController.view
-						   text:TGStr_StickerPack_ErrorNotFound()
-						seconds:2
-					   onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_StickerPack_ErrorNotFound() message:nil];
 	});
 }
 

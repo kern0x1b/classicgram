@@ -38,7 +38,7 @@ extern void TGEmojiPurgeImages(void);
 - (void)resolveAndHandleLanguagePackLinkURL:(NSURL *)url;
 - (void)handleLanguagePackAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)handleJoinLinkAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)showLinkCouldNotBeOpenedToast;
+- (void)showLinkCouldNotBeOpenedAlert;
 - (UIViewController *)topControllerOnScreen;
 - (UIViewController *)presentedControllerOnScreen;
 - (UITabBarController *)tabControllerForHarness;

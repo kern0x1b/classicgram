@@ -742,7 +742,7 @@ static void TGWatchForIncomingCalls(void) {
 		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
 		if (!host)
 			return NO;
-		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Error_SettingReset() message:text];
 		return YES;
 	}];
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
@@ -1048,21 +1048,18 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		if (error) {
 			dispatch_async(dispatch_get_main_queue(), ^{
-				[TGSnackbar showInView:strongSelf.window.rootViewController.view
-								  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-							   seconds:3
-							  onCommit:nil];
+				[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			});
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
 		if (!startLink) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		NSString *username = startLink.username;
 		if (!username.length) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		if (startLink.kind != TGBotStartLinkKindPrivate) {
@@ -1109,7 +1106,7 @@ static void TGWatchForIncomingCalls(void) {
 		? TGStr_Bot_AddToChatNoChats()
 		: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGSnackbar showInView:self.window.rootViewController.view text:message seconds:3 onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotAddBot() message:message];
 	});
 }
 
@@ -1130,14 +1127,14 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
-			[strongSelf showLinkCouldNotBeOpenedToast];
+			[strongSelf showLinkCouldNotBeOpenedAlert];
 			return;
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSString *message = [error.message isEqualToString:@"notFound"]
 				? TGStr_Resolve_ErrorNotFound()
 				: TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:message];
 		});
 	}];
 }
@@ -1274,10 +1271,7 @@ static void TGWatchForIncomingCalls(void) {
 					NSString *text = TGFloodWaitNoticeText(payload.seconds);
 					if (!text.length || !strongSelf.window.rootViewController.view)
 						return;
-					[TGSnackbar showInView:strongSelf.window.rootViewController.view
-									  text:text
-								   seconds:3
-								  onCommit:nil];
+					[TGAlertView presentErrorWithTitle:TGStr_Error_TooManyAttempts() message:text];
 				}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
