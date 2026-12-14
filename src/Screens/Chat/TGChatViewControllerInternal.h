@@ -129,7 +129,6 @@ extern const NSInteger kBankCardSheetTag;
 extern const NSInteger kGroupBotCommandsPickSheetTag;
 extern const NSInteger kQuoteOutdatedAlertTag;
 extern const NSInteger kWallpaperRevertAlertTag;
-extern const NSInteger kSuggestedPostDeleteWarningAlertTag;
 extern const NSInteger kBotRequestPhoneAlertTag;
 extern const NSInteger kBotRequestLocationAlertTag;
 

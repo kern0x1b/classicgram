@@ -451,14 +451,24 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 			[strongSelf performDeleteMessage:readyMessage forEveryone:readyForEveryone];
 			return;
 		}
-		TGAlertView *warn = [TGAlertView alloc];
-		warn = [warn initWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Title()
-							message:TGStr_Chat_PostApproval_DeleteWarning_Text()
-						   delegate:strongSelf
-				  cancelButtonTitle:TGStr_Common_Cancel()
-				  otherButtonTitles:TGStr_Common_Delete(), nil];
-		warn.tag = kSuggestedPostDeleteWarningAlertTag;
-		[warn show];
+		TGMessagePresentation *pendingMessage = strongSelf.pendingDeleteMessage;
+		BOOL pendingForEveryone = strongSelf.pendingDeleteForEveryone;
+		strongSelf.pendingDeleteMessage = nil;
+		if (!pendingMessage)
+			return;
+		__weak typeof(strongSelf) weakOwner = strongSelf;
+		NSInteger row = [strongSelf rowForMessageId:pendingMessage.message.identifier];
+		CGRect anchorRect = (row != NSNotFound)
+			? [strongSelf.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]]
+			: strongSelf.table.bounds;
+		[TGActionSheet confirmDestructiveWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Text()
+								  destructiveTitle:TGStr_Common_Delete()
+										  fromRect:anchorRect
+											inView:strongSelf.table
+										completion:^{
+											[weakOwner performDeleteMessage:pendingMessage forEveryone:pendingForEveryone];
+										}
+										 cancelled:nil];
 	}];
 }
 

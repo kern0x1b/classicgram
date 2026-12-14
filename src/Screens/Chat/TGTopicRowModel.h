@@ -10,6 +10,7 @@
 @property (nonatomic, readonly, strong) UIImage *avatar;
 @property (nonatomic, readonly, assign) BOOL canDelete;
 
++ (NSString *)identifierForTopic:(TDForumTopic *)topic;
 + (instancetype)modelWithTopic:(TDForumTopic *)topic avatar:(UIImage *)avatar canDelete:(BOOL)canDelete;
 
 @end

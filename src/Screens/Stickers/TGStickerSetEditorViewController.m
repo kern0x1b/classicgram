@@ -12,12 +12,12 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 
 static const NSInteger kAlertEmoji = 1;
 static const NSInteger kAlertKeywords = 2;
 static const NSInteger kAlertRename = 3;
-static const NSInteger kAlertDeleteConfirm = 4;
 static const NSInteger kAlertChooseName = 5;
 static const NSInteger kAlertChooseLink = 6;
 
@@ -369,14 +369,14 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)promptDelete {
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_StickerPack_Delete_Title()
-				  message:TGStr_StickerPack_Delete_Text()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kAlertDeleteConfirm;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_StickerPack_Delete_Text()
+							destructiveTitle:TGStr_Common_Delete()
+									  fromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view
+								  completion:^{
+									  [weakSelf confirmedDeleteSet];
+								  }
+								   cancelled:nil];
 }
 
 #pragma mark - stickers
@@ -717,25 +717,25 @@ static long long TGStickerSetEditorFileId(id item) {
 		}];
 		return;
 	}
+}
 
-	if (alertView.tag == kAlertDeleteConfirm) {
-		if (self.busy)
+- (void)confirmedDeleteSet {
+	if (self.busy)
+		return;
+	self.busy = YES;
+	NSString *name = [self currentSetName];
+	__weak typeof(self) weakSelf = self;
+	[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
 			return;
-		self.busy = YES;
-		NSString *name = [self currentSetName];
-		__weak typeof(self) weakSelf = self;
-		[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			strongSelf.busy = NO;
-			if (error) {
-				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
-				return;
-			}
-			[strongSelf.navigationController popViewControllerAnimated:YES];
-		}];
-	}
+		strongSelf.busy = NO;
+		if (error) {
+			[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
+			return;
+		}
+		[strongSelf.navigationController popViewControllerAnimated:YES];
+	}];
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {

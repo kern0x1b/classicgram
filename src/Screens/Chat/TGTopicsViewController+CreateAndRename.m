@@ -62,13 +62,6 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 		return;
 	}
 
-	if (alertView.tag == kTopicDeleteAlert) {
-		TDForumTopic *t = self.actionTopic;
-		self.actionTopic = nil;
-		[self deleteTopic:[self topicIdOf:t]];
-		return;
-	}
-
 	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		return;
 

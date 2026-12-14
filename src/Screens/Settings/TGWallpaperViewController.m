@@ -253,14 +253,14 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 }
 
 - (void)confirmClearBackgroundList {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Wallpaper_ResetWallpapers()
-				  message:TGStr_Wallpaper_ResetWallpapersInfo()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Wallpaper_ResetWallpapersConfirmation(), nil];
-	confirm.tag = 406;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Wallpaper_ResetWallpapersInfo()
+							destructiveTitle:TGStr_Wallpaper_ResetWallpapersConfirmation()
+									  fromRect:[self rectForRowWithIdentifier:@"reset"] inView:self.tableView
+								  completion:^{
+									  [weakSelf confirmedResetInstalledBackgrounds];
+								  }
+								   cancelled:nil];
 }
 
 - (void)applyBuiltinWallpaperAtRow:(NSInteger)row {
@@ -689,13 +689,6 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
 	});
 	return scaled ?: image;
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 406)
-		[self confirmedResetInstalledBackgrounds];
 }
 
 - (void)confirmedResetInstalledBackgrounds {
