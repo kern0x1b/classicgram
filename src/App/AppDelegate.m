@@ -52,6 +52,7 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
+#import "TGEmoji.h"
 #import "TGSearchViewController.h"
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
@@ -713,7 +714,7 @@ static void TGWatchForIncomingCalls(void) {
 			[TGChatService loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGSettingsService chats]);
-			TGChatCellWidthsLoad();
+			TGChatCellWidthsLoad(TGEmojiTextSizeUncached);
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
