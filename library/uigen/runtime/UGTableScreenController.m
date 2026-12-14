@@ -111,7 +111,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = self.tableStyle == UGTableStylePlain ? [[UGTableKit environment] listBackgroundColour] : [[UGTableKit environment] groupedListBackground];
+	self.tableView.backgroundColor = UGTableScreenBackgroundColour(self.screen, self.tableStyle == UGTableStylePlain ? [[UGTableKit environment] listBackgroundColour] : [[UGTableKit environment] groupedListBackground]);
 	if (self.tableStyle == UGTableStylePlain)
 		self.tableView.separatorColor = [[UGTableKit environment] separatorColour];
 	else if (UGTableScreenUsesGroupedSeparator(self.screen))
@@ -1001,6 +1001,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if ([cell.accessoryView isKindOfClass:[UITextField class]])
 		cell.accessoryView = nil;
 	[[UGTableKit environment] styleCell:cell];
+	if (self.screen.background) {
+		cell.backgroundColor = self.screen.background;
+		cell.contentView.backgroundColor = self.screen.background;
+	}
 	if (UGTableRowIsPlate(row.kind)) {
 		UGTableButtonKind plate = row.kind == UGTableRowKindDestructiveAction ? UGTableButtonKindDestructive : UGTableButtonKindNeutral;
 		UIButton *button = [[UGTableKit environment] actionButtonInCell:cell title:row.title kind:plate target:self action:@selector(plateTapped:)];

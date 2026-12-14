@@ -246,6 +246,10 @@ BOOL UGTableScreenUsesGroupedSeparator(UGTableScreen *screen) {
 	return screen.fidelity.separator == UGTableSeparatorGrouped;
 }
 
+UIColor *UGTableScreenBackgroundColour(UGTableScreen *screen, UIColor *fallback) {
+	return screen.background ?: fallback;
+}
+
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind) {
 	return screen.fidelity.alignment == UGTableAlignmentLeading && !UGTableRowIsPlate(kind);
 }
