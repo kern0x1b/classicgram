@@ -10,6 +10,7 @@
 #import "TGChatPresenter.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageItem.h"
+#import "TGBubbleCellCatalogue.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
@@ -266,6 +267,7 @@
 		itemFromPresentation:presented
 					  chatId:self.chatId
 			 reuseIdentifier:reuseIdentifier
+				   cellClass:[TGBubbleCellCatalogue cellClassForReuseIdentifier:reuseIdentifier]
 				albumMembers:@[]
 					resolved:resolved];
 	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, reuseIdentifier ];

@@ -1,9 +1,9 @@
 #import "UIKit.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
@@ -15,13 +15,6 @@ CGSize TGEmojiTextSize(NSString *text, UIFont *font, CGSize limit,
 
 BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
 	return NO;
-}
-
-NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source) {
-	return source;
-}
-
-void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
 }
 
 @implementation TGEmojiLabel
@@ -98,10 +91,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return TGHostThemeColour(@"cellDetailColour");
 }
 
-- (UIColor *)typingColour {
-	return TGHostThemeColour(@"typingColour");
-}
-
 - (UIColor *)onlineColour {
 	return TGHostThemeColour(@"onlineColour");
 }
@@ -165,18 +154,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	NSString *name = [NSString stringWithFormat:@"TGHostAvatar.%@.%.0f", initials ?: @"", size];
 	TGHostSetNamedImageSize(name, CGSizeMake(size, size));
 	return [UIImage imageNamed:name];
-}
-
-@end
-
-@implementation TGBubbleCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGChatRowKind)kind {
-	return @"TGBubbleCell.HostTest";
-}
-
-+ (Class)cellClassForReuseIdentifier:(NSString *)identifier {
-	return [NSObject class];
 }
 
 @end

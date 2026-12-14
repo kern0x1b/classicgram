@@ -824,7 +824,8 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded];
+		expandedBlocks:expanded
+				glyphs:TGEmojiSystemGlyphs()];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];
