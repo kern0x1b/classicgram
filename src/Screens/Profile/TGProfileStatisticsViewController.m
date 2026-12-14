@@ -9,7 +9,6 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
-#import "TGDateUtils.h"
 #import "TGPremiumService.h"
 #import "TGProfileService.h"
 #import "TGLocalization.h"
@@ -76,11 +75,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, strong) NSString *loadError;
 @property (nonatomic, assign) NSInteger mode;
-@property (nonatomic, strong) NSArray *chartPoints;
-@property (nonatomic, strong) NSString *chartLeftDate;
-@property (nonatomic, strong) NSString *chartRightDate;
-@property (nonatomic, strong) NSString *chartError;
-@property (nonatomic, strong) NSMutableArray *extraGraphs;
+@property (nonatomic, strong) NSArray *graphRows;
 @end
 
 @implementation TGProfileStatisticsViewController
@@ -93,8 +88,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	_list = list;
 	list.handler = self;
 	_boosters = @[];
-	_chartPoints = @[];
-	_extraGraphs = [NSMutableArray array];
+	_graphRows = @[];
 	return self;
 }
 
@@ -295,68 +289,17 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	if (!token)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService statisticalGraphForChat:self.chatId
-									 token:token
-									  zoomAtX:0
-								 completion:^(TDStatisticalGraph *loaded, TDError *error) {
-									 NSString *loadedError = error ? TGProfileText(error.message) : TGProfileText(TGChannelsGraphError(loaded));
-									 NSString *loadedJson = TGProfileText(TGChannelsGraphJson(loaded));
-									 NSDictionary *points = loadedJson ? [weakSelf pointsFromGraphJson:loadedJson] : nil;
-									 NSString *finalError = loadedError ?: (points ? nil : TGStr_Stats_Graph_LoadFailed());
-									 [weakSelf applyGraphPoints:points error:finalError title:title isPrimary:isPrimary];
-								 }];
-}
-
-- (void)applyGraphPoints:(NSDictionary *)resolved error:(NSString *)error title:(NSString *)title isPrimary:(BOOL)isPrimary {
-	if (resolved) {
-		if (isPrimary) {
-			self.chartError = nil;
-			self.chartPoints = resolved[@"points"];
-			self.chartLeftDate = resolved[@"leftDate"];
-			self.chartRightDate = resolved[@"rightDate"];
-			[self refreshListModels];
-			return;
-		}
-		[self.extraGraphs addObject:@{
-			@"title" : title,
-			@"points" : resolved[@"points"],
-			@"leftDate" : resolved[@"leftDate"] ?: @"",
-			@"rightDate" : resolved[@"rightDate"] ?: @"",
-		}];
-		[self refreshListModels];
-		return;
-	}
-	if (isPrimary) {
-		self.chartPoints = @[];
-		self.chartError = TGStr_Stats_Graph_CouldNotLoad(error ?: TGStr_Stats_Graph_LoadFailed());
-		[self refreshListModels];
-		return;
-	}
-	[self.extraGraphs addObject:@{
-		@"title" : title,
-		@"error" : error ?: TGStr_Stats_Graph_LoadFailed(),
-	}];
-	[self refreshListModels];
-}
-
-- (NSDictionary *)pointsFromGraphJson:(NSString *)json {
-	NSNumber *firstX = nil;
-	NSNumber *lastX = nil;
-	NSArray *points = TGChannelsPointsFromGraphJson(json, 30, &firstX, &lastX);
-	if (!points)
-		return nil;
-	return @{
-		@"points" : points,
-		@"leftDate" : firstX ? [self dayTextFor:firstX] : @"",
-		@"rightDate" : lastX ? [self dayTextFor:lastX] : @"",
-	};
-}
-
-- (NSString *)dayTextFor:(id)milliseconds {
-	if (![milliseconds isKindOfClass:[NSNumber class]])
-		return @"";
-	return [TGDateUtils stringForDayOfMonth:(int)([milliseconds doubleValue] / 1000.0)
-								 dayOfMonth:NULL];
+	[TGStatisticsGraphBuilder loadRowsForGraphs:[self graphDescriptors]
+										 loader:^(NSString *token, void (^done)(TDStatisticalGraph *, TDError *)) {
+											 [TGProfileService statisticalGraphForChat:chatId
+																				  token:token
+																				zoomAtX:0
+																			 completion:done];
+										 }
+									 completion:^(NSArray *rows) {
+										 weakSelf.graphRows = rows;
+										 [weakSelf refreshListModels];
+									 }];
 }
 
 #pragma mark - derived
@@ -400,12 +343,13 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 }
 
 - (void)addGrowthModels:(NSMutableArray *)models {
-	if (self.chartPoints.count > 1) {
+	TGStatisticsGraphRowModel *primary = self.graphRows.count > 1 ? self.graphRows[1] : nil;
+	if (primary.isChart && primary.points.count > 1) {
 		[models addObject:[TGStatisticsRowModel chartWithIdentifier:@"chart" section:@""
-			points:self.chartPoints left:self.chartLeftDate right:self.chartRightDate]];
-	} else if (self.chartError.length) {
+			points:primary.points left:primary.leftDate right:primary.rightDate]];
+	} else if (primary.isError) {
 		[models addObject:[TGStatisticsRowModel valueWithIdentifier:@"chart_error" section:@""
-			title:self.chartError detail:nil error:YES]];
+			title:primary.title detail:nil error:YES]];
 	}
 
 	TDChatStatisticsChannel *channel = [self channelStatistics];
@@ -430,16 +374,16 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	}
 	[models addObjectsFromArray:overview];
 
-	for (NSInteger index = 0; index < (NSInteger)self.extraGraphs.count; index++) {
-		NSDictionary *graph = self.extraGraphs[(NSUInteger)index];
-		NSString *header = TGProfileText(graph[@"title"]);
-		NSArray *points = [graph[@"points"] isKindOfClass:[NSArray class]] ? graph[@"points"] : nil;
-		if (points.count) {
-			[models addObject:[TGStatisticsRowModel chartWithIdentifier:[NSString stringWithFormat:@"graph_%ld", (long)index]
-				section:header points:points left:TGProfileText(graph[@"leftDate"]) right:TGProfileText(graph[@"rightDate"])]];
+	for (NSUInteger index = 2; index + 1 < self.graphRows.count; index += 2) {
+		TGStatisticsGraphRowModel *title = self.graphRows[index];
+		TGStatisticsGraphRowModel *body = self.graphRows[index + 1];
+		NSUInteger number = index / 2 - 1;
+		if (body.isChart && body.points.count) {
+			[models addObject:[TGStatisticsRowModel chartWithIdentifier:[NSString stringWithFormat:@"graph_%lu", (unsigned long)number]
+				section:title.title points:body.points left:body.leftDate right:body.rightDate]];
 		} else {
-			[models addObject:[TGStatisticsRowModel valueWithIdentifier:[NSString stringWithFormat:@"graph_error_%ld", (long)index]
-				section:header title:TGStr_Stats_Graph_CouldNotLoad(TGProfileText(graph[@"error"]) ?: @"") detail:nil error:YES]];
+			[models addObject:[TGStatisticsRowModel valueWithIdentifier:[NSString stringWithFormat:@"graph_error_%lu", (unsigned long)number]
+				section:title.title title:body.title detail:nil error:YES]];
 		}
 	}
 

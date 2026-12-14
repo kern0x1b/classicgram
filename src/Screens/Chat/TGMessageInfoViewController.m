@@ -1,6 +1,8 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGStatisticsGraphBuilder.h"
+#import "TGStatisticsGraphRowModel.h"
 #import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoListBridge.h"
@@ -14,7 +16,6 @@
 #import "TGMessageService.h"
 #import "TGClient+Private.h"
 #import "TGStringTruncation.h"
-#import "TGDateUtils.h"
 #import "TGByteFormat.h"
 #import "TGSeenByStatusText.h"
 #import "TGSeenByViewController.h"
@@ -600,24 +601,28 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			[strongSelf showLoadFailureWithCompletion:completion];
 			return;
 		}
-		TDStatisticalGraph *graph = TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil;
-		NSString *token = TGChannelsGraphToken(graph);
-		if (!TGChannelsGraphJson(graph) && token.length) {
-			[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
-				if (loadError) {
-					[strongSelf showLoadFailureWithCompletion:completion];
-					return;
-				}
-				[strongSelf applyGraph:loaded completion:completion];
+		NSMutableArray *graphs = [NSMutableArray array];
+		TGChannelsAddGraph(graphs, @"poll_vote_graph", @"", result.voteGraph);
+		[TGStatisticsGraphBuilder loadRowsForGraphs:graphs
+			loader:^(NSString *token, void (^done)(TDStatisticalGraph *, TDError *)) {
+				[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
+					if (loadError)
+						[strongSelf showLoadFailureAlert];
+					done(loaded, loadError);
+				}];
+			}
+			completion:^(NSArray *rows) {
+				[strongSelf applyGraphRows:rows completion:completion];
 			}];
-			return;
-		}
-		[strongSelf applyGraph:graph completion:completion];
 	}];
 }
 
 - (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
-	[self applyGraph:nil completion:completion];
+	[self applyGraphRows:nil completion:completion];
+	[self showLoadFailureAlert];
+}
+
+- (void)showLoadFailureAlert {
 	[[[TGAlertView alloc] initWithTitle:@""
 								message:TGStr_Login_UnknownError()
 							   delegate:nil
@@ -625,47 +630,12 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  otherButtonTitles:nil] show];
 }
 
-- (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {
-	NSString *json = TGChannelsGraphJson(graph);
-	NSArray *points = nil;
-	NSString *left = nil, *right = nil;
-	if (json.length) {
-		NSData *data = [json dataUsingEncoding:NSUTF8StringEncoding];
-		id parsed = data.length ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
-		NSArray *columns = [parsed isKindOfClass:NSDictionary.class] ? parsed[@"columns"] : nil;
-		NSArray *xColumn = nil, *yColumn = nil;
-		for (id column in columns) {
-			if (![column isKindOfClass:NSArray.class] || [(NSArray *)column count] < 2)
-				continue;
-			NSString *key = [column[0] isKindOfClass:NSString.class] ? column[0] : nil;
-			if ([key isEqualToString:@"x"])
-				xColumn = column;
-			else if (!yColumn)
-				yColumn = column;
-		}
-		if (yColumn.count > 1) {
-			NSMutableArray *values = [NSMutableArray array];
-			for (NSInteger i = 1; i < yColumn.count; i++)
-				if ([yColumn[i] isKindOfClass:NSNumber.class])
-					[values addObject:yColumn[i]];
-			if (values.count > 30)
-				[values removeObjectsInRange:NSMakeRange(0, values.count - 30)];
-			points = values;
-			if (xColumn.count >= 2 && [xColumn.lastObject isKindOfClass:NSNumber.class]) {
-				NSInteger total = xColumn.count - 1;
-				NSInteger firstIndex = total > points.count ? total - points.count + 1 : 1;
-				double firstMs = [xColumn[firstIndex] doubleValue];
-				double lastMs = [xColumn.lastObject doubleValue];
-				left = [TGDateUtils stringForFullDate:(int)(firstMs / 1000.0)];
-				right = [TGDateUtils stringForFullDate:(int)(lastMs / 1000.0)];
-			}
-		}
-	}
-
+- (void)applyGraphRows:(NSArray *)rows completion:(void (^)(NSError *error))completion {
+	TGStatisticsGraphRowModel *body = rows.count > 1 ? rows[1] : nil;
 	self.loading = NO;
-	self.chartPoints = points;
-	self.leftDateText = left;
-	self.rightDateText = right;
+	self.chartPoints = body.isChart ? body.points : nil;
+	self.leftDateText = body.isChart ? body.leftDate : nil;
+	self.rightDateText = body.isChart ? body.rightDate : nil;
 	completion(nil);
 }
 
