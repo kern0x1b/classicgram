@@ -95,7 +95,7 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 	double xPercent, double yPercent, double widthPercent, double heightPercent,
 	double latitude, double longitude, NSString *url,
 	int64_t chatId, int64_t messageId, NSString *reactionEmoji) {
-	TDStoryAreaPosition *position = [[TDStoryAreaPosition alloc] initWithXPercentage:xPercent
+	TDAreaPosition *position = [[TDAreaPosition alloc] initWithXPercentage:xPercent
 																		 yPercentage:yPercent
 																	 widthPercentage:widthPercent
 																	heightPercentage:heightPercent
@@ -230,7 +230,7 @@ NSDictionary *TGStoryAreaPresentation(TDStoryArea *area) {
 		title = ((TDStoryAreaTypeUpgradedGift *)type).giftName ?: @"";
 	}
 
-	TDStoryAreaPosition *position = area.position;
+	TDAreaPosition *position = area.position;
 	return @{
 		@"kind" : kind,
 		@"x" : @(position.xPercentage),

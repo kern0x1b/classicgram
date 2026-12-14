@@ -1,17 +1,13 @@
-# Build directory
 build/
 
-# Certificates and local configs
 certificates
 src/Resources/Config/tg_config.h
 
-# Device credentials: the phone's address and password, never committed
 device.env
 device.*.env
 .vim*
 *~
 
-# Build artifacts
 *.o
 build/**/*.a
 *.dylib
@@ -21,11 +17,9 @@ build/**/*.a
 .DS_Store
 /.zsign_cache
 
-# local-only reference material, never committed
 design-reference/
 scratch/
 
-# internal working material — never committed, lives on disk only
 .claude/screenshots/
 .claude/clean.sh
 .claude/commands/
@@ -34,11 +28,9 @@ scratch/
 .claude/AUDIT-LOG.md
 .claude/scheduled_tasks.lock
 
-# local notes and scratch documentation stay out of the repository
 /docs/*
 !/docs/MAINTAINING.md
 
-# fuzzer-grown corpora and crash artifacts stay out of the repository
 tests/fuzz/corpus/
 tests/fuzz/crash-*
 tests/fuzz/leak-*

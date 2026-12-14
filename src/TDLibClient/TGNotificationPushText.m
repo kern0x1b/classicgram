@@ -107,6 +107,8 @@ static BOOL TGPushContentIsPinned(TDPushMessageContent *content) {
 		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
 		case TDPushMessageContentKindPushMessageContentMessageForwards:
 		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindPushMessageContentTonConnectRequest:
+		case TDPushMessageContentKindPushMessageContentTonWalletTransfer:
 		case TDPushMessageContentKindUnknown:
 			return NO;
 	}
@@ -173,6 +175,8 @@ static NSString *TGPushPinnedDescriptor(TDPushMessageContent *content) {
 		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
 		case TDPushMessageContentKindPushMessageContentMessageForwards:
 		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindPushMessageContentTonConnectRequest:
+		case TDPushMessageContentKindPushMessageContentTonWalletTransfer:
 		case TDPushMessageContentKindUnknown:
 			return nil;
 	}
@@ -289,6 +293,8 @@ static NSString *TGPushExtraLineText(TDPushMessageContent *content, NSString *ac
 		case TDPushMessageContentKindPushMessageContentChatJoinByRequest:
 		case TDPushMessageContentKindPushMessageContentMessageForwards:
 		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindPushMessageContentTonConnectRequest:
+		case TDPushMessageContentKindPushMessageContentTonWalletTransfer:
 		case TDPushMessageContentKindUnknown:
 			return nil;
 	}
@@ -432,6 +438,8 @@ NSString *TGPushNotificationText(TDPushMessageContent *content, NSString *actorN
 		case TDPushMessageContentKindPushMessageContentChecklistTasksAdded:
 		case TDPushMessageContentKindPushMessageContentChecklistTasksDone:
 		case TDPushMessageContentKindPushMessageContentPollOptionAdded:
+		case TDPushMessageContentKindPushMessageContentTonConnectRequest:
+		case TDPushMessageContentKindPushMessageContentTonWalletTransfer:
 		case TDPushMessageContentKindUnknown:
 			break;
 	}
@@ -493,6 +501,8 @@ BOOL TGPushNotificationIsSelfNarrating(TDPushMessageContent *content) {
 		case TDPushMessageContentKindPushMessageContentSuggestBirthdate:
 		case TDPushMessageContentKindPushMessageContentMessageForwards:
 		case TDPushMessageContentKindPushMessageContentMediaAlbum:
+		case TDPushMessageContentKindPushMessageContentTonConnectRequest:
+		case TDPushMessageContentKindPushMessageContentTonWalletTransfer:
 		case TDPushMessageContentKindUnknown:
 			return NO;
 	}

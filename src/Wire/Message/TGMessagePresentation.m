@@ -300,7 +300,7 @@ static BOOL TGPresentationShowsCaptionAboveMedia(TDMessageContent *content) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			return NO;
 	}
@@ -411,7 +411,7 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 		}
 		case TDMessageContentKindMessageGame:
 			return TGStr_Message_GameWithTitle(((TDMessageGame *)content).game.title ?: @"");
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 			return TGUnsupportedMessageTextValue();
 		case TDMessageContentKindMessageExpiredPhoto:
 		case TDMessageContentKindMessageExpiredVideo:

@@ -5,7 +5,7 @@ description: Use when writing or reviewing Objective-C for this codebase: choosi
 
 # Objective-C on the iOS 6 SDK
 
-Target: iPhone 4S and iPad 2, iOS 6.1.3, armv7, built against the iOS 6 SDK only (`-miphoneos-version-min=6.0`), ARC on.
+Target: armv7 iPhones and iPads on iOS 6, built against the iOS 6 SDK only (`-miphoneos-version-min=6.0`), ARC on.
 The `sdk-ceiling` check refuses later API. Check a suggestion from a modern reference against the SDK before writing it.
 
 - Layout: `CGRectMake` frames and `autoresizingMask`, computed in code, widths from the owning view's bounds (the iPad

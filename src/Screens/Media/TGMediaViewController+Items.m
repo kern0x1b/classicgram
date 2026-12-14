@@ -166,7 +166,7 @@ TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item) {
 		case TDMessageContentKindMessageSuggestProfilePhoto:
 		case TDMessageContentKindMessageSupergroupChatCreate:
 		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindMessageUpgradedGift:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
@@ -357,7 +357,7 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 		case TDMessageContentKindMessageSuggestProfilePhoto:
 		case TDMessageContentKindMessageSupergroupChatCreate:
 		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindMessageUpgradedGift:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
 		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
