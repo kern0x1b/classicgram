@@ -50,6 +50,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "utilities/tg_text_selection_word_range_tests.h"
 #import "string_truncation/tg_string_truncation_tests.h"
 #import "sticker_tab_title/tg_sticker_tab_title_tests.h"
+#import "layout_bridge/tg_bubble_rules_tests.h"
 #import "clock_marker/tg_clock_marker_tests.h"
 #import "poll_update_merge/tg_poll_update_merge_tests.h"
 #import "message_presentation/tg_message_presentation_tests.h"
@@ -977,6 +978,26 @@ int main(void) {
 				TGImageStagingTestFailedEncodeReportsNoPath},
 			{"image_staging_completions_keep_request_order",
 				TGImageStagingTestCompletionsKeepRequestOrder},
+			{"bubble_rules_reachable_needs_from_and_not_hidden_origin",
+				TGBubbleRulesTestReachableNeedsAFromAndNotAHiddenOrigin},
+			{"bubble_rules_channel_origin_needs_chat_and_message",
+				TGBubbleRulesTestChannelOriginNeedsChatAndMessage},
+			{"bubble_rules_user_origin_reachable_without_chat",
+				TGBubbleRulesTestUserOriginIsReachableWithoutChat},
+			{"bubble_rules_forward_avatar_only_in_saved_messages",
+				TGBubbleRulesTestForwardAvatarOnlyInSavedMessages},
+			{"bubble_rules_indented_in_group_follows_sender_name",
+				TGBubbleRulesTestIndentedInGroupFollowsSenderName},
+			{"bubble_rules_indented_outgoing_is_never_indented",
+				TGBubbleRulesTestIndentedOutgoingIsNeverIndented},
+			{"bubble_rules_indented_outside_group_follows_forward_avatar",
+				TGBubbleRulesTestIndentedOutsideGroupFollowsForwardAvatar},
+			{"bubble_rules_sticker_and_location_text_is_hidden",
+				TGBubbleRulesTestStickerAndLocationTextIsHidden},
+			{"bubble_rules_live_location_without_countdown_not_hidden",
+				TGBubbleRulesTestLiveLocationWithoutCountdownIsNotHidden},
+			{"bubble_rules_plain_text_unless_special_case",
+				TGBubbleRulesTestPlainTextUnlessSpecialCase},
 			{"sticker_tab_title_short_title_is_left_alone",
 				TGStickerTabTitleTestShortTitleIsLeftAlone},
 			{"sticker_tab_title_long_ascii_title_is_cut_and_uppercased",
