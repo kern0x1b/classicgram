@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGMessageLayoutBuilder.h"
+#import "TGChatComposeBannerLayout.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -63,15 +64,14 @@
 		return;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.bottom += shown ? kComposeBannerHeight : -self.composeBannerInset;
-	self.composeBannerInset = shown ? kComposeBannerHeight : 0.0f;
+	insets.bottom += shown ? TGChatComposeBannerHeight : -self.composeBannerInset;
+	self.composeBannerInset = shown ? TGChatComposeBannerHeight : 0.0f;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 
 	if (shown) {
-		self.composeBanner.frame = CGRectMake(0,
-			CGRectGetMinY(self.inputBar.frame) - self.actionBarInset - kComposeBannerHeight,
-			self.view.bounds.size.width, kComposeBannerHeight);
+		self.composeBanner.frame = TGChatComposeBannerFrame(self.view.bounds.size.width,
+			CGRectGetMinY(self.inputBar.frame), self.actionBarInset);
 		self.composeBanner.alpha = 0.0f;
 		self.composeBanner.hidden = NO;
 		[self.view bringSubviewToFront:self.composeBanner];
@@ -91,7 +91,7 @@
 	if (!self.composeBanner) {
 		CGRect b = self.view.bounds;
 		self.composeBanner = [[UIView alloc] initWithFrame:
-				CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - self.actionBarInset - kComposeBannerHeight, b.size.width, kComposeBannerHeight)];
+				TGChatComposeBannerFrame(b.size.width, CGRectGetMinY(self.inputBar.frame), self.actionBarInset)];
 		self.composeBanner.backgroundColor = [[TGTheme shared] inputBarColour];
 		self.composeBanner.alpha = 0.0f;
 		self.composeBanner.hidden = YES;
@@ -99,7 +99,7 @@
 			UIViewAutoresizingFlexibleTopMargin;
 
 		UILabel *label = [[TGEmojiLabel alloc] initWithFrame:
-				CGRectMake(10, 4, b.size.width - 56, 20)];
+				TGChatComposeBannerLabelFrame(b.size.width)];
 		label.font = [UIFont systemFontOfSize:13];
 		label.textColor = [[TGTheme shared] accentColour];
 		label.backgroundColor = [UIColor clearColor];
@@ -107,14 +107,14 @@
 		[self.composeBanner addSubview:label];
 
 		UIView *hair = [[UIView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kMessageLayoutRetinaPixel)];
+				TGChatComposeBannerHairlineFrame(b.size.width)];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
 		[self.composeBanner addSubview:hair];
 
 		UIButton *cancel = [UIButton buttonWithType:UIButtonTypeCustom];
-		cancel.frame = CGRectMake(b.size.width - 44, 0, 44, kComposeBannerHeight);
+		cancel.frame = TGChatComposeBannerCancelFrame(b.size.width);
 		cancel.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
 		[cancel setTitle:TGStr_Chat_ComposeBannerClose() forState:UIControlStateNormal];
 		[cancel setTitleColor:[[TGTheme shared] secondaryTextColour]
