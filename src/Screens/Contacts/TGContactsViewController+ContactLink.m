@@ -25,7 +25,6 @@
 #import "TGQRCodeViewController.h"
 #import "TGActionSheet.h"
 #import "TGWebLinkService.h"
-#import "TGImagePresenter.h"
 
 @implementation TGContactsViewController (ContactLink)
 
@@ -162,24 +161,6 @@
 		[sheet showFromTabBar:tabBar];
 	} else {
 		[sheet showInView:self.navigationController.view];
-	}
-}
-
-- (void)handleLinkSheetAtIndex:(NSInteger)index {
-	NSString *link = [self shareableLink];
-	if (!link.length)
-		return;
-	if (index == 0) {
-		[UIPasteboard generalPasteboard].string = link;
-		return;
-	}
-	if (index == 1) {
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		[TGImagePresenter presentActivityItems:@[ link ] from:self
-								   anchorRect:[self rectForRowWithIdentifier:@"contact_link"] inView:self.tableView];
-#endif
 	}
 }
 
