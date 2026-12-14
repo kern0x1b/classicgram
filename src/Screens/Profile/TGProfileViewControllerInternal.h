@@ -3,6 +3,7 @@
 #import "TGActionSheet.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
+#import "TGProfileManageRow.h"
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;
@@ -295,7 +296,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title;
 - (void)openChatId:(int64_t)chatId title:(NSString *)title;
 - (NSString *)slowModeTitle:(NSInteger)seconds;
-- (void)openManageAction:(NSString *)action;
+- (void)openManageAction:(TGProfileManageRow)action;
 - (void)applyViewAsTopics:(BOOL)viewAsTopics;
 - (void)openManageRow:(NSInteger)row;
 - (void)toggleAutomaticTranslation;
