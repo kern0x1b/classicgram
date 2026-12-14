@@ -111,6 +111,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "live_location_rehydration/tg_live_location_rehydration_tests.h"
 #import "burn_label_line/tg_burn_label_line_tests.h"
 #import "call_end_text/tg_call_end_text_tests.h"
+#import "empty_state_view/tg_empty_state_view_tests.h"
 #import "rich_text/tg_rich_text_tests.h"
 #import "pure_helpers/tg_pure_helpers_tests.h"
 #import "checklist_tasks/tg_checklist_tasks_tests.h"
