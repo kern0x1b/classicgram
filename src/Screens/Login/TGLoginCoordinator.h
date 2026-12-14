@@ -24,6 +24,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showCodeStep;
 - (void)leaveCodeStep;
 
+- (void)showPasswordStepWithHint:(nullable NSString *)hint recoveryEmailPattern:(nullable NSString *)recoveryEmailPattern;
+- (void)leavePasswordStep;
+
 @end
 
 NS_ASSUME_NONNULL_END
