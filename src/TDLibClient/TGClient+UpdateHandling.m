@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGReactionModels.h"
 #import "TGPendingFunction.h"
 #import "TGStrings.h"
 #import "TDRuntime.h"
@@ -653,7 +654,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		chatId:update.chatId
 		messageId:update.messageId
 		chips:chips
-		reactions:[TGClient reactionSummaryFromChips:chips]
+		reactions:[TGReactionChip summaryOfChips:chips]
 		views:update.interactionInfo.viewCount];
 }
 

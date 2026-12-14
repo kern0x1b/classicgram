@@ -13,6 +13,7 @@
 #import "TGMessageModel.h"
 #import "TGMessageTopic.h"
 #import "TGReactionModels.h"
+#import "TGReactionChips.h"
 #import "TGAccountManager.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -22,10 +23,7 @@ static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 	return [client isForumChat:[client chatForId:chatId]];
 }
 
-static NSString *const TGReactionPlaceholder = @"\U00002B50";
 static NSString *TGQuickReaction = nil;
-static NSString *const TGReactionPaidGlyph = @"\U00002B50";
-static NSString *const TGReactionEffectStarEmoji = @"✨";
 
 static TDReactionType *TGReactionTypeForEmoji(NSString *emoji) {
 	return [[TDReactionTypeEmoji alloc] initWithEmoji:emoji ?: @""];
@@ -76,22 +74,41 @@ static NSString *TGReactionUnavailability(TDReactionUnavailabilityReason *reason
 NSString *const TGReactionCustomEmojiResolvedNotification =
 	@"TGReactionCustomEmojiResolvedNotification";
 
+
+static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableSet *premiumOut) {
+	for (TDAvailableReaction *entry in list) {
+		if (TGReactionIsCustom(entry.type))
+			continue;
+		NSString *emoji = TGReactionEmojiForDisplay(entry.type);
+		if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder]) {
+			[out addObject:emoji];
+			if (entry.needsPremium && premiumOut)
+				[premiumOut addObject:emoji];
+		}
+	}
+}
+
+static NSMutableDictionary *TGReactionIconPaths = nil;
+
+static NSMutableSet *TGReactionsInFlight = nil;
+static NSTimeInterval TGReactionInFlightTimeout = 5.0;
+
+static NSString *TGReactionInFlightKey(int64_t chatId, int64_t messageId, NSString *emoji) {
+	return [NSString stringWithFormat:@"%lld:%lld:%@", chatId, messageId, emoji ?: @""];
+}
+
+static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
+	if (!client || senderId == 0)
+		return @"";
+	if (senderId > 0)
+		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
+	return [client chatForId:senderId].title ?: TGStr_Contacts_UnknownName();
+}
+
 static NSMutableDictionary *TGReactionCustomEmojiCache = nil;
 static NSMutableDictionary *TGReactionCustomEmojiIconCache = nil;
 static NSMutableDictionary *TGReactionCustomEmojiIconCallbacks = nil;
 static NSMutableSet *TGReactionCustomEmojiPending = nil;
-
-static BOOL TGReactionIsCustom(TDReactionType *type) {
-	return type.kind == TDReactionTypeKindReactionTypeCustomEmoji ||
-		type.kind == TDReactionTypeKindReactionTypePaid;
-}
-
-static NSString *TGReactionCustomEmojiKey(TDReactionType *type) {
-	if (type.kind != TDReactionTypeKindReactionTypeCustomEmoji)
-		return nil;
-	int64_t customEmojiId = ((TDReactionTypeCustomEmoji *)type).customEmojiId;
-	return customEmojiId ? [NSString stringWithFormat:@"%lld", customEmojiId] : nil;
-}
 
 static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(TDSticker *icon)) {
 	if (!key.length) {
@@ -161,87 +178,20 @@ static void TGReactionResolveCustomEmoji(NSString *key) {
 	TGReactionResolveCustomEmojiIcon(key, nil);
 }
 
-static NSString *TGReactionEmoji(TDReactionType *type) {
-	switch (type.kind) {
-		case TDReactionTypeKindReactionTypePaid:
-			return TGReactionPaidGlyph;
-		case TDReactionTypeKindReactionTypeEmoji: {
-			NSString *emoji = ((TDReactionTypeEmoji *)type).emoji;
-			return emoji.length ? emoji : TGReactionPlaceholder;
-		}
-		case TDReactionTypeKindReactionTypeCustomEmoji: {
-			NSString *key = TGReactionCustomEmojiKey(type);
-			NSString *known = key ? TGReactionCustomEmojiCache[key] : nil;
-			if (known.length)
-				return known;
-			TGReactionResolveCustomEmoji(key);
-			return TGReactionPlaceholder;
-		}
-		case TDReactionTypeKindUnknown:
-			return TGReactionPlaceholder;
-	}
+static NSString *TGReactionDisplayEmoji(NSString *key) {
+	NSString *known = TGReactionCustomEmojiCache[key];
+	if (!known.length)
+		TGReactionResolveCustomEmoji(key);
+	return known;
 }
 
-static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableSet *premiumOut) {
-	for (TDAvailableReaction *entry in list) {
-		if (TGReactionIsCustom(entry.type))
-			continue;
-		NSString *emoji = TGReactionEmoji(entry.type);
-		if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder]) {
-			[out addObject:emoji];
-			if (entry.needsPremium && premiumOut)
-				[premiumOut addObject:emoji];
-		}
-	}
+
+static NSString *TGReactionEmojiForDisplay(TDReactionType *type) {
+	return TGReactionEmojiOf(type, ^NSString *(NSString *key) {
+		return TGReactionDisplayEmoji(key);
+	});
 }
 
-static NSMutableDictionary *TGReactionIconPaths = nil;
-
-static NSMutableSet *TGReactionsInFlight = nil;
-static NSTimeInterval TGReactionInFlightTimeout = 5.0;
-
-static NSString *TGReactionInFlightKey(int64_t chatId, int64_t messageId, NSString *emoji) {
-	return [NSString stringWithFormat:@"%lld:%lld:%@", chatId, messageId, emoji ?: @""];
-}
-
-static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
-	if (!client || senderId == 0)
-		return @"";
-	if (senderId > 0)
-		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
-	return [client chatForId:senderId].title ?: TGStr_Contacts_UnknownName();
-}
-
-static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t chatId) {
-	TDMessageReactions *box = info.reactions;
-	if (!box)
-		return @[];
-
-	BOOL useSavedTagLabels = chatId != 0 && chatId == [[TGClient shared] savedMessagesChatId];
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessageReaction *r in box.reactions) {
-		TDReactionType *type = r.type;
-		NSString *label = nil;
-		if (useSavedTagLabels) {
-			NSString *plainEmoji = type.kind == TDReactionTypeKindReactionTypeEmoji
-				? ((TDReactionTypeEmoji *)type).emoji
-				: nil;
-			int64_t customEmojiId = type.kind == TDReactionTypeKindReactionTypeCustomEmoji
-				? ((TDReactionTypeCustomEmoji *)type).customEmojiId
-				: 0;
-			label = [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:plainEmoji customEmojiId:customEmojiId];
-		}
-		[out addObject:[[TGReactionChip alloc] initWithEmoji:TGReactionEmoji(type)
-													   count:r.totalCount
-													  chosen:r.isChosen
-													  custom:TGReactionIsCustom(type)
-														paid:type.kind == TDReactionTypeKindReactionTypePaid
-											   customEmojiId:TGReactionCustomEmojiKey(type) ?: @""
-										canGetAddedReactions:box.canGetAddedReactions
-													   label:label.length ? label : nil]];
-	}
-	return out;
-}
 
 @implementation TGClient (Reactions)
 
@@ -394,7 +344,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 }
 
 - (void)applyServerDefaultReactionType:(NSDictionary *)reactionType {
-	NSString *emoji = TGReactionEmoji([TDReactionType objectWithJSON:reactionType]);
+	NSString *emoji = TGReactionEmojiForDisplay([TDReactionType objectWithJSON:reactionType]);
 	if (!emoji.length || [emoji isEqualToString:TGReactionPlaceholder])
 		return;
 	if ([emoji isEqualToString:TGQuickReaction])
@@ -404,66 +354,6 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 }
 
 #pragma mark - reading
-
-+ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
-	return TGReactionChipsFromInfo(info, chatId);
-}
-
-+ (NSArray *)resolvedChips:(NSArray *)input {
-	NSArray *chips = TGReactionTypedElements(input, TGReactionChip.class);
-	if (!chips.count)
-		return chips;
-
-	NSMutableArray *out = nil;
-	for (NSInteger i = 0; i < chips.count; i++) {
-		TGReactionChip *chip = chips[i];
-		NSString *key = chip.customEmojiId;
-		if (!key.length)
-			continue;
-		NSString *known = TGReactionCustomEmojiCache[key];
-		if (!known.length || [known isEqualToString:chip.emoji])
-			continue;
-		if (!out)
-			out = [chips mutableCopy];
-		out[i] = [chip chipWithEmoji:known];
-	}
-	return out ?: chips;
-}
-
-+ (NSArray *)resolvedReactors:(NSArray *)reactors {
-	if (![reactors isKindOfClass:NSArray.class] || !reactors.count)
-		return reactors;
-
-	NSMutableArray *out = nil;
-	for (NSInteger i = 0; i < reactors.count; i++) {
-		TGReactionReactor *reactor = reactors[i];
-		if (![reactor isKindOfClass:TGReactionReactor.class])
-			continue;
-		NSString *key = reactor.customEmojiId;
-		if (!key.length)
-			continue;
-		NSString *known = TGReactionCustomEmojiCache[key];
-		if (!known.length || [known isEqualToString:reactor.emoji])
-			continue;
-		if (!out)
-			out = [reactors mutableCopy];
-		out[i] = [reactor reactorWithEmoji:known];
-	}
-	return out ?: reactors;
-}
-
-+ (NSString *)reactionSummaryFromChips:(NSArray *)chips {
-	return [TGReactionChip summaryOfChips:chips];
-}
-
-+ (NSString *)emojiOfMessageEffect:(TDMessageEffect *)effect {
-	if (effect.emoji.length)
-		return effect.emoji;
-	if (effect.type.kind != TDMessageEffectTypeKindMessageEffectTypePremiumSticker)
-		return @"";
-	NSString *stickerEmoji = ((TDMessageEffectTypePremiumSticker *)effect.type).sticker.emoji;
-	return stickerEmoji.length ? stickerEmoji : TGReactionEffectStarEmoji;
-}
 
 - (void)reactionChipsForMessage:(int64_t)messageId
 						 inChat:(int64_t)chatId
@@ -475,7 +365,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 			completion(@[]);
 			return;
 		}
-		completion(TGReactionChipsFromInfo(message.interactionInfo, chatId));
+		completion([TGClient reactionChipsFromTypedInfo:message.interactionInfo chatId:chatId]);
 	}];
 }
 
@@ -536,7 +426,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 											[out addObject:[[TGReactionReactor alloc]
 															   initWithSenderId:senderId
 																		   name:TGReactionSenderName(strongSelf, senderId)
-																		  emoji:TGReactionEmoji(r.type)
+																		  emoji:TGReactionEmojiForDisplay(r.type)
 																  customEmojiId:TGReactionCustomEmojiKey(r.type) ?: @""
 																		   date:r.date
 																		  stars:0
@@ -829,7 +719,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 		for (TDReactionType *type in some.reactions) {
 			if (TGReactionIsCustom(type))
 				continue;
-			NSString *emoji = TGReactionEmoji(type);
+			NSString *emoji = TGReactionEmojiForDisplay(type);
 			if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder])
 				[emojis addObject:emoji];
 		}
@@ -902,6 +792,27 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 			}
 		}];
 	}
+}
+
++ (NSString *)knownEmojiForCustomEmojiId:(NSString *)customEmojiId {
+	return customEmojiId.length ? TGReactionCustomEmojiCache[customEmojiId] : nil;
+}
+
++ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
+	BOOL useSavedTagLabels = chatId != 0 && chatId == [[TGClient shared] savedMessagesChatId];
+	return TGReactionChipsFromInfo(info, ^NSString *(NSString *key) {
+		return TGReactionDisplayEmoji(key);
+	}, ^NSString *(TDReactionType *type) {
+		if (!useSavedTagLabels)
+			return nil;
+		NSString *plainEmoji = type.kind == TDReactionTypeKindReactionTypeEmoji
+			? ((TDReactionTypeEmoji *)type).emoji
+			: nil;
+		int64_t customEmojiId = type.kind == TDReactionTypeKindReactionTypeCustomEmoji
+			? ((TDReactionTypeCustomEmoji *)type).customEmojiId
+			: 0;
+		return [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:plainEmoji customEmojiId:customEmojiId];
+	});
 }
 
 @end
