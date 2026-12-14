@@ -148,21 +148,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	[self refreshScreen];
 }
 
-- (void)viewDidLayoutSubviews {
-	self.bottomOverlayHeight = [self tabBarBottomInset];
-	[super viewDidLayoutSubviews];
-}
-
-- (CGFloat)tabBarBottomInset {
-	id tabs = self.tabBarController;
-	if ([tabs isKindOfClass:[RootViewController class]]) {
-		CGFloat inset = [(RootViewController *)tabs tabBarInsetForController:self];
-		if (inset > 0)
-			return inset;
-	}
-	return 7;
-}
-
 - (void)setEditing:(BOOL)editing animated:(BOOL)animated {
 	[super setEditing:editing animated:animated];
 	[self refreshScreen];

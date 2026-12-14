@@ -6,7 +6,7 @@
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
-#import "TGTabBar.h"
+#import "RootViewController.h"
 #import "TGTextSizeViewController.h"
 #import "TGWallpaperViewController.h"
 
@@ -43,7 +43,7 @@
 			[self rowWithIdentifier:@"chats.layout" value:NO],
 			[self rowWithIdentifier:@"chats.stories" value:[TGPreferenceFlags storiesEnabled]],
 			[self rowWithIdentifier:@"chats.saved_list" value:[TGPreferences savedMessagesShowsTopics]],
-			[self rowWithIdentifier:@"chats.calls_tab" value:[TGTabBar callsTabEnabled]],
+			[self rowWithIdentifier:@"chats.calls_tab" value:[RootViewController callsTabEnabled]],
 		],
 	};
 	completion(models, nil);
@@ -89,7 +89,7 @@
 	} else if ([identifier isEqualToString:@"chats.saved_list"]) {
 		[TGPreferences setSavedMessagesShowsTopics:on];
 	} else if ([identifier isEqualToString:@"chats.calls_tab"]) {
-		[TGTabBar setCallsTabEnabled:on];
+		[RootViewController setCallsTabEnabled:on];
 	}
 }
 

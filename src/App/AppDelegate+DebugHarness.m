@@ -577,8 +577,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				NSLog(@"chatindex %ld ignored: no tab controller on screen", (long)idx);
 				return;
 			}
-			tabs.selectedIndex = kTabIndexChats;
-			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
+			[(RootViewController *)tabs selectTab:kTabIndexChats];
+			UINavigationController *nc = [(RootViewController *)tabs navigationControllerForTab:kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
 
 			if ([TGChatService isForumChat:c]) {
@@ -642,18 +642,9 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 					NSInteger index = [(id<TGTabBarHitTesting>)view tabForSlot:slot];
 					if (slot < 0 || index < 0)
 						return;
-					if ([view respondsToSelector:@selector(setSelectedIndex:)])
-						[view setValue:@(index) forKey:@"selectedIndex"];
-					id delegate = [view valueForKey:@"tabDelegate"];
-					SEL selector = @selector(tabBarSelectedItem:);
-					if ([delegate respondsToSelector:selector]) {
-						NSMethodSignature *sig = [delegate methodSignatureForSelector:selector];
-						NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:sig];
-						invocation.selector = selector;
-						[invocation setArgument:&index atIndex:2];
-						[invocation invokeWithTarget:delegate];
-					}
-					NSLog(@"touch: TGTabBar -> slot %d tab %d", slot, index);
+					NSUInteger slot = MIN(count - 1, (NSUInteger)(local.x / (bar.bounds.size.width / count)));
+					[(RootViewController *)[self tabControllerForHarness] setSelectedIndex:slot];
+					NSLog(@"touch: UITabBar -> slot %lu", (unsigned long)slot);
 					return;
 				}
 			}
@@ -953,14 +944,11 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if (route == TGDebugHarnessRouteOpenStickers) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UITabBarController *tabs = [self tabControllerForHarness];
-			if (!tabs || kTabIndexSettings >= (NSInteger)tabs.viewControllers.count)
+			RootViewController *tabs = (RootViewController *)[self tabControllerForHarness];
+			UINavigationController *nc = [tabs navigationControllerForTab:kTabIndexSettings];
+			if (!nc)
 				return;
-			tabs.selectedIndex = kTabIndexSettings;
-			UIViewController *settings = tabs.viewControllers[kTabIndexSettings];
-			if (![settings isKindOfClass:UINavigationController.class])
-				return;
-			UINavigationController *nc = (UINavigationController *)settings;
+			[tabs selectTab:kTabIndexSettings];
 			[nc popToRootViewControllerAnimated:NO];
 			NSLog(@"PERF open stickers screen");
 			TGBeginOpenTimingFromTap();

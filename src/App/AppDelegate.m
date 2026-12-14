@@ -92,7 +92,6 @@
 		TGWarmDialogListImages();
 		TGWarmChatCellImages();
 	});
-	[TGHacks hackSetAnimationDuration];
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 
