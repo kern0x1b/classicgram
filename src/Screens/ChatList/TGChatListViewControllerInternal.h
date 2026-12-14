@@ -323,7 +323,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)collapseArchiveIfScrolledPast;
 - (void)toggleArchiveHiddenByDefaultFromCell:(TGChatCell *)cell;
 - (void)viewDidLayoutSubviews;
-- (void)applyBottomBarInset;
 - (void)buildOverscrollFiller;
 - (void)buildEmptyContainer;
 - (void)updateEmptyState;

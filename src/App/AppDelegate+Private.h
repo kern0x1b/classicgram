@@ -11,11 +11,6 @@ extern void TGMemZoneReport(NSString *tag);
 extern void TGRegionReport(NSString *tag);
 extern void TGEmojiPurgeImages(void);
 
-@protocol TGTabBarHitTesting <NSObject>
-- (int)indexForLocation:(CGPoint)location;
-- (int)tabForSlot:(int)slot;
-@end
-
 @interface AppDelegate (Private)
 
 - (void)handleBotStartLinkURL:(NSURL *)url;

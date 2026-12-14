@@ -591,7 +591,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	[super viewWillAppear:animated];
 	[self installClientHandlers];
 	[self applyTitleView];
-	[self applyBottomBarInset];
 	[self rebuildTableHeader];
 	[self resetSearchBarRevealOnAppear];
 	NSIndexPath *selected = [self.tableView indexPathForSelectedRow];
@@ -762,7 +761,6 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)viewDidLayoutSubviews {
-	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
 	static BOOL firstLayoutMarked = NO;
 	if (!firstLayoutMarked) {
@@ -775,18 +773,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (header && width >= 1 && width != self.headerBuiltWidth)
 		[self rebuildTableHeader];
 	[self updateEmptyState];
-}
-
-- (void)applyBottomBarInset {
-	CGFloat bottom = 0;
-	id tabs = self.tabBarController;
-	if ([tabs isKindOfClass:[RootViewController class]])
-		bottom = [(RootViewController *)tabs tabBarInsetForController:self];
-
-	if (self.bottomOverlayHeight == bottom)
-		return;
-	self.bottomOverlayHeight = bottom;
-	[self.view setNeedsLayout];
 }
 
 - (void)buildOverscrollFiller {

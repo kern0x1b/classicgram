@@ -23,7 +23,6 @@
 #import "TGChatViewController.h"
 #import "TGChatListViewController.h"
 #import "TGTopicsViewController.h"
-#import "TGTabBar.h"
 #import "TGLazyFramework.h"
 #import "RootViewController.h"
 #import "TGCall.h"
@@ -582,8 +581,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				NSLog(@"chatindex %ld ignored: no tab controller on screen", (long)idx);
 				return;
 			}
-			tabs.selectedIndex = kTabIndexChats;
-			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
+			[(RootViewController *)tabs selectTab:kTabIndexChats];
+			UINavigationController *nc = [(RootViewController *)tabs navigationControllerForTab:kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
 
 			if ([TGChatService isForumChat:c]) {
@@ -640,26 +639,16 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 					break;
 				}
 
-			Class tabBarClass = NSClassFromString(@"TGTabBar");
 			for (UIView *view = hit; view; view = view.superview) {
-				if (tabBarClass && [view isKindOfClass:tabBarClass]) {
-					int slot = [(id<TGTabBarHitTesting>)view
-						indexForLocation:[view convertPoint:point fromView:nil]];
-					NSInteger index = [(id<TGTabBarHitTesting>)view tabForSlot:slot];
-					if (slot < 0 || index < 0)
+				if ([view isKindOfClass:UITabBar.class]) {
+					UITabBar *bar = (UITabBar *)view;
+					CGPoint local = [bar convertPoint:point fromView:nil];
+					NSUInteger count = bar.items.count;
+					if (!count || local.x < 0 || local.x >= bar.bounds.size.width)
 						return;
-					if ([view respondsToSelector:@selector(setSelectedIndex:)])
-						[view setValue:@(index) forKey:@"selectedIndex"];
-					id delegate = [view valueForKey:@"tabDelegate"];
-					SEL selector = @selector(tabBarSelectedItem:);
-					if ([delegate respondsToSelector:selector]) {
-						NSMethodSignature *sig = [delegate methodSignatureForSelector:selector];
-						NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:sig];
-						invocation.selector = selector;
-						[invocation setArgument:&index atIndex:2];
-						[invocation invokeWithTarget:delegate];
-					}
-					NSLog(@"touch: TGTabBar -> slot %d tab %d", slot, index);
+					NSUInteger slot = MIN(count - 1, (NSUInteger)(local.x / (bar.bounds.size.width / count)));
+					[(RootViewController *)[self tabControllerForHarness] setSelectedIndex:slot];
+					NSLog(@"touch: UITabBar -> slot %lu", (unsigned long)slot);
 					return;
 				}
 			}
@@ -959,14 +948,11 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if (route == TGDebugHarnessRouteOpenStickers) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UITabBarController *tabs = [self tabControllerForHarness];
-			if (!tabs || kTabIndexSettings >= (NSInteger)tabs.viewControllers.count)
+			RootViewController *tabs = (RootViewController *)[self tabControllerForHarness];
+			UINavigationController *nc = [tabs navigationControllerForTab:kTabIndexSettings];
+			if (!nc)
 				return;
-			tabs.selectedIndex = kTabIndexSettings;
-			UIViewController *settings = tabs.viewControllers[kTabIndexSettings];
-			if (![settings isKindOfClass:UINavigationController.class])
-				return;
-			UINavigationController *nc = (UINavigationController *)settings;
+			[tabs selectTab:kTabIndexSettings];
 			[nc popToRootViewControllerAnimated:NO];
 			NSLog(@"PERF open stickers screen");
 			TGBeginOpenTimingFromTap();
