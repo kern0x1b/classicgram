@@ -177,13 +177,15 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 - (void)updateTableFooter {
 	CGFloat height = self.screen.tableFooterHeight;
 	UIView *footer = self.tableView.tableFooterView;
-	if (height <= 0) {
-		if (footer)
+	switch (UGTableScreenFooterAction(height, footer != nil, footer ? CGRectGetHeight(footer.frame) : 0)) {
+		case UGTableFooterActionRemove:
 			self.tableView.tableFooterView = nil;
-		return;
+			return;
+		case UGTableFooterActionKeep:
+			return;
+		case UGTableFooterActionReplace:
+			break;
 	}
-	if (footer && fabs(CGRectGetHeight(footer.frame) - height) < 0.5f)
-		return;
 	footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, height)];
 	footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.tableView.tableFooterView = footer;
@@ -835,9 +837,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (NSString *)detailForRow:(UGTableRow *)row {
-	if (row.copyable && [row.identifier isEqualToString:self.rowCopiedIdentifier])
-		return self.screen.copiedText;
-	return row.detail;
+	return UGTableScreenDetailText(row.copyable, row.identifier, self.rowCopiedIdentifier, self.screen.copiedText, row.detail);
 }
 
 - (UIColor *)titleColourForTone:(UGTableRowTone)tone {
@@ -881,12 +881,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		[tableView scrollRectToVisible:tableView.tableHeaderView.frame animated:NO];
 		return -1;
 	}
-	NSArray *sections = self.screen.sections;
-	for (NSUInteger section = 0; section < sections.count; section++) {
-		if ([((UGTableSection *)sections[section]).identifier isEqualToString:title])
-			return (NSInteger)section;
-	}
-	return 0;
+	return UGTableScreenSectionIndexForTitle(self.screen, title);
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -1027,8 +1022,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (row.kind == UGTableRowKindComponent)
 		return [self componentCellForRow:row tableView:tableView];
 	BOOL avatared = row.imageSource != nil;
-	BOOL subtitled = row.kind == UGTableRowKindSubtitle || row.kind == UGTableRowKindImage || avatared;
-	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"source" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
+	BOOL subtitled = UGTableScreenIsSubtitled(row.kind, avatared);
+	NSString *reuse = UGTableScreenReuseIdentifier(subtitled, avatared, row.titleStyle, row.detailStyle);
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
 		cell = [[UITableViewCell alloc] initWithStyle:subtitled ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1
@@ -1220,9 +1215,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (row.displayAction)
 		row.displayAction();
 	UGTableSection *section = [self sectionAtIndex:indexPath.section];
-	if (!section.hasMore || !section.loadMoreAction || self.tableRequestingMore)
-		return;
-	if (indexPath.row < (NSInteger)section.rows.count - kUGTableScreenLoadMoreThreshold)
+	if (!UGTableScreenShouldRequestMore(section.hasMore, section.loadMoreAction != nil, self.tableRequestingMore, indexPath.row, (NSInteger)section.rows.count, kUGTableScreenLoadMoreThreshold))
 		return;
 	self.tableRequestingMore = YES;
 	section.loadMoreAction();
@@ -1259,12 +1252,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)chooseRow:(UGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {
-	NSMutableArray *titles = [NSMutableArray array];
+	NSArray *titles = UGTableScreenChoiceTitles(row.choiceOptions, row.choiceCurrent);
 	NSArray *options = row.choiceOptions;
-	for (NSUInteger index = 0; index < options.count; index++) {
-		UGTableOption *option = options[index];
-		[titles addObject:option.value == row.choiceCurrent ? [option.title stringByAppendingString:@" ✓"] : option.title];
-	}
 	__weak typeof(self) weakSelf = self;
 	self.tableChoiceSheet = [[UGTableKit environment] presentChoiceWithTitle:row.choiceTitle ?: row.title titles:titles target:self fromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView selected:^(NSInteger index) {
 		UGTableScreenController *strongSelf = weakSelf;
@@ -1298,9 +1287,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
-	if (row.removeControl)
-		return NO;
-	return row.removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
+	return UGTableScreenCanEditRow(row.removeControl, row.removeAction != nil, [self sectionAtIndex:indexPath.section].removeAction != nil);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1360,15 +1347,9 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)focusRequestedField {
-	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
-		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
-		for (NSUInteger index = 0; index < rows.count; index++) {
-			if (((UGTableRow *)rows[index]).focusesOnShow) {
-				[[self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]] becomeFirstResponder];
-				return;
-			}
-		}
-	}
+	NSIndexPath *path = UGTableScreenFocusIndexPath(self.screen);
+	if (path)
+		[[self textFieldAtIndexPath:path] becomeFirstResponder];
 }
 
 - (UITextField *)textFieldAtIndexPath:(NSIndexPath *)indexPath {
@@ -1377,44 +1358,30 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (NSIndexPath *)textRowAfter:(NSIndexPath *)indexPath {
-	if (!indexPath)
-		return nil;
-	for (NSUInteger section = (NSUInteger)indexPath.section; section < self.screen.sections.count; section++) {
-		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
-		NSUInteger start = section == (NSUInteger)indexPath.section ? (NSUInteger)indexPath.row + 1 : 0;
-		for (NSUInteger index = start; index < rows.count; index++) {
-			if (((UGTableRow *)rows[index]).kind == UGTableRowKindText)
-				return [NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section];
-		}
-	}
-	return nil;
+	return UGTableScreenTextRowAfter(self.screen, indexPath);
 }
 
 - (BOOL)textField:(UITextField *)field shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string {
 	UGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:UGTableScreenCellContaining(field)]];
-	if (row.textLimit <= 0)
-		return YES;
-	NSString *current = field.text ?: @"";
-	if (range.location > current.length)
-		return NO;
-	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];
-	return next.length <= (NSUInteger)row.textLimit;
+	return UGTableScreenTextAccepts(row.textLimit, field.text ?: @"", range, string);
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)field {
 	NSIndexPath *indexPath = [self.tableView indexPathForCell:UGTableScreenCellContaining(field)];
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
-	if (row.submitAction) {
-		row.submitAction();
-		return NO;
-	}
 	NSIndexPath *next = row.returnsToNext ? [self textRowAfter:indexPath] : nil;
-	if (!next) {
-		[field resignFirstResponder];
-		return NO;
+	switch (UGTableScreenReturnAction(row.submitAction != nil, row.returnsToNext, next != nil)) {
+		case UGTableReturnActionSubmit:
+			row.submitAction();
+			return NO;
+		case UGTableReturnActionResign:
+			[field resignFirstResponder];
+			return NO;
+		case UGTableReturnActionFocusNext:
+			[self.tableView scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];
+			[[self textFieldAtIndexPath:next] becomeFirstResponder];
+			return NO;
 	}
-	[self.tableView scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];
-	[[self textFieldAtIndexPath:next] becomeFirstResponder];
 	return NO;
 }
 
