@@ -79,7 +79,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId)
 			return;
-		int64_t myUserId = [[TGSettingsService me][@"id"] longLongValue];
+		int64_t myUserId = [TGSettingsService me].identifier;
 		if (!myUserId || payload.userId != myUserId)
 			return;
 		[strongSelf reload];

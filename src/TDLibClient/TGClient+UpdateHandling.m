@@ -281,7 +281,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 
 	if (TGPerfLogging()) {
 		NSString *rtype = TDTypeNameOf(obj) ?: @"?";
-		BOOL isResponse = [obj[@"@extra"] isKindOfClass:NSString.class];
+		BOOL isResponse = TDExtraOf(obj) != nil;
 		NSString *key = isResponse ? [rtype stringByAppendingString:@" (response)"] : rtype;
 		[self.bridgeCountsLock lock];
 		NSNumber *n = self.bridgeRecvCounts[key];
@@ -289,8 +289,8 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		[self.bridgeCountsLock unlock];
 	}
 
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class]) {
+	NSString *extra = TDExtraOf(obj);
+	if (extra) {
 		NSDictionary *entry = self.pendingRequests[extra];
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion) {
@@ -329,9 +329,9 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			[self handleErrorObject:error];
 		return;
 	}
-	if (target == TDUser.class && obj[@"phone_number"]) {
+	if (target == TDUser.class) {
 		TDUser *user = [TDUser decodeJSON:obj source:TGDecodeSourceUpdate];
-		if (user)
+		if (user.phoneNumber.length)
 			[self handleMeUser:user];
 	}
 }
@@ -387,12 +387,12 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 
 - (void)dispatchChatMessageSenderUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
 	[self applyChatUpdate:typed];
-	NSNumber *senderChatId = obj[@"chat_id"];
+	TDUpdateChatMessageSender *update = (TDUpdateChatMessageSender *)typed;
 	int64_t senderId = 0;
 	BOOL isChat = NO;
-	[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
-	if (senderChatId)
-		[TGChatMessageSenderDidChange postObject:senderChatId chatId:senderChatId.longLongValue senderId:senderId isChat:isChat];
+	[self parseMessageSender:update.messageSenderId senderId:&senderId isChat:&isChat];
+	if (update.chatId)
+		[TGChatMessageSenderDidChange postObject:@(update.chatId) chatId:update.chatId senderId:senderId isChat:isChat];
 }
 
 - (void)dispatchRecentStickersUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -408,12 +408,9 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchAvailableMessageEffectsUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	NSArray *reactionIds = obj[@"reaction_effect_ids"];
-	NSArray *stickerIds = obj[@"sticker_effect_ids"];
-	self.availableEffectReactionIds =
-		[reactionIds isKindOfClass:NSArray.class] ? reactionIds : @[];
-	self.availableEffectStickerIds =
-		[stickerIds isKindOfClass:NSArray.class] ? stickerIds : @[];
+	TDUpdateAvailableMessageEffects *update = (TDUpdateAvailableMessageEffects *)typed;
+	self.availableEffectReactionIds = update.reactionEffectIds;
+	self.availableEffectStickerIds = update.stickerEffectIds;
 }
 
 - (void)dispatchTextCompositionStylesUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -561,15 +558,8 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleMeUser:(TDUser *)user {
-	self.me = @{
-		@"id" : @(user.identifier),
-		@"first_name" : user.firstName,
-		@"last_name" : user.lastName,
-		@"username" : TGActiveUsername(user) ?: @"",
-		@"phone" : user.phoneNumber,
-		@"is_premium" : @(user.isPremium),
-	};
-	NSLog(@"TGClient: signed in as user %@", self.me[@"id"]);
+	self.me = user;
+	NSLog(@"TGClient: signed in as user %lld", (long long)user.identifier);
 	[[TGAccountManager shared] rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
@@ -641,7 +631,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
 		[self cacheProfilePhoto:user];
-		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
+		if (self.me && self.me.identifier == user.identifier)
 			[self handleMeUser:user];
 	}
 

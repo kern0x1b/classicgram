@@ -1,24 +1,21 @@
 #import "TGChatPositions.h"
 #import "TDLib.h"
-#import "TDRuntime.h"
 
-static NSDictionary *TGPositionDictionary(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
-static BOOL TGPositionIsInList(NSDictionary *position, NSString *listType) {
-	return [TDTypeNameOf(TGPositionDictionary(position[@"list"])) isEqualToString:listType];
+static TDChatPosition *TGPositionInList(NSArray *positions, NSString *listType) {
+	if (![positions isKindOfClass:[NSArray class]])
+		return nil;
+	for (id entry in positions) {
+		if (![entry isKindOfClass:TDChatPosition.class])
+			continue;
+		TDChatPosition *position = entry;
+		if ([position.list.typeName isEqualToString:listType])
+			return position;
+	}
+	return nil;
 }
 
 int64_t TGOrderInList(NSArray *positions, NSString *listType) {
-	if (![positions isKindOfClass:[NSArray class]])
-		return 0;
-	for (id entry in positions) {
-		NSDictionary *position = TGPositionDictionary(entry);
-		if (position && TGPositionIsInList(position, listType))
-			return (int64_t)[position[@"order"] longLongValue];
-	}
-	return 0;
+	return TGPositionInList(positions, listType).order;
 }
 
 int64_t TGMainListOrder(NSArray *positions) {
@@ -29,21 +26,10 @@ int64_t TGArchiveOrder(NSArray *positions) {
 	return TGOrderInList(positions, @"chatListArchive");
 }
 
-static BOOL TGPinnedInListType(NSArray *positions, NSString *listType) {
-	if (![positions isKindOfClass:[NSArray class]])
-		return NO;
-	for (id entry in positions) {
-		NSDictionary *position = TGPositionDictionary(entry);
-		if (position && TGPositionIsInList(position, listType))
-			return [position[@"is_pinned"] boolValue];
-	}
-	return NO;
-}
-
 BOOL TGPinnedInMain(NSArray *positions) {
-	return TGPinnedInListType(positions, @"chatListMain");
+	return TGPositionInList(positions, @"chatListMain").isPinned;
 }
 
 BOOL TGPinnedInArchive(NSArray *positions) {
-	return TGPinnedInListType(positions, @"chatListArchive");
+	return TGPositionInList(positions, @"chatListArchive").isPinned;
 }

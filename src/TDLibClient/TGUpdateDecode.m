@@ -24,8 +24,7 @@
 
 TDUpdate *TGUpdateForRouting(NSDictionary *obj, BOOL *isUpdate) {
 	*isUpdate = NO;
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class])
+	if (TDExtraOf(obj))
 		return nil;
 	TDUpdateKind kind = TDUpdateKindForTypeName(TDTypeNameOf(obj));
 	if (kind == TDUpdateKindUnknown || TGUpdateGroupForKind(kind) == TGUpdateGroupIgnored)

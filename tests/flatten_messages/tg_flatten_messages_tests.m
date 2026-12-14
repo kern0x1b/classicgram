@@ -773,7 +773,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyReadsTheRealShape(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"hello there"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[real]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:real]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 1,
 			"a quickReplyMessage has no chat_id, date or is_outgoing and must still reach the list");
@@ -804,7 +804,8 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"two"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:editable],
+		[TDQuickReplyMessage objectWithJSON:fixed]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"both quick reply messages must reach the list");

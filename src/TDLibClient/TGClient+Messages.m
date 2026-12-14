@@ -621,8 +621,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		[TGQuickReplyStore() removeObjectForKey:shortcutId];
 		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
-		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutMessages *)update).shortcutId);
-		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(update.rawJSON);
+		TDUpdateQuickReplyShortcutMessages *messages = (TDUpdateQuickReplyShortcutMessages *)update;
+		NSNumber *shortcutId = @(messages.shortcutId);
+		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(messages.messages);
 		[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId.longLongValue];
 		return;
 	}

@@ -277,7 +277,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 - (void)myRightsInChat:(int64_t)chatId
 			completion:(void (^)(TDChatMemberStatus *status, TDError *error))completion {
-	int64_t myId = [self.me[@"id"] longLongValue];
+	int64_t myId = self.me.identifier;
 	if (!myId) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Current user is unknown"));
@@ -349,7 +349,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 				completion:(void (^)(NSArray<TDChatInviteLink *> *links, TDError *error))completion {
 	if (!completion)
 		return;
-	int64_t creatorId = [self.me[@"id"] longLongValue];
+	int64_t creatorId = self.me.identifier;
 	[self sendFunction:[[TDGetChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId
 														  isRevoked:revoked
 														 offsetDate:0
@@ -446,7 +446,7 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 - (void)deleteAllRevokedInviteLinksInChat:(int64_t)chatId
 							   completion:(void (^)(TDError *error))completion {
-	int64_t creatorId = [self.me[@"id"] longLongValue];
+	int64_t creatorId = self.me.identifier;
 	[self cm_runOk:[[TDDeleteAllRevokedChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId]
 		completion:completion];
 }
@@ -670,30 +670,25 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 #pragma mark - send as
 
-- (BOOL)parseMessageSender:(NSDictionary *)sender
+- (BOOL)parseMessageSender:(TDMessageSender *)sender
 				  senderId:(int64_t *)outSenderId
 					isChat:(BOOL *)outIsChat {
-	NSDictionary *dict = [sender isKindOfClass:NSDictionary.class] ? sender : @{};
-	NSString *type = TDTypeNameOf(dict) ?: @"";
-	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
-		if (outSenderId)
-			*outSenderId = [TDMessageSenderChat objectWithJSON:dict].chatId;
-		if (outIsChat)
-			*outIsChat = YES;
-		return YES;
-	}
-	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderUser) {
-		if (outSenderId)
-			*outSenderId = [TDMessageSenderUser objectWithJSON:dict].userId;
-		if (outIsChat)
-			*outIsChat = NO;
-		return YES;
+	int64_t senderId = 0;
+	BOOL isChat = NO;
+	BOOL known = NO;
+	if ([sender isKindOfClass:TDMessageSenderChat.class]) {
+		senderId = ((TDMessageSenderChat *)sender).chatId;
+		isChat = YES;
+		known = YES;
+	} else if ([sender isKindOfClass:TDMessageSenderUser.class]) {
+		senderId = ((TDMessageSenderUser *)sender).userId;
+		known = YES;
 	}
 	if (outSenderId)
-		*outSenderId = 0;
+		*outSenderId = senderId;
 	if (outIsChat)
-		*outIsChat = NO;
-	return NO;
+		*outIsChat = isChat;
+	return known;
 }
 
 - (void)availableMessageSendersForChat:(int64_t)chatId
@@ -891,7 +886,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 
 			BOOL isMember = TGChatMemberIsMember(status);
-			int64_t myId = [innerSelf.me[@"id"] longLongValue];
+			int64_t myId = innerSelf.me.identifier;
 			[TGGroupService permissionsOfUser:myId
 								 inGroup:chatId
 							  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
@@ -1176,7 +1171,7 @@ NSString *TGDraftText(id draftMessage) {
 }
 
 - (int64_t)savedMessagesChatId {
-	int64_t ownId = [self.me[@"id"] longLongValue];
+	int64_t ownId = self.me.identifier;
 	if (ownId != 0)
 		return ownId;
 	return [TGPreferences savedMessagesChatId];

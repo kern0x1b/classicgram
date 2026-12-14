@@ -18,7 +18,7 @@
 @implementation TGStarsViewController (PaidMessages)
 
 - (void)editPaidMessagePrice {
-	int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t myId = [TGSettingsService me].identifier;
 	if (!myId) {
 		[self showMessage:TGStr_Stars_ThisAccountIsNotReadyYet()];
 		return;

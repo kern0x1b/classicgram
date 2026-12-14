@@ -34,7 +34,7 @@
 
 - (BOOL)isChannelInteractions {
 	return self.chatId != 0 && [TGSettingsService me] != nil &&
-		self.chatId != TGStoryChatId([TGSettingsService me], @"id");
+		self.chatId != [TGSettingsService me].identifier;
 }
 
 - (NSString *)footerText {
