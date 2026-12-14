@@ -28,6 +28,7 @@
 #import "TGAppSettingsBackground.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -41,7 +42,7 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	return [NSString stringWithFormat:@"builtin-wallpaper-%d", (int)index];
 }
 
-@interface TGWallpaperViewController () <TGWallpaperListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGWallpaperViewController () <TGWallpaperListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) TGWallpaperListBridge *list;
 @property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
@@ -52,7 +53,6 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
 @property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
 @property (nonatomic, strong) TDBackground *pressedBackground;
-@property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) id defaultBackgroundObserverToken;
 
 @end
@@ -560,33 +560,23 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		[alert show];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	[self showPicker:picker];
-}
-
-- (void)showPicker:(UIImagePickerController *)picker {
-	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
-		[self presentViewController:picker animated:YES completion:nil];
-		return;
-	}
-	[self dismissPickerPopover];
-	UIPopoverController *popover =
-		[[UIPopoverController alloc] initWithContentViewController:picker];
-	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self rectForRowWithIdentifier:@"chooser.custom"]
-							 inView:self.tableView
-		   permittedArrowDirections:UIPopoverArrowDirectionAny
-						   animated:YES];
-}
-
-- (BOOL)dismissPickerPopover {
-	if (!self.pickerPopover)
-		return NO;
-	[self.pickerPopover dismissPopoverAnimated:YES];
-	self.pickerPopover = nil;
-	return YES;
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:NO
+							 anchorRect:[self rectForRowWithIdentifier:@"chooser.custom"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		UIImage *image = info[UIImagePickerControllerOriginalImage];
+		if (!image)
+			return;
+		TGWallpaperViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.wallpaperBackgroundId = nil;
+		[TGTheme shared].defaultBackgroundId = nil;
+		strongSelf.wallpaperOriginal = [strongSelf wallpaperSizedImage:image];
+		[strongSelf installWallpaperFromOriginal];
+		[strongSelf uploadWallpaperFromOriginal];
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
@@ -596,26 +586,6 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		return;
 	}
 	[sheet showFromRect:rect inView:self.tableView animated:YES];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
-	UIImage *image = info[UIImagePickerControllerOriginalImage];
-	if (image) {
-		self.wallpaperBackgroundId = nil;
-		[TGTheme shared].defaultBackgroundId = nil;
-		self.wallpaperOriginal = [self wallpaperSizedImage:image];
-		[self installWallpaperFromOriginal];
-		[self uploadWallpaperFromOriginal];
-	}
-	[self refreshScreen];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)uploadWallpaperFromOriginal {

@@ -105,6 +105,10 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		containsPasteboardTypes:UIPasteboardTypeListImage];
 }
 
+- (CGRect)attachAnchorRect {
+	return CGRectMake(0, 0, 41, kInputHeight);
+}
+
 - (void)attachTapped {
 	if (self.composeMode == TGComposeModeEdit) {
 		[TGSnackbar showInView:self.view

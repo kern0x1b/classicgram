@@ -49,9 +49,9 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "TGResendCountdown.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
-@interface TGAccountSettingsViewController () <TGAccountSettingsBridge, UIActionSheetDelegate, UIAlertViewDelegate,
-												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGAccountSettingsViewController () <TGAccountSettingsBridge, UIActionSheetDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) TDUser *account;
 @property (nonatomic, strong) NSString *phoneDetail;
 @property (nonatomic, strong) TDUsernames *usernames;
@@ -875,12 +875,12 @@
 					   failure:TGStr_Chat_ThereIsNoPhotoLibraryOn()];
 			return;
 		}
-		self.pickingPublicPhoto = (index == 1);
-		UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-		picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-		picker.delegate = self;
-		picker.allowsEditing = YES;
-		[self showPicker:picker];
+		BOOL asPublic = (index == 1);
+		[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+								 anchorRect:[self rectForRowWithIdentifier:@"photos"] inView:self.tableView
+								 completion:^(NSDictionary *info) {
+			[weakSelf handlePickedProfilePhotoInfo:info asPublic:asPublic];
+		}];
 		return;
 	}
 	if (!self.photos.count) {
@@ -952,26 +952,12 @@
 	[sheet showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView animated:YES];
 }
 
-- (BOOL)dismissPickerPopover {
-	if (!self.pickerPopover)
-		return NO;
-	[self.pickerPopover dismissPopoverAnimated:YES];
-	self.pickerPopover = nil;
-	return YES;
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
+- (void)handlePickedProfilePhotoInfo:(NSDictionary *)info asPublic:(BOOL)asPublic {
 	UIImage *image = info[UIImagePickerControllerEditedImage];
 	if (!image)
 		image = info[UIImagePickerControllerOriginalImage];
 	if (!image)
 		return;
-
-	BOOL asPublic = self.pickingPublicPhoto;
-	self.pickingPublicPhoto = NO;
 
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
 		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
@@ -1010,12 +996,6 @@
 							   failure:nil];
 		}];
 	});
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	self.pickingPublicPhoto = NO;
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 @end
