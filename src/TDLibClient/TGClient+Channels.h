@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChatBoostSlot;
 @class TDError;
 @class TDStatisticalGraph;
+@class TGStatisticsGraph;
 
 @interface TGClient (Channels)
 
@@ -45,7 +46,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)statisticsForMessage:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					  isDark:(BOOL)isDark
-				  completion:(void (^ _Nullable)(NSArray *_Nullable graphs, TDError *_Nullable error))completion;
+				  completion:(void (^ _Nullable)(NSArray<TGStatisticsGraph *> *_Nullable graphs, TDError *_Nullable error))completion;
 
 - (void)publicForwardsOfMessage:(int64_t)messageId
 						 inChat:(int64_t)chatId
