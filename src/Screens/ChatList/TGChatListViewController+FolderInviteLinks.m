@@ -595,7 +595,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	self.loadingMore = NO;
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
-	NSInteger rowLimit = (NSInteger)ceil([UIScreen mainScreen].bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
+	NSInteger rowLimit = (NSInteger)ceil(self.tableView.bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
 	BOOL windowed = firstScreen && (NSInteger)self.chats.count > rowLimit;
 	if (windowed)
 		self.firstScreenRowLimit = rowLimit;

@@ -8,11 +8,12 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Channels.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 
 @implementation TGStoryStatisticsViewController {
 	NSArray *_graphs;
 	NSMutableDictionary *_charts;
-	UILabel *_emptyLabel;
+	TGEmptyStateView *_emptyLabel;
 	BOOL _loaded;
 }
 
@@ -29,14 +30,9 @@
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	_charts = [NSMutableDictionary dictionary];
 
-	_emptyLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(0, 40, self.view.bounds.size.width, 22)];
-	_emptyLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_emptyLabel.backgroundColor = [UIColor clearColor];
-	_emptyLabel.textAlignment = NSTextAlignmentCenter;
-	_emptyLabel.font = [UIFont systemFontOfSize:15];
-	_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_emptyLabel.text = TGStr_Channel_NotificationLoading();
+	_emptyLabel = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+	_emptyLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	_emptyLabel.bodyLabel.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_emptyLabel];
 
 	[self load];
@@ -58,12 +54,12 @@
 									   return;
 								   strongSelf->_loaded = YES;
 								   if (error != nil) {
-									   strongSelf->_emptyLabel.text = TGStr_Stats_LoadFailed();
+									   strongSelf->_emptyLabel.bodyLabel.text = TGStr_Stats_LoadFailed();
 									   return;
 								   }
 								   strongSelf->_graphs = graphs;
 								   if (!strongSelf->_graphs.count) {
-									   strongSelf->_emptyLabel.text = TGStr_Stories_NoStatisticsYet();
+									   strongSelf->_emptyLabel.bodyLabel.text = TGStr_Stories_NoStatisticsYet();
 									   return;
 								   }
 								   strongSelf->_emptyLabel.hidden = YES;
