@@ -10,6 +10,7 @@
 #import "TGRootSettingsViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGTabBar.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGHacks.h"
 #import "TGTabsContainerViewDelegate.h"
 #import "TGAccountManager.h"
@@ -31,12 +32,6 @@
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
-
-@interface TGDetailPlaceholderViewController : UIViewController
-@property (nonatomic, strong) UIImageView *wallpaperView;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, strong) id themeObserver;
-@end
 
 @implementation TGDetailPlaceholderViewController
 

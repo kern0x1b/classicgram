@@ -84,7 +84,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypeCamera])
 		return Nil;
-	return NSClassFromString(@"TGVideoCaptureViewController");
+	return [TGVideoCaptureViewController class];
 }
 
 - (BOOL)cameraAvailable {
