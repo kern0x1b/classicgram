@@ -1,8 +1,11 @@
 #import <Foundation/Foundation.h>
+#import "TGMessage.h"
 
 @class TGMessageItem;
 @class TGMessageItemResolvedInputs;
 @class TGMessagePresentation;
+
+TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService);
 
 @interface TGMessageItemBuilder : NSObject
 

@@ -37,5 +37,6 @@ extern const CGFloat kMessageLayoutViewsEyeHeight;
 extern const CGFloat kMessageLayoutViewsEyeGap;
 extern const CGFloat kMessageLayoutViewsTimeGap;
 extern const CGFloat kMessageLayoutStampLineHeight;
-extern const CGFloat kMessageLayoutBareEmojiFontSize;
+extern const CGFloat kMessageLayoutLargeEmojiBaseSize;
+extern const NSUInteger kMessageLayoutLargeEmojiTextLimit;
 extern const CGFloat kMessageLayoutSystemPlateHeight;

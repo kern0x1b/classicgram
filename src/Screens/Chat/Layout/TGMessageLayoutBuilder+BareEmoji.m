@@ -15,14 +15,14 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	BOOL hasAvatar = TGMessageLayoutRowIsAvatarIndented(item, context);
 	CGFloat senderH = hasSender ? 17 : 0;
 
-	UIFont *glyphFont = [UIFont systemFontOfSize:kMessageLayoutBareEmojiFontSize];
 	NSString *text = item.bodyText;
+	UIFont *glyphFont = TGMessageLayoutBareEmojiFont(text);
 	CGSize measured = text.length ? TGEmojiTextSize(text, glyphFont,
-		CGSizeMake(kBareEmojiMeasureWidth, kMessageLayoutBareEmojiFontSize * 1.4f),
+		CGSizeMake(kBareEmojiMeasureWidth, glyphFont.pointSize * 1.4f),
 		NSLineBreakByClipping, 1) : CGSizeZero;
 	CGSize glyph = CGSizeMake(ceil(measured.width), ceil(measured.height));
 	if (glyph.width < 1 || glyph.height < 1)
-		glyph = CGSizeMake(kMessageLayoutBareEmojiFontSize, kMessageLayoutBareEmojiFontSize);
+		glyph = CGSizeMake(glyphFont.pointSize, glyphFont.pointSize);
 
 	CGFloat boxW = MAX(glyph.width, item.reactionRowSize.width);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;

@@ -226,7 +226,6 @@ const CGFloat kChipsBubbleTopPad = 4.0f;
 const CGFloat kChipsBubbleBottomPad = 6.0f;
 const CGFloat kChipsBareTopPad = 6.0f;
 const CGFloat kChipsBareBottomPad = 2.0f;
-const NSUInteger kLargeEmojiTextLimit = 64;
 
 const CGFloat kMapCardW = 220.0f;
 const CGFloat kMapCardH = 130.0f;

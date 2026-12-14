@@ -39,7 +39,8 @@ const CGFloat kMessageLayoutViewsEyeHeight = 8.0f;
 const CGFloat kMessageLayoutViewsEyeGap = 3.0f;
 const CGFloat kMessageLayoutViewsTimeGap = 6.0f;
 const CGFloat kMessageLayoutStampLineHeight = 14.0f;
-const CGFloat kMessageLayoutBareEmojiFontSize = 94.0f;
+const CGFloat kMessageLayoutLargeEmojiBaseSize = 94.0f;
+const NSUInteger kMessageLayoutLargeEmojiTextLimit = 64;
 const CGFloat kMessageLayoutSystemPlateHeight = 21.0f;
 static const CGFloat kSignatureHeight = kMessageLayoutSignatureHeight;
 static const CGFloat kSignatureTopGap = kMessageLayoutSignatureTopGap;
@@ -354,17 +355,83 @@ UIFont *TGMessageLayoutBodyFont(TGMessageItem *item, TGChatLayoutContext *contex
 	return [UIFont systemFontOfSize:context.baseFontSize];
 }
 
-CGFloat TGMessageLayoutCaptionWidthCap(TGMessageItem *item) {
-	if (item.mosaicSize.height > 0)
-		return item.mosaicSize.width >= kMessageLayoutCaptionMinWrapWidth
-			? item.mosaicSize.width
-			: 0;
-	TGMessageContentKind kind = item.message.kind;
+static BOOL TGIsEmojiPiece(NSString *piece) {
+	if (!piece.length)
+		return NO;
+	unichar high = [piece characterAtIndex:0];
+	UTF32Char code = high;
+	if (high >= 0xD800 && high <= 0xDBFF && piece.length > 1) {
+		unichar low = [piece characterAtIndex:1];
+		code = ((high - 0xD800) * 0x400) + (low - 0xDC00) + 0x10000;
+	}
+	if (code >= 0x1F000 && code <= 0x1FAFF)
+		return YES;
+	if (code >= 0x2600 && code <= 0x27BF)
+		return YES;
+	if (code >= 0x2B00 && code <= 0x2BFF)
+		return YES;
+	if (code >= 0x2190 && code <= 0x21FF)
+		return YES;
+	if (code >= 0xFE00 && code <= 0xFE0F)
+		return YES;
+	if (code == 0x200D || code == 0x203C || code == 0x2049)
+		return YES;
+	if (code == 0x00A9 || code == 0x00AE)
+		return YES;
+	if (code >= 0x2122 && code <= 0x2199)
+		return YES;
+	return NO;
+}
+
+NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text) {
+	if (!text.length || text.length > kMessageLayoutLargeEmojiTextLimit)
+		return 0;
+	__block NSInteger count = 0;
+	__block BOOL onlyEmoji = YES;
+	[text enumerateSubstringsInRange:NSMakeRange(0, text.length)
+							 options:NSStringEnumerationByComposedCharacterSequences
+						  usingBlock:^(NSString *piece, NSRange range,
+							  NSRange enclosing, BOOL *stop) {
+							  if (!TGIsEmojiPiece(piece)) {
+								  onlyEmoji = NO;
+								  *stop = YES;
+								  return;
+							  }
+							  count++;
+						  }];
+	return onlyEmoji ? count : 0;
+}
+
+CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count) {
+	static const CGFloat multipliers[] = {
+		1.0f, 0.84f, 0.69f, 0.53f, 0.46f, 0.38f, 0.32f, 0.27f, 0.24f};
+	const NSInteger known = (NSInteger)(sizeof(multipliers) / sizeof(multipliers[0]));
+	CGFloat multiplier = (count >= 1 && count <= known)
+		? multipliers[count - 1]
+		: 0.21f;
+	return floor(kMessageLayoutLargeEmojiBaseSize * multiplier);
+}
+
+UIFont *TGMessageLayoutBareEmojiFont(NSString *text) {
+	return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(MAX(TGMessageLayoutOnlyEmojiCount(text), 1))];
+}
+
+CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture) {
+	if (mosaic.height > 0)
+		return mosaic.width >= kMessageLayoutCaptionMinWrapWidth ? mosaic.width : 0;
 	BOOL captioned = kind == TGMessageContentKindPhoto || kind == TGMessageContentKindVideo ||
 		kind == TGMessageContentKindAnimation;
-	if (captioned && item.pictureSize.width >= kMessageLayoutCaptionMinWrapWidth)
-		return item.pictureSize.width;
+	if (captioned && picture.width >= kMessageLayoutCaptionMinWrapWidth)
+		return picture.width;
 	return 0;
+}
+
+CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind kind, CGSize mosaic, CGSize picture) {
+	CGFloat maxW = floor(bubbleWidth - 2 * kMessageLayoutPadH);
+	CGFloat cap = TGMessageLayoutCaptionWidthCapFor(kind, mosaic, picture);
+	if (cap > 0)
+		maxW = MIN(maxW, cap);
+	return maxW;
 }
 
 CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context) {
@@ -373,10 +440,8 @@ CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context
 		return CGSizeZero;
 	if (item.bodyRichLayout)
 		return item.bodyRichLayout.size;
-	CGFloat maxW = TGMessageLayoutMaxBubbleWidth(item, context) - 2 * kMessageLayoutPadH;
-	CGFloat cap = TGMessageLayoutCaptionWidthCap(item);
-	if (cap > 0)
-		maxW = MIN(maxW, cap);
+	CGFloat maxW = TGMessageLayoutBodyMaxWidth(TGMessageLayoutMaxBubbleWidth(item, context),
+		item.message.kind, item.mosaicSize, item.pictureSize);
 	return TGEmojiTextSize(text, TGMessageLayoutBodyFont(item, context),
 		CGSizeMake(maxW, 10000), NSLineBreakByWordWrapping, 0);
 }

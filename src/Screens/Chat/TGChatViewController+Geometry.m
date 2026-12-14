@@ -44,6 +44,8 @@
 #import "TGSettingsService.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGMessageItemBuilder.h"
+#import "TGMessageStamp.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
@@ -197,27 +199,11 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
 }
 
-static NSString *TGCompactCount(long long count) {
-	if (count >= 1000000) {
-		long long remainder = (count % 1000000) / 100000;
-		return remainder
-			? [NSString stringWithFormat:@"%lld.%lldM", count / 1000000, remainder]
-			: [NSString stringWithFormat:@"%lldM", count / 1000000];
-	}
-	if (count >= 1000) {
-		long long remainder = (count % 1000) / 100;
-		return remainder
-			? [NSString stringWithFormat:@"%lld.%lldK", count / 1000, remainder]
-			: [NSString stringWithFormat:@"%lldK", count / 1000];
-	}
-	return [NSString stringWithFormat:@"%lld", count];
-}
-
 - (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
 	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
-	return views > 0 ? TGCompactCount(views) : nil;
+	return views > 0 ? TGMessageCompactCountText(views) : nil;
 }
 
 UIImage *TGViewsEyeImage(UIColor *tint) {
@@ -254,27 +240,6 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	if (eye)
 		cache[key] = eye;
 	return eye;
-}
-
-- (NSString *)stampFor:(TGMessagePresentation *)m {
-	static NSMutableDictionary *stamps = nil;
-	if (!stamps)
-		stamps = [NSMutableDictionary dictionary];
-
-	BOOL edited = m.message.editDate > 0;
-	long long minute = (long long)floor(m.message.date / 60.0);
-	NSNumber *key = @(edited ? -minute - 1 : minute);
-	NSString *known = stamps[key];
-	if (known)
-		return known;
-
-	NSString *stamp = [TGDateUtils stringForShortTime:(int)(minute * 60)];
-	if (edited)
-		stamp = TGStr_Chat_PrivateMessageEditTimestamp_Date(stamp);
-	if (stamps.count > 2048)
-		[stamps removeAllObjects];
-	stamps[key] = stamp;
-	return stamp;
 }
 
 - (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
@@ -321,7 +286,7 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 		indented,
 		[self forwardOriginIsReachable:m],
 		[self viewCountTextFor:m],
-		[self stampFor:m],
+		TGMessageStampText(m.message),
 	};
 	return TGMessageLayoutMaxBubbleWidthFor(inputs, [self tg_buildLayoutContext]);
 }
@@ -435,34 +400,6 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 		[self openForwardOriginUser:forwardUserId title:title];
 }
 
-static BOOL TGIsEmojiPiece(NSString *piece) {
-	if (!piece.length)
-		return NO;
-	unichar high = [piece characterAtIndex:0];
-	UTF32Char code = high;
-	if (high >= 0xD800 && high <= 0xDBFF && piece.length > 1) {
-		unichar low = [piece characterAtIndex:1];
-		code = ((high - 0xD800) * 0x400) + (low - 0xDC00) + 0x10000;
-	}
-	if (code >= 0x1F000 && code <= 0x1FAFF)
-		return YES;
-	if (code >= 0x2600 && code <= 0x27BF)
-		return YES;
-	if (code >= 0x2B00 && code <= 0x2BFF)
-		return YES;
-	if (code >= 0x2190 && code <= 0x21FF)
-		return YES;
-	if (code >= 0xFE00 && code <= 0xFE0F)
-		return YES;
-	if (code == 0x200D || code == 0x203C || code == 0x2049)
-		return YES;
-	if (code == 0x00A9 || code == 0x00AE)
-		return YES;
-	if (code >= 0x2122 && code <= 0x2199)
-		return YES;
-	return NO;
-}
-
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
 	if (![TGPreferences stickersLargeEmojiEnabled])
 		return 0;
@@ -473,23 +410,8 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 		return 0;
 	NSString *text = [[self textOf:m]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	if (!text.length || text.length > kLargeEmojiTextLimit)
-		return 0;
-
-	__block NSInteger count = 0;
-	__block BOOL onlyEmoji = YES;
-	[text enumerateSubstringsInRange:NSMakeRange(0, text.length)
-							 options:NSStringEnumerationByComposedCharacterSequences
-						  usingBlock:^(NSString *piece, NSRange range,
-							  NSRange enclosing, BOOL *stop) {
-							  if (!TGIsEmojiPiece(piece)) {
-								  onlyEmoji = NO;
-								  *stop = YES;
-								  return;
-							  }
-							  count++;
-						  }];
-	if (!onlyEmoji || count == 0)
+	NSInteger count = TGMessageLayoutOnlyEmojiCount(text);
+	if (count == 0)
 		return 0;
 
 	if ([self quoteTextFor:m] || m.forwardFrom.length)
@@ -499,22 +421,12 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	return count;
 }
 
-static CGFloat TGLargeEmojiFontSize(NSInteger count) {
-	static const CGFloat multipliers[] = {
-		1.0f, 0.84f, 0.69f, 0.53f, 0.46f, 0.38f, 0.32f, 0.27f, 0.24f};
-	const NSInteger known = (NSInteger)(sizeof(multipliers) / sizeof(multipliers[0]));
-	CGFloat multiplier = (count >= 1 && count <= known)
-		? multipliers[count - 1]
-		: 0.21f;
-	return floor(94.0f * multiplier);
-}
-
 - (UIFont *)bodyFontFor:(TGMessagePresentation *)m {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
-		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(emoji)];
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(emoji)];
 	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
-		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(1)];
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
 
@@ -699,18 +611,12 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return palette;
 }
 
-- (CGFloat)captionWidthCapFor:(TGMessagePresentation *)m {
-	NSString *kind = m.kind;
-	BOOL captioned = [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"];
-	if (!captioned || [self messageCanTile:m])
-		return 0;
-	CGFloat width = [self imageSizeFor:m].width;
-	return width >= kMessageLayoutCaptionMinWrapWidth ? width : 0;
+- (CGFloat)bodyMaxWidthFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
+	return TGMessageLayoutBodyMaxWidth([self maxBubbleWidthFor:m],
+		TGMessageItemBuilderKind(m.kind, m.restrictionReason, m.isService), mosaic, picture);
 }
 
-- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m {
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
 	NSArray *entities = [self entitiesOf:m];
 	if (!entities.count)
 		return nil;
@@ -718,10 +624,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	if (!text.length)
 		return nil;
 
-	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH);
-	CGFloat cap = [self captionWidthCapFor:m];
-	if (cap > 0)
-		maxW = MIN(maxW, cap);
+	CGFloat maxW = [self bodyMaxWidthFor:m mosaic:mosaic picture:picture];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;

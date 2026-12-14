@@ -48,7 +48,11 @@ CGFloat TGMessageLayoutStampGutterWidth(NSString *viewCountText,
 BOOL TGMessageLayoutRowIsAvatarIndented(TGMessageItem *item, TGChatLayoutContext *context);
 CGRect TGMessageLayoutAvatarFrame(CGRect bubble, BOOL outgoing);
 CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context);
-CGFloat TGMessageLayoutCaptionWidthCap(TGMessageItem *item);
+NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text);
+CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count);
+UIFont *TGMessageLayoutBareEmojiFont(NSString *text);
+CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture);
+CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind kind, CGSize mosaic, CGSize picture);
 CGFloat TGMessageLayoutForwardLineWidth(TGMessageItem *item);
 CGFloat TGMessageLayoutHeadDecorationHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutFootDecorationHeight(TGMessageItem *item,
