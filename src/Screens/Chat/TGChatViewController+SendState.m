@@ -6,36 +6,36 @@
 #import "TGTheme.h"
 #import "TGMessageModel.h"
 
-static NSString *TGCarriedSendState(TGMessagePresentation *message) {
+static NSNumber *TGCarriedSendState(TGMessagePresentation *message) {
 	TDMessage *typed = message.message;
 	if (!typed)
 		return nil;
 	switch (typed.sendingState.kind) {
 		case TDMessageSendingStateKindMessageSendingStatePending:
-			return @"pending";
+			return @(TGChatSendStatePending);
 		case TDMessageSendingStateKindMessageSendingStateFailed:
-			return @"failed";
+			return @(TGChatSendStateFailed);
 		case TDMessageSendingStateKindUnknown:
-			return @"sent";
+			return @(TGChatSendStateSent);
 	}
 }
 
 @implementation TGChatViewController (SendState)
 
-- (NSString *)sendStateForMessage:(TGMessagePresentation *)m {
+- (TGChatSendState)sendStateForMessage:(TGMessagePresentation *)m {
 	if (![m.messageId isKindOfClass:NSNumber.class] || !m.message.isOutgoing)
-		return @"sent";
+		return TGChatSendStateSent;
 	NSNumber *messageId = m.messageId;
-	NSString *known = self.sendStates[messageId];
+	NSNumber *known = self.sendStates[messageId];
 	if (known)
-		return known;
+		return (TGChatSendState)known.integerValue;
 
-	NSString *carried = TGCarriedSendState(m);
-	if (carried.length)
-		return carried;
+	NSNumber *carried = TGCarriedSendState(m);
+	if (carried)
+		return (TGChatSendState)carried.integerValue;
 
 	if ([self.sendStatesRequested containsObject:messageId])
-		return @"sent";
+		return TGChatSendStateSent;
 
 	[self.sendStatesRequested addObject:messageId];
 	__weak typeof(self) weakSelf = self;
@@ -46,23 +46,23 @@ static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 								 if (!strongSelf || error)
 									 return;
 								 TDMessageSendingState *sending = message.sendingState;
-								 NSString *state = @"sent";
+								 TGChatSendState state = TGChatSendStateSent;
 								 if ([sending isKindOfClass:TDMessageSendingStateFailed.class])
-									 state = @"failed";
+									 state = TGChatSendStateFailed;
 								 else if (sending)
-									 state = @"pending";
-								 NSString *before = strongSelf.sendStates[messageId];
-								 strongSelf.sendStates[messageId] = state;
-								 if (!before && ![state isEqualToString:@"sent"]) {
+									 state = TGChatSendStatePending;
+								 NSNumber *before = strongSelf.sendStates[messageId];
+								 strongSelf.sendStates[messageId] = @(state);
+								 if (!before && state != TGChatSendStateSent) {
 									 [strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
 									 [strongSelf.table reloadData];
 								 }
 							 }];
-	return @"sent";
+	return TGChatSendStateSent;
 }
 
 - (BOOL)canResendMessage:(TGMessagePresentation *)m {
-	if (![[self sendStateForMessage:m] isEqualToString:@"failed"])
+	if ([self sendStateForMessage:m] != TGChatSendStateFailed)
 		return NO;
 	return m.canRetry;
 }
