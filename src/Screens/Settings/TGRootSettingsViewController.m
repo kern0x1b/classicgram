@@ -550,10 +550,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [TGPreferenceFlags storiesEnabled];
 }
 
-- (BOOL)showsLogout {
-	return self.isEditing;
-}
-
 #pragma mark - loading
 
 - (void)loadRootPage {
