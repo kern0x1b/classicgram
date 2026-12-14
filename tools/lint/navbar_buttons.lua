@@ -27,9 +27,6 @@ local function on_picker_toolbar_list(file)
     return PICKER_TOOLBARS[key_of(file)] ~= nil
 end
 
--- The lines of the picker toolbars in a text: from a UIToolbar allocation to the line that sets its items. Only these
--- lines are exempt, and only in a file that builds a picker toolbar (PICKER_TOOLBARS); a system bar item anywhere else
--- in such a file is reported.
 local TOOLBAR_OPEN = "UIToolbar alloc]"
 local TOOLBAR_ITEMS = ".items = @["
 
