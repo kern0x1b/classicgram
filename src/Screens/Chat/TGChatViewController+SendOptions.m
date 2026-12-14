@@ -170,9 +170,7 @@
 	};
 
 	[self.input resignFirstResponder];
-	UIView *host = self.view;
-	[sheet showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-				 inView:host];
+	[sheet showFromRect:[self.view convertRect:self.sendButton.bounds fromView:self.sendButton] inView:self.view];
 }
 
 - (NSString *)suggestPostDoneTitleForDate:(NSDate *)date {

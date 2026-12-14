@@ -127,6 +127,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @interface TGContactsViewController (TableView)
 
 - (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath;
+- (CGRect)rectForUserRow:(TDUser *)user;
 
 @end
 

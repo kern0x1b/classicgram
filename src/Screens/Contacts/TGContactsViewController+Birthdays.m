@@ -42,8 +42,10 @@
 		if (action == TGDatePickerSheetActionDone)
 			[weakSelf sendBirthdaySuggestionToUser:u date:picked.date];
 	};
-	[sheet showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
-				 inView:self.view];
+	CGRect anchor = [self rectForUserRow:u];
+	if (CGRectIsNull(anchor))
+		return;
+	[sheet showFromRect:anchor inView:self.tableView];
 }
 
 - (void)sendBirthdaySuggestionToUser:(TDUser *)u date:(NSDate *)date {

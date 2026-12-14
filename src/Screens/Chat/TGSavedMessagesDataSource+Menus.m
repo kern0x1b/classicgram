@@ -83,9 +83,8 @@
 		}
 		[strongSelf confirmRangeDay:picked.date];
 	};
-	UIView *host = self.controller.view;
-	[sheet showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-				 inView:host];
+	[sheet showFromRect:CGRectMake(self.actionTopicPoint.x, self.actionTopicPoint.y, 1.0f, 1.0f)
+				 inView:self.controller.navigationController.view];
 }
 
 - (void)confirmRangeDay:(NSDate *)chosen {

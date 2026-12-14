@@ -826,7 +826,7 @@
 		if (action == TGDatePickerSheetActionDone)
 			[weakSelf submitBirthdayFromPicker:picked];
 	};
-	[sheet showFromRect:[self anchorRectForRowWithIdentifier:@"birthday"] inView:self.tableView];
+	[sheet showFromRect:[self rectForRowWithIdentifier:@"birthday"] inView:self.tableView];
 }
 
 - (void)submitBirthdayFromPicker:(TGDatePickerSheet *)picker {

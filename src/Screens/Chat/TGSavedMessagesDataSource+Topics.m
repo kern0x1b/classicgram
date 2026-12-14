@@ -272,6 +272,7 @@
 			CGPointMake(120, CGRectGetMaxY(rect) - 10)
 											  toView:host];
 
+	self.actionTopicPoint = where;
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:host
 				  onChoice:^(NSInteger choice, NSString *title) {

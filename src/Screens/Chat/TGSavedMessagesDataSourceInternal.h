@@ -38,6 +38,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 @property (nonatomic, strong) NSMutableDictionary *chatFileIds;
 @property (nonatomic, strong) NSMutableDictionary *specialAvatars;
 @property (nonatomic, strong) TDSavedMessagesTopic *actionTopic;
+@property (nonatomic, assign) CGPoint actionTopicPoint;
 @property (nonatomic, strong) NSDictionary *actionReminder;
 @property (nonatomic, assign) int64_t rangeTopicId;
 @property (nonatomic, assign) NSInteger rangeMinDate;

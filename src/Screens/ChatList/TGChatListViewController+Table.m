@@ -523,9 +523,8 @@
 		strongSelf.actionChat = nil;
 		[strongSelf setChat:chatId muteForSeconds:value];
 	};
-	UIView *host = self.navigationController.view;
-	[sheet showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-				 inView:host];
+	[sheet showFromRect:CGRectMake(self.menuPoint.x, self.menuPoint.y, 1.0f, 1.0f)
+				 inView:self.navigationController.view];
 }
 
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {
