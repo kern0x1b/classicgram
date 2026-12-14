@@ -6,6 +6,39 @@
 #import "../../src/Screens/Calls/Items/TGCallsItem.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 
+static UIColor *TGCallsRowTestMissedColour(void) {
+	static UIColor *colour = nil;
+	if (!colour)
+		colour = [UIColor redColor];
+	return colour;
+}
+
+@interface TGCallsRowTestIcons : NSObject <TGCallsItemIcons>
+@end
+
+@implementation TGCallsRowTestIcons
+
+- (UIColor *)missedColour {
+	return TGCallsRowTestMissedColour();
+}
+
+- (UIImage *)arrowImageForOutgoing:(BOOL)outgoing missed:(BOOL)missed {
+	return nil;
+}
+
+- (UIImage *)avatarWithInitials:(NSString *)initials size:(CGFloat)size colourId:(int64_t)colourId {
+	return [UIImage tgHostUndecodableImage];
+}
+
+@end
+
+static id<TGCallsItemIcons> TGCallsRowTestIconsInstance(void) {
+	static TGCallsRowTestIcons *icons = nil;
+	if (!icons)
+		icons = [[TGCallsRowTestIcons alloc] init];
+	return icons;
+}
+
 static TGCallHistoryItem *TGCallsRowTestCall(BOOL outgoing, BOOL video, BOOL missed, BOOL declined, NSInteger duration) {
 	return [[TGCallHistoryItem alloc] initWithMessageId:1
 												 chatId:77
@@ -164,7 +197,7 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 95) ])
-													photo:nil];
+													photo:nil icons:TGCallsRowTestIconsInstance()];
 
 	TGTestExpectTrue(&outcome, [item.nameText isEqualToString:@"Ada"], "the caller's name is the title");
 	TGTestExpectTrue(&outcome, [item.subtitleText isEqualToString:@"Incoming Call (1:35)"],
@@ -179,12 +212,12 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 	TGHostSetNamedImageSize(@"TGHostCallPhoto", CGSizeMake(kCallAvatarSide, kCallAvatarSide));
 	UIImage *photo = [UIImage imageNamed:@"TGHostCallPhoto"];
 	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
-														 photo:photo];
+														 photo:photo icons:TGCallsRowTestIconsInstance()];
 	TGTestExpectTrue(&outcome, withPhoto.avatarImage == photo,
 			"a loaded photo is the avatar the row draws");
 
 	TGCallsItem *nameless = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(nil, @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
-														photo:nil];
+														photo:nil icons:TGCallsRowTestIconsInstance()];
 	TGTestExpectTrue(&outcome, [nameless.nameText isEqualToString:@"Unknown"],
 			"a group whose caller has no name still builds a row");
 
@@ -195,18 +228,18 @@ TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGCallsItem *missed = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, YES, NO, 0) ])
-													  photo:nil];
-	TGTestExpectTrue(&outcome, missed.nameColour == TGCallsMissedColour(),
+													  photo:nil icons:TGCallsRowTestIconsInstance()];
+	TGTestExpectTrue(&outcome, missed.nameColour == TGCallsRowTestMissedColour(),
 			"a call I missed is drawn in the missed colour");
 
 	TGCallsItem *declined = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, YES, YES, 0) ])
-														photo:nil];
-	TGTestExpectTrue(&outcome, declined.nameColour != TGCallsMissedColour(),
+														photo:nil icons:TGCallsRowTestIconsInstance()];
+	TGTestExpectTrue(&outcome, declined.nameColour != TGCallsRowTestMissedColour(),
 			"a call I declined is not red");
 
 	TGCallsItem *outgoing = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(YES, NO, YES, NO, 0) ])
-														photo:nil];
-	TGTestExpectTrue(&outcome, outgoing.nameColour != TGCallsMissedColour(),
+														photo:nil icons:TGCallsRowTestIconsInstance()];
+	TGTestExpectTrue(&outcome, outgoing.nameColour != TGCallsRowTestMissedColour(),
 			"a call the other side missed is not red on my side");
 
 	return outcome;
@@ -219,7 +252,7 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 		TGCallsRowTestCall(NO, NO, NO, NO, 95),
 		TGCallsRowTestCall(NO, NO, NO, NO, 10),
 		TGCallsRowTestCall(NO, NO, NO, NO, 3),
-	]) photo:nil];
+	]) photo:nil icons:TGCallsRowTestIconsInstance()];
 	TGTestExpectTrue(&outcome, [repeated.countText isEqualToString:@"(3)"],
 			"three calls in a row are counted beside the name");
 	TGTestExpectTrue(&outcome, [repeated.subtitleText isEqualToString:@"Incoming Call"],
@@ -228,7 +261,7 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 	TGCallsItem *newest = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[
 		TGCallsRowTestCall(NO, NO, YES, NO, 0),
 		TGCallsRowTestCall(NO, NO, NO, NO, 95),
-	]) photo:nil];
+	]) photo:nil icons:TGCallsRowTestIconsInstance()];
 	TGTestExpectTrue(&outcome, [newest.subtitleText isEqualToString:@"Missed Call"],
 			"the subtitle describes the newest call in the group, which is the first");
 

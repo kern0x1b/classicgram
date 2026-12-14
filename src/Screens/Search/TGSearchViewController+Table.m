@@ -15,6 +15,7 @@
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultItem.h"
 #import "TGSearchResultItemBuilder.h"
+#import "TGSearchResultCellStyle.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTableCategoryHeaderData.h"
@@ -115,7 +116,8 @@
 			model.generic = !isMessage;
 			model.removable = removable;
 			model.source = row;
-			TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage];
+			TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage
+																		style:[[TGSearchResultCellStyle alloc] init]];
 			if (!item.avatarIsPrecomputed) {
 				int64_t colourId = item.avatarColourId;
 				NSString *avatarTitle = item.avatarTitle;

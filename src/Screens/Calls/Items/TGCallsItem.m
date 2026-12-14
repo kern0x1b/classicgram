@@ -1,5 +1,4 @@
 #import "TGCallsItem.h"
-#import "TGCallsItemBuilder.h"
 #import "TGCallHistoryGroup.h"
 
 static BOOL TGCallsItemValuesEqual(id first, id second) {
@@ -7,10 +6,6 @@ static BOOL TGCallsItemValuesEqual(id first, id second) {
 }
 
 @implementation TGCallsItem
-
-+ (instancetype)itemWithGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo {
-	return [TGCallsItemBuilder itemFromGroup:group photo:photo];
-}
 
 - (instancetype)initWithNameText:(NSString *)nameText
 					  nameColour:(UIColor *)nameColour

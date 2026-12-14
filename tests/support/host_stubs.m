@@ -1,15 +1,5 @@
 #import "UIKit.h"
-#import "TGEmoji.h"
-#import <CoreText/CoreText.h>
 #import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGPluralRules.h"
-#import "TGReactionPickerView.h"
-
-@implementation TGEmojiLabel
-@synthesize richLayout = _richLayout;
-@end
 
 static UIColor *TGHostThemeColour(NSString *name) {
 	static NSMutableDictionary *colours = nil;
@@ -31,38 +21,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	if (!shared)
 		shared = [[TGTheme alloc] init];
 	return shared;
-}
-
-- (CGFloat)bubbleCornerRadius {
-	return 10.0f;
-}
-
-- (UIColor *)barColour {
-	return TGHostThemeColour(@"barColour");
-}
-
-- (UIColor *)barTitleColour {
-	return TGHostThemeColour(@"barTitleColour");
-}
-
-- (UIColor *)accentColour {
-	return TGHostThemeColour(@"accentColour");
-}
-
-- (UIColor *)chatBackgroundColour {
-	return TGHostThemeColour(@"chatBackgroundColour");
-}
-
-- (UIColor *)bubbleMineColour {
-	return TGHostThemeColour(@"bubbleMineColour");
-}
-
-- (UIColor *)bubbleTheirsColour {
-	return TGHostThemeColour(@"bubbleTheirsColour");
-}
-
-- (UIColor *)bubbleBorderColour {
-	return TGHostThemeColour(@"bubbleBorderColour");
 }
 
 - (UIColor *)listBackgroundColour {

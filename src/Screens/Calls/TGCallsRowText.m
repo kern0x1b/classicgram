@@ -1,14 +1,9 @@
 #import "TGCallsRowText.h"
 #import "TGCallHistoryItem.h"
-#import "TGTheme.h"
 #import "TGStringTruncation.h"
 #import "TGDurationText.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-
-UIColor *TGCallsMissedColour(void) {
-	return [[TGTheme shared] groupedDestructiveColour];
-}
 
 NSString *TGCallsDurationText(NSInteger seconds) {
 	if (seconds <= 0)

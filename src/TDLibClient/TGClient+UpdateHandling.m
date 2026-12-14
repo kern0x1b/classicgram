@@ -51,14 +51,10 @@
 #import "TGFlattenContext.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAccountManager.h"
-<<<<<<< HEAD
 #import "TGRemoteImageView.h"
 #import "TGPerfLogging.h"
 #import "TGAppSettingsBackground.h"
-#import "TGTheme.h"
 #import <UIKit/UIKit.h>
-=======
->>>>>>> origin/issue-60-layers
 #import "TGBase64.h"
 #import "TGUpdateRoutes.h"
 #import "TDLib.h"
@@ -1309,14 +1305,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[TGPreferences flush];
 		self.me = nil;
 		[self clearCachedChats];
-<<<<<<< HEAD
 		[self.accountStorage clearImageCacheUnlessAddingAccount];
 		[TGClientDidLogOut postObject:nil];
-=======
-		if (![TGAccountManager shared].addingAccount)
-			[TGDiskCache clearImages];
-		[TGRemoteImageMemoryPurgeRequested postObject:nil];
->>>>>>> origin/issue-60-layers
 		[self invalidateAllChatActionTimers];
 		[self.chatsById removeAllObjects];
 		[self.chatsConfirmedByServer removeAllObjects];
