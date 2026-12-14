@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGClient+WebLinks.h"
 #import "TGStrings.h"
 #import "TGWebLinkService.h"
 
@@ -28,6 +29,21 @@ static TDError *TGWebLinkFailure(void) {
 		}
 		completion(result.url, nil);
 	}];
+}
+
++ (void)linkPreviewForText:(NSString *)text
+					   url:(NSString *)url
+		   forceSmallMedia:(BOOL)forceSmallMedia
+		   forceLargeMedia:(BOOL)forceLargeMedia
+			 showAboveText:(BOOL)showAboveText
+				completion:(void (^)(TDLinkPreview *_Nullable preview, TDError *_Nullable error))completion {
+	TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO
+																	 url:url
+														 forceSmallMedia:forceSmallMedia
+														 forceLargeMedia:forceLargeMedia
+														   showAboveText:showAboveText];
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
+	[self linkPreviewWithText:formatted linkPreviewOptions:options completion:completion];
 }
 
 @end
