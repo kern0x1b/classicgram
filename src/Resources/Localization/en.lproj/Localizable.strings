@@ -2591,6 +2591,7 @@ Tap on a sticker to view and add the whole set.";
 "Message.Audio" = "Voice message";
 "Message.AudioTranscription.ErrorEmpty" = "No speech was recognised.";
 "Message.FactCheck" = "Fact Check";
+"Message.Generic" = "Message";
 "Message.Giveaway" = "Giveaway";
 "Message.LiveLocation" = "Live location";
 "Message.Photo" = "Photo";

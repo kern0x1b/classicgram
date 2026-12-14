@@ -443,7 +443,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	[self setComposeMode:TGComposeModeReply messageId:m.message.identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Call_Message()))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
@@ -455,7 +455,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		NSString *username = TGBotUsername(user);
 		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
-		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Call_Message()))];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	}];
 }
 
