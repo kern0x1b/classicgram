@@ -131,6 +131,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_history_merge/tg_chat_history_merge_tests.h"
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
 #import "story_area/tg_story_area_tests.h"
+#import "story_album/tg_story_album_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
@@ -1127,10 +1128,6 @@ int main(void) {
 				TGFlattenStoryTestMissingIdReturnsNil},
 			{"flatten_story_array_drops_invalid_entries",
 				TGFlattenStoryTestArrayDropsInvalidEntries},
-			{"flatten_story_album_flattens_valid",
-				TGFlattenStoryTestAlbumFlattensValid},
-			{"flatten_story_album_missing_id_returns_nil",
-				TGFlattenStoryTestAlbumMissingIdReturnsNil},
 			{"flatten_story_error_text_flood_wait_boundaries",
 				TGFlattenStoryTestErrorTextFloodWaitBoundaries},
 			{"flatten_story_error_text_known_codes",
@@ -2265,6 +2262,10 @@ int main(void) {
 				TGStoryAreaTestKeepsTypeAndPosition},
 			{"story_area_no_areas_make_no_models",
 				TGStoryAreaTestNoAreasMakeNoModels},
+			{"story_album_keeps_id_and_name",
+				TGStoryAlbumTestKeepsIdAndName},
+			{"story_album_drops_albums_without_id",
+				TGStoryAlbumTestDropsAlbumsWithoutId},
 			{"chat_history_merge_prepends_older_in_order",
 				TGChatHistoryMergeTestPrependsOlderInOrder},
 			{"chat_history_merge_refuses_pages_that_add_nothing",

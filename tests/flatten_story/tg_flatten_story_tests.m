@@ -4,7 +4,6 @@
 #import "../../src/TDLibClient/TGStoryDerivation.h"
 #import "TDStory.h"
 #import "TDStoryArea.h"
-#import "TDStoryAlbum.h"
 #import "TDMessageSender.h"
 #import "TDReactionType.h"
 
@@ -22,10 +21,6 @@ static NSArray *TGStoryTestStories(NSArray *list) {
 			[stories addObject:story];
 	}
 	return TGStoriesPresentation(stories);
-}
-
-static NSDictionary *TGStoryTestAlbum(NSDictionary *raw) {
-	return TGStoryAlbumPresentation([TDStoryAlbum objectWithJSON:raw]);
 }
 
 static int64_t TGStoryTestSenderId(NSDictionary *raw) {
@@ -208,30 +203,6 @@ TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void) {
 	NSArray *empty = TGStoryTestStories(nil);
 	TGTestExpectEqualInteger(&outcome, empty.count, 0,
 			"a nil list must flatten to an empty array, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flat = TGStoryTestAlbum(TDFixtureJSON(@"storyAlbum", @{ @"id" : @55, @"name" : @"Trips"}));
-
-	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 55,
-			"a story album's id must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"Trips"],
-			"a story album's name must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAlbumMissingIdReturnsNil(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGStoryTestAlbum(@{@"name" : @"Untitled"}) == nil,
-			"a story album with no id must flatten to nil, not fabricate one");
-	TGTestExpectTrue(&outcome, TGStoryTestAlbum(nil) == nil,
-			"a nil raw album must flatten to nil, not crash");
 
 	return outcome;
 }

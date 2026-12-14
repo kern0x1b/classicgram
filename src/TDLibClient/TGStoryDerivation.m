@@ -281,15 +281,6 @@ NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories) {
 	return out;
 }
 
-NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
-	if (!album.identifier)
-		return nil;
-	return @{
-		@"id" : @(album.identifier),
-		@"name" : album.name ?: @"",
-	};
-}
-
 BOOL TGStoryIsVideo(TDStory *story) {
 	return [story.content isKindOfClass:[TDStoryContentVideo class]];
 }

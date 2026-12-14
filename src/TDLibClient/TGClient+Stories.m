@@ -13,6 +13,7 @@
 #import "TDLib.h"
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryAlbum.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -563,7 +564,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray<TGStoryAlbum *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatStoryAlbums alloc] initWithChatId:chatId]
 		typedCompletion:^(TDStoryAlbums *result, TDError *error) {
 			if (!completion)
@@ -572,13 +573,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDStoryAlbum *album in result.albums) {
-				NSDictionary *flat = TGStoryAlbumPresentation(album);
-				if (flat)
-					[out addObject:flat];
-			}
-			completion(out, nil);
+			completion([TGStoryAlbum albumsOfStoryAlbums:result.albums], nil);
 		}];
 }
 

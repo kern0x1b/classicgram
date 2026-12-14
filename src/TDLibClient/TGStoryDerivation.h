@@ -10,7 +10,6 @@
 @class TDStoryList;
 @class TDStoryPrivacySettings;
 @class TDStory;
-@class TDStoryAlbum;
 @class TDStoryVideo;
 @class TDReactionType;
 
@@ -35,7 +34,6 @@ NSNumber *_Nullable TGStoryVideoFileIdOf(TDStory *_Nullable story);
 NSArray *TGStoryPrivacySelectedUserIdsOf(TDStory *_Nullable story);
 NSArray *TGStoryPrivacyExceptUserIdsOf(TDStory *_Nullable story);
 NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories);
-NSDictionary *_Nullable TGStoryAlbumPresentation(TDStoryAlbum *_Nullable album);
 int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
 NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
 NSString *TGStoryErrorText(NSString *_Nullable message);

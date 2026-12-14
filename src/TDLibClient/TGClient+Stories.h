@@ -4,6 +4,7 @@
 #import "TGStoryAudience.h"
 
 @class TDError;
+@class TGStoryAlbum;
 @class TDInputStoryArea;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -158,7 +159,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *albums, TDError *_Nullable error))completion;
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray<TGStoryAlbum *> *albums, TDError *_Nullable error))completion;
 - (void)reorderStoryAlbums:(NSArray *)albumIds inChat:(int64_t)chatId;
 
 - (void)reorderStoryAlbums:(NSArray *)albumIds

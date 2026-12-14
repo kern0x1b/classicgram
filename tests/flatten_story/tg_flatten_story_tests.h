@@ -10,8 +10,6 @@ TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void);
 TGTestOutcome TGFlattenStoryTestMissingIdReturnsNil(void);
 TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void);
 
-TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void);
-TGTestOutcome TGFlattenStoryTestAlbumMissingIdReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestErrorTextFloodWaitBoundaries(void);
 TGTestOutcome TGFlattenStoryTestErrorTextKnownCodes(void);
