@@ -152,10 +152,10 @@
 				return;
 			}
 			NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
-			NSString *status = TGGroupsStatusName(member.status);
+			TDChatMemberStatusKind status = member.status.kind;
 			BOOL canBeEdited = TGGroupsCanBeEdited(member.status);
 			NSString *customTitle = member.tag;
-			BOOL alreadyAdmin = [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
+			BOOL alreadyAdmin = status == TDChatMemberStatusKindChatMemberStatusAdministrator || status == TDChatMemberStatusKindChatMemberStatusCreator;
 			[strongSelf.values removeAllObjects];
 			for (NSString *key in strongSelf.keys) {
 				BOOL on = [[rights objectForKey:key] boolValue];

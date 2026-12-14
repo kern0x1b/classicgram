@@ -98,24 +98,6 @@ BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
 	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
 }
 
-NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
-	switch (status.kind) {
-		case TDChatMemberStatusKindChatMemberStatusCreator:
-			return @"creator";
-		case TDChatMemberStatusKindChatMemberStatusAdministrator:
-			return @"administrator";
-		case TDChatMemberStatusKindChatMemberStatusMember:
-			return @"member";
-		case TDChatMemberStatusKindChatMemberStatusRestricted:
-			return @"restricted";
-		case TDChatMemberStatusKindChatMemberStatusBanned:
-			return @"banned";
-		case TDChatMemberStatusKindChatMemberStatusLeft:
-		case TDChatMemberStatusKindUnknown:
-			return @"left";
-	}
-}
-
 NSString *TGGroupsProfileTabName(TDProfileTab *tab) {
 	NSString *type = tab.typeName;
 	if (![type hasPrefix:@"profileTab"] || type.length <= 10)

@@ -15,7 +15,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSString *TGCMStatusName(TDChatMemberStatus * _Nullable status);
+TDChatMemberStatusKind TGCMStatusKind(TDChatMemberStatus * _Nullable status);
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup);
 int64_t TGCMSenderUserId(TDMessageSender *sender);
 NSString *TGCMEventActionName(TDChatEventAction *action);

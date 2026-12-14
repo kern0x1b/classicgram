@@ -1,12 +1,13 @@
 #import "tg_members_status_text_tests.h"
 #import "../../src/Screens/Groups/TGMembersStatusText.h"
+#import "TDChatMemberStatus.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGMembersStatusTextTestBannedWithCustomTitlePrefersBanOverTitle(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"banned",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusBanned),
 		@"customTitle" : @"Owner",
 		@"untilDate" : @(0),
 	};
@@ -20,7 +21,7 @@ TGTestOutcome TGMembersStatusTextTestBannedWithDurationAndCustomTitleShowsDurati
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"banned",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusBanned),
 		@"customTitle" : @"Owner",
 		@"untilDate" : @([[NSDate date] timeIntervalSince1970] + 86400),
 	};
@@ -37,7 +38,7 @@ TGTestOutcome TGMembersStatusTextTestRestrictedWithCustomTitlePrefersRestriction
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"restricted",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusRestricted),
 		@"customTitle" : @"Owner",
 		@"untilDate" : @(0),
 	};
@@ -51,7 +52,7 @@ TGTestOutcome TGMembersStatusTextTestRestrictedWithDurationAndCustomTitleShowsDu
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"restricted",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusRestricted),
 		@"customTitle" : @"Owner",
 		@"untilDate" : @([[NSDate date] timeIntervalSince1970] + 86400),
 	};
@@ -68,7 +69,7 @@ TGTestOutcome TGMembersStatusTextTestAdministratorWithCustomTitleStillShowsTitle
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"administrator",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusAdministrator),
 		@"customTitle" : @"Owner",
 	};
 	TGTestExpectTrue(&outcome, [TGMembersRoleText(member) isEqualToString:@"Owner"],
@@ -81,7 +82,7 @@ TGTestOutcome TGMembersStatusTextTestPlainMemberWithCustomTitleStillShowsTitle(v
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"member",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusMember),
 		@"customTitle" : @"VIP",
 	};
 	TGTestExpectTrue(&outcome, [TGMembersRoleText(member) isEqualToString:@"VIP"],
@@ -94,7 +95,7 @@ TGTestOutcome TGMembersStatusTextTestCreatorWithoutCustomTitleShowsOwner(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"creator",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusCreator),
 	};
 	TGTestExpectTrue(&outcome, [TGMembersStatusText(member) isEqualToString:@"owner"],
 			"a creator with no custom title and no known presence must fall back to the owner label");
@@ -108,7 +109,7 @@ TGTestOutcome TGMembersStatusTextTestPlainMemberWithoutCustomTitleShowsMemberFal
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"member",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusMember),
 	};
 	TGTestExpectTrue(&outcome, [TGMembersStatusText(member) isEqualToString:@"member"],
 			"a plain member with no custom title and no known presence must fall back to the generic member label");
@@ -122,7 +123,7 @@ TGTestOutcome TGMembersStatusTextTestMemberWithKnownPresencePrefersPresenceOverR
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"member",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusMember),
 		@"presenceText" : @"last seen recently",
 	};
 	TGTestExpectTrue(&outcome, [TGMembersStatusText(member) isEqualToString:@"last seen recently"],
@@ -135,7 +136,7 @@ TGTestOutcome TGMembersStatusTextTestAdministratorWithKnownPresenceShowsPresence
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"administrator",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusAdministrator),
 		@"presenceText" : @"online",
 	};
 	TGTestExpectTrue(&outcome, [TGMembersStatusText(member) isEqualToString:@"online"],
@@ -150,7 +151,7 @@ TGTestOutcome TGMembersStatusTextTestBannedMemberShowsNoRoleLabel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *member = @{
-		@"status" : @"banned",
+		@"status" : @(TDChatMemberStatusKindChatMemberStatusBanned),
 		@"customTitle" : @"Owner",
 		@"untilDate" : @(0),
 	};
