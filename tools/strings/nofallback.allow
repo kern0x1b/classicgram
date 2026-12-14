@@ -31,10 +31,10 @@
 2 src/Screens/Stories/TGStoriesViewControllerInternal.h
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
-1 src/Utilities/TGActionSheet.h
-2 src/Utilities/TGActionSheet.m
 1 src/Utilities/TGFriendlyError.h
 6 src/Utilities/TGFriendlyError.m
+1 src/Views/TGActionSheet.h
+2 src/Views/TGActionSheet.m
 2 src/Views/TGAssetPicker.m
 2 src/Views/TGLottieView.m
 6 src/Views/TGMusicPlayerBar.m
