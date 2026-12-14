@@ -41,7 +41,7 @@ TGTestOutcome TGChatPositionsTestEachListHasItsOwnOrder(void) {
 			"the main list takes its own position");
 	TGTestExpectTrue(&outcome, TGArchiveOrder(positions) == 99,
 			"and the archive takes its own");
-	TGTestExpectTrue(&outcome, TGOrderInList(positions, @"chatListFolder") == 0,
+	TGTestExpectTrue(&outcome, TGOrderInList(positions, TDChatListFolder.class) == 0,
 			"a list the chat is not in has no order to give");
 
 	return outcome;

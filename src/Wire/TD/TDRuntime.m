@@ -139,6 +139,11 @@ NSString *TDTypeNameOf(id json) {
 	return [type isKindOfClass:NSString.class] ? type : nil;
 }
 
+BOOL TDObjectIsOfClass(id json, Class cls) {
+	NSString *name = TDTypeNameOf(json);
+	return name && [name isEqualToString:[cls tdTypeName]];
+}
+
 NSString *TDExtraOf(id json) {
 	if (![json isKindOfClass:NSDictionary.class])
 		return nil;
