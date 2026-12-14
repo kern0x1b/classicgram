@@ -6,7 +6,6 @@
 #import "TGPollOption.h"
 #import "TGTheme.h"
 
-static const CGFloat kPollRow = 30.0f;
 static const CGFloat kPollBottomPad = 18.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
@@ -53,19 +52,19 @@ TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
 	NSInteger optionCount = MIN(options.count, (NSInteger)kMessageLayoutMaxRows);
 	for (NSInteger i = 0; i < optionCount; i++) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kPollRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutPollRow),
 			.index = (uint16_t)i,
 			.kind = TGMessageLayoutRowPollOption,
 		};
-		y += kPollRow;
+		y += kMessageLayoutPollRow;
 	}
 	if (canAdd && computed.repeatedRowCount < kMessageLayoutMaxRows) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kPollRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutPollRow),
 			.index = 0,
 			.kind = TGMessageLayoutRowPollAdd,
 		};
-		y += kPollRow;
+		y += kMessageLayoutPollRow;
 	}
 	if (canRetract && computed.repeatedRowCount < kMessageLayoutMaxRows) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){

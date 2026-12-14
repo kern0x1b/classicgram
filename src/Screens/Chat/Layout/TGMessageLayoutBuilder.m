@@ -28,6 +28,18 @@ const CGFloat kMessageLayoutDayRowHeight = 27.0f;
 const CGFloat kMessageLayoutUnreadRowHeight = 34.0f;
 const CGFloat kMessageLayoutSignatureHeight = 14.0f;
 const CGFloat kMessageLayoutSignatureTopGap = 2.0f;
+const CGFloat kMessageLayoutAudioPairHeight = 40.0f;
+const CGFloat kMessageLayoutAudioClockGap = 10.0f;
+const CGFloat kMessageLayoutAudioCoverDisc = 32.0f;
+const CGFloat kMessageLayoutFileCellPairHeight = 38.0f;
+const CGFloat kMessageLayoutAlbumGap = 2.0f;
+const CGFloat kMessageLayoutMosaicMinTileSide = 68.0f;
+const CGFloat kMessageLayoutPollRow = 30.0f;
+const CGFloat kMessageLayoutChecklistRow = 26.0f;
+const CGFloat kMessageLayoutChipsBubbleTopPad = 4.0f;
+const CGFloat kMessageLayoutChipsBubbleBottomPad = 6.0f;
+const CGFloat kMessageLayoutChipsBareTopPad = 6.0f;
+const CGFloat kMessageLayoutChipsBareBottomPad = 2.0f;
 const CGFloat kMessageLayoutRetinaPixel = 0.5f;
 const CGFloat kMessageLayoutBudgetAtReference = 250.0f;
 const CGFloat kMessageLayoutOutgoingTrim = 12.0f;
@@ -45,12 +57,6 @@ const CGFloat kMessageLayoutSystemPlateHeight = 21.0f;
 const CGFloat kMessageLayoutImageMax = 200.0f;
 const CGFloat kMessageLayoutMapCardW = 220.0f;
 const CGFloat kMessageLayoutMapCardH = 130.0f;
-static const CGFloat kSignatureHeight = kMessageLayoutSignatureHeight;
-static const CGFloat kSignatureTopGap = kMessageLayoutSignatureTopGap;
-static const CGFloat kChipsBubbleTopPad = 4.0f;
-static const CGFloat kChipsBubbleBottomPad = 6.0f;
-static const CGFloat kChipsBareTopPad = 6.0f;
-static const CGFloat kChipsBareBottomPad = 2.0f;
 static const CGFloat kCommentsRowHeight = 32.0f;
 static const CGFloat kCommentsTopPad = 4.0f;
 static const CGFloat kCommentsBottomPad = 4.0f;
@@ -265,7 +271,7 @@ CGFloat TGMessageLayoutHeadDecorationHeight(TGMessageItem *item) {
 }
 
 CGFloat TGMessageLayoutSignatureBlockHeight(TGMessageItem *item) {
-	return item.signatureText.length ? (kSignatureHeight + kSignatureTopGap) : 0;
+	return item.signatureText.length ? (kMessageLayoutSignatureHeight + kMessageLayoutSignatureTopGap) : 0;
 }
 
 TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item,
@@ -288,8 +294,8 @@ TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item
 		row = CGSizeMake(MAX(boxWidth - 2 * inset, 40), [TGReactionChipsView rowHeight]);
 	}
 
-	CGFloat topPad = sitsOnWallpaper ? kChipsBareTopPad : kChipsBubbleTopPad;
-	CGFloat bottomPad = sitsOnWallpaper ? kChipsBareBottomPad : kChipsBubbleBottomPad;
+	CGFloat topPad = sitsOnWallpaper ? kMessageLayoutChipsBareTopPad : kMessageLayoutChipsBubbleTopPad;
+	CGFloat bottomPad = sitsOnWallpaper ? kMessageLayoutChipsBareBottomPad : kMessageLayoutChipsBubbleBottomPad;
 
 	block.present = YES;
 	block.height = topPad + row.height + bottomPad;

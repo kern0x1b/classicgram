@@ -6,7 +6,6 @@
 #import "TGChecklistTask.h"
 #import "TGTheme.h"
 
-static const CGFloat kChecklistRow = 26.0f;
 static const CGFloat kChecklistBottomPad = 14.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildChecklist(TGMessageItem *item,
@@ -38,19 +37,19 @@ TGMessageLayoutComputed TGMessageLayoutBuildChecklist(TGMessageItem *item,
 	NSInteger taskCount = MIN(tasks.count, (NSInteger)kMessageLayoutMaxRows);
 	for (NSInteger i = 0; i < taskCount; i++) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kChecklistRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutChecklistRow),
 			.index = (uint16_t)i,
 			.kind = TGMessageLayoutRowChecklistTask,
 		};
-		y += kChecklistRow;
+		y += kMessageLayoutChecklistRow;
 	}
 	if (checklist.canAddTasks && computed.repeatedRowCount < kMessageLayoutMaxRows) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kChecklistRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutChecklistRow),
 			.index = 0,
 			.kind = TGMessageLayoutRowChecklistAdd,
 		};
-		y += kChecklistRow;
+		y += kMessageLayoutChecklistRow;
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(

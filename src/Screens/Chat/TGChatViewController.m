@@ -202,24 +202,9 @@ UIImage *TGUnreadArrowImage(void) {
 	return image;
 }
 
-const CGFloat kAudioPairHeight = 40.0f;
-const CGFloat kAudioClockGap = 10.0f;
-const CGFloat kAudioCoverDisc = 32.0f;
-const CGFloat kVoiceDiscSide = 36.0f;
 
-const CGFloat kAlbumGap = 2.0f;
-const CGFloat kMosaicMinTileSide = 68.0f;
 
-const CGFloat kPollRow = 30.0f;
-const CGFloat kChecklistRow = 26.0f;
 const NSInteger kRichMessageCardTag = 0x9012;
-const CGFloat kFileCellPairHeight = 38.0f;
-const CGFloat kSignatureHeight = 14.0f;
-const CGFloat kSignatureTopGap = 2.0f;
-const CGFloat kChipsBubbleTopPad = 4.0f;
-const CGFloat kChipsBubbleBottomPad = 6.0f;
-const CGFloat kChipsBareTopPad = 6.0f;
-const CGFloat kChipsBareBottomPad = 2.0f;
 
 
 UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
