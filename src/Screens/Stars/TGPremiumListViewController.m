@@ -611,7 +611,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			title = TGStr_ChannelBoost_BoostLinkCopied();
 			message = [NSString stringWithFormat:@"%@%@", url, note];
 		} else {
-			title = TGStr_ChannelBoost_CopyLink();
+			title = TGStr_Error_Boost_Link();
 			message = TGFriendlyErrorText(error.message, TGStr_Premium_TheBoostLinkCouldNotBeFetched());
 		}
 		TGAlertView *alert = [TGAlertView alloc];

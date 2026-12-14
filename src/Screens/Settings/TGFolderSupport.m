@@ -59,13 +59,8 @@
 	}];
 }
 
-+ (void)showFolderErrorAlert:(TDError *)error {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-										  cancelButtonTitle:TGStr_Common_OK()
-											  okButtonTitle:nil
-											completionBlock:nil];
-	[alert show];
++ (void)showFolderError:(TDError *)error title:(NSString *)title {
+	[[[TGAlertView alloc] initWithTitle:title message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 + (void)showFolderLimitAlertForLimit:(NSInteger)limit {

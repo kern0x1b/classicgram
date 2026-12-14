@@ -299,7 +299,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGFolderSupport offerToLeaveChatsForFolder:identifier fromRect:[self rectForRowWithIdentifier:@"delete"] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *error) {
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[weakSelf finishDeletingFolder:identifier leavingChats:leaveChatIds];
@@ -313,7 +313,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[strongSelf.navigationController popViewControllerAnimated:YES];

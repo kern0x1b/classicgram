@@ -55,7 +55,7 @@
 	[TGStoryService reactToStoryWithStoryPosterChatId:_chatId storyId:storyId reactionType:reaction updateRecentReactions:YES completion:^(TDStory *story, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Reaction_Update()
 				message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotUpdateReaction())
 				cancelButtonTitle:TGStr_Common_OK()
 				okButtonTitle:nil
@@ -99,7 +99,7 @@
 									   if (!innerSelf)
 										   return;
 									   if (error != nil) {
-										   [[[TGAlertView alloc] initWithTitle:nil
+										   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Send()
 																	   message:TGStr_Toast_CouldNotSendMessage()
 															 cancelButtonTitle:TGStr_Common_OK()
 																 okButtonTitle:nil
@@ -217,7 +217,7 @@
 					 return;
 				 strongSelf->_repostingStory = NO;
 				 if (error != nil) {
-					 [[[TGAlertView alloc] initWithTitle:nil
+					 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Repost()
 												 message:TGFriendlyErrorText(error.message,
 														 TGStr_Stories_CouldNotRepostThisStory())
 										   cancelButtonTitle:TGStr_Common_OK()
@@ -351,7 +351,7 @@
 								 return;
 							 if (error != nil) {
 							 [strongSelf setModalPaused:NO];
-							 [[[TGAlertView alloc] initWithTitle:nil
+							 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open()
 														 message:TGStr_Stories_ListLoadFailed()
 											   cancelButtonTitle:TGStr_Common_OK()
 												   okButtonTitle:nil
@@ -573,7 +573,7 @@
 						 [TGStoryService editStoryCoverWithStoryPosterChatId:chatId storyId:(int32_t)storyId coverFrameTimestamp:timestamp completion:^(__unused TDOk *ok, TDError *error) {
 							 if (error == nil)
 								 return;
-							 [[[TGAlertView alloc] initWithTitle:nil
+							 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 														 message:TGStr_Toast_CouldNotEditStory()
 											   cancelButtonTitle:TGStr_Common_OK()
 												   okButtonTitle:nil
@@ -605,7 +605,7 @@
 			return;
 		}
 		if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_SaveVideo()
 										 message:TGStr_Chat_ThisVideoCannotBeSaved()
 							   cancelButtonTitle:TGStr_Common_OK()
 								   okButtonTitle:nil
@@ -625,7 +625,7 @@
 }
 
 - (void)reportStorySaveFailed {
-	[[[TGAlertView alloc] initWithTitle:nil
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_SaveMedia()
 								message:TGStr_Toast_CouldNotSaveMedia()
 					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
@@ -663,7 +663,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Hide()
 										message:TGStr_Toast_CouldNotHideStories()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -688,7 +688,7 @@
 		if (strongSelf == nil || strongSelf->_chatId != chatId)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Privacy()
 										message:TGStr_Privacy_TheSettingCouldNotBeChanged()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -777,7 +777,7 @@
 
 - (void)replacePhoto {
 	if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_PhotoLibrary()
 									message:TGStr_Toast_NoPhotoLibrary()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -838,7 +838,7 @@
 	}
 
 	if (!written) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Photo()
 									message:TGStr_Toast_CouldNotPreparePhoto()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -852,7 +852,7 @@
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId {
 	TDStory *story = [self currentStory];
 	if (story == nil) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 									message:TGStr_Toast_CouldNotEditStory()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -868,7 +868,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 										message:TGStr_Toast_CouldNotEditStory()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -902,7 +902,7 @@
 			return;
 		if (error != nil) {
 			[strongSelf setModalPaused:NO];
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 										message:TGStr_Stories_CouldNotReportThisStory()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -916,7 +916,7 @@
 - (void)handleReportResult:(TDReportStoryResult *)result {
 	if (result.kind == TDReportStoryResultKindReportStoryResultOk) {
 		[self setModalPaused:NO];
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Info_Report_Sent()
 									message:TGStr_Report_Succeed()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -936,7 +936,7 @@
 	}
 
 	[self setModalPaused:NO];
-	[[[TGAlertView alloc] initWithTitle:nil
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 								message:TGStr_Stories_CouldNotReportThisStory()
 					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
@@ -956,7 +956,7 @@
 	}
 	if (actions.count == 0) {
 		[self setModalPaused:NO];
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 									message:TGStr_Stories_CouldNotReportThisStory()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil

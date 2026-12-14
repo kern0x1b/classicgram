@@ -38,6 +38,7 @@
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kInfoCaptionAlertTag = 71;
 static const NSInteger kInfoQuoteOutdatedAlertTag = 126;

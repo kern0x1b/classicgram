@@ -144,9 +144,7 @@
 
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil message:error.message cancelButtonTitle:TGStr_Common_OK()
-										  okButtonTitle:nil
-									completionBlock:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_AddMembers() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSArray *failed = [failedUserIds isKindOfClass:NSArray.class]

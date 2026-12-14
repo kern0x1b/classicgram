@@ -7,6 +7,6 @@
 + (NSString *)glyphForIconName:(NSString *)name;
 + (void)offerToLeaveChatsForFolder:(NSInteger)identifier fromRect:(CGRect)rect inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion;
 + (void)showFolderLimitAlertForLimit:(NSInteger)limit;
-+ (void)showFolderErrorAlert:(TDError *)error;
++ (void)showFolderError:(TDError *)error title:(NSString *)title;
 
 @end
