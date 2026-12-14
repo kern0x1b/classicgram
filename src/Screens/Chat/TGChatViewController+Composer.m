@@ -35,36 +35,33 @@ static CGFloat TGComposerChrome(void) {
 
 @implementation TGChatViewController (Composer)
 
-- (void)buildInputBarContainer:(CGRect)b {
-	self.inputBar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height - kInputHeight, b.size.width, kInputHeight)];
+- (void)buildInputBarContainer:(TGChatComposerBarFrames)bar {
+	self.inputBar = [[UIView alloc] initWithFrame:bar.container];
 	self.inputBar.backgroundColor = [[TGTheme shared] inputBarColour];
 	self.inputBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
 	self.inputBar.clipsToBounds = NO;
 }
 
-- (void)buildInputBarBackground:(CGRect)b retinaPixel:(CGFloat)retinaPixel {
+- (void)buildInputBarBackground:(TGChatComposerBarFrames)bar text:(TGChatComposerTextFrames)text
+	shadow:(UIImage *)shadow {
 	UIImage *strip = [UIImage imageNamed:@"ConversationInputPanel_Background"];
 	if (strip) {
-		UIImageView *stripView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kInputHeight)];
+		UIImageView *stripView = [[UIImageView alloc] initWithFrame:bar.background];
 		stripView.image = [strip stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		stripView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleHeight;
 		[self.inputBar addSubview:stripView];
 	}
 
-	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
 	if (shadow) {
-		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, -shadow.size.height, b.size.width, shadow.size.height)];
+		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:bar.shadow];
 		shadowView.image = [shadow stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		shadowView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleBottomMargin;
 		shadowView.userInteractionEnabled = NO;
 		[self.inputBar addSubview:shadowView];
 	} else {
-		UIView *hair = [[UIView alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 1)];
+		UIView *hair = [[UIView alloc] initWithFrame:bar.hairline];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		[self.inputBar addSubview:hair];
@@ -73,15 +70,14 @@ static CGFloat TGComposerChrome(void) {
 	UIImage *fieldArt = [UIImage imageNamed:@"ConversationInputPanel"];
 	if (fieldArt) {
 		UIView *plate = [[UIView alloc] initWithFrame:
-				CGRectMake(40, 4 - retinaPixel, b.size.width - 106,
-					kComposerBaseTextHeight)];
+				text.plate];
 		plate.backgroundColor = [UIColor whiteColor];
 		plate.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		[self.inputBar addSubview:plate];
 		self.inputPlate = plate;
 
 		UIImageView *frameView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kInputHeight)];
+				bar.fieldArt];
 		frameView.image = [fieldArt stretchableImageWithLeftCapWidth:55 topCapHeight:21];
 		frameView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleHeight;
@@ -90,10 +86,9 @@ static CGFloat TGComposerChrome(void) {
 	}
 }
 
-- (void)buildInputBarAttachButton:(CGRect)b retinaPixel:(CGFloat)retinaPixel {
-	(void)retinaPixel;
+- (void)buildInputBarAttachButton:(TGChatComposerBarFrames)bar {
 	UIButton *attach = [UIButton buttonWithType:UIButtonTypeCustom];
-	attach.frame = CGRectMake(0, 0, 41, kInputHeight);
+	attach.frame = bar.attach;
 	attach.imageEdgeInsets = UIEdgeInsetsMake(1, 0, 0, 0);
 	attach.exclusiveTouch = YES;
 	attach.autoresizingMask = UIViewAutoresizingFlexibleRightMargin |
@@ -113,10 +108,8 @@ static CGFloat TGComposerChrome(void) {
 	[self.inputBar addSubview:attach];
 }
 
-- (void)buildInputBarPlaceholder:(CGRect)b retinaPixel:(CGFloat)retinaPixel {
-	self.inputPlaceholder = [[UILabel alloc] initWithFrame:
-			CGRectMake(49, 4 - retinaPixel, b.size.width - 158,
-				kComposerBaseTextHeight)];
+- (void)buildInputBarPlaceholder:(TGChatComposerTextFrames)text {
+	self.inputPlaceholder = [[UILabel alloc] initWithFrame:text.placeholder];
 	self.inputPlaceholder.text = TGStr_Conversation_InputTextPlaceholder();
 	self.inputPlaceholder.font = [UIFont systemFontOfSize:16];
 	self.inputPlaceholder.textColor = TGChatInputPlaceholderColour();
@@ -127,12 +120,10 @@ static CGFloat TGComposerChrome(void) {
 	[self.inputBar addSubview:self.inputPlaceholder];
 }
 
-- (void)buildInputBarTextField:(CGRect)b retinaPixel:(CGFloat)retinaPixel {
-	[self buildInputBarPlaceholder:b retinaPixel:retinaPixel];
+- (void)buildInputBarTextField:(TGChatComposerTextFrames)text {
+	[self buildInputBarPlaceholder:text];
 
-	self.input = [[TGChatInputTextView alloc] initWithFrame:
-			CGRectMake(41, 4 - retinaPixel, b.size.width - 142,
-				kComposerBaseTextHeight)];
+	self.input = [[TGChatInputTextView alloc] initWithFrame:text.input];
 	self.input.contentInset = UIEdgeInsetsZero;
 	self.input.backgroundColor = [UIColor clearColor];
 	self.input.textColor = [[TGTheme shared] primaryTextColour];
@@ -165,11 +156,9 @@ static CGFloat TGComposerChrome(void) {
 	self.composerLineHeight = line;
 }
 
-- (UIImage *)buildInputBarSendButton:(CGRect)b topY:(CGFloat)sendY {
-	CGFloat sendWidth = 62;
+- (UIImage *)buildInputBarSendButton:(TGChatComposerBarFrames)bar {
 	self.sendButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.sendButton.frame = CGRectMake(b.size.width - sendWidth - 5, sendY,
-		sendWidth, 29);
+	self.sendButton.frame = bar.send;
 	self.sendButton.exclusiveTouch = YES;
 	UIImage *sendImage = [UIImage imageNamed:@"SendButton"];
 	if (sendImage) {
@@ -255,10 +244,9 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 	return glyph;
 }
 
-- (void)buildInputBarStickerButton:(CGRect)b retinaPixel:(CGFloat)retinaPixel {
-	(void)retinaPixel;
+- (void)buildInputBarStickerButton:(TGChatComposerBarFrames)bar {
 	self.stickerButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.stickerButton.frame = CGRectMake(b.size.width - 109, 0, 39, kInputHeight);
+	self.stickerButton.frame = bar.sticker;
 	self.stickerButton.imageEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 2);
 	self.stickerButton.exclusiveTouch = YES;
 	UIColor *stickerInk = [UIColor colorWithRed:0.616f green:0.655f blue:0.702f alpha:1.0f];
@@ -398,19 +386,26 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 }
 
 - (void)buildInputBar:(CGRect)b {
-	const CGFloat retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
+	TGChatComposerBarInputs barInputs;
+	barInputs.retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
+	barInputs.boundsHeight = b.size.height;
+	barInputs.barWidth = b.size.width;
+	barInputs.barHeight = kInputHeight;
+	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
+	barInputs.shadowHeight = shadow ? shadow.size.height : 0;
+	TGChatComposerBarFrames bar = TGChatComposerBarFramesMake(barInputs);
+	TGChatComposerTextFrames text = TGChatComposerTextFramesMake(b.size.width,
+		kComposerBaseTextHeight, kComposerBaseTextHeight, barInputs.retinaPixel);
 
-	[self buildInputBarContainer:b];
-	[self buildInputBarBackground:b retinaPixel:retinaPixel];
+	[self buildInputBarContainer:bar];
+	[self buildInputBarBackground:bar text:text shadow:shadow];
 
-	CGFloat sendY = 7 + retinaPixel;
+	[self buildInputBarAttachButton:bar];
+	[self buildInputBarTextField:text];
 
-	[self buildInputBarAttachButton:b retinaPixel:retinaPixel];
-	[self buildInputBarTextField:b retinaPixel:retinaPixel];
+	UIImage *sendImage = [self buildInputBarSendButton:bar];
 
-	UIImage *sendImage = [self buildInputBarSendButton:b topY:sendY];
-
-	[self buildInputBarStickerButton:b retinaPixel:retinaPixel];
+	[self buildInputBarStickerButton:bar];
 	[self buildInputBarMicButton:sendImage];
 
 	self.sendButton.hidden = YES;
