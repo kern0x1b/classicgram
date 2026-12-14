@@ -2,9 +2,6 @@
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
 
-#import "TGActionSheet.h"
-#import "TGTheme.h"
-#import "TGViewRecycler.h"
 
 @implementation TGStickerPanelView (ScrollDelegate)
 
