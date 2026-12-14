@@ -1,4 +1,5 @@
 build/
+.build/
 
 certificates
 src/Resources/Config/tg_config.h
