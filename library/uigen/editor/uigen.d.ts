@@ -123,6 +123,7 @@ declare module "uigen" {
     copied?: TextValue;
     editable?: boolean;
     editableLeft?: boolean;
+    editableEnabled?: boolean;
     emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
     footerHeight?: number;

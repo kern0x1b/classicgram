@@ -243,8 +243,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (UIBarButtonItem *)editBarItem {
 	BOOL editing = self.isEditing;
-	return [[UGTableKit environment] headerBarButtonItemWithTitle:(editing ? [[UGTableKit environment] localizedDone] : [[UGTableKit environment] localizedEdit])
+	UIBarButtonItem *item = [[UGTableKit environment] headerBarButtonItemWithTitle:(editing ? [[UGTableKit environment] localizedDone] : [[UGTableKit environment] localizedEdit])
 											bold:editing target:self action:@selector(editToggled)];
+	item.enabled = editing || !self.screen.editableDisabled;
+	return item;
 }
 
 - (void)editToggled {

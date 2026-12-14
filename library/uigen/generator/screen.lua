@@ -15,7 +15,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, editableEnabled = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -2190,6 +2190,12 @@ local function build_method(ctx)
             end
             body[#body + 1] = "screen." .. flag .. " = YES;"
         end
+    end
+    if props.editableEnabled then
+        if not props.editable then
+            fail("editableEnabled needs editable, the Edit button it enables")
+        end
+        body[#body + 1] = "screen.editableDisabled = !(" .. bool_expression(props.editableEnabled, ctx, "editableEnabled") .. ");"
     end
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)

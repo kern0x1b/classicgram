@@ -866,6 +866,12 @@ expect_has(reorder_files["UGVenueBridge.h"], "- (void)moveRow:(NSInteger)from to
 expect_has(reorder_files["UGVenueListBridge.m"], "[self.handler moveRow:from to:to];", "the list bridge forwards the move to the handler")
 local reorder_bad_report, reorder_bad_emit = check_and_emit(replace(reorder_text, 'editable={true}', 'editable={false}'))
 expect(#reorder_bad_report.errors == 0 and refused(reorder_bad_emit), "editable false is refused by the emitter")
+local edit_enabled_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableEnabled={dto.isLoading}>')
+local edit_enabled_report, edit_enabled_emit = check_and_emit(edit_enabled_text)
+expect(#edit_enabled_report.errors == 0, "an Edit button enabled by a bool field passes the checker", table.concat(edit_enabled_report.errors, "; "))
+expect_has(edit_enabled_emit()["UGVenueController.m"], "screen.editableDisabled = !(content.isLoading);", "the Edit button is disabled while the bool field is false")
+local edit_alone_report, edit_alone_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editableEnabled={dto.isLoading}>'))
+expect(#edit_alone_report.errors == 0 and refused(edit_alone_emit), "editableEnabled without editable is refused by the emitter")
 end
 do
 local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
