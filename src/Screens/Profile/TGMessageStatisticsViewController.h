@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGMessageStatisticsController.h"
 
-@interface TGMessageStatisticsViewController : UIViewController
+@interface TGMessageStatisticsViewController : TGMessageStatisticsController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @end
