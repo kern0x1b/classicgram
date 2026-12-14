@@ -55,7 +55,7 @@
 			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kEffectPickerSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		[sheet tg_showFromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
