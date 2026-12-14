@@ -3978,3 +3978,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";

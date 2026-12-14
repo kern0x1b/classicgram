@@ -1,5 +1,7 @@
 #import "TGProxyController.h"
 
+NSString *TGProxyKindTitle(NSString *kind);
+
 @interface TGProxyViewController : TGProxyController
 
 - (instancetype)init;

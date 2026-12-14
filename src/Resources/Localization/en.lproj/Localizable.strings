@@ -2798,6 +2798,7 @@ Tap on a sticker to view and add the whole set.";
 "SocksProxySetup.PasteLinkFooter" = "A copied tg://proxy or t.me/proxy link fills this form in for you.";
 "SocksProxySetup.ProxiesListFooter" = "Tap a proxy to connect through it. Touch and hold one to edit, share or delete it.";
 "SocksProxySetup.ProxyHTTP" = "HTTP";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";
 "SocksProxySetup.ProxyStatusConnected" = "Connected";
 "SocksProxySetup.ProxyStatusPing" = "%@ ms ping";
 "SocksProxySetup.ProxyType" = "TYPE";

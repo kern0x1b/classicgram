@@ -3978,3 +3978,4 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Account.SlotInvalid" = "Telegram could not open your account because the saved account slot is not valid. Nothing has been changed.";
 "Account.ResetSelection" = "Reset account selection";
 "Request.TimedOut" = "The request timed out.";
+"SocksProxySetup.ProxyUnsupported" = "Unsupported proxy";

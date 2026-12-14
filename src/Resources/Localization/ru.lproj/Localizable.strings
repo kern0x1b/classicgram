@@ -651,6 +651,7 @@
 "SocksProxySetup.PasteLinkFooter" = "Скопированная ссылка tg://proxy или t.me/proxy автоматически заполнит эту форму.";
 "SocksProxySetup.ProxiesListFooter" = "Нажмите на прокси, чтобы подключиться через него. Удержите, чтобы изменить, отправить или удалить.";
 "SocksProxySetup.ProxyHTTP" = "HTTP";
+"SocksProxySetup.ProxyUnsupported" = "Неподдерживаемый прокси";
 "SocksProxySetup.ScanProxyQRCode" = "Сканировать QR-код прокси";
 "SocksProxySetup.Socks5FormFooter" = "Оставьте имя пользователя и пароль пустыми, если SOCKS5-прокси их не требует.";
 "SocksProxySetup.UnnamedProxy" = "прокси";
