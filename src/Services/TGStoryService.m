@@ -386,6 +386,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 									 content:content
 									   areas:[[TDInputStoryAreas alloc] initWithAreas:areas ?: @[]]
 									 caption:[[TDFormattedText alloc] initWithText:caption entities:@[]]
+											music:nil
 							 privacySettings:TGStoryPrivacySettingsFor(privacy, userIds)
 									albumIds:@[]
 								activePeriod:period
@@ -438,6 +439,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 										 content:content
 										   areas:[[TDInputStoryAreas alloc] initWithAreas:@[]]
 										 caption:[[TDFormattedText alloc] initWithText:caption entities:@[]]
+												music:nil
 								 privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
 										albumIds:@[]
 									activePeriod:TGStoryPeriodDay

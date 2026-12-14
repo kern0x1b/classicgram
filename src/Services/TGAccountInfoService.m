@@ -93,7 +93,7 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 }
 
 + (void)publicLinkWithCompletion:(void (^)(NSString *_Nullable url, NSInteger expiresIn, TDError *_Nullable error))completion {
-	[self userLinkWithCompletion:^(TDUserLink *link, TDError *error) {
+	[self userLinkWithRemoveMessagesFee:NO returnPermanentLink:NO revokePreviousLinks:NO completion:^(TDUserLink *link, TDError *error) {
 		if (error != nil) {
 			completion(nil, 0, error);
 			return;

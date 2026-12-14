@@ -4,6 +4,7 @@
 #import "TGResultIsError.h"
 #import "TGMessagePresentation.h"
 #import "TGFileState.h"
+#import "TGDatabaseEncryptionKey.h"
 
 @class TDFunction;
 @class TDChat;
@@ -144,6 +145,9 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 @property (nonatomic, readonly) NSArray *closeBirthdayUsers;
 
 - (BOOL)start;
+
+@property (nonatomic, readonly) TGDatabaseEncryptionKeyError databaseKeyFailure;
+- (void)retryDatabaseKeyAccess;
 
 - (void)loadCachedChats;
 - (void)saveCachedChats;

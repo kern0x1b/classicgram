@@ -93,7 +93,7 @@ static NSString *TGMessageContentKindNameLabel(TDMessageContentKind contentKind,
 		}
 		case TDMessageContentKindMessagePaidMedia:
 			return TGStr_Message_PaidMedia();
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 			return TGUnsupportedMessageTextValue();
 		case TDMessageContentKindUnknown: case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed:
 		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
@@ -172,7 +172,7 @@ NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
 			return TGStr_Message_Animation();
 		case TDMessageContentKindMessagePaidMedia:
 			return TGStr_Message_PaidMedia();
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 			return TGUnsupportedMessageTextValue();
 		case TDMessageContentKindMessageAnimatedEmoji:
 			return ((TDMessageAnimatedEmoji *)typed).emoji ?: TGStr_Message_Emoji();

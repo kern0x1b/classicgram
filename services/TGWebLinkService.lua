@@ -13,7 +13,7 @@ function facade()
         {"tdGetDeepLinkInfoWithLink:completion:", as = "deepLinkInfoWithLink:completion:"},
         {"tdGetOauthLinkInfoWithUrl:inAppOrigin:completion:", as = "oauthLinkInfoWithUrl:completion:", pin = {inAppOrigin = '@""'}},
         {"tdCheckOauthRequestMatchCodeWithUrl:matchCode:completion:", as = "checkOauthRequestMatchCodeWithUrl:matchCode:completion:"},
-        {"tdAcceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:", as = "acceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:completion:"},
+        {"tdAcceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:tonConnectConnectData:completion:", as = "acceptOauthRequestWithUrl:matchCode:allowWriteAccess:allowPhoneNumberAccess:tonConnectConnectData:completion:"},
         {"tdDeclineOauthRequestWithUrl:completion:", as = "declineOauthRequestWithUrl:completion:"},
         {"tdGetChatBoostLinkInfoWithUrl:completion:", as = "chatBoostLinkInfoWithUrl:completion:"},
         {"tdGetFullRichMessageWithChatId:messageId:completion:", as = "fullRichMessageWithChatId:messageId:completion:"},

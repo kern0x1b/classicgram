@@ -221,11 +221,17 @@ static TGClient *gSharedInstanceOverride = nil;
 		NSLog(@"TGClient: spawn requested before the library was loaded");
 		return NO;
 	}
+	if (TGReceiveLoopRequestSpawnLocked(&_receiveLoop, self) == TGReceiveLoopSpawnDefer) {
+		NSLog(@"TGClient: spawn deferred until the previous receive loop has ended");
+		return YES;
+	}
 	self.client = self.td_create();
 	if (!self.client) {
 		NSLog(@"TGClient: td_json_client_create returned NULL");
 		return NO;
 	}
+	TGReceiveLoopDidStartLocked(&_receiveLoop, self.client, self);
+	self.authLoggingOutSeen = NO;
 
 	self.parametersSent = NO;
 	self.suspending = NO;
@@ -319,6 +325,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.lastChatSnapshotSave = 0;
 	self.pendingPhoneNumber = nil;
 	self.parametersSent = NO;
+	self.databaseKeyFailure = TGDatabaseEncryptionKeyErrorNone;
 	self.preInitRequests = nil;
 	[self clearPendingTermsOfService];
 	[self clearFreezeState];
@@ -404,21 +411,53 @@ static TGClient *gSharedInstanceOverride = nil;
 		[self.supergroupsById removeAllObjects];
 }
 
-- (void)tearDownClient:(void *)client {
-	self.available = NO;
-	self.running = NO;
-	self.client = NULL;
+- (void)tearDownClient:(void *)client closedByTDLib:(BOOL)closedByTDLib {
+	BOOL restart = TGShouldRestartAfterClose(closedByTDLib, self.suspending, self.suspended);
 
-	[self.outboxLock lock];
-	[self.outbox removeAllObjects];
-	[self.outboxLock unlock];
+	if (client == self.client) {
+		self.available = NO;
+		self.running = NO;
+		self.client = NULL;
 
-	[self.updateInbox clearAndResetScheduling];
+		[self.outboxLock lock];
+		[self.outbox removeAllObjects];
+		[self.outboxLock unlock];
+
+		[self.updateInbox clearAndResetScheduling];
+	}
 
 	if (self.td_destroy)
 		self.td_destroy(client);
 
-	dispatch_async(dispatch_get_main_queue(), ^{ [self didFinishSuspending]; });
+	BOOL spawnDeferred = TGReceiveLoopDidEndLocked(&_receiveLoop, client, self);
+
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[self didFinishSuspending];
+		if (spawnDeferred && !self.suspending && !self.suspended)
+			[self start];
+		if (restart)
+			[self restartAfterUnexpectedClose];
+	});
+}
+
+- (void)restartAfterUnexpectedClose {
+	NSLog(@"TGClient: TDLib closed outside a suspend - creating the instance again");
+	__weak typeof(self) weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+		dispatch_get_main_queue(), ^{
+			TGClient *strongSelf = weakSelf;
+			if (!strongSelf || strongSelf.suspending || strongSelf.suspended || strongSelf.running)
+				return;
+			strongSelf.suspended = YES;
+			[strongSelf resumeFromBackground];
+		});
+}
+
+- (void)retryDatabaseKeyAccess {
+	if (self.databaseKeyFailure == TGDatabaseEncryptionKeyErrorNone || self.parametersSent)
+		return;
+	NSLog(@"TGClient: retrying the database key");
+	[self sendTdlibParameters];
 }
 
 - (void)didFinishSuspending {
@@ -514,7 +553,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		}
 	}
 
-	[self tearDownClient:client];
+	[self tearDownClient:client closedByTDLib:closed];
 }
 
 - (NSDictionary *)receiveFrom:(void *)client timeout:(double)timeout {

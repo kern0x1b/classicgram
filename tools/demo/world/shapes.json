@@ -35,7 +35,8 @@
   "usernames": {
     "collectible_usernames": [],
     "disabled_usernames": [],
-    "editable_username": ""
+    "editable_username": "",
+    "secondary_username": ""
   },
   "chat": {
     "accent_color_id": 0,
@@ -89,6 +90,7 @@
   "supergroup": {
     "boost_level": 0,
     "has_automatic_translation": false,
+    "has_forum_sidebar": false,
     "has_direct_messages_group": false,
     "has_forum_tabs": false,
     "has_linked_chat": false,

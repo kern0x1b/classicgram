@@ -446,6 +446,9 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 }
 
 @interface AppDelegate ()
+- (void)showDatabaseKeyFailureWithMessage:(NSString *)message;
+- (void)databaseKeyRetryTapped;
+- (void)databaseKeyBackTapped;
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
 @property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
 @property (nonatomic, strong) id accountWillSwitchObserverToken;
@@ -1257,6 +1260,8 @@ static void TGWatchForIncomingCalls(void) {
 		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
 		if (payload.resetsLocalData)
 			[strongSelf confirmResetLocalDataWithMessage:msg];
+		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)
+			[strongSelf showDatabaseKeyFailureWithMessage:msg];
 		else
 			[strongSelf showMessage:msg];
 	}];
@@ -1376,6 +1381,51 @@ static void TGWatchForIncomingCalls(void) {
 	[vc.view addSubview:spinner];
 
 	[self.window setRootViewController:vc];
+}
+
+- (void)showDatabaseKeyFailureWithMessage:(NSString *)message {
+	UIViewController *vc = [[UIViewController alloc] init];
+	vc.view.backgroundColor = [UIColor colorWithRed:0.87f green:0.89f blue:0.92f alpha:1.0f];
+	CGRect bounds = self.window.bounds;
+	CGFloat width = bounds.size.width;
+	CGFloat midY = bounds.size.height / 2;
+
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(20, midY - 90, width - 40, 80)];
+	label.backgroundColor = [UIColor clearColor];
+	label.textColor = [UIColor darkGrayColor];
+	label.font = [UIFont systemFontOfSize:15];
+	label.textAlignment = NSTextAlignmentCenter;
+	label.numberOfLines = 0;
+	label.text = message;
+	label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin |
+		UIViewAutoresizingFlexibleBottomMargin;
+	[vc.view addSubview:label];
+
+	UIButton *retry = [TGIcons actionButtonWithTitle:TGStr_Common_Retry() kind:TGActionButtonKindPositive
+		target:self action:@selector(databaseKeyRetryTapped)];
+	retry.frame = CGRectMake((width - 200) / 2, midY, 200, 44);
+	retry.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin |
+		UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+	[vc.view addSubview:retry];
+
+	if ([TGAccountManager shared].addingAccount) {
+		UIButton *back = [TGIcons actionButtonWithTitle:TGStr_Common_Back() kind:TGActionButtonKindNeutral
+			target:self action:@selector(databaseKeyBackTapped)];
+		back.frame = CGRectMake((width - 200) / 2, midY + 56, 200, 44);
+		back.autoresizingMask = retry.autoresizingMask;
+		[vc.view addSubview:back];
+	}
+
+	[self.window setRootViewController:vc];
+}
+
+- (void)databaseKeyRetryTapped {
+	[self showLoadingUI];
+	[[TGClient shared] retryDatabaseKeyAccess];
+}
+
+- (void)databaseKeyBackTapped {
+	[[TGAccountManager shared] cancelAddingAccount];
 }
 
 - (UITabBarController *)tabControllerForHarness {

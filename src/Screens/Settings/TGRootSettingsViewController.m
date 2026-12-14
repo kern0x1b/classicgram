@@ -392,8 +392,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)takeProfilePhoto:(UIImage *)image {
-	// Resize and encode off the main thread; the upload starts on main once the file is written.
-	// A unique name keeps a second pick from overwriting a file an earlier upload still reads.
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
 		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
 	__weak typeof(self) weakSelf = self;
@@ -653,7 +651,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		}
 		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
-		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
+		NSString *type = TGProxyKindTitle(TGNetworkProxyKind(proxy.proxy.type));
 		if (!server.length) {
 			weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
 		} else {
