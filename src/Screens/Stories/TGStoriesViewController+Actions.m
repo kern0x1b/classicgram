@@ -235,25 +235,28 @@
 			 }];
 }
 
+- (TGActionSheetAction *)moreActionWithTitle:(NSString *)title kind:(TGStoryMoreAction)kind type:(TGActionSheetActionType)type {
+	__weak TGStoriesViewController *weakSelf = self;
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:type];
+	action.handler = ^{
+		[weakSelf performMoreAction:kind];
+	};
+	return action;
+}
+
 - (NSMutableArray *)moreActions {
 	TDStory *story = [self currentStory];
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 
-	if ([self currentImage] != nil) {
-		TGActionSheetAction *saveAction = [TGActionSheetAction alloc];
-		[actions addObject:[saveAction initWithTitle:TGStr_Story_Context_SaveToGallery()
-											  action:@"save"]];
-	}
+	if ([self currentImage] != nil)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_SaveToGallery() kind:TGStoryMoreActionSave type:TGActionSheetActionTypeGeneric]];
 
 	if (![self isOwnStory])
 		[self appendOtherPosterActionsTo:actions];
 
 	NSString *hashtag = [self hashtagInCaption];
-	if (hashtag.length > 0) {
-		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGStr_HashtagSearch_StoriesFoundInfo(hashtag)
-									  action:@"hashtag"]];
-	}
+	if (hashtag.length > 0)
+		[actions addObject:[self moreActionWithTitle:TGStr_HashtagSearch_StoriesFoundInfo(hashtag) kind:TGStoryMoreActionHashtag type:TGActionSheetActionTypeGeneric]];
 
 	[self appendStoryStateActionsTo:actions story:story];
 
@@ -261,62 +264,38 @@
 }
 
 - (void)appendOtherPosterActionsTo:(NSMutableArray *)actions {
-	if ([self unreadStoryIds].count > 0) {
-		TGActionSheetAction *readAction = [TGActionSheetAction alloc];
-		[actions addObject:[readAction initWithTitle:TGStr_ChatList_Context_MarkAllAsRead()
-											  action:@"markread"]];
-	}
-	TGActionSheetAction *stealthAction = [TGActionSheetAction alloc];
-	[actions addObject:[stealthAction initWithTitle:TGStr_Premium_Stories_Stealth_Title()
-											 action:@"stealth"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StoryFeed_ContextArchive() action:@"hide"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_ReportPeer_Report() action:@"report"]];
+	if ([self unreadStoryIds].count > 0)
+		[actions addObject:[self moreActionWithTitle:TGStr_ChatList_Context_MarkAllAsRead() kind:TGStoryMoreActionMarkRead type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_Premium_Stories_Stealth_Title() kind:TGStoryMoreActionStealth type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_StoryFeed_ContextArchive() kind:TGStoryMoreActionHide type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_ReportPeer_Report() kind:TGStoryMoreActionReport type:TGActionSheetActionTypeGeneric]];
 }
 
 - (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(TDStory *)story {
-	if (story != nil && story.canBeEdited) {
-		TGActionSheetAction *replaceAction = [TGActionSheetAction alloc];
-		[actions addObject:[replaceAction initWithTitle:TGStr_Story_Context_Edit()
-												 action:@"replace"]];
-	}
+	if (story != nil && story.canBeEdited)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_Edit() kind:TGStoryMoreActionReplace type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canBeEdited && TGStoryIsVideo(story)) {
-		TGActionSheetAction *coverAction = [TGActionSheetAction alloc];
-		[actions addObject:[coverAction initWithTitle:TGStr_Story_SaveCover()
-											   action:@"cover"]];
-	}
+	if (story != nil && story.canBeEdited && TGStoryIsVideo(story))
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_SaveCover() kind:TGStoryMoreActionCover type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canGetStatistics) {
-		TGActionSheetAction *statsAction = [TGActionSheetAction alloc];
-		[actions addObject:[statsAction initWithTitle:TGStr_Stats_Statistics()
-											   action:@"statistics"]];
-	}
+	if (story != nil && story.canGetStatistics)
+		[actions addObject:[self moreActionWithTitle:TGStr_Stats_Statistics() kind:TGStoryMoreActionStatistics type:TGActionSheetActionTypeGeneric]];
 
-	if ([TGSettingsService me] != nil) {
-		TGActionSheetAction *myStoryAction = [TGActionSheetAction alloc];
-		[actions addObject:[myStoryAction initWithTitle:TGStr_Settings_MyStories()
-												 action:@"mystories"]];
-	}
+	if ([TGSettingsService me] != nil)
+		[actions addObject:[self moreActionWithTitle:TGStr_Settings_MyStories() kind:TGStoryMoreActionMyStories type:TGActionSheetActionTypeGeneric]];
 
 	if (story != nil && story.canToggleIsPostedToChatPage) {
 		NSString *title = story.isPostedToChatPage
 			? TGStr_Story_Context_RemoveFromProfile()
 			: TGStr_Story_Context_SaveToProfile();
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:@"profile"]];
+		[actions addObject:[self moreActionWithTitle:title kind:TGStoryMoreActionProfile type:TGActionSheetActionTypeGeneric]];
 	}
 
-	if (story != nil && story.canSetPrivacySettings) {
-		TGActionSheetAction *privacyAction = [TGActionSheetAction alloc];
-		[actions addObject:[privacyAction initWithTitle:TGStr_Story_Context_Privacy()
-												 action:@"privacy"]];
-	}
+	if (story != nil && story.canSetPrivacySettings)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_Privacy() kind:TGStoryMoreActionPrivacy type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canBeDeleted) {
-		TGActionSheetAction *delAction = [TGActionSheetAction alloc];
-		[actions addObject:[delAction initWithTitle:TGStr_Common_Delete()
-											 action:@"delete"
-											   type:TGActionSheetActionTypeDestructive]];
-	}
+	if (story != nil && story.canBeDeleted)
+		[actions addObject:[self moreActionWithTitle:TGStr_Common_Delete() kind:TGStoryMoreActionDelete type:TGActionSheetActionTypeDestructive]];
 }
 
 - (void)morePressed {
@@ -326,15 +305,11 @@
 		return;
 
 	[self setModalPaused:YES];
-	__weak TGStoriesViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:nil
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 [weakSelf performMoreAction:action];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
@@ -443,79 +418,56 @@
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
-- (void)performMoreAction:(NSString *)action {
+- (void)performMoreAction:(TGStoryMoreAction)action {
 	[self setModalPaused:NO];
 
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)
 		return;
 
-	if ([action isEqualToString:@"save"]) {
-		[self saveCurrentImageToPhotos];
-		return;
-	}
-
-	if ([action isEqualToString:@"profile"]) {
-		[self toggleOnProfileForStoryId:storyId];
-		return;
-	}
-
-	if ([action isEqualToString:@"privacy"]) {
-		[self askStoryPrivacy];
-		return;
-	}
-
-	if ([action isEqualToString:@"hide"]) {
-		[self hideStoriesFromCurrentPoster];
-		return;
-	}
-
-	if ([action isEqualToString:@"delete"]) {
-		[self confirmDeleteStoryId:storyId fromView:_actionButton];
-		return;
-	}
-
-	if ([action isEqualToString:@"report"]) {
-		_reportStoryId = storyId;
-		_reportChatId = _chatId;
-		[self setModalPaused:YES];
-		[self reportWithOptionId:[NSData data] text:@""];
-		return;
-	}
-
-	if ([action isEqualToString:@"markread"]) {
-		[self markRemainingRead];
-		return;
-	}
-
-	if ([action isEqualToString:@"hashtag"]) {
-		[self openHashtagSearch];
-		return;
-	}
-
-	if ([action isEqualToString:@"replace"]) {
-		[self replacePhoto];
-		return;
-	}
-
-	if ([action isEqualToString:@"mystories"]) {
-		[self openMyStories];
-		return;
-	}
-
-	if ([action isEqualToString:@"stealth"]) {
-		[self activateStealthMode];
-		return;
-	}
-
-	if ([action isEqualToString:@"cover"]) {
-		[self askCoverFrameChoice];
-		return;
-	}
-
-	if ([action isEqualToString:@"statistics"]) {
-		[self openStoryStatistics];
-		return;
+	switch (action) {
+		case TGStoryMoreActionSave:
+			[self saveCurrentImageToPhotos];
+			break;
+		case TGStoryMoreActionProfile:
+			[self toggleOnProfileForStoryId:storyId];
+			break;
+		case TGStoryMoreActionPrivacy:
+			[self askStoryPrivacy];
+			break;
+		case TGStoryMoreActionHide:
+			[self hideStoriesFromCurrentPoster];
+			break;
+		case TGStoryMoreActionDelete:
+			[self confirmDeleteStoryId:storyId fromView:_actionButton];
+			break;
+		case TGStoryMoreActionReport:
+			_reportStoryId = storyId;
+			_reportChatId = _chatId;
+			[self setModalPaused:YES];
+			[self reportWithOptionId:[NSData data] text:@""];
+			break;
+		case TGStoryMoreActionMarkRead:
+			[self markRemainingRead];
+			break;
+		case TGStoryMoreActionHashtag:
+			[self openHashtagSearch];
+			break;
+		case TGStoryMoreActionReplace:
+			[self replacePhoto];
+			break;
+		case TGStoryMoreActionMyStories:
+			[self openMyStories];
+			break;
+		case TGStoryMoreActionStealth:
+			[self activateStealthMode];
+			break;
+		case TGStoryMoreActionCover:
+			[self askCoverFrameChoice];
+			break;
+		case TGStoryMoreActionStatistics:
+			[self openStoryStatistics];
+			break;
 	}
 }
 

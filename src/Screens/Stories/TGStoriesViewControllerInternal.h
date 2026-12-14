@@ -2,6 +2,22 @@
 #import "TGStoriesViewController.h"
 #import "TGReactionPickerView.h"
 
+typedef NS_ENUM(NSInteger, TGStoryMoreAction) {
+	TGStoryMoreActionSave,
+	TGStoryMoreActionHashtag,
+	TGStoryMoreActionMarkRead,
+	TGStoryMoreActionStealth,
+	TGStoryMoreActionHide,
+	TGStoryMoreActionReport,
+	TGStoryMoreActionReplace,
+	TGStoryMoreActionCover,
+	TGStoryMoreActionStatistics,
+	TGStoryMoreActionMyStories,
+	TGStoryMoreActionProfile,
+	TGStoryMoreActionPrivacy,
+	TGStoryMoreActionDelete
+};
+
 @class TGStoryPage;
 @class TDStory;
 @class TDReportStoryResult;
@@ -226,7 +242,7 @@
 							  exceptUserIds:(NSArray *)exceptUserIds
 							selectedUserIds:(NSArray *)selectedUserIds;
 
-- (void)performMoreAction:(NSString *)action;
+- (void)performMoreAction:(TGStoryMoreAction)action;
 
 - (void)activateStealthMode;
 
