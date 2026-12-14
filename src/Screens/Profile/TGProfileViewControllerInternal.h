@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGActionSheet.h"
+#import "TGStoryAudience.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
 #import "TGDiscussionCandidate.h"
@@ -110,7 +111,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) int64_t storyChatId;
 @property (nonatomic, assign) NSInteger pickerMode;
 @property (nonatomic, strong) NSString *storyPath;
-@property (nonatomic, strong) NSString *storyPrivacy;
+@property (nonatomic, assign) TGStoryPrivacy storyPrivacy;
 @property (nonatomic, strong) NSArray *baseDetailRows;
 @property (nonatomic, strong) NSString *profileBio;
 @property (nonatomic, strong) NSArray *profileBioEntities;

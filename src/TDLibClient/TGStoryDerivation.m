@@ -36,15 +36,19 @@ TDMessageSender *TGStorySenderFor(BOOL isChat, int64_t senderId) {
 	return [[TDMessageSenderUser alloc] initWithUserId:senderId];
 }
 
-TDStoryPrivacySettings *TGStoryPrivacySettingsFor(NSString *privacy, NSArray *userIds) {
+TDStoryPrivacySettings *TGStoryPrivacySettingsFor(TGStoryPrivacy privacy, NSArray *userIds) {
 	NSArray *ids = TGStoryDerivationIdList(userIds);
-	if ([privacy isEqualToString:@"closeFriends"])
-		return [[TDStoryPrivacySettingsCloseFriends alloc] init];
-	if ([privacy isEqualToString:@"selected"])
-		return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
-	if ([privacy isEqualToString:@"contacts"])
-		return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
-	return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	switch (privacy) {
+		case TGStoryPrivacyCloseFriends:
+			return [[TDStoryPrivacySettingsCloseFriends alloc] init];
+		case TGStoryPrivacySelected:
+			return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
+		case TGStoryPrivacyContacts:
+			return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
+		case TGStoryPrivacyEveryone:
+			return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	}
+	return nil;
 }
 
 TDInputStoryContent *TGStoryPhotoInputContent(NSString *path) {

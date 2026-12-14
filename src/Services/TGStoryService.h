@@ -20,7 +20,7 @@
 + (void)postPhotoStoryAtPath:(NSString *)path
 					  asChat:(int64_t)chatId
 					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
+					 privacy:(TGStoryPrivacy)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
 					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -32,7 +32,7 @@
 					duration:(double)duration
 					  asChat:(int64_t)chatId
 					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
+					 privacy:(TGStoryPrivacy)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
 					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -42,7 +42,7 @@
 
 + (void)cancelStoryPostsForAccountSwitch;
 
-+ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(NSString *)privacy completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
++ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(TGStoryPrivacy)privacy completion:(void (^)(TDStory *_Nullable story, TDError *_Nullable error))completion;
 
 + (void)reportStoryWithStoryPosterChatId:(int64_t)chatId storyId:(NSInteger)storyId optionId:(NSData *)optionId text:(NSString *)text completion:(void (^)(TDReportStoryResult *_Nullable result, TDError *_Nullable error))completion;
 

@@ -2,6 +2,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGStoryPeriod.h"
 #import "TDNetworkType.h"
+#import "TGStoryAudience.h"
 
 @class TDError;
 @class TDInputStoryArea;
@@ -123,11 +124,11 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 #pragma mark - privacy
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(nullable NSArray *)userIds;
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(nullable NSArray *)userIds
 	  completion:(nullable void (^)(TDError *_Nullable error))completion;
 

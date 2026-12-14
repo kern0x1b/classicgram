@@ -1,13 +1,11 @@
 #import "TGStoryAudience.h"
 
-BOOL TGStoryAudienceAllowsExceptions(NSString *privacy) {
-	if (![privacy isKindOfClass:NSString.class])
-		return NO;
-	return [privacy isEqualToString:@"everyone"] || [privacy isEqualToString:@"contacts"];
+BOOL TGStoryAudienceAllowsExceptions(TGStoryPrivacy privacy) {
+	return privacy == TGStoryPrivacyEveryone || privacy == TGStoryPrivacyContacts;
 }
 
-NSArray *TGStoryAudienceExceptionsAfterChange(NSString *fromPrivacy,
-	NSString *toPrivacy,
+NSArray *TGStoryAudienceExceptionsAfterChange(TGStoryPrivacy fromPrivacy,
+	TGStoryPrivacy toPrivacy,
 	NSArray *userIds) {
 	if (!TGStoryAudienceAllowsExceptions(toPrivacy))
 		return nil;
