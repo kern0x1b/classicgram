@@ -7,6 +7,7 @@
 #import "TGMusicPlayerViewController.h"
 #import "TGRichText.h"
 #import "TGTheme.h"
+#import "TGTopController.h"
 
 @implementation AppDelegate (Providers)
 
@@ -31,9 +32,7 @@
 	}];
 
 	[TGMusicPlayerBar setFullPlayerPresenter:^{
-		UIViewController *host = [UIApplication sharedApplication].keyWindow.rootViewController;
-		while (host.presentedViewController)
-			host = host.presentedViewController;
+		UIViewController *host = TGTopPresentedController();
 		if (!host)
 			return;
 

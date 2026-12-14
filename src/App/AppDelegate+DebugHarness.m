@@ -1154,7 +1154,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([candidate isKindOfClass:UITabBarController.class])
 		return candidate;
 
-	UIViewController *windowRoot = [UIApplication sharedApplication].keyWindow.rootViewController;
+	UIViewController *windowRoot = self.window.rootViewController;
 	if ([windowRoot isKindOfClass:UISplitViewController.class]) {
 		for (UIViewController *pane in [(UISplitViewController *)windowRoot viewControllers]) {
 			if ([pane isKindOfClass:UITabBarController.class])

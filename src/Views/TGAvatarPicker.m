@@ -1,6 +1,7 @@
 #import "TGAvatarPicker.h"
 #import "TGHexColour.h"
 #import "TGTableKit.h"
+#import "TGTopController.h"
 #import <objc/runtime.h>
 
 static const CGFloat kTGAvatarSide = 70;
@@ -56,10 +57,7 @@ static void TGAvatarPickerPresentImagePicker(TGAvatarPickerSource source, void (
 	delegate.completion = completion;
 	picker.delegate = delegate;
 	objc_setAssociatedObject(picker, &TGAvatarPickerImageDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
-	while (presenter.presentedViewController)
-		presenter = presenter.presentedViewController;
-	[presenter presentViewController:picker animated:YES completion:nil];
+	[TGTopPresentedController() presentViewController:picker animated:YES completion:nil];
 }
 
 static CGFloat TGAvatarPickerInset(CGFloat width) {

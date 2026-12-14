@@ -33,6 +33,7 @@
 #import "TGSnackbar.h"
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
+#import "TGTopController.h"
 
 static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 
@@ -80,7 +81,7 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 	[TGDecodeFault persistInCachesDirectory];
 	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
 	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
-		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+		UIView *host = TGMainWindow().rootViewController.view;
 		if (!host)
 			return NO;
 		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
