@@ -157,10 +157,10 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
-			NSString *status = TGGroupsStatusName(member.status);
+			TGGroupMemberStatus status = TGGroupsMemberStatusOf(member.status);
 			BOOL canBeEdited = TGGroupsCanBeEdited(member.status);
 			NSString *customTitle = member.tag;
-			BOOL alreadyAdmin = [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
+			BOOL alreadyAdmin = status == TGGroupMemberStatusAdministrator || status == TGGroupMemberStatusCreator;
 			strongSelf.adminRights = alreadyAdmin ? TGGroupsAdministratorRightsOf(member.status) : [strongSelf defaultAdminRights];
 			strongSelf.rankTitle = customTitle.length ? customTitle : nil;
 			strongSelf.editable = canBeEdited || !alreadyAdmin;

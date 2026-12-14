@@ -9,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChatAdministratorRights;
 @class TDCheckChatUsernameResult;
 @class TDReportChatResult;
+@class TGGroupMemberRow;
 
 @interface TGClient (Groups)
 
@@ -23,20 +24,20 @@ NS_ASSUME_NONNULL_BEGIN
 				filter:(NSString * _Nullable)filter
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *members, NSInteger totalCount, TDError *_Nullable error))completion;
+			completion:(void (^ _Nullable)(NSArray<TGGroupMemberRow *> *members, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)searchMembersInGroup:(int64_t)chatId
 					   query:(NSString *)query
 					  filter:(NSString * _Nullable)filter
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
+				  completion:(void (^ _Nullable)(NSArray<TGGroupMemberRow *> *members, TDError *_Nullable error))completion;
 
 - (void)mentionCandidatesInGroup:(int64_t)chatId
 						   query:(NSString *)query
 						   limit:(NSInteger)limit
 					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion;
 
-- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member;
+- (TGGroupMemberRow *)memberRowForChatMember:(TDChatMember *)member;
 
 
 - (void)groupMemberCount:(int64_t)chatId

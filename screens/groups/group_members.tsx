@@ -27,9 +27,9 @@ export const contract: ScreenContract = {
     loadFailed: {bridge: "loadFailed", args: []},
     hasMoreMembers: {bridge: "hasMoreMembers", args: []},
   },
-  list: {items: "members", model: "NSDictionary", access: "dictionary", imports: ["TGGroupMemberFields.h"],
+  list: {items: "members", model: "TGGroupMemberRow", access: "object", imports: ["TGGroupMemberFields.h", "TGGroupMemberRow.h"],
     fields: {
-      avatarId: {from: "id", via: "TGGroupMemberAvatarId"},
+      avatarId: {from: "identifier"},
       name: {from: "name", via: "TGGroupMemberName"},
       subtitle: {from: "self", via: "TGGroupMemberSubtitle"},
       role: {from: "self", via: "TGGroupMemberRole"},

@@ -7,13 +7,13 @@ static NSString *TGGroupsString(id value) {
 	return [value isKindOfClass:[NSString class]] ? value : @"";
 }
 
-NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
+TGGroupMemberIdentity TGGroupsMemberIdentity(TDMessageSender *sender) {
 	BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
-	return @{
-		@"isChat" : @(isChat),
-		@"userId" : @(isChat ? 0 : ((TDMessageSenderUser *)sender).userId),
-		@"chatId" : @(isChat ? ((TDMessageSenderChat *)sender).chatId : 0),
-	};
+	TGGroupMemberIdentity identity;
+	identity.isChat = isChat;
+	identity.userId = isChat ? 0 : ((TDMessageSenderUser *)sender).userId;
+	identity.chatId = isChat ? ((TDMessageSenderChat *)sender).chatId : 0;
+	return identity;
 }
 
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
@@ -87,20 +87,37 @@ BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
 	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
 }
 
-NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
+TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *status) {
 	switch (status.kind) {
 		case TDChatMemberStatusKindChatMemberStatusCreator:
-			return @"creator";
+			return TGGroupMemberStatusCreator;
 		case TDChatMemberStatusKindChatMemberStatusAdministrator:
-			return @"administrator";
+			return TGGroupMemberStatusAdministrator;
 		case TDChatMemberStatusKindChatMemberStatusMember:
-			return @"member";
+			return TGGroupMemberStatusMember;
 		case TDChatMemberStatusKindChatMemberStatusRestricted:
-			return @"restricted";
+			return TGGroupMemberStatusRestricted;
 		case TDChatMemberStatusKindChatMemberStatusBanned:
-			return @"banned";
+			return TGGroupMemberStatusBanned;
 		case TDChatMemberStatusKindChatMemberStatusLeft:
 		case TDChatMemberStatusKindUnknown:
+			return TGGroupMemberStatusLeft;
+	}
+}
+
+NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
+	switch (TGGroupsMemberStatusOf(status)) {
+		case TGGroupMemberStatusCreator:
+			return @"creator";
+		case TGGroupMemberStatusAdministrator:
+			return @"administrator";
+		case TGGroupMemberStatusMember:
+			return @"member";
+		case TGGroupMemberStatusRestricted:
+			return @"restricted";
+		case TGGroupMemberStatusBanned:
+			return @"banned";
+		case TGGroupMemberStatusLeft:
 			return @"left";
 	}
 }
