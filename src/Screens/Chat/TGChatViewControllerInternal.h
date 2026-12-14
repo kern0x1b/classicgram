@@ -192,7 +192,6 @@ extern const NSInteger kPinnedBannerHighlightTag;
 extern const NSInteger kPinnedBannerCaptionTag;
 extern const NSInteger kPinnedBannerBodyTag;
 UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points);
-extern const CGFloat kComposeBannerHeight;
 BOOL TGChatIsPad(void);
 
 @interface TGChatViewController () <UISearchBarDelegate,
