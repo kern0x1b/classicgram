@@ -48,15 +48,8 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
-- (UIColor *)tableColourForRole:(TYTableColourRole)role kind:(NSString *)kind style:(TYTableStyle)style {
+- (UIColor *)tableColourForRole:(TYTableColourRole)role style:(TYTableStyle)style {
     return [UIColor whiteColor];
-}
-
-- (id)observeThemeChangeWithBlock:(dispatch_block_t)block {
-    return nil;
-}
-
-- (void)removeThemeObserver:(id)observer {
 }
 
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TYTableFooterTone)tone {

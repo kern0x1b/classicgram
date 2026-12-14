@@ -21,9 +21,7 @@ typedef NS_ENUM(NSInteger, UGTableFooterTone) {
 
 @protocol UGTableEnvironment <NSObject>
 
-- (UIColor *)tableColourForRole:(UGTableColourRole)role kind:(NSString *)kind style:(UGTableStyle)style;
-- (id)observeThemeChangeWithBlock:(dispatch_block_t)block;
-- (void)removeThemeObserver:(id)observer;
+- (UIColor *)tableColourForRole:(UGTableColourRole)role style:(UGTableStyle)style;
 
 - (UIColor *)listBackgroundColour;
 - (UIColor *)separatorColour;

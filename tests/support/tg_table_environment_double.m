@@ -80,15 +80,8 @@
 	return nil;
 }
 
-- (UIColor *)tableColourForRole:(TGTableColourRole)role kind:(NSString *)kind style:(TGTableStyle)style {
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
 	return [UIColor whiteColor];
-}
-
-- (id)observeThemeChangeWithBlock:(dispatch_block_t)block {
-	return nil;
-}
-
-- (void)removeThemeObserver:(id)observer {
 }
 
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {

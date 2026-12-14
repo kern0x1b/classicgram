@@ -58,9 +58,8 @@ The contract declares what the bridge provides and what the generator owns:
 - The generated state `isEditing` (bool) is read as `dto.isEditing` in a bool position: the table is rebuilt when its
   edit mode changes, so `<Cell hiddenWhen={dto.isEditing} ...>` hides the row while the table is editing and shows it
   again when editing ends. `hiddenWhen` is the inverse of `when` and is accepted by a Cell only.
-- A Screen takes `colours="<kind>"`, the table kind the app's theme colours by. The environment returns the table and
-  separator colours for a role (`UGTableColourRole`), the kind and the table style; the table re-applies them and reloads
-  when the environment reports a theme change (`observeThemeChangeWithBlock:`). The spec does not know the theme.
+- The table's background and separator colours come from the environment by role (`UGTableColourRole`) and table style,
+  read once when the table is built. The spec does not know the theme.
 - `list` and `lists`: rows that are the elements of a model list the bridge loads. The contract maps each item field to
   a model key or a converter.
 

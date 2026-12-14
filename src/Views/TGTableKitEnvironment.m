@@ -27,7 +27,7 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 @implementation TGTableKitEnvironment
 
-- (UIColor *)tableColourForRole:(TGTableColourRole)role kind:(NSString *)kind style:(TGTableStyle)style {
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
 	switch (role) {
 		case TGTableColourRoleBackground:
 			return style == TGTableStylePlain ? [self listBackgroundColour] : [self groupedListBackground];
@@ -36,17 +36,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 		case TGTableColourRoleGroupedSeparator:
 			return [self groupedSeparatorColour];
 	}
-}
-
-- (id)observeThemeChangeWithBlock:(dispatch_block_t)block {
-	return [[NSNotificationCenter defaultCenter] addObserverForName:TGThemeChangedNotification object:nil
-		queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
-			block();
-		}];
-}
-
-- (void)removeThemeObserver:(id)observer {
-	[[NSNotificationCenter defaultCenter] removeObserver:observer];
 }
 
 - (UIColor *)listBackgroundColour {

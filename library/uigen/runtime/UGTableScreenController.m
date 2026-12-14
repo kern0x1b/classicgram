@@ -49,7 +49,6 @@
 @property (nonatomic, strong) UIView *tableSegmentedBar;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
 @property (nonatomic, strong) UIView *tableFooterContainer;
-@property (nonatomic, strong) id themeObserver;
 @property (nonatomic, strong) id<UGTableSlotData> tableFooterSlotShown;
 @property (nonatomic, strong) UGPhotoViewer *tablePhotoViewer;
 @property (nonatomic, weak) UIView *tablePhotoSourceView;
@@ -141,11 +140,6 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[self applyTableColours];
-	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [[UGTableKit environment] observeThemeChangeWithBlock:^{
-		[weakSelf applyTableColours];
-		[weakSelf.tableView reloadData];
-	}];
 	if (self.screen.fidelity.separator == UGTableSeparatorNone)
 		self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 	[self updateBarItems];
@@ -871,18 +865,15 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)applyTableColours {
-	NSString *kind = self.screen.colourKind;
 	self.tableView.backgroundColor = UGTableScreenBackgroundColour(self.screen,
-		[[UGTableKit environment] tableColourForRole:UGTableColourRoleBackground kind:kind style:self.tableStyle]);
+		[[UGTableKit environment] tableColourForRole:UGTableColourRoleBackground style:self.tableStyle]);
 	if (self.tableStyle == UGTableStylePlain)
-		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleSeparator kind:kind style:self.tableStyle];
+		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleSeparator style:self.tableStyle];
 	else if (UGTableScreenUsesGroupedSeparator(self.screen))
-		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleGroupedSeparator kind:kind style:self.tableStyle];
+		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleGroupedSeparator style:self.tableStyle];
 }
 
 - (void)dealloc {
-	if (self.themeObserver)
-		[[UGTableKit environment] removeThemeObserver:self.themeObserver];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 

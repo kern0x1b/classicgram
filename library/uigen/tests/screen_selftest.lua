@@ -1485,11 +1485,6 @@ expect(#width_report.errors == 0, "a screen that rebuilds on width change passes
 expect_has(width_emit()["UGVenueController.m"], "screen.rebuildsOnWidthChange = YES;", "a screen that rebuilds on width change sets the flag")
 local width_off_report, width_off_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" rebuildsOnWidthChange={false}>'))
 expect(refused(width_off_emit), "a rebuildsOnWidthChange that is not true is refused by the emitter")
-local colour_report, colour_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" colours="chatList">'))
-expect(#colour_report.errors == 0, "a screen with a colour kind passes the checker", table.concat(colour_report.errors, "; "))
-expect_has(colour_emit()["UGVenueController.m"], "screen.colourKind = @\"chatList\";", "a screen names its colour kind for the app's theme")
-local colour_bad_report, colour_bad_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" colours={{key: "Venue.Title"}}>'))
-expect(#colour_bad_report.errors > 0 or refused(colour_bad_emit), "a colour kind that is a text value is refused")
 local width_plain_report, width_plain_emit = check_and_emit(list_text)
 expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
 end
