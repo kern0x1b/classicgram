@@ -59,7 +59,8 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 				 longitude:(double)longitude
 					toChat:(int64_t)chatId
 				   replyTo:(int64_t)replyToId
-				   options:(nullable NSDictionary *)options;
+				   options:(nullable NSDictionary *)options
+				completion:(void (^_Nullable)(TDMessage *message, TDError *error))completion;
 
 - (void)sendLiveLocationWithLatitude:(double)latitude
 						   longitude:(double)longitude

@@ -225,21 +225,23 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)sendVenueWithCachedLocation:(CLLocation *)fix {
 	if (!fix || !self.venueTitle.length)
 		return;
+	__weak typeof(self) weakSelf = self;
 	[TGMessageService sendVenueWithTitle:self.venueTitle
 								  address:(self.venueAddress ?: @"")
 				 latitude:fix.coordinate.latitude
 								longitude:fix.coordinate.longitude
 								   toChat:self.chatId
 								  replyTo:self.replyToId
-								  options:[self sendOptionsDictionary]];
+								  options:[self sendOptionsDictionary]
+							   completion:^(TDMessage *message, TDError *error) {
+								   [weakSelf reload];
+							   }];
 	self.venueTitle = nil;
 	self.venueAddress = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
 	self.locationMode = nil;
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [self reload]; });
 }
 
 - (void)locationManager:(CLLocationManager *)manager

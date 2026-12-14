@@ -117,10 +117,10 @@
 								 duration:(NSInteger)[seconds doubleValue]
 								  caption:@""
 								  options:[strongSelf sendOptionsDictionary]
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[strongSelf mediaSendCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								   [chat reload];
+							   }]];
 			[strongSelf clearComposeState];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 		});
 	}];
 }
@@ -172,10 +172,10 @@
 									width:(NSInteger)fabs(animationSize.width)
 								   height:(NSInteger)fabs(animationSize.height)
 								  options:[self sendOptionsDictionary]
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[self mediaSendCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								   [chat reload];
+							   }]];
 		[self clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [self reload]; });
 		return;
 	}
 

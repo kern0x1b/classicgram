@@ -120,13 +120,11 @@
 								  spoiler:spoiler
 					  selfDestructSeconds:[self mediaSelfDestruct]
 								  options:sendOptions
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
+							   completion:[self mediaSendCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
+								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
+								   [chat reload];
+							   }]];
 		[self clearMediaSelfDestruct];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-				[self reload];
-			});
 		return;
 	}
 
