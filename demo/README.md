@@ -399,7 +399,7 @@ After launch, the device should show:
    pixels. Screenshots need a device.
 2. Device contacts. Four files call `ABAddressBookCreateWithOptions`: `TGContactsViewController+PhonebookAccess`,
    `+Import`, `+Chrome` and `TGNewContactDataSource`. The chat's attachment picker
-   (`TGChatViewController+AttachmentPickers`) opens the address-book people picker. In the demo they would read the
+   (`TGChatViewController+Contact`) opens the address-book people picker. In the demo they would read the
    owner's own contacts into the screenshots. Guarded in the demo build (commit 3): phonebook access reports denied or
    empty through the app's existing permission path. The real app's compiled code does not change.
 3. Web views. `TGWebViewController` and `TGPaymentWebViewController` load any URL they are given. A DNS lookup
