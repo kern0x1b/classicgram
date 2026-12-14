@@ -1,4 +1,4 @@
-local USAGE = "usage: xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...] (exactly one '=' separates the paths)"
+local USAGE = "usage: xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...] (exactly one '=' separates the paths)"
 local MARKER = ".swap-app-intermediate"
 local root_space = import("root_space", {rootdir = os.scriptdir()})
 

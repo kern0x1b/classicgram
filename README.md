@@ -35,8 +35,8 @@ endorsed by, or in any way connected to Telegram FZ-LLC or Telegram Messenger In
 
 | | |
 |---|---|
-| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `"$REVENANT_PATH/xmakew" f -P . -a armv7` |
-| **Second target** | arm64, iOS 7 through 12.5.7 — `"$REVENANT_PATH/xmakew" f -P . -a arm64` |
+| **Primary target** | armv7 (32-bit), iOS 6.0 and later — `xmake f -P . -a armv7` |
+| **Second target** | arm64, iOS 7 through 12.5.7 — `xmake f -P . -a arm64` |
 | **Toolchain ceiling** | iOS 6 SDK only — nothing from a later SDK is available at compile time |
 
 The armv7 slice is the one the project is written for and the one that gets exercised on real
@@ -244,26 +244,23 @@ usually the SDK, the hardware, or a deliberate decision, never "not yet gotten t
 ## Building
 
 Toolchain: a Mac with the Xcode Command Line Tools and a checkout of
-[revenant](https://github.com/kern0x1b/revenant), the toolchain this project builds with. `xmake.lua`
+[revenant](https://github.com/revenant-ios/revenant), the toolchain this project builds with. `xmake.lua`
 reads it from the directory that the `REVENANT_PATH` environment variable names. The variable must be set
-to a revenant checkout, the directory holding `toolchain/addon.lua` and `xmakew`; otherwise xmake stops
+to a revenant checkout, the directory holding `toolchain/xmake.lua`; otherwise xmake stops
 with a message saying so. revenant supplies everything else as packages: the iOS SDK (`iphoneos-sdk`), the
 armv7 linker (`ld64`), `ldid`, LLVM, the C++ runtime (`libcxx`) and the checks every binary is held to.
 
-Run xmake through revenant's `xmakew`, not a system xmake. The first `xmakew` run builds the pinned xmake of
-the checkout, which takes a few minutes; it reads the revenant addon from the checkout's `toolchain/`, where a
-stock xmake would install the addon globally instead. The CMake packages need `cmake` and `ninja`.
+Run xmake with the `REVENANT_PATH` set, as in the commands below. The CMake packages need `cmake` and `ninja`.
 
-revenant is pinned to one commit, recorded with its URL in the `revenant@` entries of `xmake-requires.lock`.
-xmake takes the package recipes from that commit. The toolchain and the Backports come from the
-`REVENANT_PATH` checkout, so check that commit out there; `xmakew` refuses to start on any other.
+revenant is taken from the `REVENANT_PATH` checkout: `xmake.lua` adds it as the package repository and includes its
+`toolchain/`, so the recipes are the ones in that checkout. Until revenant has release tags, the checkout is the pin.
 
 ```bash
 brew install cmake ninja
 git clone <this repository>
 cd classicgram
 pin=$(awk -F'"' '/\["revenant@/{r=1} r && /commit = /{print $2; exit}' xmake-requires.lock)
-git clone https://github.com/kern0x1b/revenant.git ../revenant
+git clone https://github.com/revenant-ios/revenant.git ../revenant
 git -C ../revenant checkout --detach "$pin"
 export REVENANT_PATH="$(cd ../revenant && pwd)"
 ```
@@ -290,17 +287,17 @@ with `dlopen` rather than linked statically - a statically linked copy pushes th
 segment past the armv7 Thumb branch's 16 MB reach.
 
 ```bash
-"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y     # once per checkout and per worktree
-"$REVENANT_PATH/xmakew" build -P . -y                      # build/iphoneos/armv7/release/Telegram.app, the tweak and the daemon
-"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness     # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
-"$REVENANT_PATH/xmakew" deb -P . -y                        # the app's .deb (armv7 + arm64, merged and signed), the runtime packages it depends on, and the relaunch daemon and system-call tweak
-"$REVENANT_PATH/xmakew" check -P .                         # every check; add --install-hook to write the pre-commit hook
+xmake f -P . -p iphoneos -a armv7 -y     # once per checkout and per worktree
+xmake build -P . -y                      # build/iphoneos/armv7/release/Telegram.app, the tweak and the daemon
+xmake build -P . -y Telegram-harness     # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
+xmake deb -P . -y                        # the app's .deb (armv7 + arm64, merged and signed), the runtime packages it depends on, and the relaunch daemon and system-call tweak
+xmake check -P .                         # every check; add --install-hook to write the pre-commit hook
 ```
 
-Every call takes `-P .` from the project root: `xmakew` hands its arguments on unchanged, and a call without
+Every call takes `-P .` from the project root: the arguments reach revenant's task unchanged, and a call without
 `-P` builds revenant's own project. xmake builds every package missing from the store;
 LLVM is built from source, so the first configure on a machine takes hours
-([revenant's getting-started guide](https://github.com/kern0x1b/revenant/blob/main/docs/guides/getting-started.md)).
+([revenant's getting-started guide](https://github.com/revenant-ios/revenant/blob/main/docs/guides/getting-started.md)).
 
 The app is a fat binary for armv7 (iOS 6.0) and arm64 (iOS 7.0); armv7 is the slice the project is
 written for and the only one exercised on hardware. `Telegram-harness` additionally compiles in a
@@ -312,7 +309,7 @@ The build checks the binaries it produces and refuses what the device could not 
 archive member recording a minimum other than the target's, a rebased code pointer whose Thumb bit
 disagrees with the function it names, a wrong `__PAGEZERO`, an import iOS 6's own dyld cache does
 not export, a bundled library still loading the runtime it carries from the system, or a signature
-missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. The C++ runtime and the iOS 6 compatibility libraries the app links ship as their own packages, installed under `/usr/lib/revenant/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on them, so a package manager installs them with it.
+missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. libc++ and libc++abi ship as the `libcxx` package, installed once per minimum release under `/private/var/revenant/lib/<пакет libcxx>/`, because iOS 6's own libc++ predates the headers they compile with. The folder's name is the package's identity from its recipe (`shared.package_name("libcxx", identity)`), and it is the name that appears in the `Depends` of the app's `.deb`, so a package manager installs it with the app, and the app loads it from there.
 
 What the dependencies carry on top of upstream is small and stated where it is declared: TDLib takes
 one patch, `patches/tdlib/voip-primary-socket-callback.patch`, handing the app the socket iOS 6's
@@ -323,20 +320,20 @@ with a pthread key and guarding the two iOS 7/8 notifications and channel-count 
 on every call; OpenSSL is revenant's package (`revenant@openssl`), which carries the armv7 perlasm fix
 for `OPENSSL_armcap_P` on Mach-O.
 
-No test framework is vendored. `"$REVENANT_PATH/xmakew" build -P . -y host-tests` then `"$REVENANT_PATH/xmakew" run -P . host-tests`
+No test framework is vendored. `xmake build -P . -y host-tests` then `xmake run -P . host-tests`
 compiles a table of pure-function tests straight against the Mac's own Foundation, no iOS SDK involved, and prints
-pass/fail counts; `"$REVENANT_PATH/xmakew" build -P . -y fuzz-flatten-message` then `"$REVENANT_PATH/xmakew" run -P . fuzz-flatten-message`
+pass/fail counts; `xmake build -P . -y fuzz-flatten-message` then `xmake run -P . fuzz-flatten-message`
 runs a libFuzzer harness against the same boundary — see `tests/README.md` for both.
 
 ## Installing on a device
 
 A jailbreak is required — there is no signed distribution of this app anywhere, by design:
 
-The app's `.deb` from `"$REVENANT_PATH/xmakew" deb -P . -y` installs through any package manager, and
-`"$REVENANT_PATH/xmakew" device -P . install` installs it on the phone `device.env` names, refusing to replace an app with another bundle
+The app's `.deb` from `xmake deb -P . -y` installs through any package manager, and
+`xmake device -P . install` installs it on the phone `device.env` names, refusing to replace an app with another bundle
 identifier. Do not copy the bundle or its files with `scp`; a fresh install uses the package install.
 
-1. `"$REVENANT_PATH/xmakew" build -P . -y` to produce `build/iphoneos/armv7/release/Telegram.app`, signed with
+1. `xmake build -P . -y` to produce `build/iphoneos/armv7/release/Telegram.app`, signed with
    `src/Resources/entitlements.plist`.
 2. The build signs it already. If the device's installed copy uses a different bundle identifier,
    re-sign the LOCAL executable before the swap with [`ldid`](https://github.com/ProcursusTeam/ldid)
@@ -355,7 +352,7 @@ installs left behind; it is a dry run unless `--delete` is given, which removes 
 and only with the owner's yes.
 
 To replace files of an already-installed copy, claim the phone and use only
-`"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
+`xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
 from the project root, with each remote inside `/Applications/<Name>.app/`. The script downloads the
 installed file twice to the backup folder and compares the bytes, stages the new file in the
 holder's scratch folder and checks its size, and only then removes and moves each file onto a fresh
@@ -419,7 +416,7 @@ classicgram/
 │   ├── device/             # device helpers built by xmake: a SpringBoard driver, a screenshot tool, drive.lua
 │   ├── dupes/              # duplicate-code scan over src/
 │   ├── flatten/            # equivalence test for message flattening
-│   ├── lint/               # the source checks, run as `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK`
+│   ├── lint/               # the source checks, run as `xmake l -P . tools/lint/lint.lua CHECK`
 │   ├── localization/       # Localizable.index generator
 │   ├── screens/            # screen tooling: register and check one uigen spec, the integration gate, gallery and hierarchy checks
 │   ├── services/           # generates the src/Services facades from services/
@@ -452,8 +449,8 @@ Two shorter forms sit next to the code itself:
   look right.
 
 The checks that enforce all of this are the scripts under `scripts/`, declared as `check-*` targets
-in `xmake.lua`; `"$REVENANT_PATH/xmakew" check -P .` runs them, and `"$REVENANT_PATH/xmakew" check -P . --install-hook`
-makes the pre-commit hook run the ones whose files are staged. That hook runs `xmake` from `PATH`, not `xmakew`,
+in `xmake.lua`; `xmake check -P .` runs them, and `xmake check -P . --install-hook`
+makes the pre-commit hook run the ones whose files are staged. That hook runs `xmake` from `PATH`,
 so it needs revenant's xmake on `PATH`. Each prints what it checked and exits non-zero on a real
 violation.
 

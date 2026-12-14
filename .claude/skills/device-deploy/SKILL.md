@@ -33,16 +33,17 @@ the unlocked screen cannot follow one.
 
 ## Deploy
 
-1. `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
-   `src/Resources/entitlements.plist`. A production `.deb`: `"$REVENANT_PATH/xmakew" device -P . -y install`, which
+1. `xmake build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
+   `src/Resources/entitlements.plist`. A production `.deb`: `xmake device -P . -y install`, which
    refuses another bundle id.
 2. Resign for the device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
-3. Replace app files: `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> "$REVENANT_PATH/xmakew" device -P . claim`, and
+3. Replace app files: `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
+   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> xmake device -P . claim`, and
    `release` when done. Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
-   (`libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib`) needs the same swap when they change.
+   (`libtdjson.dylib`, `libTGCallsEngine.dylib`) needs the same swap when they change. libc++ is not in the bundle: it is
+   the `libcxx` package under `/private/var/revenant/lib/<libcxx package folder>/` (the name is in the app's `.deb` `Depends`), which changes only when that package is installed.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
 
 ## Space on `/`
