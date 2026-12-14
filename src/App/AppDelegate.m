@@ -24,7 +24,6 @@
 #import "TGMusicPlayer.h"
 #import "TGNotificationCatalog.h"
 #import "TGNotificationManager.h"
-#import "TGPasscodeLock.h"
 #import "TGPreferenceFaultNotice.h"
 #import "TGPreferences.h"
 #import "TGReachabilityMonitor.h"
@@ -69,7 +68,6 @@
 		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
 		return YES;
 	}];
-	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
 	TGRecordLaunchSafeMode(TGShouldEnterSafeMode());
@@ -144,7 +142,7 @@
 			return;
 		[strongSelf finishAccountSlotRecovery];
 	}];
-	[[TGPasscodeLock shared] applicationDidFinishLaunching];
+	[self.appCoordinator applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			AppDelegate *strongSelf = weakSelf;
@@ -211,13 +209,13 @@
 }
 
 - (void)applicationWillResignActive:(UIApplication *)application {
-	[[TGPasscodeLock shared] applicationWillResignActive];
+	[self.appCoordinator applicationWillResignActive];
 	[TGPreferences flush];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
 	[self startTDLibAfterFirstLayout];
-	[[TGPasscodeLock shared] applicationDidEnterBackground];
+	[self.appCoordinator applicationDidEnterBackground];
 	[TGChatService saveCachedChats];
 	[TGIcons flush];
 	[[NSURLCache sharedURLCache] removeAllCachedResponses];
@@ -237,7 +235,7 @@
 - (void)applicationWillEnterForeground:(UIApplication *)application {
 	if (self.deferredUIBuild)
 		[self buildWindowAndInitialUI];
-	[[TGPasscodeLock shared] applicationWillEnterForeground];
+	[self.appCoordinator applicationWillEnterForeground];
 	[[TGBackgroundSession shared] applicationWillEnterForeground:application];
 	TGEndBackgroundTask();
 	[TGSettingsService resumeFromBackground];
@@ -254,7 +252,7 @@
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-	[[TGPasscodeLock shared] applicationDidBecomeActive];
+	[self.appCoordinator applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self.appCoordinator openPendingNotificationChat];
 	[TGPreferenceFaultNotice presentPending];

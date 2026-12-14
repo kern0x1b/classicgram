@@ -5,6 +5,11 @@
 
 - (instancetype)initWithWindow:(UIWindow *)window;
 - (void)observeAppEvents;
+- (void)applicationDidFinishLaunching;
+- (void)applicationWillResignActive;
+- (void)applicationDidEnterBackground;
+- (void)applicationWillEnterForeground;
+- (void)applicationDidBecomeActive;
 
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) UIViewController *rootViewController;

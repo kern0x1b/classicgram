@@ -76,6 +76,7 @@
 }
 
 - (void)observeAppEvents {
+	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	[TGPasscodeLockPresenter startWithMainWindow:self.window];
 	[self watchAccountSwitching];
 	__weak typeof(self) weakSelf = self;
@@ -112,6 +113,26 @@
 		else
 			[strongSelf showMessage:msg];
 	}];
+}
+
+- (void)applicationDidFinishLaunching {
+	[[TGPasscodeLock shared] applicationDidFinishLaunching];
+}
+
+- (void)applicationWillResignActive {
+	[[TGPasscodeLock shared] applicationWillResignActive];
+}
+
+- (void)applicationDidEnterBackground {
+	[[TGPasscodeLock shared] applicationDidEnterBackground];
+}
+
+- (void)applicationWillEnterForeground {
+	[[TGPasscodeLock shared] applicationWillEnterForeground];
+}
+
+- (void)applicationDidBecomeActive {
+	[[TGPasscodeLock shared] applicationDidBecomeActive];
 }
 
 - (void)showLaunchScreen {
