@@ -5,7 +5,7 @@
 --
 -- The paths come from our packages and scripts, not from guesses:
 --   com.kern0x1b.telegram      xmake.lua target Telegram installs /Applications/Telegram.app
---   telegramd                  daemon/relaunch: /usr/libexec/telegramd (revenant's daemon rule), the LaunchDaemons plist
+--   telegramd                  daemon/relaunch: /private/var/revenant/libexec/telegramd (xmake.lua DAEMON_DIR), the LaunchDaemons plist
 --                              and /etc/telegramd.conf (add_installfiles in xmake.lua)
 --   telegramsystemcall         tweaks/system-call/packaging/DEBIAN/postinst: the MobileSubstrate dylib and filter
 --   swap_app_files.lua         the staging folder: device.lua's SCRATCH_ROOT, one folder per holder
@@ -21,7 +21,7 @@
 
 local LIVE = {
     {path = "/Applications/Telegram.app", what = "the app bundle (com.kern0x1b.telegram)"},
-    {path = "/usr/libexec/telegramd", what = "telegramd"},
+    {path = "/private/var/revenant/libexec/telegramd", what = "telegramd (on /var; its folder is revenant's libexec)"},
     {path = "/Library/LaunchDaemons/com.kern0x1b.telegramd.plist", what = "telegramd LaunchDaemons plist"},
     {path = "/etc/telegramd.conf", what = "telegramd config"},
     {path = "/Library/MobileSubstrate/DynamicLibraries/TelegramSystemCall.dylib", what = "system-call tweak"},

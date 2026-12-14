@@ -706,16 +706,22 @@ target("TelegramSystemCall")
     end)
 target_end()
 
+local DAEMON_DIR = "/private/var/revenant/libexec"
+
 target("telegramd")
     add_rules("@addon/revenant/daemon")
     add_files("daemon/relaunch/src/telegramd.c")
     add_frameworks("CoreFoundation")
     add_cflags("-Os", "-Wall", "-Wextra")
     set_values("revenant.entitlements", "daemon/relaunch/entitlements.plist")
-    add_installfiles("daemon/relaunch/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
+    set_values("revenant.install", DAEMON_DIR)
+    set_configdir("$(builddir)/generated/telegramd")
+    add_configfiles("daemon/relaunch/com.kern0x1b.telegramd.plist.in", {filename = "com.kern0x1b.telegramd.plist",
+        pattern = "@(.-)@", variables = {DAEMON_BINARY = path.join(DAEMON_DIR, "telegramd")}})
+    add_installfiles("$(builddir)/generated/telegramd/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
     add_installfiles("daemon/relaunch/telegramd.conf", {prefixdir = "etc"})
     set_values("revenant.control", "daemon/relaunch/packaging/control")
-    set_values("revenant.version", "1.0")
+    set_values("revenant.version", "1.1")
     set_values("revenant.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
 target_end()
 
