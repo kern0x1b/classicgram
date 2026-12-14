@@ -211,10 +211,10 @@ void TGMemMark(NSString *tag) {
 		inUse / 1048576.0, TGProcessCPUSeconds(), TGThreadCount());
 }
 
-@interface TGMemorySampler : NSObject
+@interface TGSamplerTarget : NSObject
 @end
 
-@implementation TGMemorySampler
+@implementation TGSamplerTarget
 
 + (void)tgPingMainThread {
 	TGMainPingAt = [NSDate timeIntervalSinceReferenceDate];
@@ -264,16 +264,16 @@ void TGStartMemorySampler(void) {
 		TGMainPingAt = [NSDate timeIntervalSinceReferenceDate];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[NSTimer scheduledTimerWithTimeInterval:0.05
-											 target:[TGMemorySampler class]
+											 target:[TGSamplerTarget class]
 										   selector:@selector(tgPingMainThread)
 										   userInfo:nil
 											repeats:YES];
 		});
 		[NSThread detachNewThreadSelector:@selector(tgMemorySamplerLoop)
-								 toTarget:[TGMemorySampler class]
+								 toTarget:[TGSamplerTarget class]
 							   withObject:nil];
 		[NSThread detachNewThreadSelector:@selector(tgStackSamplerLoop)
-								 toTarget:[TGMemorySampler class]
+								 toTarget:[TGSamplerTarget class]
 							   withObject:nil];
 	});
 }
