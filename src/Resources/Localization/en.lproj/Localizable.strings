@@ -4011,3 +4011,4 @@ Tap on a sticker to view and add the whole set.";
 "Settings.Error.BotVerificationAddTitle" = "Verification Not Added";
 "Settings.Error.BotVerificationRemoveTitle" = "Verification Not Removed";
 "Settings.Error.SettingsTitle" = "Settings Not Saved";
+"FoldersPicker.LoadMoreFailed" = "Some chats could not be loaded.";

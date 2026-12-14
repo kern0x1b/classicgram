@@ -155,6 +155,10 @@ static const NSInteger kBlockedUsersPageSize = 100;
 									 }];
 }
 
+- (void)retryLoadMore {
+	[self loadMoreSenders];
+}
+
 - (void)unblockSenderAt:(NSInteger)value {
 	NSMutableArray *senders = [self.list.models mutableCopy] ?: [NSMutableArray array];
 	if (value < 0 || (NSUInteger)value >= senders.count)
