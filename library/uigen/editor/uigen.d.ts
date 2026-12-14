@@ -37,6 +37,7 @@ declare module "uigen" {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
     badge?: number;
     busy?: boolean;
+    hiddenWhen?: boolean;
     copy?: boolean;
     current?: number;
     destructive?: boolean;

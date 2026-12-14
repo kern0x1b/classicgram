@@ -184,6 +184,16 @@ TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestEditingChanged(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenEditingChanged(NO, YES), "starting to edit rebuilds the screen");
+	TGTestExpectTrue(&outcome, TGTableScreenEditingChanged(YES, NO), "ending the edit rebuilds the screen");
+	TGTestExpectTrue(&outcome, !TGTableScreenEditingChanged(YES, YES), "a set that stays in edit mode does not rebuild");
+	TGTestExpectTrue(&outcome, !TGTableScreenEditingChanged(NO, NO), "a set that stays out of edit mode does not rebuild");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

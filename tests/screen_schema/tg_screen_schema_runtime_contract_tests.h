@@ -12,6 +12,7 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void);
 TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void);
 TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void);
 TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEditingChanged(void);
 TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexForIdentifier(void);
 TGTestOutcome TGScreenSchemaRuntimeTestEditingEnded(void);
 TGTestOutcome TGScreenSchemaRuntimeTestRowsWithImages(void);

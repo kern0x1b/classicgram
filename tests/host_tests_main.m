@@ -3671,6 +3671,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestFooterFollowsItsText},
 			{"screen_schema_runtime_footer_tone",
 				TGScreenSchemaRuntimeTestFooterTone},
+			{"screen_schema_runtime_editing_changed",
+				TGScreenSchemaRuntimeTestEditingChanged},
 			{"screen_schema_runtime_section_index_for_identifier",
 				TGScreenSchemaRuntimeTestSectionIndexForIdentifier},
 			{"screen_schema_runtime_editing_ended",

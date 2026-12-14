@@ -122,6 +122,7 @@
         "value": "bool",
         "destructive": "bool",
         "enabled": "bool",
+        "hiddenWhen": "bool",
         "busy": "bool",
         "onPress": "event:none",
         "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",

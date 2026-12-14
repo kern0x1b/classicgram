@@ -285,6 +285,10 @@ BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing) {
 	return wasEditing && !editing;
 }
 
+BOOL UGTableScreenEditingChanged(BOOL wasEditing, BOOL editing) {
+	return wasEditing != editing;
+}
+
 BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source) {
 	return source && [source respondsToSelector:@selector(rowImageDidEndDisplaying)];
 }

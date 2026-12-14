@@ -55,6 +55,9 @@ The contract declares what the bridge provides and what the generator owns:
   `item`).
 - `load`, `save`, `select`, `derived`, `observe` and `navigate`: the bridge methods the screen calls, and the state the
   generator owns around them (loading, failure, the save guard, selection, navigation results).
+- The generated state `isEditing` (bool) is read as `dto.isEditing` in a bool position: the table is rebuilt when its
+  edit mode changes, so `<Cell hiddenWhen={dto.isEditing} ...>` hides the row while the table is editing and shows it
+  again when editing ends. `hiddenWhen` is the inverse of `when` and is accepted by a Cell only.
 - `list` and `lists`: rows that are the elements of a model list the bridge loads. The contract maps each item field to
   a model key or a converter.
 

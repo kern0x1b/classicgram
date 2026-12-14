@@ -51,7 +51,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -149,6 +149,9 @@ local function path_expression(node, ctx)
     local field = parts[2]
     if field == "canSave" then
         return "[self canSave]"
+    end
+    if field == "isEditing" then
+        return "self.isEditing"
     end
     if ctx.derived[field] then
         if ctx.scope ~= "build" then
@@ -478,7 +481,7 @@ local function bool_expression(node, ctx, what)
     if node.kind == "bool" then
         return node.value and "YES" or "NO"
     end
-    if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave") then
+    if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave" or node.parts[2] == "isEditing") then
         return expression(node, ctx)
     end
     if node.kind == "path" and node.parts[1] == "item" and #node.parts == 2 and ctx.item_scope and (ctx.report.item[node.parts[2]] == "bool" or node.parts[2] == "selected") then
@@ -1199,8 +1202,15 @@ local function row_statement(ctx, section, id, child)
         row = map_row(ctx, id, props)
     end
     local statement = "[" .. section .. " addRow:" .. row .. "];"
+    local conditions = {}
     if props.when then
-        statement = "if (" .. expression(props.when, ctx) .. ") " .. statement
+        conditions[#conditions + 1] = expression(props.when, ctx)
+    end
+    if props.hiddenWhen then
+        conditions[#conditions + 1] = "!(" .. bool_expression(props.hiddenWhen, ctx, "Cell hiddenWhen") .. ")"
+    end
+    if #conditions > 0 then
+        statement = "if (" .. table.concat(conditions, " && ") .. ") " .. statement
     end
     return statement
 end
