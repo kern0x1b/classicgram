@@ -896,6 +896,8 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installMusicPlayerBarHooks {
+	[TGMusicPlayerBar startObservingPlayback];
+
 	[TGMusicPlayerBar setHostProvider:^UIView * {
 		UINavigationController *detail = [RootViewController detailNavigationController];
 		if (detail && detail.isViewLoaded && detail.view.window)
