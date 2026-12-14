@@ -198,10 +198,10 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 	if (media.fileId && media.isAnimatedSticker)
 		resolved.lottiePath = self.lottiePaths[media.fileId];
 
-	NSString *rowKind = m.kind;
-	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
-	BOOL isAudioRow = [rowKind isEqualToString:@"messageAudio"];
-	if (isContactRow || isAudioRow || [rowKind isEqualToString:@"messageDocument"]) {
+	TDMessageContentKind rowKind = m.kind;
+	BOOL isContactRow = rowKind == TDMessageContentKindMessageContact;
+	BOOL isAudioRow = rowKind == TDMessageContentKindMessageAudio;
+	if (isContactRow || isAudioRow || rowKind == TDMessageContentKindMessageDocument) {
 		NSDictionary *state = [self fileStateFor:m];
 		resolved.fileShowsThumbnail = [self fileCellShowsThumbnailFor:m];
 		resolved.fileTileSide = [self fileCellTileSideFor:m];
@@ -223,12 +223,12 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 		}
 	}
 
-	if ([rowKind isEqualToString:@"messageVoiceNote"]) {
+	if (rowKind == TDMessageContentKindMessageVoiceNote) {
 		resolved.voiceDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 		resolved.transcriptText = [self transcriptFor:m];
 	}
 
-	if ([rowKind isEqualToString:@"messageVideoNote"])
+	if (rowKind == TDMessageContentKindMessageVideoNote)
 		resolved.roundNoteDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 
 	NSArray *album = [self albumAtRow:row];
@@ -575,7 +575,7 @@ UIColor *TGSenderColour(int64_t userId) {
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
 	TGMessageLargeEmojiInputs inputs = {
 		.enabled = [TGPreferences stickersLargeEmojiEnabled],
-		.plainText = [m.message.content.typeName isEqualToString:@"messageText"] || [self animatedEmojiWithoutSticker:m],
+		.plainText = m.kind == TDMessageContentKindMessageText || [self animatedEmojiWithoutSticker:m],
 		.service = m.isService,
 		.quoted = [self quoteTextFor:m] != nil,
 		.forwarded = m.forwardFrom.length > 0,
@@ -588,18 +588,17 @@ UIColor *TGSenderColour(int64_t userId) {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
 		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(emoji)];
-	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
+	if (m.kind == TDMessageContentKindMessageDice && ![self messageIsSticker:m])
 		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
 
 static TGMessageBubbleTextFacts TGBubbleTextFactsFor(TGChatViewController *controller, TGMessagePresentation *m) {
-	NSString *typeName = m.message.content.typeName;
 	TGMessageBubbleTextFacts facts = {
 		.burnLabel = TGBurnLabelText(m).length > 0,
 		.sticker = [controller messageIsSticker:m],
-		.location = [typeName isEqualToString:@"messageLocation"],
-		.liveLocation = [typeName isEqualToString:@"messageLiveLocation"],
+		.location = m.kind == TDMessageContentKindMessageLocation,
+		.liveLocation = m.kind == TDMessageContentKindMessageLiveLocation,
 		.liveCountdown = TGLiveLocationLineText(m).length > 0,
 	};
 	return facts;

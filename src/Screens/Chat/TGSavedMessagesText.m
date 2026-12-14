@@ -57,24 +57,22 @@ NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 	return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 }
 
-NSString *TGSavedKindLabel(NSString *kind) {
-	if (![kind isKindOfClass:NSString.class])
-		return nil;
-	if ([kind isEqualToString:@"messagePhoto"])
+NSString *TGSavedKindLabel(TDMessageContentKind kind) {
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return TGStr_Message_VideoMessage();
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"messageAudio"])
+	if (kind == TDMessageContentKindMessageAudio)
 		return TGStr_SharedMedia_CategoryOther();
-	if ([kind isEqualToString:@"messageDocument"])
+	if (kind == TDMessageContentKindMessageDocument)
 		return TGStr_Message_File();
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"messageSticker"])
+	if (kind == TDMessageContentKindMessageSticker)
 		return TGStr_Message_Sticker();
 	return TGMessageKindLabel(kind);
 }

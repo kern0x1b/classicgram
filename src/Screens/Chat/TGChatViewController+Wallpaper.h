@@ -5,6 +5,6 @@
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
 - (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload;
 - (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m;
-- (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
+- (void)handleWallpaperRevertAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
 
 @end

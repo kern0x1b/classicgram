@@ -26,9 +26,9 @@ TGFileStatusKind TGMediaStatusKindForMessage(TGMessagePresentation *m, NSDiction
 }
 
 NSString *TGMediaBadgeTextForMessage(TGMessagePresentation *m, NSDictionary *state) {
-	NSString *kind = m.kind;
-	BOOL isGif = [kind isEqualToString:@"messageAnimation"];
-	if (!isGif && ![kind isEqualToString:@"messageVideo"])
+	TDMessageContentKind kind = m.kind;
+	BOOL isGif = kind == TDMessageContentKindMessageAnimation;
+	if (!isGif && kind != TDMessageContentKindMessageVideo)
 		return nil;
 
 	NSMutableArray *parts = [NSMutableArray array];

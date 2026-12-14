@@ -11,7 +11,6 @@
 - (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
 - (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
 - (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)performAddOfferWithSendDate:(int64_t)sendDate;
 - (void)performApproveSuggestedPost;
 - (void)performDeclineSuggestedPostWithComment:(NSString *)comment;
@@ -35,5 +34,8 @@
 - (void)autoTranslateMessagesIfNeeded:(NSArray *)messages;
 - (void)revertAutoTranslatedMessages;
 - (void)summarizeMessage:(int64_t)messageId;
+
+- (void)presentFactCheckFieldWithText:(NSString *)existing;
+- (void)applyFactCheckText:(NSString *)text;
 
 @end

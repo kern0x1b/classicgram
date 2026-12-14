@@ -92,13 +92,18 @@
 		}
 		strongSelf.pendingBotStartLink = url;
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:botTitle
-						 message:TGStr_Chat_StartAChatWithThisBot()
-						delegate:strongSelf
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
-		ask.tag = kBotStartAlertTag;
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:botTitle
+													  message:TGStr_Chat_StartAChatWithThisBot()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_UserInfo_StartSecretChatStart()
+											  completionBlock:^(bool okButtonPressed) {
+												  NSString *pendingLink = weakMe.pendingBotStartLink;
+												  weakMe.pendingBotStartLink = nil;
+												  if (!okButtonPressed || !pendingLink.length)
+													  return;
+												  [weakMe startPendingBotLink:pendingLink];
+											  }];
 		[ask show];
 	}];
 }
@@ -170,12 +175,8 @@
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:nil];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSMutableArray *actions = [NSMutableArray array];
 		NSInteger shown = MIN((NSUInteger)8, targets.count);
 		for (NSInteger i = 0; i < shown; i++)
 			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
@@ -239,8 +240,8 @@
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
-				[m.kind isEqualToString:@"messageAudio"])
+			if (m.kind == TDMessageContentKindMessageVoiceNote ||
+				m.kind == TDMessageContentKindMessageAudio)
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -467,13 +468,31 @@
 				return;
 			}
 			strongSelf.pendingLanguagePackId = packId;
-			TGAlertView *ask = [TGAlertView alloc];
-			ask = [ask initWithTitle:name
-							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
-							delegate:strongSelf
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Conversation_ApplyLocalization(), nil];
-			ask.tag = kAddLanguagePackAlertTag;
+			__weak typeof(strongSelf) weakMe = strongSelf;
+			TGAlertView *ask = [[TGAlertView alloc] initWithTitle:name
+														  message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
+												cancelButtonTitle:TGStr_Common_Cancel()
+													okButtonTitle:TGStr_Conversation_ApplyLocalization()
+												  completionBlock:^(bool okButtonPressed) {
+													  NSString *pendingPackId = weakMe.pendingLanguagePackId;
+													  weakMe.pendingLanguagePackId = nil;
+													  if (!okButtonPressed || !pendingPackId.length)
+														  return;
+													  [TGSettingsService applyLanguagePack:pendingPackId completion:^(BOOL success, BOOL packNotFound) {
+														  TGChatViewController *strongApply = weakMe;
+														  if (!strongApply)
+															  return;
+														  if (!success) {
+															  if (packNotFound) {
+																  [strongApply showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+															  } else {
+																  [TGSnackbar showInView:strongApply.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+															  }
+															  return;
+														  }
+														  [TGSnackbar showInView:strongApply.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
+													  }];
+												  }];
 			[ask show];
 		}];
 		return YES;
@@ -1073,9 +1092,7 @@
 	if (!target)
 		return NO;
 
-	NSString *kind = target.kind;
-	if (![@"messageVoiceNote" isEqualToString:kind] &&
-		![@"messageAudio" isEqualToString:kind])
+	if (target.kind != TDMessageContentKindMessageVoiceNote && target.kind != TDMessageContentKindMessageAudio)
 		return NO;
 
 	[self playAudioMessage:target fromSeconds:seconds];

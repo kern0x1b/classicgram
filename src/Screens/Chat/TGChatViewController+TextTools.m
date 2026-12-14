@@ -27,12 +27,6 @@
 #pragma mark - text tools
 
 - (void)showTextTools {
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Paint_Text()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
 	NSString *markdownToggle = TGStr_Chat_SendAsMarkdown();
 	if (self.markdownComposing)
 		markdownToggle = TGStr_Chat_SendAsPlainText();
@@ -60,21 +54,19 @@
 	}
 
 	NSMutableArray *names = [NSMutableArray array];
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_TextProcessing_TabStylize()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
 	for (NSDictionary *style in styles) {
 		NSString *name = style[@"name"];
 		if (!name.length)
 			continue;
 		[names addObject:name];
 		NSString *title = style[@"title"];
-		[sheet addButtonWithTitle:(title.length ? title : name)];
+		NSInteger index = (NSInteger)actions.count;
+		[actions addObject:[TGActionSheetAction actionWithTitle:(title.length ? title : name) handler:^{
+			[weakSelf runAiRewriteStyleAtIndex:index];
+		}]];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	self.pendingAiRewriteStyleNames = names;
 	sheet.tag = kAiRewriteStyleSheetTag;
 	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];

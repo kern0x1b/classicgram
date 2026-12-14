@@ -19,6 +19,12 @@
 	return self;
 }
 
++ (instancetype)actionWithTitle:(NSString *)title handler:(void (^)(void))handler {
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil];
+	action.handler = handler;
+	return action;
+}
+
 @end
 
 @interface TGActionSheet () <UIActionSheetDelegate, TGVisiblePanel>

@@ -38,22 +38,22 @@ TGTestOutcome TGAutoDownloadTestCategoryForKindMapsPhotoVideoAndOthers(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messagePhoto") isEqualToString:TGAutoDownloadCategoryPhoto],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessagePhoto) isEqualToString:TGAutoDownloadCategoryPhoto],
 			"messagePhoto must map to the photo category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageVideo") isEqualToString:TGAutoDownloadCategoryVideo],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageVideo) isEqualToString:TGAutoDownloadCategoryVideo],
 			"messageVideo must map to the video category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageVideoNote") isEqualToString:TGAutoDownloadCategoryVideo],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageVideoNote) isEqualToString:TGAutoDownloadCategoryVideo],
 			"messageVideoNote must map to the video category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageAnimation") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageAnimation) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageAnimation must map to the other category, same as any file");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageSticker") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageSticker) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageSticker must map to the other category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageAnimatedEmoji") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageAnimatedEmoji) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageAnimatedEmoji must map to the other category");
 
 	return outcome;

@@ -36,7 +36,6 @@
 #import "TGClient+Premium.h"
 #import "TGQuotePickerViewController.h"
 #import "TGAlertView.h"
-#import "TGActionSheetIndexBuilder.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGClient+Translation.h"
@@ -121,14 +120,13 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	} else if ([action isEqualToString:TGMessageActionReply]) {
 		[self setComposeMode:TGComposeModeReply messageId:messageId];
 		[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
-		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m.kind ?: TGStr_Call_Message()))];
+		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionEdit] ||
 		[action isEqualToString:TGMessageActionSuggestPostEditMessage]) {
 		[self setComposeMode:TGComposeModeEdit messageId:messageId];
-		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.kind];
+		self.editingIsCaption = TGMessageKindTakesCaption(m.kind);
 		self.editingCaptionAboveMedia = m.captionAboveMedia;
 		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
@@ -267,13 +265,15 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	NSString *message = price.length
 		? TGStr_Chat_PostApproval_WillPay(price)
 		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : TGStr_Notification_ForwardFromUnknownUser());
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
-											   message:message
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_Chat_PostApproval_Message_ActionApprove(), nil];
-	confirm.tag = kApprovePostAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
+		message:message
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performApproveSuggestedPost];
+		}];
 	self.suggestedPostMessageId = messageId;
 	[confirm show];
 }
@@ -313,11 +313,10 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 - (void)beginSuggestPostForMessageId:(int64_t)messageId currentPrice:(NSString *)priceText {
 	self.suggestedPostMessageId = messageId;
 	BOOL editing = priceText.length > 0;
-	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:(editing ? TGStr_Chat_ContextMenu_SuggestedPost_EditPrice()
-								   : TGStr_Chat_ContextMenu_SuggestedPost_Create())
-				  message:TGStr_Chat_PostSuggestion_Suggest_OfferDescriptionStars(self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat())
-				 delegate:self
+	__weak typeof(self) weakSelf = self;
+	__block __weak TGAlertView *weakAlert = nil;
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:(editing ? TGStr_Chat_ContextMenu_SuggestedPost_EditPrice() : TGStr_Chat_ContextMenu_SuggestedPost_Create())
+		message:TGStr_Chat_PostSuggestion_Suggest_OfferDescriptionStars(self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat())
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Next(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -405,17 +404,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	if (hasExisting)
 		[ask textFieldAtIndex:0].text = existing;
-	ask.tag = kFactCheckAlertTag;
 	[ask show];
-}
-
-- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	NSString *text = [alertView textFieldAtIndex:0].text;
-	if (!text.length)
-		return;
-	[self applyFactCheckText:text];
 }
 
 - (void)applyFactCheckText:(NSString *)text {
@@ -568,13 +557,8 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 														 [titles addObject:TGStr_Conversation_ReportSpam()];
 													 }
 
-													 TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-													 UIActionSheet *sheet =
-														 [sheetAlloc initWithTitle:name
-																	   delegate:innerSelf
-															  cancelButtonTitle:nil
-														 destructiveButtonTitle:nil
-															  otherButtonTitles:nil];
+													 __weak typeof(innerSelf) weakInnerSelf = innerSelf;
+													 NSMutableArray *actions = [NSMutableArray array];
 													 for (NSString *title in titles)
 														 [sheet addButtonWithTitle:title];
 													 sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Done()];
@@ -656,17 +640,21 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 
 - (void)showPinOptionsForMessage:(int64_t)messageId {
 	self.pinMessageId = messageId;
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Conversation_PinOlderMessageAlertTitle()
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGStr_Conversation_PinMessageAlert_PinAndNotifyMembers(),
-		TGStr_Conversation_PinMessageAlert_OnlyPin(), nil];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *titles = [NSMutableArray arrayWithObjects:TGStr_Conversation_PinMessageAlert_PinAndNotifyMembers(), TGStr_Conversation_PinMessageAlert_OnlyPin(), nil];
 	if (!self.group)
-		[sheet addButtonWithTitle:TGStr_Conversation_PinMessagesForMe()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kPinOptionsSheetTag;
+		[titles addObject:TGStr_Conversation_PinMessagesForMe()];
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in titles)
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runPinOption:title];
+		}]];
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancelAction.handler = ^{
+		weakSelf.pinMessageId = 0;
+	};
+	[actions addObject:cancelAction];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Conversation_PinOlderMessageAlertTitle() actions:actions actionBlock:nil target:nil];
 	UIView *anchor = [self bubbleViewForMessageId:messageId];
 	[sheet tg_showFromRect:anchor.bounds inView:anchor];
 }
@@ -888,8 +876,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 }
 
 - (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m {
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if (![kind isEqualToString:@"messageVoiceNote"] && ![kind isEqualToString:@"messageVideoNote"])
+	if (m.kind != TDMessageContentKindMessageVoiceNote && m.kind != TDMessageContentKindMessageVideoNote)
 		return NO;
 	return ![self messageBurnsOnOpening:m];
 }
@@ -1153,17 +1140,14 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 				}
 				strongSelf.reportMessageIds = messageIds;
 				strongSelf.reportOptions = required.options;
-				TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-				UIActionSheet *sheet =
-					[sheetAlloc initWithTitle:required.title
-									  delegate:strongSelf
-							 cancelButtonTitle:nil
-						destructiveButtonTitle:nil
-							 otherButtonTitles:nil];
+				__weak typeof(strongSelf) weakReportSelf = strongSelf;
+				NSMutableArray *actions = [NSMutableArray array];
 				for (TDReportOption *option in strongSelf.reportOptions)
-					[sheet addButtonWithTitle:option.text];
-				sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-				sheet.tag = kReportSheetTag;
+					[actions addObject:[TGActionSheetAction actionWithTitle:option.text handler:^{
+						TGChatViewController *reportSelf = weakReportSelf;
+						[reportSelf reportMessages:reportSelf.reportMessageIds optionId:option.identifier];
+					}]];
+				TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:required.title actions:actions actionBlock:nil target:nil];
 				UIView *anchor = [strongSelf bubbleViewForMessageId:[messageIds.firstObject longLongValue]];
 				[sheet tg_showFromRect:anchor.bounds inView:anchor];
 				return;

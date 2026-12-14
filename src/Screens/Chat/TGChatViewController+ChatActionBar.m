@@ -96,9 +96,6 @@
 }
 
 - (void)buildActionBarViewWithSpecs:(NSArray *)specs {
-	static const NSInteger kActionBarCloseTag = 8999;
-	static const NSInteger kActionBarButtonBase = 9100;
-
 	if (!self.actionBarView) {
 		self.actionBarView = [[UIView alloc] initWithFrame:
 				TGChatActionBarFrame(self.view.bounds.size.width, CGRectGetMinY(self.inputBar.frame))];
@@ -115,7 +112,7 @@
 		[self.actionBarView addSubview:hair];
 
 		UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
-		close.tag = kActionBarCloseTag;
+		self.actionBarCloseButton = close;
 		close.titleLabel.font = [UIFont systemFontOfSize:20];
 		[close setTitle:@"×" forState:UIControlStateNormal];
 		[close setTitleColor:[[TGTheme shared] secondaryTextColour]
@@ -129,12 +126,13 @@
 	}
 
 	CGFloat width = self.actionBarView.bounds.size.width;
-	for (UIView *sub in [self.actionBarView.subviews copy])
-		if (sub.tag >= kActionBarButtonBase)
-			[sub removeFromSuperview];
-
-	UIView *close = [self.actionBarView viewWithTag:kActionBarCloseTag];
-	close.frame = TGChatActionBarCloseFrame(width);
+	for (UIView *sub in self.actionBarButtons)
+		[sub removeFromSuperview];
+	for (UIView *sub in self.actionBarDividers)
+		[sub removeFromSuperview];
+	self.actionBarButtons = [NSMutableArray array];
+	self.actionBarDividers = [NSMutableArray array];
+	self.actionBarCloseButton.frame = TGChatActionBarCloseFrame(width);
 
 	NSInteger count = (NSInteger)specs.count;
 	if (!count) {
@@ -149,7 +147,7 @@
 		[actions addObject:spec[@"action"] ?: NSNull.null];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.tag = kActionBarButtonBase + i;
+		[self.actionBarButtons addObject:button];
 		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
 		button.frame = TGChatActionBarButtonFrame(width, count, i);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
@@ -166,7 +164,7 @@
 		if (i > 0) {
 			UIView *divider = [[UIView alloc] initWithFrame:
 					TGChatActionBarDividerFrame(width, count, i)];
-			divider.tag = kActionBarButtonBase + 50 + i;
+			[self.actionBarDividers addObject:divider];
 			divider.backgroundColor = [[TGTheme shared] separatorColour];
 			divider.userInteractionEnabled = NO;
 			[self.actionBarView addSubview:divider];
@@ -217,7 +215,7 @@
 }
 
 - (void)actionBarButtonTapped:(UIButton *)sender {
-	NSInteger index = sender.tag - 9100;
+	NSInteger index = [self.actionBarButtons indexOfObjectIdenticalTo:sender];
 	if (index < 0 || index >= (NSInteger)self.actionBarActions.count)
 		return;
 	id entry = self.actionBarActions[index];
@@ -256,13 +254,15 @@
 	NSString *reportMessage = self.group
 		? TGStr_Conversation_ReportSpamGroupConfirmation()
 		: TGStr_Conversation_ReportSpamConfirmation();
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
-											   message:reportMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_ReportPeer_Report(), nil];
-	confirm.tag = kActionBarReportAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ReportSpam()
+		message:reportMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_ReportPeer_Report()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarReportSpam];
+		}];
 	[confirm show];
 }
 
@@ -291,15 +291,13 @@
 }
 
 - (void)actionBarBlockUser {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:
-			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kActionBarBlockSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in @[ TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle() ])
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runActionBarBlockOption:title];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName()) actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.actionBarView.bounds inView:self.actionBarView];
 }
 
@@ -364,13 +362,15 @@
 
 - (void)actionBarSharePhoneNumber {
 	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
-											   message:shareMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_Share_Title(), nil];
-	confirm.tag = kActionBarSharePhoneAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
+		message:shareMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_Share_Title()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarSharePhoneNumber];
+		}];
 	[confirm show];
 }
 

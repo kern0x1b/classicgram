@@ -27,18 +27,11 @@
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
-		self.pendingPastedImage = nil;
-		return;
-	}
-	[self sendPendingPastedImage];
-}
 
-- (void)handleBotPasswordAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleBotPasswordAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	NSDictionary *button = self.pendingCallbackButton;
 	self.pendingCallbackButton = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !button)
+	if (!okButtonPressed || !button)
 		return;
 	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
@@ -58,8 +51,8 @@
 		}];
 }
 
-- (void)handleAllowBotAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleAllowBotAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
@@ -74,8 +67,8 @@
 	}];
 }
 
-- (void)handleBotRequestPhoneAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestPhoneAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	TGClient *client = [TGClient shared];
 	[TGMessageService sendContactFirstName:client.me.firstName
@@ -87,8 +80,8 @@
 						  options:[self sendOptionsDictionary]];
 }
 
-- (void)handleBotRequestLocationAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestLocationAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	self.locationMode = @"point";
 	[self sendCurrentLocation];
@@ -156,7 +149,7 @@
 - (void)handleJoinLinkAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
 	NSString *invite = self.pendingInviteLink;
 	self.pendingInviteLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !invite.length)
+	if (!okButtonPressed || !invite.length)
 		return;
 	[self joinChatByInviteLinkRetrying:invite];
 }
@@ -180,21 +173,6 @@
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	TGAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:chatTitle
-					 message:message
-					delegate:self
-		   cancelButtonTitle:TGStr_Common_Cancel()
-		   otherButtonTitles:confirmTitle, nil];
-	ask.tag = kJoinLinkAlertTag;
-	[ask show];
-}
-
-- (void)handleAddLanguagePackAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	NSString *packId = self.pendingLanguagePackId;
-	self.pendingLanguagePackId = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
-		return;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -287,8 +265,8 @@
 	}];
 }
 
-- (void)handleVenueTitleAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueTitleAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		[self cancelLocationFetchTimeout];
 		[self.locationManager stopUpdatingLocation];
 		self.locationMode = nil;
@@ -314,8 +292,8 @@
 	[ask show];
 }
 
-- (void)handleVenueAddressAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueAddressAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		self.venueTitle = nil;
 		return;
 	}
@@ -335,20 +313,21 @@
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
 			TGStr_TextProcessing_OriginalBadge(), original,
 			TGStr_TextProcessing_ResultBadge(), suggestion];
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:title
-				  message:message
-				 delegate:self
-		cancelButtonTitle:TGStr_TextProcessing_ActionClose()
-		otherButtonTitles:TGStr_TextProcessing_ActionApply(), nil];
-	ask.tag = kAiSuggestionAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:title
+												  message:message
+										cancelButtonTitle:TGStr_TextProcessing_ActionClose()
+											okButtonTitle:TGStr_TextProcessing_ActionApply()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleAiSuggestionAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleAiSuggestionAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleAiSuggestionAlert:(bool)okButtonPressed {
 	NSString *suggestion = self.pendingAiSuggestion;
 	self.pendingAiSuggestion = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !suggestion.length)
+	if (!okButtonPressed || !suggestion.length)
 		return;
 	self.input.text = suggestion;
 	[self inputChanged];
@@ -358,20 +337,21 @@
 	if (!messageIds.count)
 		return;
 	self.pendingQuoteRetryMessageIds = messageIds;
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
-					message:TGStr_Conversation_QuoteOutdatedText()
-				   delegate:self
-		  cancelButtonTitle:TGStr_Common_Cancel()
-		  otherButtonTitles:TGStr_Conversation_RetryWithoutQuote(), nil];
-	ask.tag = kQuoteOutdatedAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
+												  message:TGStr_Conversation_QuoteOutdatedText()
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_Conversation_RetryWithoutQuote()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleQuoteOutdatedAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleQuoteOutdatedAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleQuoteOutdatedAlert:(bool)okButtonPressed {
 	NSArray *messageIds = self.pendingQuoteRetryMessageIds;
 	self.pendingQuoteRetryMessageIds = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageIds.count)
+	if (!okButtonPressed || !messageIds.count)
 		return;
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {

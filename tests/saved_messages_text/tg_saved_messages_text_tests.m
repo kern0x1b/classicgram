@@ -57,10 +57,13 @@ TGTestOutcome TGSavedMessagesTextTestEmptyStateDiffersPerScope(void) {
 TGTestOutcome TGSavedMessagesTextTestKindLabelCoversEveryMediaKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *kinds = @[ @"messagePhoto", @"messageVideo", @"messageVideoNote", @"messageVoiceNote",
-		@"messageAudio", @"messageDocument", @"messageAnimation", @"messageSticker" ];
+	TDMessageContentKind kinds[] = { TDMessageContentKindMessagePhoto, TDMessageContentKindMessageVideo,
+		TDMessageContentKindMessageVideoNote, TDMessageContentKindMessageVoiceNote,
+		TDMessageContentKindMessageAudio, TDMessageContentKindMessageDocument,
+		TDMessageContentKindMessageAnimation, TDMessageContentKindMessageSticker };
 	NSMutableSet *labels = [NSMutableSet set];
-	for (NSString *kind in kinds) {
+	for (NSUInteger index = 0; index < sizeof(kinds) / sizeof(kinds[0]); index++) {
+		TDMessageContentKind kind = kinds[index];
 		NSString *label = TGSavedKindLabel(kind);
 		TGTestExpectTrue(&outcome, label.length > 0,
 				"each media kind a saved message can hold needs a label, or its row shows a bare timestamp");
@@ -76,14 +79,10 @@ TGTestOutcome TGSavedMessagesTextTestKindLabelCoversEveryMediaKind(void) {
 TGTestOutcome TGSavedMessagesTextTestKindLabelIsEmptyForAnythingElse(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageText") == nil,
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(TDMessageContentKindMessageText) == nil,
 			"a text message needs no kind label: its own text is shown instead");
-	TGTestExpectTrue(&outcome, TGSavedKindLabel(@"messageSomethingNewerTdlibAdded") == nil,
+	TGTestExpectTrue(&outcome, TGSavedKindLabel(TDMessageContentKindUnknown) == nil,
 			"an unknown kind must produce no label rather than a placeholder");
-	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
-			"a nil kind must answer no label rather than crash");
-	TGTestExpectTrue(&outcome, TGSavedKindLabel((NSString *)@42) == nil,
-			"a non-string kind coming off the wire must answer no label rather than be messaged as a string");
 
 	return outcome;
 }
@@ -141,20 +140,18 @@ TGTestOutcome TGSavedMessagesTextTestTopicKindIsAlwaysAString(void) {
 TGTestOutcome TGSavedMessagesTextTestKindLabelFallsThroughToTheSharedTable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGSavedKindLabel(@"messagePhoto") isEqualToString:@"Photo"],
+	TGTestExpectTrue(&outcome, [TGSavedKindLabel(TDMessageContentKindMessagePhoto) isEqualToString:@"Photo"],
 			"the kinds this screen knows itself are unchanged");
 	TGTestExpectTrue(&outcome,
-			[TGSavedKindLabel(@"messageChecklist") isEqualToString:@"Checklist"],
+			[TGSavedKindLabel(TDMessageContentKindMessageChecklist) isEqualToString:@"Checklist"],
 			"a checklist is named by the shared table rather than labelled Media");
 	TGTestExpectTrue(&outcome,
-			[TGSavedKindLabel(@"messagePoll") isEqualToString:@"Poll"],
+			[TGSavedKindLabel(TDMessageContentKindMessagePoll) isEqualToString:@"Poll"],
 			"and so is a poll");
 	TGTestExpectTrue(&outcome,
-			TGSavedKindLabel(@"messageSomethingTelegramAddedLater") == nil,
+			TGSavedKindLabel(TDMessageContentKindUnknown) == nil,
 			"a kind nothing knows still answers no label, which the row turns into "
 			"its own Media wording");
-	TGTestExpectTrue(&outcome, TGSavedKindLabel(nil) == nil,
-			"and so does no kind at all");
 
 	return outcome;
 }
