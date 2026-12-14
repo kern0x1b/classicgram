@@ -371,7 +371,6 @@
 								if (!innerSelf || !strongController)
 									return;
 								strongController.busy = YES;
-								[strongController.tableView reloadData];
 								[TGStarGiftService renameGiftCollectionWithId:collectionId
 																		 name:text
 																   completion:^(__unused TDGiftCollection *renamed, TDError *error) {
