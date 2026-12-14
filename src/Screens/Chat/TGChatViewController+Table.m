@@ -19,6 +19,8 @@
 #import "TGServiceLine.h"
 #import "TGWallpaperRevertEligibility.h"
 #import "TGChatRowText.h"
+#import "TGDateUtils.h"
+#import "TGChatOpenAnchor.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGFileDownloadService.h"
 
@@ -312,21 +314,22 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 							 expandedBlocks:nil];
 }
 
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath {
+- (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath {
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
-		return @"TGBubbleCell.Empty";
+		return TGBubbleCellKindEmpty;
 	BOOL isAlbum = [self albumAtRow:indexPath.row] != nil &&
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.kind, isAlbum, m.isService,
+	return TGBubbleCellKindForMessage(m.kind, isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:indexPath];
-	if ([reuse isEqualToString:@"TGBubbleCell.Empty"]) {
+	TGBubbleCellKind kind = [self bubbleCellKindAtIndexPath:indexPath];
+	if (kind == TGBubbleCellKindEmpty) {
+		NSString *reuse = TGBubbleReuseIdentifierForCellKind(kind);
 		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 		if (!cell)
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
@@ -335,6 +338,67 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	}
 	[self tg_refreshLayoutContextIfNeeded];
 	return [self.layoutBridge cellForRow:indexPath.row inTable:tableView];
+}
+
+- (long)dayOrdinalForMessage:(TGMessagePresentation *)m {
+	time_t stamp = (time_t)m.message.date;
+	struct tm parts;
+	localtime_r(&stamp, &parts);
+	return (long)parts.tm_year * 512 + parts.tm_yday;
+}
+
+- (NSString *)dayStringForMessage:(TGMessagePresentation *)m {
+	return [TGDateUtils stringForDayDivider:(int)m.message.date];
+}
+
+- (BOOL)rowOpensNewDay:(NSInteger)row {
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (!m || !m.message.date)
+		return NO;
+	if (row == 0)
+		return YES;
+	TGMessagePresentation *prev = [self messageAtRow:row - 1];
+	if (!prev.message.date)
+		return NO;
+	return [self dayOrdinalForMessage:prev] != [self dayOrdinalForMessage:m];
+}
+
+- (NSInteger)firstRowPastTheReadMark {
+	NSInteger count = [self displayRowCount];
+	for (NSInteger i = 0; i < count; i++) {
+		TGMessagePresentation *m = [self messageAtRow:i];
+		if (![m.messageId isKindOfClass:NSNumber.class])
+			continue;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			return i;
+	}
+	return NSNotFound;
+}
+
+- (NSInteger)unreadCountLoadedAtOpen {
+	NSInteger unread = 0;
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
+			continue;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			unread++;
+	}
+	return unread;
+}
+
+- (NSInteger)unreadDividerRow {
+	if (self.chatSearchBar || self.unreadOnOpen <= 0)
+		return NSNotFound;
+	if (self.messages && self.cachedUnreadKey == self.messages)
+		return self.cachedUnreadRow;
+	NSInteger row = NSNotFound;
+	if (TGChatUnreadStartIsLoaded(self.lastReadInboxOnOpen, self.unreadOnOpen, [self unreadCountLoadedAtOpen]))
+		row = [self firstRowPastTheReadMark];
+	self.cachedUnreadKey = self.messages;
+	self.cachedUnreadRow = row;
+	return row;
 }
 
 @end

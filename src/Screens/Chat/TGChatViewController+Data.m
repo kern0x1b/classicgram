@@ -8,6 +8,9 @@
 #import "TGChatOpenAnchor.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
+#import "TGChatMessageText.h"
+#import "TGMessageStamp.h"
+#import "TGClient+Private.h"
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -1595,6 +1598,72 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	[self fetchVisiblePictures];
 	if (scrollView.contentOffset.y < kOlderHistoryTriggerOffset)
 		[self loadOlderHistoryIfNeeded];
+}
+
+- (NSString *)quoteTextFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = [m.replyId isKindOfClass:NSNumber.class] ? m.replyId : nil;
+	NSDictionary *fetched = replyId ? self.quotes[replyId] : nil;
+	BOOL missing = replyId && [self.quotesMissing containsObject:replyId];
+	return TGQuoteBodyTextFor(m, fetched, missing);
+}
+
+- (NSString *)quoteAuthorFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return nil;
+	return TGQuoteAuthorText(m, self.quotes[replyId]);
+}
+
+- (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	NSDictionary *original = replyId ? self.quotes[replyId] : nil;
+	BOOL missing = replyId && [self.quotesMissing containsObject:replyId];
+	return TGQuoteDisplayText(m, original, missing);
+}
+
+- (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m {
+	NSString *fragment = m.replyText;
+	if (!fragment.length)
+		return nil;
+	NSArray *entities = TGMessageReplyEntities(m.message);
+	return entities.count ? entities : nil;
+}
+
+- (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return NO;
+	NSDictionary *original = self.quotes[replyId];
+	return [original[@"kind"] isEqualToString:@"messageVideoNote"];
+}
+
+- (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return nil;
+	NSDictionary *original = self.quotes[replyId];
+	if (!original)
+		return nil;
+	NSString *kind = [original[@"kind"] isKindOfClass:NSString.class]
+		? original[@"kind"]
+		: nil;
+	if ([kind isEqualToString:@"messageSticker"] ||
+		[kind isEqualToString:@"messageAnimatedEmoji"])
+		return nil;
+	NSNumber *fileId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
+	UIImage *loaded = fileId ? self.images[fileId] : nil;
+	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
+}
+
+- (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
+	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
+	return views > 0 ? TGMessageCompactCountText(views) : nil;
+}
+
+- (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m {
+	return TGMessageBurnsOnOpening(m);
 }
 
 @end
