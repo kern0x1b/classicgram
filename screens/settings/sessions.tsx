@@ -73,7 +73,7 @@ export default (
       <Cell title={{key: "AuthSessions.TerminateOtherSessions"}} destructive={true} onPress={delegate.confirmTerminateAll} />
     </Section>
     <Section when={dto.isLoaded} header={{key: "AuthSessions.TerminateIfAwayTitle"}} footer={{key: "AuthSessions.TerminateIfAwayFooter"}}>
-      <Cell title={{key: "AuthSessions.TerminateIfAwayFor"}} accessory="disclosure" titleStyle="bold17" detail={dto.ttlTitle} detailStyle="regular16" onPress={delegate.showTtlPicker} />
+      <Cell id="terminate_if_away" title={{key: "AuthSessions.TerminateIfAwayFor"}} accessory="disclosure" titleStyle="bold17" detail={dto.ttlTitle} detailStyle="regular16" onPress={delegate.showTtlPicker} />
     </Section>
   </Screen>
 );
