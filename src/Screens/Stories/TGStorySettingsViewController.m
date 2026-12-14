@@ -186,7 +186,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 		if (strongSelf == nil)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Load() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Load() message:TGStr_Error_Story_CloseFriends_LoadMessage() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 
@@ -206,7 +206,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 										   if (doneSelf == nil)
 											   return;
 										   if (error != nil) {
-											   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Save() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+											   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Save() message:TGStr_Error_Story_CloseFriends_SaveMessage() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											   return;
 										   }
 										   doneSelf.closeFriendsCount = (NSInteger)userIds.count;

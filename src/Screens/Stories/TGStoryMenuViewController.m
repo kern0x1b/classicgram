@@ -196,7 +196,7 @@
 			return;
 		CLPlacemark *placemark = placemarks.count ? [placemarks objectAtIndex:0] : nil;
 		if (error != nil || placemark == nil || !placemark.locality.length) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Location() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Location() message:TGStr_Chat_LocationIsNotAvailable() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
