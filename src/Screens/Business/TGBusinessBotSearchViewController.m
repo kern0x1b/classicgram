@@ -1,4 +1,5 @@
 #import "TGBusinessBotSearchViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGBotSearchContent.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
@@ -21,8 +22,6 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 @property (nonatomic, copy) NSString *subtitle;
 
 @end
-
-static const NSTimeInterval kBotSearchDebounce = 0.4;
 
 @implementation TGBusinessBotSearchResultRow
 
@@ -57,9 +56,7 @@ static const NSTimeInterval kBotSearchDebounce = 0.4;
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runBotSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runBotSearch)];
 }
 
 - (void)loadWithCompletion:(void (^)(NSError *error))completion {
@@ -110,9 +107,7 @@ static const NSTimeInterval kBotSearchDebounce = 0.4;
 }
 
 - (void)queryChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runBotSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runBotSearch)];
 	self.currentQuery = [(text) stringByTrimmingCharactersInSet:
 		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (self.currentQuery.length == 0) {
@@ -120,7 +115,7 @@ static const NSTimeInterval kBotSearchDebounce = 0.4;
 		[self refreshScreen];
 		return;
 	}
-	[self performSelector:@selector(runBotSearch) withObject:nil afterDelay:kBotSearchDebounce];
+	[self tg_scheduleSearch:@selector(runBotSearch)];
 }
 
 - (void)runBotSearch {

@@ -6,6 +6,7 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
+#import "TGSearchDebounce.h"
 #import "TGClient+ChatState.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
@@ -39,8 +40,6 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 #import "TGMessageService.h"
-
-static const NSTimeInterval kGlobalSearchDebounce = 0.35;
 
 @implementation TGSearchViewController (Searching)
 
@@ -194,7 +193,7 @@ static const NSTimeInterval kGlobalSearchDebounce = 0.35;
 	NSInteger generation = _generation;
 	NSString *query_ = _query;
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kGlobalSearchDebounce * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGSearchViewController *strongSelf = weakSelf;
 			if (!strongSelf)

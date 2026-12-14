@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGSearchDebounce.h"
 #import "TDLib.h"
 #import "TGGroupsDerivation.h"
 #import "TGClient+ChatManagement.h"
@@ -12,8 +13,6 @@
 #import "TGGroupService.h"
 
 static const NSInteger kMentionSuggestionLimit = 24;
-static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
-
 @implementation TGChatViewController (MentionAutocomplete)
 
 - (BOOL)mentionAutocompleteEligible {
@@ -57,7 +56,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 	int64_t chatId = self.chatId;
 
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kMentionSuggestionDebounce * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.mentionQueryGeneration)

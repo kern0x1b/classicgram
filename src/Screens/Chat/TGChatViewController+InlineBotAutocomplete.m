@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
 #import "TGBotService.h"
 #import "TGContactsService.h"
@@ -15,8 +16,6 @@
 #import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
 #import "TGMessageService.h"
-
-static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 @implementation TGChatViewController (InlineBotAutocomplete)
 
@@ -120,7 +119,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 - (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query {
 	NSInteger generation = ++self.inlineQueryGeneration;
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kInlineBotQueryDebounce * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || generation != strongSelf.inlineQueryGeneration)

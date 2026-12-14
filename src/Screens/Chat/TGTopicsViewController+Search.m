@@ -1,16 +1,15 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
 #import "TGForumTopicService.h"
 
-static const NSTimeInterval kTopicsSearchDebounce = 0.4;
-
 @implementation TGTopicsViewController (Search)
 
 - (void)searchTextChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 
 	NSString *query = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -20,11 +19,11 @@ static const NSTimeInterval kTopicsSearchDebounce = 0.4;
 	}
 
 	self.searchQuery = query;
-	[self performSelector:@selector(runSearchNow) withObject:nil afterDelay:kTopicsSearchDebounce];
+	[self tg_scheduleSearch:@selector(runSearchNow)];
 }
 
 - (void)runSearchNow {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 	NSString *query = self.searchQuery;
 	if (query.length == 0)
 		return;
@@ -47,7 +46,7 @@ static const NSTimeInterval kTopicsSearchDebounce = 0.4;
 }
 
 - (void)clearSearch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 	self.searchQuery = nil;
 	self.searchResults = nil;
 	self.searching = NO;
