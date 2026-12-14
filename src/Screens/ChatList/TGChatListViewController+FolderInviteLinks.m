@@ -10,6 +10,7 @@
 #import "TGChatDateKind.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+FolderInviteLinks.h"
 #import "TGAvatarArrivalCoalescer.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"

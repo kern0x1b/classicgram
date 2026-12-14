@@ -53,6 +53,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 - (BOOL)hasLoadError;
 - (void)retryLoadMore;
+- (void)buildRowCaches;
+- (void)applySeparatorStyle;
 @property (nonatomic, strong) UIView *overscrollFiller;
 @property (nonatomic, strong) id themeObserver;
 @property (nonatomic, strong) id storyObserver;
@@ -106,26 +108,15 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) UIBarButtonItem *leftItemBeforeMultiSelect;
 @property (nonatomic, assign) BOOL interactiveMoveInProgress;
 @property (nonatomic, assign) BOOL reloadPendingAfterInteractiveMove;
-@end
-
-@interface TGChatListViewController (Internal)
-
 - (void)installUnreadMessageCountObserver;
 - (void)installSecretChatStateObserver;
-
 - (void)reload;
 - (NSArray *)headerRows;
 - (NSArray *)visibleChats;
 - (void)setChat:(int64_t)chatId read:(BOOL)read;
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds;
 - (void)setChat:(int64_t)chatId archived:(BOOL)archived;
-
-@end
-
-@interface TGChatListViewController (MultiSelect)
-
 - (void)beginMultiSelectWithChat:(int64_t)chatId;
-- (void)endMultiSelect;
 - (void)toggleMultiSelectForChat:(TDChat *)chat;
 - (void)updateMultiSelectChrome;
 - (void)buildBatchPanel;
@@ -167,7 +158,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)refreshUnreadCounters;
 - (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload;
 - (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload;
-- (NSString *)unreadSuffixForList:(TGChatListId)list;
 - (void)loadMoreIfNeeded;
 - (NSArray *)headerRows;
 - (TGChatListId)currentListId;
@@ -175,9 +165,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)anchorSheetToView:(UIView *)view;
 - (void)anchorSheetToRowAtIndexPath:(NSIndexPath *)path;
 - (void)anchorSheetToRowWithIdentifier:(NSString *)identifier;
-- (void)presentSheetForItemsWithTitle:(NSString *)title cancelTitle:(NSString *)cancelTitle;
 - (void)foldersTapped:(UIView *)source;
-- (void)listOptionsTapped;
 - (void)actionsTapped;
 - (void)archiveOptionsTapped;
 - (void)showArchiveSettings;
@@ -270,16 +258,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)setChat:(int64_t)chatId read:(BOOL)read;
 - (BOOL)chatIsUnread:(TDChat *)chat;
 - (void)showNotificationsAlertWithMessage:(NSString *)message;
-- (NSArray *)notificationMenuKindsForChatMuted:(BOOL)muted usesDefault:(BOOL)usesDefault;
-- (NSArray *)notificationMenuItemsForChat:(int64_t)chatId
-									muted:(BOOL)muted
-								  preview:(BOOL)preview
-							  usesDefault:(BOOL)usesDefault;
-- (void)togglePreviewForChat:(int64_t)chatId currentlyOn:(BOOL)preview;
-- (void)applyNotificationMenuKind:(NSString *)kind
-						  forChat:(int64_t)chatId
-						previewOn:(BOOL)preview;
-- (void)showNotificationOptionsForChat:(int64_t)chatId;
 - (void)showMuteDurationsForChat:(int64_t)chatId;
 - (void)askCustomMuteForChat:(int64_t)chatId;
 - (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex;
@@ -323,34 +301,30 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)installComposeButton;
 - (void)installThemeObserver;
 - (void)installFolderObserver;
+- (void)installUnreadChatCountObserver;
+- (void)installUnconfirmedSessionObserver;
+- (void)installStoryObserver;
+- (void)installClientHandlers;
+- (void)installBirthdayObserver;
+- (void)installComposeButton;
+- (void)updateEditingChrome;
+- (void)endInteractiveMoveIfNeeded;
+- (NSString *)defaultTitle;
+- (void)applyTitleView;
 - (void)folderLayoutChanged;
 - (void)foldersChanged;
-- (BOOL)folderExists:(NSInteger)folderId;
-- (void)installStoryObserver;
-- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload;
-- (NSString *)storyTitleForChat:(int64_t)chatId;
-- (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId;
-- (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt;
-- (void)updateEditingChrome;
-- (BOOL)isPushedList;
-- (NSString *)backTitle;
-- (void)backTapped;
-- (void)editTapped;
-- (void)editHeld:(UILongPressGestureRecognizer *)hold;
-- (void)endInteractiveMoveIfNeeded;
-- (void)installClientHandlers;
-- (NSString *)defaultTitle;
 - (NSArray *)folderList;
 - (BOOL)hasFolders;
 - (BOOL)usesFolderStrip;
 - (BOOL)usesFolderChooser;
-- (UIView *)titleStatusView;
-- (void)applyTitleView;
-- (void)viewWillAppear:(BOOL)animated;
-- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView;
-- (BOOL)searchBarActive;
-- (void)revealSearchBarIfPulled:(UIScrollView *)scrollView;
-- (void)hideSearchBarIfScrolledPast:(UIScrollView *)scrollView;
+- (void)openFolder:(NSInteger)identifier;
+- (void)refreshFolderNewChats;
+- (void)addNewFolderChats;
+- (void)dismissNewFolderChats;
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload;
+- (void)revealArchiveIfPulled:(UIScrollView *)scrollView;
+- (void)collapseArchiveIfScrolledPast;
+- (TGChatCell *)archiveHeaderRowWithWidth:(CGFloat)width top:(CGFloat)top count:(NSUInteger)__unused archivedCount;
 - (CGFloat)restingSearchBarOffset;
 - (void)snapSearchBar:(UIScrollView *)scrollView;
 - (void)resetSearchBarRevealOnAppear;
@@ -376,27 +350,17 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)rebuildTableHeader;
 - (void)pinHeaderIfSearchBarClipped;
 - (void)applyInitialScrollOffset;
-- (TGChatCell *)archiveHeaderRowWithWidth:(CGFloat)width top:(CGFloat)top count:(NSUInteger)archivedCount;
-- (void)archiveRowTapped;
 - (UIView *)loginBannerWithWidth:(CGFloat)width top:(CGFloat)top;
-- (UIButton *)bannerButtonWithTitle:(NSString *)title
-							  frame:(CGRect)frame
-							 action:(SEL)action
-						destructive:(BOOL)destructive;
+- (UIView *)folderInviteBannerWithWidth:(CGFloat)width top:(CGFloat)top;
+- (UIView *)birthdayBannerWithWidth:(CGFloat)width top:(CGFloat)top;
 - (void)refreshUnconfirmedSession;
 - (void)fetchUnconfirmedSession;
-- (void)installUnconfirmedSessionObserver;
 - (void)confirmNewLogin;
 - (void)terminateNewLogin;
-- (void)refreshFolderNewChats;
-- (UIView *)folderInviteBannerWithWidth:(CGFloat)width top:(CGFloat)top;
-- (void)addNewFolderChats;
-- (void)dismissNewFolderChats;
-- (void)installBirthdayObserver;
 - (void)handleCloseBirthdaysUpdate;
 - (NSArray *)todaysBirthdayUsers;
-- (UIView *)birthdayBannerWithWidth:(CGFloat)width top:(CGFloat)top;
 - (void)dismissBirthdayBanner;
 - (void)openBirthdayChat;
-
+- (void)buildEmptyContainer;
+- (void)updateEmptyState;
 @end

@@ -9,6 +9,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TDError.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+Table.h"
 #import "RootViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

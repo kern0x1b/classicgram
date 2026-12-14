@@ -91,8 +91,8 @@ local METHOD = "[-+]%s*%(%s*void%s*%)%s*([%w_]+)%s*:%s*%(%s*(%w+)%s*%*?%s*%)%s*(
 local SCOPE_NAMES = {scope = true, stickerType = true}
 
 local ALLOWED = {
-    ["src/Screens/ChatList/TGChatListViewController.m|TGChatUnreadMentionsDidChange|chatId"] = "the badge reloads for every chat",
-    ["src/Screens/ChatList/TGChatListViewController.m|TGChatUnreadReactionsDidChange|chatId"] = "the badge reloads for every chat",
+    ["src/Screens/ChatList/TGChatListViewController+Observers.m|TGChatUnreadMentionsDidChange|chatId"] = "the badge reloads for every chat",
+    ["src/Screens/ChatList/TGChatListViewController+Observers.m|TGChatUnreadReactionsDidChange|chatId"] = "the badge reloads for every chat",
     ["src/Screens/Settings/TGBlockedUsersViewController.m|TGUserBlockedStateDidChange|peerId"] = "the blocked list reloads for any change",
     ["src/Screens/Search/TGSearchViewController+ScopeBar.m|TGSavedMessagesTagsDidChange|topicId"] = "the saved tags reload for any change",
     ["src/Screens/Chat/TGTopicsViewController.m|TGForumTopicDidChange|topicId"] = "the topic list filters on the chat only",

@@ -45,17 +45,8 @@
 #import "TGChatListArchiveVisibility.h"
 #import "TGFlattenContacts.h"
 #import "TGPerfSlow.h"
-
-#pragma mark - chat id picker
-
 #import "TGChatIdPickerViewController.h"
-
-#pragma mark - cell
-
 #import "TGChatCell.h"
-
-#pragma mark - controller
-
 #import "TGChatListViewControllerInternal.h"
 #import "TGChatListListBridge.h"
 #import "TGChatListRowModel.h"
@@ -589,162 +580,11 @@ static void TGMarkFirstLayoutCommit(void) {
 	[self reload];
 }
 
-- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
-	[self closeOpenSwipeCellAnimated:YES];
-	self.scrollAnchor = scrollView.contentOffset.y + scrollView.contentInset.top;
-}
-
-- (BOOL)searchBarActive {
-	return self.searchResults != nil || self.searchBar.text.length > 0 ||
-		[self.searchBar isFirstResponder];
-}
-
-- (void)revealSearchBarIfPulled:(UIScrollView *)scrollView {
-	if (self.searchBarRevealed || !scrollView.dragging)
-		return;
-	if (self.scrollAnchor < kSearchBarHeight - 0.5f)
-		return;
-	if (scrollView.contentOffset.y + scrollView.contentInset.top > kSearchBarHeight / 2)
-		return;
-	self.searchBarRevealed = YES;
-}
-
-- (void)hideSearchBarIfScrolledPast:(UIScrollView *)scrollView {
-	if (!self.searchBarRevealed || [self searchBarActive])
-		return;
-	if (scrollView.contentOffset.y + scrollView.contentInset.top < kSearchBarHeight + 0.5f)
-		return;
-	self.searchBarRevealed = NO;
-}
-
-- (CGFloat)restingSearchBarOffset {
-	return ([self searchBarActive] || self.searchBarRevealed) ? 0 : kSearchBarHeight;
-}
-
-- (void)snapSearchBar:(UIScrollView *)scrollView {
-	CGFloat top = scrollView.contentInset.top;
-	CGFloat shown = scrollView.contentOffset.y + top;
-	if (shown > kSearchBarHeight - 0.5f)
-		return;
-
-	CGFloat target = [self restingSearchBarOffset];
-	if (fabs(shown - target) < 0.5f)
-		return;
-
-	[scrollView setContentOffset:CGPointMake(0, target - top) animated:YES];
-}
-
-- (void)resetSearchBarRevealOnAppear {
-	if ([self searchBarActive])
-		return;
-	self.searchBarRevealed = NO;
-	UITableView *table = self.tableView;
-	if (table.dragging || table.tracking || table.decelerating)
-		return;
-	CGFloat top = table.contentInset.top;
-	CGFloat shown = table.contentOffset.y + top;
-	if (shown < -0.5f || shown >= kSearchBarHeight - 0.5f)
-		return;
-	CGFloat reachable = table.contentSize.height - table.bounds.size.height + top + table.contentInset.bottom;
-	if (reachable < kSearchBarHeight)
-		return;
-	table.contentOffset = CGPointMake(0, kSearchBarHeight - top);
-}
-
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
 	[self closeOpenSwipeCellAnimated:NO];
 	[TGPopupMenu dismiss];
 	[self endInteractiveMoveIfNeeded];
-}
-
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
-	if (self.emptyContainer && !self.emptyContainer.hidden)
-		[self updateEmptyState];
-	[self revealSearchBarIfPulled:scrollView];
-	[self hideSearchBarIfScrolledPast:scrollView];
-	[self revealArchiveIfPulled:scrollView];
-	[self loadMoreIfNeeded];
-	[self fetchMissingAvatarsThrottled];
-}
-
-- (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
-	if (!decelerate) {
-		[self collapseArchiveIfScrolledPast];
-		[self snapSearchBar:scrollView];
-		[self fetchMissingAvatars];
-		self.scrollAnchor = scrollView.contentOffset.y + scrollView.contentInset.top;
-	}
-}
-
-- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
-	[self collapseArchiveIfScrolledPast];
-	[self snapSearchBar:scrollView];
-	[self fetchMissingAvatars];
-	self.scrollAnchor = scrollView.contentOffset.y + scrollView.contentInset.top;
-}
-
-- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView {
-	[self collapseArchiveIfScrolledPast];
-	[self fetchMissingAvatars];
-	self.scrollAnchor = scrollView.contentOffset.y + scrollView.contentInset.top;
-}
-
-- (BOOL)archiveBannerAllowed {
-	return !self.showsArchive && self.folderId == 0 && self.searchResults == nil &&
-		!self.tableView.editing;
-}
-
-- (void)revealArchiveIfPulled:(UIScrollView *)scrollView {
-	if (self.archiveRevealed || !self.archiveAvailable || !TGArchiveHiddenByDefault())
-		return;
-	if (![self archiveBannerAllowed] || !scrollView.dragging)
-		return;
-	if (self.scrollAnchor > kSearchBarHeight + 0.5f)
-		return;
-	if (scrollView.contentOffset.y + scrollView.contentInset.top > -kArchivePullThreshold)
-		return;
-
-	CGPoint offset = scrollView.contentOffset;
-	self.archiveRevealed = YES;
-	[self rebuildTableHeader];
-	if (!CGPointEqualToPoint(scrollView.contentOffset, offset))
-		scrollView.contentOffset = offset;
-
-	UIView *row = self.archiveRowView;
-	if (row) {
-		row.alpha = 0;
-		[UIView animateWithDuration:0.25 animations:^{
-			row.alpha = 1;
-		}];
-	}
-}
-
-- (void)collapseArchiveIfScrolledPast {
-	if (!self.archiveRevealed || !TGArchiveHiddenByDefault() || ![self archiveBannerAllowed])
-		return;
-	UITableView *table = self.tableView;
-	if (table.contentOffset.y + table.contentInset.top < self.archiveRowTop + kRowHeight)
-		return;
-
-	CGPoint offset = table.contentOffset;
-	self.archiveRevealed = NO;
-	[self rebuildTableHeader];
-	offset.y -= kRowHeight;
-	table.contentOffset = offset;
-}
-
-- (void)toggleArchiveHiddenByDefaultFromCell:(TGChatCell *)cell {
-	if (cell) {
-		[cell setSwipeActionsVisible:NO animated:YES];
-		if (self.openSwipeCell == cell)
-			self.openSwipeCell = nil;
-	}
-
-	BOOL hidden = !TGArchiveHiddenByDefault();
-	TGSetArchiveHiddenByDefault(hidden);
-	self.archiveRevealed = NO;
-	[self rebuildTableHeader];
 }
 
 - (void)viewDidLayoutSubviews {
