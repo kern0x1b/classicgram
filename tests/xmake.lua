@@ -32,6 +32,7 @@ local host_sources = {
     "../src/TDLibClient/TGChatFolderDerivation.m",
     "../src/TDLibClient/TGChatListChoice.m",
     "../src/TDLibClient/TGChannelsDerivation.m",
+    "../src/TDLibClient/TGStatisticsGraph.m",
     "../src/TDLibClient/TGMessagesDerivation.m",
     "../src/TDLibClient/TGServiceNotificationAlert.m",
     "../src/Wire/Flatten/TGFlattenContext.m",
