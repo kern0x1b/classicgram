@@ -1,5 +1,6 @@
 #import "RootViewController.h"
 #import "TGClient.h"
+#import "TGTopController.h"
 #import "TGNotificationCatalog.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"

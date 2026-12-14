@@ -18,6 +18,8 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 
+static UIWindow *sCallWindow = nil;
+
 @interface TGCallViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) id videoStateChangedObserverToken;
 @property (nonatomic, strong) id interruptionObserverToken;
@@ -68,13 +70,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 @implementation TGCallViewController
 
 + (void)presentForUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
-	UIViewController *top = TGTopPresentedController();
-	if (top == nil)
-		return;
-
-	if ([top isKindOfClass:[TGCallViewController class]])
-		return;
-	if ([top isBeingPresented] || [top isBeingDismissed])
+	if (sCallWindow != nil)
 		return;
 
 	TGCallViewController *screen = [[TGCallViewController alloc]
@@ -82,8 +78,26 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 				  name:name
 			  outgoing:outgoing
 				 video:video];
-	screen.modalPresentationStyle = UIModalPresentationFullScreen;
-	[top presentViewController:screen animated:YES completion:nil];
+
+	UIWindow *window = [[UIWindow alloc] initWithFrame:TGMainWindow().bounds];
+	window.windowLevel = UIWindowLevelNormal + 1.0f;
+	window.rootViewController = screen;
+	sCallWindow = window;
+	[window makeKeyAndVisible];
+}
+
++ (void)hideCallWindow {
+	UIWindow *window = sCallWindow;
+	sCallWindow = nil;
+	[TGMainWindow() makeKeyWindow];
+
+	[UIView animateWithDuration:0.3 animations:^{
+		window.alpha = 0.0f;
+	} completion:^(BOOL finished) {
+		window.hidden = YES;
+		window.rootViewController = nil;
+		window.alpha = 1.0f;
+	}];
 }
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
@@ -963,8 +977,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 
 - (void)dismissNow {
 	[UIApplication sharedApplication].idleTimerDisabled = self.idleTimerWasDisabled;
-	if (self.presentingViewController != nil)
-		[self dismissViewControllerAnimated:YES completion:nil];
+	[TGCallViewController hideCallWindow];
 }
 
 @end
