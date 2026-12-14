@@ -4,19 +4,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-typedef NS_ENUM(NSInteger, TGPrivacyBaseValue) {
-	TGPrivacyBaseValueUnknown,
-	TGPrivacyBaseValueEverybody,
-	TGPrivacyBaseValueContacts,
-	TGPrivacyBaseValueNobody,
-};
-
-NSString *_Nullable TGPrivacyBaseValueName(TGPrivacyBaseValue value);
-TGPrivacyBaseValue TGPrivacyBaseValueNamed(NSString *name);
-
 @interface TGPrivacyRule : NSObject
 
-@property (nonatomic, readonly) TGPrivacyBaseValue value;
+@property (nonatomic, readonly, nullable) NSString *value;
 @property (nonatomic, readonly, copy) NSArray<NSNumber *> *allowedUserIds;
 @property (nonatomic, readonly, copy) NSArray<NSNumber *> *restrictedUserIds;
 @property (nonatomic, readonly, copy) NSArray<NSNumber *> *allowedChatIds;
@@ -25,7 +15,7 @@ TGPrivacyBaseValue TGPrivacyBaseValueNamed(NSString *name);
 @property (nonatomic, readonly) BOOL restrictBots;
 @property (nonatomic, readonly) BOOL allowPremiumUsers;
 
-- (instancetype)initWithValue:(TGPrivacyBaseValue)value
+- (instancetype)initWithValue:(nullable NSString *)value
 			   allowedUserIds:(NSArray<NSNumber *> *)allowedUserIds
 			restrictedUserIds:(NSArray<NSNumber *> *)restrictedUserIds
 			   allowedChatIds:(NSArray<NSNumber *> *)allowedChatIds

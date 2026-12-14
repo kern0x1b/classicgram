@@ -32,38 +32,14 @@ static BOOL TGPrivacyRuleKindIsBase(TDUserPrivacySettingRuleKind kind) {
 	}
 }
 
-NSString *TGPrivacyBaseValueName(TGPrivacyBaseValue value) {
-	switch (value) {
-		case TGPrivacyBaseValueEverybody:
-			return @"everybody";
-		case TGPrivacyBaseValueContacts:
-			return @"contacts";
-		case TGPrivacyBaseValueNobody:
-			return @"nobody";
-		case TGPrivacyBaseValueUnknown:
-			return nil;
-	}
-}
-
-TGPrivacyBaseValue TGPrivacyBaseValueNamed(NSString *name) {
-	for (NSInteger raw = TGPrivacyBaseValueEverybody; raw <= TGPrivacyBaseValueNobody; raw++) {
-		if ([TGPrivacyBaseValueName((TGPrivacyBaseValue)raw) isEqualToString:name])
-			return (TGPrivacyBaseValue)raw;
-	}
-	return TGPrivacyBaseValueUnknown;
-}
-
-static TDUserPrivacySettingRule *TGPrivacyBaseRule(TGPrivacyBaseValue value) {
-	switch (value) {
-		case TGPrivacyBaseValueEverybody:
-			return [[TDUserPrivacySettingRuleAllowAll alloc] init];
-		case TGPrivacyBaseValueContacts:
-			return [[TDUserPrivacySettingRuleAllowContacts alloc] init];
-		case TGPrivacyBaseValueNobody:
-			return [[TDUserPrivacySettingRuleRestrictAll alloc] init];
-		case TGPrivacyBaseValueUnknown:
-			return nil;
-	}
+static TDUserPrivacySettingRule *TGPrivacyBaseRule(NSString *value) {
+	if ([value isEqualToString:@"everybody"])
+		return [[TDUserPrivacySettingRuleAllowAll alloc] init];
+	if ([value isEqualToString:@"contacts"])
+		return [[TDUserPrivacySettingRuleAllowContacts alloc] init];
+	if ([value isEqualToString:@"nobody"])
+		return [[TDUserPrivacySettingRuleRestrictAll alloc] init];
+	return nil;
 }
 
 static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRuleKind kind, TGPrivacyRule *rule) {
@@ -107,7 +83,7 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 
 @implementation TGPrivacyRule
 
-- (instancetype)initWithValue:(TGPrivacyBaseValue)value
+- (instancetype)initWithValue:(NSString *)value
 			   allowedUserIds:(NSArray<NSNumber *> *)allowedUserIds
 			restrictedUserIds:(NSArray<NSNumber *> *)restrictedUserIds
 			   allowedChatIds:(NSArray<NSNumber *> *)allowedChatIds
@@ -117,7 +93,7 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 			allowPremiumUsers:(BOOL)allowPremiumUsers {
 	self = [super init];
 	if (self) {
-		_value = value;
+		_value = [value copy];
 		_allowedUserIds = [allowedUserIds copy];
 		_restrictedUserIds = [restrictedUserIds copy];
 		_allowedChatIds = [allowedChatIds copy];
@@ -130,7 +106,7 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 }
 
 + (instancetype)ruleFromRules:(TDUserPrivacySettingRules *)rules {
-	TGPrivacyBaseValue value = TGPrivacyBaseValueUnknown;
+	NSString *value = nil;
 	NSMutableArray<NSNumber *> *allowedUserIds = [NSMutableArray array];
 	NSMutableArray<NSNumber *> *restrictedUserIds = [NSMutableArray array];
 	NSMutableArray<NSNumber *> *allowedChatIds = [NSMutableArray array];
@@ -163,17 +139,17 @@ static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRule
 				allowPremiumUsers = YES;
 				break;
 			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowAll:
-				if (value == TGPrivacyBaseValueUnknown)
-					value = TGPrivacyBaseValueEverybody;
+				if (!value)
+					value = @"everybody";
 				break;
 			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowContacts:
-				if (value == TGPrivacyBaseValueUnknown)
-					value = TGPrivacyBaseValueContacts;
+				if (!value)
+					value = @"contacts";
 				break;
 			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictAll:
 			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictContacts:
-				if (value == TGPrivacyBaseValueUnknown)
-					value = TGPrivacyBaseValueNobody;
+				if (!value)
+					value = @"nobody";
 				break;
 			case TDUserPrivacySettingRuleKindUnknown:
 				break;

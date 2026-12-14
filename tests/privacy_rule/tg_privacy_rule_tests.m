@@ -23,7 +23,7 @@ static NSDictionary *TGPrivacyRuleTestChats(NSString *type, NSArray *chatIds) {
 	return @{@"@type" : type, @"chat_ids" : chatIds};
 }
 
-static TGPrivacyRule *TGPrivacyRuleTestEdit(TGPrivacyBaseValue value, NSArray *allowedUsers, NSArray *restrictedUsers,
+static TGPrivacyRule *TGPrivacyRuleTestEdit(NSString *value, NSArray *allowedUsers, NSArray *restrictedUsers,
 		BOOL allowBots, BOOL restrictBots, BOOL allowPremiumUsers) {
 	return [[TGPrivacyRule alloc] initWithValue:value
 								 allowedUserIds:allowedUsers
@@ -49,7 +49,7 @@ TGTestOutcome TGPrivacyRuleTestDecodeReadsEveryListAndFlag(void) {
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleAllowContacts"),
 	])];
 
-	TGTestExpectTrue(&outcome, rule.value == TGPrivacyBaseValueContacts,
+	TGTestExpectTrue(&outcome, [rule.value isEqualToString:@"contacts"],
 			"the base rule must decode to contacts");
 	TGTestExpectEqualInteger(&outcome, rule.allowedUserIds.count, 2,
 			"every allowed user must decode");
@@ -83,13 +83,13 @@ TGTestOutcome TGPrivacyRuleTestBaseValueMapsEachBaseKind(void) {
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleAllowContacts"),
 	])].value;
 
-	TGTestExpectTrue(&outcome, everybody == TGPrivacyBaseValueEverybody,
+	TGTestExpectTrue(&outcome, [everybody isEqualToString:@"everybody"],
 			"AllowAll must read as everybody");
-	TGTestExpectTrue(&outcome, nobodyByRestrictAll == TGPrivacyBaseValueNobody,
+	TGTestExpectTrue(&outcome, [nobodyByRestrictAll isEqualToString:@"nobody"],
 			"RestrictAll must read as nobody");
-	TGTestExpectTrue(&outcome, nobodyByRestrictContacts == TGPrivacyBaseValueNobody,
+	TGTestExpectTrue(&outcome, [nobodyByRestrictContacts isEqualToString:@"nobody"],
 			"RestrictContacts must read as nobody");
-	TGTestExpectTrue(&outcome, contacts == TGPrivacyBaseValueContacts,
+	TGTestExpectTrue(&outcome, [contacts isEqualToString:@"contacts"],
 			"AllowContacts must read as contacts");
 
 	return outcome;
@@ -103,7 +103,7 @@ TGTestOutcome TGPrivacyRuleTestFirstBaseRuleWins(void) {
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleAllowAll"),
 	])];
 
-	TGTestExpectTrue(&outcome, rule.value == TGPrivacyBaseValueContacts,
+	TGTestExpectTrue(&outcome, [rule.value isEqualToString:@"contacts"],
 			"when two base rules come back the first one must win");
 
 	return outcome;
@@ -116,7 +116,7 @@ TGTestOutcome TGPrivacyRuleTestMissingBaseRuleLeavesValueNil(void) {
 		TGPrivacyRuleTestUsers(@"userPrivacySettingRuleAllowUsers", @[@1]),
 	])];
 
-	TGTestExpectTrue(&outcome, rule.value == TGPrivacyBaseValueUnknown,
+	TGTestExpectTrue(&outcome, rule.value == nil,
 			"a rule set without a base rule must leave the value unset, not guess one");
 	TGTestExpectEqualInteger(&outcome, rule.allowedUserIds.count, 1,
 			"the exceptions must still decode without a base rule");
@@ -130,7 +130,7 @@ TGTestOutcome TGPrivacyRuleTestApplyingWritesBaseAndExceptionsWithBaseLast(void)
 	TDUserPrivacySettingRules *current = TGPrivacyRuleTestRules(@[
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleAllowAll"),
 	]);
-	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(TGPrivacyBaseValueContacts, @[@5], @[@6], NO, NO, NO)
+	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(@"contacts", @[@5], @[@6], NO, NO, NO)
 														  toCurrent:current];
 
 	TGTestExpectEqualInteger(&outcome, rules.rules.count, 3,
@@ -163,7 +163,7 @@ TGTestOutcome TGPrivacyRuleTestApplyingKeepsExistingOrderAndUnmodelledRules(void
 		[[TDUserPrivacySettingRuleAllowAll alloc] init],
 	]];
 
-	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(TGPrivacyBaseValueNobody, @[@7], @[], NO, NO, NO)
+	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(@"nobody", @[@7], @[], NO, NO, NO)
 														  toCurrent:current];
 
 	TGTestExpectEqualInteger(&outcome, rules.rules.count, 3,
@@ -187,7 +187,7 @@ TGTestOutcome TGPrivacyRuleTestApplyingCollapsesDuplicateExceptions(void) {
 		TGPrivacyRuleTestUsers(@"userPrivacySettingRuleRestrictUsers", @[@2]),
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleRestrictAll"),
 	]);
-	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(TGPrivacyBaseValueEverybody, @[], @[@9], NO, NO, NO)
+	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(@"everybody", @[], @[@9], NO, NO, NO)
 														  toCurrent:current];
 
 	TGTestExpectEqualInteger(&outcome, rules.rules.count, 2,
@@ -204,7 +204,7 @@ TGTestOutcome TGPrivacyRuleTestApplyingWritesBotsAndPremiumFlags(void) {
 	TDUserPrivacySettingRules *current = TGPrivacyRuleTestRules(@[
 		TGPrivacyRuleTestRule(@"userPrivacySettingRuleRestrictBots"),
 	]);
-	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(TGPrivacyBaseValueContacts, @[], @[], YES, NO, YES)
+	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(@"contacts", @[], @[], YES, NO, YES)
 														  toCurrent:current];
 
 	TGTestExpectEqualInteger(&outcome, rules.rules.count, 3,
@@ -225,7 +225,7 @@ TGTestOutcome TGPrivacyRuleTestApplyingWritesBotsAndPremiumFlags(void) {
 TGTestOutcome TGPrivacyRuleTestApplyingRefusesAnUnknownValue(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(TGPrivacyBaseValueUnknown, @[], @[], NO, NO, NO)
+	TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:TGPrivacyRuleTestEdit(@"friends", @[], @[], NO, NO, NO)
 														  toCurrent:TGPrivacyRuleTestRules(@[])];
 
 	TGTestExpectTrue(&outcome, rules == nil,

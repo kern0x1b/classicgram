@@ -109,7 +109,7 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 }
 
 - (void)setPrivacyRule:(NSString *)setting
-					to:(TGPrivacyBaseValue)value
+					to:(NSString *)value
 		  allowedUsers:(NSArray<NSNumber *> *)allowedUserIds
 	   restrictedUsers:(NSArray<NSNumber *> *)restrictedUserIds
 		  allowedChats:(NSArray<NSNumber *> *)allowedChatIds
