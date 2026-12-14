@@ -155,7 +155,8 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 
 - (void)sendCatalogueGift:(TDAvailableGift *)gift
 				   toUser:(int64_t)userId
-					 name:(NSString *)name {
+					 name:(NSString *)name
+				   anchor:(CGRect)anchor {
 	long long giftId = gift.gift.identifier;
 	__weak typeof(self) weakSelf = self;
 	[TGStarGiftService canSendGiftWithId:giftId completion:^(TDCanSendGiftResult *result, TDError *error) {
@@ -167,13 +168,14 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 			[strongSelf showMessage:blocked];
 			return;
 		}
-		[strongSelf continueSendCatalogueGift:gift toUser:userId name:name];
+		[strongSelf continueSendCatalogueGift:gift toUser:userId name:name anchor:anchor];
 	}];
 }
 
 - (void)continueSendCatalogueGift:(TDAvailableGift *)gift
 						   toUser:(int64_t)userId
-							 name:(NSString *)name {
+							 name:(NSString *)name
+						   anchor:(CGRect)anchor {
 	long long giftId = gift.gift.identifier;
 	long long price = gift.gift.starCount;
 	NSString *title = gift.title;
@@ -182,7 +184,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 		typeof(self) proceedSelf = weakSelf;
 		if (!proceedSelf)
 			return;
-		[proceedSelf promptGiftMessageAndPrivacyWithCompletion:^(NSString *text, BOOL isPrivate) {
+		[proceedSelf promptGiftMessageAndPrivacyWithAnchor:anchor completion:^(NSString *text, BOOL isPrivate) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -211,7 +213,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 	}];
 }
 
-- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId {
+- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId anchor:(CGRect)anchor {
 	long long giftId = gift.gift.identifier;
 	__weak typeof(self) preflightWeakSelf = self;
 	[TGStarGiftService canSendGiftWithId:giftId completion:^(TDCanSendGiftResult *result, TDError *error) {
@@ -223,11 +225,11 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 			[strongSelf showMessage:blocked];
 			return;
 		}
-		[strongSelf continueSendCatalogueGift:gift toChat:chatId];
+		[strongSelf continueSendCatalogueGift:gift toChat:chatId anchor:anchor];
 	}];
 }
 
-- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId {
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId anchor:(CGRect)anchor {
 	long long giftId = gift.gift.identifier;
 	long long price = gift.gift.starCount;
 	NSString *title = gift.title;
@@ -237,7 +239,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 		typeof(self) proceedSelf = weakSelf;
 		if (!proceedSelf)
 			return;
-		[proceedSelf promptGiftMessageAndPrivacyWithCompletion:^(NSString *text, BOOL isPrivate) {
+		[proceedSelf promptGiftMessageAndPrivacyWithAnchor:anchor completion:^(NSString *text, BOOL isPrivate) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -286,31 +288,37 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 	return pairs;
 }
 
-- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift {
+- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift detail:(TGStarsDetailViewController *)detail {
 	__weak typeof(self) weakSelf = self;
+	__weak TGStarsDetailViewController *weakDetail = detail;
 	return TGStarsAction(TGStr_Stars_GiftCatalogue_SendToAContact(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
+		TGStarsDetailViewController *strongDetail = weakDetail;
+		if (!strongSelf || !strongDetail)
 			return;
+		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.tappedRowRect toView:nil];
 		[strongSelf pickUserWithTitle:TGStr_PeerInfo_Gifts_SendGift()
 							  handler:^(int64_t userId, NSString *name) {
 								  typeof(self) innerSelf = weakSelf;
 								  if (innerSelf)
-									  [innerSelf sendCatalogueGift:gift toUser:userId name:name];
+									  [innerSelf sendCatalogueGift:gift toUser:userId name:name anchor:anchor];
 							  }];
 	});
 }
 
-- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift {
+- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift detail:(TGStarsDetailViewController *)detail {
 	__weak typeof(self) weakSelf = self;
+	__weak TGStarsDetailViewController *weakDetail = detail;
 	return TGStarsAction(TGStr_Stars_GiftCatalogue_SendToAChannel(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
+		TGStarsDetailViewController *strongDetail = weakDetail;
+		if (!strongSelf || !strongDetail)
 			return;
+		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.tappedRowRect toView:nil];
 		[strongSelf pickChatWithHandler:^(int64_t chatId) {
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf)
-				[innerSelf sendCatalogueGift:gift toChat:chatId];
+				[innerSelf sendCatalogueGift:gift toChat:chatId anchor:anchor];
 		}];
 	});
 }
@@ -354,26 +362,28 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 		int64_t presetUserId = self.giftPresetUserId;
 		NSString *presetName = self.giftPresetName;
 		__weak typeof(self) presetWeakSelf = self;
+		__weak TGStarsDetailViewController *presetWeakController = controller;
 		[actions addObject:TGStarsAction(
 							   TGStr_Gift_Send_TitleTo(presetName.length ? presetName : TGStr_Stars_GiftCatalogue_ThisContact()),
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
-									   [strongSelf sendCatalogueGift:available toUser:presetUserId name:presetName];
+									   [strongSelf sendCatalogueGift:available toUser:presetUserId name:presetName anchor:[presetWeakController.tableView convertRect:presetWeakController.tappedRowRect toView:nil]];
 							   })];
 	} else if (self.giftPresetChatId) {
 		int64_t presetChatId = self.giftPresetChatId;
 		__weak typeof(self) presetWeakSelf = self;
+		__weak TGStarsDetailViewController *presetWeakController = controller;
 		[actions addObject:TGStarsAction(
 							   TGStr_Gift_Send_TitleTo(self.giftPresetName.length ? self.giftPresetName : TGStr_Stars_GiftCatalogue_ThisChannel()),
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
-									   [strongSelf sendCatalogueGift:available toChat:presetChatId];
+									   [strongSelf sendCatalogueGift:available toChat:presetChatId anchor:[presetWeakController.tableView convertRect:presetWeakController.tappedRowRect toView:nil]];
 							   })];
 	} else {
-		[actions addObject:[self catalogueSendToContactActionForGift:available]];
-		[actions addObject:[self catalogueSendToChannelActionForGift:available]];
+		[actions addObject:[self catalogueSendToContactActionForGift:available detail:controller]];
+		[actions addObject:[self catalogueSendToChannelActionForGift:available detail:controller]];
 	}
 
 	if (upgrade > 0)
