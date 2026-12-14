@@ -53,7 +53,6 @@
 #import "TGRemoteImageView.h"
 #import "AppDelegate.h"
 #import "TGAppSettingsBackground.h"
-#import "TGTheme.h"
 #import <UIKit/UIKit.h>
 #import "TGBase64.h"
 #import "TGUpdateRoutes.h"
@@ -373,7 +372,8 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 	TDBackground *background = update.background;
 	if (!forDarkTheme) {
 		BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
-		[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
+		NSString *identifier = isPhoto ? TGASBackgroundIdentifier(background) : nil;
+		[TGPreferences setDefaultBackgroundId:identifier.length ? identifier : nil];
 	}
 	[TGChatBackgroundDidChange postObject:nil chatId:nil];
 }
