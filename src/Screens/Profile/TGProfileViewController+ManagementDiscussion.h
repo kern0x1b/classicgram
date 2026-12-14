@@ -1,10 +1,11 @@
 #import <UIKit/UIKit.h>
+#import "TGDiscussionIneligibility.h"
 
 @interface TGProfileViewController (ManagementDiscussion)
 
 - (void)openDiscussionGroup;
 - (void)linkDiscussionChat:(int64_t)discussionChatId;
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag;
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag;
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility;
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility;
 
 @end
