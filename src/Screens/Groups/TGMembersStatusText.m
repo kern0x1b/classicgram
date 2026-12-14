@@ -8,79 +8,53 @@ NSString *TGMembersString(NSDictionary *m, NSString *key) {
 	return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
-NSInteger TGMembersInteger(NSDictionary *m, NSString *key) {
-	id value = [m objectForKey:key];
-	if ([value isKindOfClass:NSNumber.class])
-		return [value integerValue];
-	if ([value isKindOfClass:NSString.class])
-		return [value integerValue];
-	return 0;
-}
-
 NSString *TGMembersShortDate(NSTimeInterval seconds) {
 	return [TGDateUtils stringForShortDate:(int)seconds];
 }
 
-NSString *TGMembersStatusText(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
-
-	if ([status isEqualToString:@"banned"]) {
-		NSInteger until = TGMembersInteger(member, @"untilDate");
-		if (until > 0)
-			return TGStr_GroupMembers_StatusBannedUntil(TGMembersShortDate(until));
+NSString *TGMembersStatusText(TGGroupMemberRow *member) {
+	if (member.status == TGGroupMemberStatusBanned) {
+		if (member.untilDate > 0)
+			return TGStr_GroupMembers_StatusBannedUntil(TGMembersShortDate(member.untilDate));
 		return TGStr_GroupMembers_StatusRemoved();
 	}
-	if ([status isEqualToString:@"restricted"]) {
-		NSInteger until = TGMembersInteger(member, @"untilDate");
-		if (until > 0)
-			return TGStr_GroupMembers_StatusRestrictedUntil(TGMembersShortDate(until));
+	if (member.status == TGGroupMemberStatusRestricted) {
+		if (member.untilDate > 0)
+			return TGStr_GroupMembers_StatusRestrictedUntil(TGMembersShortDate(member.untilDate));
 		return TGStr_GroupMembers_StatusRestricted();
 	}
+	if (member.status == TGGroupMemberStatusMember && member.untilDate > 0)
+		return TGStr_GroupMembers_StatusMemberUntil(TGMembersShortDate(member.untilDate));
 
-	if ([status isEqualToString:@"member"]) {
-		NSInteger until = TGMembersInteger(member, @"untilDate");
-		if (until > 0)
-			return TGStr_GroupMembers_StatusMemberUntil(TGMembersShortDate(until));
-	}
+	if (member.presenceText.length)
+		return member.presenceText;
 
-	NSString *presence = TGMembersString(member, @"presenceText");
-	if (presence.length)
-		return presence;
-
-	if ([status isEqualToString:@"creator"])
+	if (member.status == TGGroupMemberStatusCreator)
 		return TGStr_GroupInfo_LabelOwner();
-	if ([status isEqualToString:@"administrator"])
+	if (member.status == TGGroupMemberStatusAdministrator)
 		return TGStr_GroupInfo_LabelAdmin();
-	if ([status isEqualToString:@"left"])
+	if (member.status == TGGroupMemberStatusLeft)
 		return TGStr_GroupMembers_StatusLeft();
 	return TGStr_GroupMembers_StatusMember();
 }
 
-NSString *TGMembersRoleText(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
-	if ([status isEqualToString:@"banned"] || [status isEqualToString:@"restricted"])
+NSString *TGMembersRoleText(TGGroupMemberRow *member) {
+	if (member.status == TGGroupMemberStatusBanned || member.status == TGGroupMemberStatusRestricted)
 		return nil;
 
-	NSString *customTitle = TGMembersString(member, @"customTitle");
-	if (customTitle.length)
-		return customTitle;
-	if ([status isEqualToString:@"creator"])
+	if (member.customTitle.length)
+		return member.customTitle;
+	if (member.status == TGGroupMemberStatusCreator)
 		return TGStr_GroupInfo_LabelOwner();
-	if ([status isEqualToString:@"administrator"])
+	if (member.status == TGGroupMemberStatusAdministrator)
 		return TGStr_GroupInfo_LabelAdmin();
 	return nil;
 }
 
-BOOL TGMembersStatusIsOnline(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
-	if ([status isEqualToString:@"banned"] || [status isEqualToString:@"restricted"])
+BOOL TGMembersStatusIsOnline(TGGroupMemberRow *member) {
+	if (member.status == TGGroupMemberStatusBanned || member.status == TGGroupMemberStatusRestricted)
 		return NO;
-	if (![TGMembersString(member, @"presenceText") length])
+	if (!member.presenceText.length)
 		return NO;
-	return [[member objectForKey:@"presenceIsOnline"] boolValue];
-}
-
-int64_t TGMembersUserId(NSDictionary *m) {
-	id value = [m objectForKey:@"id"];
-	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
+	return member.presenceIsOnline;
 }

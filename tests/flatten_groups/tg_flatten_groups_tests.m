@@ -10,7 +10,7 @@
 #import "TDChatMembersFilter.h"
 #import <Foundation/Foundation.h>
 
-static NSDictionary *TGGroupsTestMemberIdentity(id raw) {
+static TGGroupMemberIdentity TGGroupsTestMemberIdentity(id raw) {
 	return TGGroupsMemberIdentity([TDMessageSender objectWithJSON:raw]);
 }
 
@@ -51,13 +51,13 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrSho
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *identity = TGGroupsTestMemberIdentity(TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @777}));
+	TGGroupMemberIdentity identity = TGGroupsTestMemberIdentity(TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @777}));
 
-	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == NO,
+	TGTestExpectTrue(&outcome, identity.isChat == NO,
 			"a messageSenderUser member_id must not be flagged as a chat");
-	TGTestExpectEqualLongLong(&outcome, [identity[@"userId"] longLongValue], 777,
+	TGTestExpectEqualLongLong(&outcome, identity.userId, 777,
 			"a messageSenderUser member_id must carry its user_id through as userId");
-	TGTestExpectEqualLongLong(&outcome, [identity[@"chatId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, identity.chatId, 0,
 			"a messageSenderUser member_id must report a zero chatId");
 
 	return outcome;
@@ -66,14 +66,14 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSende
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSenderChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *identity = TGGroupsTestMemberIdentity(
+	TGGroupMemberIdentity identity = TGGroupsTestMemberIdentity(
 		TDFixtureJSON(@"messageSenderChat", @{ @"chat_id" : @(-1001234567890)}));
 
-	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == YES,
+	TGTestExpectTrue(&outcome, identity.isChat == YES,
 			"a messageSenderChat member_id must be flagged as a chat, the anonymous-admin/linked-channel case");
-	TGTestExpectEqualLongLong(&outcome, [identity[@"chatId"] longLongValue], -1001234567890,
+	TGTestExpectEqualLongLong(&outcome, identity.chatId, -1001234567890,
 			"a messageSenderChat member_id must carry its chat_id through as chatId");
-	TGTestExpectEqualLongLong(&outcome, [identity[@"userId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, identity.userId, 0,
 			"a messageSenderChat member_id must report a zero userId, never borrow the chat_id");
 
 	return outcome;
@@ -82,14 +82,14 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSende
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityDefaultsSafelyForNilOrNonDictionary(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fromNil = TGGroupsTestMemberIdentity(nil);
-	TGTestExpectTrue(&outcome, [fromNil[@"isChat"] boolValue] == NO,
+	TGGroupMemberIdentity fromNil = TGGroupsTestMemberIdentity(nil);
+	TGTestExpectTrue(&outcome, fromNil.isChat == NO,
 			"a nil member_id must not crash and must not be flagged as a chat");
-	TGTestExpectEqualLongLong(&outcome, [fromNil[@"userId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, fromNil.userId, 0,
 			"a nil member_id must default userId to zero");
 
-	NSDictionary *fromGarbage = TGGroupsTestMemberIdentity((NSDictionary *)@"not a dictionary");
-	TGTestExpectTrue(&outcome, [fromGarbage[@"isChat"] boolValue] == NO,
+	TGGroupMemberIdentity fromGarbage = TGGroupsTestMemberIdentity((NSDictionary *)@"not a dictionary");
+	TGTestExpectTrue(&outcome, fromGarbage.isChat == NO,
 			"a non-dictionary member_id must not crash and must not be flagged as a chat");
 
 	return outcome;

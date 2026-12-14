@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TGGroupMemberRow.h"
 
 @class TDUser;
 @class TDChatPermissions;
@@ -21,6 +22,13 @@ NSString *TGMentionCandidateUsername(TDUser *user);
 
 TDChatAdministratorRights *TGGroupsAdministratorRightsOf(TDChatMemberStatus *_Nullable status);
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions);
-NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender);
+typedef struct {
+	BOOL isChat;
+	int64_t userId;
+	int64_t chatId;
+} TGGroupMemberIdentity;
+
+TGGroupMemberIdentity TGGroupsMemberIdentity(TDMessageSender *sender);
+TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *_Nullable status);
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query);
 TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter);

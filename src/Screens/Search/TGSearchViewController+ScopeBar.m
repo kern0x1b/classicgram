@@ -10,6 +10,7 @@
 #import "AppDelegate.h"
 #import "TGClient+Search.h"
 #import "TGClient+SavedMessages.h"
+#import "TGGroupMemberRow.h"
 #import "TGClient+Groups.h"
 #import "TGCustomEmojiCache.h"
 #import "TGTheme.h"
@@ -57,8 +58,8 @@
 
 - (NSArray *)senderOptionTitles {
 	NSMutableArray *options = [NSMutableArray arrayWithObject:TGStr_Search_SenderAnyone()];
-	for (NSDictionary *person in self.senderCandidates)
-		[options addObject:person[@"name"]];
+	for (TGGroupMemberRow *person in self.senderCandidates)
+		[options addObject:person.name];
 	return options;
 }
 
@@ -86,17 +87,12 @@
 							   return;
 						   }
 						   NSMutableArray *people = [NSMutableArray array];
-						   for (NSDictionary *member in members) {
-							   if (![member isKindOfClass:NSDictionary.class])
-								   continue;
-							   int64_t userId = [member[@"id"] longLongValue];
-							   NSString *name = [member[@"name"] isKindOfClass:NSString.class]
-								   ? member[@"name"]
-								   : nil;
+						   for (TGGroupMemberRow *member in members) {
+							   int64_t userId = member.identifier;
+							   NSString *name = member.name;
 							   if (!userId || !name.length)
 								   continue;
-							   [people addObject:@{@"userId" : @(userId),
-								   @"name" : name}];
+							   [people addObject:member];
 							   if (people.count >= 12)
 								   break;
 						   }
