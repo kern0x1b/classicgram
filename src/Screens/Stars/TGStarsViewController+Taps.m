@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGStarsViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -492,14 +490,7 @@
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		UIActivityViewController *share = [[UIActivityViewController alloc]
-			initWithActivityItems:@[ link ]
-			applicationActivities:nil];
-		[strongSelf presentViewController:share animated:YES completion:nil];
-#endif
+		TGOutwardShare(strongSelf, @[ link ]);
 	})];
 	return actions;
 }
