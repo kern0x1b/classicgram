@@ -1,5 +1,5 @@
 import("core.base.json")
-import("schema", {rootdir = path.join(os.scriptdir(), "..")})
+import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..", "..")})
 
 function inputs(root)
     local tl = schema.parse(io.readfile(path.join(root, "tdlib", "td_api.tl")))

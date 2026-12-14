@@ -84,7 +84,7 @@ substituted silently.
 
 ## From schema to coverage
 
-1. `tdlib/td_api.tl` is TDLib's own schema. `tools/tdlib/schema.lua` parses it and `model.lua` names
+1. `tdlib/td_api.tl` is TDLib's own schema. `tools/lib/tdlib_schema.lua` parses it and `tdlib_model.lua` names
    every class: `TDGetChat` for a function, `TDMessagePhoto` for a constructor, `TDMessageContentKindMessagePhoto`
    for its enum member, `tdGetChatWithChatId` for its generated sender.
 2. `src` uses those names. `tools/coverage/coverage.lua` reads the same schema and the same naming
