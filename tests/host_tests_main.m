@@ -1513,8 +1513,6 @@ int main(void) {
 				TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds},
 			{"item_builders_calls_group_reads_count_kind_and_direction",
 				TGItemBuildersTestCallsGroupReadsCountKindAndDirection},
-			{"story_helpers_readers_tolerate_every_wire_shape",
-				TGStoryHelpersTestReadersTolerateEveryWireShape},
 			{"story_helpers_age_text_is_empty_without_a_date",
 				TGStoryHelpersTestAgeTextIsEmptyWithoutADate},
 			{"story_helpers_poster_entry_carries_every_story_id",

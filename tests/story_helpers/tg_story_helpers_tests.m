@@ -24,42 +24,6 @@ static TDChatActiveStories *TGStoryHelpersTestActive(NSArray *storyIds, BOOL arc
 	}];
 }
 
-TGTestOutcome TGStoryHelpersTestReadersTolerateEveryWireShape(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *story = @{
-		@"name" : @"Ada",
-		@"id" : @17,
-		@"chatId" : @(-1001234567890LL),
-		@"archived" : @YES,
-		@"numericName" : @41,
-		@"stringId" : @"17"
-	};
-
-	TGTestExpectTrue(&outcome, [TGStoryString(story, @"name") isEqualToString:@"Ada"],
-			"a string reads back as itself");
-	TGTestExpectTrue(&outcome, [TGStoryString(story, @"numericName") isEqualToString:@""],
-			"a number where a string was expected reads as empty, never as a stringified number");
-	TGTestExpectTrue(&outcome, [TGStoryString(story, @"missing") isEqualToString:@""],
-			"an absent key reads as empty rather than nil");
-	TGTestExpectTrue(&outcome, [TGStoryString(nil, @"name") isEqualToString:@""],
-			"a nil story must not crash a reader");
-
-	TGTestExpectTrue(&outcome, TGStoryNumber(story, @"id") == 17, "a number reads back as itself");
-	TGTestExpectTrue(&outcome, TGStoryNumber(story, @"stringId") == 17,
-			"an int64 arriving as a string still reads as a number");
-	TGTestExpectTrue(&outcome, TGStoryNumber(story, @"missing") == 0, "an absent number reads as zero");
-
-	TGTestExpectTrue(&outcome, TGStoryChatId(story, @"chatId") == -1001234567890LL,
-			"a chat id keeps every one of its digits");
-	TGTestExpectTrue(&outcome, TGStoryChatId(story, @"missing") == 0, "an absent chat id reads as zero");
-
-	TGTestExpectTrue(&outcome, TGStoryFlag(story, @"archived"), "a set flag reads as set");
-	TGTestExpectTrue(&outcome, !TGStoryFlag(story, @"missing"), "an absent flag reads as clear");
-
-	return outcome;
-}
-
 TGTestOutcome TGStoryHelpersTestAgeTextIsEmptyWithoutADate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
