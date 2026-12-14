@@ -40,7 +40,7 @@ static NSString *TGStoryTestReactionEmoji(NSDictionary *raw) {
 	return TGStoryReactionEmojiOf([TDReactionType objectWithJSON:raw]);
 }
 
-static NSString *TGStoryTestPrivacy(NSDictionary *settings) {
+static NSNumber *TGStoryTestPrivacy(NSDictionary *settings) {
 	NSMutableDictionary *raw = [NSMutableDictionary dictionaryWithObject:@1 forKey:@"id"];
 	if (settings)
 		raw[@"privacy_settings"] = settings;
@@ -274,8 +274,8 @@ TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
 			"a story posted by a user sender must expose that user id as senderId");
 	TGTestExpectTrue(&outcome, [flat[@"caption"] isEqualToString:@"hi there"],
 			"a story's caption text must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"privacy"] isEqualToString:@"everyone"],
-			"a storyPrivacySettingsEveryone story must flatten with privacy \"everyone\"");
+	TGTestExpectTrue(&outcome, [flat[@"privacy"] integerValue] == TGStoryPrivacyEveryone,
+			"a storyPrivacySettingsEveryone story must flatten with the everyone privacy");
 	TGTestExpectTrue(&outcome, flat[@"videoId"] == nil,
 			"a photo story must not carry a videoId key at all");
 
@@ -616,15 +616,15 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void) {
+TGTestOutcome TGFlattenStoryTestPrivacyUnknownTypeIsEveryone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(@{@"@type" : @"storyPrivacySettingsSomethingFuture"}) isEqualToString:@""],
-			"an unrecognised TDLib privacy variant must name back to an empty string, not crash");
+			[TGStoryTestPrivacy(@{@"@type" : @"storyPrivacySettingsSomethingFuture"}) integerValue] == TGStoryPrivacyEveryone,
+			"an unrecognised TDLib privacy variant must fall back to everyone, not crash");
 	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(nil) isEqualToString:@""],
-			"a nil privacy settings dictionary must name back to an empty string, not crash");
+			[TGStoryTestPrivacy(nil) integerValue] == TGStoryPrivacyEveryone,
+			"a nil privacy settings dictionary must fall back to everyone, not crash");
 
 	return outcome;
 }
