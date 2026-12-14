@@ -3,6 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TGBoost;
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
 @class TDError;
@@ -72,7 +73,7 @@ NS_ASSUME_NONNULL_BEGIN
 		onlyGiftCodes:(BOOL)onlyGiftCodes
 			   offset:(NSString *)offset
 				limit:(NSInteger)limit
-		   completion:(void (^ _Nullable)(NSArray *_Nullable boosts, NSString *_Nullable nextOffset, NSInteger totalCount, TDError *_Nullable error))completion;
+		   completion:(void (^ _Nullable)(NSArray<TGBoost *> *_Nullable boosts, NSString *_Nullable nextOffset, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level

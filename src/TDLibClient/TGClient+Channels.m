@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGBoost.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -367,44 +368,14 @@ static TDError *TGChFailure(NSString *message) {
 	}];
 }
 
-- (NSArray *)tgch_flattenBoosts:(NSArray<TDChatBoost *> *)boosts {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGBoost *> *)tgch_flattenBoosts:(NSArray<TDChatBoost *> *)boosts {
+	NSMutableArray<TGBoost *> *out = [NSMutableArray array];
 	for (TDChatBoost *boost in boosts) {
-		TDChatBoostSource *source = boost.source;
-		NSString *kind = @"premium";
-		int64_t userId = 0;
-		NSString *giftCode = @"";
-		int64_t starCount = 0;
-		int64_t giveawayMessageId = 0;
-		BOOL isUnclaimed = NO;
-		if ([source isKindOfClass:TDChatBoostSourceGiftCode.class]) {
-			kind = @"gift_code";
-			userId = ((TDChatBoostSourceGiftCode *)source).userId;
-			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode;
-		} else if ([source isKindOfClass:TDChatBoostSourceGiveaway.class]) {
-			TDChatBoostSourceGiveaway *giveaway = (TDChatBoostSourceGiveaway *)source;
-			kind = @"giveaway";
-			userId = giveaway.userId;
-			giftCode = giveaway.giftCode;
-			starCount = giveaway.starCount;
-			giveawayMessageId = giveaway.giveawayMessageId;
-			isUnclaimed = giveaway.isUnclaimed;
-		} else if ([source isKindOfClass:TDChatBoostSourcePremium.class]) {
-			userId = ((TDChatBoostSourcePremium *)source).userId;
-		}
-		[out addObject:@{
-			@"id" : boost.identifier,
-			@"count" : @(boost.countValue),
-			@"source" : kind,
-			@"user_id" : @(userId),
-			@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
-			@"gift_code" : giftCode,
-			@"star_count" : @(starCount),
-			@"giveaway_message_id" : @(giveawayMessageId),
-			@"is_unclaimed" : @(isUnclaimed),
-			@"start_date" : @(boost.startDate),
-			@"expiration_date" : @(boost.expirationDate),
-		}];
+		int64_t userId = [TGBoost userIdOfSource:boost.source];
+		[out addObject:[[TGBoost alloc] initWithIdentifier:boost.identifier
+													  count:boost.countValue
+													 source:boost.source
+													   name:[self nameForUserId:userId] ?: TGStr_Contacts_UnknownName()]];
 	}
 	return out;
 }

@@ -309,6 +309,7 @@ local host_sources = {
     "../src/TDLibClient/TGPaymentsDerivation.m",
     "../src/Model/TGBlockedSender.m",
     "../src/Model/TGPrivacyRule.m",
+    "../src/Model/TGBoost.m",
     "../src/Model/TGChatSummary.m",
     "../src/Wire/Flatten/TGFlattenChatList.m",
     "../src/Utilities/TGPhoneFormat.m",

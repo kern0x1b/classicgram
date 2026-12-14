@@ -1,34 +1,20 @@
 #import "TGBoosterPageMerge.h"
+#import "TGBoost.h"
 
-static NSString *TGBoosterKey(id booster) {
-	if (![booster isKindOfClass:[NSDictionary class]])
+NSArray<TGBoost *> *TGBoostersWithPageAppended(NSArray<TGBoost *> *existing, NSArray<TGBoost *> *page) {
+	if (!page.count)
 		return nil;
-	id identifier = ((NSDictionary *)booster)[@"id"];
-	if ([identifier isKindOfClass:[NSString class]] && ((NSString *)identifier).length)
-		return identifier;
-	if ([identifier isKindOfClass:[NSNumber class]])
-		return [identifier stringValue];
-	return nil;
-}
+	NSArray<TGBoost *> *kept = existing ?: @[];
 
-NSArray *TGBoostersWithPageAppended(NSArray *existing, NSArray *page) {
-	if (![page isKindOfClass:[NSArray class]] || !page.count)
-		return nil;
-	NSArray *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
+	NSMutableSet<NSString *> *known = [NSMutableSet set];
+	for (TGBoost *booster in kept)
+		if (booster.identifier.length)
+			[known addObject:booster.identifier];
 
-	NSMutableSet *known = [NSMutableSet set];
-	for (id booster in kept) {
-		NSString *key = TGBoosterKey(booster);
-		if (key)
-			[known addObject:key];
-	}
-
-	NSMutableArray *fresh = [NSMutableArray array];
-	for (id booster in page) {
-		if (![booster isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *key = TGBoosterKey(booster);
-		if (key) {
+	NSMutableArray<TGBoost *> *fresh = [NSMutableArray array];
+	for (TGBoost *booster in page) {
+		NSString *key = booster.identifier;
+		if (key.length) {
 			if ([known containsObject:key])
 				continue;
 			[known addObject:key];

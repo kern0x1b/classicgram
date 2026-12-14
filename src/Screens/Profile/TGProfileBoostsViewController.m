@@ -9,6 +9,8 @@
 #import "TGProfileService.h"
 #import "TGPremiumService.h"
 #import "TGBoosterPageMerge.h"
+#import "TGBoostSourceTitle.h"
+#import "TGBoost.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileStyle.h"
 #import "TGLocalization.h"
@@ -25,7 +27,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 @property (nonatomic, strong) TGProfileBoostsListBridge *list;
 @property (nonatomic, strong) TDChatBoostStatus *boostStatus;
-@property (nonatomic, strong) NSArray *boosters;
+@property (nonatomic, strong) NSArray<TGBoost *> *boosters;
 @property (nonatomic, copy) NSString *boostersOffset;
 @property (nonatomic, assign) BOOL boostersPending;
 @property (nonatomic, assign) BOOL boostersExhausted;
@@ -109,7 +111,7 @@ static const NSInteger kBoostersPageLimit = 50;
 					   onlyGiftCodes:NO
 							  offset:offset
 							   limit:kBoostersPageLimit
-						  completion:^(NSArray *boosts, NSString *nextOffset,
+						  completion:^(NSArray<TGBoost *> *boosts, NSString *nextOffset,
 							  NSInteger totalCount, TDError *error) {
 							  TGProfileBoostsViewController *strongSelf = weakSelf;
 							  if (!strongSelf || strongSelf.boostersGeneration != generation)
@@ -222,18 +224,15 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (NSArray *)boosterModels {
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.boosters enumerateObjectsUsingBlock:^(id raw, NSUInteger index, BOOL *stop) {
-		NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-		NSString *name = TGProfileText(entry[@"name"]);
-		int64_t userId = TGProfileInt64(entry[@"user_id"]);
+	[self.boosters enumerateObjectsUsingBlock:^(TGBoost *booster, NSUInteger index, BOOL *stop) {
+		NSString *name = booster.name;
+		int64_t userId = booster.userId;
 		if (!name && userId)
 			name = TGProfileText([TGContactsService nameForUserId:userId]);
-		NSString *source = TGProfileText(entry[@"source"]);
-		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
-			? [entry[@"count"] integerValue]
-			: 0;
-		NSString *title = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : source;
+		NSInteger count = booster.count;
+		BOOL isGiveaway = booster.source.kind == TDChatBoostSourceKindChatBoostSourceGiveaway;
+		NSString *title = name ?: (isGiveaway ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
+		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : TGBoostSourceTitle(booster.source);
 		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"identifier": [NSString stringWithFormat:@"booster.%lu", (unsigned long)index],
 			@"title": title,
