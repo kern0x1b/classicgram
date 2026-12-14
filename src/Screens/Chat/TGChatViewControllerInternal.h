@@ -1072,44 +1072,195 @@ BOOL TGChatIsPad(void);
 
 @end
 
-@interface TGChatViewController (ActionHandlers)
+@interface TGChatViewController (Document)
 
-- (void)forwardWithCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions;
-- (void)runPinOption:(NSString *)chosen;
-- (void)runSuggestPostTimingOption:(NSString *)title;
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId;
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId text:(NSString *)text;
-- (void)runModerationAction:(NSString *)action;
-- (void)performModerationAction:(NSString *)action;
-- (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
-- (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)performAddOfferWithSendDate:(int64_t)sendDate;
-- (void)performApproveSuggestedPost;
-- (void)performDeclineSuggestedPostWithComment:(NSString *)comment;
-- (void)showForwardOptions;
-- (void)showSuggestPostTimingSheet;
-- (NSString *)transcriptFor:(TGMessagePresentation *)m;
+- (void)finishSendingDocumentAtPath:(NSString *)path;
+- (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage;
+
+@end
+
+@interface TGChatViewController (Camera)
+
+- (void)takePhoto;
+- (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion;
+- (void)pastePhoto;
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
+- (void)sendPendingPastedImage;
+- (void)imagePickerController:(UIImagePickerController *)picker
+	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)presentSendPreviewForImage:(UIImage *)image
+						  videoPath:(NSString *)videoPath
+					  videoDuration:(NSTimeInterval)videoDuration
+						  videoSize:(CGSize)videoSize;
+- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
+
+@end
+
+@interface TGChatViewController (MediaLibrary)
+
+- (void)pickMusic;
+- (void)mediaPicker:(MPMediaPickerController *)mediaPicker
+	didPickMediaItems:(MPMediaItemCollection *)collection;
+- (void)mediaPickerDidCancel:(MPMediaPickerController *)mediaPicker;
+- (void)pickMedia;
+- (void)handleAttachPickOfMovie:(NSString *)moviePath image:(UIImage *)image assetURL:(NSURL *)assetURL;
+
+@end
+
+@interface TGChatViewController (SendLocation)
+
+- (void)stopLiveLocationTrackingCleanup;
+- (TGMessagePresentation *)trackedLiveLocationMessage;
+- (BOOL)liveLocationTrackingHasExpired;
+- (void)stopExpiredLiveLocationTracking;
+- (BOOL)chatHasPendingLiveLocationCountdown;
+- (void)refreshLiveLocationTimerState;
+- (void)liveLocationRefreshTimerFired;
+- (void)sendCurrentLocation;
+- (BOOL)startLocationUpdatesRequestingAuthorizationIfNeeded;
+- (void)scheduleLocationFetchTimeout;
+- (void)cancelLocationFetchTimeout;
+- (void)locationFetchTimedOut;
+- (void)prefetchVenueLocation;
+- (void)sendVenueWithCachedLocation:(CLLocation *)fix;
+- (void)locationManager:(CLLocationManager *)manager
+	 didUpdateLocations:(NSArray *)locations;
+- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error;
+- (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status;
+- (void)chooseLiveLocationPeriodForLatitude:(double)latitude
+								   longitude:(double)longitude
+									 heading:(NSInteger)heading
+									accuracy:(double)accuracy;
+- (void)startLiveLocationWithLatitude:(double)latitude
+							 longitude:(double)longitude
+							   heading:(NSInteger)heading
+							  accuracy:(double)accuracy
+								period:(NSInteger)period;
+
+@end
+
+@interface TGChatViewController (Contact)
+
+- (void)pickContact;
+- (BOOL)peoplePickerNavigationController:(ABPeoplePickerNavigationController *)picker
+	  shouldContinueAfterSelectingPerson:(ABRecordRef)person
+								 property:(ABPropertyID)property
+							   identifier:(ABMultiValueIdentifier)identifier;
+- (void)peoplePickerNavigationControllerDidCancel:(ABPeoplePickerNavigationController *)picker;
+
+@end
+
+@interface TGChatViewController (PhotoAlbum)
+
+- (void)pickPhotoAlbum;
+- (void)sendPickedPhotos:(NSArray *)paths spoiler:(BOOL)spoiler;
+- (void)sendAlbumBatch:(NSArray *)paths caption:(NSString *)caption spoiler:(BOOL)spoiler selfDestructSeconds:(NSInteger)selfDestructSeconds replyTo:(int64_t)replyToId options:(NSDictionary *)options;
+
+@end
+
+@interface TGChatViewController (MessageMenu)
+
 - (void)performMessageAction:(NSString *)action;
+
+@end
+
+@interface TGChatViewController (SuggestedPosts)
+
 - (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName;
+- (void)performApproveSuggestedPost;
 - (void)showDeclineSuggestedPostPrompt:(int64_t)messageId;
 - (void)beginSuggestPostForMessageId:(int64_t)messageId currentPrice:(NSString *)priceText;
+- (void)showSuggestPostTimingSheet;
+- (void)runSuggestPostTimingOption:(NSString *)title;
+- (void)performAddOfferWithSendDate:(int64_t)sendDate;
+- (void)performDeclineSuggestedPostWithComment:(NSString *)comment;
+
+@end
+
+@interface TGChatViewController (FactCheck)
+
 - (void)showFactCheckPromptForMessage:(int64_t)messageId existing:(NSString *)existing;
+- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
+
+@end
+
+@interface TGChatViewController (Delete)
+
+- (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
+- (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
+
+@end
+
+@interface TGChatViewController (Moderation)
+
 - (void)offerModerationForMessage:(TGMessagePresentation *)m;
+- (void)runModerationAction:(NSString *)action;
+- (void)performModerationAction:(NSString *)action;
+
+@end
+
+@interface TGChatViewController (Pin)
+
 - (void)showPinOptionsForMessage:(int64_t)messageId;
+- (void)runPinOption:(NSString *)chosen;
+
+@end
+
+@interface TGChatViewController (Forward)
+
+- (void)showForwardOptions;
+- (void)forwardWithCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions;
+- (void)forwardChunks:(NSArray *)idChunks
+			  atIndex:(NSUInteger)chunkIndex
+			   toChat:(int64_t)toChatId
+			   asCopy:(BOOL)asCopy
+	   removeCaptions:(BOOL)removeCaptions
+			   silent:(BOOL)silent
+			forwarded:(NSUInteger)forwardedSoFar
+		   completion:(void (^)(NSUInteger))completion;
+- (void)reportForwardProblems:(NSArray *)problemTargets requestedPerTarget:(NSUInteger)requestedPerTarget;
+
+@end
+
+@interface TGChatViewController (Quote)
+
 - (void)pickQuoteFromMessage:(TGMessagePresentation *)m;
+
+@end
+
+@interface TGChatViewController (Transcription)
+
 - (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m;
+- (NSString *)transcriptFor:(TGMessagePresentation *)m;
 - (void)transcribeMessage:(int64_t)messageId;
 - (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId;
 - (BOOL)transcriptionUpsellRequiredFor:(NSString *)errorMessage;
 - (void)showTranscriptionFailureAlertFor:(NSString *)errorMessage;
+
+@end
+
+@interface TGChatViewController (Translation)
+
 - (void)translateMessage:(int64_t)messageId;
 - (void)autoTranslateMessagesIfNeeded:(NSArray *)messages;
 - (void)revertAutoTranslatedMessages;
-- (void)summarizeMessage:(int64_t)messageId;
 
 @end
+
+@interface TGChatViewController (Summary)
+
+- (void)summarizeMessage:(int64_t)messageId;
+- (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
+
+@end
+
+@interface TGChatViewController (Report)
+
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId;
+- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId text:(NSString *)text;
+
+@end
+
 
 @interface TGChatViewController (Checklist)
 
@@ -1188,46 +1339,6 @@ BOOL TGChatIsPad(void);
 
 @end
 
-@interface TGChatViewController (AttachmentPickers)
-
-- (void)takePhoto;
-- (void)pastePhoto;
-- (void)pickMusic;
-- (void)pickMedia;
-- (void)pickContact;
-- (void)sendCurrentLocation;
-- (BOOL)startLocationUpdatesRequestingAuthorizationIfNeeded;
-- (void)scheduleLocationFetchTimeout;
-- (void)cancelLocationFetchTimeout;
-- (void)prefetchVenueLocation;
-- (void)sendVenueWithCachedLocation:(CLLocation *)fix;
-- (void)stopLiveLocationTrackingCleanup;
-- (void)stopExpiredLiveLocationTracking;
-- (void)refreshLiveLocationTimerState;
-- (void)sendPendingPastedImage;
-- (void)pickPhotoAlbum;
-- (void)sendPickedPhotos:(NSArray *)paths spoiler:(BOOL)spoiler;
-- (void)sendAlbumBatch:(NSArray *)paths caption:(NSString *)caption spoiler:(BOOL)spoiler selfDestructSeconds:(NSInteger)selfDestructSeconds replyTo:(int64_t)replyToId options:(NSDictionary *)options;
-- (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion;
-- (void)presentSendPreviewForImage:(UIImage *)image
-						  videoPath:(NSString *)videoPath
-					  videoDuration:(NSTimeInterval)videoDuration
-						  videoSize:(CGSize)videoSize;
-- (void)mediaPickerDidCancel:(MPMediaPickerController *)mediaPicker;
-- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error;
-- (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status;
-- (void)peoplePickerNavigationControllerDidCancel:(ABPeoplePickerNavigationController *)picker;
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
-- (void)handleAttachPickOfMovie:(NSString *)moviePath image:(UIImage *)image assetURL:(NSURL *)assetURL;
-- (void)finishSendingDocumentAtPath:(NSString *)path;
-- (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage;
-- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray *)locations;
-- (BOOL)peoplePickerNavigationController:(ABPeoplePickerNavigationController *)picker
-	  shouldContinueAfterSelectingPerson:(ABRecordRef)person
-								 property:(ABPropertyID)property
-							   identifier:(ABMultiValueIdentifier)identifier;
-
-@end
 
 @interface TGChatViewController (Stickers)
 
