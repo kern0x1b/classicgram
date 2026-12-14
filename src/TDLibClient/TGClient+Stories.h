@@ -1,6 +1,7 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
 #import "TGStoryPeriod.h"
+#import "TDNetworkType.h"
 
 @class TDError;
 @class TDInputStoryArea;
@@ -218,7 +219,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 								 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
 - (void)setStoryPreloading:(BOOL)preload
-				  onNetwork:(NSString *)type
+				  onNetwork:(TDNetworkTypeKind)kind
 				 completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - account switch

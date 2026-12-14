@@ -1,21 +1,21 @@
 #import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadPresets.h"
 
+static TDNetworkTypeKind TGAutoDownloadModelKind(id model) {
+	return [model isKindOfClass:[NSNumber class]] ? (TDNetworkTypeKind)[model integerValue] : TDNetworkTypeKindUnknown;
+}
+
 NSString *TGAutoDownloadNetworkKind(id kind) {
-	return [kind isKindOfClass:[NSString class]] ? kind : nil;
+	return TGAutoDownloadNetworkNameForKind(TGAutoDownloadModelKind(kind));
 }
 
 NSString *TGAutoDownloadNetworkTitle(id kind) {
-	if (![kind isKindOfClass:[NSString class]])
-		return nil;
-	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
-	NSUInteger index = [kinds indexOfObject:kind];
-	NSArray *titles = [TGAutoDownloadPresets networkTitles];
-	return index < titles.count ? [titles objectAtIndex:index] : nil;
+	return [TGAutoDownloadPresets titleForNetwork:TGAutoDownloadModelKind(kind)];
 }
 
 NSString *TGAutoDownloadNetworkDetail(id kind) {
-	if (![kind isKindOfClass:[NSString class]])
+	TDNetworkTypeKind networkKind = TGAutoDownloadModelKind(kind);
+	if (networkKind == TDNetworkTypeKindUnknown)
 		return nil;
-	return [TGAutoDownloadPresets detailForNetwork:kind];
+	return [TGAutoDownloadPresets detailForNetwork:networkKind];
 }

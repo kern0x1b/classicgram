@@ -43,37 +43,49 @@ TDNetworkType *TGAutoDownloadNetworkType(TDNetworkTypeKind kind) {
 	return nil;
 }
 
-TDNetworkTypeKind TGAutoDownloadNetworkKindNamed(NSString *name) {
-	static const TDNetworkTypeKind kinds[] = {
-		TDNetworkTypeKindNetworkTypeWiFi,
-		TDNetworkTypeKindNetworkTypeMobile,
-		TDNetworkTypeKindNetworkTypeMobileRoaming,
-		TDNetworkTypeKindNetworkTypeOther,
-		TDNetworkTypeKindNetworkTypeNone,
-	};
-	for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++) {
-		if ([TGAutoDownloadNetworkNameForKind(kinds[i]) isEqualToString:name])
-			return kinds[i];
+NSString *TGAutoDownloadPresetName(TGAutoDownloadPreset preset) {
+	switch (preset) {
+		case TGAutoDownloadPresetNone:
+			return nil;
+		case TGAutoDownloadPresetLow:
+			return @"low";
+		case TGAutoDownloadPresetMedium:
+			return @"medium";
+		case TGAutoDownloadPresetHigh:
+			return @"high";
 	}
-	return TDNetworkTypeKindUnknown;
-}
-
-TDNetworkType *TGAutoDownloadNetworkTypeNamed(NSString *name) {
-	return TGAutoDownloadNetworkType(TGAutoDownloadNetworkKindNamed(name));
-}
-
-TDAutoDownloadSettings *TGAutoDownloadPresetNamed(TDAutoDownloadSettingsPresets *presets, NSString *name) {
-	if ([name isEqualToString:@"low"])
-		return presets.low;
-	if ([name isEqualToString:@"medium"])
-		return presets.medium;
-	if ([name isEqualToString:@"high"])
-		return presets.high;
 	return nil;
 }
 
-TDError *TGAutoDownloadMissingPresetError(NSString *name) {
-	NSString *message = [NSString stringWithFormat:@"auto-download preset %@ is missing from TDLib", name];
+TGAutoDownloadPreset TGAutoDownloadPresetNamed(NSString *name) {
+	static const TGAutoDownloadPreset presets[] = {
+		TGAutoDownloadPresetLow,
+		TGAutoDownloadPresetMedium,
+		TGAutoDownloadPresetHigh,
+	};
+	for (size_t i = 0; i < sizeof(presets) / sizeof(presets[0]); i++) {
+		if ([TGAutoDownloadPresetName(presets[i]) isEqualToString:name])
+			return presets[i];
+	}
+	return TGAutoDownloadPresetNone;
+}
+
+TDAutoDownloadSettings *TGAutoDownloadPresetSettings(TDAutoDownloadSettingsPresets *presets, TGAutoDownloadPreset preset) {
+	switch (preset) {
+		case TGAutoDownloadPresetNone:
+			return nil;
+		case TGAutoDownloadPresetLow:
+			return presets.low;
+		case TGAutoDownloadPresetMedium:
+			return presets.medium;
+		case TGAutoDownloadPresetHigh:
+			return presets.high;
+	}
+	return nil;
+}
+
+TDError *TGAutoDownloadMissingPresetError(TGAutoDownloadPreset preset) {
+	NSString *message = [NSString stringWithFormat:@"auto-download preset %@ is missing from TDLib", TGAutoDownloadPresetName(preset)];
 	return [[TDError alloc] initWithCode:TGAutoDownloadMissingPresetCode message:message];
 }
 

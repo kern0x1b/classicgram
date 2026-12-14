@@ -38,11 +38,11 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 	completion([TGAutoDownloadPresets networkKinds], nil);
 }
 
-- (void)selectModel:(NSString *)kind {
-	[self openNetworkKind:kind];
+- (void)selectModel:(NSNumber *)kind {
+	[self openNetworkKind:(TDNetworkTypeKind)kind.integerValue];
 }
 
-- (void)openNetworkKind:(NSString *)kind {
+- (void)openNetworkKind:(TDNetworkTypeKind)kind {
 	[self.navigationController pushViewController:[[TGAutoDownloadKindViewController alloc] initWithNetworkKind:kind] animated:YES];
 }
 
@@ -71,7 +71,8 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 }
 
 - (void)writeLessCallData:(BOOL)useLess completion:(void (^)(TDError *error))completion {
-	NSArray *kinds = @[ @"wifi", @"mobile", @"roaming", @"other" ];
+	NSArray *kinds = @[ @(TDNetworkTypeKindNetworkTypeWiFi), @(TDNetworkTypeKindNetworkTypeMobile),
+			@(TDNetworkTypeKindNetworkTypeMobileRoaming), @(TDNetworkTypeKindNetworkTypeOther) ];
 	__block NSUInteger remaining = kinds.count;
 	__block TDError *firstError = nil;
 	void (^finishOne)(TDError *) = ^(TDError *error) {
@@ -84,8 +85,8 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 			completion(firstError);
 	};
 
-	for (NSString *kind in kinds) {
-		TDNetworkType *type = TGAutoDownloadNetworkTypeNamed(kind);
+	for (NSNumber *kind in kinds) {
+		TDNetworkType *type = TGAutoDownloadNetworkType((TDNetworkTypeKind)kind.integerValue);
 		TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:type];
 		if (stored) {
 			[TGSettingsService setAutoDownloadSettings:TGAutoDownloadSettingsWithLessCallData(stored, useLess)
@@ -93,7 +94,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 											completion:finishOne];
 			continue;
 		}
-		[TGSettingsService autoDownloadPresetNamed:@"medium"
+		[TGSettingsService autoDownloadPreset:TGAutoDownloadPresetMedium
 										completion:^(TDAutoDownloadSettings *preset, TDError *error) {
 			if (!preset) {
 				finishOne(error);
