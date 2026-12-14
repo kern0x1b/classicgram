@@ -561,9 +561,6 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) BOOL draftRestored;
 @property (nonatomic, copy) NSData *reportTextOptionId;
 @property (nonatomic, assign) BOOL reportTextOptional;
-@property (nonatomic, strong) UIView *datePickerPanel;
-@property (nonatomic, strong) UIDatePicker *schedulePicker;
-@property (nonatomic, strong) UIBarButtonItem *scheduleDoneButton;
 @property (nonatomic, strong) UIImage *pendingPastedImage;
 @property (nonatomic, strong) UILongPressGestureRecognizer *messageHold;
 @property (nonatomic, strong) UITapGestureRecognizer *backgroundTap;
@@ -950,6 +947,9 @@ BOOL TGChatIsPad(void);
 - (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload;
 - (void)playEffectBurstWithEmoji:(NSString *)emoji;
 - (void)showSchedulePicker;
+- (NSString *)suggestPostDoneTitleForDate:(NSDate *)date;
+- (void)commitSchedulePickedDate:(NSDate *)when moving:(int64_t)moving suggestingPost:(int64_t)suggestingPost;
+- (void)commitScheduleWhenOnline;
 
 @end
 

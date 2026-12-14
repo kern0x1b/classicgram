@@ -1,3 +1,4 @@
+#import "TGDatePickerSheet.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
@@ -510,79 +511,20 @@
 }
 
 - (void)askCustomMuteForChat:(int64_t)chatId {
-	if (self.mutePickerPanel)
-		return;
-	self.chatPendingCustomMute = chatId;
-
-	UIView *rootView = self.navigationController.view;
-	CGRect b = rootView.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor colorWithWhite:0.85f alpha:1.0f];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth |
-		UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissMutePicker)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-							 target:self
-							 action:@selector(commitMutePicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeCountDownTimer;
-	picker.minuteInterval = 5;
-	picker.countDownDuration = 12 * 3600;
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.mutePicker = picker;
-	self.mutePickerPanel = panel;
-
-	[rootView addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight,
-			b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissMutePicker {
-	UIView *panel = self.mutePickerPanel;
-	self.chatPendingCustomMute = 0;
-	if (!panel)
-		return;
-	self.mutePickerPanel = nil;
-	self.mutePicker = nil;
-	CGRect gone = panel.frame;
-	gone.origin.y = panel.superview.bounds.size.height;
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = gone;
-	} completion:^(BOOL finished) {
-		[panel removeFromSuperview];
-	}];
-}
-
-- (void)commitMutePicker {
-	int64_t chatId = self.chatPendingCustomMute;
-	NSInteger value = (NSInteger)self.mutePicker.countDownDuration;
-	[self dismissMutePicker];
-	if (!chatId || value <= 0)
-		return;
-	self.actionChat = nil;
-	[self setChat:chatId muteForSeconds:value];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeCountDownTimer];
+	sheet.minuteInterval = 5;
+	sheet.countDownDuration = 12 * 3600;
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		NSInteger value = (NSInteger)picked.countDownDuration;
+		TGChatListViewController *strongSelf = weakSelf;
+		if (action != TGDatePickerSheetActionDone || !strongSelf || !chatId || value <= 0)
+			return;
+		strongSelf.actionChat = nil;
+		[strongSelf setChat:chatId muteForSeconds:value];
+	};
+	[sheet showFromRect:CGRectMake(self.menuPoint.x, self.menuPoint.y, 1.0f, 1.0f)
+				 inView:self.navigationController.view];
 }
 
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {

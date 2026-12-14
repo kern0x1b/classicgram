@@ -172,7 +172,11 @@
 			 cancelButtonIndex:&cancelButtonIndex];
 	self.actionKeys = keys;
 	sheet.tag = 2;
-	[self presentSheet:sheet];
+	CGRect anchor = [self rectForUserRow:u];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && !CGRectIsNull(anchor))
+		[sheet showFromRect:anchor inView:self.tableView animated:YES];
+	else
+		[self presentSheet:sheet];
 }
 
 - (void)startSecretChatWithUser:(TDUser *)u {
