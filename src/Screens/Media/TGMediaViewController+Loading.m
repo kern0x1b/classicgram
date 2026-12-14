@@ -7,7 +7,7 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
@@ -77,7 +77,7 @@
 									  return;
 								  if (error != nil) {
 									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  [[[TGAlertView alloc] initWithTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 									  return;
 								  }
 								  [strongSelf applyPageResult:messages
@@ -159,7 +159,7 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  [[[TGAlertView alloc] initWithTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 									  return;
 								  }
 								  TDMessage *top = messages.firstObject;

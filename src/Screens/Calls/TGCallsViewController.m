@@ -25,7 +25,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const NSInteger kCallPageSize = 50;
@@ -433,10 +433,7 @@ static BOOL TGCallsTabletLayout(void) {
 					  [innerSelf reloadClearingRows:YES];
 					  return;
 				  }
-				  [TGSnackbar showInView:[innerSelf sheetHostView]
-									text:TGStr_CallList_CouldNotClearHistory()
-								 seconds:2
-								onCommit:nil];
+				  [[[TGAlertView alloc] initWithTitle:TGStr_CallList_CouldNotClearHistory() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			  }];
 		  }
 			   target:self];
