@@ -774,6 +774,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.noteStage = TGNoteStagePreview;
 	self.reviewing = YES;
 	[self stopSession];
+	[self removePreviewEndObservers];
 
 	self.noteDiscard.transform = CGAffineTransformMakeScale(0.6f, 0.6f);
 	self.noteSend.transform = CGAffineTransformMakeScale(0.6f, 0.6f);
@@ -1196,6 +1197,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 - (void)enterReview {
 	self.reviewing = YES;
 	[self stopSession];
+	[self removePreviewEndObservers];
 
 	self.timeBadge.hidden = YES;
 	self.cancel.hidden = NO;
@@ -1232,7 +1234,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.player play];
 }
 
-- (void)resetToCamera {
+- (void)removePreviewEndObservers {
 	if (self.circlePreviewReachedEndObserverToken) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.circlePreviewReachedEndObserverToken];
 		self.circlePreviewReachedEndObserverToken = nil;
@@ -1241,6 +1243,10 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.stagePreviewReachedEndObserverToken];
 		self.stagePreviewReachedEndObserverToken = nil;
 	}
+}
+
+- (void)resetToCamera {
+	[self removePreviewEndObservers];
 	[self.player pause];
 	self.player = nil;
 	[self.playerLayer removeFromSuperlayer];

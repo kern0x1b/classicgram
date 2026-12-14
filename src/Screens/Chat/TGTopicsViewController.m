@@ -118,7 +118,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (payload.chatId != self.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
 		[strongSelf loadFirstPage];
 	}];
