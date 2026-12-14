@@ -1,6 +1,7 @@
 #import "TGClient+Messages.h"
 #import "TDLib.h"
 #import "TGOpenTiming.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatHistoryCache.h"
@@ -1143,7 +1144,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 	return [TGLinkPreviewView sizeForPreview:preview
 									   image:[self previewImageFor:preview]
-									maxWidth:[self maxBubbleWidthFor:m] - 2 * kPadH];
+									maxWidth:[self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH];
 }
 
 - (NSArray *)chipsFor:(TGMessagePresentation *)m {
@@ -1161,7 +1162,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	if (!chips.count)
 		return CGSizeZero;
 
-	CGFloat maxW = [self maxBubbleWidthFor:m] - 2 * kPadH;
+	CGFloat maxW = [self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH;
 	CGFloat floorW = [TGReactionChipsView rowHeight] * 2;
 	if (maxW < floorW)
 		maxW = floorW;
@@ -1219,7 +1220,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	CGFloat fixed = insets.top - self.shortContentInset;
 	CGFloat room = self.table.bounds.size.height - fixed - insets.bottom;
 	NSInteger rows = [self displayRowCount];
-	if (self.shortContentInset <= 0 && rows * kSystemPlateHeight > room)
+	if (self.shortContentInset <= 0 && rows * kMessageLayoutSystemPlateHeight > room)
 		return;
 	CGFloat pad = rows ? room - self.table.contentSize.height : 0;
 	if (pad < 0)

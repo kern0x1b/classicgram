@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -106,7 +107,7 @@
 		[self.composeBanner addSubview:label];
 
 		UIView *hair = [[UIView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kRetinaPixel)];
+				CGRectMake(0, 0, b.size.width, kMessageLayoutRetinaPixel)];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;

@@ -12,6 +12,7 @@
 #import "TGChatLayoutContext.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
+#import "TGMessageStamp.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -120,8 +121,7 @@
 	}
 
 	resolved.bodyText = [self bubbleTextFor:m];
-	resolved.bodyRichLayout = [self bodyLayoutFor:m];
-	resolved.stampText = [self stampFor:m];
+	resolved.stampText = TGMessageStampText(m.message);
 	resolved.viewCountText = [self viewCountTextFor:m];
 
 	NSString *quoted = [self quoteTextFor:m];
@@ -133,8 +133,8 @@
 		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
 		resolved.quoteThumbnailSize = [self quoteThumbnailFor:m] ? CGSizeMake(32, 32) : CGSizeZero;
 
-		CGFloat quoteTextX = kPadH + (resolved.quoteThumbnailSize.width > 0 ? 45 : 8);
-		CGFloat quoteW = MAX([self maxBubbleWidthFor:m] - quoteTextX - kPadH, 40);
+		CGFloat quoteTextX = kMessageLayoutPadH + (resolved.quoteThumbnailSize.width > 0 ? 45 : 8);
+		CGFloat quoteW = MAX([self maxBubbleWidthFor:m] - quoteTextX - kMessageLayoutPadH, 40);
 		resolved.quoteRichLayout = [self quoteLayoutFor:m text:quoteBody width:quoteW];
 	}
 
@@ -154,6 +154,7 @@
 	}
 
 	resolved.pictureSize = [self imageSizeForRow:row];
+	resolved.bodyRichLayout = [self bodyLayoutFor:m mosaic:CGSizeZero picture:resolved.pictureSize];
 	resolved.pictureLoadFailed = [self pictureFailedFor:m] && ![self imageFor:m];
 	resolved.mediaBadgeText = [self mediaBadgeTextFor:m];
 
@@ -207,14 +208,16 @@
 
 		TGMessagePresentation *caption = [self albumCaptionMessageAtRow:row];
 		resolved.bodyText = caption ? [self bubbleTextFor:caption] : nil;
-		resolved.bodyRichLayout = caption ? [self bodyLayoutFor:caption] : nil;
+		resolved.bodyRichLayout = caption
+			? [self bodyLayoutFor:caption mosaic:resolved.mosaicSize picture:CGSizeZero]
+			: nil;
 	}
 
 	if ([m.message.content isKindOfClass:TDMessageCall.class] || [m.message.content isKindOfClass:TDMessageGroupCall.class]) {
 		NSString *title = m.callTitle.length ? m.callTitle : [self textOf:m];
 		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
-		NSString *stamp = [self stampFor:m];
+		NSString *stamp = TGMessageStampText(m.message);
 		resolved.callTitleText = title;
 		resolved.callDetailText = length.length
 			? [NSString stringWithFormat:@"%@, %@", stamp, length]

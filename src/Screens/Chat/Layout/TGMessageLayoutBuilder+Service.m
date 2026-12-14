@@ -6,7 +6,6 @@
 
 static const CGFloat kServicePhotoSide = 70.0f;
 static const CGFloat kServicePhotoGap = 8.0f;
-static const CGFloat kSystemPlateHeight = 21.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 	TGChatLayoutContext *context) {
@@ -28,14 +27,14 @@ TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 	}
 
 	CGFloat plateW = MIN(text.width, full - 60) + 20;
-	CGFloat plateH = kSystemPlateHeight + grown;
+	CGFloat plateH = kMessageLayoutSystemPlateHeight + grown;
 	CGFloat side = item.pictureSize.width > 0 ? kServicePhotoSide : 0;
 
 	computed.messageHeight = kMessageLayoutDayRowHeight + grown +
 		(side > 0 ? side + kServicePhotoGap : 0);
 
 	computed.row.bubble = CGRectMake(floor((full - plateW) / 2),
-		floor((kMessageLayoutDayRowHeight - kSystemPlateHeight) / 2), plateW, plateH);
+		floor((kMessageLayoutDayRowHeight - kMessageLayoutSystemPlateHeight) / 2), plateW, plateH);
 
 	computed.bubble.body = CGRectMake(0, 1, plateW, plateH - 2);
 	computed.parts = TGMessageLayoutPartBubble | TGMessageLayoutPartBody;
@@ -45,7 +44,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 		computed.parts |= TGMessageLayoutPartPicture;
 	}
 
-	computed.bubbleCornerRadius = kSystemPlateHeight / 2;
+	computed.bubbleCornerRadius = kMessageLayoutSystemPlateHeight / 2;
 	computed.bubbleBorderWidth = 0;
 	computed.sitsOnWallpaper = NO;
 	return computed;

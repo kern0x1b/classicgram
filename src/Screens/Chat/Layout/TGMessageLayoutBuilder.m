@@ -11,7 +11,7 @@
 #import "TGReactionPickerView.h"
 #import <string.h>
 
-const CGFloat kBubbleBudgetReferenceWidth = 320.0f;
+const CGFloat kMessageLayoutBudgetReferenceWidth = 320.0f;
 
 const CGFloat kMessageLayoutPadH = 10.0f;
 const CGFloat kMessageLayoutPadV = 5.0f;
@@ -29,10 +29,19 @@ const CGFloat kMessageLayoutUnreadRowHeight = 34.0f;
 const CGFloat kMessageLayoutSignatureHeight = 14.0f;
 const CGFloat kMessageLayoutSignatureTopGap = 2.0f;
 const CGFloat kMessageLayoutRetinaPixel = 0.5f;
-
-static const CGFloat kBubbleBudgetAtReference = 250.0f;
-static const CGFloat kBubbleOutgoingTrim = 12.0f;
-static const CGFloat kBubbleAvatarTrim = 40.0f;
+const CGFloat kMessageLayoutBudgetAtReference = 250.0f;
+const CGFloat kMessageLayoutOutgoingTrim = 12.0f;
+const CGFloat kMessageLayoutAvatarTrim = 40.0f;
+const CGFloat kMessageLayoutSenderAvatarRadius = kMessageLayoutAvatarSide * 0.12f;
+const CGFloat kMessageLayoutBubbleTailCap = 12.0f;
+const CGFloat kMessageLayoutViewsEyeWidth = 12.0f;
+const CGFloat kMessageLayoutViewsEyeHeight = 8.0f;
+const CGFloat kMessageLayoutViewsEyeGap = 3.0f;
+const CGFloat kMessageLayoutViewsTimeGap = 6.0f;
+const CGFloat kMessageLayoutStampLineHeight = 14.0f;
+const CGFloat kMessageLayoutLargeEmojiBaseSize = 94.0f;
+const NSUInteger kMessageLayoutLargeEmojiTextLimit = 64;
+const CGFloat kMessageLayoutSystemPlateHeight = 21.0f;
 static const CGFloat kSignatureHeight = kMessageLayoutSignatureHeight;
 static const CGFloat kSignatureTopGap = kMessageLayoutSignatureTopGap;
 static const CGFloat kChipsBubbleTopPad = 4.0f;
@@ -43,8 +52,6 @@ static const CGFloat kCommentsRowHeight = 32.0f;
 static const CGFloat kCommentsTopPad = 4.0f;
 static const CGFloat kCommentsBottomPad = 4.0f;
 static const CGFloat kBareStampBand = 14.0f;
-static const CGFloat kViewsEyeWidth = 12.0f;
-static const CGFloat kViewsTimeGap = 6.0f;
 static const CGFloat kPreviewBar = 2.0f;
 static const CGFloat kPreviewGap = 8.0f;
 static const CGFloat kPreviewThumb = 52.0f;
@@ -75,10 +82,10 @@ CGFloat TGMessageLayoutBubbleWidthBudget(TGChatLayoutContext *context) {
 		return kMessageLayoutBubbleMaxW;
 
 	CGFloat width = context.tableWidth;
-	if (width <= kBubbleBudgetReferenceWidth)
+	if (width <= kMessageLayoutBudgetReferenceWidth)
 		return kMessageLayoutBubbleMaxW;
 
-	return floor(width * (kBubbleBudgetAtReference / kBubbleBudgetReferenceWidth)) - kMessageLayoutBubbleTailOverhang;
+	return floor(width * (kMessageLayoutBudgetAtReference / kMessageLayoutBudgetReferenceWidth)) - kMessageLayoutBubbleTailOverhang;
 }
 
 TGMessageLayoutStampPlate TGMessageLayoutStampPlateMake(NSString *countText,
@@ -96,10 +103,10 @@ TGMessageLayoutStampPlate TGMessageLayoutStampPlateMake(NSString *countText,
 	plate.timeWidth = ceil([timeText sizeWithFont:font].width) + 1;
 
 	if (plate.showsViews) {
-		plate.eyeWidth = kViewsEyeWidth;
-		plate.eyeGap = 3.0f;
+		plate.eyeWidth = kMessageLayoutViewsEyeWidth;
+		plate.eyeGap = kMessageLayoutViewsEyeGap;
 		plate.countWidth = ceil([countText sizeWithFont:font].width) + 1;
-		plate.countGap = kViewsTimeGap;
+		plate.countGap = kMessageLayoutViewsTimeGap;
 	}
 	if (plate.showsTicks) {
 		plate.tickGap = 4.0f;
@@ -153,22 +160,32 @@ BOOL TGMessageLayoutRowIsAvatarIndented(TGMessageItem *item, __unused TGChatLayo
 		item.forwardAvatarChatId != 0;
 }
 
-CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context) {
-	BOOL outgoing = item.message.outgoing;
+CGFloat TGMessageLayoutMaxBubbleWidthFor(TGMessageBubbleWidthInputs inputs, TGChatLayoutContext *context) {
 	CGFloat w = TGMessageLayoutBubbleWidthBudget(context);
-	if (outgoing)
-		w -= kBubbleOutgoingTrim;
-	else if (TGMessageLayoutRowIsAvatarIndented(item, context))
-		w -= kBubbleAvatarTrim;
+	if (inputs.outgoing)
+		w -= kMessageLayoutOutgoingTrim;
+	else if (inputs.avatarIndented)
+		w -= kMessageLayoutAvatarTrim;
 
-	if (item.forwardOriginIsReachable)
+	if (inputs.forwardOriginIsReachable)
 		w -= (kMessageLayoutForwardJumpSide + kMessageLayoutForwardJumpGap);
 
 	CGFloat table = context.tableWidth;
 	if (table > 1)
-		w = MIN(w, table - TGMessageLayoutStampGutterWidth(item.viewCountText, item.stampText, outgoing));
+		w = MIN(w, table - TGMessageLayoutStampGutterWidth(inputs.viewCountText, inputs.stampText, inputs.outgoing));
 
 	return MAX(w, kMessageLayoutBubbleMinW);
+}
+
+CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context) {
+	TGMessageBubbleWidthInputs inputs = {
+		item.message.outgoing,
+		TGMessageLayoutRowIsAvatarIndented(item, context),
+		item.forwardOriginIsReachable,
+		item.viewCountText,
+		item.stampText,
+	};
+	return TGMessageLayoutMaxBubbleWidthFor(inputs, context);
 }
 
 CGFloat TGMessageLayoutHeadDecorationHeight(TGMessageItem *item) {
@@ -338,17 +355,88 @@ UIFont *TGMessageLayoutBodyFont(TGMessageItem *item, TGChatLayoutContext *contex
 	return [UIFont systemFontOfSize:context.baseFontSize];
 }
 
-CGFloat TGMessageLayoutCaptionWidthCap(TGMessageItem *item) {
-	if (item.mosaicSize.height > 0)
-		return item.mosaicSize.width >= kMessageLayoutCaptionMinWrapWidth
-			? item.mosaicSize.width
-			: 0;
-	TGMessageContentKind kind = item.message.kind;
+static BOOL TGIsEmojiPiece(NSString *piece) {
+	if (!piece.length)
+		return NO;
+	unichar high = [piece characterAtIndex:0];
+	UTF32Char code = high;
+	if (high >= 0xD800 && high <= 0xDBFF && piece.length > 1) {
+		unichar low = [piece characterAtIndex:1];
+		code = ((high - 0xD800) * 0x400) + (low - 0xDC00) + 0x10000;
+	}
+	if (code >= 0x1F000 && code <= 0x1FAFF)
+		return YES;
+	if (code >= 0x2600 && code <= 0x27BF)
+		return YES;
+	if (code >= 0x2B00 && code <= 0x2BFF)
+		return YES;
+	if (code >= 0x2190 && code <= 0x21FF)
+		return YES;
+	if (code >= 0xFE00 && code <= 0xFE0F)
+		return YES;
+	if (code == 0x200D || code == 0x203C || code == 0x2049)
+		return YES;
+	if (code == 0x00A9 || code == 0x00AE)
+		return YES;
+	if (code >= 0x2122 && code <= 0x2199)
+		return YES;
+	return NO;
+}
+
+NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text) {
+	if (!text.length || text.length > kMessageLayoutLargeEmojiTextLimit)
+		return 0;
+	__block NSInteger count = 0;
+	__block BOOL onlyEmoji = YES;
+	[text enumerateSubstringsInRange:NSMakeRange(0, text.length)
+							 options:NSStringEnumerationByComposedCharacterSequences
+						  usingBlock:^(NSString *piece, NSRange range,
+							  NSRange enclosing, BOOL *stop) {
+							  if (!TGIsEmojiPiece(piece)) {
+								  onlyEmoji = NO;
+								  *stop = YES;
+								  return;
+							  }
+							  count++;
+						  }];
+	return onlyEmoji ? count : 0;
+}
+
+CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count) {
+	static const CGFloat multipliers[] = {
+		1.0f, 0.84f, 0.69f, 0.53f, 0.46f, 0.38f, 0.32f, 0.27f, 0.24f};
+	const NSInteger known = (NSInteger)(sizeof(multipliers) / sizeof(multipliers[0]));
+	CGFloat multiplier = (count >= 1 && count <= known)
+		? multipliers[count - 1]
+		: 0.21f;
+	return floor(kMessageLayoutLargeEmojiBaseSize * multiplier);
+}
+
+UIFont *TGMessageLayoutBareEmojiFont(NSString *text) {
+	return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(MAX(TGMessageLayoutOnlyEmojiCount(text), 1))];
+}
+
+CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture) {
+	if (mosaic.height > 0)
+		return mosaic.width >= kMessageLayoutCaptionMinWrapWidth ? mosaic.width : 0;
 	BOOL captioned = kind == TGMessageContentKindPhoto || kind == TGMessageContentKindVideo ||
 		kind == TGMessageContentKindAnimation;
-	if (captioned && item.pictureSize.width >= kMessageLayoutCaptionMinWrapWidth)
-		return item.pictureSize.width;
+	if (captioned && picture.width >= kMessageLayoutCaptionMinWrapWidth)
+		return picture.width;
 	return 0;
+}
+
+CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind kind, CGSize mosaic, CGSize picture) {
+	CGFloat maxW = floor(bubbleWidth - 2 * kMessageLayoutPadH);
+	CGFloat cap = TGMessageLayoutCaptionWidthCapFor(kind, mosaic, picture);
+	if (cap > 0)
+		maxW = MIN(maxW, cap);
+	return maxW;
+}
+
+CGFloat TGMessageLayoutBodyMaxWidthForItem(TGMessageItem *item, TGChatLayoutContext *context) {
+	return TGMessageLayoutBodyMaxWidth(TGMessageLayoutMaxBubbleWidth(item, context),
+		item.message.kind, item.mosaicSize, item.pictureSize);
 }
 
 CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context) {
@@ -357,10 +445,7 @@ CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context
 		return CGSizeZero;
 	if (item.bodyRichLayout)
 		return item.bodyRichLayout.size;
-	CGFloat maxW = TGMessageLayoutMaxBubbleWidth(item, context) - 2 * kMessageLayoutPadH;
-	CGFloat cap = TGMessageLayoutCaptionWidthCap(item);
-	if (cap > 0)
-		maxW = MIN(maxW, cap);
+	CGFloat maxW = TGMessageLayoutBodyMaxWidthForItem(item, context);
 	return TGEmojiTextSize(text, TGMessageLayoutBodyFont(item, context),
 		CGSizeMake(maxW, 10000), NSLineBreakByWordWrapping, 0);
 }
@@ -432,9 +517,6 @@ CGFloat TGMessageLayoutGenericBubbleWidth(TGMessageItem *item,
 	return MIN(bubbleW, maxBubbleW);
 }
 
-static const CGFloat kRetinaPixel = kMessageLayoutRetinaPixel;
-static const CGFloat kStampLineHeight = 14.0f;
-static const CGFloat kViewsEyeHeight = 8.0f;
 static const CGFloat kForwardJumpSlop = 4.0f;
 
 static CGRect TGMessageLayoutForwardJumpFrame(CGRect anchor, BOOL outgoing) {
@@ -458,7 +540,7 @@ TGMessageLayoutStampGeometry TGMessageLayoutPlaceStampBesideBox(TGMessageItem *i
 	if (!stampText.length) {
 		CGRect stampless = CGRectMake(
 			outgoing ? CGRectGetMinX(box) : CGRectGetMaxX(box),
-			CGRectGetMaxY(box) - 25 - kRetinaPixel, 0, 21);
+			CGRectGetMaxY(box) - 25 - kMessageLayoutRetinaPixel, 0, 21);
 		if (item.forwardOriginIsReachable) {
 			geo.showsForwardJump = YES;
 			geo.forwardJump = TGMessageLayoutForwardJumpFrame(stampless, outgoing);
@@ -474,9 +556,9 @@ TGMessageLayoutStampGeometry TGMessageLayoutPlaceStampBesideBox(TGMessageItem *i
 
 	CGFloat dateY = CGRectGetMaxY(box) - 22;
 	CGRect badge = CGRectMake(
-		outgoing ? (CGRectGetMinX(box) - 2 - kRetinaPixel - plate.width)
+		outgoing ? (CGRectGetMinX(box) - 2 - kMessageLayoutRetinaPixel - plate.width)
 				 : (CGRectGetMaxX(box) + 2),
-		dateY - 3 - kRetinaPixel, plate.width, 21);
+		dateY - 3 - kMessageLayoutRetinaPixel, plate.width, 21);
 
 	CGFloat run = item.forwardOriginIsReachable
 		? (kMessageLayoutForwardJumpSide + kMessageLayoutForwardJumpGap)
@@ -494,14 +576,14 @@ TGMessageLayoutStampGeometry TGMessageLayoutPlaceStampBesideBox(TGMessageItem *i
 	geo.showsStamp = YES;
 	geo.platePlate = badge;
 	geo.plateTime = CGRectMake(badge.origin.x + plate.timeOffset, dateY,
-		plate.timeWidth, kStampLineHeight);
+		plate.timeWidth, kMessageLayoutStampLineHeight);
 	geo.showsViews = plate.showsViews;
 	if (plate.showsViews) {
 		geo.plateEye = CGRectMake(badge.origin.x + plate.eyeOffset,
-			dateY + floor((kStampLineHeight - kViewsEyeHeight) / 2),
-			plate.eyeWidth, kViewsEyeHeight);
+			dateY + floor((kMessageLayoutStampLineHeight - kMessageLayoutViewsEyeHeight) / 2),
+			plate.eyeWidth, kMessageLayoutViewsEyeHeight);
 		geo.plateViews = CGRectMake(badge.origin.x + plate.countOffset, dateY,
-			plate.countWidth, kStampLineHeight);
+			plate.countWidth, kMessageLayoutStampLineHeight);
 	}
 	geo.showsTicks = plate.showsTicks;
 	if (plate.showsTicks) {
@@ -551,8 +633,6 @@ TGMessageLayoutComputed TGMessageLayoutWithReactions(TGMessageLayoutComputed com
 	}
 	return computed;
 }
-
-static const CGFloat kMessageLayoutBubbleTailCap = 12.0f;
 
 UIImage *TGMessageLayoutBubbleArtwork(BOOL tall, BOOL outgoing) {
 	NSString *name = outgoing ? @"Msg_Out" : @"Msg_In";

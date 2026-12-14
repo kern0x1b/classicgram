@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatService.h"
@@ -442,7 +443,7 @@ static NSString *TGSenderAvatarDiskKey(NSString *photoKey) {
 	if (!photoKey.length)
 		return nil;
 	return [NSString stringWithFormat:@"senderavatar_%@_%d", photoKey,
-		(int)kAvatarSide];
+		(int)kMessageLayoutAvatarSide];
 }
 
 static CGFloat TGSenderAvatarScale(void) {
@@ -466,9 +467,9 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	NSString *initials = name.length ? TGSafeFirstCharacter(name) : @"?";
 	UIImage *placeholder = TGImageWithRoundedCorners(
 		[TGIcons avatarWithInitials:initials.uppercaseString
-							   size:kAvatarSide
+							   size:kMessageLayoutAvatarSide
 						   colourId:userId],
-		kSenderAvatarRadius);
+		kMessageLayoutSenderAvatarRadius);
 	self.senderAvatars[key] = placeholder;
 
 	if ([self.senderAvatarsRequested containsObject:key])
@@ -479,7 +480,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	void (^fetch)(NSNumber *) = ^(NSNumber *fileId) {
 		if (!fileId)
 			return;
-		CGFloat sidePixels = kAvatarSide * [UIScreen mainScreen].scale;
+		CGFloat sidePixels = kMessageLayoutAvatarSide * [UIScreen mainScreen].scale;
 		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 			if (!path.length)
 				return;
@@ -488,13 +489,13 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 				if (!photo)
 					return;
 				UIImage *square = TGImageDrawnAtPointSize(photo,
-					CGSizeMake(kAvatarSide, kAvatarSide));
+					CGSizeMake(kMessageLayoutAvatarSide, kMessageLayoutAvatarSide));
 				NSString *writeKey = TGSenderAvatarDiskKey(
 					[TGContactsService photoKeyForUserId:userId]);
 				if (square && writeKey)
 					[TGDiskCache storeImage:square forKey:writeKey];
 				UIImage *sized = TGImageWithRoundedCorners(square,
-					kSenderAvatarRadius);
+					kMessageLayoutSenderAvatarRadius);
 				dispatch_async(dispatch_get_main_queue(), ^{
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
@@ -531,7 +532,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	CGFloat scale = TGSenderAvatarScale();
 	dispatch_async(TGImageDecodeQueue(), ^{
 		UIImage *stored = [TGDiskCache imageForKey:diskKey scale:scale];
-		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kSenderAvatarRadius) : nil;
+		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kMessageLayoutSenderAvatarRadius) : nil;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -578,9 +579,9 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	NSString *initials = name.length ? TGSafeFirstCharacter(name) : @"?";
 	UIImage *placeholder = TGImageWithRoundedCorners(
 		[TGIcons avatarWithInitials:initials.uppercaseString
-							   size:kAvatarSide
+							   size:kMessageLayoutAvatarSide
 						   colourId:chatId],
-		kSenderAvatarRadius);
+		kMessageLayoutSenderAvatarRadius);
 	self.senderChatAvatars[key] = placeholder;
 
 	if ([self.senderChatAvatarsRequested containsObject:key])
@@ -591,7 +592,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	void (^fetch)(NSNumber *) = ^(NSNumber *fileId) {
 		if (!fileId || [fileId longLongValue] <= 0)
 			return;
-		CGFloat sidePixels = kAvatarSide * [UIScreen mainScreen].scale;
+		CGFloat sidePixels = kMessageLayoutAvatarSide * [UIScreen mainScreen].scale;
 		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 			if (!path.length)
 				return;
@@ -600,12 +601,12 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 				if (!photo)
 					return;
 				UIImage *square = TGImageDrawnAtPointSize(photo,
-					CGSizeMake(kAvatarSide, kAvatarSide));
+					CGSizeMake(kMessageLayoutAvatarSide, kMessageLayoutAvatarSide));
 				NSString *writeKey = TGChatAvatarDiskKey(chatId);
 				if (square && writeKey)
 					[TGDiskCache storeImage:square forKey:writeKey];
 				UIImage *sized = TGImageWithRoundedCorners(square,
-					kSenderAvatarRadius);
+					kMessageLayoutSenderAvatarRadius);
 				dispatch_async(dispatch_get_main_queue(), ^{
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
@@ -639,7 +640,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	CGFloat scale = TGSenderAvatarScale();
 	dispatch_async(TGImageDecodeQueue(), ^{
 		UIImage *stored = [TGDiskCache imageForKey:diskKey scale:scale];
-		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kSenderAvatarRadius) : nil;
+		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kMessageLayoutSenderAvatarRadius) : nil;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
