@@ -10,16 +10,16 @@ TGTestOutcome TGSavedMessagesTextTestFilterForEachScope(void) {
 	TGTestExpectTrue(&outcome, TGSavedFilterForScope(0) == nil,
 			"the chats scope searches everything, so it must send no filter at all");
 	TGTestExpectTrue(&outcome,
-			[TGSavedFilterForScope(1) isEqualToString:@"searchMessagesFilterPhotoAndVideo"],
+			[TGSavedFilterForScope(1) isKindOfClass:TDSearchMessagesFilterPhotoAndVideo.class],
 			"the media scope must name the schema's own photo-and-video filter");
 	TGTestExpectTrue(&outcome,
-			[TGSavedFilterForScope(2) isEqualToString:@"searchMessagesFilterDocument"],
+			[TGSavedFilterForScope(2) isKindOfClass:TDSearchMessagesFilterDocument.class],
 			"the files scope maps to the document filter");
 	TGTestExpectTrue(&outcome,
-			[TGSavedFilterForScope(3) isEqualToString:@"searchMessagesFilterAudio"],
+			[TGSavedFilterForScope(3) isKindOfClass:TDSearchMessagesFilterAudio.class],
 			"the music scope maps to the audio filter, not the voice-note one");
 	TGTestExpectTrue(&outcome,
-			[TGSavedFilterForScope(4) isEqualToString:@"searchMessagesFilterUrl"],
+			[TGSavedFilterForScope(4) isKindOfClass:TDSearchMessagesFilterUrl.class],
 			"the links scope maps to the url filter");
 	TGTestExpectTrue(&outcome, TGSavedFilterForScope(5) == nil,
 			"a scope index the scope bar cannot produce must fall back to no filter rather than a wrong one");

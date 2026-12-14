@@ -154,10 +154,9 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	}];
 }
 
-- (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
+- (void)messageCountInChat:(int64_t)chatId filter:(TDSearchMessagesFilter *)filter
 				completion:(void (^)(NSInteger))completion {
-	TDSearchMessagesFilter *typedFilter = [[TDClassForTypeName(filter ?: @"searchMessagesFilterEmpty") alloc] init];
-	[self tdGetChatMessageCountWithChatId:chatId topicId:nil filter:typedFilter returnLocal:NO completion:^(TDCount *result, TDError *error) {
+	[self tdGetChatMessageCountWithChatId:chatId topicId:nil filter:filter returnLocal:NO completion:^(TDCount *result, TDError *error) {
 		if (!completion)
 			return;
 		if (!result) {

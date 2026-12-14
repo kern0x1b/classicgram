@@ -35,7 +35,7 @@ NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *fi
 TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item);
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
-NSString *TGMediaFilterForScope(NSInteger scope);
+TDSearchMessagesFilter *TGMediaFilterForScope(NSInteger scope);
 BOOL TGMediaScopeIsGrid(NSInteger scope);
 NSString *TGMediaEmptyTextForScope(NSInteger scope);
 NSString *TGMediaMonthForDate(NSInteger date);
