@@ -296,7 +296,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 		TGStarsDetailViewController *strongDetail = weakDetail;
 		if (!strongSelf || !strongDetail)
 			return;
-		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.tappedRowRect toView:nil];
+		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.selectedRowRect toView:nil];
 		[strongSelf pickUserWithTitle:TGStr_PeerInfo_Gifts_SendGift()
 							  handler:^(int64_t userId, NSString *name) {
 								  typeof(self) innerSelf = weakSelf;
@@ -314,7 +314,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 		TGStarsDetailViewController *strongDetail = weakDetail;
 		if (!strongSelf || !strongDetail)
 			return;
-		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.tappedRowRect toView:nil];
+		CGRect anchor = [strongDetail.tableView convertRect:strongDetail.selectedRowRect toView:nil];
 		[strongSelf pickChatWithHandler:^(int64_t chatId) {
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf)
@@ -368,7 +368,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
-									   [strongSelf sendCatalogueGift:available toUser:presetUserId name:presetName anchor:[presetWeakController.tableView convertRect:presetWeakController.tappedRowRect toView:nil]];
+									   [strongSelf sendCatalogueGift:available toUser:presetUserId name:presetName anchor:[presetWeakController.tableView convertRect:presetWeakController.selectedRowRect toView:nil]];
 							   })];
 	} else if (self.giftPresetChatId) {
 		int64_t presetChatId = self.giftPresetChatId;
@@ -379,7 +379,7 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
-									   [strongSelf sendCatalogueGift:available toChat:presetChatId anchor:[presetWeakController.tableView convertRect:presetWeakController.tappedRowRect toView:nil]];
+									   [strongSelf sendCatalogueGift:available toChat:presetChatId anchor:[presetWeakController.tableView convertRect:presetWeakController.selectedRowRect toView:nil]];
 							   })];
 	} else {
 		[actions addObject:[self catalogueSendToContactActionForGift:available detail:controller]];

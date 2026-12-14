@@ -181,7 +181,7 @@
 				[innerSelf showSheetForCollectionGift:gift
 										 collectionId:collectionId
 										   allGiftIds:allGiftIds
-											   anchor:[strongList.tableView convertRect:strongList.tappedRowRect toView:[innerSelf sheetHostView]]];
+											   anchor:[strongList.tableView convertRect:strongList.selectedRowRect toView:[innerSelf sheetHostView]]];
 			});
 			[strongList appendRow:row];
 		}
