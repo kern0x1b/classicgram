@@ -30,6 +30,10 @@ function entries()
             {name = "chatId", type = "int64"},
             {name = "actionBar", key = "action_bar", type = "object", class = "TDChatActionBar", header = "TDChatActionBar.h", optional = true},
         }},
+        {name = "TGChatActionUpdateNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateChatAction", header = "TDUpdateChatAction.h"},
+        }},
+        {name = "TGChatActionsResetNotification"},
         {name = "TGChatActionDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "topicId", type = "int64"},

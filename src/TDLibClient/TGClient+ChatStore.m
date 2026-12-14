@@ -375,10 +375,6 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	return TGChatListPreviewWithAuthor(text, isGroup, NO, isChannelPost, who, nil);
 }
 
-- (NSString *)chatActionPhraseForChatId:(int64_t)chatId {
-	return self.chatActionsByChatId[@(chatId)][@"action"] ?: @"";
-}
-
 - (BOOL)isOnlineChat:(TDChat *)chat {
 	return TGChatIsPrivate(chat) && [self cachedPresenceForUserId:chat.identifier].isOnline;
 }

@@ -1,4 +1,5 @@
 #import "tg_update_replay_accessors.h"
+#import "TGChatActionService.h"
 #import "TDLib.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatList.h"
@@ -100,7 +101,7 @@ static void TGReplayAddChatStore(NSMutableArray *list) {
 		return [c previewTextForChat:[c chatForId:i]];
 	});
 	TGReplayAdd(list, @"chatActionPhraseForChatId", TGReplayScopeChat, ^id(TGClient *c, int64_t i) {
-		return [c chatActionPhraseForChatId:i];
+		return [TGChatActionService chatActionPhraseForChatId:i];
 	});
 	TGReplayAdd(list, @"isOnlineChat", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return @([c isOnlineChat:[c chatForId:i]]);

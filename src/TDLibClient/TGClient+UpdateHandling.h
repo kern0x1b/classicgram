@@ -48,9 +48,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (TGFileState *)knownStateOfFile:(long long)fileId;
 - (void)rememberStateOfFile:(TDFile *)file notify:(BOOL)notify;
 - (void)handleUpdateFile:(TDUpdateFile *)update;
-- (void)handleUpdateChatAction:(TDUpdateChatAction *)update;
-- (void)invalidateAllChatActionTimers;
-- (void)expireChatActionTimer:(NSTimer *)timer;
 - (void)handleUpdateSupergroup:(TDUpdateSupergroup *)update;
 - (void)handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)update;
 - (void)handleUpdateUserStatus:(TDUpdateUserStatus *)update;

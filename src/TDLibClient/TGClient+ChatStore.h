@@ -18,7 +18,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)isForumChat:(TDChat *)chat;
 - (BOOL)isAdministeredDirectMessagesChat:(TDChat *)chat;
 - (NSString *)previewTextForChat:(TDChat *)chat;
-- (NSString *)chatActionPhraseForChatId:(int64_t)chatId;
 - (BOOL)isOnlineChat:(TDChat *)chat;
 - (void)rebuildChats;
 - (void)scheduleChatsChanged;
