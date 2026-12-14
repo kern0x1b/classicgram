@@ -581,7 +581,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return data;
 }
 
-- (NSDictionary *)modelsByList {
+- (TGStarsOverviewModels *)modelsContainer {
 	NSMutableArray *balance = [NSMutableArray array];
 	[balance addObject:[TGStarsRowModel modelWithSlot:[self balanceSlot] height:kStarsLineRowHeight index:0 enabled:NO]];
 
@@ -648,19 +648,18 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		[more addObject:[TGStarsRowModel modelWithTitle:moreTitles[index] index:index destructive:NO]];
 	[more addObject:[TGStarsRowModel modelWithTitle:TGStr_Privacy_PaymentsClearInfo() index:TGStarsMoreClearPaymentInfo destructive:YES]];
 
-	return @{ @"balanceRows": balance, @"transactionRows": transactions, @"subscriptionRows": subscriptions,
-		@"giftRows": gifts, @"giftToolRows": giftTools, @"moreRows": more };
+	TGStarsOverviewModels *container = [[TGStarsOverviewModels alloc] init];
+	container.balanceRows = balance;
+	container.transactionRows = transactions;
+	container.subscriptionRows = subscriptions;
+	container.giftRows = gifts;
+	container.giftToolRows = giftTools;
+	container.moreRows = more;
+	return container;
 }
 
 - (void)loadModelsWithCompletion:(void (^)(TGStarsOverviewModels *container, NSError *error))completion {
-	NSDictionary *modelsByList = [self modelsByList];
-	TGStarsOverviewModels *container = [[TGStarsOverviewModels alloc] init];
-	container.balanceRows = modelsByList[@"balanceRows"];
-	container.transactionRows = modelsByList[@"transactionRows"];
-	container.subscriptionRows = modelsByList[@"subscriptionRows"];
-	container.giftRows = modelsByList[@"giftRows"];
-	container.giftToolRows = modelsByList[@"giftToolRows"];
-	container.moreRows = modelsByList[@"moreRows"];
+	TGStarsOverviewModels *container = [self modelsContainer];
 	completion(container, nil);
 }
 

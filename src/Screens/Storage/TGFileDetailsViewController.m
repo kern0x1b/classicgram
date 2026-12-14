@@ -67,10 +67,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 - (void)loadModelsWithCompletion:(void (^)(TGFileDetailsModels *container, NSError *error))completion {
 	if (self.fileId <= 0) {
 		[self rebuildInfoRows];
-		NSDictionary *modelsByList = [self modelsByList];
-		TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
-		container.infoRows = modelsByList[@"infoRows"];
-		container.actionRows = modelsByList[@"actionRows"];
+		TGFileDetailsModels *container = [self modelsContainer];
 		completion(container, nil);
 		return;
 	}
@@ -85,10 +82,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		if (!file) {
 			[strongSelf rebuildInfoRows];
 			[strongSelf showAlert:TGStr_Media_FileNoLongerAvailable()];
-			NSDictionary *modelsByList = [strongSelf modelsByList];
-			TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
-			container.infoRows = modelsByList[@"infoRows"];
-			container.actionRows = modelsByList[@"actionRows"];
+			TGFileDetailsModels *container = [strongSelf modelsContainer];
 			completion(container, nil);
 			return;
 		}
@@ -96,16 +90,16 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		[strongSelf rebuildInfoRows];
 		[strongSelf loadPrefixSize];
 		[strongSelf loadExtension];
-		NSDictionary *modelsByList = [strongSelf modelsByList];
-		TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
-		container.infoRows = modelsByList[@"infoRows"];
-		container.actionRows = modelsByList[@"actionRows"];
+		TGFileDetailsModels *container = [strongSelf modelsContainer];
 		completion(container, nil);
 	}];
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"infoRows": [self infoModels], @"actionRows": [self actionModels]};
+- (TGFileDetailsModels *)modelsContainer {
+	TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
+	container.infoRows = [self infoModels];
+	container.actionRows = [self actionModels];
+	return container;
 }
 
 - (NSArray *)infoModels {

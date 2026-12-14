@@ -103,11 +103,11 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 - (void)redraw {
 	if (!self.controller.isViewLoaded)
 		return;
-	NSDictionary *models = [self modelsByList];
-	self.list.topicsModels = models[@"topics"];
-	self.list.topicHitsModels = models[@"topicHits"];
-	self.list.messageHitsModels = models[@"messageHits"];
-	self.list.statusRowsModels = models[@"statusRows"];
+	TGSavedMessagesModels *models = [self modelsContainer];
+	self.list.topicsModels = models.topics;
+	self.list.topicHitsModels = models.topicHits;
+	self.list.messageHitsModels = models.messageHits;
+	self.list.statusRowsModels = models.statusRows;
 	[self.controller refreshScreen];
 }
 
@@ -205,22 +205,17 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 }
 
 - (void)loadModelsWithCompletion:(void (^)(TGSavedMessagesModels *container, NSError *error))completion {
-	TGSavedMessagesModels *container = [[TGSavedMessagesModels alloc] init];
-	NSDictionary *modelsByList = [self modelsByList];
-	container.topics = modelsByList[@"topics"];
-	container.topicHits = modelsByList[@"topicHits"];
-	container.messageHits = modelsByList[@"messageHits"];
-	container.statusRows = modelsByList[@"statusRows"];
+	TGSavedMessagesModels *container = [self modelsContainer];
 	completion(container, nil);
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"topics" : self.query.length ? @[] : [self rowsForTopics:self.topics],
-		@"topicHits" : self.query.length ? [self rowsForTopics:self.topicHits] : @[],
-		@"messageHits" : self.query.length ? [self rowsForMessages:self.messageHits] : @[],
-		@"statusRows" : [self showsStatus] ? @[ [self statusRow] ] : @[],
-	};
+- (TGSavedMessagesModels *)modelsContainer {
+	TGSavedMessagesModels *container = [[TGSavedMessagesModels alloc] init];
+	container.topics = self.query.length ? @[] : [self rowsForTopics:self.topics];
+	container.topicHits = self.query.length ? [self rowsForTopics:self.topicHits] : @[];
+	container.messageHits = self.query.length ? [self rowsForMessages:self.messageHits] : @[];
+	container.statusRows = [self showsStatus] ? @[ [self statusRow] ] : @[];
+	return container;
 }
 
 - (void)selectTopicsModel:(TGSavedRow *)model {

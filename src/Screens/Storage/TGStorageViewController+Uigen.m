@@ -170,8 +170,12 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	self.list.clearRowsModels = [self clearModels];
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"typeRows" : [self typeModels], @"chatRows" : [self chatModels], @"clearRows" : [self clearModels]};
+- (TGStorageModels *)modelsContainer {
+	TGStorageModels *container = [[TGStorageModels alloc] init];
+	container.typeRows = [self typeModels];
+	container.chatRows = [self chatModels];
+	container.clearRows = [self clearModels];
+	return container;
 }
 
 - (void)refreshScreenIfAttached {
@@ -183,11 +187,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refresh];
 	[self refreshDetail];
 	if (completion) {
-		NSDictionary *modelsByList = [self modelsByList];
-		TGStorageModels *container = [[TGStorageModels alloc] init];
-		container.typeRows = modelsByList[@"typeRows"];
-		container.chatRows = modelsByList[@"chatRows"];
-		container.clearRows = modelsByList[@"clearRows"];
+		TGStorageModels *container = [self modelsContainer];
 		completion(container, nil);
 	}
 }

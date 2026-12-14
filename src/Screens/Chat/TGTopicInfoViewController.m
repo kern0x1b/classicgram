@@ -63,21 +63,21 @@
 }
 
 - (void)loadModelsWithCompletion:(void (^)(TGTopicInfoModels *container, NSError *error))completion {
-	TGTopicInfoModels *container = [[TGTopicInfoModels alloc] init];
-	NSDictionary *modelsByList = [self modelsByList];
-	container.detailRows = modelsByList[@"detailRows"];
-	container.recentRows = modelsByList[@"recentRows"];
+	TGTopicInfoModels *container = [self modelsContainer];
 	completion(container, nil);
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"detailRows": [self detailModels], @"recentRows": [self recentModels]};
+- (TGTopicInfoModels *)modelsContainer {
+	TGTopicInfoModels *container = [[TGTopicInfoModels alloc] init];
+	container.detailRows = [self detailModels];
+	container.recentRows = [self recentModels];
+	return container;
 }
 
 - (void)applyModels {
-	NSDictionary *models = [self modelsByList];
-	self.list.detailRowsModels = models[@"detailRows"];
-	self.list.recentRowsModels = models[@"recentRows"];
+	TGTopicInfoModels *models = [self modelsContainer];
+	self.list.detailRowsModels = models.detailRows;
+	self.list.recentRowsModels = models.recentRows;
 	[self refreshScreen];
 }
 
