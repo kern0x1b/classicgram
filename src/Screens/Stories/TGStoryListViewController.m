@@ -18,12 +18,28 @@
 #import "TGStoryHelpers.h"
 #import "TGStoryListListBridge.h"
 #import "TGStoryListRowModel.h"
+#import "TGStoryItem.h"
+#import "TGStoryAlbumItem.h"
+#import "TGStoryPeer.h"
+#import "TGStoryForward.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
 
 static TDError *TGStoryListMissingFailure(void) {
 	return [[TDError alloc] initWithCode:400 message:TGStr_Stories_ListLoadFailed()];
+}
+
+static NSInteger TGStoryListIdentifierOf(id row) {
+	if ([row isKindOfClass:[TGStoryItem class]])
+		return ((TGStoryItem *)row).identifier;
+	if ([row isKindOfClass:[TGStoryAlbumItem class]])
+		return ((TGStoryAlbumItem *)row).identifier;
+	if ([row isKindOfClass:[TGStoryPeer class]])
+		return (NSInteger)((TGStoryPeer *)row).identifier;
+	if ([row isKindOfClass:[TGStoryForward class]])
+		return ((TGStoryForward *)row).storyId;
+	return 0;
 }
 
 @interface TGStoryListViewController () <TGStoryListListHandler>
@@ -105,29 +121,32 @@ static TDError *TGStoryListMissingFailure(void) {
 	return models;
 }
 
-- (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
-	NSInteger storyId = TGStoryNumber(row, @"id");
+- (TGStoryListRowModel *)rowModelForRow:(id)row index:(NSInteger)index {
+	NSInteger storyId = TGStoryListIdentifierOf(row);
+	int64_t chatId = 0;
 	BOOL disclosure = NO;
 	NSString *title = nil;
 	NSString *detail = nil;
 	if (self.mode == TGStoryListAlbums) {
-		title = TGStoryString(row, @"name");
+		title = ((TGStoryAlbumItem *)row).name;
 		detail = @"";
 		disclosure = YES;
 	} else if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
-		title = TGStoryString(row, @"name");
-		if (title.length == 0)
-			title = TGStoryString(row, @"title");
+		title = ((TGStoryPeer *)row).name;
 		detail = @"";
 	} else if (self.mode == TGStoryListForwards) {
-		detail = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
-		title = [self forwardTitleForRow:row];
-		disclosure = TGStoryFlag(row, @"isStory");
+		TGStoryForward *forward = row;
+		chatId = forward.chatId;
+		detail = TGStoryAgeText((int)forward.date);
+		title = [self forwardTitleForRow:forward];
+		disclosure = forward.isStory;
 	} else {
-		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
+		TGStoryItem *story = row;
+		chatId = story.chatId;
+		NSString *age = TGStoryAgeText((int)story.date);
 		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:storyId]];
 		detail = isPinned ? TGStr_Message_PinnedTextMessage(age) : age;
-		title = [self storySummary:row];
+		title = [self storySummary:story];
 	}
 	BOOL longPress = [self isStoryList] || self.mode == TGStoryListAlbums;
 	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
@@ -139,7 +158,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		plainOnly:(!disclosure && !longPress)
 		index:index
 		storyId:storyId
-		chatId:TGStoryChatId(row, @"chatId")];
+		chatId:chatId];
 }
 
 - (void)refreshModels {
@@ -195,8 +214,9 @@ static TDError *TGStoryListMissingFailure(void) {
 		}
 		if (stories.count > 0) {
 			[strongSelf->_rows addObjectsFromArray:stories];
-			NSDictionary *last = [stories objectAtIndex:stories.count - 1];
-			strongSelf->_fromStoryId = TGStoryNumber(last, @"id");
+			id last = [stories objectAtIndex:stories.count - 1];
+			if ([last isKindOfClass:[TGStoryItem class]])
+				strongSelf->_fromStoryId = ((TGStoryItem *)last).identifier;
 		} else {
 			more = NO;
 		}
@@ -415,22 +435,17 @@ static TDError *TGStoryListMissingFailure(void) {
 
 #pragma mark - table
 
-- (NSString *)forwardTitleForRow:(NSDictionary *)row {
-	NSString *title = TGStoryString(row, @"title");
-	if (title.length > 0)
-		return title;
-	NSString *resolved = [TGChatService titleForChatId:TGStoryChatId(row, @"chatId")];
+- (NSString *)forwardTitleForRow:(TGStoryForward *)forward {
+	NSString *resolved = [TGChatService titleForChatId:forward.chatId];
 	return resolved.length > 0 ? resolved : TGStr_Contacts_UnknownName();
 }
 
-- (NSString *)storySummary:(NSDictionary *)story {
-	NSString *caption = TGStoryString(story, @"caption");
-	if (caption.length > 0)
-		return caption;
-	NSString *kind = TGStoryString(story, @"kind");
-	if ([kind isEqualToString:@"video"])
+- (NSString *)storySummary:(TGStoryItem *)story {
+	if (story.caption.length > 0)
+		return story.caption;
+	if (story.kind == TGStoryItemKindVideo)
 		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"live"])
+	if (story.kind == TGStoryItemKindLive)
 		return TGStr_Story_Camera_Live();
 	return TGStr_Message_Photo();
 }
@@ -452,14 +467,15 @@ static TDError *TGStoryListMissingFailure(void) {
 - (void)openRowAtIndex:(NSInteger)index {
 	if (index >= (NSInteger)_rows.count)
 		return;
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
+	id row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListAlbums) {
+		TGStoryAlbumItem *album = row;
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
 		list.mode = TGStoryListAlbum;
 		list.chatId = self.chatId;
-		list.albumId = TGStoryNumber(row, @"id");
-		list.title = TGStoryString(row, @"name");
+		list.albumId = album.identifier;
+		list.title = album.name;
 		[self.navigationController pushViewController:list animated:YES];
 		return;
 	}
@@ -475,16 +491,18 @@ static TDError *TGStoryListMissingFailure(void) {
 	}
 
 	if (self.mode == TGStoryListForwards) {
-		if (!TGStoryFlag(row, @"isStory"))
+		TGStoryForward *forward = row;
+		if (!forward.isStory)
 			return;
-		[self openStory:TGStoryNumber(row, @"storyId")
-				 inChat:TGStoryChatId(row, @"chatId")
-				   name:[self forwardTitleForRow:row]];
+		[self openStory:forward.storyId
+				 inChat:forward.chatId
+				   name:[self forwardTitleForRow:forward]];
 		return;
 	}
 
-	[self openStory:TGStoryNumber(row, @"id")
-			 inChat:(TGStoryChatId(row, @"chatId") != 0 ? TGStoryChatId(row, @"chatId") : self.chatId)
+	TGStoryItem *story = row;
+	[self openStory:story.identifier
+			 inChat:(story.chatId != 0 ? story.chatId : self.chatId)
 			   name:self.title];
 }
 
@@ -498,12 +516,12 @@ static TDError *TGStoryListMissingFailure(void) {
 	[self.navigationController pushViewController:viewer animated:YES];
 }
 
-- (void)unhidePoster:(NSDictionary *)user {
-	int64_t userId = TGStoryChatId(user, @"id");
+- (void)unhidePoster:(TGStoryPeer *)user {
+	int64_t userId = user.identifier;
 	if (userId == 0)
 		return;
-	BOOL isChat = [user[@"isChat"] boolValue];
-	NSString *name = TGStoryString(user, @"name");
+	BOOL isChat = user.isChat;
+	NSString *name = user.name;
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
 					  text:TGStr_StoryFeed_TooltipUnarchive(name)
@@ -525,8 +543,8 @@ static TDError *TGStoryListMissingFailure(void) {
 				  }];
 }
 
-- (void)askMutingForChat:(NSDictionary *)chat {
-	int64_t chatId = TGStoryChatId(chat, @"id");
+- (void)askMutingForChat:(TGStoryPeer *)chat {
+	int64_t chatId = chat.identifier;
 	if (chatId == 0)
 		return;
 
@@ -536,7 +554,7 @@ static TDError *TGStoryListMissingFailure(void) {
 
 	__weak TGStoryListViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStoryString(chat, @"title")
+	sheet = [sheet initWithTitle:chat.name
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -586,8 +604,8 @@ static TDError *TGStoryListMissingFailure(void) {
 	[alert show];
 }
 
-- (void)renameAlbum:(NSDictionary *)album {
-	NSInteger albumId = TGStoryNumber(album, @"id");
+- (void)renameAlbum:(TGStoryAlbumItem *)album {
+	NSInteger albumId = album.identifier;
 	__weak TGStoryListViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
@@ -620,17 +638,17 @@ static TDError *TGStoryListMissingFailure(void) {
 	weakAlert = alert;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = TGStoryString(album, @"name");
+		[alert textFieldAtIndex:0].text = album.name;
 	}
 	[alert show];
 }
 
-- (void)deleteAlbum:(NSDictionary *)album {
-	NSInteger albumId = TGStoryNumber(album, @"id");
+- (void)deleteAlbum:(TGStoryAlbumItem *)album {
+	NSInteger albumId = album.identifier;
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
 	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGStr_Stories_DeleteAlbum_Confirmation(TGStoryString(album, @"name") ?: @"")
+								message:TGStr_Stories_DeleteAlbum_Confirmation(album.name)
 					  cancelButtonTitle:TGStr_Common_Cancel()
 						  okButtonTitle:TGStr_Common_Delete()
 						completionBlock:^(bool okButtonPressed) {
@@ -656,8 +674,8 @@ static TDError *TGStoryListMissingFailure(void) {
 	[ordered insertObject:album atIndex:index - 1];
 
 	NSMutableArray *ids = [[NSMutableArray alloc] init];
-	for (NSDictionary *entry in ordered)
-		[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(entry, @"id")]];
+	for (TGStoryAlbumItem *entry in ordered)
+		[ids addObject:[NSNumber numberWithInteger:entry.identifier]];
 
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGStoryService reorderStoryAlbums:ids
@@ -686,8 +704,8 @@ static TDError *TGStoryListMissingFailure(void) {
 	[ordered insertObject:story atIndex:index - 1];
 
 	NSMutableArray *ids = [[NSMutableArray alloc] init];
-	for (NSDictionary *entry in ordered)
-		[ids addObject:[NSNumber numberWithInteger:TGStoryNumber(entry, @"id")]];
+	for (TGStoryItem *entry in ordered)
+		[ids addObject:[NSNumber numberWithInteger:entry.identifier]];
 
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGStoryService reorderStoryAlbumStoriesWithChatId:self.chatId
@@ -733,11 +751,11 @@ static TDError *TGStoryListMissingFailure(void) {
 					 inChat:(int64_t)chatId {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
-	for (NSDictionary *album in albums) {
-		NSString *name = TGStoryString(album, @"name");
+	for (TGStoryAlbumItem *album in albums) {
+		NSString *name = album.name;
 		if (name.length == 0)
 			continue;
-		[byTitle setObject:[NSNumber numberWithInteger:TGStoryNumber(album, @"id")] forKey:name];
+		[byTitle setObject:[NSNumber numberWithInteger:album.identifier] forKey:name];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:name action:name]];
 	}
 	if (actions.count == 0) {
@@ -816,10 +834,10 @@ static TDError *TGStoryListMissingFailure(void) {
 
 #pragma mark - long press
 
-- (NSMutableArray *)heldRowActionsForStory:(NSDictionary *)row {
+- (NSMutableArray *)heldRowActionsForStory:(id)row {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	NSInteger storyId = TGStoryNumber(row, @"id");
-	BOOL canAddToAlbum = TGStoryFlag(row, @"canAddToAlbum");
+	NSInteger storyId = TGStoryListIdentifierOf(row);
+	BOOL canAddToAlbum = [row isKindOfClass:[TGStoryItem class]] && ((TGStoryItem *)row).canAddToAlbum;
 
 	if (self.mode == TGStoryListProfile) {
 		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:storyId]];
@@ -860,8 +878,8 @@ static TDError *TGStoryListMissingFailure(void) {
 	if (index < 0 || index >= (NSInteger)_rows.count)
 		return;
 
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
-	NSInteger storyId = TGStoryNumber(row, @"id");
+	id row = [_rows objectAtIndex:(NSUInteger)index];
+	NSInteger storyId = TGStoryListIdentifierOf(row);
 
 	NSArray *actions = [self heldRowActionsForStory:row];
 
