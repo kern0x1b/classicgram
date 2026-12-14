@@ -9,7 +9,6 @@
 #import "TGClient+Files.h"
 #import "TGFileDownloadService.h"
 #import "TGMessageRowCell.h"
-#import "TGMosaicTileView.h"
 #import "TGImageDecode.h"
 #import "TDLib.h"
 #import "TGImageRender.h"

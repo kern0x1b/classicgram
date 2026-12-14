@@ -13,7 +13,6 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageModel.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"
 #import "TGChatLayoutBridge.h"

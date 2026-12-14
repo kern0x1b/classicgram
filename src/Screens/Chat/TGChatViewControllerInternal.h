@@ -41,7 +41,6 @@
 #import "TGRichText.h"
 #import "TGChatLayoutBridge.h"
 #import "TGChatPresenter.h"
-#import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGReplySwipeRecognizer.h"
 

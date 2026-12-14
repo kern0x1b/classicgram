@@ -9,14 +9,6 @@ static NSDictionary *TGFMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
 }
 
-static NSArray *TGFMCArray(id value) {
-	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSNumber *TGFMCNumber(id value) {
-	return [value isKindOfClass:[NSNumber class]] ? value : @0;
-}
-
 const NSInteger kSelfDestructViewOnce = -1;
 
 TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
