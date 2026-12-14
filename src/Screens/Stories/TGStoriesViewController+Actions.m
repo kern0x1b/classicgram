@@ -829,7 +829,7 @@
 		TGStoryPage *page = [innerSelf pageForIndex:innerSelf->_index];
 		if (page != nil && [page.itemId isEqual:key]) {
 			[page setCaption:updated.caption.text];
-			[page setAreas:updated.areas];
+			[page setAreas:[TGStoryArea areasOfStoryAreas:updated.areas]];
 			[innerSelf loadPhotoForPage:page story:updated];
 		}
 		[innerSelf updateChrome];
