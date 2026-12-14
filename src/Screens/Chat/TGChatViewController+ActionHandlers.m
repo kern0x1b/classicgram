@@ -410,13 +410,15 @@
 - (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
 	if (buttonIndex == alertView.cancelButtonIndex)
 		return;
+	NSString *text = [alertView textFieldAtIndex:0].text;
+	if (!text.length)
+		return;
+	[self applyFactCheckText:text];
+}
+
+- (void)applyFactCheckText:(NSString *)text {
 	int64_t messageId = self.factCheckMessageId;
 	if (!messageId)
-		return;
-
-	BOOL isRemove = alertView.numberOfButtons == 3 && buttonIndex == 1;
-	NSString *text = isRemove ? @"" : [alertView textFieldAtIndex:0].text;
-	if (!isRemove && !text.length)
 		return;
 
 	int64_t chatId = self.chatId;

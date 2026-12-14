@@ -10,6 +10,7 @@
 #import "TGFolderService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDError.h"

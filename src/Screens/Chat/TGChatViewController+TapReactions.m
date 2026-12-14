@@ -111,6 +111,7 @@
 									  toView:self.view];
 
 	[self.actionsSheet dismiss];
+	self.messageActionsAnchor = CGRectMake(where.x, where.y, 1.0f, 1.0f);
 	TGMessageActionsSheet *sheet = [TGMessageActionsSheet sheetForMessage:messageId inChat:self.chatId];
 	sheet.messageText = [self textOf:m];
 	sheet.canQuoteText = [self messageHasQuotableText:m];
