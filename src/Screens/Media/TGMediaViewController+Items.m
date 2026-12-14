@@ -429,9 +429,10 @@ TDSearchMessagesFilter *TGMediaFilterForScope(NSInteger scope) {
 			return [[TDSearchMessagesFilterAnimation alloc] init];
 		case TGMediaScopeVoice:
 			return [[TDSearchMessagesFilterVoiceAndVideoNote alloc] init];
-		default:
+		case TGMediaScopeMedia:
 			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
 	}
+	return @"searchMessagesFilterPhotoAndVideo";
 }
 
 BOOL TGMediaScopeIsGrid(NSInteger scope) {
@@ -450,9 +451,10 @@ NSString *TGMediaEmptyTextForScope(NSInteger scope) {
 			return TGStr_Media_NoSharedGifs();
 		case TGMediaScopeVoice:
 			return TGStr_Media_NoSharedVoiceMessages();
-		default:
+		case TGMediaScopeMedia:
 			return TGStr_Media_NoPhotosInThisConversation();
 	}
+	return TGStr_Media_NoPhotosInThisConversation();
 }
 
 NSString *TGMediaMonthForDate(NSInteger date) {

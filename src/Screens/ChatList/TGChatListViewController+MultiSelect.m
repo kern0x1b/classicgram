@@ -152,8 +152,6 @@
 		case 3:
 			[self confirmDeleteSelectedChats:ids];
 			break;
-		default:
-			break;
 	}
 }
 

@@ -345,7 +345,7 @@
 		case 2:
 			self.untilDate = now + kMemberDurationMonth;
 			break;
-		default:
+		case 3:
 			self.untilDate = 0;
 			break;
 	}

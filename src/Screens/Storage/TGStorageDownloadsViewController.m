@@ -348,7 +348,7 @@ static const NSTimeInterval kStorageDownloadsRestartDelay = 0.7;
 		case TGStorageDownloadActionRemove:
 			[TGStorageService removeFileFromDownloads:fileId deleteFromCache:NO];
 			break;
-		default:
+		case TGStorageDownloadActionDelete:
 			[TGStorageService deleteCachedFile:fileId];
 			if (self.didChange)
 				self.didChange();

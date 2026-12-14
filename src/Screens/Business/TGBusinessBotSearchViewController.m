@@ -81,9 +81,12 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 			return TGStr_ChatbotSetup_UsernameIsNotBot();
 		case TGBotSearchStateNotEligible:
 			return TGStr_ChatbotSetup_BotCannotConnect();
-		default:
+		case TGBotSearchStateIdle:
+		case TGBotSearchStateSearching:
+		case TGBotSearchStateFound:
 			return nil;
 	}
+	return nil;
 }
 
 - (NSArray *)resultRowsForState {
