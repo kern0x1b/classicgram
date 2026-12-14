@@ -1,7 +1,6 @@
 #import "TDError.h"
 #import "TGSupergroupUsernamesViewController.h"
 #import "TGSupergroupUsernamesListBridge.h"
-#import "TGSupergroupUsernameFields.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGGroupService.h"

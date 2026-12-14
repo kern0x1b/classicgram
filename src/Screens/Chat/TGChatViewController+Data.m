@@ -14,7 +14,6 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGLinkPreviewView.h"
 #import "TGLinkPreviewPresentation.h"

@@ -1,6 +1,5 @@
 #import "TGSessionDetailViewController.h"
 #import "TGSessionDetailListBridge.h"
-#import "TGSessionDetailFields.h"
 #import "TGTheme.h"
 #import "TDSession.h"
 #import "TGActionSheet.h"

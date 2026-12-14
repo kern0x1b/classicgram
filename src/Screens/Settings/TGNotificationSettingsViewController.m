@@ -1,6 +1,5 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGNotificationsListBridge.h"
-#import "TGNotificationsFields.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
@@ -8,12 +7,10 @@
 #import "TGNetworkDerivation.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
-#import "TGNotificationManager.h"
 #import "TGNotificationTone.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneController.h"
 #import "TGNotificationToneScreenBridge.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
@@ -21,7 +18,6 @@
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGAccountManager.h"
 #import "TGReactionService.h"
 
 static NSString *const TGSettingsContactRegisteredOption =

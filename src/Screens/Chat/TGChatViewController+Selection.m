@@ -4,7 +4,6 @@
 #import "TGProfileService.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+UpdateHandling.h"
-#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"

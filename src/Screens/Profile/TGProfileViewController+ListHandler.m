@@ -44,7 +44,6 @@
 #import "TGChatViewController.h"
 #import "TGLazyFramework.h"
 #import "TGEmoji.h"
-#import "TGDateLabel.h"
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"

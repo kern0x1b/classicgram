@@ -1,5 +1,5 @@
 #import <Foundation/Foundation.h>
-#import "TGSearchResultItem.h"
+@class TGSearchResultItem;
 
 @interface TGSearchResultItemBuilder : NSObject
 

@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder.h"
+#import "TGMessageLayout.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGMessageLayout+Construction.h"
 #import "TGMessageItem.h"

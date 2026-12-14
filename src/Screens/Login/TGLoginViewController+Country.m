@@ -10,9 +10,6 @@
 #import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGQRImage.h"
-#import "TGAccountManager.h"
-#import "TGBackspaceTextField.h"
-#import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGLoginViewControllerInternal.h"
 #import "TGHexColour.h"

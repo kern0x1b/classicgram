@@ -1,6 +1,5 @@
 #import "TGAutosaveViewController.h"
 #import "TGAutosaveListBridge.h"
-#import "TGAutosaveFields.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
 #import "TGSnackbar.h"

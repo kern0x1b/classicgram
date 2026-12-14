@@ -9,7 +9,6 @@
 #import "TGSavedMessagesText.h"
 #import "TGMessagePresentation.h"
 #import "TGSearchDerivation.h"
-#import "TGSingleLinePreview.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
 #import "TGTableChatRowData.h"

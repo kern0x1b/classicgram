@@ -1,5 +1,4 @@
 #import "TGChatViewController.h"
-#import "TGMessageModel.h"
 #import "TGDayWindow.h"
 #import "TGIcons.h"
 #import "TGChatViewControllerInternal.h"
@@ -7,7 +6,6 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGDayCalendarView.h"
-#import "TGPopupMenu.h"
 #import "TGMosaicLayout.h"
 #import "TGClient+Search.h"
 #import "TGMessageService.h"

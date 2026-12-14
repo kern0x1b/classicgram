@@ -4,7 +4,6 @@
 #import "TGProxyFields.h"
 #import "TGProxyEditController.h"
 #import "TGProxyEditListBridge.h"
-#import "TGProxyEditFields.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

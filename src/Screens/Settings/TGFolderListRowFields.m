@@ -1,5 +1,4 @@
 #import "TGFolderListRowFields.h"
-#import "TGFolderService.h"
 #import "TGFolderSupport.h"
 #import "TGStrings.h"
 

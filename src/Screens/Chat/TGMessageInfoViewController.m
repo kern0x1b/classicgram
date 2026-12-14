@@ -13,7 +13,6 @@
 #import "TGMessagePresentation.h"
 #import "TGMessageService.h"
 #import "TGClient+Private.h"
-#import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGByteFormat.h"
 #import "TGSeenByStatusText.h"

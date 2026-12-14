@@ -20,8 +20,6 @@
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
-#import "TGSwipeGestureRecognizer.h"
-#import "TGEmoji.h"
 #import "TGActionsMenu.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"

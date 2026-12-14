@@ -1,5 +1,5 @@
 #import "TGBubbleCellBase.h"
-#import "TGLottieView.h"
+@class TGLottieView;
 
 @interface TGAnimatedStickerBubbleCell : TGBubbleCellBase
 

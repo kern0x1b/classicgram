@@ -5,8 +5,6 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGFlatActionCell.h"
-#import "TGContactRowCell.h"
-#import "TGInviteFriendsViewController.h"
 #import "TGSecretChatViewController.h"
 #import "TGChatViewController.h"
 #import "TDChat.h"
@@ -18,11 +16,7 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
-#import "RootViewController.h"
-#import "UIView+SafeTint.h"
-#import "TGEmoji.h"
 #import <QuartzCore/QuartzCore.h>
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>

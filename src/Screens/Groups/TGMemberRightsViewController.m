@@ -2,7 +2,6 @@
 #import "TDLib.h"
 #import "TGMemberRightsViewController.h"
 #import "TGMemberRightsListBridge.h"
-#import "TGMemberRightsFields.h"
 #import "TGTableSection.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
