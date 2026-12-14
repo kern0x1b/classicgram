@@ -13,7 +13,7 @@ TGTestOutcome TGFlattenMessageContentTestHasMediaInfoForMediaKinds(void) {
 		@"messageVoiceNote", @"messageVideoNote", @"messageSticker", @"messageAnimatedEmoji",
 	];
 	for (NSString *kind in mediaKinds) {
-		NSDictionary *message = @{@"content" : @{@"@type" : kind}};
+		TDMessage *message = [TDMessage objectWithJSON:@{@"content" : @{@"@type" : kind}}];
 		TGTestExpectTrue(&outcome, TGMCHasMediaInfo(message),
 				"every media content kind must report media info, so the caption action is offered");
 	}
@@ -24,14 +24,14 @@ TGTestOutcome TGFlattenMessageContentTestHasMediaInfoForMediaKinds(void) {
 TGTestOutcome TGFlattenMessageContentTestHasNoMediaInfoForOtherContent(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *text = @{@"content" : TDFixtureJSON(@"messageText", @{ @"text" : @{@"text" : @"hi"}})};
+	TDMessage *text = [TDMessage objectWithJSON:@{@"content" : TDFixtureJSON(@"messageText", @{ @"text" : @{@"text" : @"hi"}})}];
 	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(text),
 			"a content kind with no media mapping, such as messageText, must report no media info");
-	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(@{@"content" : @{}}),
+	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo([TDMessage objectWithJSON:@{@"content" : @{}}]),
 			"an empty content dictionary must report no media info, not crash");
 	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(nil),
 			"a nil message must report no media info, not crash");
-	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo(@{}),
+	TGTestExpectTrue(&outcome, !TGMCHasMediaInfo([TDMessage objectWithJSON:@{}]),
 			"a message with no content key at all must report no media info, not crash");
 
 	return outcome;

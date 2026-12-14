@@ -4,9 +4,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 extern const NSInteger kSelfDestructViewOnce;
 
+@class TDMessage;
 @class TDMessageSelfDestructType;
 
-BOOL TGMCHasMediaInfo(NSDictionary * _Nullable message);
+BOOL TGMCHasMediaInfo(TDMessage * _Nullable message);
 TDMessageSelfDestructType *_Nullable TGMCSelfDestruct(NSInteger seconds);
 
 NS_ASSUME_NONNULL_END
