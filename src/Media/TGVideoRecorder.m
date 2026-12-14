@@ -1,5 +1,6 @@
 #import "TGVideoRecorder.h"
 #import "TGLazyFramework.h"
+#import "TGAudioSession.h"
 #import "TGNotificationCatalog.h"
 #import <CoreMedia/CoreMedia.h>
 
@@ -163,8 +164,8 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 }
 
 - (void)requestMicrophoneAccess {
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![audio respondsToSelector:@selector(requestRecordPermission:)])
+	TGAudioSession *audio = [TGAudioSession shared];
+	if (![audio recordPermissionSupported])
 		return;
 	__weak typeof(self) weakSelf = self;
 	NSUInteger generation = self.teardownGeneration;
@@ -254,10 +255,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 		return;
 	}
 
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	NSError *audioError = nil;
-	[audio setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord) error:&audioError];
-	[audio setActive:YES error:&audioError];
+	[[TGAudioSession shared] setMode:TGAudioSessionModeRecording forUser:self];
 
 	AVCaptureDevice *microphone = [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeAudio)];
 	AVCaptureDeviceInput *audioInput = microphone
@@ -701,10 +699,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	self.session = nil;
 	self.startedAt = nil;
 
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	NSError *audioError = nil;
-	[audio setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:&audioError];
-	[audio setActive:YES error:&audioError];
+	[[TGAudioSession shared] setMode:TGAudioSessionModeInactive forUser:self];
 }
 
 @end
