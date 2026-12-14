@@ -1,4 +1,5 @@
-#import <UIKit/UIKit.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <Foundation/Foundation.h>
 
 #define kMosaicMaxItems 10
 
@@ -24,6 +25,7 @@ NSUInteger TGMosaicLayoutTiles(const CGSize *sizes,
 	CGSize maxSize,
 	CGFloat spacing,
 	BOOL fillWidth,
+	CGFloat pixelScale,
 	TGMosaicTile *outTiles,
 	NSUInteger capacity,
 	CGSize *outTotal);

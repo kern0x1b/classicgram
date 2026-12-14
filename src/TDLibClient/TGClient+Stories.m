@@ -20,7 +20,6 @@
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
 #import "TGStoryService.h"
-#import "TGStoryComposer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDObject.h"

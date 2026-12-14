@@ -1,5 +1,6 @@
 #import "TGAppCoordinator.h"
 #import "TGAccountManager.h"
+#import "TGAppCacheCoordinator.h"
 #import "TGAuthState.h"
 #import "TGChatCellWidths.h"
 #import "TGChatDerivation.h"
@@ -78,6 +79,10 @@
 - (void)observeAppEvents {
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	[TGPasscodeLockPresenter startWithMainWindow:self.window];
+	TGInstallAppCacheCoordinator();
+	[TGClient shared].isTrackingUserInteraction = ^BOOL {
+		return [[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode];
+	};
 	[self watchAccountSwitching];
 	__weak typeof(self) weakSelf = self;
 	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{

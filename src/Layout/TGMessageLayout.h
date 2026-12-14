@@ -112,5 +112,3 @@ typedef struct {
 - (instancetype)init NS_UNAVAILABLE;
 
 @end
-
-UIImage *TGMessageLayoutBubbleArtwork(BOOL tall, BOOL outgoing);

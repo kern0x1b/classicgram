@@ -7,8 +7,7 @@
 static const CGFloat kMosaicMinWidth = 68.0f;
 static const CGFloat kMosaicMinHeight = 81.0f;
 
-static CGFloat TGMosaicFloorToScreenPixels(CGFloat value) {
-	CGFloat scale = [UIScreen mainScreen].scale;
+static CGFloat TGMosaicFloorToScreenPixels(CGFloat value, CGFloat scale) {
 	if (scale < 1.0f)
 		scale = 1.0f;
 	return floor(value * scale) / scale;
@@ -197,6 +196,7 @@ NSUInteger TGMosaicLayoutTiles(const CGSize *sizes,
 	CGSize maxSize,
 	CGFloat spacing,
 	BOOL fillWidth,
+	CGFloat pixelScale,
 	TGMosaicTile *outTiles,
 	NSUInteger capacity,
 	CGSize *outTotal) {
@@ -277,7 +277,7 @@ NSUInteger TGMosaicLayoutTiles(const CGSize *sizes,
 				MIN((maxSize.width - s) * 0.5f,
 					round(MIN(thirdHeight * A2, secondHeight * A1))));
 			if (fillWidth)
-				rightWidth = TGMosaicFloorToScreenPixels(maxSize.width / 2.0f);
+				rightWidth = TGMosaicFloorToScreenPixels(maxSize.width / 2.0f, pixelScale);
 			CGFloat leftWidth = round(MIN(firstHeight * A0,
 				maxSize.width - s - rightWidth));
 			if (fillWidth)
