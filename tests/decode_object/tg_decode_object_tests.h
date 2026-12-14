@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_DECODE_OBJECT_TESTS_H
+#define TG_HOST_TESTS_DECODE_OBJECT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGDecodeObjectTestCorrectMessageDecodesToItsTypedObject(void);
+TGTestOutcome TGDecodeObjectTestMissingFieldIsRefusedAndNamed(void);
+TGTestOutcome TGDecodeObjectTestWrongTypedFieldIsRefusedAndNamed(void);
+TGTestOutcome TGDecodeObjectTestUnknownKindIsRefusedNotGuessed(void);
+TGTestOutcome TGDecodeObjectTestDecodeOfMissingFieldReachesTGDecodeFault(void);
+
+#endif
