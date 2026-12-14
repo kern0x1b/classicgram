@@ -244,13 +244,14 @@ the generated table (section 1), so a new function in a schema bump answers 501 
      `demo/config` first on the include path, so `api_id.h` resolves there and the real header is never opened. The
      demo target also skips the check for `src/Resources/Config/tg_config.h`, so it builds on a machine without
      credentials.
-  5. `TG_DEMO` is not defined anywhere. This target defines `TG_DEBUG_SCHEME` as `telegramdemo`; the harness and the
-     real app define `telegramdev` (`telegram_application` in `xmake.lua`). The demo app replaces
+  5. `TG_DEMO` is not defined anywhere. The debug scheme comes from the bundle: `TGDebugURLScheme()` reads the
+     `CFBundleURLTypes` entry named `com.kern0x1b.telegram.devrun`, which is `telegramdev` in `Info.plist` and
+     `telegramdemo` in the demo's generated plist. The demo app replaces
      `src/Utilities/TGFlavorHooks.m` (see the outward actions above).
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
   8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
-     The harness URL scheme in the demo is `telegramdemo://` (the `TG_DEBUG_SCHEME` define). The harness build keeps
+     The harness URL scheme in the demo is `telegramdemo://` (the bundle's devrun entry). The harness build keeps
      `telegramdev://`.
   9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one
      scheme, `telegramdemo`. `tools/demo/generate.lua` writes it, and `xmake.lua:625` selects it for this target. The
@@ -268,8 +269,8 @@ the generated table (section 1), so a new function in a schema bump answers 501 
   target (`flavour_excluded`), so the same names are defined once. In the demo the outward functions show the alert
   "Not available in demo", the contacts status is denied, the address book is NULL, web loads fail with
   `NSURLErrorNotConnectedToInternet`, and the settings footer is the DEMO label.
-- No `#ifdef TG_DEMO` remains in `src`. The scheme is the define `TG_DEBUG_SCHEME`, set per target by `xmake.lua`;
-  the harness build still expands it to `@"telegramdev"`. The object-file proof is in section 8.
+- No `#ifdef TG_DEMO` and no scheme define remain. `TGDebugURLScheme()` (`src/App/TGDebugScheme.m`) is the one place
+  that reads the scheme, from the bundle. The object-file proof is in section 8.
 - Size: the bundle is 41,600 KiB on disk (`du -sk` of `TelegramDemo.app`), of which the armv7 binary is 14.4 MB. The media are 31 files.
 
 ### 4.2 Install on a device (runbook)

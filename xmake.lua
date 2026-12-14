@@ -579,7 +579,6 @@ target_end()
 local function telegram_application(harness, demo)
     add_rules("@addon/revenant/app")
     set_basename(demo and "TelegramDemo" or "Telegram")
-    add_defines('TG_DEBUG_SCHEME=@"' .. (demo and "telegramdemo" or "telegramdev") .. '"')
     if harness or demo then
         set_default(false)
         set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
