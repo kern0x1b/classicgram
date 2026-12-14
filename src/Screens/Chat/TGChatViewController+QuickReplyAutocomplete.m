@@ -4,7 +4,7 @@
 #import "TGBusinessService.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGQuickReplyTrigger.h"
