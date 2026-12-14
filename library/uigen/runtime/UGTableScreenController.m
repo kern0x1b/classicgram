@@ -11,6 +11,7 @@
 
 @interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
+@property (nonatomic, assign, readwrite) CGRect selectedRowRect;
 @property (nonatomic, copy) UGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) UGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *rowCopiedIdentifier;
@@ -1200,6 +1201,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
+	self.selectedRowRect = [tableView rectForRowAtIndexPath:indexPath];
 	UGTableScreenSelection selection = UGTableScreenSelectionForRow(row);
 	if (selection == UGTableScreenSelectionCopy)
 		[self copyRow:row atIndexPath:indexPath];
