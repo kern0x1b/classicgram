@@ -207,7 +207,7 @@
 												  return;
 											  [innerSelf reload];
 											  if (anyFailed) {
-												  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MuteChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+												  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MuteChats() message:TGStr_Error_ChatList_MuteChatsMessage() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  }
 										  }];
 					  }
@@ -231,7 +231,7 @@
 					return;
 				[strongSelf reload];
 				if (anyFailed) {
-					[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LeaveChats() message:TGStr_Error_ChatList_LeaveChatsMessage() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				}
 			}];
 		}

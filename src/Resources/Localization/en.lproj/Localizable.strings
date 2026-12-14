@@ -4008,3 +4008,6 @@ Tap on a sticker to view and add the whole set.";
 "Error.ChatList.Session" = "Could Not Confirm Session";
 "Error.ChatList.EndSession" = "Could Not End Session";
 "Error.ChatList.Birthday" = "Could Not Hide Birthday";
+"Error.ChatList.MuteChatsMessage" = "Could not mute all of these chats.";
+"Error.ChatList.LeaveChatsMessage" = "Could not leave all of these chats.";
+"Error.ChatList.SessionMessage" = "Could not confirm this session.";

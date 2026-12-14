@@ -1246,7 +1246,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
-		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Session() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Session() message:TGStr_Error_ChatList_SessionMessage() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
