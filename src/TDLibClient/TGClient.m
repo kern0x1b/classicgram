@@ -836,19 +836,17 @@ static unsigned long long TGChatSnapshotDigestOf(NSData *data) {
 	return hash ^ (unsigned long long)length;
 }
 
-static NSString *const TGFolderSnapshotName = @"folders";
-static const NSInteger TGFolderSnapshotFormat = 1;
+static NSString *const TGFolderSnapshotName = @"chatfolders-v1";
+static NSString *const TGFolderLegacySnapshotName = @"folders";
 
 - (void)saveCachedFolders {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *folder in self.folders ?: @[]) {
-		id folderId = folder[@"id"];
-		id title = folder[@"title"];
-		if ([folderId isKindOfClass:NSNumber.class] && [title isKindOfClass:NSString.class])
-			[rows addObject:@{@"id" : folderId, @"title" : title}];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.folders.count];
+	for (TDChatFolderInfo *folder in self.folders) {
+		NSDictionary *json = folder.jsonRepresentation;
+		if (json)
+			[rows addObject:json];
 	}
-	NSDictionary *envelope = TGVersionedEnvelopeForPayload(rows, TGFolderSnapshotFormat);
-	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
+	NSData *data = [NSJSONSerialization dataWithJSONObject:rows options:0 error:NULL];
 	[TGPreferences setFolderTagsEnabled:self.folderTagsEnabled];
 	[TGPreferences setMainChatListPosition:self.mainChatListPosition];
 	[TGPreferences flush];
@@ -865,12 +863,28 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	self.mainChatListPosition = [TGPreferences mainChatListPosition];
 	if (self.folders.count)
 		return;
-	id plist = TGVersionedPayloadAtPath([TGDiskCache snapshotPathForName:TGFolderSnapshotName],
-		TGFolderSnapshotFormat, @"folder list");
-	if ([plist isKindOfClass:NSArray.class] && [(NSArray *)plist count]) {
-		self.folders = plist;
-		[self refreshFolderTagDefinitions];
+	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGFolderSnapshotName]];
+	[[NSFileManager defaultManager] removeItemAtPath:[TGDiskCache snapshotPathForName:TGFolderLegacySnapshotName] error:NULL];
+	if (!data.length)
+		return;
+	id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+	if (![json isKindOfClass:NSArray.class]) {
+		NSLog(@"TGClient: folder cache discarded (unreadable), starting normally");
+		return;
 	}
+	NSMutableArray<TDChatFolderInfo *> *restored = [NSMutableArray arrayWithCapacity:[(NSArray *)json count]];
+	for (id entry in (NSArray *)json) {
+		TDChatFolderInfo *folder = [entry isKindOfClass:NSDictionary.class] ? [TDChatFolderInfo objectWithJSON:entry] : nil;
+		if (!folder.identifier) {
+			NSLog(@"TGClient: folder cache discarded (unreadable entry), starting normally");
+			return;
+		}
+		[restored addObject:folder];
+	}
+	if (!restored.count)
+		return;
+	self.folders = restored;
+	[self refreshFolderTagDefinitions];
 }
 
 - (void)loadCachedChats {
