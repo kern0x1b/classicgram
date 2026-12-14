@@ -170,7 +170,7 @@
 - (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on {
 	if (on && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
-		[self.tableView reloadData];
+		[self refreshScreen];
 		return;
 	}
 	self.draft = TGChatFolderWithFlag(self.draft, flag, on);
