@@ -20,12 +20,18 @@ static char TGImagePresenterSessionKey;
 	self.completion = nil;
 	self.popover = nil;
 	self.content = nil;
-	if (dismissPopover && popover != nil)
+	if (dismissPopover && popover != nil) {
 		[popover dismissPopoverAnimated:YES];
-	else if (dismissPopover)
-		[content dismissViewControllerAnimated:YES completion:nil];
-	if (completion != nil)
+		if (completion != nil)
+			completion(info);
+	} else if (dismissPopover) {
+		[content dismissViewControllerAnimated:YES completion:^{
+			if (completion != nil)
+				completion(info);
+		}];
+	} else if (completion != nil) {
 		completion(info);
+	}
 }
 
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
@@ -42,13 +48,15 @@ static char TGImagePresenterSessionKey;
 
 @end
 
-static void TGImagePresenterShowPicker(UIViewController *presenter, UIImagePickerControllerSourceType sourceType, NSArray *mediaTypes, BOOL allowsEditing, CGRect anchorRect, UIView *view, UIBarButtonItem *barButtonItem, TGImagePresenterCompletion completion)
+static void TGImagePresenterShowPicker(UIViewController *presenter, UIImagePickerControllerSourceType sourceType, NSArray *mediaTypes, BOOL allowsEditing, CGRect anchorRect, UIView *view, UIBarButtonItem *barButtonItem, void (^configure)(UIImagePickerController *picker), TGImagePresenterCompletion completion)
 {
 	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
 	picker.sourceType = sourceType;
 	if (mediaTypes.count)
 		picker.mediaTypes = mediaTypes;
 	picker.allowsEditing = allowsEditing;
+	if (configure != nil)
+		configure(picker);
 
 	TGImagePresenterSession *session = [[TGImagePresenterSession alloc] init];
 	session.content = picker;
@@ -85,7 +93,19 @@ static void TGImagePresenterShowPicker(UIViewController *presenter, UIImagePicke
 				   inView:(UIView *)view
 			   completion:(TGImagePresenterCompletion)completion
 {
-	TGImagePresenterShowPicker(presenter, sourceType, mediaTypes, allowsEditing, anchorRect, view, nil, completion);
+	TGImagePresenterShowPicker(presenter, sourceType, mediaTypes, allowsEditing, anchorRect, view, nil, nil, completion);
+}
+
++ (void)presentPickerFrom:(UIViewController *)presenter
+			   sourceType:(UIImagePickerControllerSourceType)sourceType
+			   mediaTypes:(NSArray *)mediaTypes
+			allowsEditing:(BOOL)allowsEditing
+			   anchorRect:(CGRect)anchorRect
+				   inView:(UIView *)view
+				configure:(void (^)(UIImagePickerController *picker))configure
+			   completion:(TGImagePresenterCompletion)completion
+{
+	TGImagePresenterShowPicker(presenter, sourceType, mediaTypes, allowsEditing, anchorRect, view, nil, configure, completion);
 }
 
 + (void)presentPickerFrom:(UIViewController *)presenter
@@ -95,7 +115,7 @@ static void TGImagePresenterShowPicker(UIViewController *presenter, UIImagePicke
 		  barButtonItem:(UIBarButtonItem *)barButtonItem
 			   completion:(TGImagePresenterCompletion)completion
 {
-	TGImagePresenterShowPicker(presenter, sourceType, mediaTypes, allowsEditing, CGRectZero, nil, barButtonItem, completion);
+	TGImagePresenterShowPicker(presenter, sourceType, mediaTypes, allowsEditing, CGRectZero, nil, barButtonItem, nil, completion);
 }
 
 + (void)presentActivityItems:(NSArray *)items
