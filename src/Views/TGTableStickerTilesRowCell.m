@@ -80,7 +80,7 @@ static const CGFloat kTGTableStickerTileTop = 3.0f;
 - (void)tileTapped:(UIButton *)tile {
 	id action = tile.tag < (NSInteger)self.tileActions.count ? self.tileActions[tile.tag] : nil;
 	if (![action isKindOfClass:[NSNull class]] && action)
-		((dispatch_block_t)action)();
+		((void (^)(CGRect))action)([tile convertRect:tile.bounds toView:nil]);
 }
 
 - (void)layoutSubviews {
