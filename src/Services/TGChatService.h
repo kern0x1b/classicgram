@@ -25,4 +25,3 @@
 
 #import "TGChatService+Facade.h"
 
-#import "TGChatService+Facade.h"

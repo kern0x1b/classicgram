@@ -13,7 +13,6 @@
 #import "TGIcons.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGVoiceRecorder.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGMusicPlayer.h"

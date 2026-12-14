@@ -30,7 +30,6 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGPlainEmojiText.h"
 #import "TGHexColour.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"

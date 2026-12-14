@@ -17,7 +17,6 @@
 #import "TGLazyFramework.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerDerivation.h"
-#import "TDLib.h"
 #import "TGTheme.h"
 
 static const CGFloat kGifCategoryStripHeight = 38.0f;

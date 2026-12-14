@@ -9,7 +9,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGUserDisplayName.h"
 #import "TGClient+SecretChats.h"
-#import "TGClient+Private.h"
 #import "TGChatListPreviewAuthor.h"
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenChatState.h"

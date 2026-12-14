@@ -13,7 +13,6 @@
 #import "TGGroupService.h"
 #import "TGContactsService.h"
 #import "TGSecretChatService.h"
-#import "TGSecretChatViewController.h"
 #import "TDLib.h"
 #import "TGIcons.h"
 #import "TGTheme.h"

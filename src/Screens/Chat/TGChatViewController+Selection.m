@@ -24,7 +24,6 @@
 #import "TGClient+SecretChats.h"
 #import "TGMessageInfoViewController.h"
 #import "UIImage+WebP.h"
-#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Storage.h"
 #import "TGMessageRowCell.h"

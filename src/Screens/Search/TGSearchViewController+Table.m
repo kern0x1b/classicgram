@@ -13,8 +13,6 @@
 #import "TGSearchResultItem.h"
 #import "TGSearchResultItemBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultItem.h"
-#import "TGSearchResultItemBuilder.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTableCategoryHeaderData.h"

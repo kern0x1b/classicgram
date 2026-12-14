@@ -28,7 +28,6 @@
 #import "TGUserDisplayNameStore.h"
 #import "TGProfileService.h"
 #import "TGStoryService.h"
-#import "TGContactsService.h"
 #import "TGFlattenContacts.h"
 #import "TGFileDownloadService.h"
 #import "TGSettingsService.h"
