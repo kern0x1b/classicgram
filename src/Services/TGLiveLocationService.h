@@ -17,6 +17,8 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 
 - (int64_t)activeMessageIdInChat:(int64_t)chatId;
 
+- (BOOL)hasActiveShares;
+
 - (void)startSharingInChat:(int64_t)chatId
 				  latitude:(double)latitude
 				 longitude:(double)longitude

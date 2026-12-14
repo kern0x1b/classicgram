@@ -68,6 +68,18 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 	return [_shares[@(chatId)] messageId];
 }
 
+- (BOOL)hasActiveShares {
+	return _shares.count > 0;
+}
+
+- (void)publishActiveStateFrom:(BOOL)wasActive {
+	BOOL active = _shares.count > 0;
+	if (active == wasActive)
+		return;
+	[TGMessageService setHasActiveLiveLocationShare:active];
+	[TGLiveLocationActiveDidChange postObject:nil active:active];
+}
+
 - (CLLocationManager *)manager {
 	if (!_manager) {
 		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
@@ -156,6 +168,7 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 }
 
 - (void)beginShareInChat:(int64_t)chatId messageId:(int64_t)messageId expiresAt:(NSTimeInterval)expiresAt {
+	BOOL wasActive = _shares.count > 0;
 	TGLiveLocationShare *share = [[TGLiveLocationShare alloc] init];
 	share.messageId = messageId;
 	share.expiresAt = expiresAt;
@@ -176,19 +189,20 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 			[manager requestAlwaysAuthorization];
 		[manager startUpdatingLocation];
 	}
-	[TGMessageService setHasActiveLiveLocationShare:YES];
+	[self publishActiveStateFrom:wasActive];
 	[self updateTicker];
 	[TGLiveLocationDidChange postObject:nil];
 }
 
 - (void)endShareInChat:(int64_t)chatId {
+	BOOL wasActive = _shares.count > 0;
 	[_shares removeObjectForKey:@(chatId)];
 	if (_shares.count == 0) {
 		[_manager stopUpdatingLocation];
 		TGLocationSetAllowsBackgroundUpdates(_manager, NO);
 		_manager.distanceFilter = TGLocationDistanceFilterNone();
 	}
-	[TGMessageService setHasActiveLiveLocationShare:_shares.count > 0];
+	[self publishActiveStateFrom:wasActive];
 	[self updateTicker];
 	[TGLiveLocationDidChange postObject:nil];
 }
