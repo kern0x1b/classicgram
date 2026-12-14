@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGRichTextRenderer.h"
 #import "TGMessageModel.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
@@ -267,7 +268,8 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 
-	NSDictionary *link = [layout linkAtPoint:point inRect:box];
+	TGRichTextRenderer *renderer = [TGRichTextRenderer rendererWithLayout:layout];
+	NSDictionary *link = [renderer linkAtPoint:point inRect:box];
 	if (link) {
 		[self followRichLink:link inRow:row];
 		return YES;
@@ -275,14 +277,14 @@
 
 	if (layout.carriesSpoilers && messageId &&
 		![self.revealedSpoilers containsObject:messageId] &&
-		[layout spoilerAtPoint:point inRect:box]) {
+		[renderer spoilerAtPoint:point inRect:box]) {
 		[self.revealedSpoilers addObject:messageId];
 		[self forgetLayoutOfMessage:messageId];
 		[self reloadRow:row];
 		return YES;
 	}
 
-	NSNumber *block = [layout collapsibleBlockAtPoint:point inRect:box];
+	NSNumber *block = [renderer collapsibleBlockAtPoint:point inRect:box];
 	if (block && messageId) {
 		NSMutableSet *open = [(self.expandedQuotes[messageId] ?: [NSSet set]) mutableCopy];
 		if ([open containsObject:block])

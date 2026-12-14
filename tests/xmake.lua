@@ -236,6 +236,8 @@ local host_sources = {
     "../src/Screens/Chat/TGForwardChunking.m",
     "../src/Screens/Calls/TGCallEndText.m",
     "../src/Utilities/TGRichText.m",
+    "../src/Layout/TGRichTextLayout.m",
+    "../src/Theme/TGRichTextPalette.m",
     "../src/Screens/Media/TGPlayerClock.m",
     "../src/Screens/Chat/TGLiveLocationFix.m",
     "../src/Screens/Chat/TGDiceEmoji.m",

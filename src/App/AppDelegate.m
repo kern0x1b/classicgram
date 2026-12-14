@@ -884,12 +884,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installCrossLayerProviders {
-	TGRichTextSetCustomEmojiImageProvider(^UIImage *(long long customEmojiId) {
-		return TGCustomEmojiCachedImage(customEmojiId);
-	});
-	TGRichTextSetCustomEmojiImageRequester(^(long long customEmojiId) {
-		TGCustomEmojiRequestImage(customEmojiId);
-	});
 	[TGCapabilities setVideoEncoderProbe:^BOOL {
 		return [TGCall canSendVideo];
 	}];

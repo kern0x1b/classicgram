@@ -1,4 +1,6 @@
 #import "TDError.h"
+#import "TGCustomEmojiImageSource.h"
+#import "TGRichTextRenderer.h"
 #import "TGMessageModel.h"
 #import "TGPageBlocks.h"
 #import "TGClient+Contacts.h"
@@ -425,7 +427,7 @@ static const CGFloat kPreviewBar = 2.0f;
 															  width:textWidth
 														   maxLines:0
 														  alignment:NSTextAlignmentLeft
-													 expandedBlocks:nil];
+													 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 		return ceil(layout.size.height) + 11 + top;
 	}
 	CGSize s = [text sizeWithFont:[self fontForBlock:block]
@@ -632,7 +634,7 @@ static const CGFloat kPreviewBar = 2.0f;
 													  width:body.frame.size.width
 												   maxLines:0
 												  alignment:NSTextAlignmentLeft
-											 expandedBlocks:nil];
+											 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 	}
 	return cell;
 }
@@ -681,7 +683,7 @@ static const CGFloat kPreviewBar = 2.0f;
 		return;
 
 	CGPoint point = [body convertPoint:touchInCell fromView:cell.contentView];
-	NSDictionary *link = [layout linkAtPoint:point inRect:body.bounds];
+	NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:layout] linkAtPoint:point inRect:body.bounds];
 	if (link)
 		[self followInstantViewRichLink:link];
 }
