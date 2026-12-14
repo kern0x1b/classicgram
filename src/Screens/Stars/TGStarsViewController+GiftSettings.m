@@ -19,7 +19,6 @@
 	if (!settings) {
 		controller.pairs = @[ @[ TGStr_Settings_Title(), TGStr_Gift_View_UnavailableTitle() ] ];
 		controller.actions = nil;
-		[controller.tableView reloadData];
 		return;
 	}
 	NSArray *labels = @[ TGStr_Privacy_Gifts_ShowGiftButton(),
@@ -55,7 +54,6 @@
 	controller.pairs = @[];
 	controller.actions = actions;
 	controller.actionsComment = TGStr_Privacy_Gifts_AcceptedTypes_Info();
-	[controller.tableView reloadData];
 }
 
 - (void)pushGiftSettings {
