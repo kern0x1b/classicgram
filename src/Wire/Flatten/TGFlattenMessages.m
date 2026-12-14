@@ -9,6 +9,7 @@
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import "TGFlattenContext.h"
+#import "TGPublicForward.h"
 #import "TGMessagesDerivation.h"
 #import "TGMessagePresentation.h"
 #import <math.h>
@@ -166,17 +167,18 @@ int64_t TGPollVoterId(TDPollVoter *voter) {
 	return 0;
 }
 
-NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
-	NSMutableArray *out = [NSMutableArray array];
+NSArray<TGPublicForward *> *TGFlattenPublicForwards(TDPublicForwards *result) {
+	NSMutableArray<TGPublicForward *> *out = [NSMutableArray array];
 	for (TDPublicForward *forward in result.forwards) {
 		if (forward.kind != TDPublicForwardKindPublicForwardMessage)
 			continue;
 		TDMessage *message = ((TDPublicForwardMessage *)forward).message;
 		if (!message)
 			continue;
-		[out addObject:@{@"chatId" : @(message.chatId),
-			@"date" : @(message.date),
-			@"views" : @(message.interactionInfo.viewCount)}];
+		[out addObject:[TGPublicForward forwardWithChatId:message.chatId
+													 date:message.date
+													views:message.interactionInfo.viewCount
+													title:nil]];
 	}
 	return out;
 }
