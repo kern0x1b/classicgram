@@ -186,11 +186,7 @@
 }
 
 - (BOOL)showsNewTopicButton {
-	return self.canCreateTopics && !self.reordering;
-}
-
-- (BOOL)isReordering {
-	return self.reordering;
+	return self.canCreateTopics && !self.isEditing;
 }
 
 - (void)newTopicPressed {
@@ -198,7 +194,7 @@
 }
 
 - (void)finishReordering {
-	[self endReordering];
+	[self setEditing:NO animated:YES];
 }
 
 #pragma mark - chrome

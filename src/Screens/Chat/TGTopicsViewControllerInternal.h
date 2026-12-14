@@ -47,7 +47,6 @@
 @property (nonatomic, assign) BOOL deletingTopic;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) CGPoint menuPoint;
-@property (nonatomic, assign) BOOL reordering;
 @property (nonatomic, assign) BOOL orderDirty;
 @property (nonatomic, assign) BOOL reloadPendingAfterReorder;
 @property (nonatomic, strong) NSArray *pinnedRowList;
