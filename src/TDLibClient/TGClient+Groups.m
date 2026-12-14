@@ -486,24 +486,10 @@ static NSString *TGString(id value) {
 	} completion:completion];
 }
 
-- (void)setGroup:(int64_t)chatId mainProfileTab:(NSString *)tab
+- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTab *)tab
 		completion:(void (^)(TDError *))completion {
-	NSString *name = tab.lowercaseString;
-	if (!name.length) {
-		if (completion)
-			completion(TGGroupsFailure(@"Profile tab is empty"));
-		return;
-	}
-	NSString *type = [NSString stringWithFormat:@"profileTab%@",
-		TGStringWithFirstCharacterUppercased(name)];
-	TDProfileTab *profileTab = [TDProfileTab objectWithTypeName:type];
-	if (!profileTab) {
-		if (completion)
-			completion(TGGroupsFailure(@"Unknown profile tab"));
-		return;
-	}
 	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDSetSupergroupMainProfileTab alloc] initWithSupergroupId:supergroupId mainProfileTab:profileTab];
+		return [[TDSetSupergroupMainProfileTab alloc] initWithSupergroupId:supergroupId mainProfileTab:tab];
 	} completion:completion];
 }
 

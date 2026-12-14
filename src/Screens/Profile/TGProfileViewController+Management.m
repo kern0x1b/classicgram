@@ -91,7 +91,7 @@
 		}
 		weakSelf.unrestrictBoostCount = supergroupFullInfo.unrestrictBoostCount;
 		weakSelf.automaticTranslation = supergroup.hasAutomaticTranslation;
-		weakSelf.channelMainProfileTab = TGGroupsProfileTabName(supergroupFullInfo.mainProfileTab);
+		weakSelf.channelMainProfileTab = supergroupFullInfo.mainProfileTab;
 		weakSelf.videoChatGroupCallId = chat.videoChat.groupCallId;
 		weakSelf.videoChatHasParticipants = chat.videoChat.hasParticipants;
 		weakSelf.activeUsernames = supergroup ? supergroup.usernames.activeUsernames : @[];
@@ -215,7 +215,7 @@
 			(self.automaticTranslation ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (admin && self.channelChat && self.canEditChat && self.managementLoaded)
 		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @"channelprofiletab",
-			([self.channelMainProfileTab isEqualToString:@"gifts"]
+			([self.channelMainProfileTab isKindOfClass:TDProfileTabGifts.class]
 					? TGStr_PeerInfo_PaneGifts()
 					: TGStr_ChatList_Search_FilterGlobalPosts()) ]];
 	if (admin && self.channelChat && self.canEditChat) {
