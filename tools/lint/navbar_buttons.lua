@@ -8,7 +8,7 @@ local STOCK_EDIT = [[\.editButtonItem]]
 local SPACERS = {FlexibleSpace = true, FixedSpace = true}
 local PICKER_TOOLBAR = "a toolbar over a date or countdown picker is system chrome"
 local PICKER_TOOLBARS = {
-    ["src/Screens/Settings/TGAccountSettingsViewController.m"] = PICKER_TOOLBAR .. " (birthday sheet)",
+    ["src/Screens/Settings/TGAccountSettingsViewController+Birthday.m"] = PICKER_TOOLBAR .. " (birthday sheet)",
     ["src/Screens/Contacts/TGContactsViewController+Birthdays.m"] = PICKER_TOOLBAR .. " (birthday sheet)",
     ["src/Screens/ChatList/TGChatListViewController+Table.m"] = PICKER_TOOLBAR .. " (mute picker)",
     ["src/Screens/Chat/TGChatViewController+SendOptions.m"] = PICKER_TOOLBAR .. " (schedule picker)",
