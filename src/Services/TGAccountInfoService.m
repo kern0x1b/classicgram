@@ -3,6 +3,8 @@
 #import "TGClient+Account.h"
 #import "TGInternalLinkUsername.h"
 #import "TGWebLinkService.h"
+#import "TGChatService.h"
+#import "TGContactsService.h"
 #import "TGAccountInfoService.h"
 
 static TDError *TGAccountInfoFailure(NSString *message) {
@@ -115,6 +117,40 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 				return;
 			}
 			completion(httpLink, expiresIn, nil);
+		}];
+	}];
+}
+
++ (void)emojiStatusStickerForCurrentUserWithCompletion:(void (^)(TDSticker *_Nullable sticker, TDError *_Nullable error))completion {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		int64_t myUserId = user.identifier;
+		[TGContactsService emojiStatusForUser:myUserId completion:^(TDEmojiStatus *status, TDSticker *sticker, TDError *statusError) {
+			if (statusError != nil) {
+				completion(nil, statusError);
+				return;
+			}
+			completion(sticker, nil);
+		}];
+	}];
+}
+
++ (void)profileInfoWithPersonalChatTitleWithCompletion:(void (^)(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo, NSString *_Nullable personalChatTitle))completion {
+	[self profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
+		if (user == nil) {
+			completion(nil, nil, nil);
+			return;
+		}
+		int64_t personal = fullInfo.personalChatId;
+		if (!personal) {
+			completion(user, fullInfo, nil);
+			return;
+		}
+		[TGChatService titleForChatId:personal completion:^(NSString *title, TDError *titleError) {
+			completion(user, fullInfo, title);
 		}];
 	}];
 }
