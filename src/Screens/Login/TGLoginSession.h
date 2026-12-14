@@ -21,6 +21,17 @@ typedef NS_ENUM(NSInteger, TGLoginCodeKind) {
 
 extern const NSInteger TGLoginDefaultCodeLength;
 
+typedef NS_ENUM(NSInteger, TGLoginForgotOutcome) {
+	TGLoginForgotOutcomeRecovery,
+	TGLoginForgotOutcomeResetOptions
+};
+
+typedef NS_ENUM(NSInteger, TGLoginEmailResetState) {
+	TGLoginEmailResetStatePending,
+	TGLoginEmailResetStateAvailable,
+	TGLoginEmailResetStateUnavailable
+};
+
 @interface TGLoginSession : NSObject
 
 @property (nonatomic, assign) TGLoginStep currentStep;
@@ -70,5 +81,26 @@ extern const NSInteger TGLoginDefaultCodeLength;
 - (void)beginCountdownForTimeout:(NSInteger)timeout;
 
 - (BOOL)isCountingDown;
+
++ (TGLoginForgotOutcome)forgotOutcomeForError:(BOOL)failed;
+
++ (BOOL)deletionConfirmedForAlertTag:(NSInteger)tag
+						 buttonIndex:(NSInteger)buttonIndex
+						   deleteTag:(NSInteger)deleteTag
+					deleteButtonIndex:(NSInteger)deleteButtonIndex;
+
++ (BOOL)errorShowsFloodWaitForRetryAfterSeconds:(NSInteger)retryAfterSeconds;
+
++ (TGLoginStep)newPasswordStepAfter:(TGLoginStep)step;
+
++ (BOOL)confirmationMatches:(NSString *)typed pendingPassword:(NSString *)pending;
+
++ (BOOL)hintIsAllowed:(NSString *)hint forPassword:(NSString *)password;
+
++ (BOOL)canFinishNewPasswordWithRecoveryCode:(NSString *)code password:(NSString *)password;
+
++ (BOOL)emailPatternAccepted:(NSString *)pattern;
+
+- (BOOL)applyEmailResetState:(TGLoginEmailResetState)state resetIn:(NSInteger)resetIn;
 
 @end
