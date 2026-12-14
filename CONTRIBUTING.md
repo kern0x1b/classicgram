@@ -6,18 +6,18 @@ review.
 
 ## Before you write code
 
-- Build once and run the tests, with revenant's `xmakew` and the `REVENANT_PATH` setup from the README's
-  Building section: `"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y`, then
-  `"$REVENANT_PATH/xmakew" build -P . -y`, then `"$REVENANT_PATH/xmakew" build -P . -y host-tests` and
-  `"$REVENANT_PATH/xmakew" run -P . host-tests`. The build refuses a
+- Build once and run the tests, with revenant's `xmake` and the `REVENANT_PATH` setup from the README's
+  Building section: `xmake f -P . -p iphoneos -a armv7 -y`, then
+  `xmake build -P . -y`, then `xmake build -P . -y host-tests` and
+  `xmake run -P . host-tests`. The build refuses a
   binary the device could not launch - a wrong minimum iOS version, a mismatched Thumb pointer, a
   missing entitlement - so a build that finishes is one the checks passed.
 - Install cmake and ninja (`brew install cmake ninja`), clone [revenant](https://github.com/revenant-ios/revenant),
   and export `REVENANT_PATH` as that checkout. `xmake.lua` reads its toolchain from there and stops with a
   message if the variable is unset.
-- Install the hook: `"$REVENANT_PATH/xmakew" check -P . --install-hook`. Before each commit it runs the checks
+- Install the hook: `xmake check -P . --install-hook`. Before each commit it runs the checks
   whose files are staged - the scripts under `scripts/`, declared in `xmake.lua` - and it refuses the same
-  things a reviewer would. The hook runs `xmake` from `PATH`, not `xmakew`, so it needs revenant's xmake on `PATH`.
+  things a reviewer would. The hook runs `xmake` from `PATH`, so it needs revenant's xmake on `PATH`.
 - Work on a branch in a worktree under `.claude/worktrees/`, not in the main checkout. See
   [`.claude/skills/build-and-verify/SKILL.md`](.claude/skills/build-and-verify/SKILL.md) for the
   one file a fresh worktree needs before its first build.
@@ -26,7 +26,7 @@ review.
 
 **The iOS 6 SDK is the ceiling.** No `UICollectionView`, Auto Layout, `UIAlertController`,
 `WKWebView`, CallKit, PushKit or LocalAuthentication. Every list is a `UITableView`, every layout is
-a computed `CGRect`, every alert is a `UIAlertView` or a `UIActionSheet`. `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua sdk-ceiling`
+a computed `CGRect`, every alert is a `UIAlertView` or a `UIActionSheet`. `xmake l -P . tools/lint/lint.lua sdk-ceiling`
 enforces this.
 
 **No hard-coded screen width.** Derive widths from the view or the table; the supported devices

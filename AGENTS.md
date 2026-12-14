@@ -5,7 +5,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 
 ## Build and check
 
-- Run every command as `"$REVENANT_PATH/xmakew" <task> -P .`, never a system xmake.
+- Run every command as `xmake <task> -P .` with `REVENANT_PATH` set to the revenant checkout, never a system xmake
+  that does not read the checkout's toolchain.
 - Configure once per worktree: `f -P . -p iphoneos -a armv7 -y`, and `l -P . scripts/worktree-prepare.lua` to copy the
   git-ignored `src/Resources/Config/tg_config.h` in.
 - Done means `build -P . -y` and `check -P .` pass.

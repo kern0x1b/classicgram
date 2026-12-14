@@ -5,21 +5,21 @@ description: Use when building this project with revenant's xmake (`REVENANT_PAT
 
 # Build and verify
 
-`REVENANT_PATH` names a revenant checkout (the directory with `toolchain/addon.lua` and `xmakew`). `xmake.lua` stops
-without it. Run every call through that checkout's `xmakew` with `-P .` from the project root.
+`REVENANT_PATH` names a revenant checkout (the directory with `toolchain/xmake.lua`). `xmake.lua` stops
+without it. Run every call through that checkout's `xmake` with `-P .` from the project root.
 
 ```
 export REVENANT_PATH=/path/to/revenant
-"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y     # once per checkout and worktree
-"$REVENANT_PATH/xmakew" build -P . -y                      # build/iphoneos/armv7/release/Telegram.app
-"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness     # with the telegramdev:// harness: build/harness/Telegram.app
-"$REVENANT_PATH/xmakew" deb -P . -y                        # the .deb files
-"$REVENANT_PATH/xmakew" check -P .                         # every check declared in xmake.lua
+xmake f -P . -p iphoneos -a armv7 -y     # once per checkout and worktree
+xmake build -P . -y                      # build/iphoneos/armv7/release/Telegram.app
+xmake build -P . -y Telegram-harness     # with the telegramdev:// harness: build/harness/Telegram.app
+xmake deb -P . -y                        # the .deb files
+xmake check -P .                         # every check declared in xmake.lua
 ```
 
 - Add `-y` and stdin from `/dev/null` to unattended calls, or xmake waits for an answer.
-- The checkout must stand on the commit of the `revenant@` entries in `xmake-requires.lock`; `xmakew` refuses another.
-  A build never moves the pin.
+- The recipes come from the `REVENANT_PATH` checkout, so the checkout's commit is the pin. `xmake-requires.lock` holds no
+  `revenant@` entries until revenant has tags; the lock is committed then.
 - The first configure builds LLVM from source and takes hours.
 - After a script change inside a `package()`, raise its `revision`, or the old build is reused.
 - Exit 0 means the binary checks passed (minimum iOS version, dyld cache imports, Thumb bits, `__PAGEZERO`, entitlements).
@@ -32,7 +32,7 @@ export REVENANT_PATH=/path/to/revenant
 
 Work only in `.claude/worktrees/<branch>` (git-ignored): `git -C <repo> worktree add .claude/worktrees/<branch> -b <branch> <base>`.
 
-- A fresh worktree lacks `src/Resources/Config/tg_config.h`. Run `"$REVENANT_PATH/xmakew" l -P . scripts/worktree-prepare.lua`
+- A fresh worktree lacks `src/Resources/Config/tg_config.h`. Run `xmake l -P . scripts/worktree-prepare.lua`
   inside it, or the build stops at the first include.
 - Every call there takes `-P .`; the worktree has its own `xmake.lua`.
 - Work is finished when it is merged into the working branch and built there, and its worktree is gone
@@ -45,20 +45,20 @@ A plain `grep '^- (' | uniq -d` compares only the first line of each selector an
 which joins each signature to its `{` or `;` first:
 
 ```
-"$REVENANT_PATH/xmakew" check -P . duplicate-selectors
+xmake check -P . duplicate-selectors
 ```
 
 Run it after any refactor that moves methods between files. Baseline: `scripts/baselines/duplicate-selectors.txt`.
 
 ## Lint
 
-- `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua CHECK [ARGS...]` runs one check. `--list` names them, and
+- `xmake l -P . tools/lint/lint.lua CHECK [ARGS...]` runs one check. `--list` names them, and
   `--self-test` runs their self-tests.
 - A new check is a module in `tools/lint/` plus one `check(...)` line in `xmake.lua`. It reuses `tools/lint/tree.lua`.
 - Layer linter, three rules (`rank`, `screen-wall`, `tdlib-schema`), each with a baseline:
 
   ```
-  "$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports \
+  xmake l -P . tools/lint/lint.lua layer-imports \
     --baseline-rank scripts/baselines/layer-rank.txt \
     --baseline-screen-wall scripts/baselines/layer-screen-wall.txt \
     --baseline-tdlib-schema scripts/baselines/tdlib-schema.txt
