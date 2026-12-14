@@ -20,6 +20,7 @@
 #import "TGStoryListRowModel.h"
 #import "TGStoryAlbum.h"
 #import "TGStoryRow.h"
+#import "TGStoryForward.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -110,6 +111,8 @@ static TDError *TGStoryListMissingFailure(void) {
 			model = [self albumRowModelForAlbum:row index:position];
 		else if ([self isStoryList])
 			model = [self storyRowModelForRow:row index:position];
+		else if (self.mode == TGStoryListForwards)
+			model = [self forwardRowModelForForward:row index:position];
 		else
 			model = [self rowModelForRow:row index:position];
 		[models addObject:model];
@@ -146,27 +149,31 @@ static TDError *TGStoryListMissingFailure(void) {
 		chatId:0];
 }
 
-- (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
-	BOOL disclosure = NO;
-	NSString *title = nil;
-	NSString *detail = nil;
-	if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
-		title = TGStoryString(row, @"name");
-		if (title.length == 0)
-			title = TGStoryString(row, @"title");
-		detail = @"";
-	} else {
-		detail = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
-		title = [self forwardTitleForRow:row];
-		disclosure = TGStoryFlag(row, @"isStory");
-	}
+- (TGStoryListRowModel *)forwardRowModelForForward:(TGStoryForward *)forward index:(NSInteger)index {
+	BOOL disclosure = forward.isStory;
 	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
-		title:title
-		detail:detail
+		title:[self forwardTitleForForward:forward]
+		detail:TGStoryAgeText((int)forward.date)
 		disclosureWithLongPress:NO
 		disclosureOnly:disclosure
 		plainWithLongPress:NO
 		plainOnly:!disclosure
+		index:index
+		storyId:(NSInteger)forward.storyId
+		chatId:forward.chatId];
+}
+
+- (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
+	NSString *title = TGStoryString(row, @"name");
+	if (title.length == 0)
+		title = TGStoryString(row, @"title");
+	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
+		title:title
+		detail:@""
+		disclosureWithLongPress:NO
+		disclosureOnly:NO
+		plainWithLongPress:NO
+		plainOnly:YES
 		index:index
 		storyId:TGStoryNumber(row, @"id")
 		chatId:TGStoryChatId(row, @"chatId")];
@@ -447,11 +454,8 @@ static TDError *TGStoryListMissingFailure(void) {
 
 #pragma mark - table
 
-- (NSString *)forwardTitleForRow:(NSDictionary *)row {
-	NSString *title = TGStoryString(row, @"title");
-	if (title.length > 0)
-		return title;
-	NSString *resolved = [TGChatService titleForChatId:TGStoryChatId(row, @"chatId")];
+- (NSString *)forwardTitleForForward:(TGStoryForward *)forward {
+	NSString *resolved = [TGChatService titleForChatId:forward.chatId];
 	return resolved.length > 0 ? resolved : TGStr_Contacts_UnknownName();
 }
 
@@ -502,6 +506,16 @@ static TDError *TGStoryListMissingFailure(void) {
 		return;
 	}
 
+	if (self.mode == TGStoryListForwards) {
+		TGStoryForward *forward = [_rows objectAtIndex:(NSUInteger)index];
+		if (!forward.isStory)
+			return;
+		[self openStory:(NSInteger)forward.storyId
+				 inChat:forward.chatId
+				   name:[self forwardTitleForForward:forward]];
+		return;
+	}
+
 	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListHidden) {
@@ -514,14 +528,6 @@ static TDError *TGStoryListMissingFailure(void) {
 		return;
 	}
 
-	if (self.mode == TGStoryListForwards) {
-		if (!TGStoryFlag(row, @"isStory"))
-			return;
-		[self openStory:TGStoryNumber(row, @"storyId")
-				 inChat:TGStoryChatId(row, @"chatId")
-				   name:[self forwardTitleForRow:row]];
-		return;
-	}
 }
 
 - (void)openStory:(NSInteger)storyId inChat:(int64_t)chatId name:(NSString *)name {
