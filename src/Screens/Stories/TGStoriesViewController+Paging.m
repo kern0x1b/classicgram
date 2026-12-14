@@ -1,5 +1,4 @@
 #import "TGStoriesViewController.h"
-#import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 

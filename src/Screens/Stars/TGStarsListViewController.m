@@ -1,6 +1,7 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsListListBridge.h"
 #import "TGStarsListModels.h"
+#import "TGLoadFailureView.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 
@@ -130,6 +131,7 @@
 - (void)finishLoadingWithMore:(BOOL)more {
 	self.loading = NO;
 	self.moreAvailable = more;
+	[TGLoadFailureView hideInView:self.view];
 	[self refreshIfLoaded];
 	TGStarsListViewController *mirror = self.mirrorTarget;
 	if (mirror && mirror != self) {
@@ -138,6 +140,33 @@
 		mirror.loadMoreBlock = self.loadMoreBlock;
 		[mirror refreshIfLoaded];
 	}
+}
+
+- (void)finishLoadingWithFailure:(NSString *)text {
+	self.loading = NO;
+	self.moreAvailable = NO;
+	if (self.rows.count == 0) {
+		[TGLoadFailureView showInView:self.view text:text];
+		[self refreshIfLoaded];
+		return;
+	}
+	__weak TGStarsListViewController *weakSelf = self;
+	NSMutableDictionary *row = [NSMutableDictionary dictionary];
+	row[@"title"] = TGStr_Common_Retry();
+	row[@"subtitle"] = text;
+	row[@"retry"] = @YES;
+	row[@"block"] = [^{
+		[weakSelf retryLoadMore];
+	} copy];
+	[self.rows addObject:row];
+	[self refreshIfLoaded];
+}
+
+- (void)retryLoadMore {
+	NSDictionary *last = self.rows.lastObject;
+	if ([last[@"retry"] boolValue])
+		[self.rows removeLastObject];
+	[self loadMoreRows];
 }
 
 @end

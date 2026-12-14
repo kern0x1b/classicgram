@@ -10,7 +10,7 @@
 #import "TGStarGiftService.h"
 #import "TGPaymentsDerivation.h"
 #import "TGFriendlyError.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TDError.h"
 
 static NSString *const kTGGiftValueRowKind = @"value";
@@ -87,7 +87,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed())];
 		strongSelf.giftInfo = gift;
 		received();
 	}];
@@ -97,7 +97,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed())];
 		strongSelf.valueInfo = valueInfo;
 		received();
 	}];
