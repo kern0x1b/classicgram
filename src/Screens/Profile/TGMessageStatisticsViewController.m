@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGChannelsDerivation.h"
+#import "TGStatisticsGraph.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
@@ -86,10 +87,8 @@
 - (void)buildCharts:(NSArray *)graphs {
 	CGFloat width = self.view.bounds.size.width;
 	CGFloat y = 12;
-	for (NSDictionary *graph in graphs) {
-		if (![graph isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *title = TGProfileText(graph[@"title"]);
+	for (TGStatisticsGraph *graph in graphs) {
+		NSString *title = TGProfileText(graph.title);
 
 		UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(16, y, width - 32, 20)];
 		label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -104,16 +103,15 @@
 				CGRectMake(0, y, width, 140)];
 		chart.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		[self.view addSubview:chart];
-		if ([graph[@"key"] isKindOfClass:[NSString class]])
-			_charts[graph[@"key"]] = chart;
+		_charts[graph.key] = chart;
 		[self resolveGraph:graph intoChart:chart];
 		y += 156;
 	}
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)resolveGraph:(NSDictionary *)descriptor intoChart:(TGProfileChartView *)chart {
-	TDStatisticalGraph *graph = descriptor[@"graph"];
+- (void)resolveGraph:(TGStatisticsGraph *)descriptor intoChart:(TGProfileChartView *)chart {
+	TDStatisticalGraph *graph = descriptor.graph;
 	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyError:error toChart:chart];

@@ -2,6 +2,7 @@
 
 @class TDChat;
 @class TDStatisticalGraph;
+@class TGStatisticsGraph;
 
 NS_ASSUME_NONNULL_BEGIN
 
