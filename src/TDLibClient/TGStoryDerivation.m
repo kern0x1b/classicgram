@@ -39,15 +39,19 @@ TDMessageSender *TGStorySenderFor(BOOL isChat, int64_t senderId) {
 	return [[TDMessageSenderUser alloc] initWithUserId:senderId];
 }
 
-TDStoryPrivacySettings *TGStoryPrivacySettingsFor(NSString *privacy, NSArray *userIds) {
+TDStoryPrivacySettings *TGStoryPrivacySettingsFor(TGStoryPrivacy privacy, NSArray *userIds) {
 	NSArray *ids = TGStoryDerivationIdList(userIds);
-	if ([privacy isEqualToString:@"closeFriends"])
-		return [[TDStoryPrivacySettingsCloseFriends alloc] init];
-	if ([privacy isEqualToString:@"selected"])
-		return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
-	if ([privacy isEqualToString:@"contacts"])
-		return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
-	return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	switch (privacy) {
+		case TGStoryPrivacyCloseFriends:
+			return [[TDStoryPrivacySettingsCloseFriends alloc] init];
+		case TGStoryPrivacySelected:
+			return [[TDStoryPrivacySettingsSelectedUsers alloc] initWithUserIds:ids];
+		case TGStoryPrivacyContacts:
+			return [[TDStoryPrivacySettingsContacts alloc] initWithExceptUserIds:ids];
+		case TGStoryPrivacyEveryone:
+			return [[TDStoryPrivacySettingsEveryone alloc] initWithExceptUserIds:ids];
+	}
+	return nil;
 }
 
 TDInputStoryContent *TGStoryPhotoInputContent(NSString *path) {
@@ -148,19 +152,19 @@ NSDictionary *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGra
 	return nil;
 }
 
-static NSString *TGStoryPrivacyNameOf(TDStoryPrivacySettings *settings) {
+static TGStoryPrivacy TGStoryPrivacyOf(TDStoryPrivacySettings *settings) {
 	switch (settings.kind) {
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends:
-			return @"closeFriends";
+			return TGStoryPrivacyCloseFriends;
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers:
-			return @"selected";
+			return TGStoryPrivacySelected;
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsContacts:
-			return @"contacts";
+			return TGStoryPrivacyContacts;
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
-			return @"everyone";
 		case TDStoryPrivacySettingsKindUnknown:
-			return @"";
+			return TGStoryPrivacyEveryone;
 	}
+	return TGStoryPrivacyEveryone;
 }
 
 static NSNumber *TGStoryLargestPhotoIdOf(TDPhoto *photo) {
@@ -316,7 +320,7 @@ NSDictionary *TGStoryPresentation(TDStory *story) {
 	out[@"forwards"] = @(info.forwardCount);
 	out[@"reactions"] = @(info.reactionCount);
 	out[@"myReaction"] = TGStoryReactionEmojiOf(story.chosenReactionType);
-	out[@"privacy"] = TGStoryPrivacyNameOf(privacy);
+	out[@"privacy"] = @(TGStoryPrivacyOf(privacy));
 	out[@"privacyUserIds"] = privacyUserIds;
 	out[@"privacyExceptUserIds"] = exceptUserIds;
 	out[@"isEdited"] = @(story.isEdited);
