@@ -3,7 +3,7 @@ import { Screen, Section, Cell, TextInput, Map } from "uigen";
 
 export const contract: ScreenContract = {
   content: {addressText: "text", hasPoint: "bool", latitude: "double", longitude: "double", deleteShown: "bool"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadBusinessSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveAddress", args: ["addressText", "latitude", "longitude", "hasPoint"],
     guard: {blankWhen: {text: "addressText", flag: "hasPoint"}, alert: {key: "BusinessLocationSetup.ErrorAddressEmpty.Text"}},
     success: {pop: true, toast: {key: "Toast.BusinessLocationSaved"}}, failure: {toast: {key: "Toast.CouldNotSaveBusinessLocation"}}},

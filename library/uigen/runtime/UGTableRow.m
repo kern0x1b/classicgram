@@ -230,6 +230,16 @@ NSString *const UGTableRowImageSourceDidChangeNotification = @"UGTableRowImageSo
 	return self;
 }
 
+- (instancetype)multiline {
+	self.multilineText = YES;
+	return self;
+}
+
+- (instancetype)centred {
+	self.centeredText = YES;
+	return self;
+}
+
 - (instancetype)fillingRow {
 	self.fillsRow = YES;
 	return self;

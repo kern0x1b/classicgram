@@ -4,7 +4,7 @@ import { Screen, Section, FlatList, Cell } from "uigen";
 export const contract: ScreenContract = {
   content: {permissions: {list: "item"}},
   item: {key: "text", title: "text"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadPermissions"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "commit", args: [], success: {pop: true}, failure: {toast: {key: "Toast.CouldNotSavePermissions"}}},
   list: {items: "permissions", model: "NSDictionary", access: "dictionary", imports: ["TGGroupPermissionTitle.h"],
     fields: {key: {from: "key", via: "TGGroupPermissionKey"}, title: {from: "key", via: "TGGroupPermissionTitle"}}},

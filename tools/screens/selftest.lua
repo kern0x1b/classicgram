@@ -1148,6 +1148,22 @@ do
         source.sections[1].footer_positive = "isAvailable"
         return source
     end)(), {"footer_positive needs a footer that is a source"})
+    local negative = (function ()
+        local source = base()
+        source.sections[1].footer = {source = "footerText"}
+        source.sections[1].footer_negative = "isInvalid"
+        return accepts("a section footer can be coloured negative by a getter, as a form error", "device", source)
+    end)()
+    if negative then
+        check(string.find(emit.implementation(negative), "Section.footerNegative = [source isInvalid];", 1, true) ~= nil,
+            "the negative footer flag is read when the screen is built")
+    end
+    refuses("a negative footer needs a footer source", "device", (function ()
+        local source = base()
+        source.sections[1].footer = {key = "Device.Model"}
+        source.sections[1].footer_negative = "isInvalid"
+        return source
+    end)(), {"footer_negative needs a footer that is a source"})
 end
 local function with_dynamic(section)
     local source = base()

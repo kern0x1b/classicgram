@@ -80,7 +80,11 @@
 	return nil;
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
+	return [UIColor whiteColor];
+}
+
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {
 	return nil;
 }
 
@@ -88,7 +92,7 @@
 	return 0;
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view {
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {
@@ -123,6 +127,10 @@
 
 - (NSString *)localizedClose {
 	return TGStr_Common_Close();
+}
+
+- (NSString *)localizedRetry {
+	return TGStr_Common_Retry();
 }
 
 - (NSString *)localizedJustNow {
@@ -162,6 +170,10 @@
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
+	return nil;
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
 	return nil;
 }
 

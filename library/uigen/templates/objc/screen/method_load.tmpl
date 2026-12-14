@@ -5,13 +5,12 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
+			strongSelf.loadErrorText = error.localizedDescription;
 			strongSelf.loadFailed = YES;
 			[strongSelf refreshScreen];
-{{#has_failed_toast}}
-			[[UGTableKit environment] presentToastText:{{failed_toast}} inView:strongSelf.navigationController.view];
-{{/has_failed_toast}}
 			return;
 		}
+		strongSelf.loadFailed = NO;
 		strongSelf.loaded = YES;
 		[strongSelf refreshScreen];
 	}];
