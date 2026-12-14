@@ -2,6 +2,7 @@
 #import "TGPasscodeLockViewController.h"
 #import "TGPasscodeLock.h"
 #import "TGNotificationCatalog.h"
+#import "TGTopController.h"
 
 static const NSTimeInterval kPasscodeScreenFadeDuration = 0.25;
 
@@ -75,7 +76,7 @@ static const NSTimeInterval kPasscodeScreenFadeDuration = 0.25;
 	}
 
 	if (self.window.hidden) {
-		UIWindow *key = [UIApplication sharedApplication].keyWindow;
+		UIWindow *key = TGMainWindow();
 		if (key != self.window)
 			self.previousKeyWindow = key;
 		[key endEditing:YES];
