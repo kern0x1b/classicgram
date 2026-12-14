@@ -10,210 +10,22 @@
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import "TGImageRender.h"
+#import "TGVideoCaptureArt.h"
 
-static const CGFloat kVideoCaptureShutterSide = 68.0f;
 static const NSTimeInterval kVideoCaptureMinimum = 0.6;
 
 static const CGFloat kNoteCircleSide = 216.0f;
 static const CGFloat kNoteShadowInset = 19.0f;
 static const CGFloat kNoteRingSide = 234.0f;
 static const CGFloat kNoteRingWidth = 4.0f;
-static const CGFloat kNoteMuteSide = 24.0f;
 static const CGFloat kNoteCancelSlide = 110.0f;
 static const CGFloat kNoteLockRise = 46.0f;
-static const CGFloat kNoteLockWidth = 30.0f;
-static const CGFloat kNoteLockHeight = 44.0f;
-static const CGFloat kNoteControlSide = 44.0f;
 
 typedef NS_ENUM(NSInteger, TGNoteStage) {
 	TGNoteStageIdle = 0,
 	TGNoteStageRecording,
 	TGNoteStagePreview
 };
-
-static UIColor *TGNoteRecordColour(void) {
-	return [UIColor colorWithRed:0xf3 / 255.0f green:0x3d / 255.0f
-							blue:0x2b / 255.0f
-						   alpha:1.0f];
-}
-
-static UIColor *TGNoteHintColour(void) {
-	return [UIColor colorWithRed:0x95 / 255.0f green:0x97 / 255.0f
-							blue:0xa0 / 255.0f
-						   alpha:1.0f];
-}
-
-static UIImage *TGVideoCaptureShutterImage(BOOL recording, BOOL pressed) {
-	CGFloat side = kVideoCaptureShutterSide;
-	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
-		CGContextRef context = UIGraphicsGetCurrentContext();
-
-		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
-			[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-		CGContextSetStrokeColorWithColor(context,
-			[UIColor colorWithWhite:1 alpha:pressed ? 0.7f : 1.0f].CGColor);
-		CGContextSetLineWidth(context, 4.0f);
-		CGContextStrokeEllipseInRect(context, CGRectMake(4, 4, side - 8, side - 8));
-		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
-
-		CGContextSetFillColorWithColor(context,
-			[UIColor colorWithRed:0.85f green:0.16f blue:0.14f
-							alpha:pressed ? 0.7f : 1.0f]
-				.CGColor);
-		if (recording) {
-			CGFloat inner = 26.0f;
-			CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
-			CGContextAddPath(context,
-				[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:4].CGPath);
-			CGContextFillPath(context);
-		} else {
-			CGFloat inner = side - 20;
-			CGContextFillEllipseInRect(context,
-				CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner));
-		}
-	});
-	return image;
-}
-
-static UIImage *TGNoteMuteBadgeImage(void) {
-	static UIImage *badge = nil;
-	if (badge != nil)
-		return badge;
-
-	CGFloat side = kNoteMuteSide;
-	badge = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
-		CGContextRef context = UIGraphicsGetCurrentContext();
-		CGContextSetFillColorWithColor(context,
-			[UIColor colorWithWhite:0 alpha:0.4f].CGColor);
-		CGContextFillEllipseInRect(context, CGRectMake(0, 0, side, side));
-
-		[[UIColor whiteColor] setFill];
-		UIBezierPath *speaker = [UIBezierPath bezierPath];
-		[speaker moveToPoint:CGPointMake(6.5f, 10.0f)];
-		[speaker addLineToPoint:CGPointMake(9.5f, 10.0f)];
-		[speaker addLineToPoint:CGPointMake(13.0f, 6.0f)];
-		[speaker addLineToPoint:CGPointMake(13.0f, 18.0f)];
-		[speaker addLineToPoint:CGPointMake(9.5f, 14.0f)];
-		[speaker addLineToPoint:CGPointMake(6.5f, 14.0f)];
-		[speaker closePath];
-		[speaker fill];
-
-		UIBezierPath *slash = [UIBezierPath bezierPath];
-		slash.lineWidth = 1.5f;
-		slash.lineCapStyle = kCGLineCapRound;
-		[slash moveToPoint:CGPointMake(15.5f, 9.0f)];
-		[slash addLineToPoint:CGPointMake(19.5f, 15.0f)];
-		[slash moveToPoint:CGPointMake(19.5f, 9.0f)];
-		[slash addLineToPoint:CGPointMake(15.5f, 15.0f)];
-		[[UIColor whiteColor] setStroke];
-		[slash stroke];
-	});
-	return badge;
-}
-
-static UIImage *TGNoteLockPlateImage(BOOL engaged) {
-	CGFloat width = kNoteLockWidth;
-	CGFloat height = kNoteLockHeight;
-	UIImage *image = TGRenderImage(CGSizeMake(width, height), NO, 0.0f, ^{
-		CGContextRef context = UIGraphicsGetCurrentContext();
-		UIColor *accent = [[TGTheme shared] accentColour];
-
-		CGRect plate = CGRectInset(CGRectMake(0, 0, width, height), 1.0f, 1.0f);
-		CGFloat plateRadius = plate.size.width / 2;
-		UIBezierPath *shell = [UIBezierPath bezierPathWithRoundedRect:plate cornerRadius:plateRadius];
-		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 2.0f,
-			[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
-		[(engaged ? accent : [UIColor whiteColor]) setFill];
-		[shell fill];
-		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
-		shell.lineWidth = 1.0f;
-		[[UIColor colorWithWhite:0 alpha:0.15f] setStroke];
-		[shell stroke];
-
-		UIColor *ink = engaged ? [UIColor whiteColor] : accent;
-		[ink setFill];
-		[ink setStroke];
-
-		CGFloat centre = width / 2;
-		CGFloat bodyTop = 17.0f;
-		CGPoint shackleCentre = CGPointMake(centre, bodyTop);
-		UIBezierPath *shackle = [UIBezierPath
-			bezierPathWithArcCenter:shackleCentre
-							 radius:4.0f
-						 startAngle:M_PI
-						   endAngle:0
-						  clockwise:YES];
-		shackle.lineWidth = 1.5f;
-		[shackle stroke];
-		if (!engaged) {
-			UIBezierPath *stem = [UIBezierPath bezierPath];
-			stem.lineWidth = 1.5f;
-			[stem moveToPoint:CGPointMake(centre + 4.0f, bodyTop)];
-			[stem addLineToPoint:CGPointMake(centre + 4.0f, bodyTop + 2.5f)];
-			[stem stroke];
-		}
-		[[UIBezierPath bezierPathWithRoundedRect:
-				CGRectMake(centre - 6.0f, bodyTop, 12.0f, 10.0f)
-									cornerRadius:2.0f] fill];
-
-		if (!engaged) {
-			UIBezierPath *chevron = [UIBezierPath bezierPath];
-			chevron.lineWidth = 1.5f;
-			chevron.lineCapStyle = kCGLineCapRound;
-			chevron.lineJoinStyle = kCGLineJoinRound;
-			[chevron moveToPoint:CGPointMake(centre - 4.0f, height - 8.0f)];
-			[chevron addLineToPoint:CGPointMake(centre, height - 12.0f)];
-			[chevron addLineToPoint:CGPointMake(centre + 4.0f, height - 8.0f)];
-			[chevron stroke];
-		}
-	});
-	return image;
-}
-
-static UIImage *TGNoteStopImage(BOOL pressed) {
-	CGFloat side = kNoteControlSide;
-	UIImage *image = TGRenderImage(CGSizeMake(side, side), NO, 0.0f, ^{
-		CGContextRef context = UIGraphicsGetCurrentContext();
-
-		CGRect disc = CGRectInset(CGRectMake(0, 0, side, side), 5.0f, 5.0f);
-		CGContextSetShadowWithColor(context, CGSizeMake(0, 1), 1.5f,
-			[UIColor colorWithWhite:0 alpha:0.25f].CGColor);
-		CGContextSetFillColorWithColor(context,
-			[TGNoteRecordColour() colorWithAlphaComponent:pressed ? 0.7f : 1.0f].CGColor);
-		CGContextFillEllipseInRect(context, disc);
-		CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
-
-		CGFloat inner = 13.0f;
-		CGRect square = CGRectMake((side - inner) / 2, (side - inner) / 2, inner, inner);
-		[[UIColor whiteColor] setFill];
-		[[UIBezierPath bezierPathWithRoundedRect:square cornerRadius:2.0f] fill];
-	});
-	return image;
-}
-
-static UIColor *TGNoteDiscardColour(void) {
-	return [UIColor colorWithRed:0.784f green:0.145f blue:0.114f alpha:1.0f];
-}
-
-static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
-	UIImage *art = [UIImage imageNamed:name];
-	if (art == nil)
-		return nil;
-	UIImage *plate = art;
-	if (tint != nil) {
-		CGSize size = art.size;
-		plate = TGRenderImage(size, NO, art.scale, ^{
-			CGContextRef context = UIGraphicsGetCurrentContext();
-			[art drawAtPoint:CGPointZero];
-			CGContextSetBlendMode(context, kCGBlendModeColor);
-			[tint setFill];
-			CGContextFillRect(context, CGRectMake(0, 0, size.width, size.height));
-			[art drawAtPoint:CGPointZero blendMode:kCGBlendModeDestinationIn alpha:1.0f];
-		});
-	}
-	return [plate stretchableImageWithLeftCapWidth:(int)(art.size.width / 2)
-									  topCapHeight:0];
-}
 
 @interface TGVideoCaptureViewController () <TGVideoRecorderDelegate>
 
@@ -411,11 +223,11 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.noteRing.transform = CATransform3DMakeRotation(-M_PI_2, 0, 0, 1);
 	[self.circleWrapper.layer addSublayer:self.noteRing];
 
-	self.muteBadge = [[UIImageView alloc] initWithImage:TGNoteMuteBadgeImage()];
+	self.muteBadge = [[UIImageView alloc] initWithImage:[TGVideoCaptureArt muteBadge]];
 	self.muteBadge.frame = CGRectMake(
-		floor(CGRectGetMidX(self.circle.bounds) - kNoteMuteSide / 2),
-		CGRectGetMaxY(self.circle.bounds) - kNoteMuteSide - 8.0f,
-		kNoteMuteSide, kNoteMuteSide);
+		floor(CGRectGetMidX(self.circle.bounds) - [TGVideoCaptureArt muteSide] / 2),
+		CGRectGetMaxY(self.circle.bounds) - [TGVideoCaptureArt muteSide] - 8.0f,
+		[TGVideoCaptureArt muteSide], [TGVideoCaptureArt muteSide]);
 	self.muteBadge.hidden = YES;
 	[self.circle addSubview:self.muteBadge];
 
@@ -427,11 +239,11 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 
 	[self buildNoteControlsRow:row];
 
-	self.lockPlate = [[UIImageView alloc] initWithImage:TGNoteLockPlateImage(NO)];
+	self.lockPlate = [[UIImageView alloc] initWithImage:[TGVideoCaptureArt lockPlateEngaged:NO]];
 	self.lockPlate.frame = CGRectMake(
-		bounds.size.width - kNoteLockWidth - 14.0f,
-		CGRectGetMinY(row) - kNoteLockHeight - 12.0f,
-		kNoteLockWidth, kNoteLockHeight);
+		bounds.size.width - [TGVideoCaptureArt lockWidth] - 14.0f,
+		CGRectGetMinY(row) - [TGVideoCaptureArt lockHeight] - 12.0f,
+		[TGVideoCaptureArt lockWidth], [TGVideoCaptureArt lockHeight]);
 	self.lockPlate.alpha = 0.0f;
 	[self.view addSubview:self.lockPlate];
 }
@@ -470,7 +282,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 
 	CGRect dotFrame = CGRectMake(11.0f, floor((height - 9.0f) / 2), 9.0f, 9.0f);
 	self.noteDot = [[UIView alloc] initWithFrame:dotFrame];
-	self.noteDot.backgroundColor = TGNoteRecordColour();
+	self.noteDot.backgroundColor = [TGVideoCaptureArt recordColour];
 	self.noteDot.layer.cornerRadius = 4.5f;
 	[self.controlsRow addSubview:self.noteDot];
 
@@ -485,7 +297,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.noteSlide = [[UILabel alloc] initWithFrame:CGRectZero];
 	self.noteSlide.backgroundColor = [UIColor clearColor];
 	self.noteSlide.font = [UIFont systemFontOfSize:15];
-	self.noteSlide.textColor = TGNoteHintColour();
+	self.noteSlide.textColor = [TGVideoCaptureArt hintColour];
 	self.noteSlide.text = TGStr_Conversation_SlideToCancel();
 	[self.noteSlide sizeToFit];
 	self.noteSlide.frame = CGRectMake(
@@ -516,11 +328,11 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 
 	self.noteStop = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.noteStop.exclusiveTouch = YES;
-	self.noteStop.frame = CGRectMake(row.size.width - kNoteControlSide - 4.0f,
-		floor((height - kNoteControlSide) / 2),
-		kNoteControlSide, kNoteControlSide);
-	[self.noteStop setImage:TGNoteStopImage(NO) forState:UIControlStateNormal];
-	[self.noteStop setImage:TGNoteStopImage(YES) forState:UIControlStateHighlighted];
+	self.noteStop.frame = CGRectMake(row.size.width - [TGVideoCaptureArt controlSide] - 4.0f,
+		floor((height - [TGVideoCaptureArt controlSide]) / 2),
+		[TGVideoCaptureArt controlSide], [TGVideoCaptureArt controlSide]);
+	[self.noteStop setImage:[TGVideoCaptureArt stopPressed:NO] forState:UIControlStateNormal];
+	[self.noteStop setImage:[TGVideoCaptureArt stopPressed:YES] forState:UIControlStateHighlighted];
 	self.noteStop.alpha = 0.0f;
 	self.noteStop.userInteractionEnabled = NO;
 	self.noteStop.accessibilityLabel = TGStr_VoiceOver_Recording_StopAndPreview();
@@ -529,7 +341,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.controlsRow addSubview:self.noteStop];
 
 	self.noteDiscard = [self plateButtonWithTitle:TGStr_Common_Cancel()
-											 tint:TGNoteDiscardColour()
+											 tint:[TGVideoCaptureArt discardColour]
 										   action:@selector(cancelPressed)];
 	self.noteDiscard.frame = CGRectMake(5.0f, floor((height - 29.0f) / 2), 62.0f, 29.0f);
 	[self.controlsRow addSubview:self.noteDiscard];
@@ -551,10 +363,10 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[button setTitleShadowColor:[UIColor colorWithWhite:0.0f alpha:0.3f]
 					   forState:UIControlStateNormal];
-	UIImage *plate = TGNotePlateImage(@"SendButton", tint);
+	UIImage *plate = [TGVideoCaptureArt plateNamed:@"SendButton" tint:tint];
 	if (plate != nil) {
 		[button setBackgroundImage:plate forState:UIControlStateNormal];
-		UIImage *pressed = TGNotePlateImage(@"SendButton_Pressed", tint);
+		UIImage *pressed = [TGVideoCaptureArt plateNamed:@"SendButton_Pressed" tint:tint];
 		if (pressed != nil)
 			[button setBackgroundImage:pressed forState:UIControlStateHighlighted];
 	} else {
@@ -647,7 +459,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.holding = NO;
 	self.sendWhenFinished = NO;
 
-	self.lockPlate.image = TGNoteLockPlateImage(YES);
+	self.lockPlate.image = [TGVideoCaptureArt lockPlateEngaged:YES];
 	self.lockPlate.alpha = 1.0f;
 	[UIView animateWithDuration:0.2 animations:^{
 		self.lockPlate.transform = CGAffineTransformMakeTranslation(0, -kNoteLockRise / 4.0f);
@@ -944,7 +756,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.topPanel addSubview:self.timeBadge];
 
 	self.timeDot = [[UIView alloc] initWithFrame:CGRectMake(0, 9, 8, 8)];
-	self.timeDot.backgroundColor = TGNoteRecordColour();
+	self.timeDot.backgroundColor = [TGVideoCaptureArt recordColour];
 	self.timeDot.layer.cornerRadius = 4.0f;
 	[self.timeBadge addSubview:self.timeDot];
 
@@ -997,14 +809,14 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.bottomPanel addSubview:background];
 	[self.view addSubview:self.bottomPanel];
 
-	CGFloat side = kVideoCaptureShutterSide;
+	CGFloat side = [TGVideoCaptureArt shutterSide];
 	self.shutter = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.shutter.exclusiveTouch = YES;
 	self.shutter.frame = CGRectMake((int)((bounds.size.width - side) / 2),
 		(int)(height - side - 14), side, side);
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, NO)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:NO]
 							forState:UIControlStateNormal];
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, YES)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:YES]
 							forState:UIControlStateHighlighted];
 	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_Shutter();
 	[self.shutter addTarget:self action:@selector(shutterPressed)
@@ -1086,9 +898,9 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 }
 
 - (void)showRecordingChrome {
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(YES, NO)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:YES pressed:NO]
 							forState:UIControlStateNormal];
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(YES, YES)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:YES pressed:YES]
 							forState:UIControlStateHighlighted];
 	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_StopRecording();
 	self.timeBadge.hidden = NO;
@@ -1262,9 +1074,9 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.send.hidden = YES;
 	self.cancel.hidden = NO;
 
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, NO)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:NO]
 							forState:UIControlStateNormal];
-	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, YES)
+	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:YES]
 							forState:UIControlStateHighlighted];
 	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_Shutter();
 
