@@ -171,8 +171,6 @@ static const CGFloat kLoginNavigationBarHeight = 44.0f;
 	self.inputField.textAlignment = NSTextAlignmentCenter;
 }
 
-// Text in the login column keeps this margin on each side of the view. On a 320-point phone the phone
-// notice wraps at 320 - 2 * 25 = 270 and the others at 320 - 2 * 10 = 300.
 static const CGFloat kLoginNoticePhoneInset = 25.0f;
 static const CGFloat kLoginNoticeInset = 10.0f;
 static const CGFloat kLoginCountdownInset = 10.0f;

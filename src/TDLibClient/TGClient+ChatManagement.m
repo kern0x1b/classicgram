@@ -1009,12 +1009,10 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			if (loader.loadChatsAttempts > 12)
 				return;
 			if (!error) {
-				// TDLib answered with a page: ask for the next one as soon as it arrives.
 				[loader loadChats];
 				return;
 			}
 			NSLog(@"TGClient: loadChats main list failed: %@", error.message);
-			// A failed request has no reply to wait for, so back off before asking again.
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
 					if (!loader.chatListComplete)
