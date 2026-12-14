@@ -71,19 +71,39 @@ How to add a screen:
    `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
-### Hand-made screens, on purpose
+## Hand-made screens
 
-A table or form screen has a spec. These screens keep a hand-written controller because what they show is custom, not
-table structure:
+`tools/screens/screen_spec_gate.lua` refuses a view controller that is not a subclass of a generated controller, a
+direct subclass of a UIKit view controller or one that owns a `UITableView` (creates it, or conforms to its data source or delegate; a weak reference is not ownership), unless it is listed here with the reason it
+stays hand-made. A list, a form or a settings page is a spec; what is listed here is not one.
 
-- `TGQuotePickerViewController`: selects a text range in a `UITextView` to quote; no table.
-- `TGQuickReplyPreviewViewController`: renders a chat bubble through a layout host, not a table row.
-- `TGLoginViewController` and the QR screens (`TGQRCodeViewController`, `TGQRViewController`): the login flow is a
-  sequence of forms, each a spec in a later batch; the QR display and scanner stay custom.
-- `TGMessageStatisticsViewController`, `TGStoryStatisticsViewController`: the charts are custom; the screen around them
-  is a spec with the chart as a registered component (planned in a later batch).
-- Camera, video capture, web view, call, fullscreen media, music player, story canvas and chat transcript: custom, and
-  moved to system components where a component covers the function (owner decision; see #41).
+- `RootViewController`: the tab bar that holds the tabs and, on the iPad, the split between the chat list and the
+  chat. It shows no content of its own.
+- `TGAssetPicker`: picks several photos and videos from the library at once. `UIImagePickerController` of iOS 6 picks
+  one item, so the grid of library thumbnails stays custom.
+- `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: a grid of animated thumbnails from
+  TDLib files. A spec builds table rows only, and a collection view is outside the app's rules (AGENTS.md). The start
+  page picker hosts `TGStickerPanelView`, the panel the chat input uses.
+- `TGBusinessLocationPickerViewController`: a full-screen map with a pin fixed at its centre, moved by dragging the
+  map, as Maps drops a pin.
+- `TGCallViewController`: the call screen, a fixed layout of the peer, the call state line and the call buttons. It
+  has no rows.
+- `TGVideoCaptureViewController`, `TGQRViewController`: the camera preview, for a round video and for a QR code.
+- `TGMediaFullscreenController`: the full-screen photo and video pager with its own zoom and paging.
+- `TGMediaSendPreviewViewController`: the media about to be sent, full screen (a picture or a video frame) with its caption field over it.
+- `TGStoriesViewController`, `TGStoryAreaEditorViewController`: the full-screen story player and the editor that
+  places areas on a story picture.
+- `TGQuotePickerViewController`: selects a range of a message's text in a `UITextView` to quote.
+- `TGPasscodeLockViewController`: the passcode lock over the whole app: a custom numeric keypad with a row of dots and a lockout timer.
+- `TGWebViewController`, `TGWebAppViewController`, `TGPaymentWebViewController`: a `UIWebView` with its toolbar.
+
+- `TGQuickReplyPreviewViewController`: a preview of the chat's own message bubbles, which are drawn by the chat
+  layout (every message in a bubble, see AGENTS.md). A spec cannot draw a bubble, so it stays custom.
+- `TGChatViewController`: the chat transcript, a table of messages drawn in bubbles, with its own scrolling and
+  message loading. Bubbles are the chat layout's, not a spec's, so it stays custom.
+- `TGMusicPlayerViewController`: the audio player. No iOS 6 system component plays TDLib audio (`MPMusicPlayerController`
+  reads only the device library, `MPMoviePlayerViewController` takes video). The screen cannot be one spec because of
+  the flip transition between the cover and the playlist and the two-column layout on iPad.
 
 ## Chat event text
 
