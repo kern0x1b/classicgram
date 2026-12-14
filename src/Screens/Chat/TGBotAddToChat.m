@@ -8,6 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "UIViewController+TGListPopover.h"
 
 static TDError *TGBotAddFailure(NSString *code) {
 	return [[TDError alloc] initWithCode:400 message:code];
@@ -17,6 +18,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 
 + (void)presentForLink:(NSString *)link
 		fromController:(UIViewController *)owner
+			anchorRect:(CGRect)anchorRect
+			anchorView:(UIView *)anchorView
 			completion:(void (^)(int64_t chatId, TDError *error))completion {
 	if (!link.length || owner == nil) {
 		if (completion)
@@ -57,6 +60,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 						administratorRights:rights
 								  parameter:parameter
 							 fromController:owner
+								 anchorRect:anchorRect
+								 anchorView:anchorView
 								 completion:completion];
 			}];
 		}];
@@ -68,6 +73,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 		  administratorRights:(NSDictionary *)rights
 					parameter:(NSString *)parameter
 			   fromController:(UIViewController *)owner
+				   anchorRect:(CGRect)anchorRect
+				   anchorView:(UIView *)anchorView
 				   completion:(void (^)(int64_t chatId, TDError *error))completion {
 	NSMutableArray *chatIds = [NSMutableArray array];
 	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
@@ -111,6 +118,12 @@ static TDError *TGBotAddFailure(NSString *code) {
 	UINavigationController *wrapper =
 		[[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:wrapper.navigationBar];
+	if (anchorView != nil) {
+		[owner tg_presentListController:wrapper fromRect:anchorRect inView:anchorView];
+		return;
+	}
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		wrapper.modalPresentationStyle = UIModalPresentationPageSheet;
 	[owner presentViewController:wrapper animated:YES completion:nil];
 }
 

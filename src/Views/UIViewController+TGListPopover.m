@@ -64,9 +64,14 @@ static char TGListPopoverDelegateKey;
 }
 
 - (void)tg_dismissListControllerAnimated:(BOOL)animated completion:(void (^)(void))completion {
-	UIPopoverController *popover = objc_getAssociatedObject(self, &TGListPopoverOnContentKey);
-	if (popover == nil)
-		popover = objc_getAssociatedObject(self, &TGListPopoverOnPresenterKey);
+	UIPopoverController *popover = nil;
+	UIViewController *controller = self;
+	while (controller != nil && popover == nil) {
+		popover = objc_getAssociatedObject(controller, &TGListPopoverOnContentKey);
+		if (popover == nil)
+			popover = objc_getAssociatedObject(controller, &TGListPopoverOnPresenterKey);
+		controller = controller.navigationController;
+	}
 	if (popover == nil) {
 		[self dismissViewControllerAnimated:animated completion:completion];
 		return;
