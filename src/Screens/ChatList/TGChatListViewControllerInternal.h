@@ -2,7 +2,7 @@
 #import "TGChatListViewController.h"
 #import "TGChatCell.h"
 #import "TGChatListId.h"
-#import "TGPlaceholderView.h"
+#import "TGEmptyStateView.h"
 #import "TGNotificationCatalog.h"
 
 @class TDUpdate;
@@ -49,7 +49,11 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, assign) BOOL initialScrollApplied;
 @property (nonatomic, strong) NSMutableDictionary *avatarMinis;
 @property (nonatomic, assign) BOOL warmedFirstFrameAvatars;
-@property (nonatomic, strong) TGPlaceholderView *emptyContainer;
+@property (nonatomic, strong) TGEmptyStateView *emptyContainer;
+@property (nonatomic, copy) NSString *loadErrorText;
+
+- (BOOL)hasLoadError;
+- (void)retryLoadMore;
 @property (nonatomic, strong) UIView *overscrollFiller;
 @property (nonatomic, strong) id themeObserver;
 @property (nonatomic, strong) id storyObserver;

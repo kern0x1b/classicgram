@@ -128,12 +128,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)buildSearchBar {
-	CGFloat searchWidth = self.view.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = self.tableView.bounds.size.width;
-	if (searchWidth < 1)
-		searchWidth = [UIScreen mainScreen].applicationFrame.size.width;
-	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, searchWidth, 44)];
+	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
 	self.searchBar.placeholder = TGStr_DialogList_SearchLabelCompact();
 	[self styleSearchBar];
@@ -153,10 +148,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[[TGTheme shared] styleTabBar:self.tabBarController.tabBar];
-}
-
-- (void)loadView {
-	[super loadView];
 }
 
 - (void)viewDidLoad {
@@ -807,27 +798,13 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)buildEmptyContainer {
 	[self buildOverscrollFiller];
-	UIColor *ink = [UIColor colorWithRed:0x8b / 255.0f green:0x97 / 255.0f
-									blue:0xa5 / 255.0f
-								   alpha:1.0f];
 
-	self.emptyContainer = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
+	self.emptyContainer = [[TGEmptyStateView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
 	self.emptyContainer.userInteractionEnabled = YES;
 	self.emptyContainer.hidden = YES;
 
 	self.emptyContainer.iconView.image = [UIImage imageNamed:@"NoMessages.png"];
 
-	self.emptyContainer.titleLabel.textColor = ink;
-	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-
-	self.emptyContainer.bodyLabel.textColor = ink;
-	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
-
-	self.emptyContainer.actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.emptyContainer.actionButton.backgroundColor = [[TGTheme shared] accentColour];
-	self.emptyContainer.actionButton.layer.cornerRadius = 6;
-	self.emptyContainer.actionButton.clipsToBounds = YES;
-	[self.emptyContainer.actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.emptyContainer.actionButton addTarget:self action:@selector(emptyActionButtonTapped)
 							   forControlEvents:UIControlEventTouchUpInside];
 
@@ -853,6 +830,13 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSDictionary *)emptyStateWording {
+	if (self.loadErrorText && self.chats.count == 0) {
+		return @{
+			@"title" : TGStr_Error_ChatList_LoadChats(),
+			@"text" : self.loadErrorText,
+			@"button" : TGStr_Common_Retry(),
+		};
+	}
 	if (self.searchResults) {
 		return @{
 			@"title" : TGStr_ChatList_Search_NoResults(),
@@ -886,6 +870,11 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)emptyActionButtonTapped {
+	if (self.loadErrorText && self.chats.count == 0) {
+		self.loadErrorText = nil;
+		[self reload];
+		return;
+	}
 	if (self.folderId != 0) {
 		[self openFolder:self.folderId];
 		return;
@@ -900,14 +889,7 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)layoutEmptyContent {
-	CGFloat width = 250;
-	CGFloat height = [self.emptyContainer layoutContentWidth:width];
-
-	CGRect bounds = self.tableView.bounds;
-	CGRect frame = CGRectMake((int)((bounds.size.width - width) / 2),
-		bounds.origin.y + (int)((bounds.size.height - height) / 2), width, height);
-	if (!CGRectEqualToRect(self.emptyContainer.frame, frame))
-		self.emptyContainer.frame = frame;
+	[self.emptyContainer centerInBounds:self.tableView.bounds width:250];
 	if (self.emptyContainer.hidden) {
 		self.emptyContainer.hidden = NO;
 		[self.tableView bringSubviewToFront:self.emptyContainer];
@@ -951,10 +933,6 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)rebuildTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (width < 1)
-		width = self.view.bounds.size.width;
-	if (width < 1)
-		width = [UIScreen mainScreen].applicationFrame.size.width;
 	NSInteger archivedCount = [TGSettingsService archivedChats].count;
 	BOOL hasArchive = !self.showsArchive && self.folderId == 0 && archivedCount > 0;
 	if (!hasArchive)
@@ -1268,10 +1246,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
-		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGStr_Toast_CouldNotConfirmSession()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Session() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -1288,10 +1263,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
-		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGStr_AuthSessions_TerminateSessionFailed()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_EndSession() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -1403,11 +1375,7 @@ static void TGMarkFirstLayoutCommit(void) {
 								if (!innerSelf)
 									return;
 								if (error) {
-									[TGSnackbar showInView:innerSelf.navigationController.view
-													  text:TGFriendlyErrorText(error.message,
-															   TGStr_Login_UnknownError())
-												   seconds:2
-												  onCommit:nil];
+									[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									return;
 								}
 								innerSelf.folderNewChats = nil;
@@ -1517,10 +1485,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						 seconds:2
-						onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Birthday() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf rebuildTableHeader];

@@ -1,3 +1,4 @@
+#import "TGAlertView.h"
 #import "TGClient+ChatStore.h"
 #import "TGChatPreviewKind.h"
 #import "TDError.h"
@@ -331,10 +332,7 @@
 		if (error) {
 			strongSelf.chats = previousChats;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_PinFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}
 	}];
 }
