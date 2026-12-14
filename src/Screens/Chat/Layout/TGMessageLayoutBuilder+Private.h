@@ -53,6 +53,7 @@ CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count);
 UIFont *TGMessageLayoutBareEmojiFont(NSString *text);
 CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture);
 CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind kind, CGSize mosaic, CGSize picture);
+CGFloat TGMessageLayoutBodyMaxWidthForItem(TGMessageItem *item, TGChatLayoutContext *context);
 CGFloat TGMessageLayoutForwardLineWidth(TGMessageItem *item);
 CGFloat TGMessageLayoutHeadDecorationHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutFootDecorationHeight(TGMessageItem *item,

@@ -434,14 +434,18 @@ CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind ki
 	return maxW;
 }
 
+CGFloat TGMessageLayoutBodyMaxWidthForItem(TGMessageItem *item, TGChatLayoutContext *context) {
+	return TGMessageLayoutBodyMaxWidth(TGMessageLayoutMaxBubbleWidth(item, context),
+		item.message.kind, item.mosaicSize, item.pictureSize);
+}
+
 CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context) {
 	NSString *text = item.bodyText;
 	if (!text.length)
 		return CGSizeZero;
 	if (item.bodyRichLayout)
 		return item.bodyRichLayout.size;
-	CGFloat maxW = TGMessageLayoutBodyMaxWidth(TGMessageLayoutMaxBubbleWidth(item, context),
-		item.message.kind, item.mosaicSize, item.pictureSize);
+	CGFloat maxW = TGMessageLayoutBodyMaxWidthForItem(item, context);
 	return TGEmojiTextSize(text, TGMessageLayoutBodyFont(item, context),
 		CGSizeMake(maxW, 10000), NSLineBreakByWordWrapping, 0);
 }
