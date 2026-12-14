@@ -312,7 +312,7 @@ The build checks the binaries it produces and refuses what the device could not 
 archive member recording a minimum other than the target's, a rebased code pointer whose Thumb bit
 disagrees with the function it names, a wrong `__PAGEZERO`, an import iOS 6's own dyld cache does
 not export, a bundled library still loading the runtime it carries from the system, or a signature
-missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. libc++ and libc++abi ship as the `libcxx` package, installed once under `/private/var/revenant/lib/libcxx/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on that package, so a package manager installs it with the app, and the app loads it from there.
+missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. libc++ and libc++abi ship as the `libcxx` package, installed once per minimum release under `/private/var/revenant/lib/<пакет libcxx>/`, because iOS 6's own libc++ predates the headers they compile with. The folder's name is the package's identity from its recipe (`shared.package_name("libcxx", identity)`), and it is the name that appears in the `Depends` of the app's `.deb`, so a package manager installs it with the app, and the app loads it from there.
 
 What the dependencies carry on top of upstream is small and stated where it is declared: TDLib takes
 one patch, `patches/tdlib/voip-primary-socket-callback.patch`, handing the app the socket iOS 6's

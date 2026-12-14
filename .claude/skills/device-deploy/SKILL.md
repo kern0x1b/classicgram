@@ -43,7 +43,7 @@ the unlocked screen cannot follow one.
    `release` when done. Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
    (`libtdjson.dylib`, `libTGCallsEngine.dylib`) needs the same swap when they change. libc++ is not in the bundle: it is
-   the `libcxx` package under `/private/var/revenant/lib/libcxx/`, which changes only when that package is installed.
+   the `libcxx` package under `/private/var/revenant/lib/<libcxx package folder>/` (the name is in the app's `.deb` `Depends`), which changes only when that package is installed.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
 
 ## Space on `/`
