@@ -16,6 +16,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 };
 
 @class TDCall;
+@class TGCallAudioRoute;
 
 @interface TGCall : NSObject
 
@@ -37,6 +38,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 @property (nonatomic, readonly) BOOL canSwitchCamera;
 
 @property (nonatomic, readonly) NSString *endReason;
+@property (nonatomic, readonly) TGCallAudioRoute *audioRoute;
 @property (nonatomic, readonly, copy) NSArray *verificationEmojis;
 
 @property (nonatomic, copy) void (^onStateChanged)(TGCallState state);

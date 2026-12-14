@@ -1,4 +1,5 @@
 #import "TGCall.h"
+#import "TGCallAudioRoute.h"
 #import "TGNotificationCatalog.h"
 #import "TGLazyFramework.h"
 #import "TGClient.h"
@@ -82,6 +83,14 @@ static Class TGCallsEngineClass(void) {
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{ s = [[TGCall alloc] init]; });
 	return s;
+}
+
+- (instancetype)init {
+	self = [super init];
+	if (self == nil)
+		return nil;
+	_audioRoute = [[TGCallAudioRoute alloc] initWithCall:self];
+	return self;
 }
 
 - (NSTimeInterval)duration {
