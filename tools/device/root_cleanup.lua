@@ -67,17 +67,11 @@ local function lines_of(device, settings, command)
 end
 
 local function size_of(device, settings, file)
-    local bytes = 0
-    for line in tostring(device.run(settings, "ls -lR " .. shell_quote(file .. "/"), {capture = true})):gmatch("[^\r\n]+") do
-        local fields = {}
-        for field in line:gmatch("%S+") do
-            fields[#fields + 1] = field
-        end
-        if line:sub(1, 1) == "-" and tonumber(fields[5]) then
-            bytes = bytes + tonumber(fields[5])
-        end
+    local kilobytes = tostring(device.run(settings, "du -sk " .. shell_quote(file), {capture = true})):match("^%s*(%d+)")
+    if not kilobytes then
+        raise("du gave no size for %s", file)
     end
-    return string.format("%d KB", math.ceil(bytes / 1024))
+    return kilobytes .. " KB"
 end
 
 function main(...)
