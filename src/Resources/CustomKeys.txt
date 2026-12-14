@@ -1198,7 +1198,6 @@ Alert.Title.CouldNotClearCallHistory
 Alert.Title.CouldNotFindMessage
 Alert.Title.CouldNotLoadContact
 Alert.Title.CouldNotLoadGifs
-Alert.Title.CouldNotLoadMedia
 Alert.Title.CouldNotReorderSongs
 Alert.Title.CouldNotRemoveFavorite
 Alert.Title.CouldNotRemoveSet

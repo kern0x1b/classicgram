@@ -77,13 +77,11 @@
 									  return;
 								  if (error != nil) {
 									  NSString *text = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-									  if (strongSelf.loadedOnce) {
-										  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-										  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotLoadMedia() message:text cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
-									  } else {
+									  if (strongSelf.loadedOnce)
+										  strongSelf.loadMoreFailureText = text;
+									  else
 										  strongSelf.loadFailureText = text;
-										  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-									  }
+									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
 									  return;
 								  }
 								  [strongSelf applyPageResult:messages
@@ -233,6 +231,7 @@
 
 	self.loadedOnce = YES;
 	self.loadFailureText = nil;
+	self.loadMoreFailureText = nil;
 
 	NSInteger added = 0;
 	for (TDMessage *message in messages) {

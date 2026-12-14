@@ -221,7 +221,15 @@
 }
 
 - (BOOL)hasMore {
-	return self.canLoadMore;
+	return self.canLoadMore && self.loadMoreFailureText == nil;
+}
+
+- (BOOL)loadFailed {
+	return self.loadMoreFailureText != nil;
+}
+
+- (NSString *)loadFailedText {
+	return self.loadMoreFailureText;
 }
 
 - (id)bannerView {
@@ -231,6 +239,12 @@
 #pragma mark - bridge actions
 
 - (void)loadMore {
+	[self loadNextPage];
+}
+
+- (void)retryLoadMore {
+	self.loadMoreFailureText = nil;
+	[self refreshScreen];
 	[self loadNextPage];
 }
 

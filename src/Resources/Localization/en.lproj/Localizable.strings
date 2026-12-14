@@ -3999,7 +3999,6 @@ Tap on a sticker to view and add the whole set.";
 "Alert.Title.CouldNotFindMessage" = "Could Not Find the Message";
 "Alert.Title.CouldNotLoadContact" = "Could Not Load the Contact";
 "Alert.Title.CouldNotLoadGifs" = "Could Not Load GIFs";
-"Alert.Title.CouldNotLoadMedia" = "Could Not Load Media";
 "Alert.Title.CouldNotReorderSongs" = "Could Not Reorder the Songs";
 "Alert.Title.CouldNotRemoveFavorite" = "Could Not Remove from Favourites";
 "Alert.Title.CouldNotRemoveSet" = "Could Not Remove the Sticker Set";
