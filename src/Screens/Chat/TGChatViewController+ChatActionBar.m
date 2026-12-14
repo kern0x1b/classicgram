@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -108,7 +109,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		self.actionBarView.clipsToBounds = YES;
 
 		UIView *hair = [[UIView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kRetinaPixel)];
+				CGRectMake(0, 0, b.size.width, kMessageLayoutRetinaPixel)];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
@@ -168,7 +169,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 		if (i > 0) {
 			UIView *divider = [[UIView alloc] initWithFrame:
-					CGRectMake(i * buttonWidth, 9, kRetinaPixel, kChatActionBarHeight - 18)];
+					CGRectMake(i * buttonWidth, 9, kMessageLayoutRetinaPixel, kChatActionBarHeight - 18)];
 			divider.tag = kActionBarButtonBase + 50 + i;
 			divider.backgroundColor = [[TGTheme shared] separatorColour];
 			divider.userInteractionEnabled = NO;

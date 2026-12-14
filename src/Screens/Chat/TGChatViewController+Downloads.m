@@ -1,4 +1,5 @@
 #import "TGClient+UpdateHandling.h"
+#import "TGMessageLayoutBuilder+Private.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -307,7 +308,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	CGFloat scale = [UIScreen mainScreen].scale;
 	if (scale < 1.0f)
 		scale = 1.0f;
-	return MAX(kImageMax, [self bubbleWidthBudget]) * scale;
+	return MAX(kImageMax, TGMessageLayoutBubbleWidthBudget([self tg_buildLayoutContext])) * scale;
 }
 
 - (void)pictureFailed:(NSNumber *)fileId {

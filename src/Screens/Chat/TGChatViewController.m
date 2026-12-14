@@ -173,15 +173,12 @@ UIColor *TGMessageLinkColour(void) {
 const CGFloat kImageMax = 200.0f;
 const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
 const NSUInteger kMaxLivePictures = 12;
-const CGFloat kDayRowHeight = 27.0f;
-const CGFloat kUnreadRowHeight = 34.0f;
 const NSInteger kHistoryPageLimit = 60;
 const CGFloat kOlderHistoryTriggerOffset = 400.0f;
 const NSInteger kUnreadContextRows = 12;
 const NSInteger kRestoreContextRows = 25;
 const NSInteger kUnreadSlack = 4;
 const NSInteger kDayJumpContextRows = 12;
-const CGFloat kSystemPlateHeight = 21.0f;
 
 UIColor *TGSystemPlateColour(void) {
 	static UIColor *colour = nil;
@@ -241,7 +238,6 @@ const CGFloat kChipsBubbleTopPad = 4.0f;
 const CGFloat kChipsBubbleBottomPad = 6.0f;
 const CGFloat kChipsBareTopPad = 6.0f;
 const CGFloat kChipsBareBottomPad = 2.0f;
-const NSUInteger kLargeEmojiTextLimit = 64;
 
 const CGFloat kMapCardW = 220.0f;
 const CGFloat kMapCardH = 130.0f;

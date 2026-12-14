@@ -29,7 +29,7 @@
 #import "TGVenueContent.h"
 #import "TGLiveLocationContent.h"
 
-static TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService) {
+TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
 	if ([restrictionReason isKindOfClass:NSString.class] && restrictionReason.length)

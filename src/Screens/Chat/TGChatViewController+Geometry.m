@@ -44,6 +44,10 @@
 #import "TGImageRender.h"
 #import "TGFileDownloadService.h"
 #import "TGSettingsService.h"
+#import "TGChatLayoutContext.h"
+#import "TGMessageLayoutBuilder+Private.h"
+#import "TGMessageItemBuilder.h"
+#import "TGMessageStamp.h"
 
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
@@ -197,27 +201,11 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
 }
 
-static NSString *TGCompactCount(long long count) {
-	if (count >= 1000000) {
-		long long remainder = (count % 1000000) / 100000;
-		return remainder
-			? [NSString stringWithFormat:@"%lld.%lldM", count / 1000000, remainder]
-			: [NSString stringWithFormat:@"%lldM", count / 1000000];
-	}
-	if (count >= 1000) {
-		long long remainder = (count % 1000) / 100;
-		return remainder
-			? [NSString stringWithFormat:@"%lld.%lldK", count / 1000, remainder]
-			: [NSString stringWithFormat:@"%lldK", count / 1000];
-	}
-	return [NSString stringWithFormat:@"%lld", count];
-}
-
 - (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
 	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
-	return views > 0 ? TGCompactCount(views) : nil;
+	return views > 0 ? TGMessageCompactCountText(views) : nil;
 }
 
 UIImage *TGViewsEyeImage(UIColor *tint) {
@@ -225,8 +213,8 @@ UIImage *TGViewsEyeImage(UIColor *tint) {
 	if (!cache)
 		cache = [NSMutableDictionary dictionary];
 
-	const CGFloat w = 12.0f;
-	const CGFloat h = 8.0f;
+	const CGFloat w = kMessageLayoutViewsEyeWidth;
+	const CGFloat h = kMessageLayoutViewsEyeHeight;
 	CGFloat r = 0, g = 0, b = 0, a = 0;
 	if (![tint respondsToSelector:@selector(getRed:green:blue:alpha:)] ||
 		![tint getRed:&r green:&g blue:&b alpha:&a]) {
@@ -373,31 +361,28 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 }
 
 - (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m {
-	CGFloat w = [self bubbleWidthBudget];
-	if (m.message.isOutgoing) {
-		w -= kBubbleOutgoingTrim;
-	} else if (self.group) {
-		int64_t senderChatId = TGMessageSenderChatId(m);
-		BOOL isChannelPost = m.message.isChannelPost;
-		NSString *senderName = (senderChatId != 0 && !isChannelPost)
-			? [TGChatService cachedTitleForChatId:senderChatId]
-			: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
-		if (senderName.length)
-			w -= kBubbleAvatarTrim;
-	} else if ([self rowCarriesForwardAvatar:m]) {
-		w -= kBubbleAvatarTrim;
+	BOOL outgoing = m.message.isOutgoing;
+	BOOL indented = NO;
+	if (!outgoing) {
+		if (self.group) {
+			int64_t senderChatId = TGMessageSenderChatId(m);
+			BOOL isChannelPost = m.message.isChannelPost;
+			NSString *senderName = (senderChatId != 0 && !isChannelPost)
+				? [TGChatService cachedTitleForChatId:senderChatId]
+				: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
+			indented = senderName.length > 0;
+		} else {
+			indented = [self rowCarriesForwardAvatar:m];
+		}
 	}
-
-	if ([self forwardOriginIsReachable:m])
-		w -= kForwardJumpSide + kForwardJumpGap;
-
-	CGFloat table = self.table ? self.table.bounds.size.width : 0;
-	if (table < 1)
-		table = self.view.bounds.size.width;
-	if (table > 1)
-		w = MIN(w, table - [self stampGutterWidthFor:m]);
-
-	return MAX(w, kBubbleMinW);
+	TGMessageBubbleWidthInputs inputs = {
+		outgoing,
+		indented,
+		[self forwardOriginIsReachable:m],
+		[self viewCountTextFor:m],
+		TGMessageStampText(m.message),
+	};
+	return TGMessageLayoutMaxBubbleWidthFor(inputs, [self tg_buildLayoutContext]);
 }
 
 - (void)openProfileForUserId:(int64_t)userId {
@@ -509,34 +494,6 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		[self openForwardOriginUser:forwardUserId title:title];
 }
 
-static BOOL TGIsEmojiPiece(NSString *piece) {
-	if (!piece.length)
-		return NO;
-	unichar high = [piece characterAtIndex:0];
-	UTF32Char code = high;
-	if (high >= 0xD800 && high <= 0xDBFF && piece.length > 1) {
-		unichar low = [piece characterAtIndex:1];
-		code = ((high - 0xD800) * 0x400) + (low - 0xDC00) + 0x10000;
-	}
-	if (code >= 0x1F000 && code <= 0x1FAFF)
-		return YES;
-	if (code >= 0x2600 && code <= 0x27BF)
-		return YES;
-	if (code >= 0x2B00 && code <= 0x2BFF)
-		return YES;
-	if (code >= 0x2190 && code <= 0x21FF)
-		return YES;
-	if (code >= 0xFE00 && code <= 0xFE0F)
-		return YES;
-	if (code == 0x200D || code == 0x203C || code == 0x2049)
-		return YES;
-	if (code == 0x00A9 || code == 0x00AE)
-		return YES;
-	if (code >= 0x2122 && code <= 0x2199)
-		return YES;
-	return NO;
-}
-
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
 	if (![TGPreferences stickersLargeEmojiEnabled])
 		return 0;
@@ -547,23 +504,8 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 		return 0;
 	NSString *text = [[self textOf:m]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	if (!text.length || text.length > kLargeEmojiTextLimit)
-		return 0;
-
-	__block NSInteger count = 0;
-	__block BOOL onlyEmoji = YES;
-	[text enumerateSubstringsInRange:NSMakeRange(0, text.length)
-							 options:NSStringEnumerationByComposedCharacterSequences
-						  usingBlock:^(NSString *piece, NSRange range,
-							  NSRange enclosing, BOOL *stop) {
-							  if (!TGIsEmojiPiece(piece)) {
-								  onlyEmoji = NO;
-								  *stop = YES;
-								  return;
-							  }
-							  count++;
-						  }];
-	if (!onlyEmoji || count == 0)
+	NSInteger count = TGMessageLayoutOnlyEmojiCount(text);
+	if (count == 0)
 		return 0;
 
 	if ([self quoteTextFor:m] || m.forwardFrom.length)
@@ -573,22 +515,12 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	return count;
 }
 
-static CGFloat TGLargeEmojiFontSize(NSInteger count) {
-	static const CGFloat multipliers[] = {
-		1.0f, 0.84f, 0.69f, 0.53f, 0.46f, 0.38f, 0.32f, 0.27f, 0.24f};
-	const NSInteger known = (NSInteger)(sizeof(multipliers) / sizeof(multipliers[0]));
-	CGFloat multiplier = (count >= 1 && count <= known)
-		? multipliers[count - 1]
-		: 0.21f;
-	return floor(94.0f * multiplier);
-}
-
 - (UIFont *)bodyFontFor:(TGMessagePresentation *)m {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
-		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(emoji)];
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(emoji)];
 	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
-		return [UIFont systemFontOfSize:TGLargeEmojiFontSize(1)];
+		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
 
@@ -773,20 +705,12 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return palette;
 }
 
-static const CGFloat kCaptionMinWrapWidth = 120.0f;
-
-- (CGFloat)captionWidthCapFor:(TGMessagePresentation *)m {
-	NSString *kind = m.kind;
-	BOOL captioned = [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"];
-	if (!captioned || [self messageCanTile:m])
-		return 0;
-	CGFloat width = [self imageSizeFor:m].width;
-	return width >= kCaptionMinWrapWidth ? width : 0;
+- (CGFloat)bodyMaxWidthFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
+	return TGMessageLayoutBodyMaxWidth([self maxBubbleWidthFor:m],
+		TGMessageItemBuilderKind(m.kind, m.restrictionReason, m.isService), mosaic, picture);
 }
 
-- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m {
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
 	NSArray *entities = [self entitiesOf:m];
 	if (!entities.count)
 		return nil;
@@ -794,10 +718,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 	if (!text.length)
 		return nil;
 
-	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
-	CGFloat cap = [self captionWidthCapFor:m];
-	if (cap > 0)
-		maxW = MIN(maxW, cap);
+	CGFloat maxW = [self bodyMaxWidthFor:m mosaic:mosaic picture:picture];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
