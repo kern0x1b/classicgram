@@ -1,5 +1,6 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGIcons.h"
 #import "TGChatListViewControllerInternal.h"
@@ -220,7 +221,7 @@
 		__block NSInteger remaining = (NSInteger)ids.count;
 		__block BOOL anyFailed = NO;
 		for (NSNumber *chatId in ids) {
-			[TGChatService deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
+			[TGChatManagementService deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
 				TGChatListViewController *strongSelf = weakSelf;
 				if (error)
 					anyFailed = YES;

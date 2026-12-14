@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChatManagementService.h"
 #import "TDLib.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
@@ -14,7 +15,7 @@
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
+	[TGChatManagementService myRightsInChat:self.chatId completion:^(TDChatMemberStatus *status, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;

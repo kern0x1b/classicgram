@@ -405,7 +405,7 @@
 
 - (void)recomputeComposerState {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService canSendInChat:self.chatId
+	[TGChatManagementService canSendInChat:self.chatId
 							   topic:self.threadId
 						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
@@ -606,7 +606,7 @@
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;

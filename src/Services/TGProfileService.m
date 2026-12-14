@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGClient.h"
@@ -61,7 +62,7 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 										  limit:(NSInteger)limit
 									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	TGClient *client = [TGClient shared];
-	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
+	[TGChatManagementService membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }
 
 + (void)profileAudiosForUser:(int64_t)userId

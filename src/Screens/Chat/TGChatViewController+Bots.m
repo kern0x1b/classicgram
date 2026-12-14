@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+TDSenders.h"
@@ -168,7 +169,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	if (!self.group)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGChatService canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatManagementService canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error)
 			strongSelf.chatCanReceiveGift = isChannel;

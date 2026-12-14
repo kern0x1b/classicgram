@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "AppDelegate+Private.h"
 #import "TGHarnessHooks.h"
 #import "TGClient.h"

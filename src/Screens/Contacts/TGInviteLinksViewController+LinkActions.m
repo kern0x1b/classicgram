@@ -1,4 +1,5 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGQRCodeViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -174,7 +175,7 @@
 		}
 		[strongSelf reload];
 	};
-	[TGInviteLinkService replacePrimaryInviteLinkForChat:self.chatId completion:done];
+	[TGChatManagementService replacePrimaryInviteLinkForChat:self.chatId completion:done];
 }
 
 - (void)revokeLink:(TDChatInviteLink *)link {
@@ -186,7 +187,7 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService revokeInviteLink:url inChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService revokeInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
@@ -206,7 +207,7 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService deleteRevokedInviteLink:url inChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService deleteRevokedInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
@@ -246,7 +247,7 @@
 			  if (strongSelf.busy)
 				  return;
 			  strongSelf.busy = YES;
-			  [TGInviteLinkService deleteAllRevokedInviteLinksInChat:strongSelf.chatId completion:deleted];
+			  [TGChatManagementService deleteAllRevokedInviteLinksInChat:strongSelf.chatId completion:deleted];
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
@@ -305,7 +306,7 @@
 			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotProcessRequest() message:TGStr_InviteLink_RequestCouldNotBeProcessed()];
 		[strongSelf reload];
 	};
-	[TGInviteLinkService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];
+	[TGChatManagementService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];
 }
 
 - (void)showQRCodeForLink:(NSString *)link expiresAt:(long long)expiresAt {

@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChatManagementService.h"
 #import "TDLib.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
@@ -53,7 +54,7 @@
 	if (self.userId || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService myAdministratorRightsForChat:self.chatId
+	[TGChatManagementService myRightsInChat:self.chatId
 										completion:^(TDChatMemberStatus *status, TDError *error) {
 											TGProfileViewController *strongSelf = weakSelf;
 											if (!strongSelf)
@@ -438,7 +439,7 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
+	[TGChatManagementService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
 		if (error)
 			return;
 		NSInteger kept = count < 0 ? 0 : count;
@@ -449,7 +450,7 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total, TDError *error) {
+	[TGChatManagementService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total, TDError *error) {
 		if (!error)
 			weakSelf.primaryLinkJoinCount = total;
 	}];
@@ -536,7 +537,7 @@
 	if (available == self.historyAvailable)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId allHistoryAvailable:available completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId allHistoryAvailable:available completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.historyAvailable = available;
 			[weakSelf rebuildManageRows];
@@ -555,7 +556,7 @@
 - (void)toggleHiddenMembers {
 	BOOL hidden = !self.hiddenMembers;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId hiddenMembers:hidden
+	[TGChatManagementService setChat:self.chatId hiddenMembers:hidden
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.hiddenMembers = hidden;
@@ -569,7 +570,7 @@
 - (void)toggleAntiSpam {
 	BOOL enabled = !self.antiSpam;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId antiSpamEnabled:enabled
+	[TGChatManagementService setChat:self.chatId antiSpamEnabled:enabled
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.antiSpam = enabled;
@@ -583,7 +584,7 @@
 - (void)toggleProtectedContent {
 	BOOL restricted = !self.protectedContent;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId protectedContent:restricted
+	[TGChatManagementService setChat:self.chatId protectedContent:restricted
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.protectedContent = restricted;
