@@ -2,7 +2,6 @@
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
 static const CGFloat kAudioPairHeight = 40.0f;
 static const CGFloat kAudioClockGap = 10.0f;
@@ -37,7 +36,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	textW = MAX(textW, 84.0f);
 
 	CGFloat wanted = textX + textW + kMessageLayoutPadH +
-		TGMessageLayoutStampGutterWidth(item.viewCountText, item.stampText, outgoing);
+		TGMessageLayoutStampGutterWidth(item.viewCountText, item.stampText, outgoing, context);
 	CGFloat cap = TGMessageLayoutMaxBubbleWidth(item, context);
 	CGFloat captionCap = item.fileCaptionText.length ? cap : 0;
 	CGFloat chips = item.reactionRowSize.width;
@@ -77,8 +76,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 		computed.bubbleCornerRadius = 0;
 		computed.bubbleBorderWidth = 0;
 	} else {
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 		computed.parts |= TGMessageLayoutPartTail;
 		computed.row.tail = outgoing
 			? CGRectMake(x + width - 1, height - 10, 6, 10)
@@ -147,7 +146,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterRow, width, kMessageLayoutPadH, NO, NO);
+		item, context, afterRow, width, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(

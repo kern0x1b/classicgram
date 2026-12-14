@@ -6,8 +6,6 @@
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGRichText.h"
-#import "TGEmoji.h"
-#import "TGIcons.h"
 #import "TGReactionPickerView.h"
 #import <string.h>
 
@@ -200,12 +198,9 @@ TGMessageLayoutStampPlate TGMessageLayoutStampPlateMake(NSString *countText,
 
 CGFloat TGMessageLayoutStampGutterWidth(NSString *viewCountText,
 	NSString *stampText,
-	BOOL outgoing) {
-	static CGFloat widestTick = 0;
-	if (outgoing && widestTick < 1) {
-		UIImage *pair = [TGIcons messageChecksRead:YES white:NO];
-		widestTick = MAX(16.0f, pair ? pair.size.width : 0);
-	}
+	BOOL outgoing,
+	TGChatLayoutContext *context) {
+	CGFloat widestTick = MAX(16.0f, context.metrics.checksSize.width);
 
 	TGMessageLayoutStampPlate plate = TGMessageLayoutStampPlateMake(
 		viewCountText, stampText, [UIFont systemFontOfSize:11],
@@ -269,6 +264,7 @@ CGFloat TGMessageLayoutSignatureBlockHeight(TGMessageItem *item) {
 }
 
 TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	CGFloat contentBottom,
 	CGFloat boxWidth,
 	CGFloat inset,
@@ -285,7 +281,7 @@ TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item
 	if (row.height < 1) {
 		if (!item.reactionChips.count && !item.message.reactionsSummaryText.length)
 			return block;
-		row = CGSizeMake(MAX(boxWidth - 2 * inset, 40), [TGReactionChipsView rowHeight]);
+		row = CGSizeMake(MAX(boxWidth - 2 * inset, 40), context.metrics.reactionRowHeight);
 	}
 
 	CGFloat topPad = sitsOnWallpaper ? kChipsBareTopPad : kChipsBubbleTopPad;
@@ -520,7 +516,7 @@ CGSize TGMessageLayoutBodySize(TGMessageItem *item, TGChatLayoutContext *context
 	if (item.bodyRichLayout)
 		return item.bodyRichLayout.size;
 	CGFloat maxW = TGMessageLayoutBodyMaxWidthForItem(item, context);
-	return TGEmojiTextSize(text, TGMessageLayoutBodyFont(item, context),
+	return context.metrics.measureText(text, TGMessageLayoutBodyFont(item, context),
 		CGSizeMake(maxW, 10000), NSLineBreakByWordWrapping, 0);
 }
 
@@ -623,7 +619,7 @@ TGMessageLayoutStampGeometry TGMessageLayoutPlaceStampBesideBox(TGMessageItem *i
 	}
 
 	BOOL showsTicks = outgoing;
-	CGSize tickSize = showsTicks ? [TGIcons messageChecksRead:YES white:NO].size : CGSizeZero;
+	CGSize tickSize = showsTicks ? context.metrics.checksSize : CGSizeZero;
 	TGMessageLayoutStampPlate plate = TGMessageLayoutStampPlateMake(
 		item.viewCountText, stampText, [UIFont systemFontOfSize:11],
 		showsTicks ? tickSize.width : 0, outgoing ? 5 : 10, outgoing ? 8 : 6);

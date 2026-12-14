@@ -2,7 +2,6 @@
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGEmoji.h"
 
 static const CGFloat kServicePhotoSide = 70.0f;
 static const CGFloat kServicePhotoGap = 8.0f;
@@ -16,7 +15,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 	UIFont *font = [UIFont boldSystemFontOfSize:13];
 	CGFloat limit = MAX(full - 60, 60);
 	CGSize text = line.length
-		? TGEmojiTextSize(line, font, CGSizeMake(limit, 10000), NSLineBreakByWordWrapping, 0)
+		? context.metrics.measureText(line, font, CGSizeMake(limit, 10000), NSLineBreakByWordWrapping, 0)
 		: CGSizeZero;
 
 	CGFloat oneLine = font.lineHeight;

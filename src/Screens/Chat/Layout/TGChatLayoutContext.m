@@ -8,7 +8,8 @@
 						   isGroup:(BOOL)isGroup
 					  isWideLayout:(BOOL)isWideLayout
 					   isSelecting:(BOOL)isSelecting
-						generation:(uint32_t)generation {
+						generation:(uint32_t)generation
+						   metrics:(TGChatLayoutMetrics *)metrics {
 	self = [super init];
 	if (!self)
 		return nil;
@@ -20,6 +21,7 @@
 	_wideLayout = isWideLayout;
 	_selecting = isSelecting;
 	_generation = generation;
+	_metrics = metrics;
 	return self;
 }
 

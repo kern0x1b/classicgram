@@ -161,10 +161,3 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 @end
 
-@implementation TGReactionChipsView
-
-+ (CGFloat)rowHeight {
-	return 24.0f;
-}
-
-@end

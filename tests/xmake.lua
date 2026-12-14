@@ -259,6 +259,8 @@ local host_sources = {
     "../src/Screens/Chat/Items/TGMessageItemResolvedInputs.m",
     "../src/Screens/Chat/Items/TGMessageItemBuilder.m",
     "../src/Screens/Chat/Layout/TGChatLayoutContext.m",
+    "../src/Screens/Chat/Layout/TGChatLayoutMetrics.m",
+    "support/tg_layout_test_metrics.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder+Generic.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutCache.m",

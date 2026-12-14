@@ -2,7 +2,6 @@
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
 TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 	TGChatLayoutContext *context) {
@@ -25,7 +24,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 	CGFloat afterRow = top + ceil(contentSize.height);
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterRow, width, kMessageLayoutPadH, NO, NO);
+		item, context, afterRow, width, kMessageLayoutPadH, NO, NO);
 	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV);
 	CGFloat bubbleH = kMessageLayoutPadV + bottomPad + senderH + fwd + ceil(contentSize.height) +
 		reactions.height;
@@ -44,8 +43,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 		computed.bubbleCornerRadius = 0;
 		computed.bubbleBorderWidth = 0;
 	} else {
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 		computed.parts |= TGMessageLayoutPartTail;
 		computed.row.tail = outgoing
 			? CGRectMake(x + width - 1, bubbleH - 10, 6, 10)
