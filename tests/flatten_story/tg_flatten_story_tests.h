@@ -3,15 +3,7 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void);
-TGTestOutcome TGFlattenStoryTestMissingIdReturnsNil(void);
-TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void);
 
-TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void);
-TGTestOutcome TGFlattenStoryTestAlbumMissingIdReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestErrorTextFloodWaitBoundaries(void);
 TGTestOutcome TGFlattenStoryTestErrorTextKnownCodes(void);
@@ -21,14 +13,11 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void);
 
-TGTestOutcome TGFlattenStoryTestPrivacyUnknownTypeIsEveryone(void);
-TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 
 TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void);
-TGTestOutcome TGFlattenStoryTestFlattenCarriesTheAlbumPermission(void);
 
 #endif
