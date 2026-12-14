@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "tableFooter": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number", "background": "enum:clear", "rebuildsOnWidthChange": "bool", "onEditingEnd": "event:none", "busy": "bool"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "tableFooter": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number", "background": "enum:clear", "rebuildsOnWidthChange": "bool", "colours": "string", "onEditingEnd": "event:none", "busy": "bool"}
     },
     "Section": {
       "children": "elements",

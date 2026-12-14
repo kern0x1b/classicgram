@@ -7,6 +7,12 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 	UGTableButtonKindPositive
 };
 
+typedef NS_ENUM(NSInteger, UGTableColourRole) {
+	UGTableColourRoleBackground = 0,
+	UGTableColourRoleSeparator,
+	UGTableColourRoleGroupedSeparator
+};
+
 typedef NS_ENUM(NSInteger, UGTableFooterTone) {
 	UGTableFooterToneNeutral = 0,
 	UGTableFooterTonePositive,
@@ -14,6 +20,10 @@ typedef NS_ENUM(NSInteger, UGTableFooterTone) {
 };
 
 @protocol UGTableEnvironment <NSObject>
+
+- (UIColor *)tableColourForRole:(UGTableColourRole)role kind:(NSString *)kind style:(UGTableStyle)style;
+- (id)observeThemeChangeWithBlock:(dispatch_block_t)block;
+- (void)removeThemeObserver:(id)observer;
 
 - (UIColor *)listBackgroundColour;
 - (UIColor *)separatorColour;
