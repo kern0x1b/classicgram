@@ -12,6 +12,13 @@ static NSMutableDictionary *sCache = nil;
 static NSMutableSet *sPending = nil;
 static NSMutableSet *sRequested = nil;
 static NSMutableDictionary *sTiles = nil;
+static uint64_t sIdentitySequence = 0;
+static NSUInteger sGeneration = 0;
+
+@interface TGAudioMetadata () {
+	uint64_t _identity;
+}
+@end
 
 static NSString *TGAudioMetadataTrim(id value) {
 	if (![value isKindOfClass:NSString.class])
@@ -47,6 +54,15 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	sTiles = [NSMutableDictionary dictionary];
 }
 
+- (instancetype)init {
+	if (!(self = [super init]))
+		return nil;
+	@synchronized(sCache) {
+		_identity = ++sIdentitySequence;
+	}
+	return self;
+}
+
 + (TGAudioMetadata *)cachedForFileId:(int64_t)fileId {
 	if (fileId == 0)
 		return nil;
@@ -59,16 +75,20 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	if (fileId == 0 || !path.length)
 		return;
 	NSNumber *key = [NSNumber numberWithLongLong:fileId];
+	NSUInteger generation;
 	@synchronized(sCache) {
 		if (sCache[key] || [sPending containsObject:key])
 			return;
 		[sPending addObject:key];
+		generation = sGeneration;
 	}
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
 		TGAudioMetadata *parsed = [self parseFileAtPath:path];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			@synchronized(sCache) {
+				if (generation != sGeneration)
+					return;
 				[sPending removeObject:key];
 				if (!parsed)
 					return;
@@ -88,7 +108,15 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 			return;
 		[sRequested addObject:key];
 	}
+	NSUInteger generation;
+	@synchronized(sCache) {
+		generation = sGeneration;
+	}
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
+		@synchronized(sCache) {
+			if (generation != sGeneration)
+				return;
+		}
 		if (path.length)
 			[self readForFileId:fileId path:path];
 	}];
@@ -159,8 +187,8 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	if (!source || side <= 0)
 		return nil;
 
-	NSString *key = [NSString stringWithFormat:@"%p-%.0f-%.0f-%d",
-		source, side, cornerRadius, scrim ? 1 : 0];
+	NSString *key = [NSString stringWithFormat:@"%llu-%.0f-%.0f-%d",
+		metadata->_identity, side, cornerRadius, scrim ? 1 : 0];
 	UIImage *cached = sTiles[key];
 	if (cached)
 		return cached;
@@ -189,11 +217,12 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 
 + (void)flush {
 	@synchronized(sCache) {
+		sGeneration++;
 		[sCache removeAllObjects];
 		[sPending removeAllObjects];
 		[sRequested removeAllObjects];
+		[sTiles removeAllObjects];
 	}
-	[sTiles removeAllObjects];
 }
 
 @end
