@@ -1,11 +1,12 @@
 #import "TGStoryComposer.h"
+#import "TGStoryPostTarget.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
-#import "TGStoryPostChat.h"
+#import "TGStoryPostTarget.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
 #import "TGAccountInfoService.h"
@@ -21,7 +22,7 @@
 
 @interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
 	UIViewController *_host;
-	NSArray<TGStoryPostChat *> *_chats;
+	NSArray<TGStoryPostTarget *> *_chats;
 	int64_t _asChatId;
 	NSString *_path;
 	BOOL _isVideo;
@@ -86,7 +87,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)chooseChat {
 	__weak TGStoryComposer *weakSelf = self;
-	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray<TGStoryPostChat *> *chats, TDError *error) {
+	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray<TGStoryPostTarget *> *chats, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -104,7 +105,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		strongSelf->_chats = chats;
 
 		if (chats.count == 1) {
-			TGStoryPostChat *chat = [chats objectAtIndex:0];
+			TGStoryPostTarget *chat = [chats objectAtIndex:0];
 			[strongSelf checkChat:chat.chatId];
 			return;
 		}
@@ -114,7 +115,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 }
 
 - (NSString *)titleForChat:(int64_t)chatId {
-	for (TGStoryPostChat *chat in _chats) {
+	for (TGStoryPostTarget *chat in _chats) {
 		if (chat.chatId == chatId)
 			return chat.title;
 	}
@@ -124,7 +125,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 - (void)presentChatChooser {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
-	for (TGStoryPostChat *chat in _chats) {
+	for (TGStoryPostTarget *chat in _chats) {
 		NSString *title = chat.title;
 		if (title.length == 0)
 			continue;
@@ -146,7 +147,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 						  TGStoryComposer *strongSelf = weakSelf;
 						  if (strongSelf == nil)
 							  return;
-						  TGStoryPostChat *chat = [byTitle objectForKey:action];
+						  TGStoryPostTarget *chat = [byTitle objectForKey:action];
 						  if (chat == nil) {
 							  if (!reopened)
 								  [strongSelf finishPosted:NO];

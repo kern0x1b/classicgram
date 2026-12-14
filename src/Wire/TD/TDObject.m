@@ -28,6 +28,17 @@
 	return [[self alloc] initWithUnknownJSON:json];
 }
 
++ (NSString *)tdTypeName {
+	return nil;
+}
+
+- (instancetype)init {
+	NSString *name = [[self class] tdTypeName];
+	if (!name)
+		return [super init];
+	return [self initWithJSON:@{@"@type": name}];
+}
+
 - (instancetype)initWithJSON:(NSDictionary *)json {
 	self = [super init];
 	if (self) {

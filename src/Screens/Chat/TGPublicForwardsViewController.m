@@ -1,5 +1,6 @@
 #import "TGPublicForwardsViewController.h"
 #import "TGPublicForwardsListBridge.h"
+#import "TGPublicForward.h"
 #import "TGClient+Channels.h"
 #import "TGMessageService.h"
 #import "TDError.h"
@@ -7,7 +8,7 @@
 static const NSInteger kPublicForwardsPageSize = 50;
 
 @interface TGPublicForwardsViewController () <TGPublicForwardsListHandler>
-@property (nonatomic, strong) NSMutableArray *forwards;
+@property (nonatomic, strong) NSMutableArray<TGPublicForward *> *forwards;
 @property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL failed;
@@ -75,7 +76,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 										inChat:self.chatId
 										offset:offset
 										 limit:kPublicForwardsPageSize
-									completion:^(NSArray *forwards, NSString *nextOffset, TDError *error) {
+									completion:^(NSArray<TGPublicForward *> *forwards, NSString *nextOffset, TDError *error) {
 										TGPublicForwardsViewController *strongSelf = weakSelf;
 										if (!strongSelf || strongSelf.forwardsGeneration != generation)
 											return;

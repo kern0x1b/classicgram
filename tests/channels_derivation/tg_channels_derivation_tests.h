@@ -7,7 +7,5 @@ TGTestOutcome TGChannelsDerivationTestDecodesChatStatisticsKindFromWire(void);
 TGTestOutcome TGChannelsDerivationTestDecodesStatisticalGraphErrorMessage(void);
 TGTestOutcome TGChannelsDerivationTestDecodesChatsIdsAndTotal(void);
 TGTestOutcome TGChannelsDerivationTestDecodesBoostLinkAndLinkInfo(void);
-TGTestOutcome TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto(void);
-TGTestOutcome TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId(void);
 
 #endif

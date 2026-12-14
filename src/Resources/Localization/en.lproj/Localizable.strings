@@ -1102,6 +1102,7 @@ Learn more at telegram.org";
 "Login.CallRequestState3" = "Telegram dialed your number";
 "Login.CodeExpiredError" = "That code has expired. Please request a new one.";
 "Request.TimedOut" = "The request timed out.";
+"Request.Abandoned" = "The request was abandoned.";
 "Login.CodeMissingReportFailedMessage" = "Could not report the missing code.";
 "Login.CodeMissingReportedMessage" = "Telegram has been told the code did not arrive. Please wait a little longer.";
 "Login.CodePhonePatternInfoText" = "Please enter the last digits\nof the number that called.";

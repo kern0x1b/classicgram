@@ -100,7 +100,7 @@ function facade()
         "historyForChat:limit:completion:",
         "historyForChat:thread:limit:onlyLocal:completion:",
         "historyForChat:thread:aroundMessage:newer:limit:onlyLocal:progress:completion:",
-        "sharedMessagesInChat:topicId:query:filterName:fromMessageId:limit:completion:",
+        "sharedMessagesInChat:topicId:query:filter:fromMessageId:limit:completion:",
         {"tdGetPublicPostSearchLimitsWithQuery:completion:", as = "publicPostSearchLimitsForQuery:completion:"},
         {"tdSearchPublicPostsWithQuery:offset:limit:starCount:completion:", as = "searchPublicPostsWithQuery:offset:limit:starCount:completion:"},
         {"tdGetMessageLinkInfoWithUrl:completion:", as = "messageLinkInfoWithUrl:completion:"},

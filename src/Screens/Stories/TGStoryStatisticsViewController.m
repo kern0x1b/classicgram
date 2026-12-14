@@ -1,7 +1,7 @@
 #import "TDError.h"
 #import "TGStoryService.h"
 #import "TGChannelsDerivation.h"
-#import "TGStoryGraph.h"
+#import "TGStatisticsGraph.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
 #import "TGLocalization.h"
@@ -11,7 +11,7 @@
 #import "TGTheme.h"
 
 @implementation TGStoryStatisticsViewController {
-	NSArray<TGStoryGraph *> *_graphs;
+	NSArray<TGStatisticsGraph *> *_graphs;
 	NSMutableDictionary *_charts;
 	UILabel *_emptyLabel;
 	BOOL _loaded;
@@ -69,7 +69,7 @@
 								   }
 								   strongSelf->_emptyLabel.hidden = YES;
 								   [strongSelf buildCharts];
-								   for (TGStoryGraph *graph in strongSelf->_graphs)
+								   for (TGStatisticsGraph *graph in strongSelf->_graphs)
 									   [strongSelf loadGraphIfAsync:graph];
 							   }];
 }
@@ -77,7 +77,7 @@
 - (void)buildCharts {
 	CGFloat width = self.view.bounds.size.width;
 	CGFloat y = 12;
-	for (TGStoryGraph *graph in _graphs) {
+	for (TGStatisticsGraph *graph in _graphs) {
 		NSString *title = graph.title;
 		UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(16, y, width - 32, 20)];
 		label.backgroundColor = [UIColor clearColor];
@@ -98,7 +98,7 @@
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)loadGraphIfAsync:(TGStoryGraph *)descriptor {
+- (void)loadGraphIfAsync:(TGStatisticsGraph *)descriptor {
 	NSString *token = TGChannelsGraphToken(descriptor.graph);
 	if (!token.length)
 		return;
@@ -116,7 +116,7 @@
 									}];
 }
 
-- (void)applyGraph:(TGStoryGraph *)descriptor toChart:(TGStoryChartView *)chart {
+- (void)applyGraph:(TGStatisticsGraph *)descriptor toChart:(TGStoryChartView *)chart {
 	NSString *json = TGChannelsGraphJson(descriptor.graph);
 	if (json.length)
 		[self applyGraphJson:json toChart:chart];

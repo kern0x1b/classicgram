@@ -166,8 +166,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 - (void)applyChannelMainProfileTabAtIndex:(NSInteger)index {
 	if (index != 0 && index != 1)
 		return;
-	NSString *tab = index == 1 ? @"gifts" : @"posts";
-	NSString *previous = self.channelMainProfileTab;
+	TDProfileTab *tab = index == 1 ? [[TDProfileTabGifts alloc] init] : [[TDProfileTabPosts alloc] init];
+	TDProfileTab *previous = self.channelMainProfileTab;
 	self.channelMainProfileTab = tab;
 	[self rebuildManageRows];
 	__weak typeof(self) weakSelf = self;
@@ -1031,14 +1031,14 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	}
 
 	[TGProfileService messageCountInChat:self.chatId
-								  filter:@"searchMessagesFilterPhotoAndVideo"
+								  filter:[[TDSearchMessagesFilterPhotoAndVideo alloc] init]
 							  completion:^(NSInteger count) {
 								  weakSelf.photoCount = MAX((NSInteger)0, count);
 								  weakSelf.photosLoaded = YES;
 								  [weakSelf refreshScreen];
 							  }];
 	[TGProfileService messageCountInChat:self.chatId
-								  filter:@"searchMessagesFilterDocument"
+								  filter:[[TDSearchMessagesFilterDocument alloc] init]
 							  completion:^(NSInteger count) {
 								  weakSelf.fileCount = MAX((NSInteger)0, count);
 								  weakSelf.filesLoaded = YES;

@@ -40,7 +40,7 @@
 									  TGTopicsViewController *innerSelf = weakSelf;
 									  if (!innerSelf)
 										  return;
-									  innerSelf.canCreateTopics = !error && [[permissions flagDictionary][@"can_create_topics"] boolValue];
+									  innerSelf.canCreateTopics = !error && permissions.canCreateTopics;
 									  innerSelf.rightsLoaded = YES;
 									  [innerSelf refreshScreen];
 								  }];

@@ -621,8 +621,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		[TGQuickReplyStore() removeObjectForKey:shortcutId];
 		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
-		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutMessages *)update).shortcutId);
-		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(update.rawJSON);
+		TDUpdateQuickReplyShortcutMessages *messages = (TDUpdateQuickReplyShortcutMessages *)update;
+		NSNumber *shortcutId = @(messages.shortcutId);
+		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(messages.messages);
 		[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId.longLongValue];
 		return;
 	}
@@ -654,9 +655,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
 			  entities:(NSArray *)entities
-	linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+	linkPreviewOptions:(TDLinkPreviewOptions *)linkPreviewOptions
 			completion:(void (^)(BOOL ok))completion {
-	TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMsgDefaultLinkPreviewOptions();
+	TDLinkPreviewOptions *preview = linkPreviewOptions ?: TGMsgDefaultLinkPreviewOptions();
 	TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:TGMessagesFormattedText(text, entities)
 														linkPreviewOptions:preview
 																clearDraft:NO];

@@ -1,6 +1,7 @@
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
 #import "TGClient+ChatManagement.h"
+#import "TDLib.h"
 #import "TGReactionModels.h"
 #import "TGClient+UserStatus.h"
 #import "TGSenderNameColour.h"

@@ -35,10 +35,6 @@
 	return total < 0 ? 0 : total;
 }
 
-+ (BOOL)hasPendingTermsOfServiceUpdate {
-	return [TGClient shared].pendingTermsOfServiceId.length > 0;
-}
-
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview

@@ -1,4 +1,5 @@
 #import "TGQuickReplyListViewController.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGFlattenMessages.h"
 #import "TGIcons.h"

@@ -68,7 +68,7 @@
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query
-							  filterName:TGMediaFilterForScope(scope)
+							  filter:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
@@ -150,7 +150,7 @@
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query
-							  filterName:TGMediaFilterForScope(scope)
+							  filter:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {

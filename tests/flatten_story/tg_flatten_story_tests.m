@@ -130,31 +130,35 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void) {
 	return outcome;
 }
 
+static TDCanPostStoryResult *TGFlattenStoryLimitResultNamed(NSString *typeName) {
+	return [TDCanPostStoryResult objectWithJSON:TDFixtureJSON(typeName, @{})];
+}
+
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultPremiumNeeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultPremiumNeeded"))
 					isEqualToString:@"Posting more stories requires Telegram Premium."],
 			"canPostStoryResultPremiumNeeded must map to the Premium-needed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultBoostNeeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultBoostNeeded"))
 					isEqualToString:@"This channel needs more boosts before it can post stories."],
 			"canPostStoryResultBoostNeeded must map to the boosts-needed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultActiveStoryLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultActiveStoryLimitExceeded"))
 					isEqualToString:@"Too many active stories. Delete one first."],
 			"canPostStoryResultActiveStoryLimitExceeded must map to the active-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultWeeklyLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultWeeklyLimitExceeded"))
 					isEqualToString:@"The weekly story limit has been reached."],
 			"canPostStoryResultWeeklyLimitExceeded must map to the weekly-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultMonthlyLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultMonthlyLimitExceeded"))
 					isEqualToString:@"The monthly story limit has been reached."],
 			"canPostStoryResultMonthlyLimitExceeded must map to the monthly-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultLiveStoryIsActive")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultLiveStoryIsActive"))
 					isEqualToString:@"A live story is still running."],
 			"canPostStoryResultLiveStoryIsActive must map to the live-story-running text");
 
@@ -165,7 +169,7 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultSomeFutureVariant")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultSomeFutureVariant"))
 					isEqualToString:@"Stories cannot be posted right now."],
 			"an unrecognised limit reason must fall back to the generic cannot-post text");
 	TGTestExpectTrue(&outcome,
@@ -192,34 +196,6 @@ TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *photo = TDFixtureJSON(@"photo", @{
-		@"sizes" : @[
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @101})}),
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @102})}),
-			TDFixtureJSON(@"photoSize", @{ @"photo" : TDFixtureJSON(@"file", @{ @"id" : @103})}),
-		],
-	});
-
-	TGTestExpectEqualLongLong(&outcome, [TGStoryTestPhotoId(photo) longLongValue], 103,
-			"the largest photo id must come from the last entry in the sizes array");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGStoryTestPhotoId(@{@"sizes" : @[]}) == nil,
-			"a photo with an empty sizes array must return nil, not crash");
-	TGTestExpectTrue(&outcome, TGStoryTestPhotoId(nil) == nil,
-			"a nil photo must return nil, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -237,3 +213,43 @@ TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void) {
 	return outcome;
 }
 
+
+static TDStory *TGStoryTestStoryObject(NSDictionary *raw) {
+	NSMutableDictionary *typed = [NSMutableDictionary dictionaryWithDictionary:raw ?: @{}];
+	typed[@"@type"] = @"story";
+	return [TDStory objectWithJSON:typed];
+}
+
+TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDStory *selected = TGStoryTestStoryObject(TDFixtureJSON(@"story", @{
+		@"id" : @901,
+		@"poster_chat_id" : @2001,
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsSelectedUsers", @{
+			@"user_ids" : @[@11, @12],
+		}),
+	}));
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacySelectedUserIdsOf(selected).count, 2,
+			"a storyPrivacySettingsSelectedUsers story must expose its user_ids as the selected ids");
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacyExceptUserIdsOf(selected).count, 0,
+			"a storyPrivacySettingsSelectedUsers story must expose no excluded ids, not crash");
+
+	TDStory *contacts = TGStoryTestStoryObject(TDFixtureJSON(@"story", @{
+		@"id" : @902,
+		@"poster_chat_id" : @2001,
+		@"poster_id" : TDFixtureJSON(@"messageSenderUser", @{ @"user_id" : @1001}),
+		@"content" : TDFixtureJSON(@"storyContentLive", @{}),
+		@"privacy_settings" : TDFixtureJSON(@"storyPrivacySettingsContacts", @{
+			@"except_user_ids" : @[@21],
+		}),
+	}));
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacyExceptUserIdsOf(contacts).count, 1,
+			"a storyPrivacySettingsContacts story must expose its except_user_ids as the excluded ids");
+	TGTestExpectEqualInteger(&outcome, TGStoryPrivacySelectedUserIdsOf(contacts).count, 0,
+			"a storyPrivacySettingsContacts story must expose no selected ids, not crash");
+
+	return outcome;
+}

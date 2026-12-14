@@ -62,7 +62,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *autosaveSettingsByScope;
 @property (nonatomic, strong) NSMutableDictionary *autosaveExceptionsByChatId;
 @property (nonatomic, strong) NSArray<TDChat *> *archivedChats;
-@property (nonatomic, strong) NSArray *folders;
+@property (nonatomic, strong) NSArray<TDChatFolderInfo *> *folders;
 @property (nonatomic, assign) BOOL folderTagsEnabled;
 @property (nonatomic, assign) NSInteger mainChatListPosition;
 @property (nonatomic, strong) NSMutableDictionary *folderDefinitionsById;
@@ -100,11 +100,13 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *bridgeRecvCounts;
 @property (nonatomic, strong) NSLock *bridgeCountsLock;
 
-- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *))completion;
-- (void)request:(NSDictionary *)request
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
+- (void)request:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *))completion;
+- (void)request:(TDFunction *)function
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^_Nullable)(NSDictionary *))completion;
-- (void)sendUnguarded:(NSDictionary *)request;
+- (void)dispatchFunction:(TDFunction *)function extra:(nullable NSString *)extra;
+- (void)sendUnguarded:(TDFunction *)function;
 - (void)flushPendingPhoneNumber;
 - (void)saveCachedFolders;
 

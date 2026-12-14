@@ -711,7 +711,7 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 
 		TDTextEntity *entity = entry[@"entity"];
 		TDTextEntity *moved = TGTypedEntityMake((NSInteger)shifted.location, (NSInteger)shifted.length,
-			entity.type.rawJSON);
+			entity.type);
 		if (moved)
 			[flattened addObject:moved];
 	}

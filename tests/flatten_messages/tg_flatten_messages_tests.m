@@ -1,6 +1,7 @@
 #import "tg_flatten_messages_tests.h"
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../../src/Model/TGPublicForward.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
@@ -773,7 +774,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyReadsTheRealShape(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"hello there"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[real]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:real]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 1,
 			"a quickReplyMessage has no chat_id, date or is_outgoing and must still reach the list");
@@ -804,7 +805,8 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"two"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:editable],
+		[TDQuickReplyMessage objectWithJSON:fixed]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"both quick reply messages must reach the list");
@@ -884,19 +886,19 @@ TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
 		],
 		@"next_offset" : @"next",
 	})];
-	NSArray *flat = TGFlattenPublicForwards(result);
+	NSArray<TGPublicForward *> *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"a story repost is not a message, so only the two message forwards are listed");
-	TGTestExpectEqualLongLong(&outcome, [flat[0][@"chatId"] longLongValue], -1001234,
+	TGTestExpectEqualLongLong(&outcome, flat[0].chatId, -1001234,
 			"each forward names the public chat it was forwarded to");
-	TGTestExpectEqualInteger(&outcome, [flat[0][@"date"] integerValue], 1700000000,
+	TGTestExpectEqualInteger(&outcome, flat[0].date, 1700000000,
 			"and the date the forwarded copy was posted");
-	TGTestExpectEqualInteger(&outcome, [flat[0][@"views"] integerValue], 42,
+	TGTestExpectEqualInteger(&outcome, flat[0].views, 42,
 			"and the views the forwarded copy has");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"chatId"] longLongValue], -1005678,
+	TGTestExpectEqualLongLong(&outcome, flat[1].chatId, -1005678,
 			"the order TDLib returned is kept");
-	TGTestExpectEqualInteger(&outcome, [flat[1][@"views"] integerValue], 0,
+	TGTestExpectEqualInteger(&outcome, flat[1].views, 0,
 			"a copy without interaction info has no views");
 
 	return outcome;
@@ -910,7 +912,7 @@ TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void) {
 		@"forwards" : @[ TDFixtureJSON(@"publicForwardMessage", @{ @"message" : [NSNull null]}) ],
 		@"next_offset" : @"",
 	})];
-	NSArray *flat = TGFlattenPublicForwards(result);
+	NSArray<TGPublicForward *> *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 0,
 			"a forward with no message to show has no row to draw");

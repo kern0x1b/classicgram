@@ -10,14 +10,6 @@
 #import "TGLanguagePackDerivation.h"
 #import "TDLib.h"
 
-static NSString *TGTrString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSDictionary *TGTrDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
 static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target) {
 	NSMutableArray *packs = [NSMutableArray arrayWithCapacity:target.languagePacks.count];
 	for (TDLanguagePackInfo *pack in target.languagePacks) {
@@ -45,16 +37,15 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 																		   messageId:messageId
 																	  toLanguageCode:languageCode
 																				tone:tone ?: @""];
-	[self sendFunction:request completion:^(NSDictionary *result) {
+	[self sendFunction:request typedCompletion:^(TDFormattedText *formatted, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			completion(nil, nil, TGResultErrorMessage(result));
+		if (error) {
+			completion(nil, nil, error.message.length ? error.message : TGStr_TDLib_RequestFailed());
 			return;
 		}
-		NSString *text = TGTrString(result[@"text"]);
-		NSArray *entities = TGTypedEntitiesFromWire(result[@"entities"]);
-		completion(text.length ? text : nil, entities, @"");
+		NSString *text = formatted.text;
+		completion(text.length ? text : nil, formatted.entities, @"");
 	}];
 }
 
@@ -96,9 +87,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	translatable:(BOOL)translatable
 	  completion:(void (^)(BOOL ok))completion {
 	TDToggleChatIsTranslatable *request = [[TDToggleChatIsTranslatable alloc] initWithChatId:chatId isTranslatable:translatable];
-	[self sendFunction:request completion:^(NSDictionary *result) {
+	[self sendFunction:request typedCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(error == nil);
 	}];
 }
 
@@ -116,12 +107,12 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	void (^answer)(NSArray *, BOOL) = ^(NSArray *packs, BOOL failed) {
 		TDGetOption *request = [[TDGetOption alloc] initWithName:@"language_pack_id"];
 		[weakSelf sendFunction:request
-					completion:^(NSDictionary *option) {
-						NSString *current = TGTrString(TGTrDict(option)[@"value"]);
-						if (!current.length)
-							current = [TGLocalization defaultLanguagePackId];
-						completion(packs ?: [NSArray array], current, failed);
-					}];
+			   typedCompletion:^(TDOptionValue *option, TDError *error) {
+				NSString *current = [option isKindOfClass:TDOptionValueString.class] ? ((TDOptionValueString *)option).value : nil;
+				if (!current.length)
+					current = [TGLocalization defaultLanguagePackId];
+				completion(packs ?: [NSArray array], current, failed);
+			}];
 	};
 
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
@@ -135,7 +126,7 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	if (!packId.length)
 		return;
 	TDSynchronizeLanguagePack *request = [[TDSynchronizeLanguagePack alloc] initWithLanguagePackId:packId];
-	[self sendFunction:request completion:nil];
+	[self send:request];
 }
 
 - (void)deleteLanguagePack:(NSString *)packId
@@ -148,9 +139,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 
 	TDDeleteLanguagePack *request = [[TDDeleteLanguagePack alloc] initWithLanguagePackId:packId];
 	[self sendFunction:request
-			completion:^(NSDictionary *result) {
+			typedCompletion:^(TDOk *ok, TDError *error) {
 				if (completion)
-					completion(!TGResultIsError(result));
+					completion(error == nil);
 			}];
 }
 
@@ -181,9 +172,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 
 	TDAddCustomServerLanguagePack *request = [[TDAddCustomServerLanguagePack alloc] initWithLanguagePackId:packId];
 	[self sendFunction:request
-			completion:^(NSDictionary *result) {
+			typedCompletion:^(TDOk *ok, TDError *error) {
 				if (completion)
-					completion(!TGResultIsError(result));
+					completion(error == nil);
 			}];
 }
 

@@ -7,13 +7,13 @@ static NSString *TGGroupsString(id value) {
 	return [value isKindOfClass:[NSString class]] ? value : @"";
 }
 
-NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
+TGGroupMemberIdentity TGGroupsMemberIdentity(TDMessageSender *sender) {
 	BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
-	return @{
-		@"isChat" : @(isChat),
-		@"userId" : @(isChat ? 0 : ((TDMessageSenderUser *)sender).userId),
-		@"chatId" : @(isChat ? ((TDMessageSenderChat *)sender).chatId : 0),
-	};
+	TGGroupMemberIdentity identity;
+	identity.isChat = isChat;
+	identity.userId = isChat ? 0 : ((TDMessageSenderUser *)sender).userId;
+	identity.chatId = isChat ? ((TDMessageSenderChat *)sender).chatId : 0;
+	return identity;
 }
 
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
@@ -47,14 +47,6 @@ TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter) {
 	return [[TDChatMembersFilterMembers alloc] init];
 }
 
-TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags) {
-	return [TDChatPermissions objectWithFlags:flags];
-}
-
-TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags) {
-	return [TDChatAdministratorRights objectWithFlags:flags];
-}
-
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions) {
 	if (!permissions)
 		return NO;
@@ -76,51 +68,58 @@ NSArray *TGGroupsAdministratorRightKeys(void) {
 	return keys;
 }
 
-NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *status) {
-	NSArray *keys = TGGroupsAdministratorRightKeys();
-	NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
-		for (NSString *key in keys)
-			rights[key] = @YES;
-		rights[@"is_anonymous"] = @(((TDChatMemberStatusCreator *)status).isAnonymous);
-	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-		NSDictionary *raw = [((TDChatMemberStatusAdministrator *)status).rights flagDictionary];
-		for (NSString *key in keys)
-			rights[key] = @([raw[key] boolValue]);
-	} else {
-		for (NSString *key in keys)
-			rights[key] = @NO;
-	}
-	return rights;
+TDChatAdministratorRights *TGGroupsAdministratorRightsOf(TDChatMemberStatus *status) {
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
+		return [[TDChatAdministratorRights alloc] initWithCanManageChat:YES canChangeInfo:YES canPostMessages:YES
+			canEditMessages:YES canDeleteMessages:YES canInviteUsers:YES canRestrictMembers:YES canPinMessages:YES
+			canManageTopics:YES canPromoteMembers:YES canManageVideoChats:YES canPostStories:YES canEditStories:YES
+			canDeleteStories:YES canManageDirectMessages:YES canManageTags:YES canSendWelcomeMessages:NO
+			isAnonymous:((TDChatMemberStatusCreator *)status).isAnonymous];
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
+		return ((TDChatMemberStatusAdministrator *)status).rights;
+	return [[TDChatAdministratorRights alloc] initWithCanManageChat:NO canChangeInfo:NO canPostMessages:NO
+		canEditMessages:NO canDeleteMessages:NO canInviteUsers:NO canRestrictMembers:NO canPinMessages:NO
+		canManageTopics:NO canPromoteMembers:NO canManageVideoChats:NO canPostStories:NO canEditStories:NO
+		canDeleteStories:NO canManageDirectMessages:NO canManageTags:NO canSendWelcomeMessages:NO isAnonymous:NO];
 }
 
 BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {
 	return status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator && ((TDChatMemberStatusAdministrator *)status).canBeEdited;
 }
 
-NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
+TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *status) {
 	switch (status.kind) {
 		case TDChatMemberStatusKindChatMemberStatusCreator:
-			return @"creator";
+			return TGGroupMemberStatusCreator;
 		case TDChatMemberStatusKindChatMemberStatusAdministrator:
-			return @"administrator";
+			return TGGroupMemberStatusAdministrator;
 		case TDChatMemberStatusKindChatMemberStatusMember:
-			return @"member";
+			return TGGroupMemberStatusMember;
 		case TDChatMemberStatusKindChatMemberStatusRestricted:
-			return @"restricted";
+			return TGGroupMemberStatusRestricted;
 		case TDChatMemberStatusKindChatMemberStatusBanned:
-			return @"banned";
+			return TGGroupMemberStatusBanned;
 		case TDChatMemberStatusKindChatMemberStatusLeft:
 		case TDChatMemberStatusKindUnknown:
-			return @"left";
+			return TGGroupMemberStatusLeft;
 	}
 }
 
-NSString *TGGroupsProfileTabName(TDProfileTab *tab) {
-	NSString *type = tab.typeName;
-	if (![type hasPrefix:@"profileTab"] || type.length <= 10)
-		return @"";
-	return [[type substringFromIndex:10] lowercaseString];
+NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
+	switch (TGGroupsMemberStatusOf(status)) {
+		case TGGroupMemberStatusCreator:
+			return @"creator";
+		case TGGroupMemberStatusAdministrator:
+			return @"administrator";
+		case TGGroupMemberStatusMember:
+			return @"member";
+		case TGGroupMemberStatusRestricted:
+			return @"restricted";
+		case TGGroupMemberStatusBanned:
+			return @"banned";
+		case TGGroupMemberStatusLeft:
+			return @"left";
+	}
 }
 
 NSString *TGTitleForAdministratorRightKey(NSString *key) {

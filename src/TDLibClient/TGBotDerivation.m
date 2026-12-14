@@ -1,5 +1,4 @@
 #import "TGBotDerivation.h"
-#import "TGBotAdminRights.h"
 #import "TDLib.h"
 
 NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
@@ -14,52 +13,35 @@ NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *commands) {
 	return out;
 }
 
-NSDictionary *TGBotAdminRightsDictionary(TDChatAdministratorRights *rights) {
-	if (!rights)
-		return nil;
-	return @{
-		@"can_manage_chat" : @(rights.canManageChat),
-		@"can_change_info" : @(rights.canChangeInfo),
-		@"can_post_messages" : @(rights.canPostMessages),
-		@"can_edit_messages" : @(rights.canEditMessages),
-		@"can_delete_messages" : @(rights.canDeleteMessages),
-		@"can_invite_users" : @(rights.canInviteUsers),
-		@"can_restrict_members" : @(rights.canRestrictMembers),
-		@"can_pin_messages" : @(rights.canPinMessages),
-		@"can_manage_topics" : @(rights.canManageTopics),
-		@"can_promote_members" : @(rights.canPromoteMembers),
-		@"can_manage_video_chats" : @(rights.canManageVideoChats),
-		@"can_post_stories" : @(rights.canPostStories),
-		@"can_edit_stories" : @(rights.canEditStories),
-		@"can_delete_stories" : @(rights.canDeleteStories),
-		@"can_manage_direct_messages" : @(rights.canManageDirectMessages),
-		@"can_manage_tags" : @(rights.canManageTags),
-		@"is_anonymous" : @(rights.isAnonymous),
-	};
+BOOL TGBotAdminRightsRequested(TDChatAdministratorRights *rights) {
+	return rights.canManageChat || rights.canChangeInfo || rights.canPostMessages || rights.canEditMessages
+		|| rights.canDeleteMessages || rights.canInviteUsers || rights.canRestrictMembers || rights.canPinMessages
+		|| rights.canManageTopics || rights.canPromoteMembers || rights.canManageVideoChats || rights.canPostStories
+		|| rights.canEditStories || rights.canDeleteStories || rights.canManageDirectMessages || rights.canManageTags
+		|| rights.isAnonymous;
 }
 
-TDChatAdministratorRights *TGBotAdminRightsRequest(NSDictionary *rights) {
+TDChatAdministratorRights *TGBotAdminRightsRequest(TDChatAdministratorRights *rights) {
 	if (!rights)
 		return nil;
-	NSDictionary *normalised = TGBotAdminRightsNormalised(rights);
-	return [[TDChatAdministratorRights alloc] initWithCanManageChat:[normalised[@"can_manage_chat"] boolValue]
-		canChangeInfo:[normalised[@"can_change_info"] boolValue]
-		canPostMessages:[normalised[@"can_post_messages"] boolValue]
-		canEditMessages:[normalised[@"can_edit_messages"] boolValue]
-		canDeleteMessages:[normalised[@"can_delete_messages"] boolValue]
-		canInviteUsers:[normalised[@"can_invite_users"] boolValue]
-		canRestrictMembers:[normalised[@"can_restrict_members"] boolValue]
-		canPinMessages:[normalised[@"can_pin_messages"] boolValue]
-		canManageTopics:[normalised[@"can_manage_topics"] boolValue]
-		canPromoteMembers:[normalised[@"can_promote_members"] boolValue]
-		canManageVideoChats:[normalised[@"can_manage_video_chats"] boolValue]
-		canPostStories:[normalised[@"can_post_stories"] boolValue]
-		canEditStories:[normalised[@"can_edit_stories"] boolValue]
-		canDeleteStories:[normalised[@"can_delete_stories"] boolValue]
-		canManageDirectMessages:[normalised[@"can_manage_direct_messages"] boolValue]
-		canManageTags:[normalised[@"can_manage_tags"] boolValue]
+	return [[TDChatAdministratorRights alloc] initWithCanManageChat:rights.canManageChat
+		canChangeInfo:rights.canChangeInfo
+		canPostMessages:rights.canPostMessages
+		canEditMessages:rights.canEditMessages
+		canDeleteMessages:rights.canDeleteMessages
+		canInviteUsers:rights.canInviteUsers
+		canRestrictMembers:rights.canRestrictMembers
+		canPinMessages:rights.canPinMessages
+		canManageTopics:rights.canManageTopics
+		canPromoteMembers:rights.canPromoteMembers
+		canManageVideoChats:rights.canManageVideoChats
+		canPostStories:rights.canPostStories
+		canEditStories:rights.canEditStories
+		canDeleteStories:rights.canDeleteStories
+		canManageDirectMessages:rights.canManageDirectMessages
+		canManageTags:rights.canManageTags
 		canSendWelcomeMessages:NO
-		isAnonymous:[normalised[@"is_anonymous"] boolValue]];
+		isAnonymous:rights.isAnonymous];
 }
 
 NSDictionary *TGBotUserSummary(TDUser *user) {

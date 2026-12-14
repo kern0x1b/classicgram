@@ -35,7 +35,7 @@ NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFl
 TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item);
 TGMediaViewItem *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
-NSString *TGMediaFilterForScope(NSInteger scope);
+TDSearchMessagesFilter *TGMediaFilterForScope(NSInteger scope);
 BOOL TGMediaScopeIsGrid(NSInteger scope);
 NSString *TGMediaEmptyTextForScope(NSInteger scope);
 NSString *TGMediaMonthForDate(NSInteger date);

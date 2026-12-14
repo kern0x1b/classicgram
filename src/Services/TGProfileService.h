@@ -14,7 +14,6 @@
 									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members,
 													NSInteger total, TDError *error))completion;
 
-+ (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 
 + (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset

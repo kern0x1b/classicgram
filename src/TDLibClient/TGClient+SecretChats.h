@@ -41,8 +41,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 - (void)resetSecretChatCachesForAccountSwitch;
 
-- (void)tgSecretRemember:(NSDictionary *)chat;
-
 @end
 
 NS_ASSUME_NONNULL_END

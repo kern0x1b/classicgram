@@ -5,7 +5,7 @@
 #import "TGClient+Notifications.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
-#import "TGStoryPostChat.h"
+#import "TGStoryPostTarget.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
 #import "TGClient+TDSenders.h"
@@ -19,7 +19,7 @@
 #import "TGStoryForward.h"
 #import "TGStoryHiddenPoster.h"
 #import "TGStoryViewer.h"
-#import "TGStoryGraph.h"
+#import "TGStatisticsGraph.h"
 #import "TGNotificationException.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
@@ -270,11 +270,11 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(YES, nil, nil);
 				return;
 			}
-			completion(NO, TGStoryLimitReason(result.typeName), nil);
+			completion(NO, TGStoryLimitReason(result), nil);
 		}];
 }
 
-- (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray<TGStoryPostChat *> *, TDError *))completion {
+- (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray<TGStoryPostTarget *> *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatsToPostStories alloc] init]
 		typedCompletion:^(TDChats *result, TDError *error) {
@@ -284,10 +284,10 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray<TGStoryPostChat *> *out = [NSMutableArray array];
+			NSMutableArray<TGStoryPostTarget *> *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
 				NSString *title = TGStorySenderName(weakSelf, chatId.longLongValue);
-				[out addObject:[[TGStoryPostChat alloc] initWithChatId:chatId.longLongValue title:title]];
+				[out addObject:[TGStoryPostTarget targetWithChatId:chatId.longLongValue title:title]];
 			}
 			completion(out, nil);
 		}];
@@ -650,15 +650,13 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray<TGStoryGraph *> *graphs = [NSMutableArray array];
-			TGStoryGraph *interaction = [TGStoryGraph graphWithKey:@"story_interaction_graph"
-															 title:TGStr_Stats_ViewsAndShares()
-															 graph:result.storyInteractionGraph];
+			NSMutableArray *graphs = [NSMutableArray array];
+			TGStatisticsGraph *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
+				result.storyInteractionGraph);
 			if (interaction)
 				[graphs addObject:interaction];
-			TGStoryGraph *reaction = [TGStoryGraph graphWithKey:@"story_reaction_graph"
-														  title:@"Reactions"
-														  graph:result.storyReactionGraph];
+			TGStatisticsGraph *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
+				result.storyReactionGraph);
 			if (reaction)
 				[graphs addObject:reaction];
 			completion(graphs, nil);

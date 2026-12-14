@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDMessageGroupCall;
 @class TDMessageSendingState;
 @class TGFlattenContext;
+@class TDLinkPreviewOptions;
 
 NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine);
 NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
@@ -76,7 +77,7 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) int64_t effectId;
 @property (nonatomic, readonly) NSArray *commentReplierIds;
 @property (nonatomic, readonly) NSString *giftCode;
-@property (nonatomic, readonly, nullable) NSDictionary *linkPreviewOptions;
+@property (nonatomic, readonly, nullable) TDLinkPreviewOptions *linkPreviewOptions;
 @property (nonatomic, readonly) NSString *factCheckText;
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context;

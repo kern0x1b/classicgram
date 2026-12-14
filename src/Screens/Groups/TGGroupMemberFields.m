@@ -1,51 +1,48 @@
 #import "TGGroupMemberFields.h"
+#import "TGGroupMemberRow.h"
 #import "TGMembersStatusText.h"
 #import "TGStrings.h"
-
-long long TGGroupMemberAvatarId(id value) {
-	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
-}
 
 NSString *TGGroupMemberName(NSString *name) {
 	return name.length ? name : TGStr_Contacts_UnknownName();
 }
 
-NSString *TGGroupMemberSubtitle(NSDictionary *member) {
+NSString *TGGroupMemberSubtitle(TGGroupMemberRow *member) {
 	return TGMembersStatusText(member);
 }
 
-NSString *TGGroupMemberRole(NSDictionary *member) {
+NSString *TGGroupMemberRole(TGGroupMemberRow *member) {
 	return TGMembersRoleText(member);
 }
 
-static BOOL TGGroupMemberIsChat(NSDictionary *member) {
-	return [[member objectForKey:@"isChat"] boolValue];
+static BOOL TGGroupMemberIsChat(TGGroupMemberRow *member) {
+	return member.isChat;
 }
 
-BOOL TGGroupMemberIsRetry(NSDictionary *member) {
-	return [[member objectForKey:@"retry"] boolValue];
+BOOL TGGroupMemberIsRetry(TGGroupMemberRow *member) {
+	return member.kind == TGGroupMemberRowKindRetry;
 }
 
-BOOL TGGroupMemberIsEmpty(NSDictionary *member) {
-	return [[member objectForKey:@"empty"] boolValue];
+BOOL TGGroupMemberIsEmpty(TGGroupMemberRow *member) {
+	return member.kind == TGGroupMemberRowKindEmpty;
 }
 
 NSString *TGGroupMemberEmptyText(NSString *value) {
 	return value ?: @"";
 }
 
-BOOL TGGroupMemberOnline(NSDictionary *member) {
+BOOL TGGroupMemberOnline(TGGroupMemberRow *member) {
 	return !TGGroupMemberIsRetry(member) && !TGGroupMemberIsChat(member) && TGMembersStatusIsOnline(member);
 }
 
-BOOL TGGroupMemberOffline(NSDictionary *member) {
+BOOL TGGroupMemberOffline(TGGroupMemberRow *member) {
 	return !TGGroupMemberIsRetry(member) && !TGGroupMemberIsChat(member) && !TGMembersStatusIsOnline(member);
 }
 
-BOOL TGGroupMemberChatOnline(NSDictionary *member) {
+BOOL TGGroupMemberChatOnline(TGGroupMemberRow *member) {
 	return !TGGroupMemberIsRetry(member) && TGGroupMemberIsChat(member) && TGMembersStatusIsOnline(member);
 }
 
-BOOL TGGroupMemberChatOffline(NSDictionary *member) {
+BOOL TGGroupMemberChatOffline(TGGroupMemberRow *member) {
 	return !TGGroupMemberIsRetry(member) && TGGroupMemberIsChat(member) && !TGMembersStatusIsOnline(member);
 }

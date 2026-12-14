@@ -285,7 +285,7 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	if (!chat.identifier)
 		return;
 	NSNumber *chatId = @(chat.identifier);
-	[self tgSecretRemember:chat.rawJSON];
+	[self rememberSecretChatType:chat.type chatId:chat.identifier];
 
 	if (!self.chatsConfirmedByServer)
 		self.chatsConfirmedByServer = [NSMutableSet set];

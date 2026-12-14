@@ -1,4 +1,5 @@
 #import "TGSimilarChannelsScreenBridge.h"
+#import "TDLib.h"
 #import "TGSimilarChannelsContent.h"
 #import "TGProfileStyle.h"
 #import "TGLocalization.h"
@@ -16,11 +17,11 @@
 @end
 
 @implementation TGSimilarChannelsScreenBridge {
-	NSArray *_chats;
+	NSArray<TDChat *> *_chats;
 	NSInteger _total;
 }
 
-- (instancetype)initWithChats:(NSArray *)chats total:(NSInteger)total {
+- (instancetype)initWithChats:(NSArray<TDChat *> *)chats total:(NSInteger)total {
 	self = [super init];
 	if (self) {
 		_chats = chats;
@@ -31,10 +32,10 @@
 
 - (TGSimilarChannelsContent *)content {
 	NSMutableArray *items = [NSMutableArray array];
-	for (NSDictionary *chat in _chats) {
+	for (TDChat *chat in _chats) {
 		TGSimilarChannelsRow *row = [[TGSimilarChannelsRow alloc] init];
-		row.chatId = TGProfileInt64(chat[@"id"]);
-		row.title = TGProfileText(chat[@"title"]) ?: TGStr_Channel_Setup_Title();
+		row.chatId = chat.identifier;
+		row.title = TGProfileText(chat.title) ?: TGStr_Channel_Setup_Title();
 		[items addObject:row];
 	}
 	TGSimilarChannelsContent *content = [[TGSimilarChannelsContent alloc] init];

@@ -23,7 +23,7 @@
 	[TGMessageService searchMessagesInChat:self.chatId
 									  query:@""
 							   senderUserId:0
-									 filter:@"searchMessagesFilterUnreadMention"
+									 filter:[[TDSearchMessagesFilterUnreadMention alloc] init]
 									threadId:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
 								 savedTopic:self.savedTopicId

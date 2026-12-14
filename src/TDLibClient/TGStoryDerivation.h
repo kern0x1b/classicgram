@@ -2,7 +2,9 @@
 
 #import "TGStoryAudience.h"
 
+@class TDCanPostStoryResult;
 @class TDChatActiveStories;
+@class TGStatisticsGraph;
 @class TDInputStoryArea;
 @class TDInputStoryContent;
 @class TDMessageSender;
@@ -25,6 +27,7 @@ TDInputStoryArea *_Nullable TGStoryInputArea(NSString *_Nullable kind,
 	double xPercent, double yPercent, double widthPercent, double heightPercent,
 	double latitude, double longitude, NSString *_Nullable url,
 	int64_t chatId, int64_t messageId, NSString *_Nullable reactionEmoji);
+TGStatisticsGraph *_Nullable TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *_Nullable graph);
 BOOL TGStoryIsVideo(TDStory *_Nullable story);
 TDStoryVideo *_Nullable TGStoryVideoOf(TDStory *_Nullable story);
 NSNumber *_Nullable TGStoryPhotoFileIdOf(TDStory *_Nullable story);
@@ -34,7 +37,7 @@ NSArray *TGStoryPrivacyExceptUserIdsOf(TDStory *_Nullable story);
 int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
 NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
 NSString *TGStoryErrorText(NSString *_Nullable message);
-NSString *TGStoryLimitReason(NSString *_Nullable type);
+NSString *TGStoryLimitReason(TDCanPostStoryResult *_Nullable result);
 BOOL TGStoryActiveHasUnread(TDChatActiveStories *active);
 BOOL TGStoryActiveIsArchived(TDChatActiveStories *active);
 

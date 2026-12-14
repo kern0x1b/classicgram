@@ -3,6 +3,7 @@
 
 @class TDError;
 @class TDPremiumLimit;
+@class TDPremiumLimitType;
 @class TDUpdateSpeechRecognitionTrial;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -17,10 +18,10 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 
 #pragma mark - limits
 
-- (void)premiumLimit:(NSString *)limitType
+- (void)premiumLimit:(TDPremiumLimitType *)limitType
 		  completion:(void (^_Nullable)(TDPremiumLimit *_Nullable limit, TDError *_Nullable error))completion;
 
-- (void)effectivePremiumLimit:(NSString *)limitType
+- (void)effectivePremiumLimit:(TDPremiumLimitType *)limitType
 				   completion:(void (^ _Nullable)(NSInteger value, TDError * _Nullable error))completion;
 
 #pragma mark - gifting premium

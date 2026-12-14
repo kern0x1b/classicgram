@@ -63,10 +63,6 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }
 
-+ (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[[TGClient shared] tdOpenChatSimilarChatWithChatId:chatId openedChatId:openedChatId completion:nil];
-}
-
 + (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit

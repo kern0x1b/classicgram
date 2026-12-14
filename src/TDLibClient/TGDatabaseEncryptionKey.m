@@ -22,8 +22,12 @@ BOOL TGDatabaseEncryptionKeyPersisted(NSData *written, NSData *readBack) {
 	return [readBack isEqualToData:written];
 }
 
+static const NSInteger TGDatabaseKeyRejectedCode = 401;
+static NSString *const TGDatabaseKeyRejectedMessage = @"Wrong database encryption key";
+
 TGDatabaseEncryptionKeyError TGDatabaseEncryptionKeyErrorForTDLibError(NSInteger code, NSString *message) {
-	if (code == 401 && [message isKindOfClass:NSString.class] && [message isEqualToString:@"Wrong database encryption key"])
+	if (code == TGDatabaseKeyRejectedCode && [message isKindOfClass:NSString.class] &&
+		[message isEqualToString:TGDatabaseKeyRejectedMessage])
 		return TGDatabaseEncryptionKeyErrorWrongKey;
 	return TGDatabaseEncryptionKeyErrorNone;
 }

@@ -124,7 +124,7 @@ static const NSInteger kBoostersPageLimit = 50;
 							  NSString *next = [nextOffset isKindOfClass:[NSString class]]
 								  ? nextOffset
 								  : nil;
-							  NSArray *merged = TGBoostersWithPageAppended(strongSelf.boosters, boosts);
+							  NSArray<TGBoost *> *merged = TGBoostersWithPageAppended(strongSelf.boosters, boosts);
 							  if (!merged || !next.length || [next isEqualToString:offset]) {
 								  strongSelf.boostersExhausted = YES;
 								  if (!merged)
@@ -236,8 +236,8 @@ static const NSInteger kBoostersPageLimit = 50;
 		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"identifier": [NSString stringWithFormat:@"booster.%lu", (unsigned long)index],
 			@"title": title,
-			@"hasAction": @(userId != 0),
-			@"userId": @(userId)
+			@"hasAction": @(boost.userId != 0),
+			@"userId": @(boost.userId)
 		}];
 		if (detail)
 			row[@"detail"] = detail;

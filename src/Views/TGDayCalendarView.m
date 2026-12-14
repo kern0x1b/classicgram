@@ -750,7 +750,7 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 		strongSelf->_loading = NO;
 		[strongSelf refreshChrome];
 	};
-	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
+	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:[[TDSearchMessagesFilterPhotoAndVideo alloc] init] fromMessageId:fromMessageId completion:apply];
 }
 
 - (void)applyCalendarBatch:(NSArray<TDMessageCalendarDay *> *)days {

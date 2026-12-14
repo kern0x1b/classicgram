@@ -3,11 +3,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDChat;
 @class TGBoost;
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
+@class TGPublicForward;
 @class TDError;
 @class TDStatisticalGraph;
+@class TGDiscussionCandidate;
+@class TGStatisticsGraph;
 
 @interface TGClient (Channels)
 
@@ -23,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)discussionGroupForChannel:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))completion;
 
-- (void)suitableDiscussionChatsWithCompletion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
+- (void)suitableDiscussionChatsWithCompletion:(void (^ _Nullable)(NSArray<TGDiscussionCandidate *> *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
@@ -45,13 +49,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)statisticsForMessage:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					  isDark:(BOOL)isDark
-				  completion:(void (^ _Nullable)(NSArray *_Nullable graphs, TDError *_Nullable error))completion;
+				  completion:(void (^ _Nullable)(NSArray<TGStatisticsGraph *> *_Nullable graphs, TDError *_Nullable error))completion;
 
 - (void)publicForwardsOfMessage:(int64_t)messageId
 						 inChat:(int64_t)chatId
 						 offset:(NSString *_Nullable)offset
 						  limit:(NSInteger)limit
-					 completion:(void (^ _Nullable)(NSArray *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<TGPublicForward *> *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
 
 #pragma mark - Boosts
 
@@ -80,7 +84,7 @@ NS_ASSUME_NONNULL_BEGIN
 						  completion:(void (^_Nullable)(TDChatBoostLevelFeatures *_Nullable features, TDError *_Nullable error))completion;
 
 - (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
+				 completion:(void (^ _Nullable)(NSArray<TDChat *> *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)similarChatCountForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;

@@ -1,6 +1,7 @@
 #import "TGGroupMembersViewController.h"
 #import "TGGroupMembersListBridge.h"
 #import "TGGroupMemberFields.h"
+#import "TGGroupMemberRow.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGMembersStatusText.h"
 #import "TGGroupService.h"
@@ -58,8 +59,8 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 @property (nonatomic, strong) TDBasicGroup *groupBasicGroup;
 @property (nonatomic, strong) TDSupergroup *groupSupergroup;
 @property (nonatomic, strong) TDSupergroupFullInfo *groupSupergroupFullInfo;
-@property (nonatomic, strong) NSDictionary *myRights;
-@property (nonatomic, copy) NSString *myStatus;
+@property (nonatomic, strong) TDChatAdministratorRights *myRights;
+@property (nonatomic, assign) TGGroupMemberStatus myStatus;
 @property (nonatomic, copy) NSArray *manageActions;
 @property (nonatomic, assign) int64_t pendingUserId;
 @property (nonatomic, strong) id chatMemberObserverToken;
@@ -114,12 +115,12 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	if ([self rows].count > 0)
 		return [self rows];
 	if (self.failed)
-		return @[ @{ @"retry": @YES } ];
+		return @[ [TGGroupMemberRow retryRow] ];
 	if (![self emptyState])
 		return @[];
 	NSString *title = [self hasSearchQuery] ? TGStr_ChatList_Search_NoResults() : [self emptyTextForMode:self.mode];
 	NSString *help = [self hasSearchQuery] ? TGStr_Contacts_Search_NoResults() : [self emptyHelpForMode:self.mode];
-	return @[ @{ @"empty": @YES, @"emptyTitle": title ?: @"", @"emptyHelp": help ?: @"" } ];
+	return @[ [TGGroupMemberRow emptyRowWithTitle:title help:help] ];
 }
 
 - (void)publishModels {
@@ -137,21 +138,21 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	[self publishModels];
 }
 
-- (void)selectModel:(NSDictionary *)model {
+- (void)selectModel:(TGGroupMemberRow *)model {
 	if (TGGroupMemberIsRetry(model)) {
 		[self reload];
 		return;
 	}
-	if ([[model objectForKey:@"isChat"] boolValue])
+	if (model.isChat)
 		return;
-	int64_t userId = TGMembersUserId(model);
+	int64_t userId = model.identifier;
 	if (!userId)
 		return;
-	[self openProfileForUserId:userId name:TGGroupMemberName([model objectForKey:@"name"])];
+	[self openProfileForUserId:userId name:TGGroupMemberName(model.name)];
 }
 
-- (void)longPressModel:(NSDictionary *)model {
-	[self presentMemberMenuForUserId:TGMembersUserId(model)];
+- (void)longPressModel:(TGGroupMemberRow *)model {
+	[self presentMemberMenuForUserId:model.identifier];
 }
 
 #pragma mark - derived content
@@ -429,9 +430,9 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							 if (!strongSelf)
 								 return;
 							 if (member)
-								 strongSelf.myRights = TGGroupsAdministratorRightFlags(member.status);
+								 strongSelf.myRights = TGGroupsAdministratorRightsOf(member.status);
 							 if (member)
-								 strongSelf.myStatus = TGGroupsStatusName(member.status);
+								 strongSelf.myStatus = TGGroupsMemberStatusOf(member.status);
 							 [strongSelf refreshScreen];
 						 }];
 }
@@ -461,11 +462,9 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		}];
 }
 
-- (NSDictionary *)memberWithUserId:(int64_t)userId {
-	for (NSDictionary *member in [self rows]) {
-		if (![member isKindOfClass:NSDictionary.class])
-			continue;
-		if (TGMembersUserId(member) == userId)
+- (TGGroupMemberRow *)memberWithUserId:(int64_t)userId {
+	for (TGGroupMemberRow *member in [self rows]) {
+		if (member.identifier == userId)
 			return member;
 	}
 	return nil;
@@ -474,10 +473,8 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 - (NSInteger)rowIndexForUser:(int64_t)userId {
 	NSArray *rows = [self rows];
 	for (NSInteger i = 0; i < rows.count; i++) {
-		NSDictionary *member = [rows objectAtIndex:i];
-		if (![member isKindOfClass:NSDictionary.class])
-			continue;
-		if (TGMembersUserId(member) == userId)
+		TGGroupMemberRow *member = [rows objectAtIndex:i];
+		if (member.identifier == userId)
 			return (NSInteger)i;
 	}
 	return -1;
@@ -487,20 +484,20 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	return [NSString stringWithFormat:@"section1_%lld", (long long)userId];
 }
 
-- (BOOL)status:(NSString *)status belongsToMode:(NSInteger)mode {
+- (BOOL)status:(TGGroupMemberStatus)status belongsToMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
+			return status == TGGroupMemberStatusAdministrator || status == TGGroupMemberStatusCreator;
 		case 2:
-			return [status isEqualToString:@"banned"];
+			return status == TGGroupMemberStatusBanned;
 		case 3:
-			return [status isEqualToString:@"restricted"];
+			return status == TGGroupMemberStatusRestricted;
 		default:
-			return ![status isEqualToString:@"banned"] && ![status isEqualToString:@"left"];
+			return status != TGGroupMemberStatusBanned && status != TGGroupMemberStatusLeft;
 	}
 }
 
-- (void)replaceMemberAtIndex:(NSInteger)index withMember:(NSDictionary *)member {
+- (void)replaceMemberAtIndex:(NSInteger)index withMember:(TGGroupMemberRow *)member {
 	NSMutableArray *rows = [[self rows] mutableCopy];
 	if (index < 0 || index >= (NSInteger)rows.count)
 		return;
@@ -537,9 +534,8 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   [strongSelf replaceMemberAtIndex:index withMember:nil];
 							   return;
 						   }
-						   NSDictionary *row = [TGGroupService memberRowForChatMember:member];
-						   NSString *status = TGMembersString(row, @"status");
-						   if (![strongSelf status:status belongsToMode:strongSelf.mode]) {
+						   TGGroupMemberRow *row = [TGGroupService memberRowForChatMember:member];
+						   if (![strongSelf status:row.status belongsToMode:strongSelf.mode]) {
 							   [strongSelf replaceMemberAtIndex:index withMember:nil];
 							   return;
 						   }
@@ -574,13 +570,13 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return [NSArray array];
 
 	NSMutableArray *actions = [NSMutableArray array];
-	if ([self iMay:@"can_invite_users"])
+	if ([self iMayInviteUsers])
 		[actions addObject:@"addMembers"];
-	if ([self isSupergroup] && [self iMay:@"can_restrict_members"])
+	if ([self isSupergroup] && [self iMayRestrictMembers])
 		[actions addObject:@"defaultPermissions"];
-	if ([self isSupergroup] && [self iMay:@"can_change_info"])
+	if ([self isSupergroup] && [self iMayChangeInfo])
 		[actions addObject:@"publicLink"];
-	if (![self isSupergroup] && [self.myStatus isEqualToString:@"creator"])
+	if (![self isSupergroup] && self.myStatus == TGGroupMemberStatusCreator)
 		[actions addObject:@"upgrade"];
 	return actions;
 }
@@ -719,9 +715,9 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 										   if (!last)
 											   return;
 										   if (member)
-											   last.myRights = TGGroupsAdministratorRightFlags(member.status);
+											   last.myRights = TGGroupsAdministratorRightsOf(member.status);
 										   if (member)
-											   last.myStatus = TGGroupsStatusName(member.status);
+											   last.myStatus = TGGroupsMemberStatusOf(member.status);
 										   [last reload];
 										   if (then)
 											   then();
@@ -730,18 +726,34 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   }];
 }
 
-- (BOOL)iMay:(NSString *)right {
-	if ([self.myStatus isEqualToString:@"creator"])
-		return YES;
-	if (![self.myRights isKindOfClass:NSDictionary.class])
-		return NO;
-	return [[self.myRights objectForKey:right] boolValue];
+- (BOOL)iAmCreator {
+	return self.myStatus == TGGroupMemberStatusCreator;
+}
+
+- (BOOL)iMayInviteUsers {
+	return [self iAmCreator] || self.myRights.canInviteUsers;
+}
+
+- (BOOL)iMayRestrictMembers {
+	return [self iAmCreator] || self.myRights.canRestrictMembers;
+}
+
+- (BOOL)iMayChangeInfo {
+	return [self iAmCreator] || self.myRights.canChangeInfo;
+}
+
+- (BOOL)iMayPromoteMembers {
+	return [self iAmCreator] || self.myRights.canPromoteMembers;
+}
+
+- (BOOL)iMayDeleteMessages {
+	return [self iAmCreator] || self.myRights.canDeleteMessages;
 }
 
 #pragma mark - member menu
 
 - (void)presentMemberMenuForUserId:(int64_t)userId {
-	NSDictionary *member = [self memberWithUserId:userId];
+	TGGroupMemberRow *member = [self memberWithUserId:userId];
 	if (!member)
 		return;
 	NSArray *actions = [self actionsForMember:member];
@@ -815,25 +827,23 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[NSNumber numberWithBool:YES], @"destructive", nil];
 }
 
-- (NSArray *)actionsForMember:(NSDictionary *)member {
-	NSString *status = TGMembersString(member, @"status");
-	BOOL canEdit = [[member objectForKey:@"canBeEdited"] boolValue];
-	BOOL isOwner = [[member objectForKey:@"isOwner"] boolValue];
-	int64_t userId = TGMembersUserId(member);
+- (NSArray *)actionsForMember:(TGGroupMemberRow *)member {
+	BOOL canEdit = member.canBeEdited;
+	int64_t userId = member.identifier;
 
-	if ([[member objectForKey:@"isChat"] boolValue])
+	if (member.isChat)
 		return [NSArray array];
-	if (isOwner || [status isEqualToString:@"creator"])
+	if (member.isOwner)
 		return [NSArray array];
 	if (userId == 0)
 		return [NSArray array];
 
 	NSMutableArray *actions = [NSMutableArray array];
-	BOOL mayRestrict = [self iMay:@"can_restrict_members"];
-	BOOL mayPromote = [self iMay:@"can_promote_members"];
-	BOOL mayDelete = [self iMay:@"can_delete_messages"];
+	BOOL mayRestrict = [self iMayRestrictMembers];
+	BOOL mayPromote = [self iMayPromoteMembers];
+	BOOL mayDelete = [self iMayDeleteMessages];
 
-	if ([status isEqualToString:@"banned"]) {
+	if (member.status == TGGroupMemberStatusBanned) {
 		if (mayRestrict)
 			[actions addObject:@"unban"];
 		if (mayDelete)
@@ -841,7 +851,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return actions;
 	}
 
-	if ([status isEqualToString:@"restricted"]) {
+	if (member.status == TGGroupMemberStatusRestricted) {
 		if (mayRestrict) {
 			[actions addObject:@"editRestrictions"];
 			[actions addObject:@"unrestrict"];
@@ -850,12 +860,12 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return actions;
 	}
 
-	if ([status isEqualToString:@"administrator"]) {
+	if (member.status == TGGroupMemberStatusAdministrator) {
 		if (canEdit && mayPromote) {
 			[actions addObject:@"editRights"];
 			[actions addObject:@"dismiss"];
 		}
-		if ([self.myStatus isEqualToString:@"creator"])
+		if (self.myStatus == TGGroupMemberStatusCreator)
 			[actions addObject:@"transferOwnership"];
 		if (mayRestrict && canEdit)
 			[actions addObject:@"remove"];
@@ -894,7 +904,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[strongSelf refreshRowForUser:userId];
 		[strongSelf loadGroupInfo];
 	};
-	if (!restricting && [self.myStatus isEqualToString:@"creator"]) {
+	if (!restricting && self.myStatus == TGGroupMemberStatusCreator) {
 		editor.canTransferOwnership = YES;
 		editor.onTransferOwnership = ^{
 			TGGroupMembersViewController *strongSelf = weakSelf;
@@ -923,15 +933,15 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
-- (void)performAction:(NSString *)action onMember:(NSDictionary *)member {
-	int64_t userId = TGMembersUserId(member);
-	NSString *name = TGMembersString(member, @"name");
+- (void)performAction:(NSString *)action onMember:(TGGroupMemberRow *)member {
+	int64_t userId = member.identifier;
+	NSString *name = member.name;
 	if (!name.length)
 		name = TGStr_GroupMembers_FallbackName();
 	__weak typeof(self) weakSelf = self;
 
 	if ([self actionNeedsSupergroup:action]) {
-		if (![self.myStatus isEqualToString:@"creator"]) {
+		if (self.myStatus != TGGroupMemberStatusCreator) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_RequiresSupergroupUpgrade()
 									   delegate:nil
@@ -1222,7 +1232,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 								  [alert show];
 								  return;
 							  }
-							  strongSelf.myStatus = @"administrator";
+							  strongSelf.myStatus = TGGroupMemberStatusAdministrator;
 							  [strongSelf loadGroupInfo];
 							  [strongSelf reload];
 						  }];

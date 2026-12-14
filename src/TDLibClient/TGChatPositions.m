@@ -1,49 +1,35 @@
 #import "TGChatPositions.h"
+#import "TDLib.h"
 
-static NSDictionary *TGPositionDictionary(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
-static BOOL TGPositionIsInList(NSDictionary *position, NSString *listType) {
-	NSDictionary *list = TGPositionDictionary(position[@"list"]);
-	return [list[@"@type"] isKindOfClass:[NSString class]] &&
-		[list[@"@type"] isEqualToString:listType];
-}
-
-int64_t TGOrderInList(NSArray *positions, NSString *listType) {
+static TDChatPosition *TGPositionInList(NSArray *positions, Class listClass) {
 	if (![positions isKindOfClass:[NSArray class]])
-		return 0;
+		return nil;
 	for (id entry in positions) {
-		NSDictionary *position = TGPositionDictionary(entry);
-		if (position && TGPositionIsInList(position, listType))
-			return (int64_t)[position[@"order"] longLongValue];
+		if (![entry isKindOfClass:TDChatPosition.class])
+			continue;
+		TDChatPosition *position = entry;
+		if ([position.list isKindOfClass:listClass])
+			return position;
 	}
-	return 0;
+	return nil;
+}
+
+int64_t TGOrderInList(NSArray *positions, Class listClass) {
+	return TGPositionInList(positions, listClass).order;
 }
 
 int64_t TGMainListOrder(NSArray *positions) {
-	return TGOrderInList(positions, @"chatListMain");
+	return TGOrderInList(positions, TDChatListMain.class);
 }
 
 int64_t TGArchiveOrder(NSArray *positions) {
-	return TGOrderInList(positions, @"chatListArchive");
-}
-
-static BOOL TGPinnedInListType(NSArray *positions, NSString *listType) {
-	if (![positions isKindOfClass:[NSArray class]])
-		return NO;
-	for (id entry in positions) {
-		NSDictionary *position = TGPositionDictionary(entry);
-		if (position && TGPositionIsInList(position, listType))
-			return [position[@"is_pinned"] boolValue];
-	}
-	return NO;
+	return TGOrderInList(positions, TDChatListArchive.class);
 }
 
 BOOL TGPinnedInMain(NSArray *positions) {
-	return TGPinnedInListType(positions, @"chatListMain");
+	return TGPositionInList(positions, TDChatListMain.class).isPinned;
 }
 
 BOOL TGPinnedInArchive(NSArray *positions) {
-	return TGPinnedInListType(positions, @"chatListArchive");
+	return TGPositionInList(positions, TDChatListArchive.class).isPinned;
 }

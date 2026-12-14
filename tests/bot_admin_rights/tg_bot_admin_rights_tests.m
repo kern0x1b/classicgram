@@ -1,20 +1,23 @@
 #import "tg_bot_admin_rights_tests.h"
-#import "../../src/Utilities/TGBotAdminRights.h"
+#import "TDLib.h"
+#import "../../src/TDLibClient/TGBotDerivation.h"
 
 TGTestOutcome TGBotAdminRightsTestWhenALinkAsksForRights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested(nil),
 		"a link that names no rights asks for none");
-	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested(@{}),
+	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested([TDChatAdministratorRights objectWithJSON:@{}]),
 		"an empty set of rights asks for none");
 	TGTestExpectTrue(&outcome,
-		!TGBotAdminRightsRequested(@{@"can_invite_users" : @NO, @"can_pin_messages" : @NO}),
+		!TGBotAdminRightsRequested([TDChatAdministratorRights objectWithJSON:@{@"can_invite_users" : @NO, @"can_pin_messages" : @NO}]),
 		"rights that are all switched off ask for none");
-	TGTestExpectTrue(&outcome, TGBotAdminRightsRequested(@{@"can_pin_messages" : @YES}),
+	TGTestExpectTrue(&outcome,
+		TGBotAdminRightsRequested([TDChatAdministratorRights objectWithJSON:@{@"can_pin_messages" : @YES}]),
 		"a single right switched on is a request to promote");
-	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested((id)@"not a dictionary"),
-		"anything that is not a set of rights asks for none");
+	TGTestExpectTrue(&outcome,
+		TGBotAdminRightsRequested([TDChatAdministratorRights objectWithJSON:@{@"is_anonymous" : @YES}]),
+		"the anonymity flag counts as a right like any other");
 
 	return outcome;
 }
@@ -22,24 +25,25 @@ TGTestOutcome TGBotAdminRightsTestWhenALinkAsksForRights(void) {
 TGTestOutcome TGBotAdminRightsTestWhatTheRequestCarries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *names = TGBotAdminRightNames();
-	NSDictionary *request = TGBotAdminRightsNormalised(@{
-		@"can_invite_users" : @YES,
-		@"can_eat_biscuits" : @YES,
-	});
+	TGTestExpectTrue(&outcome, TGBotAdminRightsRequest(nil) == nil,
+		"a missing set of rights makes no request");
 
-	TGTestExpectEqualInteger(&outcome, (NSInteger)request.count, (NSInteger)names.count,
-		"every right the schema knows is named, and nothing else is");
-	TGTestExpectTrue(&outcome, [request[@"can_invite_users"] boolValue],
+	TDChatAdministratorRights *source = [TDChatAdministratorRights objectWithJSON:@{
+		@"can_invite_users" : @YES,
+		@"is_anonymous" : @YES,
+		@"can_send_welcome_messages" : @YES,
+	}];
+	TDChatAdministratorRights *request = TGBotAdminRightsRequest(source);
+	TGTestExpectTrue(&outcome, request.canInviteUsers,
 		"a right the link asked for is carried through");
-	TGTestExpectTrue(&outcome, request[@"can_pin_messages"] != nil,
-		"a right the link left out is still named");
-	TGTestExpectTrue(&outcome, ![request[@"can_pin_messages"] boolValue],
-		"and it is switched off rather than missing");
-	TGTestExpectTrue(&outcome, request[@"can_eat_biscuits"] == nil,
-		"a right that is not in the schema does not travel");
-	TGTestExpectTrue(&outcome, [names containsObject:@"is_anonymous"],
-		"the anonymity flag counts as a right like any other");
+	TGTestExpectTrue(&outcome, request.isAnonymous,
+		"the anonymity flag travels with the request");
+	TGTestExpectTrue(&outcome, !request.canPinMessages,
+		"a right the link left out stays switched off");
+	TGTestExpectTrue(&outcome, !request.canSendWelcomeMessages,
+		"the request never asks for welcome messages");
+	TGTestExpectTrue(&outcome, request != source,
+		"the request is a new set of rights, not the link's own");
 
 	return outcome;
 }

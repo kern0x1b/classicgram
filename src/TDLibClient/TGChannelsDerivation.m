@@ -1,13 +1,6 @@
 #import "TGChannelsDerivation.h"
 #import "TDLib.h"
-
-NSDictionary *TGChannelsSimilarChatEntry(TDChat *chat) {
-	return @{
-		@"id" : @(chat.identifier),
-		@"title" : chat.title,
-		@"photoFileId" : @(chat.photo.small.identifier),
-	};
-}
+#import "TGStatisticsGraph.h"
 
 NSString *TGChannelsGraphJson(TDStatisticalGraph *graph) {
 	if (graph.kind != TDStatisticalGraphKindStatisticalGraphData)
@@ -90,6 +83,7 @@ NSArray<NSNumber *> *TGChannelsPointsFromGraphJson(NSString *json, NSUInteger ma
 }
 
 void TGChannelsAddGraph(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	if (graph)
-		[out addObject:@{@"key" : key, @"title" : title, @"graph" : graph}];
+	TGStatisticsGraph *descriptor = [TGStatisticsGraph graphWithKey:key title:title graph:graph];
+	if (descriptor)
+		[out addObject:descriptor];
 }
