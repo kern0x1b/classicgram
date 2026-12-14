@@ -395,11 +395,8 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			return;
 		[weakSelf.rows removeAllObjects];
 		for (TDBusinessFeature *feature in features) {
-			NSString *tag = TGPremiumBusinessFeatureTag(feature);
-			NSString *title = TGPremiumBusinessTitle(tag);
-			if (!title.length)
-				title = tag;
-			NSString *subtitle = TGPremiumBusinessSubtitle(tag);
+			NSString *title = TGPremiumBusinessTitle(feature);
+			NSString *subtitle = TGPremiumBusinessSubtitle(feature);
 			[weakSelf addRowWithTitle:title
 							   detail:subtitle
 								 kind:subtitle.length ? TGPremiumRowTappable : TGPremiumRowPlain
