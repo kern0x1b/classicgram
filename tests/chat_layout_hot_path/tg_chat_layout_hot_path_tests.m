@@ -25,7 +25,7 @@ static NSString *TGReferenceFormatBytes(long long bytes) {
 	return TGStr_FileSize_GB([NSString stringWithFormat:@"%.2f", gb]);
 }
 
-static NSString *TGReferenceReuseIdentifier(NSString *name,
+static NSString *TGReferenceReuseIdentifier(TDMessageContentKind kind,
 	BOOL isAlbum,
 	BOOL isService,
 	BOOL isAnimatedSticker,
@@ -35,34 +35,34 @@ static NSString *TGReferenceReuseIdentifier(NSString *name,
 		return @"TGBubbleCell.Album";
 	if (isService)
 		return @"TGBubbleCell.Service";
-	if ([name isEqualToString:@"messageRichMessage"])
+	if (kind == TDMessageContentKindMessageRichMessage)
 		return @"TGBubbleCell.RichMessage";
-	if ([name isEqualToString:@"messagePoll"])
+	if (kind == TDMessageContentKindMessagePoll)
 		return @"TGBubbleCell.Poll";
-	if ([name isEqualToString:@"messageChecklist"])
+	if (kind == TDMessageContentKindMessageChecklist)
 		return @"TGBubbleCell.Checklist";
-	if ([name isEqualToString:@"messageCall"] || [name isEqualToString:@"messageGroupCall"])
+	if (kind == TDMessageContentKindMessageCall || kind == TDMessageContentKindMessageGroupCall)
 		return @"TGBubbleCell.Call";
-	if ([name isEqualToString:@"messageDocument"] || [name isEqualToString:@"messageAudio"] ||
-		[name isEqualToString:@"messageContact"])
+	if (kind == TDMessageContentKindMessageDocument || kind == TDMessageContentKindMessageAudio ||
+		kind == TDMessageContentKindMessageContact)
 		return @"TGBubbleCell.File";
-	if ([name isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return burnsOnOpening ? @"TGBubbleCell.Text" : @"TGBubbleCell.VideoNote";
 	if (isAnimatedSticker)
 		return @"TGBubbleCell.AnimatedSticker";
-	if ([name isEqualToString:@"messageSticker"])
+	if (kind == TDMessageContentKindMessageSticker)
 		return @"TGBubbleCell.Sticker";
-	if ([name isEqualToString:@"messageAnimatedEmoji"] || [name isEqualToString:@"messageDice"])
+	if (kind == TDMessageContentKindMessageAnimatedEmoji || kind == TDMessageContentKindMessageDice)
 		return rendersAsSticker ? @"TGBubbleCell.Sticker" : @"TGBubbleCell.BareEmoji";
-	if ([name isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return @"TGBubbleCell.Voice";
-	if ([name isEqualToString:@"messageText"])
+	if (kind == TDMessageContentKindMessageText)
 		return @"TGBubbleCell.Text";
-	if ([name isEqualToString:@"messagePhoto"] || [name isEqualToString:@"messageVideo"] ||
-		[name isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessagePhoto || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation)
 		return burnsOnOpening ? @"TGBubbleCell.Text" : @"TGBubbleCell.Photo";
-	if ([name isEqualToString:@"messageLocation"] || [name isEqualToString:@"messageVenue"] ||
-		[name isEqualToString:@"messageLiveLocation"])
+	if (kind == TDMessageContentKindMessageLocation || kind == TDMessageContentKindMessageVenue ||
+		kind == TDMessageContentKindMessageLiveLocation)
 		return @"TGBubbleCell.Location";
 	return @"TGBubbleCell.Text";
 }
@@ -130,12 +130,13 @@ static NSArray<NSNumber *> *TGHotPathByteSizes(void) {
 }
 
 static NSArray *TGHotPathKinds(void) {
-	return @[ [NSNull null], @"messageUnrecognised", @"messageRichMessage", @"messagePoll",
-		@"messageChecklist", @"messageCall", @"messageGroupCall", @"messageDocument",
-		@"messageAudio", @"messageContact", @"messageVideoNote", @"messageSticker",
-		@"messageAnimatedEmoji", @"messageDice", @"messageVoiceNote", @"messageText",
-		@"messagePhoto", @"messageVideo", @"messageAnimation", @"messageLocation",
-		@"messageVenue", @"messageLiveLocation" ];
+	return @[ @(TDMessageContentKindUnknown), @(TDMessageContentKindMessageRichMessage), @(TDMessageContentKindMessagePoll),
+		@(TDMessageContentKindMessageChecklist), @(TDMessageContentKindMessageCall), @(TDMessageContentKindMessageGroupCall),
+		@(TDMessageContentKindMessageDocument), @(TDMessageContentKindMessageAudio), @(TDMessageContentKindMessageContact),
+		@(TDMessageContentKindMessageVideoNote), @(TDMessageContentKindMessageSticker), @(TDMessageContentKindMessageAnimatedEmoji),
+		@(TDMessageContentKindMessageDice), @(TDMessageContentKindMessageVoiceNote), @(TDMessageContentKindMessageText),
+		@(TDMessageContentKindMessagePhoto), @(TDMessageContentKindMessageVideo), @(TDMessageContentKindMessageAnimation),
+		@(TDMessageContentKindMessageLocation), @(TDMessageContentKindMessageVenue), @(TDMessageContentKindMessageLiveLocation) ];
 }
 
 static NSArray<TDPageBlock *> *TGHotPathBlocks(void) {
@@ -161,7 +162,7 @@ static NSArray<TDPageBlock *> *TGHotPathBlocks(void) {
 
 static volatile NSUInteger TGHotPathSink = 0;
 
-static NSString *TGHotPathCellIdentifier(NSString *kind, BOOL isAlbum, BOOL isService, BOOL isAnimatedSticker,
+static NSString *TGHotPathCellIdentifier(TDMessageContentKind kind, BOOL isAlbum, BOOL isService, BOOL isAnimatedSticker,
 		BOOL rendersAsSticker, BOOL burnsOnOpening) {
 	return TGBubbleReuseIdentifierForCellKind(TGBubbleCellKindForMessage(kind, isAlbum, isService,
 			isAnimatedSticker, rendersAsSticker, burnsOnOpening));
@@ -177,8 +178,8 @@ TGTestOutcome TGChatLayoutHotPathTestCachedResultsMatchUncached(void) {
 			"a memoised byte count must equal the formatted value of the first call");
 	}
 
-	for (id entry in TGHotPathKinds()) {
-		NSString *kind = entry == [NSNull null] ? nil : entry;
+	for (NSNumber *entry in TGHotPathKinds()) {
+		TDMessageContentKind kind = (TDMessageContentKind)entry.integerValue;
 		for (NSUInteger flags = 0; flags < 32; flags++) {
 			BOOL isAlbum = (flags & 1) != 0;
 			BOOL isService = (flags & 2) != 0;
@@ -237,8 +238,8 @@ static void TGHotPathMeasure(CFAbsoluteTime *times) {
 
 	start = CFAbsoluteTimeGetCurrent();
 	for (NSUInteger round = 0; round < 2000; round++) {
-		for (id entry in kinds) {
-			NSString *kind = entry == [NSNull null] ? nil : entry;
+		for (NSNumber *entry in kinds) {
+			TDMessageContentKind kind = (TDMessageContentKind)entry.integerValue;
 			TGHotPathSink += [TGReferenceReuseIdentifier(kind, NO, NO, NO, NO, NO) length];
 			TGHotPathSink += [TGReferenceReuseIdentifier(kind, NO, NO, NO, YES, YES) length];
 			TGHotPathSink += [TGReferenceReuseIdentifier(kind, YES, NO, NO, NO, NO) length];
@@ -249,8 +250,8 @@ static void TGHotPathMeasure(CFAbsoluteTime *times) {
 
 	start = CFAbsoluteTimeGetCurrent();
 	for (NSUInteger round = 0; round < 2000; round++) {
-		for (id entry in kinds) {
-			NSString *kind = entry == [NSNull null] ? nil : entry;
+		for (NSNumber *entry in kinds) {
+			TDMessageContentKind kind = (TDMessageContentKind)entry.integerValue;
 			TGHotPathSink += [TGHotPathCellIdentifier(kind, NO, NO, NO, NO, NO) length];
 			TGHotPathSink += [TGHotPathCellIdentifier(kind, NO, NO, NO, YES, YES) length];
 			TGHotPathSink += [TGHotPathCellIdentifier(kind, YES, NO, NO, NO, NO) length];

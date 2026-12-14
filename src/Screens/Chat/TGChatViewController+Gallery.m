@@ -63,9 +63,8 @@
 }
 
 - (NSDictionary *)galleryItemForMessage:(TGMessagePresentation *)m {
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	BOOL isVideo = [kind isEqualToString:@"messageVideo"];
-	if (!isVideo && ![kind isEqualToString:@"messagePhoto"])
+	BOOL isVideo = m.kind == TDMessageContentKindMessageVideo;
+	if (!isVideo && m.kind != TDMessageContentKindMessagePhoto)
 		return nil;
 
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];

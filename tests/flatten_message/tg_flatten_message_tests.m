@@ -636,15 +636,15 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 	TGTestExpectTrue(&outcome, [TGFlattenMessageFixturePresentation(pinFlat).text isEqualToString:@"Alice pinned a message"],
 		"with no resolved target content at flatten time, the pin service line must fall back to the generic wording");
 
-	NSString *photoDescriptor = TGPinnedDescriptorForContentKind(@"messagePhoto");
+	NSString *photoDescriptor = TGPinnedDescriptorForContentKind(TDMessageContentKindMessagePhoto);
 	TGTestExpectTrue(&outcome, [photoDescriptor isEqualToString:@"a photo"],
 		"a resolved messagePhoto target must map to the photo pinned-descriptor string");
 
-	NSString *videoNoteDescriptor = TGPinnedDescriptorForContentKind(@"messageVideoNote");
+	NSString *videoNoteDescriptor = TGPinnedDescriptorForContentKind(TDMessageContentKindMessageVideoNote);
 	TGTestExpectTrue(&outcome, [videoNoteDescriptor isEqualToString:@"a video message"],
 		"a resolved messageVideoNote target must map to the video-message pinned-descriptor string");
 
-	NSString *unknownDescriptor = TGPinnedDescriptorForContentKind(@"messageText");
+	NSString *unknownDescriptor = TGPinnedDescriptorForContentKind(TDMessageContentKindMessageText);
 	TGTestExpectTrue(&outcome, unknownDescriptor == nil,
 		"plain text has no fixed descriptor noun, so the shared mapper must leave it to the caller");
 

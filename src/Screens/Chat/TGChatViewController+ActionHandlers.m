@@ -106,14 +106,13 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	} else if ([action isEqualToString:TGMessageActionReply]) {
 		[self setComposeMode:TGComposeModeReply messageId:messageId];
 		[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
-		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m.kind ?: TGStr_Call_Message()))];
+		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Call_Message()))];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionEdit] ||
 		[action isEqualToString:TGMessageActionSuggestPostEditMessage]) {
 		[self setComposeMode:TGComposeModeEdit messageId:messageId];
-		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.kind];
+		self.editingIsCaption = TGMessageKindTakesCaption(m.kind);
 		self.editingCaptionAboveMedia = m.captionAboveMedia;
 		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
@@ -870,8 +869,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 }
 
 - (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m {
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if (![kind isEqualToString:@"messageVoiceNote"] && ![kind isEqualToString:@"messageVideoNote"])
+	if (m.kind != TDMessageContentKindMessageVoiceNote && m.kind != TDMessageContentKindMessageVideoNote)
 		return NO;
 	return ![self messageBurnsOnOpening:m];
 }

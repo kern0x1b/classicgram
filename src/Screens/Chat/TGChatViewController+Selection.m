@@ -491,8 +491,8 @@
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"]) {
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
 			return NO;
@@ -518,8 +518,8 @@
 								 }];
 		return YES;
 	}
-	if ([kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageVideoNote"]) {
+	if (kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageVideoNote) {
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return NO;
@@ -544,8 +544,7 @@
 - (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
 	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : nil;
-	NSString *category = TGAutosaveCategoryForKind(kind);
+	NSString *category = TGAutosaveCategoryForKind(m.kind);
 	if (!category)
 		return;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];

@@ -1,6 +1,6 @@
 #import "TGBubbleReuseIdentifier.h"
 
-TGBubbleCellKind TGBubbleCellKindForMessage(NSString *kind,
+TGBubbleCellKind TGBubbleCellKindForMessage(TDMessageContentKind kind,
 	BOOL isAlbum,
 	BOOL isService,
 	BOOL isAnimatedSticker,
@@ -10,34 +10,34 @@ TGBubbleCellKind TGBubbleCellKindForMessage(NSString *kind,
 		return TGBubbleCellKindAlbum;
 	if (isService)
 		return TGBubbleCellKindService;
-	if ([kind isEqualToString:@"messageRichMessage"])
+	if (kind == TDMessageContentKindMessageRichMessage)
 		return TGBubbleCellKindRichMessage;
-	if ([kind isEqualToString:@"messagePoll"])
+	if (kind == TDMessageContentKindMessagePoll)
 		return TGBubbleCellKindPoll;
-	if ([kind isEqualToString:@"messageChecklist"])
+	if (kind == TDMessageContentKindMessageChecklist)
 		return TGBubbleCellKindChecklist;
-	if ([kind isEqualToString:@"messageCall"] || [kind isEqualToString:@"messageGroupCall"])
+	if (kind == TDMessageContentKindMessageCall || kind == TDMessageContentKindMessageGroupCall)
 		return TGBubbleCellKindCall;
-	if ([kind isEqualToString:@"messageDocument"] || [kind isEqualToString:@"messageAudio"] ||
-		[kind isEqualToString:@"messageContact"])
+	if (kind == TDMessageContentKindMessageDocument || kind == TDMessageContentKindMessageAudio ||
+		kind == TDMessageContentKindMessageContact)
 		return TGBubbleCellKindFile;
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return burnsOnOpening ? TGBubbleCellKindText : TGBubbleCellKindVideoNote;
 	if (isAnimatedSticker)
 		return TGBubbleCellKindAnimatedSticker;
-	if ([kind isEqualToString:@"messageSticker"])
+	if (kind == TDMessageContentKindMessageSticker)
 		return TGBubbleCellKindSticker;
-	if ([kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"])
+	if (kind == TDMessageContentKindMessageAnimatedEmoji || kind == TDMessageContentKindMessageDice)
 		return rendersAsSticker ? TGBubbleCellKindSticker : TGBubbleCellKindBareEmoji;
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGBubbleCellKindVoice;
-	if ([kind isEqualToString:@"messageText"])
+	if (kind == TDMessageContentKindMessageText)
 		return TGBubbleCellKindText;
-	if ([kind isEqualToString:@"messagePhoto"] || [kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessagePhoto || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation)
 		return burnsOnOpening ? TGBubbleCellKindText : TGBubbleCellKindPhoto;
-	if ([kind isEqualToString:@"messageLocation"] || [kind isEqualToString:@"messageVenue"] ||
-		[kind isEqualToString:@"messageLiveLocation"])
+	if (kind == TDMessageContentKindMessageLocation || kind == TDMessageContentKindMessageVenue ||
+		kind == TDMessageContentKindMessageLiveLocation)
 		return TGBubbleCellKindLocation;
 	return TGBubbleCellKindText;
 }

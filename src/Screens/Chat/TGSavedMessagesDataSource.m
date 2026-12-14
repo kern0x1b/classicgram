@@ -296,7 +296,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	TDMessage *message = presentation.message;
 
 	NSString *text = TGSearchTextForContent(message.content);
-	NSString *kindLabel = TGSavedKindLabel(message.content.typeName);
+	NSString *kindLabel = TGSavedKindLabel(message.content.kind);
 	BOOL hasText = text.length > 0;
 	NSString *title = hasText
 		? text

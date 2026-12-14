@@ -125,10 +125,10 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMessageContentKindLabel(m[@"content"]));
 			break;
 		case 3:
-			TGEquivAppend(out, TGMessageKindLabel(ctype));
+			TGEquivAppend(out, TGMessageKindLabel(TDMessageContentKindForTypeName(ctype)));
 			break;
 		case 4:
-			TGEquivAppend(out, TGPinnedDescriptorForContentKind(ctype));
+			TGEquivAppend(out, TGPinnedDescriptorForContentKind(TDMessageContentKindForTypeName(ctype)));
 			break;
 		case 5:
 			{
