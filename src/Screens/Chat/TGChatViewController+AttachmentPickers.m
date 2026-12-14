@@ -189,7 +189,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	MPMediaItem *item = [collection.items firstObject];
 	NSURL *asset = [item valueForProperty:TGMPString(MPMediaItemPropertyAssetURL)];
 	if (!asset) {
-		[self showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 		return;
 	}
 
@@ -202,7 +202,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		initWithAsset:source
 		   presetName:TGAVString(AVAssetExportPresetAppleM4A)];
 	if (!export) {
-		[self showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 		return;
 	}
 
@@ -220,7 +220,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 			if (!strongSelf)
 				return;
 			if (status != AVAssetExportSessionStatusCompleted) {
-				[strongSelf showAlertTitle:TGStr_Chat_ThisTrackCannotBeSent() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 				return;
 			}
 			[TGMessageService sendAudioAtPath:path
@@ -360,7 +360,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (!self.locationManager) {
 		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
 		if (!managerClass) {
-			[self showAlertTitle:TGStr_Chat_LocationIsNotAvailable() message:nil];
+			[self showAlertTitle:TGStr_Alert_Title_LocationUnavailable() message:nil];
 			return;
 		}
 		self.locationManager = [[managerClass alloc] init];
@@ -414,7 +414,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.locationMode = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
-	[self showAlertTitle:TGStr_Chat_LocationIsNotAvailable() message:nil];
+	[self showAlertTitle:TGStr_Alert_Title_LocationUnavailable() message:nil];
 }
 
 - (void)prefetchVenueLocation {
@@ -841,7 +841,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	if ([mode isEqualToString:@"animation"]) {
 		if (!moviePath.length) {
-			[self showAlertTitle:TGStr_Chat_AGIFIsMadeFromA() message:nil];
+			[self showAlertTitle:TGStr_Alert_Title_GifFromVideo() message:nil];
 			return;
 		}
 		AVURLAsset *animationSource = [TGAVClass(AVURLAsset)

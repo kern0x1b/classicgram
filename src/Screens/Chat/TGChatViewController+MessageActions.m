@@ -165,7 +165,7 @@
 							  if (userId > 0) {
 								  [innerSelf openProfileForUserId:userId];
 							  } else {
-								  [innerSelf showAlertTitle:TGStr_Resolve_ErrorNotFound() message:nil];
+								  [innerSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 							  }
 						  }];
 					  }
@@ -355,7 +355,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	NSDictionary *me = [TGSettingsService me];
 	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
 	if (!savedMessagesChatId) {
-		[self showAlertTitle:TGStr_Chat_RemindersAreNotAvailable() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_RemindersUnavailable() message:nil];
 		return;
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
@@ -368,7 +368,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  [strongSelf showAlertTitle:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable()) : TGStr_Conversation_DateReminderSet()) message:nil];
+						  [strongSelf showAlertTitle:(error ? TGStr_Alert_Title_RemindersUnavailable() : TGStr_Conversation_DateReminderSet()) message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable()) : nil)];
 					  }];
 }
 

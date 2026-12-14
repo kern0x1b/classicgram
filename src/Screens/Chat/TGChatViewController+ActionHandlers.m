@@ -151,7 +151,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (!link.length) {
-									   [strongSelf showAlertTitle:TGStr_Conversation_CouldNotGetLink() message:nil];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotGetLink() message:nil];
 									   return;
 								   }
 								   [UIPasteboard generalPasteboard].string = link;
@@ -175,7 +175,7 @@
 				if (!strongSelf)
 					return;
 				if (error != nil) {
-					[strongSelf showAlertTitle:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram() message:nil];
+					[strongSelf showAlertTitle:TGStr_Alert_Title_CannotSaveGif() message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 					return;
 				}
 				[TGSnackbar showInView:strongSelf.view text:TGStr_Gallery_GifSaved() seconds:2 onCommit:nil];
@@ -628,7 +628,7 @@
 					if (!strongSelf)
 						return;
 					if (error)
-						[strongSelf showAlertTitle:TGStr_Chat_CouldNotBanMember() message:nil];
+						[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotBanMember() message:nil];
 				}];
 		return;
 	}
@@ -639,7 +639,7 @@
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										[strongSelf showAlertTitle:(error == nil ? TGStr_Report_Succeed() : TGStr_Report_Failed()) message:nil];
+										[strongSelf showAlertTitle:(error == nil ? TGStr_Alert_Title_ReportSent() : TGStr_Alert_Title_ReportFailed()) message:(error == nil ? TGStr_Report_Succeed() : nil)];
 									}];
 	}
 }
@@ -1011,7 +1011,7 @@
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 	if (!language.length) {
-		[self showAlertTitle:TGStr_Login_UnknownError() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 		return;
 	}
 	NSNumber *generation = @(++self.translationRequestGeneration);
@@ -1132,13 +1132,13 @@
 			if (!strongSelf)
 				return;
 			if (error != nil || result == nil) {
-				[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_ReportFailed() message:nil];
 				return;
 			}
 			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
 				TDReportChatResultOptionRequired *required = (TDReportChatResultOptionRequired *)result;
 				if (!required.options.count) {
-					[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
+					[strongSelf showAlertTitle:TGStr_Alert_Title_ReportFailed() message:nil];
 					return;
 				}
 				strongSelf.reportMessageIds = messageIds;
@@ -1191,10 +1191,10 @@
 				return;
 			}
 			if ([result isKindOfClass:TDReportChatResultOk.class]) {
-				[strongSelf showAlertTitle:TGStr_Report_Succeed() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_ReportSent() message:TGStr_Report_Succeed()];
 				return;
 			}
-			[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_ReportFailed() message:nil];
 		}];
 }
 

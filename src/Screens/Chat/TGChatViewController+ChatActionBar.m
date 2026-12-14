@@ -387,7 +387,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		[strongSelf setChatActionBarInfo:nil];
@@ -613,7 +613,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 	}];
 	[self recomputeComposerState];
 }

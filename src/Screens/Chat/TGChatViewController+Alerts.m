@@ -53,7 +53,7 @@
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
@@ -69,10 +69,10 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			return;
 		}
-		[strongSelf showAlertTitle:TGStr_Notification_BotWriteAllowedRequest() message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_BotCanMessageYou() message:nil];
 	}];
 }
 
@@ -138,10 +138,10 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"notFound"]) {
-			[strongSelf showAlertTitle:TGStr_Resolve_ErrorNotFound() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 			return;
 		}
-		[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 	}];
 }
 
@@ -202,9 +202,9 @@
 			return;
 		if (!success) {
 			if (packNotFound) {
-				[strongSelf showAlertTitle:TGStr_ApplyLanguage_LanguageNotSupportedError() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_LanguageNotSupported() message:nil];
 			} else {
-				[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			}
 			return;
 		}
@@ -224,12 +224,12 @@
 				[strongSelf offerToLeaveAnInactiveChannel];
 				return;
 			}
-			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		switch (result.kind) {
 			case TDChatJoinResultKindChatJoinResultRequestSent:
-				[strongSelf showAlertTitle:TGStr_Group_RequestToJoinSent() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_RequestSent() message:nil];
 				return;
 			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
 				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
@@ -242,14 +242,14 @@
 			case TDChatJoinResultKindChatJoinResultSuccess: {
 				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
 				if (!joinedChatId) {
-					[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+					[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 					return;
 				}
 				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
 				return;
 			}
 			case TDChatJoinResultKindUnknown:
-				[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 				return;
 		}
 	}];
@@ -263,12 +263,12 @@
 			return;
 		if (error) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		if (!chats.count) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:TGStr_Join_ChannelsTooMuch() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_TooManyChannels() message:TGStr_Join_ChannelsTooMuch()];
 			return;
 		}
 		strongSelf.inactiveChannelsList = chats;
@@ -298,7 +298,7 @@
 	}
 	self.venueTitle = [self textInAlert:alertView];
 	if (!self.venueTitle.length) {
-		[self showAlertTitle:TGStr_Chat_APlaceNeedsAName() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_PlaceNeedsName() message:nil];
 		return;
 	}
 	UIAlertView *ask = [[TGAlertView alloc]
@@ -391,7 +391,7 @@
 								if (!strongSelf)
 									return;
 								if (error)
-									[strongSelf showAlertTitle:TGStr_Toast_CouldNotSendMessage() message:nil];
+									[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotSendMessage() message:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {
