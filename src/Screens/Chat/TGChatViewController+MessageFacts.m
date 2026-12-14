@@ -763,7 +763,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 			continue;
 		[self.reactionChipsRequested addObject:messageId];
 
-		[TGMessageService reactionChipsForMessage:messageId.longLongValue
+		[TGReactionService reactionChipsForMessage:messageId.longLongValue
 											inChat:self.chatId
 										completion:^(NSArray *chips) {
 											TGChatViewController *strongSelf = weakSelf;

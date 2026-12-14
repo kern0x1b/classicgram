@@ -361,7 +361,7 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 	[self resetStarBalanceCacheForAccountSwitch];
 	[self resetPaidReactionDefaultCacheForAccountSwitch];
 	[self resetGifSearchBotCacheForAccountSwitch];
-	[self resetReactionCachesForAccountSwitch];
+	[TGReactionCachesResetNotification postObject:nil];
 
 	self.chats = @[];
 	self.archivedChats = @[];
