@@ -2,7 +2,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
-#import "TGImageDecode.h"
 #import "TGLazyFramework.h"
 #import "TGStoryHelpers.h"
 #import "TGStoryDerivation.h"
