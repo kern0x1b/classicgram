@@ -20,7 +20,7 @@ function facade()
         "resendLoginEmailAddressCodeWithCompletion:",
         "profileInfoWithCompletion:",
         "usernamesWithCompletion:",
-        {"tdGetUserLinkWithCompletion:", as = "userLinkWithCompletion:"},
+        {"tdGetUserLinkWithRemoveMessagesFee:returnPermanentLink:revokePreviousLinks:completion:", as = "userLinkWithRemoveMessagesFee:returnPermanentLink:revokePreviousLinks:completion:"},
         "profilePhotosWithCompletion:",
         "suitablePersonalChatsWithCompletion:",
         "setFirstName:lastName:completion:",

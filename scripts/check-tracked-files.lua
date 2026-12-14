@@ -8,7 +8,6 @@ local function foreign_shebang(first)
         or first:match("^#!%s*/usr/bin/env%s+sh") or first:match("^#!%s*/usr/bin/env%s+bash") or first:match("python")
 end
 
--- Home folders, mounted volumes and temporary folders of a machine; this file holds the patterns.
 local function machine_paths()
     local listing = os.tmpfile()
     local status = os.execv("git", {"-c", "core.quotepath=false", "grep", "-n", "-I", "-E",

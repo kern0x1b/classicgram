@@ -37,11 +37,4 @@ Do not widen the gitignore to all of `.claude/`. For new machine-local material,
    into sibling files one level deep. A rule that has a reason states it in one phrase.
 3. Verify every command, path and name against the repository before writing it down.
 4. Do not add a skill that no task matches.
-
-## Current skills
-
-- **`device-deploy`**: the two devices: building for them, SSH, swapping app files, the debug harness, crash logs.
-- **`look-verify`**: judging a screenshot: `scripts/check-bubble-geometry.lua`, nearest-neighbour zoom, the look authority order.
-- **`build-and-verify`**: the armv7 build, worktrees, the duplicate-selector check, the lint checks.
-- **`objc-ios6`**: the iOS 6 SDK ceiling, the in-house replacements, the TDLib id types.
-- **`shell-macos`**: zsh and BSD traps.
+5. List it under `## Skills` in `AGENTS.md`.

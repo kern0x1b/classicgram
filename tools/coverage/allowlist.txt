@@ -319,3 +319,99 @@ setReactionNotificationSettings | not implemented: notifications
 toggleSupergroupJoinToSendMessages | not implemented: groups
 toggleSupergroupJoinByRequest | not implemented: groups
 toggleDownloadIsPaused | not implemented: no caller
+acceptGiftOnChainPurchaseOffer | not implemented: gifts
+cancelGiftOnChainPurchaseOffer | not implemented: gifts
+declineGiftOnChainPurchaseOffer | not implemented: gifts
+getGiftOnChainDelistingTransaction | not implemented: gifts
+getGiftOnChainListingTransaction | not implemented: gifts
+getGiftOnChainPurchaseTransaction | not implemented: gifts
+sendGiftOnChainPurchaseOffer | not implemented: gifts
+getUpgradedGiftDepositInfo | not implemented: gifts
+deleteGift | not implemented: gifts
+displayUpgradedGift | not implemented: gifts
+mintGift | not implemented: gifts; minting acts on the account, so it is never called automatically
+withdrawGrams | not implemented: ton wallet
+addBotSecondaryUsername | not implemented: bots
+deleteBotSecondaryUsername | not implemented: bots
+inviteUsersToBot | not implemented: bots
+setBotSettings | not implemented: bots
+getWidgetPublicData | not implemented: widgets
+getWidgetQueryAnswer | not implemented: widgets
+processWebProxyCarrierMessage | not implemented: web proxy
+reportWebProxyCarrierError | not implemented: web proxy
+dismissWebToken | not implemented: bots
+checkWalletBotBalance | not implemented: ton wallet
+addCommunityChat | not implemented: communities
+deleteCommunity | not implemented: communities
+getCommunityAddChatRequests | not implemented: communities
+getCommunityFullInfo | not implemented: communities
+getCommunityMemberChats | not implemented: communities
+getJoinedCommunities | not implemented: communities
+getSuitableCommunityChats | not implemented: communities
+processCommunityAddChatRequest | not implemented: communities
+processCommunityAddChatRequests | not implemented: communities
+removeCommunityChat | not implemented: communities
+setCommunityNotificationSettings | not implemented: communities
+setCommunityPermissions | not implemented: communities
+setCommunityPhoto | not implemented: communities
+toggleCommunityAreChatsCollapsed | not implemented: communities
+toggleCommunityMemberIsBanned | not implemented: communities
+createOnRampPaymentSession | not implemented: on-ramp
+getOnRampPaymentAvailability | not implemented: on-ramp
+getOnRampPaymentLimits | not implemented: on-ramp
+getOnRampPaymentQuote | not implemented: on-ramp
+getOnRampProviderBaseCurrencies | not implemented: on-ramp
+getOnRampProviders | not implemented: on-ramp
+answerTonConnectRequest | not implemented: ton connect
+claimTonConnectRequest | not implemented: ton connect
+createTonConnectSession | not implemented: ton connect
+disconnectTonConnectSession | not implemented: ton connect
+getTonConnectDAppPendingRequests | not implemented: ton connect
+getTonConnectSessionNextEventId | not implemented: ton connect
+getTonConnectSessionPendingRequests | not implemented: ton connect
+getTonConnectSessions | not implemented: ton connect
+sendTonConnectSessionConnectResult | not implemented: ton connect
+setTonConnectSessionWalletClientId | not implemented: ton connect
+createUserTonWallet | not implemented: ton wallet
+deleteTonWallet | not implemented: ton wallet
+disableTonWalletBackup | not implemented: ton wallet
+disableTonWalletBackupWithProof | not implemented: ton wallet
+enableTonWalletBackup | not implemented: ton wallet
+getAddressTonWallet | not implemented: ton wallet
+getTonCenterStreamingApiUrl | not implemented: ton wallet
+getTonWalletCardBackgroundGiftCollectionNames | not implemented: ton wallet
+getTonWalletNfts | not implemented: ton wallet
+getTonWalletOwnershipProofChallenge | not implemented: ton wallet
+getTonWalletSecretPhrase | not implemented: ton wallet
+getTonWalletTransaction | not implemented: ton wallet
+getTonWalletTransactionByMsgHash | not implemented: ton wallet
+getTonWalletTransactions | not implemented: ton wallet
+getUserTonWalletAddresses | not implemented: ton wallet
+loadTonWalletGaslessTransfersInfo | not implemented: ton wallet
+loadTonWalletState | not implemented: ton wallet
+replaceTonWallet | not implemented: ton wallet
+sendTonCenterApiRequest | not implemented: ton wallet
+sendTonWalletTransaction | not implemented: ton wallet
+sendTonWalletTransfer | not implemented: ton wallet
+setTonWalletCardStickers | not implemented: ton wallet
+messageTonConnectRequest | not implemented: ton connect
+messageTonWalletTransfer | not implemented: ton wallet
+textEntityTypeTonAddress | not implemented: ton wallet
+messageUpgradedGiftOnChainPurchaseOffer | not implemented: gifts
+messageUnpaidMessagesAllowedByLink | not implemented: payments
+applyUnpaidMessagesToken | not implemented: payments
+getCurrencyExchangeRates | not implemented: payments
+messageBotInvite | not implemented: bots
+messageWidget | not implemented: widgets
+fixRecognizedRichMessageWithAi | not implemented: AI text tools
+fixRecognizedTextWithAi | not implemented: AI text tools
+getSpeechRecognitionLanguages | not implemented: speech recognition
+getSpeechRecognitionModels | not implemented: speech recognition
+recognizeSpeechInFile | not implemented: speech recognition
+setChatTextCompositionParameters | not implemented: AI text tools
+getChatMessageCounts | not implemented: chats
+getForumTopicPopularIcons | not implemented: groups
+getProfileShareThemeBackdrops | not implemented: profile themes
+setProfileShareTheme | not implemented: profile themes
+editStoryMusic | not implemented: stories
+getTextEmojiRanges | not implemented: messages

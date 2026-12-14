@@ -56,8 +56,10 @@ NSString *TGNetworkProxyKind(TDProxyType *type) {
 		case TDProxyTypeKindProxyTypeHttp:
 			return @"http";
 		case TDProxyTypeKindProxyTypeSocks5:
-		case TDProxyTypeKindUnknown:
 			return @"socks5";
+		case TDProxyTypeKindProxyTypeWeb:
+		case TDProxyTypeKindUnknown:
+			return @"unsupported";
 	}
 }
 
@@ -74,6 +76,7 @@ NSString *TGNetworkProxyUsername(TDProxyType *type) {
 		case TDProxyTypeKindProxyTypeHttp:
 			return ((TDProxyTypeHttp *)type).username;
 		case TDProxyTypeKindProxyTypeMtproto:
+		case TDProxyTypeKindProxyTypeWeb:
 		case TDProxyTypeKindUnknown:
 			return @"";
 	}
@@ -86,6 +89,7 @@ NSString *TGNetworkProxyPassword(TDProxyType *type) {
 		case TDProxyTypeKindProxyTypeHttp:
 			return ((TDProxyTypeHttp *)type).password;
 		case TDProxyTypeKindProxyTypeMtproto:
+		case TDProxyTypeKindProxyTypeWeb:
 		case TDProxyTypeKindUnknown:
 			return @"";
 	}

@@ -27,7 +27,7 @@ function main()
         end
     end
     if #missing > 0 then
-        print(string.format("lint-image-scales: no @1x artwork for %d image(s); an iPad 2 draws at scale 1 and imageNamed: returns nil for these", #missing))
+        print(string.format("lint-image-scales: no @1x artwork for %d image(s); a non-retina device draws at scale 1 and imageNamed: returns nil for these", #missing))
         for _, base in ipairs(missing) do print(string.format("  %s@2x.png without %s.png", base, base)) end
         return 1
     end

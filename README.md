@@ -40,9 +40,7 @@ endorsed by, or in any way connected to Telegram FZ-LLC or Telegram Messenger In
 | **Toolchain ceiling** | iOS 6 SDK only — nothing from a later SDK is available at compile time |
 
 The armv7 slice is the one the project is written for and the one that gets exercised on real
-hardware; the iPhone 4S and iPad 2 are the usual test devices simply because they are the last
-models Telegram itself supported, but nothing in the code is specific to them. Any armv7 device
-that runs iOS 6 is a target, and the layout derives every width from the view rather than assuming
+hardware. Nothing in the code is specific to one model: any armv7 device that runs iOS 6 is a target, and the layout derives every width from the view rather than assuming
 a screen size.
 
 The arm64 slice is built into the same fat binary as armv7 and links, but it has not been exercised
@@ -295,7 +293,7 @@ segment past the armv7 Thumb branch's 16 MB reach.
 "$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y     # once per checkout and per worktree
 "$REVENANT_PATH/xmakew" build -P . -y                      # build/iphoneos/armv7/release/Telegram.app, the tweak and the daemon
 "$REVENANT_PATH/xmakew" build -P . -y Telegram-harness     # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
-"$REVENANT_PATH/xmakew" deb -P . -y                        # the three .deb files; the app is armv7 + arm64, merged and signed
+"$REVENANT_PATH/xmakew" deb -P . -y                        # the app's .deb (armv7 + arm64, merged and signed), the runtime packages it depends on, and the relaunch daemon and system-call tweak
 "$REVENANT_PATH/xmakew" check -P .                         # every check; add --install-hook to write the pre-commit hook
 ```
 
@@ -314,8 +312,7 @@ The build checks the binaries it produces and refuses what the device could not 
 archive member recording a minimum other than the target's, a rebased code pointer whose Thumb bit
 disagrees with the function it names, a wrong `__PAGEZERO`, an import iOS 6's own dyld cache does
 not export, a bundled library still loading the runtime it carries from the system, or a signature
-missing a declared entitlement. The C++ runtime the app and TDLib are built against ships inside the
-bundle, under `Frameworks/`, because iOS 6's own libc++ predates the headers they compile with.
+missing a declared entitlement. The C++ runtime the app and TDLib are built against is not inside the bundle. The C++ runtime and the iOS 6 compatibility libraries the app links ship as their own packages, installed under `/usr/lib/revenant/`, because iOS 6's own libc++ predates the headers they compile with. The app's `.deb` depends on them, so a package manager installs them with it.
 
 What the dependencies carry on top of upstream is small and stated where it is declared: TDLib takes
 one patch, `patches/tdlib/voip-primary-socket-callback.patch`, handing the app the socket iOS 6's
@@ -349,6 +346,13 @@ identifier. Do not copy the bundle or its files with `scp`; a fresh install uses
    ```
 3. Register the bundle with SpringBoard (`uicache`, or reinstalling through a package manager) so
    the icon appears.
+
+**Space on `/`.** The system partition is small on iOS 6, so the heavy files live on the data partition under
+revenant's data path, `/private/var/revenant/` (revenant #276); `/` keeps only symlinks and plists. Every install or
+swap reports the free space on `/` before and after, and fails when `/` loses more than 1 MB
+(`tools/device/root_space.lua`, the threshold and its reason). `tools/device/root_cleanup.lua` lists what earlier
+installs left behind; it is a dry run unless `--delete` is given, which removes only leftover `Telegram*.app` copies,
+and only with the owner's yes.
 
 To replace files of an already-installed copy, claim the phone and use only
 `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
@@ -474,7 +478,7 @@ project, originally GPL-2.0-or-later and relicensed here under GPLv3 as that lic
   upstream by its package in `xmake.lua`, never stored here: **tgcalls** with Telegram Desktop's
   **tg_owt** WebRTC for voice/video calls; **libvpx** (VP8 for calls, VP9 decode for video stickers); **libwebm** and **libyuv** for video stickers; **Opus**, **libogg**, **opusfile** and **libopusenc** for audio;
   **libwebp** for image decode; **Revenant's** `AVCaptureMetadataOutput` backport for QR code decoding and
-  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the bundled C++ runtime.
+  **Project Nayuki's QR Code generator** for encoding; **OpenSSL** for TLS; **LLVM's libc++** as the C++ runtime, installed as its own package.
   `xmake.lua` records the commit each one is pinned to.
 - **This project**: maintained by kern0x1b and contributors.
 

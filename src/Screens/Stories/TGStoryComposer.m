@@ -69,8 +69,6 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	[TGStoryComposersInFlight() removeObject:self];
 }
 
-// Open until finishPosted removes it from the in-flight list (also on an account switch). Work that finishes
-// later, such as an encode or a picker dismissal, checks this before it shows anything.
 - (BOOL)isOpen {
 	return [TGStoryComposersInFlight() containsObject:self];
 }
@@ -355,8 +353,6 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 				[[NSDate date] timeIntervalSince1970] * 1000.0, extension]];
 }
 
-// Renders and encodes the canvas off the main thread. The preview and staged path are set on main,
-// before completion runs, and only when the file was written.
 - (void)stageImage:(UIImage *)image completion:(void (^)(BOOL staged))completion {
 	NSString *path = [self temporaryPathWithExtension:@"jpg"];
 	__block UIImage *composed = nil;
