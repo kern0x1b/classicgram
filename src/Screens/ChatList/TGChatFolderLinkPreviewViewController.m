@@ -164,10 +164,7 @@
 		if (error) {
 			strongSelf.joining = NO;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Login_UnknownError()
-							seconds:3
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_FolderJoin() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[nc popViewControllerAnimated:YES];
