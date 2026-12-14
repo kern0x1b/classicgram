@@ -26,6 +26,7 @@
 + (void)memberOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatMember *_Nullable member, TDError *_Nullable error))completion;
 + (void)myMemberInGroup:(int64_t)chatId completion:(void (^)(TDChatMember *_Nullable member, TDError *_Nullable error))completion;
 + (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *_Nullable permissions, BOOL isRestricted, NSInteger untilDate, TDError *_Nullable error))completion;
++ (void)liftRestrictionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDError *_Nullable error))completion;
 
 @end
 
