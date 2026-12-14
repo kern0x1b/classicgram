@@ -1,7 +1,8 @@
-import("schema", {rootdir = os.scriptdir()})
-import("model", {rootdir = os.scriptdir()})
+import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
+import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+local pin_module = import("pin", {rootdir = os.scriptdir()})
 local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SNIPPET = [[
@@ -218,6 +219,13 @@ function main()
     expect(contains(flag_header, "- (instancetype)withCanA:(BOOL)canA;"), "a flag property must declare a copy method with a bool parameter")
     expect(not contains(emit.header(m, parsed.by_name.holder, false), "copyForChange"), "the shallow copy must not appear in the public header")
     expect(emit.umbrella({"TDHolder.h", "TDShape.h"}) == '#import "TDHolder.h"\n#import "TDShape.h"\n', "the umbrella must import each header in the order given")
+
+    local commit = string.rep("a", 40)
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..", "..")})
+    local files = {["xmake.lua"] = 'includes("xmake/packages.lua")\n', ["xmake/packages.lua"] = 'package("tdlib")\n    add_versions("1.8.71", "' .. commit .. '")\npackage_end()\n'}
+    local text = project.collect("xmake.lua", function (file) return files[file] end, function (file) return files[file] ~= nil end)
+    expect(pin_module.built_commit(text) == commit, "the tdlib package is found in a file xmake.lua includes")
+    expect(pin_module.built_commit(files["xmake.lua"]) == nil, "without the include the package is not found")
 
     print("tdlib generator self-test passed")
 end

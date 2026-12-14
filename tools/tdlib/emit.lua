@@ -1,4 +1,4 @@
-import("model", {rootdir = os.scriptdir()})
+import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 local byte_less = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).byte_less
 
 local SCALAR = {Int32 = "int32_t", Int53 = "int64_t", Int64 = "int64_t", Double = "double", Bool = "BOOL"}

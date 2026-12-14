@@ -6,7 +6,7 @@
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
 #import "TGMessageTopic.h"
-#import "AppDelegate.h"
+#import "TGLaunchTiming.h"
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGClient presentationsOfMessages:messages];
