@@ -167,7 +167,6 @@ expect_has(input_controller, "focusingOnShow]", "a focused text field takes the 
 expect_has(input_controller, "submittingWith:^{", "the submit event is the text field's return action")
 
 do
-    -- Scoped: the main chunk of this file is at Lua's 200-local limit.
     local multiline_report, multiline_emit = variant("maxLength={96} fill />", "multiline />")
     expect(#multiline_report.errors == 0, "a multiline text field passes the checker", table.concat(multiline_report.errors, "; "))
     expect_has(multiline_emit()["UGVenueController.m"], "multilineWhen:YES]", "a multiline text field is a multiline row")
