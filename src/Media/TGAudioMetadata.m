@@ -12,13 +12,7 @@ static NSMutableDictionary *sCache = nil;
 static NSMutableSet *sPending = nil;
 static NSMutableSet *sRequested = nil;
 static NSMutableDictionary *sTiles = nil;
-static uint64_t sIdentitySequence = 0;
 static NSUInteger sGeneration = 0;
-
-@interface TGAudioMetadata () {
-	uint64_t _identity;
-}
-@end
 
 static NSString *TGAudioMetadataTrim(id value) {
 	if (![value isKindOfClass:NSString.class])
@@ -54,32 +48,22 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	sTiles = [NSMutableDictionary dictionary];
 }
 
-- (instancetype)init {
-	if (!(self = [super init]))
++ (TGAudioMetadata *)cachedForUniqueId:(NSString *)uniqueId {
+	if (!uniqueId.length)
 		return nil;
 	@synchronized(sCache) {
-		_identity = ++sIdentitySequence;
-	}
-	return self;
-}
-
-+ (TGAudioMetadata *)cachedForFileId:(int64_t)fileId {
-	if (fileId == 0)
-		return nil;
-	@synchronized(sCache) {
-		return sCache[[NSNumber numberWithLongLong:fileId]];
+		return sCache[uniqueId];
 	}
 }
 
-+ (void)readForFileId:(int64_t)fileId path:(NSString *)path {
-	if (fileId == 0 || !path.length)
++ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path {
+	if (!uniqueId.length || !path.length)
 		return;
-	NSNumber *key = [NSNumber numberWithLongLong:fileId];
 	NSUInteger generation;
 	@synchronized(sCache) {
-		if (sCache[key] || [sPending containsObject:key])
+		if (sCache[uniqueId] || [sPending containsObject:uniqueId])
 			return;
-		[sPending addObject:key];
+		[sPending addObject:uniqueId];
 		generation = sGeneration;
 	}
 
@@ -89,24 +73,24 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 			@synchronized(sCache) {
 				if (generation != sGeneration)
 					return;
-				[sPending removeObject:key];
+				[sPending removeObject:uniqueId];
 				if (!parsed)
 					return;
-				sCache[key] = parsed;
+				parsed.uniqueId = uniqueId;
+				sCache[uniqueId] = parsed;
 			}
 			[TGAudioMetadataChanged postObject:nil fileId:fileId];
 		});
 	});
 }
 
-+ (void)requestForFileId:(int64_t)fileId {
-	if (fileId == 0)
++ (void)requestForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId {
+	if (fileId == 0 || !uniqueId.length)
 		return;
-	NSNumber *key = [NSNumber numberWithLongLong:fileId];
 	@synchronized(sCache) {
-		if (sCache[key] || [sRequested containsObject:key])
+		if (sCache[uniqueId] || [sRequested containsObject:uniqueId])
 			return;
-		[sRequested addObject:key];
+		[sRequested addObject:uniqueId];
 	}
 	NSUInteger generation;
 	@synchronized(sCache) {
@@ -118,7 +102,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 				return;
 		}
 		if (path.length)
-			[self readForFileId:fileId path:path];
+			[self readForFileId:fileId uniqueId:uniqueId path:path];
 	}];
 }
 
@@ -187,9 +171,11 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	if (!source || side <= 0)
 		return nil;
 
-	NSString *key = [NSString stringWithFormat:@"%llu-%.0f-%.0f-%d",
-		metadata->_identity, side, cornerRadius, scrim ? 1 : 0];
-	UIImage *cached = sTiles[key];
+	NSString *identity = metadata.uniqueId;
+	NSString *key = identity.length
+		? [NSString stringWithFormat:@"%@-%.0f-%.0f-%d", identity, side, cornerRadius, scrim ? 1 : 0]
+		: nil;
+	UIImage *cached = key ? sTiles[key] : nil;
 	if (cached)
 		return cached;
 
@@ -210,7 +196,7 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 		}
 	});
 
-	if (tile && sTiles.count < 48)
+	if (tile && key && sTiles.count < 48)
 		sTiles[key] = tile;
 	return tile;
 }

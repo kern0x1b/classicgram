@@ -34,6 +34,8 @@ NSString *const TGMusicTrackIsVoice = @"voice";
 NSString *const TGMusicTrackSender = @"sender";
 NSString *const TGMusicTrackDate = @"date";
 NSString *const TGMusicTrackAlbumCoverId = @"albumCoverId";
+NSString *const TGMusicTrackFileUniqueId = @"fileUniqueId";
+NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 
 static const NSInteger kPlaylistLimit = 100;
 
@@ -184,6 +186,10 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 			TGMessageModel(message).isOutgoing),
 		TGMusicTrackDate : @(TGMessageModel(message).date),
 		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
+		TGMusicTrackFileUniqueId : media.uniqueId ?: @"",
+		TGMusicTrackAlbumCoverUniqueId : [typed isKindOfClass:TDMessageAudio.class]
+			? (((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.remote.uniqueId ?: @"")
+			: @"",
 	};
 }
 

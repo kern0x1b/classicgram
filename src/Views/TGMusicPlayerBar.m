@@ -545,8 +545,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		_rate.hidden = NO;
 		[self syncRateTitle];
 	} else {
-		int64_t fileId = [track[TGMusicTrackFileId] longLongValue];
-		TGAudioMetadata *tags = [TGAudioMetadata cachedForFileId:fileId];
+		TGAudioMetadata *tags = [TGAudioMetadata cachedForUniqueId:track[TGMusicTrackFileUniqueId]];
 		NSString *title = track[TGMusicTrackTitle];
 		if (!title.length)
 			title = tags.title;
@@ -560,8 +559,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		_rate.hidden = YES;
 	}
 
-	int64_t artFileId = [track[TGMusicTrackFileId] longLongValue];
-	TGAudioMetadata *artTags = [TGAudioMetadata cachedForFileId:artFileId];
+	TGAudioMetadata *artTags = [TGAudioMetadata cachedForUniqueId:track[TGMusicTrackFileUniqueId]];
 	_art.image = _voice ? nil
 						: [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
 												 forMetadata:artTags];
@@ -570,6 +568,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		if (fallbackArtwork) {
 			TGAudioMetadata *fallbackTags = [[TGAudioMetadata alloc] init];
 			fallbackTags.artwork = fallbackArtwork;
+			fallbackTags.uniqueId = track[TGMusicTrackAlbumCoverUniqueId];
 			_art.image = [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
 												 forMetadata:fallbackTags];
 		}
