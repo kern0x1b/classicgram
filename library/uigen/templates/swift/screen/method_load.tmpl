@@ -4,13 +4,12 @@
                 return
             }
             if error != nil {
+                strongSelf.loadErrorText = error?.localizedDescription
                 strongSelf.loadFailed = true
                 strongSelf.refreshScreen()
-{{#has_failed_toast}}
-                UGTableKit.environment().presentToastText({{failed_toast}}, inView: strongSelf.navigationController?.view)
-{{/has_failed_toast}}
                 return
             }
+            strongSelf.loadFailed = false
             strongSelf.loaded = true
             strongSelf.refreshScreen()
         }

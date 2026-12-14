@@ -91,6 +91,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL secureText;
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
+@property (nonatomic, assign) BOOL multilineText;
+@property (nonatomic, assign) BOOL centeredText;
 @property (nonatomic, assign) BOOL returnsToNext;
 @property (nonatomic, assign) BOOL overridesCapitalization;
 @property (nonatomic, assign) UGTableTextCapitalization textCapitalization;
@@ -225,6 +227,9 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization;
 
 - (instancetype)styledTextWith:(UGTableTextStyle)style;
+- (instancetype)multiline;
+
+- (instancetype)centred;
 
 - (instancetype)fillingRow;
 

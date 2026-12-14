@@ -13,12 +13,12 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
-local SECTION_PROPS = {footer = true, header = true, when = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true, editable = true, editableLeft = true, editableEnabled = true}
+local SECTION_PROPS = {footer = true, header = true, when = true, onLoadMore = true, retryWhen = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, when = true},
-    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true},
+    TextInput = {value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, when = true},
+    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true, hiddenWhen = true, align = true, tone = true},
 }
 local COMPLETION = "completion: @escaping (Error?) -> Void"
 
@@ -81,6 +81,9 @@ local function path_expression(node, ctx)
     local field = parts[2]
     if field == "canSave" then
         return "canSave()"
+    end
+    if field == "isEditing" then
+        return "isEditing"
     end
     if ctx.derived[field] then
         if ctx.scope ~= "build" then
@@ -173,6 +176,12 @@ local function text_row(ctx, id, props)
     if props.maxLength then
         row = row .. ".limitedToLength(" .. expression(props.maxLength, ctx) .. ")"
     end
+    if props.multiline then
+        if props.multiline.kind ~= "bool" or props.multiline.value ~= true then
+            fail("multiline is true or not given")
+        end
+        row = row .. ".multiline()"
+    end
     if props.fill then
         if props.fill.kind ~= "bool" or props.fill.value ~= true then
             fail("fill is true or not given")
@@ -182,6 +191,8 @@ local function text_row(ctx, id, props)
     return row
 end
 
+local SWIFT_TONES = {normal = "normal", primary = "primary", muted = "muted", accent = "accent", info = "info", destructive = "destructive", disabled = "disabled"}
+
 local function cell_row(ctx, id, props)
     local checkmark = props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark"
     local titleNode = required(props, "title", "Cell")
@@ -190,6 +201,26 @@ local function cell_row(ctx, id, props)
         local value = expression(required(props, "value", "Cell"), ctx)
         local changed = delegate_block(required(props, "onValueChange", "Cell"), ctx)
         return "UGTableRow.switchRow(withIdentifier: " .. id .. ", title: " .. title .. ", on: " .. value .. ", changed: " .. changed .. ")"
+    end
+    if props.align and not (props.accessory and props.accessory.kind == "string" and props.accessory.value == "link") then
+        fail("align is for a link Cell")
+    end
+    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "link" then
+        local tone = ".accent"
+        if props.tone then
+            if props.tone.kind ~= "string" or not SWIFT_TONES[props.tone.value] then
+                fail("tone is normal, primary, muted, accent, info, destructive or disabled")
+            end
+            tone = "." .. SWIFT_TONES[props.tone.value]
+        end
+        local row = "UGTableRow.linkRow(withIdentifier: " .. id .. ", title: " .. title .. ", tone: " .. tone .. ", action: " .. delegate_block(required(props, "onPress", "Cell"), ctx) .. ")"
+        if props.align then
+            if props.align.kind ~= "string" or props.align.value ~= "center" then
+                fail("align is center")
+            end
+            row = row .. ".centred()"
+        end
+        return row
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
         return "UGTableRow.destructiveRow(withIdentifier: " .. id .. ", title: " .. title .. ", enabled: true, action: " .. delegate_block(required(props, "onPress", "Cell"), ctx) .. ")"
@@ -215,8 +246,15 @@ local function row_statement(ctx, section, id, child)
         row = cell_row(ctx, id, props)
     end
     local statement = section .. ".addRow(" .. row .. ")"
+    local conditions = {}
     if props.when then
-        statement = "if " .. expression(props.when, ctx) .. " { " .. statement .. " }"
+        conditions[#conditions + 1] = expression(props.when, ctx)
+    end
+    if props.hiddenWhen then
+        conditions[#conditions + 1] = "!(" .. expression(props.hiddenWhen, ctx) .. ")"
+    end
+    if #conditions > 0 then
+        statement = "if " .. table.concat(conditions, " && ") .. " { " .. statement .. " }"
     end
     return statement
 end
@@ -254,6 +292,15 @@ local function section_lines(ctx, node, index, body)
         else
             body[#body + 1] = row_statement(ctx, var, "\"" .. var .. "_row" .. rowIndex .. "\"", child)
         end
+    end
+    if props.retryWhen then
+        if not props.onLoadMore then
+            fail("a section's retryWhen needs onLoadMore, the page it retries")
+        end
+        if props.retryWhen.kind ~= "path" then
+            fail("retryWhen is dto.<bool>")
+        end
+        body[#body + 1] = "if " .. expression(props.retryWhen, ctx) .. " { " .. var .. ".addRow(UGTableRow.linkRow(withIdentifier: \"" .. var .. "_retry\", title: UGStr_Common_Retry(), tone: .accent, action: " .. delegate_block(props.onLoadMore, ctx) .. ").centred()) }"
     end
     local add = "screen.addSection(" .. var .. ")"
     if props.when then
@@ -294,6 +341,23 @@ local function build_method(ctx)
     if props.rightItem then
         right_item_lines(ctx, props.rightItem, body)
     end
+    for _, flag in ipairs({"editable", "editableLeft"}) do
+        if props[flag] then
+            if props[flag].kind ~= "bool" or props[flag].value ~= true then
+                fail(flag .. " is true or not given")
+            end
+            body[#body + 1] = "screen." .. flag .. " = true"
+        end
+    end
+    if props.editableEnabled then
+        if not props.editable then
+            fail("editableEnabled needs editable, the Edit button it enables")
+        end
+        body[#body + 1] = "screen.editableDisabled = !(" .. expression(props.editableEnabled, ctx) .. ")"
+    end
+    body[#body + 1] = "screen.loadFailed = loadFailed"
+    body[#body + 1] = "screen.loadFailedText = loadErrorText"
+    body[#body + 1] = "screen.loadRetryAction = { [weak self] in self?.loadContent() }"
     for index, section in ipairs(root.children) do
         section_lines(ctx, section, index, body)
     end
@@ -355,14 +419,10 @@ end
 
 local function load_method(ctx)
     local load = ctx.contract.load or {}
-    local model = {load_name = ctx.load.name, has_failed_toast = false, failed_toast = "nil"}
     if load.failed then
-        if not load.failed.toast or not load.failed.toast.key then
-            fail("load failed is {toast: {key}}")
-        end
-        model.has_failed_toast = true
-        model.failed_toast = key_expression(load.failed.toast.key)
+        fail("a load has no failure toast: a failed load shows the screen's failure state")
     end
+    local model = {load_name = ctx.load.name}
     return render.fragment("method_load", model)
 end
 

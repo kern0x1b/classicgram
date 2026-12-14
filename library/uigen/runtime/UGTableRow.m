@@ -227,6 +227,13 @@ NSString *const UGTableRowImageSourceDidChangeNotification = @"UGTableRowImageSo
 
 - (instancetype)styledTextWith:(UGTableTextStyle)style {
 	self.textFieldStyle = style;
+- (instancetype)multiline {
+	self.multilineText = YES;
+	return self;
+}
+
+- (instancetype)centred {
+	self.centeredText = YES;
 	return self;
 }
 

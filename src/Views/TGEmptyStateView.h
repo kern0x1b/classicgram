@@ -8,5 +8,6 @@
 @property (nonatomic, strong, readonly) UIButton *actionButton;
 
 - (void)centerInBounds:(CGRect)bounds width:(CGFloat)width;
+- (void)setActionTitle:(NSString *)title handler:(dispatch_block_t)handler;
 
 @end

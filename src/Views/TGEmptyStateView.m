@@ -9,6 +9,12 @@ static const CGFloat kEmptyStateButtonGap = 18.0f;
 static const CGFloat kEmptyStateButtonHeight = 38.0f;
 static const CGFloat kEmptyStateButtonPadding = 32.0f;
 
+@interface TGEmptyStateView ()
+
+@property (nonatomic, copy) dispatch_block_t actionHandler;
+
+@end
+
 @implementation TGEmptyStateView
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -49,6 +55,19 @@ static const CGFloat kEmptyStateButtonPadding = 32.0f;
 	[self addSubview:_actionButton];
 
 	return self;
+}
+
+- (void)setActionTitle:(NSString *)title handler:(dispatch_block_t)handler {
+	self.actionHandler = handler;
+	[self.actionButton removeTarget:self action:@selector(actionTapped) forControlEvents:UIControlEventTouchUpInside];
+	[self.actionButton addTarget:self action:@selector(actionTapped) forControlEvents:UIControlEventTouchUpInside];
+	[self.actionButton setTitle:title forState:UIControlStateNormal];
+	[self setNeedsLayout];
+}
+
+- (void)actionTapped {
+	if (self.actionHandler)
+		self.actionHandler();
 }
 
 - (void)centerInBounds:(CGRect)bounds width:(CGFloat)width {

@@ -48,7 +48,11 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+- (UIColor *)tableColourForRole:(TYTableColourRole)role style:(TYTableStyle)style {
+    return [UIColor whiteColor];
+}
+
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TYTableFooterTone)tone {
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
@@ -56,7 +60,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return 0;
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+- (void)setGroupedCommentText:(NSString *)text tone:(TYTableFooterTone)tone inView:(UIView *)view {
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {
@@ -93,6 +97,7 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 - (NSString *)localizedEdit { return @"Edit"; }
 - (NSString *)localizedCancel { return @"Cancel"; }
 - (NSString *)localizedClose { return @"Close"; }
+- (NSString *)localizedRetry { return @"Retry"; }
 - (NSString *)localizedJustNow { return @"just now"; }
 - (NSString *)localizedMinutesAgo:(NSInteger)minutes { return [NSString stringWithFormat:@"%ld min ago", (long)minutes]; }
 - (NSString *)localizedHoursAgo:(NSInteger)hours { return [NSString stringWithFormat:@"%ld h ago", (long)hours]; }
@@ -139,6 +144,11 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
+    TYToyUnsupported();
+    return nil;
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
     TYToyUnsupported();
     return nil;
 }

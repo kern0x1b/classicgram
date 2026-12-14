@@ -12,7 +12,6 @@
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self buildOverscrollView];
 	[self buildTableBackground];
-	self.tableView.tableFooterView = [[UIView alloc] init];
 
 	__weak typeof(self) weakSelf = self;
 	self.userStatusChangedObserverToken = [TGUserStatusDidChange

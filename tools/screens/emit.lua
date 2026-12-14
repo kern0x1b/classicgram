@@ -556,6 +556,9 @@ function implementation(model)
         if section.footer_positive then
             add(lines, "\t" .. section.variable .. ".footerPositive = " .. getter(section.footer_positive) .. ";")
         end
+        if section.footer_negative then
+            add(lines, "\t" .. section.variable .. ".footerNegative = " .. getter(section.footer_negative) .. ";")
+        end
         if section.rich_footer then
             add(lines, "\t" .. section.variable .. ".richFooter = " .. getter(section.rich_footer) .. ";")
             add(lines, "\t" .. section.variable .. ".richFooterLink = ^(NSDictionary *link) { [weakSource " .. section.rich_footer_link .. "link]; };")

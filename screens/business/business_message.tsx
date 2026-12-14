@@ -9,7 +9,7 @@ export const contract: ScreenContract = {
     scheduleHeader: "text", isGreeting: "bool", isAway: "bool", isCustomSchedule: "bool",
     inactivityText: "text", scheduleText: "text", startDateText: "text", endDateText: "text", offlineOnly: "bool",
   },
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadBusinessSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   derived: {
     screenTitle: {bridge: "screenTitle", args: []},
     saveEnabled: {bridge: "saveEnabled", args: []},
