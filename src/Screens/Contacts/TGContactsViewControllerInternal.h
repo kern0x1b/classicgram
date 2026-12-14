@@ -197,7 +197,6 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 - (void)reloadContactLink;
 - (void)contactLinkTapped;
 - (void)presentSheet:(UIActionSheet *)sheet;
-- (void)handleLinkSheetAtIndex:(NSInteger)index;
 
 @end
 

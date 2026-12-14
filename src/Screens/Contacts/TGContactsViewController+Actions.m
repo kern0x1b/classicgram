@@ -311,10 +311,6 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 		[self handleContactSheetAtIndex:index];
 		return;
 	}
-	if (sheet.tag == 4) {
-		[self handleLinkSheetAtIndex:index];
-		return;
-	}
 	if (sheet.tag == 5) {
 		[self handleSortSheetAtIndex:index];
 		return;

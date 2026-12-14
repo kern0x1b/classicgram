@@ -23,6 +23,7 @@
 #import "TGAlertView.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
+#import "TGImagePresenter.h"
 
 @implementation TGContactsViewController (Import)
 
