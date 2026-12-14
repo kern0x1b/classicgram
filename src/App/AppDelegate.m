@@ -4,6 +4,7 @@
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 #import "TGNotificationCatalog.h"
+#import "TGLiveLocationService.h"
 #import "TGPreferences.h"
 #import "TGPerfLogging.h"
 #import "TGOpenTiming.h"
@@ -483,7 +484,7 @@ static BOOL TGHasActiveCall(void) {
 }
 
 static BOOL TGHasBackgroundWork(void) {
-	return [TGClient shared].hasActiveLiveLocationShare || TGHasActiveCall();
+	return [[TGLiveLocationService shared] hasActiveShares] || TGHasActiveCall();
 }
 
 static void TGSuspendWhenBackgroundWorkEnds(void) {
@@ -504,13 +505,9 @@ static void TGSuspendWhenBackgroundWorkEnds(void) {
 																	   block:^{
 																		   workMaybeEnded();
 																	   }]];
-	[TGBackgroundWorkObservers addObject:[[NSNotificationCenter defaultCenter]
-											 addObserverForName:TGClientLiveLocationShareDidChangeNotification
-														 object:nil
-														  queue:[NSOperationQueue mainQueue]
-													 usingBlock:^(NSNotification *note) {
-														 workMaybeEnded();
-													 }]];
+	[TGBackgroundWorkObservers addObject:[TGLiveLocationActiveDidChange observeOnMainQueue:^(TGLiveLocationActiveDidChangePayload *payload) {
+		workMaybeEnded();
+	}]];
 }
 
 static void TGScheduleBackgroundSuspend(UIApplication *application) {

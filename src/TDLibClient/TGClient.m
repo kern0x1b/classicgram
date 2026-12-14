@@ -97,17 +97,7 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
 
 static TGClient *gSharedInstanceOverride = nil;
 
-NSString *const TGClientLiveLocationShareDidChangeNotification = @"TGClientLiveLocationShareDidChangeNotification";
-
 @implementation TGClient
-
-- (void)setHasActiveLiveLocationShare:(BOOL)hasActiveLiveLocationShare {
-	if (_hasActiveLiveLocationShare == hasActiveLiveLocationShare)
-		return;
-	_hasActiveLiveLocationShare = hasActiveLiveLocationShare;
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGClientLiveLocationShareDidChangeNotification
-														object:self];
-}
 
 + (void)setSharedInstanceForTesting:(TGClient *_Nullable)override {
 	gSharedInstanceOverride = override;
