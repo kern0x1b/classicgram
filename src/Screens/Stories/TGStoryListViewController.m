@@ -13,6 +13,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGTheme.h"
 #import "RootViewController.h"
 #import "TGStoryHelpers.h"
@@ -37,6 +38,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	NSInteger _fromStoryId;
 	BOOL _loading;
 	BOOL _loadFailed;
+	NSString *_loadFailureText;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
 	void (^_firstLoadCompletion)(NSArray *, NSError *);
@@ -179,6 +181,19 @@ static TDError *TGStoryListMissingFailure(void) {
 
 #pragma mark - loading
 
+- (BOOL)loadFailed {
+	return _loadFailed && _rows.count > 0;
+}
+
+- (NSString *)loadFailedText {
+	return _loadFailureText;
+}
+
+- (void)retryLoadMore {
+	_loadFailed = NO;
+	[self loadMore];
+}
+
 - (TGStoryPageAppend)appendStoriesHandlerFailing:(NSString *)failure {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
@@ -189,10 +204,13 @@ static TDError *TGStoryListMissingFailure(void) {
 		strongSelf->_loading = NO;
 		if (error != nil) {
 			strongSelf->_loadFailed = YES;
-			[strongSelf showMessage:failure];
+			strongSelf->_loadFailureText = failure;
 			[strongSelf finishLoad];
+			if (strongSelf->_rows.count == 0)
+				[TGLoadFailureView showInView:strongSelf.view text:failure];
 			return;
 		}
+		[TGLoadFailureView hideInView:strongSelf.view];
 		if (stories.count > 0) {
 			[strongSelf->_rows addObjectsFromArray:stories];
 			NSDictionary *last = [stories objectAtIndex:stories.count - 1];

@@ -17,4 +17,8 @@ static const CGFloat kTGLoadFailureInset = 24.0f;
 	[host addSubview:state];
 }
 
++ (void)hideInView:(UIView *)host {
+	[[host viewWithTag:kTGLoadFailureViewTag] removeFromSuperview];
+}
+
 @end

@@ -150,8 +150,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts)
@@ -296,8 +295,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts) {
@@ -528,8 +526,10 @@
 		if (!strongSelf || !strongList)
 			return;
 		[strongList.rows removeAllObjects];
-		if (error != nil)
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		if (error != nil) {
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		NSArray<TDGiftCollection *> *all = result.collections;
 		for (TDGiftCollection *collection in all) {
 			NSString *name = collection.name.length ? collection.name : TGStr_Stars_Collection();
@@ -569,8 +569,10 @@
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
-		if (error != nil)
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		if (error != nil) {
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		for (TDGiftCollection *collection in result.collections) {
 			int32_t collectionId = collection.identifier;
 			NSString *name = collection.name.length ? collection.name : TGStr_Stars_Collection();
