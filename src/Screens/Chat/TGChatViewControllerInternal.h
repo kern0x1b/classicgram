@@ -650,7 +650,7 @@ BOOL TGChatIsPad(void);
 - (void)applyPictureTo:(UIImageView *)imageView message:(TGMessagePresentation *)m atSize:(CGSize)size;
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other;
 - (void)mediaPicker:(MPMediaPickerController *)mediaPicker didPickMediaItems:(MPMediaItemCollection *)collection;
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handlePickedMediaInfo:(NSDictionary *)info;
 - (TGRichTextLayout *)quoteLayoutFor:(TGMessagePresentation *)m text:(NSString *)text width:(CGFloat)width;
 @end
 
@@ -929,6 +929,7 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Attachments)
 
 - (BOOL)cameraAvailable;
+- (CGRect)attachAnchorRect;
 - (UIImage *)pasteboardImage;
 - (void)captureVideoRound:(BOOL)round;
 - (Class)videoCaptureClass;
@@ -1217,7 +1218,6 @@ BOOL TGChatIsPad(void);
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error;
 - (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status;
 - (void)peoplePickerNavigationControllerDidCancel:(ABPeoplePickerNavigationController *)picker;
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (void)handleAttachPickOfMovie:(NSString *)moviePath image:(UIImage *)image assetURL:(NSURL *)assetURL;
 - (void)finishSendingDocumentAtPath:(NSString *)path;
 - (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage;
