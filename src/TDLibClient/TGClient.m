@@ -1,4 +1,5 @@
 #import "TGResultIsError.h"
+#import "TGPendingFunction.h"
 #import "TGTDLibErrorCodes.h"
 #import "TDRuntime.h"
 #import "TDObject+Decode.h"
@@ -259,7 +260,7 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	self.suspending = YES;
 	NSLog(@"TGClient: closing TDLib to release the database");
-	[self sendUnguarded:[[TDClose alloc] init].jsonRepresentation];
+	[self sendUnguarded:[[TDClose alloc] init]];
 
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15.0 * NSEC_PER_SEC)),
@@ -608,55 +609,46 @@ static const double kRecvBackgroundTimeout = 1.0;
 
 #pragma mark - sending
 
-- (BOOL)requestSurvivesUninitialised:(NSDictionary *)request {
-	NSString *type = TDTypeNameOf(request);
-	return [type isEqualToString:[TDSetTdlibParameters tdTypeName]] ||
-		[type isEqualToString:[TDGetAuthorizationState tdTypeName]] ||
-		[type isEqualToString:[TDSetLogVerbosityLevel tdTypeName]] ||
-		[type isEqualToString:[TDSetLogStream tdTypeName]];
+- (BOOL)requestSurvivesUninitialised:(TDFunction *)function {
+	return [function isKindOfClass:TDSetTdlibParameters.class] ||
+		[function isKindOfClass:TDGetAuthorizationState.class] ||
+		[function isKindOfClass:TDSetLogVerbosityLevel.class] ||
+		[function isKindOfClass:TDSetLogStream.class];
 }
 
-- (void)countBridgeSend:(NSDictionary *)request {
+- (void)countBridgeSend:(TDFunction *)function {
 	if (!TGPerfLogging())
 		return;
-	NSString *type = TDTypeNameOf(request) ?: @"?";
+	NSString *type = [[function class] tdTypeName] ?: @"?";
 	[self.bridgeCountsLock lock];
 	NSNumber *n = self.bridgeSendCounts[type];
 	self.bridgeSendCounts[type] = @(n.unsignedIntegerValue + 1);
 	[self.bridgeCountsLock unlock];
 }
 
-- (void)sendUnguarded:(NSDictionary *)request {
-	[self countBridgeSend:request];
-	NSError *err = nil;
-	NSData *data = [NSJSONSerialization dataWithJSONObject:request options:0 error:&err];
-	if (!data) {
-		NSLog(@"TGClient: cannot encode %@: %@", TGRedactedRequestForLogging(request), err);
-		return;
-	}
-
-	NSMutableData *z = [[NSMutableData alloc] initWithCapacity:data.length + 1];
-	[z appendData:data];
-	[z appendBytes:"\0" length:1];
-
-	[self.outboxLock lock];
-	[self.outbox addObject:z];
-	[self.outboxLock unlock];
+- (void)sendUnguarded:(TDFunction *)function {
+	[self writeFunction:function extra:nil];
 }
 
 - (void)send:(TDFunction *)function {
-	[self sendWire:[function jsonRepresentation]];
+	[self dispatchFunction:function extra:nil];
 }
 
-- (void)sendWire:(NSDictionary *)request {
-	if (!self.parametersSent && ![self requestSurvivesUninitialised:request]) {
+- (void)dispatchFunction:(TDFunction *)function extra:(NSString *)extra {
+	if (!self.parametersSent && ![self requestSurvivesUninitialised:function]) {
 		if (!self.preInitRequests)
 			self.preInitRequests = [NSMutableArray array];
-		[self.preInitRequests addObject:request];
+		[self.preInitRequests addObject:[TGPendingFunction pendingWithFunction:function extra:extra]];
 		return;
 	}
+	[self writeFunction:function extra:extra];
+}
 
-	[self countBridgeSend:request];
+- (void)writeFunction:(TDFunction *)function extra:(NSString *)extra {
+	[self countBridgeSend:function];
+	NSDictionary *request = [function jsonRepresentation];
+	if (extra)
+		request = TDWithExtra(request, extra);
 	NSError *err = nil;
 	NSData *data = [NSJSONSerialization dataWithJSONObject:request options:0 error:&err];
 	if (!data) {
@@ -692,15 +684,15 @@ static const double kRecvBackgroundTimeout = 1.0;
 	return YES;
 }
 
-- (void)request:(NSDictionary *)request completion:(void (^)(NSDictionary *))completion {
-	[self request:request deadline:kRequestDeadline completion:completion];
+- (void)request:(TDFunction *)function completion:(void (^)(NSDictionary *))completion {
+	[self request:function deadline:kRequestDeadline completion:completion];
 }
 
-- (void)request:(NSDictionary *)request
+- (void)request:(TDFunction *)function
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^)(NSDictionary *))completion {
 	if (!completion) {
-		[self sendWire:request];
+		[self dispatchFunction:function extra:nil];
 		return;
 	}
 	NSString *extra = [NSString stringWithFormat:@"r%lu", (unsigned long)(++self.requestSeq)];
@@ -709,12 +701,12 @@ static const double kRecvBackgroundTimeout = 1.0;
 		@"deadline" : @([NSDate timeIntervalSinceReferenceDate] + deadline),
 	};
 
-	[self sendWire:TDWithExtra(request, extra)];
+	[self dispatchFunction:function extra:extra];
 	[self startPendingSweepTimer];
 }
 
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
-	[self request:[function jsonRepresentation] completion:completion];
+	[self request:function completion:completion];
 }
 
 #pragma mark - authorization steps
