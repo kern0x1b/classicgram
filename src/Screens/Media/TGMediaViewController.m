@@ -9,6 +9,10 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
+static NSString *TGMediaItemMonth(NSDictionary *item) {
+	return TGMediaMonthForDate(((TDMessage *)item[@"message"]).date);
+}
+
 @interface TGMediaViewController () <TGMediaListHandler>
 
 @property (nonatomic, strong) TGMediaListBridge *list;
@@ -108,23 +112,31 @@
 	if (TGMediaScopeIsGrid(self.scope)) {
 		NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
 		NSInteger count = (NSInteger)self.items.count;
-		for (NSInteger base = 0; base < count; base += perRow) {
-			NSInteger end = MIN(base + perRow, count);
-			TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
-			data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
-			data.baseIndex = base;
-			data.recycler = self.recycler;
-			data.gridDelegate = self;
-			data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
-				return TGMediaMinithumbImage(item);
-			};
-			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
-			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
-			model.messageId = messageId;
-			model.sectionTitle = TGMediaMonthForDate(((TDMessage *)self.items[base][@"message"]).date);
-			model.isGrid = YES;
-			model.rowData = data;
-			[models addObject:model];
+		NSInteger monthBase = 0;
+		while (monthBase < count) {
+			NSString *month = TGMediaItemMonth(self.items[monthBase]);
+			NSInteger monthEnd = monthBase;
+			while (monthEnd < count && [TGMediaItemMonth(self.items[monthEnd]) isEqualToString:month])
+				monthEnd++;
+			for (NSInteger base = monthBase; base < monthEnd; base += perRow) {
+				NSInteger end = MIN(base + perRow, monthEnd);
+				TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
+				data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
+				data.baseIndex = base;
+				data.recycler = self.recycler;
+				data.gridDelegate = self;
+				data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+					return TGMediaMinithumbImage(item);
+				};
+				int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
+				TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
+				model.messageId = messageId;
+				model.sectionTitle = month;
+				model.isGrid = YES;
+				model.rowData = data;
+				[models addObject:model];
+			}
+			monthBase = monthEnd;
 		}
 		return models;
 	}
@@ -142,7 +154,7 @@
 		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 		model.messageId = messageId;
-		model.sectionTitle = TGMediaMonthForDate(((TDMessage *)item[@"message"]).date);
+		model.sectionTitle = TGMediaItemMonth(item);
 		model.title = item[@"title"];
 		model.detail = detail;
 		model.isList = YES;
