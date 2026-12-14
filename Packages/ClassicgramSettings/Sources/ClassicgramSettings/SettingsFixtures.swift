@@ -1,6 +1,23 @@
+import ClassicgramCore
+import Foundation
 import TDLibSwift
 
 public enum SettingsFixtures {
+    @MainActor
+    public static func session(answers: @escaping ScriptedTransport.Responder = { _ in nil }) -> ClassicgramCore.Session {
+        let configuration = TDLibConfiguration(
+            apiId: 1,
+            apiHash: "fixture",
+            databaseDirectory: URL(filePath: "/tmp/classicgram-fixtures"),
+            databaseEncryptionKey: Data(),
+            systemLanguageCode: "en",
+            deviceModel: "iPhone",
+            systemVersion: "6.1.3",
+            applicationVersion: "fixture"
+        )
+        return ClassicgramCore.Session(client: TDClient(transport: ScriptedTransport(responder: answers)), configuration: configuration)
+    }
+
     public static func user(
         id: Int64 = 42,
         firstName: String = "Alexander",

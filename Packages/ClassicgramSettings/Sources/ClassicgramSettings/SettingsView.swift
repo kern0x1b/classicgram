@@ -25,6 +25,9 @@ public struct SettingsView: View {
                 .task {
                     await model.start()
                 }
+                .task(id: model.profile?.photoUniqueId) {
+                    await model.refreshPhoto()
+                }
         }
     }
 

@@ -2,13 +2,17 @@ import SwiftUI
 import TDLibSwift
 
 #Preview("Loaded") {
-    SettingsView(model: SettingsModel(client: FakeSettingsClient(me: .value(SettingsFixtures.user()))))
+    SettingsView(model: SettingsModel(session: SettingsFixtures.session { function in
+        function == "getMe" ? SettingsFixtures.user() : nil
+    }))
 }
 
 #Preview("Loading") {
-    SettingsView(model: SettingsModel(client: FakeSettingsClient(me: .pending)))
+    SettingsView(model: SettingsModel(session: SettingsFixtures.session()))
 }
 
 #Preview("Error") {
-    SettingsView(model: SettingsModel(client: FakeSettingsClient(me: .failure(TDLibError(code: 401, message: "Unauthorized")))))
+    SettingsView(model: SettingsModel(session: SettingsFixtures.session { function in
+        function == "getMe" ? TdError(code: 401, message: "Unauthorized") : nil
+    }))
 }

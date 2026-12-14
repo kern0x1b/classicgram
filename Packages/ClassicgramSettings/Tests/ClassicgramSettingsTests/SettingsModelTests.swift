@@ -1,13 +1,16 @@
+import ClassicgramCore
 import Foundation
-import TDLibSwift
 import Testing
+import TDLibSwift
 @testable import ClassicgramSettings
 
 @MainActor
 struct SettingsModelTests {
     @Test func loadsProfileFromGetMe() async {
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user(firstName: "Ada", lastName: "Lovelace")))
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            function == "getMe" ? SettingsFixtures.user(firstName: "Ada", lastName: "Lovelace") : nil
+        }
+        let model = SettingsModel(session: session)
 
         await model.load()
 
@@ -18,8 +21,7 @@ struct SettingsModelTests {
     }
 
     @Test func staysLoadingUntilGetMeAnswers() async {
-        let client = FakeSettingsClient(me: .pending)
-        let model = SettingsModel(client: client)
+        let model = SettingsModel(session: SettingsFixtures.session())
 
         let task = Task { await model.load() }
         await Task.yield()
@@ -32,8 +34,9 @@ struct SettingsModelTests {
     }
 
     @Test func reportsTDLibErrorMessage() async {
-        let client = FakeSettingsClient(me: .failure(TDLibError(code: 401, message: "Unauthorized")))
-        let model = SettingsModel(client: client)
+        let model = SettingsModel(session: SettingsFixtures.session { function in
+            function == "getMe" ? TdError(code: 401, message: "Unauthorized") : nil
+        })
 
         await model.load()
 
@@ -42,53 +45,57 @@ struct SettingsModelTests {
     }
 
     @Test func updateUserChangesNameOfCurrentAccount() async {
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user(firstName: "Ada", lastName: "Lovelace")))
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            function == "getMe" ? SettingsFixtures.user(firstName: "Ada", lastName: "Lovelace") : nil
+        }
+        let model = SettingsModel(session: session)
         await model.load()
 
-        await client.push(.updateUser(UpdateUser(user: SettingsFixtures.user(firstName: "Grace", lastName: "Hopper"))))
-        await client.finish()
-        await model.observeUpdates()
+        await session.process(.updateUser(UpdateUser(user: SettingsFixtures.user(firstName: "Grace", lastName: "Hopper"))))
 
         #expect(model.profile?.fullName == "Grace Hopper")
     }
 
     @Test func updateUserForAnotherAccountIsIgnored() async {
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user()))
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            function == "getMe" ? SettingsFixtures.user() : nil
+        }
+        let model = SettingsModel(session: session)
         await model.load()
 
-        await client.push(.updateUser(UpdateUser(user: SettingsFixtures.user(id: 7, firstName: "Other"))))
-        await client.finish()
-        await model.observeUpdates()
+        await session.process(.updateUser(UpdateUser(user: SettingsFixtures.user(id: 7, firstName: "Other"))))
 
         #expect(model.profile?.id == 42)
         #expect(model.profile?.firstName == "Alexander")
     }
 
     @Test func connectionStateUpdatesStatus() async {
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user()))
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            function == "getMe" ? SettingsFixtures.user() : nil
+        }
+        let model = SettingsModel(session: session)
         #expect(model.connectionStatus == .connecting)
 
         await model.load()
         #expect(model.connectionStatus == .online)
 
-        await client.push(.updateConnectionState(UpdateConnectionState(state: .connectionStateWaitingForNetwork)))
-        await client.push(.updateConnectionState(UpdateConnectionState(state: .connectionStateUpdating)))
-        await client.finish()
-        await model.observeUpdates()
-
+        await session.process(.updateConnectionState(UpdateConnectionState(state: .connectionStateWaitingForNetwork)))
+        #expect(model.connectionStatus == .waitingForNetwork)
+        await session.process(.updateConnectionState(UpdateConnectionState(state: .connectionStateUpdating)))
         #expect(model.connectionStatus == .updating)
     }
 
-    @Test func downloadedProfilePhotoIsUsedAtOnce() async {
+    @Test func downloadedProfilePhotoIsUsedAfterRefresh() async {
         let photo = SettingsFixtures.profilePhoto(fileId: 7, uniqueId: "photo-1")
         let downloaded = SettingsFixtures.file(id: 7, uniqueId: "photo-1", path: "/tmp/photo.jpg", completed: true)
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user(profilePhoto: photo)), download: .value(downloaded))
-        let model = SettingsModel(client: client)
-
+        let session = SettingsFixtures.session { function in
+            function == "getMe" ? SettingsFixtures.user(profilePhoto: photo) : nil
+        }
+        let model = SettingsModel(session: session)
         await model.load()
+        await session.process(.updateFile(UpdateFile(file: downloaded)))
+
+        await model.refreshPhoto()
 
         #expect(model.photoURL == URL(filePath: "/tmp/photo.jpg"))
     }
@@ -96,58 +103,97 @@ struct SettingsModelTests {
     @Test func updateFileCompletesProfilePhoto() async {
         let photo = SettingsFixtures.profilePhoto(fileId: 7, uniqueId: "photo-1")
         let pending = SettingsFixtures.file(id: 7, uniqueId: "photo-1")
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user(profilePhoto: photo)), download: .value(pending))
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            switch function {
+            case "getMe": SettingsFixtures.user(profilePhoto: photo)
+            case "downloadFile": pending
+            default: nil
+            }
+        }
+        let model = SettingsModel(session: session)
         await model.load()
+        await model.refreshPhoto()
         #expect(model.photoURL == nil)
 
         let completed = SettingsFixtures.file(id: 7, uniqueId: "photo-1", path: "/tmp/photo.jpg", completed: true)
-        await client.push(.updateFile(UpdateFile(file: completed)))
-        await client.finish()
-        await model.observeUpdates()
+        await session.process(.updateFile(UpdateFile(file: completed)))
 
         #expect(model.photoURL == URL(filePath: "/tmp/photo.jpg"))
     }
 
     @Test func photoDownloadErrorKeepsTheScreenLoaded() async {
         let photo = SettingsFixtures.profilePhoto(fileId: 7, uniqueId: "photo-1")
-        let client = FakeSettingsClient(
-            me: .value(SettingsFixtures.user(profilePhoto: photo)),
-            download: .failure(TDLibError(code: 500, message: "File is not available"))
-        )
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            switch function {
+            case "getMe": SettingsFixtures.user(profilePhoto: photo)
+            case "downloadFile": TdError(code: 500, message: "File is not available")
+            default: nil
+            }
+        }
+        let model = SettingsModel(session: session)
 
         await model.load()
+        await model.refreshPhoto()
 
         #expect(model.state == .loaded)
         #expect(model.profile?.fullName == "Alexander Havrysh")
         #expect(model.photoURL == nil)
     }
 
-    @Test func logOutCallsTheClientOnce() async {
-        let client = FakeSettingsClient(me: .value(SettingsFixtures.user()))
-        let model = SettingsModel(client: client)
+    @Test func logOutCallsTheClientOnce() async throws {
+        let calls = CallCounter()
+        let session = SettingsFixtures.session { function in
+            switch function {
+            case "getMe":
+                return SettingsFixtures.user()
+            case "logOut":
+                calls.increment()
+                return Ok()
+            default:
+                return nil
+            }
+        }
+        let model = SettingsModel(session: session)
         await model.load()
 
         await model.logOut()
 
-        #expect(await client.logOutCount == 1)
         #expect(model.signOutFailed == false)
+        #expect(calls.value == 1)
     }
 
     @Test func logOutFailureIsReported() async {
-        let client = FakeSettingsClient(
-            me: .value(SettingsFixtures.user()),
-            logOut: .failure(TDLibError(code: 500, message: "Network error"))
-        )
-        let model = SettingsModel(client: client)
+        let session = SettingsFixtures.session { function in
+            switch function {
+            case "getMe": SettingsFixtures.user()
+            case "logOut": TdError(code: 500, message: "Network error")
+            default: nil
+            }
+        }
+        let model = SettingsModel(session: session)
         await model.load()
 
         await model.logOut()
 
-        #expect(await client.logOutCount == 1)
         #expect(model.signOutFailed)
         #expect(model.state == .loaded)
+    }
+}
+
+final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
+
+    func increment() {
+        lock.lock()
+        count += 1
+        lock.unlock()
     }
 }
 
