@@ -162,7 +162,21 @@ typedef NS_OPTIONS(NSUInteger, UIControlEvents) {
 - (CGSize)sizeThatFits:(CGSize)size;
 @end
 
+typedef NS_ENUM(NSInteger, UIButtonType) {
+	UIButtonTypeCustom = 0,
+	UIButtonTypeRoundedRect = 1
+};
+
+typedef NS_ENUM(NSUInteger, UIControlState) {
+	UIControlStateNormal = 0
+};
+
 @interface UIButton : UIView
+@property (nonatomic, readonly, strong) UILabel *titleLabel;
++ (instancetype)buttonWithType:(UIButtonType)type;
+- (void)setTitle:(NSString *)title forState:(UIControlState)state;
+- (NSString *)titleForState:(UIControlState)state;
+- (void)setTitleColor:(UIColor *)colour forState:(UIControlState)state;
 @end
 
 @interface UITapGestureRecognizer : NSObject

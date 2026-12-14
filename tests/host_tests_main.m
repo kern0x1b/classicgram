@@ -109,6 +109,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "live_location_rehydration/tg_live_location_rehydration_tests.h"
 #import "burn_label_line/tg_burn_label_line_tests.h"
 #import "call_end_text/tg_call_end_text_tests.h"
+#import "empty_state_view/tg_empty_state_view_tests.h"
 #import "rich_text/tg_rich_text_tests.h"
 #import "pure_helpers/tg_pure_helpers_tests.h"
 #import "checklist_tasks/tg_checklist_tasks_tests.h"
@@ -1357,6 +1358,22 @@ int main(void) {
 				TGCallRtcServersTestWebrtcServerSplitsIntoStunAndTurn},
 			{"call_rtc_servers_no_servers_yield_no_entries",
 				TGCallRtcServersTestNoServersYieldNoEntries},
+			{"empty_state_view_nothing_set_takes_no_height_and_hides_every_part",
+				TGEmptyStateViewTestNothingSetTakesNoHeightAndHidesEveryPart},
+			{"empty_state_view_title_only_is_one_title_line",
+				TGEmptyStateViewTestTitleOnlyIsOneTitleLine},
+			{"empty_state_view_body_adds_its_gap_and_line",
+				TGEmptyStateViewTestBodyAddsItsGapAndLine},
+			{"empty_state_view_button_adds_its_gap_and_fixed_height",
+				TGEmptyStateViewTestButtonAddsItsGapAndFixedHeight},
+			{"empty_state_view_full_stack_is_stacked_in_order",
+				TGEmptyStateViewTestFullStackIsStackedInOrder},
+			{"empty_state_view_centering_places_the_view_in_the_middle",
+				TGEmptyStateViewTestCenteringPlacesTheViewInTheMiddle},
+			{"empty_state_view_text_is_inset_and_button_caps_at_text_width",
+				TGEmptyStateViewTestTextIsInsetAndButtonCapsAtTextWidth},
+			{"empty_state_view_button_width_follows_its_text_plus_padding",
+				TGEmptyStateViewTestButtonWidthFollowsItsTextPlusPadding},
 			{"call_end_text_no_answer_reason_maps_to_localized_no_answer",
 				TGCallEndTextTestNoAnswerReasonMapsToLocalizedNoAnswer},
 			{"call_end_text_declined_reason_maps_to_busy",
