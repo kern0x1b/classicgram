@@ -283,7 +283,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 - (void)stopLiveLocationTrackingCleanup {
 	self.liveLocationFailureCount = 0;
-	[TGClient shared].hasActiveLiveLocationShare = NO;
+	[TGMessageService setHasActiveLiveLocationShare:NO];
 	TGSetAllowsBackgroundLocationUpdates(self.locationManager, NO);
 	self.locationManager.distanceFilter = kCLDistanceFilterNone;
 	[self.locationManager stopUpdatingLocation];
@@ -985,7 +985,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 												  TGSetAllowsBackgroundLocationUpdates(strongSelf.locationManager, YES);
 											  else if ([strongSelf.locationManager respondsToSelector:@selector(requestAlwaysAuthorization)])
 												  [strongSelf.locationManager requestAlwaysAuthorization];
-											  [TGClient shared].hasActiveLiveLocationShare = YES;
+											  [TGMessageService setHasActiveLiveLocationShare:YES];
 											  [strongSelf.locationManager startUpdatingLocation];
 											  [strongSelf refreshLiveLocationTimerState];
 											  [TGSnackbar showInView:strongSelf.view text:sharingText seconds:3 onCommit:nil];

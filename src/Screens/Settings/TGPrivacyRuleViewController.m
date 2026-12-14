@@ -1,4 +1,5 @@
 #import "TGPrivacyViewController.h"
+#import "TGPrivacySettings.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGPrivacyRuleListBridge.h"
 #import "TGPrivacyRuleModels.h"
@@ -77,7 +78,7 @@
 }
 
 - (NSString *)screenTitle {
-	return [TGClient titleForPrivacySetting:self.setting];
+	return [TGPrivacySettings titleForPrivacySetting:self.setting];
 }
 
 - (NSArray *)values {

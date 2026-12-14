@@ -23,5 +23,6 @@ function facade()
         "joinFolderByInviteLink:chatIds:completion:",
         "newChatsInFolder:completion:",
         "addNewChats:toFolder:completion:",
+        "folders",
     }
 end

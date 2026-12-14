@@ -1,4 +1,5 @@
 #import "TGBase64.h"
+#import "TGAutoDelete.h"
 #import "TGNotificationCatalog.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
@@ -62,9 +63,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	content.stateText = self.stateText;
 	content.autodeleteHeader = [self autodeleteHeader];
 	content.autodeleteFooter = [self autodeleteFooter];
-	content.ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
+	content.ttlDetail = self.ttlKnown ? [TGAutoDelete autoDeleteTitleForSeconds:self.ttl] : @"…";
 	content.defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
-		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
+		[TGAutoDelete autoDeleteTitleForSeconds:self.defaultTtl]);
 	content.openDetail = @"";
 	content.hasFingerprint = self.fingerprintData != nil;
 	content.fingerprintImage = self.fingerprintData.image;
@@ -81,7 +82,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[super viewDidLoad];
 	self.stateText = TGStr_Channel_NotificationLoading();
 	self.sendText = @"";
-	self.ladder = [TGClient autoDeleteLadder];
+	self.ladder = [TGAutoDelete autoDeleteLadder];
 	__weak typeof(self) weakSelf = self;
 	self.secretChatStateChangedObserverToken = [TGSecretChatStateDidChange observe:^(TGSecretChatStateDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;

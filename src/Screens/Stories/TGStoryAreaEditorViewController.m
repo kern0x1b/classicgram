@@ -621,9 +621,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		double widthPct = (chip.bounds.size.width / frame.size.width) * 100.0;
 		double heightPct = (chip.bounds.size.height / frame.size.height) * 100.0;
 
-		TGClient *client = [TGClient shared];
-		TDInputStoryArea *area = [client
-			inputStoryAreaWithKind:chip.kind
+		TDInputStoryArea *area = [TGStoryService inputStoryAreaWithKind:chip.kind
 						  xPercent:xPct
 						  yPercent:yPct
 					  widthPercent:widthPct

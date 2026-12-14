@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TGLinkPreviewFactory.h"
 #import "TGReactionChips.h"
 #import "TGReactionService.h"
 #import "TDLib.h"
@@ -815,7 +816,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 			continue;
 		[self.linkPreviewsRequested addObject:messageId];
 
-		TDLinkPreviewOptions *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
+		TDLinkPreviewOptions *previewOptions = [TGLinkPreviewFactory linkPreviewOptionsDisabled:NO
 																				url:linkPreviewOptions.url ?: @""
 																	forceSmallMedia:linkPreviewOptions.forceSmallMedia
 																	forceLargeMedia:linkPreviewOptions.forceLargeMedia

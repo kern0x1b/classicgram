@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGAccountInfoService.h"
 #import "TGChatManagementService.h"
 #import "TDLib.h"
 #import "TGProfileViewController.h"
@@ -429,7 +430,7 @@
 	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray<TDChatInviteLinkCount *> *counts, TDError *error) {
 		if (error || !counts)
 			return;
-		int64_t myId = [TGClient shared].me.identifier;
+		int64_t myId = [TGAccountInfoService me].identifier;
 		NSInteger total = 0;
 		for (TDChatInviteLinkCount *entry in counts) {
 			if (entry.userId == myId)
@@ -814,7 +815,7 @@
 - (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title {
 	if (!targetId)
 		return;
-	[[TGClient shared] send:[[TDOpenChatSimilarChat alloc] initWithChatId:self.chatId openedChatId:targetId]];
+	[TGProfileService openSimilarChatFromChatId:self.chatId openedChatId:targetId];
 	[self openChatId:targetId title:title];
 }
 
