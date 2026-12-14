@@ -122,7 +122,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildSticker(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterBody, bubbleW, kMessageLayoutPadH, outgoing, YES);
+		item, context, afterBody, bubbleW, kMessageLayoutPadH, outgoing, YES);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(

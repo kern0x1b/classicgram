@@ -3,7 +3,6 @@
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGChatMessageLayout.h"
-#import "TGTheme.h"
 
 TGMessageLayoutComputed TGMessageLayoutBuildVoice(TGMessageItem *item,
 	TGChatLayoutContext *context) {
@@ -40,8 +39,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildVoice(TGMessageItem *item,
 		computed.row.tail = outgoing
 			? CGRectMake(x + bubbleW - 1, bubbleH - 10, 6, 10)
 			: CGRectMake(x - 5, bubbleH - 10, 6, 10);
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 	}
 
 	if (hasSender) {
@@ -85,7 +84,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildVoice(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterVoice, bubbleW, kMessageLayoutPadH, NO, NO);
+		item, context, afterVoice, bubbleW, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;

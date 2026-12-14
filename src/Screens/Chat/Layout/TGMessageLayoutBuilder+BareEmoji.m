@@ -2,7 +2,6 @@
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGEmoji.h"
 
 static const CGFloat kBareEmojiMeasureWidth = 300.0f;
 
@@ -17,7 +16,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 
 	NSString *text = item.bodyText;
 	UIFont *glyphFont = TGMessageLayoutBareEmojiFont(text);
-	CGSize measured = text.length ? TGEmojiTextSize(text, glyphFont,
+	CGSize measured = text.length ? context.metrics.measureText(text, glyphFont,
 		CGSizeMake(kBareEmojiMeasureWidth, glyphFont.pointSize * 1.4f),
 		NSLineBreakByClipping, 1) : CGSizeZero;
 	CGSize glyph = CGSizeMake(ceil(measured.width), ceil(measured.height));
@@ -54,7 +53,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 
 	CGFloat contentBottom = senderH + glyph.height;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, contentBottom, boxW, 0, outgoing, YES);
+		item, context, contentBottom, boxW, 0, outgoing, YES);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;

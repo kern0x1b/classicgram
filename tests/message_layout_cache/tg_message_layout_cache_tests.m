@@ -1,5 +1,6 @@
 #import "tg_message_layout_cache_tests.h"
 #import "../support/tg_flatten_message_fixture.h"
+#import "../support/tg_layout_test_metrics.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
@@ -15,7 +16,8 @@ static TGChatLayoutContext *TGCacheTestContext(NSInteger generation) {
 												   isGroup:NO
 											  isWideLayout:NO
 											   isSelecting:NO
-												generation:generation];
+												generation:generation
+												   metrics:TGChatLayoutTestMetrics()];
 }
 
 static TGMessageItem *TGCacheTestItem(int64_t messageId) {

@@ -6,6 +6,7 @@
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
 #import "TGChatLayoutContext.h"
+#import "../support/tg_layout_test_metrics.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import <UIKit/UIKit.h>
 
@@ -18,7 +19,8 @@ static TGChatLayoutContext *TGTestContext(CGFloat tableWidth, BOOL wide) {
 												   isGroup:NO
 											  isWideLayout:wide
 											   isSelecting:NO
-												generation:1];
+												generation:1
+												   metrics:TGChatLayoutTestMetrics()];
 }
 
 static TGMessageItem *TGTestPhotoItem(TGMessageItemResolvedInputs *resolved) {
