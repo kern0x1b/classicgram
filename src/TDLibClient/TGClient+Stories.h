@@ -9,6 +9,7 @@
 @class TGStoryForward;
 @class TGStoryItem;
 @class TGStoryPeer;
+@class TGStoryViewer;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -40,7 +41,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *viewers, NSString *nextOffset, NSInteger total,
+			completion:(void (^ _Nullable)(NSArray<TGStoryViewer *> *viewers, NSString *nextOffset, NSInteger total,
 				TDError *_Nullable error))completion;
 
 - (void)viewersOfStory:(NSInteger)storyId
@@ -48,7 +49,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *viewers, NSString *nextOffset, NSInteger total,
+			completion:(void (^ _Nullable)(NSArray<TGStoryViewer *> *viewers, NSString *nextOffset, NSInteger total,
 				TDError *_Nullable error))completion;
 
 - (void)replyToStory:(NSInteger)storyId
