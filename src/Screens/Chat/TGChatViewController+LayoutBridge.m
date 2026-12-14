@@ -10,6 +10,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGTheme.h"
 #import "TGPreferences.h"
 #import "TGRichText.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGPerfLogging.h"
 #import "TGCacheTrim.h"
 #import "TGLinkPreviewPresentation.h"
@@ -687,7 +688,7 @@ UIColor *TGSenderColour(int64_t userId) {
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded];
+		expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];

@@ -1,4 +1,5 @@
 #import "TGPollBubbleCell.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGMessage.h"
@@ -196,7 +197,7 @@
 								 width:row.frame.size.width
 							  maxLines:0
 							 alignment:NSTextAlignmentLeft
-						expandedBlocks:nil];
+						expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 				} else {
 					self.explanationLabel.richLayout = nil;
 				}

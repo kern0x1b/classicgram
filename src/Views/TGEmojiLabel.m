@@ -1,4 +1,5 @@
 #import "TGEmojiLabel.h"
+#import "TGRichTextRenderer.h"
 #import "TGEmoji.h"
 #import "TGRichText.h"
 
@@ -35,7 +36,7 @@
 
 - (void)drawEmojiTextInRect:(CGRect)rect {
 	if (self.richLayout) {
-		[self.richLayout drawInRect:self.bounds];
+		[[TGRichTextRenderer rendererWithLayout:self.richLayout] drawInRect:self.bounds];
 		TGEmojiLogHealthOnce();
 		return;
 	}

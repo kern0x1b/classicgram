@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -157,7 +158,7 @@
 	NSAttributedString *styled = TGRichTextBuild(text, entities, [self bodyPaletteFor:m],
 		revealed);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
-	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded];
+	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
 }
 
 - (void)beginTextSelectionForMessage:(TGMessagePresentation *)m {

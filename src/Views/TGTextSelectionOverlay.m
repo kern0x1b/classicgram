@@ -1,5 +1,6 @@
 #import "TGTextSelectionOverlay.h"
 #import "TGRichText.h"
+#import "TGRichTextRenderer.h"
 #import "TGPopupMenu.h"
 #import "TGTheme.h"
 #import "TGTextSelectionWordRange.h"
@@ -105,7 +106,7 @@
 #pragma mark - handles
 
 - (void)layoutHandles {
-	NSArray *rects = [self.layout rectsForRange:self.selection inRect:self.bodyFrame];
+	NSArray *rects = [[TGRichTextRenderer rendererWithLayout:self.layout] rectsForRange:self.selection inRect:self.bodyFrame];
 	if (!rects.count) {
 		self.startHandle.hidden = YES;
 		self.endHandle.hidden = YES;
@@ -144,7 +145,7 @@
 		return;
 
 	CGPoint point = [pan locationInView:self];
-	NSInteger index = [self.layout stringIndexAtPoint:point inRect:self.bodyFrame];
+	NSInteger index = [[TGRichTextRenderer rendererWithLayout:self.layout] stringIndexAtPoint:point inRect:self.bodyFrame];
 	index = MIN(index, self.text.length);
 	NSRange word = [self wordRangeAtIndex:index];
 
@@ -178,7 +179,7 @@
 }
 
 - (void)showCopyCallout {
-	NSArray *rects = [self.layout rectsForRange:self.selection inRect:self.bodyFrame];
+	NSArray *rects = [[TGRichTextRenderer rendererWithLayout:self.layout] rectsForRange:self.selection inRect:self.bodyFrame];
 	if (!rects.count)
 		return;
 	CGRect first = [[rects firstObject] CGRectValue];
@@ -220,7 +221,7 @@
 - (void)drawRect:(CGRect)rect {
 	if (!self.layout || self.selection.length == 0)
 		return;
-	NSArray *rects = [self.layout rectsForRange:self.selection inRect:self.bodyFrame];
+	NSArray *rects = [[TGRichTextRenderer rendererWithLayout:self.layout] rectsForRange:self.selection inRect:self.bodyFrame];
 	if (!rects.count)
 		return;
 

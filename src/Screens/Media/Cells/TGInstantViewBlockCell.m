@@ -3,6 +3,7 @@
 #import "TGInstantViewBlockData.h"
 #import "TGInstantViewItem.h"
 #import "TGRichText.h"
+#import "TGRichTextRenderer.h"
 
 @implementation TGInstantViewBlockCell
 
@@ -28,7 +29,7 @@
 	if (!layout || self.body.hidden)
 		return;
 	CGPoint point = [self.body convertPoint:self.lastTouchInCell fromView:self.contentView];
-	NSDictionary *link = [layout linkAtPoint:point inRect:self.body.bounds];
+	NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:layout] linkAtPoint:point inRect:self.body.bounds];
 	if (link)
 		self.linkAction(link);
 }

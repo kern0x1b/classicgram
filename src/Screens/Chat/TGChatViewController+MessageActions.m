@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGDurationText.h"
+#import "TGRichTextRenderer.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
@@ -51,7 +52,7 @@
 		NSString *held = nil;
 		TGRichTextLayout *layout = body.richLayout;
 		if (layout && !body.hidden) {
-			NSDictionary *link = [layout linkAtPoint:inBody
+			NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:layout] linkAtPoint:inBody
 											  inRect:body.bounds];
 			if ([self presentEntityMenuForLink:link inRow:path.row atTablePoint:point])
 				return;
