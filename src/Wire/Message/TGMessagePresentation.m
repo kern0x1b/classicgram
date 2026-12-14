@@ -3,6 +3,7 @@
 #import "TDLib.h"
 #import "TGStrings.h"
 #import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "TGServiceLine.h"
 #import "TGMessagePreview.h"
 #import "TGPageBlocks.h"
@@ -560,6 +561,21 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
 	TDMessage *message = flat ? TGMessageModel(flat) : nil;
 	return message ? [[self alloc] initWithMessage:message flat:flat context:context] : nil;
+}
+
++ (nullable instancetype)presentationOfMessage:(nullable TDMessage *)message context:(TGFlattenContext *)context {
+	NSDictionary *flat = TGFlattenMessage(message.rawJSON, context);
+	return flat ? [[self alloc] initWithMessage:message flat:flat context:context] : nil;
+}
+
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages context:(TGFlattenContext *)context {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDMessage *message in messages) {
+		TGMessagePresentation *presentation = [self presentationOfMessage:message context:context];
+		if (presentation)
+			[out addObject:presentation];
+	}
+	return out;
 }
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context {

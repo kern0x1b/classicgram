@@ -33,7 +33,7 @@
 >>>>>>> origin/issue-60-layers
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
-	return [TGClient presentationsOfMessages:messages];
+	return [TGMessagePresentation presentationsOfMessages:messages context:TGCurrentFlattenContext()];
 }
 
 static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,

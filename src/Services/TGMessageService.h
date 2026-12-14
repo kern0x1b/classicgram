@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDAvailableReactions;
+@class TGMessagePresentation;
 @class TDAnimation;
 @class TDError;
 @class TDFoundChatMessages;
