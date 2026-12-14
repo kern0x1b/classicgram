@@ -9,4 +9,7 @@
 - (NSString *)textInAlert:(UIAlertView *)alertView;
 - (void)presentAiSuggestion:(NSString *)suggestion original:(NSString *)original title:(NSString *)title;
 
+- (void)showAlertTitle:(NSString *)title message:(NSString *)message;
+- (void)showRecordingFailure;
+
 @end
