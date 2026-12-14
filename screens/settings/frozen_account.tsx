@@ -9,7 +9,7 @@ export const contract: ScreenContract = {
 
 export default (
   <Screen title={{key: "FrozenAccount.Title"}} tableStyle="grouped" fidelity="settings_grouped"
-    leftItem={{title: {key: "Common.Done"}, onPress: {dismiss: true}, bold: true}}>
+    rightItem={{title: {key: "Common.Done"}, onPress: {dismiss: true}, bold: true}}>
     <Section header={{key: "FrozenAccount.Violation.Title"}} footer={{key: "FrozenAccount.Violation.Text"}} />
     <Section header={{key: "FrozenAccount.ReadOnly.Title"}} footer={{key: "FrozenAccount.ReadOnly.Text"}} />
     <Section header={{key: "FrozenAccount.Appeal.Title"}}
