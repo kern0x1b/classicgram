@@ -9,7 +9,7 @@ export const contract: ScreenContract = {
 export default (
   <Screen title={{key: "Stories.StorySettings"}} tableStyle="grouped" fidelity="settings_grouped">
     <Section header={{key: "Notification.Exceptions.StoriesHeader"}}>
-      <Cell title={{key: "PeerInfo.AllowedReactions.Title"}} accessory="disclosure" detail={dto.reactionSourceTitle} onPress={delegate.askReactionSource} />
+      <Cell id="reaction_source" title={{key: "PeerInfo.AllowedReactions.Title"}} accessory="disclosure" detail={dto.reactionSourceTitle} onPress={delegate.askReactionSource} />
       <Cell title={{key: "Notifications.MessageNotificationsExceptions"}} accessory="disclosure" detail={dto.exceptionCountText} onPress={delegate.openExceptions} />
     </Section>
     <Section header={{key: "Stories.PreloadStories"}} footer={{key: "Stories.PreloadStoriesFooter"}}>

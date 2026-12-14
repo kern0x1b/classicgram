@@ -248,7 +248,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 												 }];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"privacy"] inView:self.tableView];
 }
 
 - (void)changePrivacyExceptions {
@@ -310,7 +310,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"period"] inView:self.tableView];
 }
 
 - (void)editAreas {

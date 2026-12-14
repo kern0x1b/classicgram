@@ -177,7 +177,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 						}];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"reaction_source"] inView:self.tableView];
 }
 
 - (void)editCloseFriends {
