@@ -21,6 +21,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGSettingsService.h"
+#import "UIViewController+TGListPopover.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
@@ -46,6 +47,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[strongSelf performAction:action];
 	};
 	self.currentActionSheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:actionBlock target:self];
+	self.actionSheetAnchor = anchor;
 
 	UIView *host = self.navigationController.view ?: self.view;
 	[self.currentActionSheet tg_showFromRect:[host convertRect:anchor fromView:nil] inView:host];
@@ -89,7 +91,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	else if ([action isEqualToString:@"copyLink"] && set)
 		[self copyLinkForSetWithId:set.identifier];
 	else if ([action isEqualToString:@"shareSet"] && set)
-		[self shareLinkForSetWithId:set.identifier];
+		[self shareLinkForSetWithId:set.identifier anchor:self.actionSheetAnchor];
 	else if ([action isEqualToString:@"favouriteSticker"])
 		[self setCurrentStickerFavourite:YES];
 	else if ([action isEqualToString:@"unfavouriteSticker"])
@@ -126,7 +128,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}];
 }
 
-- (void)shareLinkForSetWithId:(int64_t)identifier {
+- (void)shareLinkForSetWithId:(int64_t)identifier anchor:(CGRect)anchor {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -159,7 +161,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 					dispatch_group_leave(group);
 				}];
 			}
-			[innerSelf dismissViewControllerAnimated:YES completion:nil];
+			[innerSelf tg_dismissListControllerAnimated:YES completion:nil];
 			dispatch_group_notify(group, dispatch_get_main_queue(), ^{
 				if (failure != nil)
 					[innerSelf showAlertWithTitle:TGFriendlyErrorText(failure.message, TGStr_Error_RequestDidNotFinish()) message:nil];
@@ -167,7 +169,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		};
 		UINavigationController *navigation =
 			[[UINavigationController alloc] initWithRootViewController:picker];
-		[strongSelf presentViewController:navigation animated:YES completion:nil];
+		UIView *host = strongSelf.navigationController.view ?: strongSelf.view;
+		[strongSelf tg_presentListController:navigation fromRect:[host convertRect:anchor fromView:nil] inView:host];
 	}];
 }
 
@@ -488,9 +491,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[TGStickerCatalogService installStickerSet:identifier completion:done];
 }
 
-- (void)shareCurrentSet {
+- (void)shareCurrentSetWithAnchor:(CGRect)anchor {
 	if (self.set)
-		[self shareLinkForSetWithId:self.set.identifier];
+		[self shareLinkForSetWithId:self.set.identifier anchor:anchor];
 }
 
 - (void)editCurrentSet {

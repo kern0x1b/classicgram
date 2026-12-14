@@ -444,7 +444,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 #pragma mark - actions
 
 - (void)sharePressed {
-	[self shareCurrentSet];
+	[self shareCurrentSetWithAnchor:[self windowRectForRightBarItemAtIndex:0]];
 }
 
 - (void)togglePressed {

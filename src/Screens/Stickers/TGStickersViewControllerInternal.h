@@ -74,6 +74,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) TDStickerSetInfo *actionSheetSet;
+@property (nonatomic, assign) CGRect actionSheetAnchor;
 @property (nonatomic, strong) TDSticker *actionSheetSticker;
 
 @property (nonatomic, strong) NSString *searchText;
@@ -158,7 +159,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)performAction:(NSString *)action;
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message;
 - (void)copyLinkForSetWithId:(int64_t)identifier;
-- (void)shareLinkForSetWithId:(int64_t)identifier;
+- (void)shareLinkForSetWithId:(int64_t)identifier anchor:(CGRect)anchor;
 - (void)setCurrentStickerFavourite:(BOOL)favourite;
 - (void)removeCurrentRecent;
 - (void)applySuggestMode:(TGStickerSuggestMode)mode;
@@ -172,7 +173,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)restoreArchivedSet:(TDStickerSetInfo *)set;
 - (void)applyCurrentSetInstalled:(BOOL)installed;
 - (void)toggleCurrentSetWithAnchor:(CGRect)anchor;
-- (void)shareCurrentSet;
+- (void)shareCurrentSetWithAnchor:(CGRect)anchor;
 - (void)editCurrentSet;
 - (void)presentSetSheetAtIndex:(NSInteger)index;
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to;
