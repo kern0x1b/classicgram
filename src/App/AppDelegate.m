@@ -1303,8 +1303,6 @@ static void TGWatchForIncomingCalls(void) {
 			[self.loginCoordinator.loginViewController setBusy:NO];
 			break;
 		case TGAuthStateWaitCode:
-			// The code step is the coordinator's screen; the login controller
-			// does not run its own code step.
 			[self showLoginUI];
 			break;
 		case TGAuthStateWaitEmailAddress:
