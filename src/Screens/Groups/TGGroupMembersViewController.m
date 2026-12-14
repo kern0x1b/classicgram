@@ -1027,6 +1027,14 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 					  ok:(NSString *)ok
 			 destructive:(BOOL)destructive
 					 run:(void (^)(void))run {
+	if (destructive) {
+		[TGActionSheet confirmDestructiveWithTitle:message
+								  destructiveTitle:ok
+											inView:self.view
+										completion:run
+										 cancelled:nil];
+		return;
+	}
 	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:title
 				  message:message
