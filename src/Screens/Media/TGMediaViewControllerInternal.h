@@ -4,6 +4,7 @@
 #import "TGMediaTileView.h"
 #import "TGMediaGridCell.h"
 #import "TGMediaGridRowData.h"
+#import "TGMediaListItem.h"
 #import "TGTableHostedViewData.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
@@ -41,11 +42,8 @@ NSString *TGMediaEmptyTextForScope(NSInteger scope);
 NSString *TGMediaMonthForDate(NSInteger date);
 NSString *TGMediaDayForDate(NSInteger date);
 NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page);
-NSMutableDictionary *TGMediaDocumentFields(TDDocument *document);
-NSMutableDictionary *TGMediaAudioFields(TDAudio *audio);
-NSMutableDictionary *TGMediaLinkFields(TDMessageContent *content);
-NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content);
-NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
+NSString *TGMediaSenderName(TDMessage *message);
+TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
 
 @interface TGMediaViewController () <UIDocumentInteractionControllerDelegate>
 
@@ -95,13 +93,14 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 - (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope;
 - (void)refreshDownloadsBanner;
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId;
+- (TDMessage *)messageOfItem:(id)item;
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message;
 
 @end
 
 @interface TGMediaViewController (Table) <TGMediaGridCellDelegate>
 
-- (NSDictionary *)itemWithMessageId:(int64_t)messageId;
+- (id)itemWithMessageId:(int64_t)messageId;
 - (void)openItemWithMessageId:(int64_t)messageId;
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId;
 - (void)openChatFocusingMessage:(int64_t)messageId;
@@ -112,7 +111,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @interface TGMediaViewController (Actions)
 
 - (void)loadExtensionForMime:(NSString *)mime;
-- (void)openItem:(NSDictionary *)item;
-- (void)showDetailsForItem:(NSDictionary *)item;
+- (void)openItem:(TGMediaListItem *)item;
+- (void)showDetailsForItem:(TGMediaListItem *)item;
 
 @end

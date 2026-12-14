@@ -222,7 +222,7 @@ NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *fi
 	return fields;
 }
 
-static NSString *TGMediaSenderName(TDMessage *message) {
+NSString *TGMediaSenderName(TDMessage *message) {
 	int64_t userId = TGMessageSenderUserId(message);
 	if (userId)
 		return [TGContactsService nameForUserId:userId];
@@ -485,56 +485,57 @@ NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page) {
 	return nil;
 }
 
-NSMutableDictionary *TGMediaDocumentFields(TDDocument *document) {
+static TGMediaListItem *TGMediaDocumentListItem(TDMessage *message, TDDocument *document) {
 	TDFile *file = document.document;
 	long long size = file.size > 0 ? file.size : file.expectedSize;
-
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = document.fileName.length ? document.fileName : TGStr_Message_File();
-	if (file)
-		fields[@"fileId"] = @(file.identifier);
-	fields[@"size"] = @(size);
-	fields[@"detail"] = TGMediaFormatBytes(size);
-	if (document.mimeType)
-		fields[@"mime"] = document.mimeType;
-	return fields;
+	NSString *title = document.fileName.length ? document.fileName : TGStr_Message_File();
+	return [TGMediaListItem itemWithMessage:message
+									  title:title
+									 detail:TGMediaFormatBytes(size)
+										url:nil
+									   mime:document.mimeType
+								   fileType:TGFileTypeDocument
+									 fileId:file.identifier
+								   duration:0
+								isVideoNote:NO];
 }
 
-NSMutableDictionary *TGMediaAudioFields(TDAudio *audio) {
+static TGMediaListItem *TGMediaAudioListItem(TDMessage *message, TDAudio *audio) {
 	NSString *name = audio.title.length ? audio.title : audio.fileName;
-	TDFile *file = audio.audio;
-	long long size = file.size > 0 ? file.size : file.expectedSize;
-
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = name.length ? name : TGStr_MediaPlayer_UnknownTrack();
-	if (file)
-		fields[@"fileId"] = @(file.identifier);
-	fields[@"fileType"] = TGFileTypeAudio;
-	if (audio.mimeType)
-		fields[@"mime"] = audio.mimeType;
-	fields[@"size"] = @(size);
-	fields[@"duration"] = @(audio.duration);
-	fields[@"detail"] = audio.performer.length
+	NSString *title = name.length ? name : TGStr_MediaPlayer_UnknownTrack();
+	NSString *detail = audio.performer.length
 		? [NSString stringWithFormat:@"%@ · %@", audio.performer, TGMediaFormatDuration(audio.duration)]
 		: TGMediaFormatDuration(audio.duration);
-	return fields;
+	return [TGMediaListItem itemWithMessage:message
+									  title:title
+									 detail:detail
+										url:nil
+									   mime:audio.mimeType
+								   fileType:TGFileTypeAudio
+									 fileId:audio.audio.identifier
+								   duration:audio.duration
+								isVideoNote:NO];
 }
 
-NSMutableDictionary *TGMediaLinkFields(TDMessageContent *content) {
+static TGMediaListItem *TGMediaLinkListItem(TDMessage *message, TDMessageContent *content) {
 	NSString *body = TGMessageContentText(content).text ?: TGMessageContentCaption(content).text;
 	TDLinkPreview *page = [content isKindOfClass:TDMessageText.class] ? ((TDMessageText *)content).linkPreview : nil;
 	NSString *found = TGMediaFirstUrlInText(body, page);
 	if (!found.length)
 		return nil;
-
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"url"] = found;
-	fields[@"title"] = page.title.length ? page.title : found;
-	fields[@"detail"] = found;
-	return fields;
+	NSString *title = page.title.length ? page.title : found;
+	return [TGMediaListItem itemWithMessage:message
+									  title:title
+									 detail:found
+										url:found
+									   mime:nil
+								   fileType:TGFileTypeDocument
+									 fileId:0
+								   duration:0
+								isVideoNote:NO];
 }
 
-NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content) {
+static TGMediaListItem *TGMediaVoiceListItem(TDMessage *message, TDMessageContent *content) {
 	BOOL isVideoNote = content.kind == TDMessageContentKindMessageVideoNote;
 	TDFile *file = nil;
 	int32_t duration = 0;
@@ -549,67 +550,45 @@ NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content) {
 	}
 	if (!file)
 		return nil;
-
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = isVideoNote ? TGStr_Message_VideoMessage() : TGStr_Message_Audio();
-	fields[@"fileId"] = @(file.identifier);
-	fields[@"fileType"] = TGFileTypeDocument;
-	fields[@"duration"] = @(duration);
-	fields[@"detail"] = TGMediaFormatDuration(duration);
-	fields[@"isVideoNote"] = @(isVideoNote);
-	return fields;
+	NSString *title = isVideoNote ? TGStr_Message_VideoMessage() : TGStr_Message_Audio();
+	return [TGMediaListItem itemWithMessage:message
+									  title:title
+									 detail:TGMediaFormatDuration(duration)
+										url:nil
+									   mime:nil
+								   fileType:TGFileTypeDocument
+									 fileId:file.identifier
+								   duration:duration
+								isVideoNote:isVideoNote];
 }
 
-NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
+TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
 	TDMessage *typed = TGMediaTypedMessage(message);
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
 	TDMessageContent *content = typed.content;
-	NSMutableDictionary *fields = nil;
+	TGMediaListItem *item = nil;
 	if (scope == TGMediaScopeFiles) {
 		if (content.kind != TDMessageContentKindMessageDocument)
 			return nil;
-		fields = TGMediaDocumentFields(((TDMessageDocument *)content).document);
+		item = TGMediaDocumentListItem(typed, ((TDMessageDocument *)content).document);
 	} else if (scope == TGMediaScopeMusic) {
 		if (content.kind != TDMessageContentKindMessageAudio)
 			return nil;
-		fields = TGMediaAudioFields(((TDMessageAudio *)content).audio);
+		item = TGMediaAudioListItem(typed, ((TDMessageAudio *)content).audio);
 	} else if (scope == TGMediaScopeVoice) {
 		if (content.kind != TDMessageContentKindMessageVoiceNote &&
 			content.kind != TDMessageContentKindMessageVideoNote)
 			return nil;
-		fields = TGMediaVoiceFields(content);
+		item = TGMediaVoiceListItem(typed, content);
 	} else {
-		fields = TGMediaLinkFields(content);
+		item = TGMediaLinkListItem(typed, content);
 	}
 
-	if (!fields)
+	if (!item)
 		return nil;
-
-	NSNumber *fileId = fields[@"fileId"];
-	if (scope != TGMediaScopeLinks && ![fileId isKindOfClass:NSNumber.class])
+	if (scope != TGMediaScopeLinks && item.fileId <= 0)
 		return nil;
-
-	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"message" : typed,
-		@"chatId" : @(typed.chatId),
-		@"title" : fields[@"title"] ?: @"",
-		@"detail" : fields[@"detail"] ?: @"",
-		@"url" : fields[@"url"] ?: @"",
-		@"fileId" : [fileId isKindOfClass:NSNumber.class] ? fileId : @(0),
-		@"size" : fields[@"size"] ?: @(0),
-		@"duration" : fields[@"duration"] ?: @(0),
-		@"mime" : fields[@"mime"] ?: @"",
-		@"fileType" : fields[@"fileType"] ?: TGFileTypeDocument,
-		@"outgoing" : @(typed.isOutgoing),
-		@"senderId" : @(TGMessageSenderUserId(typed)),
-		@"list" : @(YES),
-	}];
-	NSString *senderName = TGMediaSenderName(typed);
-	if (senderName)
-		item[@"senderName"] = senderName;
-	if (scope == TGMediaScopeVoice)
-		item[@"isVideoNote"] = fields[@"isVideoNote"] ?: @(NO);
 	return item;
 }
