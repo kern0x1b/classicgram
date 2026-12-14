@@ -264,7 +264,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.trendingOffset = (NSInteger)sets.count;
 		strongSelf.exhausted = total > 0 ? (strongSelf.trendingOffset >= total)
@@ -292,8 +291,6 @@
 							   [strongSelf.deferredRefresh request];
 							   return;
 						   }
-						   if (total > 0)
-							   strongSelf.totalRemote = total;
 						   if (sets.count == 0) {
 							   strongSelf.exhausted = YES;
 							   [strongSelf.deferredRefresh request];
@@ -344,7 +341,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.exhausted = ((NSInteger)sets.count < kArchivedPageSize);
 		if (strongSelf.sets.count == 0) {
@@ -373,7 +369,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		if (sets.count == 0) {
 			strongSelf.exhausted = YES;
 			[strongSelf.deferredRefresh request];

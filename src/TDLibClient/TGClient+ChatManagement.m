@@ -355,7 +355,6 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 - (void)loadChats {
 	if (self.chatListComplete)
 		return;
-	self.chatsAtLastLoad = self.chatsById.count;
 	NSLog(@"TGClient: loadChats attempt %lu (have %lu)",
 		(unsigned long)self.loadChatsAttempts + 1,
 		(unsigned long)self.chatsById.count);

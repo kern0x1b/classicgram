@@ -19,7 +19,6 @@
 @property (nonatomic, strong, readwrite) UIImageView *unreadArrow;
 @property (nonatomic, strong, readwrite) UIImageView *selectionCheck;
 
-@property (nonatomic, assign, readwrite) int64_t appliedMessageId;
 @property (nonatomic, assign) CGRect lastSelectionCheckFrame;
 
 @end
@@ -128,7 +127,6 @@
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.appliedMessageId = 0;
 	self.appliedRow = 0;
 	self.lastSelectionCheckFrame = CGRectZero;
 	self.lastTouchKnown = NO;
@@ -215,7 +213,6 @@
 }
 
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
-	self.appliedMessageId = item.messageId;
 	self.headerHeight = layout.headerHeight;
 
 	BOOL opensDay = item.opensNewDay;

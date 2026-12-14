@@ -29,7 +29,6 @@
 
 		if (manage) {
 			strongSelf.canCreateTopics = YES;
-			strongSelf.rightsLoaded = YES;
 			[strongSelf refreshScreen];
 			return;
 		}

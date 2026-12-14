@@ -297,7 +297,6 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 	self.cachedChatsLoaded = NO;
 	self.chatsChangedWhileBackgrounded = NO;
 	self.loadChatsAttempts = 0;
-	self.chatsAtLastLoad = 0;
 	self.lastChatSnapshotSave = 0;
 	self.pendingPhoneNumber = nil;
 	self.parametersSent = NO;

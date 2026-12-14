@@ -72,7 +72,6 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSLock *outboxLock;
 @property (nonatomic, strong) TGUpdateInbox *updateInbox;
 @property (nonatomic, assign) NSTimeInterval lastBridgeActivity;
-@property (nonatomic, assign) NSUInteger chatsAtLastLoad;
 @property (nonatomic, assign) BOOL chatListComplete;
 @property (nonatomic, assign) BOOL chatsNotifyScheduled;
 @property (nonatomic, assign) BOOL idlePolling;

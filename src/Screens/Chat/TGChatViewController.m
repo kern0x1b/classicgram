@@ -308,7 +308,6 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 	self.stickerOutlineImages = [NSMutableDictionary dictionary];
 	self.stickerOutlinesRequested = [NSMutableSet set];
 	self.maps = [NSMutableDictionary dictionary];
-	self.mapsRequested = [NSMutableSet set];
 	self.quotes = [NSMutableDictionary dictionary];
 	self.quotesRequested = [NSMutableSet set];
 	self.quotesMissing = [NSMutableSet set];
