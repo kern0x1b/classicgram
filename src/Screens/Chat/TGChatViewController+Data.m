@@ -530,7 +530,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[self.viewCounts removeAllObjects];
 	}
 	for (NSNumber *key in [self.sendStates allKeys]) {
-		if ([self.sendStates[key] isEqualToString:@"sent"])
+		if ([self.sendStates[key] integerValue] == TGChatSendStateSent)
 			continue;
 		[self.sendStates removeObjectForKey:key];
 		[self.sendStatesRequested removeObject:key];

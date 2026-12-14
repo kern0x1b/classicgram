@@ -1246,9 +1246,15 @@ BOOL TGChatIsPad(void);
 
 @end
 
+typedef NS_ENUM(NSInteger, TGChatSendState) {
+	TGChatSendStateSent,
+	TGChatSendStatePending,
+	TGChatSendStateFailed,
+};
+
 @interface TGChatViewController (SendState)
 
-- (NSString *)sendStateForMessage:(TGMessagePresentation *)m;
+- (TGChatSendState)sendStateForMessage:(TGMessagePresentation *)m;
 - (BOOL)canResendMessage:(TGMessagePresentation *)m;
 
 @end
