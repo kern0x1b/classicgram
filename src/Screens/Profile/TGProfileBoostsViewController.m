@@ -21,20 +21,8 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGChatService.h"
-#import "TGBoost.h"
 
 static const NSInteger kBoostersPageLimit = 50;
-
-static NSString *TGBoostSourceToken(TGBoostSourceKind kind) {
-	switch (kind) {
-		case TGBoostSourceGiftCode:
-			return @"gift_code";
-		case TGBoostSourceGiveaway:
-			return @"giveaway";
-		case TGBoostSourcePremium:
-			return @"premium";
-	}
-}
 
 @interface TGProfileBoostsViewController () <TGProfileBoostsListHandler>
 

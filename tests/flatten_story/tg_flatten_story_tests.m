@@ -2,8 +2,6 @@
 #import "TDFixtures.h"
 #import <Foundation/Foundation.h>
 #import "../../src/TDLibClient/TGStoryDerivation.h"
-#import "../../src/TDLibClient/TGStoryItem.h"
-#import "../../src/TDLibClient/TGStoryAlbumItem.h"
 #import "TDStory.h"
 #import "TDStoryAlbum.h"
 #import "TDLib.h"

@@ -4,22 +4,15 @@
 #import "TDNetworkType.h"
 
 @class TDError;
+@class TDInputStoryArea;
+@class TGNotificationException;
+@class TGStatisticsGraph;
 @class TGStoryAlbum;
-@class TGStoryRow;
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
-@class TGStoryViewer;
-@class TGNotificationException;
-@class TGStoryGraph;
-@class TGStoryPostChat;
-@class TDInputStoryArea;
-@class TGStatisticsGraph;
-@class TGStoryAlbumItem;
-@class TGStoryForward;
-@class TGStoryItem;
-@class TGStoryPeer;
-@class TGStoryViewer;
 @class TGStoryPostTarget;
+@class TGStoryRow;
+@class TGStoryViewer;
 
 NS_ASSUME_NONNULL_BEGIN
 

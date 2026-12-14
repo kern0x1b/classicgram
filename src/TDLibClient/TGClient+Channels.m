@@ -413,7 +413,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion([self tgch_boostsFromTDBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
+			completion([self tgch_flattenBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
 		}];
 }
 

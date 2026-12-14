@@ -5,7 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStoryService.h"
-#import "TGStoryPostChat.h"
+#import "TGStoryPostTarget.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
 #import "TGAccountInfoService.h"
@@ -149,7 +149,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 						  TGStoryComposer *strongSelf = weakSelf;
 						  if (strongSelf == nil)
 							  return;
-						  TGStoryPostChat *chat = [byTitle objectForKey:action];
+						  TGStoryPostTarget *chat = [byTitle objectForKey:action];
 						  if (chat == nil) {
 							  if (!reopened)
 								  [strongSelf finishPosted:NO];

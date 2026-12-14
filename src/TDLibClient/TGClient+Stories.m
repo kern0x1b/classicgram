@@ -21,7 +21,7 @@
 #import "TGStoryForward.h"
 #import "TGStoryHiddenPoster.h"
 #import "TGStoryViewer.h"
-#import "TGStoryGraph.h"
+#import "TGStatisticsGraph.h"
 #import "TGNotificationException.h"
 #import "TGStoryService.h"
 #import "TGLocalization.h"

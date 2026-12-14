@@ -33,18 +33,6 @@ static TDError *TGStoryListMissingFailure(void) {
 	return [[TDError alloc] initWithCode:400 message:TGStr_Stories_ListLoadFailed()];
 }
 
-static NSInteger TGStoryListIdentifierOf(id row) {
-	if ([row isKindOfClass:[TGStoryItem class]])
-		return ((TGStoryItem *)row).identifier;
-	if ([row isKindOfClass:[TGStoryAlbumItem class]])
-		return ((TGStoryAlbumItem *)row).identifier;
-	if ([row isKindOfClass:[TGStoryPeer class]])
-		return (NSInteger)((TGStoryPeer *)row).identifier;
-	if ([row isKindOfClass:[TGStoryForward class]])
-		return ((TGStoryForward *)row).storyId;
-	return 0;
-}
-
 @interface TGStoryListViewController () <TGStoryListListHandler>
 @property (nonatomic, strong) TGStoryListListBridge *list;
 @end

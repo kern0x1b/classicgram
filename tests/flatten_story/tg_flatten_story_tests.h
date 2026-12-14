@@ -25,4 +25,6 @@ TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void);
 
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void);
 
+TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
+
 #endif

@@ -6,7 +6,6 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChat;
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
-@class TGBoost;
 @class TGPublicForward;
 @class TDError;
 @class TDStatisticalGraph;
