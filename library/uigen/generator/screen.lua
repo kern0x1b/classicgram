@@ -1823,6 +1823,9 @@ local function section_lines(ctx, node, index, body)
 end
 
 local function bar_action_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") and entry(request_of(node), "confirm") then
+        fail("confirm supports row actions only; a bar or bottom button needs an anchor button, add it when a confirm from a button is needed")
+    end
     if node.kind == "object" and entry(node, "dismiss") then
         return "^{ [weakSelf.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:nil]; }"
     end

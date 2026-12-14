@@ -327,7 +327,7 @@
 
 #pragma mark - flows
 
-- (void)confirmAccountDeletionFromView:(UIView *)view {
+- (void)confirmAccountDeletion {
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
 		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:@"delete" type:TGActionSheetActionTypeDestructive] ]
@@ -336,7 +336,7 @@
 				[weakSelf beginAccountDeletion];
 		}
 		target:self];
-	[sheet tg_showFromRect:view.bounds inView:view];
+	[sheet tg_showFromRect:self.selectedRowRect inView:self.tableView];
 }
 
 - (void)beginAccountDeletion {
