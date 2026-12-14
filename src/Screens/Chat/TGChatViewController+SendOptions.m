@@ -4,6 +4,7 @@
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatMessageText.h"
 #import "TGClient.h"
 #import "TDMessageEffect.h"
 #import "TGMessageService.h"
@@ -362,7 +363,7 @@
 		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
 		if (body.length)
 			return body;
-		return [strongSelf quoteKindLabelFor:m];
+		return TGQuoteKindLabel(m);
 	};
 	screen.onReschedule = ^(int64_t messageId, NSTimeInterval sendDate) {
 		TGChatViewController *strongSelf = weakSelf;

@@ -63,6 +63,17 @@ BOOL TGMessageLayoutRowIsAvatarIndented(TGMessageItem *item, TGChatLayoutContext
 CGRect TGMessageLayoutAvatarFrame(CGRect bubble, BOOL outgoing);
 CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context);
 NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text);
+
+typedef struct {
+	BOOL enabled;
+	BOOL plainText;
+	BOOL service;
+	BOOL quoted;
+	BOOL forwarded;
+	BOOL previewed;
+} TGMessageLargeEmojiInputs;
+
+NSInteger TGMessageLayoutLargeEmojiCount(NSString *text, TGMessageLargeEmojiInputs inputs);
 CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count);
 UIFont *TGMessageLayoutBareEmojiFont(NSString *text);
 CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture);

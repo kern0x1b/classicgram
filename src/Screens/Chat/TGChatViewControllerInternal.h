@@ -1190,7 +1190,6 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Geometry)
 
-- (NSString *)quoteKindLabelFor:(NSDictionary *)original;
 - (void)openProfileForUserId:(int64_t)userId;
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title;
 - (void)openForwardOriginChat:(int64_t)chatId

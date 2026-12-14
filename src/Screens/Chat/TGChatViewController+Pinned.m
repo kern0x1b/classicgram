@@ -5,6 +5,7 @@
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatMessageText.h"
 #import "TGClient.h"
 #import "TGEmoji.h"
 #import "TGLocalization.h"
@@ -152,7 +153,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (text.length)
 		return text;
 
-	NSString *label = [self quoteKindLabelFor:m.flat];
+	NSString *label = TGQuoteKindLabel(m.flat);
 	if (label.length)
 		return label;
 	if (kind.length)

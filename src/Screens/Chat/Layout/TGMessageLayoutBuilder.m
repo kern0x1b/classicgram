@@ -450,6 +450,13 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 	return NO;
 }
 
+NSInteger TGMessageLayoutLargeEmojiCount(NSString *text, TGMessageLargeEmojiInputs inputs) {
+	if (!inputs.enabled || !inputs.plainText || inputs.service || inputs.quoted || inputs.forwarded || inputs.previewed)
+		return 0;
+	NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	return TGMessageLayoutOnlyEmojiCount(trimmed);
+}
+
 NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text) {
 	if (!text.length || text.length > kMessageLayoutLargeEmojiTextLimit)
 		return 0;
