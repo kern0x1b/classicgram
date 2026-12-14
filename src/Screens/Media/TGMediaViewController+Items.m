@@ -183,6 +183,14 @@ TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item) {
 	}
 }
 
+NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale) {
+	if (item.isVideo)
+		return item.thumbUniqueId.length ? item.thumbUniqueId : nil;
+	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
+	NSString *unique = chosen.photo.remote.uniqueId;
+	return unique.length ? unique : nil;
+}
+
 int32_t TGMediaPhotoFileIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale) {
 	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
 	return chosen ? chosen.photo.identifier : 0;

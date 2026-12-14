@@ -88,8 +88,9 @@
 
 - (void)didReceiveMemoryWarning {
 	[super didReceiveMemoryWarning];
-	for (NSNumber *key in _imageCache.allKeys) {
-		if ([key integerValue] != _currentIndex)
+	NSString *currentKey = [self imageCacheKeyForIndex:_currentIndex];
+	for (NSString *key in _imageCache.allKeys) {
+		if (![key isEqualToString:currentKey])
 			[_imageCache removeObjectForKey:key];
 	}
 	[_pagePool removeAllObjects];

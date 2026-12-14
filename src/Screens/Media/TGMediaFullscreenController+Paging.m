@@ -69,9 +69,26 @@
 		[_pagePool addObject:page];
 }
 
+- (NSString *)imageCacheKeyForIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)_items.count)
+		return nil;
+	return TGMediaImageUniqueIdForItem(_items[index], self.view.bounds.size.width, [UIScreen mainScreen].scale);
+}
+
+- (UIImage *)cachedImageForIndex:(NSInteger)index {
+	NSString *key = [self imageCacheKeyForIndex:index];
+	return key ? _imageCache[key] : nil;
+}
+
 - (void)trimImageCache {
-	for (NSNumber *key in _imageCache.allKeys) {
-		if (labs((long)([key integerValue] - _currentIndex)) > 3)
+	NSMutableSet *window = [NSMutableSet set];
+	for (NSInteger index = _currentIndex - 3; index <= _currentIndex + 3; index++) {
+		NSString *key = [self imageCacheKeyForIndex:index];
+		if (key)
+			[window addObject:key];
+	}
+	for (NSString *key in _imageCache.allKeys) {
+		if (![window containsObject:key])
 			[_imageCache removeObjectForKey:key];
 	}
 }
@@ -113,7 +130,7 @@
 		[_pagingView addSubview:page];
 		_visiblePages[key] = page;
 
-		UIImage *cached = _imageCache[key];
+		UIImage *cached = [self cachedImageForIndex:index];
 		if (cached) {
 			[page setPageImage:cached];
 			[self prefetchNeighboursOfIndex:index];
@@ -185,7 +202,8 @@
 								   priority:(index == _currentIndex ? 32 : 8)
 								 completion:nil];
 
-	void (^handlePath)(NSString *) = [self pathHandlerForPageKey:key fileId:fileId maxSidePixels:maxSidePixels];
+	NSString *imageKey = TGMediaImageUniqueIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale);
+	void (^handlePath)(NSString *) = [self pathHandlerForPageKey:key fileId:fileId imageKey:imageKey maxSidePixels:maxSidePixels];
 
 	TDPhoto *photo = TGMediaPhotoForItem(item);
 	if (photo.sizes.count) {
@@ -209,6 +227,7 @@
 
 - (void (^)(NSString *))pathHandlerForPageKey:(NSNumber *)key
 									   fileId:(NSNumber *)fileId
+									 imageKey:(NSString *)imageKey
 								maxSidePixels:(CGFloat)maxSidePixels {
 	__weak typeof(self) weakSelf = self;
 	return ^(NSString *path) {
@@ -239,7 +258,8 @@
 					[innerSelf updateLoadingChrome];
 					return;
 				}
-				innerSelf.imageCache[key] = image;
+				if (imageKey)
+					innerSelf.imageCache[imageKey] = image;
 				[target setPageImage:image crossfade:(target.imageView.image != nil)];
 				[innerSelf updateLoadingChrome];
 			});
@@ -264,7 +284,7 @@
 				if (!strongSelf)
 					return;
 				TGMediaPageView *target = strongSelf.visiblePages[key];
-				if (!target || strongSelf.imageCache[key])
+				if (!target || [strongSelf cachedImageForIndex:index])
 					return;
 				if (index >= (NSInteger)strongSelf.items.count ||
 					![[strongSelf thumbFileNumberForItem:strongSelf.items[index]] isEqual:thumbId])
@@ -333,8 +353,9 @@
 	NSNumber *key = @(_currentIndex);
 	TGMediaPageView *page = _visiblePages[key];
 
-	BOOL failed = page && !_imageCache[key] && [_failedPages containsObject:key];
-	BOOL loading = page && !_imageCache[key] && page.loadingFileId && !failed;
+	BOOL cached = [self cachedImageForIndex:_currentIndex] != nil;
+	BOOL failed = page && !cached && [_failedPages containsObject:key];
+	BOOL loading = page && !cached && page.loadingFileId && !failed;
 
 	if (loading || failed) {
 		_progressLabel.text = @"";

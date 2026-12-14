@@ -108,6 +108,8 @@
 @property (nonatomic, assign) BOOL inlinePlaying;
 
 - (TGMediaViewItem *)currentItem;
+- (NSString *)imageCacheKeyForIndex:(NSInteger)index;
+- (UIImage *)cachedImageForIndex:(NSInteger)index;
 @end
 
 @interface TGMediaFullscreenController (Chrome)

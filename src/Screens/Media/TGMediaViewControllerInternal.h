@@ -31,6 +31,7 @@ UIImage *TGMediaPauseGlyph(CGSize size);
 CGFloat TGMediaFullScreenWidth(void);
 TDPhoto *TGMediaPhotoForItem(TGMediaViewItem *item);
 int32_t TGMediaPhotoFileIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
+NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
 TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item);
 TGMediaViewItem *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
