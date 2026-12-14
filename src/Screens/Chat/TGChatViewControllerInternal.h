@@ -78,7 +78,6 @@ CGFloat TGRoundNoteRimWidth(void);
 UIColor *TGRoundNoteRimColour(void);
 UIImage *TGRoundNoteMuteBadge(void);
 
-extern const NSInteger kAttachSheetTag;
 extern const NSInteger kForwardSheetTag;
 extern const NSInteger kReportSheetTag;
 extern const NSInteger kSelectionDeleteSheetTag;
@@ -87,7 +86,6 @@ extern const NSInteger kReportTextAlertTag;
 extern const NSInteger kJoinLinkAlertTag;
 extern const NSInteger kModerationSheetTag;
 extern const NSInteger kModerationConfirmSheetTag;
-extern const NSInteger kAttachMoreSheetTag;
 extern const NSInteger kLocationSheetTag;
 extern const NSInteger kTextToolsSheetTag;
 extern const NSInteger kPinnedSheetTag;
