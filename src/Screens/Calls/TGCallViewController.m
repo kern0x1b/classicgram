@@ -13,6 +13,7 @@
 #import "TGCallService.h"
 #import "TGCallTonePlayer.h"
 #import "TGCallAudioRoute.h"
+#import "TGCallProblem.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -56,7 +57,7 @@ static UIWindow *sCallWindow = nil;
 @property (nonatomic, strong) UIView *ratingPanel;
 @property (nonatomic, strong) NSMutableArray *starButtons;
 @property (nonatomic, strong) NSMutableArray *problemButtons;
-@property (nonatomic, strong) NSArray *problemKeys;
+@property (nonatomic, strong) NSArray *problemKinds;
 @property (nonatomic, strong) UITextField *commentField;
 @property (nonatomic, strong) UIImageView *commentBackgroundView;
 @property (nonatomic, strong) UILabel *ratingTitleLabel;
@@ -682,8 +683,8 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	self.videoNoticeLabel.hidden = YES;
 
 	CGRect b = self.view.bounds;
-	self.problemKeys = [NSArray arrayWithObjects:@"echo", @"noise", @"interruptions",
-		@"distortedSpeech", @"silentRemote", @"dropped", nil];
+	self.problemKinds = @[ @(TGCallProblemKindEcho), @(TGCallProblemKindNoise), @(TGCallProblemKindInterruptions),
+		@(TGCallProblemKindDistortedSpeech), @(TGCallProblemKindSilentRemote), @(TGCallProblemKindDropped) ];
 
 	CGRect nameFrame = self.nameLabel.frame;
 	nameFrame.origin.y = 26;
@@ -875,8 +876,8 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 - (NSArray *)selectedProblems {
 	NSMutableArray *problems = [NSMutableArray array];
 	for (UIButton *chip in self.problemButtons) {
-		if (chip.selected && (NSUInteger)chip.tag < [self.problemKeys count])
-			[problems addObject:[self.problemKeys objectAtIndex:(NSUInteger)chip.tag]];
+		if (chip.selected && (NSUInteger)chip.tag < [self.problemKinds count])
+			[problems addObject:[self.problemKinds objectAtIndex:(NSUInteger)chip.tag]];
 	}
 	return problems;
 }
@@ -890,9 +891,11 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	if ([TGCall shared].endErrorMessage.length)
 		[info appendFormat:@"end_error=%@\n", [TGCall shared].endErrorMessage];
 	[info appendFormat:@"rating=%ld\n", (long)self.stars];
-	NSArray *problems = [self selectedProblems];
+	NSMutableArray *names = [NSMutableArray array];
+	for (NSNumber *kind in [self selectedProblems])
+		[names addObject:TGCallProblemName((TGCallProblemKind)kind.integerValue)];
 	[info appendFormat:@"problems=%@\n",
-		problems.count ? [problems componentsJoinedByString:@","] : @"none"];
+		names.count ? [names componentsJoinedByString:@","] : @"none"];
 	return info;
 }
 

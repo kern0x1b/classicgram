@@ -1,16 +1,20 @@
 #import "TGNetworkDerivation.h"
 #import "TDLib.h"
 
-TDNetworkType *TGNetworkTypeForKind(NSString *kind) {
-	NSString *name = [kind lowercaseString];
-	if ([name isEqualToString:@"none"])
-		return [[TDNetworkTypeNone alloc] init];
-	if ([name isEqualToString:@"mobile"])
-		return [[TDNetworkTypeMobile alloc] init];
-	if ([name isEqualToString:@"mobileroaming"] || [name isEqualToString:@"roaming"])
-		return [[TDNetworkTypeMobileRoaming alloc] init];
-	if ([name isEqualToString:@"wifi"])
-		return [[TDNetworkTypeWiFi alloc] init];
+TDNetworkType *TGNetworkTypeForKind(TDNetworkTypeKind kind) {
+	switch (kind) {
+		case TDNetworkTypeKindNetworkTypeNone:
+			return [[TDNetworkTypeNone alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobile:
+			return [[TDNetworkTypeMobile alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobileRoaming:
+			return [[TDNetworkTypeMobileRoaming alloc] init];
+		case TDNetworkTypeKindNetworkTypeWiFi:
+			return [[TDNetworkTypeWiFi alloc] init];
+		case TDNetworkTypeKindNetworkTypeOther:
+		case TDNetworkTypeKindUnknown:
+			return [[TDNetworkTypeOther alloc] init];
+	}
 	return [[TDNetworkTypeOther alloc] init];
 }
 

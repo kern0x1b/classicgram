@@ -1,24 +1,50 @@
 #import "TGCallProblem.h"
 #import "TDLib.h"
 
-TDCallProblem *TGCallProblemForName(NSString *name) {
-	if ([name isEqualToString:@"echo"])
-		return [[TDCallProblemEcho alloc] init];
-	if ([name isEqualToString:@"noise"])
-		return [[TDCallProblemNoise alloc] init];
-	if ([name isEqualToString:@"interruptions"])
-		return [[TDCallProblemInterruptions alloc] init];
-	if ([name isEqualToString:@"distortedSpeech"])
-		return [[TDCallProblemDistortedSpeech alloc] init];
-	if ([name isEqualToString:@"silentLocal"])
-		return [[TDCallProblemSilentLocal alloc] init];
-	if ([name isEqualToString:@"silentRemote"])
-		return [[TDCallProblemSilentRemote alloc] init];
-	if ([name isEqualToString:@"dropped"])
-		return [[TDCallProblemDropped alloc] init];
-	if ([name isEqualToString:@"distortedVideo"])
-		return [[TDCallProblemDistortedVideo alloc] init];
-	if ([name isEqualToString:@"pixelatedVideo"])
-		return [[TDCallProblemPixelatedVideo alloc] init];
+TDCallProblem *TGCallProblemForKind(TGCallProblemKind kind) {
+	switch (kind) {
+		case TGCallProblemKindEcho:
+			return [[TDCallProblemEcho alloc] init];
+		case TGCallProblemKindNoise:
+			return [[TDCallProblemNoise alloc] init];
+		case TGCallProblemKindInterruptions:
+			return [[TDCallProblemInterruptions alloc] init];
+		case TGCallProblemKindDistortedSpeech:
+			return [[TDCallProblemDistortedSpeech alloc] init];
+		case TGCallProblemKindSilentLocal:
+			return [[TDCallProblemSilentLocal alloc] init];
+		case TGCallProblemKindSilentRemote:
+			return [[TDCallProblemSilentRemote alloc] init];
+		case TGCallProblemKindDropped:
+			return [[TDCallProblemDropped alloc] init];
+		case TGCallProblemKindDistortedVideo:
+			return [[TDCallProblemDistortedVideo alloc] init];
+		case TGCallProblemKindPixelatedVideo:
+			return [[TDCallProblemPixelatedVideo alloc] init];
+	}
 	return nil;
+}
+
+NSString *TGCallProblemName(TGCallProblemKind kind) {
+	switch (kind) {
+		case TGCallProblemKindEcho:
+			return @"echo";
+		case TGCallProblemKindNoise:
+			return @"noise";
+		case TGCallProblemKindInterruptions:
+			return @"interruptions";
+		case TGCallProblemKindDistortedSpeech:
+			return @"distortedSpeech";
+		case TGCallProblemKindSilentLocal:
+			return @"silentLocal";
+		case TGCallProblemKindSilentRemote:
+			return @"silentRemote";
+		case TGCallProblemKindDropped:
+			return @"dropped";
+		case TGCallProblemKindDistortedVideo:
+			return @"distortedVideo";
+		case TGCallProblemKindPixelatedVideo:
+			return @"pixelatedVideo";
+	}
+	return @"";
 }
