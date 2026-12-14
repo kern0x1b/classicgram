@@ -17,7 +17,7 @@ export default (
       <Cell title={{key: "NetworkUsageSettings.Wifi"}} accessory="switch" value={dto.preloadOnWifi} onValueChange={{request: {call: delegate.setPreloadOnWifi, onFailure: ["reload"]}}} />
     </Section>
     <Section header={{key: "PrivacySettings.PrivacyTitle"}}>
-      <Cell title={{key: "PrivacySettings.LastSeenCloseFriends"}} accessory="disclosure" detail={dto.closeFriendsText} onPress={delegate.editCloseFriends} />
+      <Cell id="close_friends" title={{key: "PrivacySettings.LastSeenCloseFriends"}} accessory="disclosure" detail={dto.closeFriendsText} onPress={delegate.editCloseFriends} />
       <Cell title={{key: "Story.Privacy.ExcludedPeople"}} accessory="disclosure" detail={dto.hiddenCountText} onPress={delegate.openHiddenPosters} />
     </Section>
   </Screen>

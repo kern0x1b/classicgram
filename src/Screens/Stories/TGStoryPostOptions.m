@@ -223,6 +223,8 @@ static NSString *TGStoryPrivacyTitle(TGStoryPrivacy privacy) {
 			return;
 		}
 		[TGStoryContactPicker presentFrom:strongSelf
+							   anchorRect:[strongSelf rectForRowWithIdentifier:@"privacy"]
+							   anchorView:strongSelf.tableView
 									title:TGStr_Story_Privacy_CategorySelectedContacts()
 							  preselected:strongSelf.userIds
 								   picked:^(NSArray *userIds) {
@@ -259,6 +261,8 @@ static NSString *TGStoryPrivacyTitle(TGStoryPrivacy privacy) {
 - (void)changePrivacyExceptions {
 	__weak TGStoryPostOptions *weakSelf = self;
 	[TGStoryContactPicker presentFrom:self
+						   anchorRect:[self rectForRowWithIdentifier:@"hide_from"]
+						   anchorView:self.tableView
 								title:TGStr_Story_Privacy_HideFrom()
 						  preselected:self.userIds
 							   picked:^(NSArray *userIds) {

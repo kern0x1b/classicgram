@@ -9,6 +9,7 @@
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGTheme.h"
 #import "TGPlateMetrics.h"
 #import "TGSnackbar.h"
@@ -165,7 +166,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		initWithTitle:@"\U0001F4AC"
 				style:UIBarButtonItemStylePlain
 			   target:self
-			   action:@selector(addMessageArea)];
+			   action:@selector(addMessageArea:)];
 	_reactionButton = [[UIBarButtonItem alloc]
 		initWithTitle:@"\U00002764"
 				style:UIBarButtonItemStylePlain
@@ -375,7 +376,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	[alert show];
 }
 
-- (void)addMessageArea {
+- (void)addMessageArea:(UIBarButtonItem *)sender {
 	if ([self countOfKind:@"message"] >= kTGStoryAreaMaxMessages) {
 		[self showMessage:TGStr_Story_Areas_OnlyOneMessage()];
 		return;
@@ -384,24 +385,25 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	picker.allowsMultiplePicks = NO;
 	picker.requiredKind = @"channel";
 	__weak typeof(self) weakSelf = self;
+	UIBarButtonItem *anchorItem = sender;
 	picker.onPicked = ^(NSArray *chatIds) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || chatIds.count == 0)
 			return;
 		int64_t chatId = [[chatIds objectAtIndex:0] longLongValue];
-		[strongSelf dismissViewControllerAnimated:YES completion:^{
+		[strongSelf tg_dismissListControllerAnimated:YES completion:^{
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf == nil)
 				return;
-			[innerSelf presentMessagePickerForChat:chatId];
+			[innerSelf presentMessagePickerForChat:chatId fromBarButtonItem:anchorItem];
 		}];
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
-	[self presentViewController:nav animated:YES completion:nil];
+	[self tg_presentListController:nav fromBarButtonItem:sender];
 }
 
-- (void)presentMessagePickerForChat:(int64_t)chatId {
+- (void)presentMessagePickerForChat:(int64_t)chatId fromBarButtonItem:(UIBarButtonItem *)item {
 	TGStoryMessagePickerViewController *picker = [[TGStoryMessagePickerViewController alloc] init];
 	picker.chatId = chatId;
 	__weak typeof(self) weakSelf = self;
@@ -409,7 +411,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		[strongSelf dismissViewControllerAnimated:YES completion:^{
+		[strongSelf tg_dismissListControllerAnimated:YES completion:^{
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf == nil)
 				return;
@@ -422,7 +424,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
-	[self presentViewController:nav animated:YES completion:nil];
+	[self tg_presentListController:nav fromBarButtonItem:item];
 }
 
 - (void)addReactionArea {
