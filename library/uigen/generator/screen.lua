@@ -2581,6 +2581,11 @@ local function member_call(member)
     return head .. " {\n\t" .. body .. "\n}"
 end
 
+local function models_files(ctx, properties, model_classes, imports)
+    local data = {name = ctx.name, properties = properties, model_classes = model_classes, imports = imports}
+    return render.file("models.h", data), render.file("models.m", data)
+end
+
 local function list_files(ctx)
     local list = ctx.contract.list
     local item_properties = {}
@@ -2611,7 +2616,7 @@ local function list_files(ctx)
             assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
         end
     end
-    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;"}
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(" .. ctx.name .. "Models *container, NSError *error))completion;"}
     if ctx.selects then
         handler_members[#handler_members + 1] = "- (void)selectModel:(" .. list.model .. " *)model;"
     end
@@ -2683,7 +2688,8 @@ local function list_files(ctx)
         row_removals = ctx.row_removals == true,
         forwards = forwards,
     }
-    return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
+    local models_h, models_m = models_files(ctx, {{name = "models", Name = "Models", model = list.model}}, {list.model}, list.imports or {})
+    return render.file("list_bridge.h", data), render.file("list_bridge.m", data), models_h, models_m
 end
 
 local function lists_files(ctx)
@@ -2697,9 +2703,10 @@ local function lists_files(ctx)
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
-    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;"}
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(" .. ctx.name .. "Models *container, NSError *error))completion;"}
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
+    local container_properties = {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
     local display_dispatch, end_display_dispatch, change_dispatch, text_change_dispatch, mark_dispatch, focus_dispatch, dismiss_dispatch = {}, {}, {}, {}, {}, {}, {}
     local imports, seen_imports = {}, {}
@@ -2720,7 +2727,8 @@ local function lists_files(ctx)
         loading = list.loading or loading
         failed = list.failed or failed
         model_properties[#model_properties + 1] = "@property (nonatomic, copy) NSArray *" .. name .. "Models;"
-        model_assignments[#model_assignments + 1] = "strongSelf." .. name .. "Models = error ? nil : modelsByList[@\"" .. name .. "\"];"
+        model_assignments[#model_assignments + 1] = "strongSelf." .. name .. "Models = error ? nil : container." .. name .. ";"
+        container_properties[#container_properties + 1] = {name = name, Name = label, model = list.model}
         local has_position = false
         local assignments = {}
         if ctx.item_selected then
@@ -2862,7 +2870,8 @@ local function lists_files(ctx)
         remove_dispatch = remove_dispatch,
         forwards = forwards,
     }
-    return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data)
+    local models_h, models_m = models_files(ctx, container_properties, model_classes, imports)
+    return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data), models_h, models_m
 end
 
 function emit_screen(module, report, name, options)
@@ -2938,9 +2947,9 @@ function emit_screen(module, report, name, options)
     files[ctx.name .. "Controller.h"] = controller_header(ctx)
     files[ctx.name .. "Controller.m"] = controller_source(ctx)
     if ctx.contract.list then
-        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = list_files(ctx)
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"], files[ctx.name .. "Models.h"], files[ctx.name .. "Models.m"] = list_files(ctx)
     elseif ctx.contract.lists then
-        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = lists_files(ctx)
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"], files[ctx.name .. "Models.h"], files[ctx.name .. "Models.m"] = lists_files(ctx)
     end
     return files
 end

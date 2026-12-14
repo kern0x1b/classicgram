@@ -1,0 +1,13 @@
+#import <Foundation/Foundation.h>
+{{#model_classes}}
+
+@class {{.}};
+{{/model_classes}}
+
+@interface {{name}}Models : NSObject
+
+{{#properties}}
+@property (nonatomic, copy) NSArray *{{name}};
+{{/properties}}
+
+@end
