@@ -649,6 +649,13 @@ local slot_controller = slot_emit()["UGVenueController.m"]
 expect_has(slot_controller, "screen.tableHeaderSlotData = [AcmeHeaderData dataWithTitle:heading];\n\tscreen.tableHeaderSlotHeight = 76;", "a table header is slot data with a height")
 expect_has(slot_controller, "section1.headerSlotData = [AcmeSectionData dataWithCount:3 flag:YES];\n\tsection1.headerSlotHeight = 40;", "a section header slot is slot data with a height")
 expect_has(slot_controller, "#import \"AcmeHeaderData.h\"", "the slot data class is imported")
+local footer_slot_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableFooter={{type: "AcmeFooterData", factory: "dataWithTitle:", args: [dto.heading], height: 44}}>')
+local footer_slot_report, footer_slot_emit = check_and_emit(footer_slot_text)
+expect(#footer_slot_report.errors == 0, "a table footer slot passes the checker", table.concat(footer_slot_report.errors, "; "))
+local footer_slot_controller = footer_slot_emit()["UGVenueController.m"]
+expect_has(footer_slot_controller, "screen.tableFooterSlotData = [AcmeFooterData dataWithTitle:heading];\n\tscreen.tableFooterSlotHeight = 44;", "a table footer is slot data with a height")
+local footer_both_report, footer_both_emit = check_and_emit(replace(footer_slot_text, 'fidelity="settings_grouped_reload"', 'fidelity="settings_grouped_reload" footerHeight={20}'))
+expect(#footer_both_report.errors == 0 and refused(footer_both_emit), "a table footer and a footer height are refused together")
 local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', height: 76', ''))
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end

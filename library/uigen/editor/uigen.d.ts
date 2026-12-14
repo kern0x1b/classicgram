@@ -136,6 +136,7 @@ declare module "uigen" {
     rightItem?: Record<string, unknown>;
     rightItems?: ReadonlyArray<Record<string, unknown>>;
     tableHeader?: Record<string, unknown>;
+    tableFooter?: Record<string, unknown>;
     tableStyle?: "grouped" | "plain";
     title: TextValue;
   }

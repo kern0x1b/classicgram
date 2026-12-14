@@ -15,7 +15,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -2144,6 +2144,13 @@ local function build_method(ctx)
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
+    end
+    if props.tableFooter then
+        if props.footerHeight then
+            fail("a Screen takes a tableFooter or a footerHeight, not both")
+        end
+        body[#body + 1] = "screen.tableFooterSlotData = " .. slot_call(ctx, props.tableFooter, "tableFooter", "height") .. ";"
+        body[#body + 1] = "screen.tableFooterSlotHeight = " .. slot_height(props.tableFooter, "tableFooter", ctx) .. ";"
     end
     if props.footerHeight then
         local height = props.footerHeight

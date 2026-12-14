@@ -104,6 +104,8 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
 @property (nonatomic, assign) CGFloat tableFooterHeight;
+@property (nonatomic, strong) id<UGTableSlotData> tableFooterSlotData;
+@property (nonatomic, assign) CGFloat tableFooterSlotHeight;
 @property (nonatomic, strong) UGPhotoViewerData *photoViewerData;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) NSArray *segmentedTitles;

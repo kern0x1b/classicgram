@@ -48,6 +48,8 @@
 @property (nonatomic, strong) UGSegmentedSwitch *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableSegmentedBar;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
+@property (nonatomic, strong) UIView *tableFooterContainer;
+@property (nonatomic, strong) id<UGTableSlotData> tableFooterSlotShown;
 @property (nonatomic, strong) UGPhotoViewer *tablePhotoViewer;
 @property (nonatomic, weak) UIView *tablePhotoSourceView;
 @property (nonatomic, strong) UIView *tableBottomBar;
@@ -177,6 +179,13 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)updateTableFooter {
+	if (!self.screen.tableFooterSlotData) {
+		self.tableFooterContainer = nil;
+		self.tableFooterSlotShown = nil;
+	} else {
+		[self updateTableFooterSlot];
+		return;
+	}
 	CGFloat height = self.screen.tableFooterHeight;
 	UIView *footer = self.tableView.tableFooterView;
 	switch (UGTableScreenFooterAction(height, footer != nil, footer ? CGRectGetHeight(footer.frame) : 0)) {
@@ -191,6 +200,24 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, height)];
 	footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.tableView.tableFooterView = footer;
+}
+
+- (void)updateTableFooterSlot {
+	id<UGTableSlotData> data = self.screen.tableFooterSlotData;
+	CGFloat slotHeight = self.screen.tableFooterSlotHeight;
+	CGFloat width = self.tableView.bounds.size.width;
+	if (!self.tableFooterContainer || ![data isEqualToSlotData:self.tableFooterSlotShown]
+			|| fabs(CGRectGetHeight(self.tableFooterContainer.frame) - slotHeight) >= 0.5f) {
+		UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, slotHeight)];
+		container.backgroundColor = [UIColor clearColor];
+		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		UITableViewCell *slot = [self slotCellForData:data frame:CGRectMake(0, 0, width, slotHeight)];
+		[container addSubview:slot];
+		self.tableFooterContainer = container;
+		self.tableFooterSlotShown = data;
+	}
+	if (self.tableView.tableFooterView != self.tableFooterContainer)
+		self.tableView.tableFooterView = self.tableFooterContainer;
 }
 
 - (UIBarButtonItem *)barButtonForItem:(UGTableBarItem *)item tag:(NSInteger)tag selector:(SEL)selector {
