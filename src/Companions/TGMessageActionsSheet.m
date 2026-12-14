@@ -69,6 +69,8 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, weak) UIView *menuView;
 @end
 
+static const NSTimeInterval kMenuStillOpenCheckDelay = 0.2;
+
 @implementation TGMessageActionsSheet
 
 + (instancetype)sheetForMessage:(int64_t)messageId inChat:(int64_t)chatId {
@@ -229,7 +231,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(checkMenuStillOpen)
 											   object:nil];
-	[self performSelector:@selector(checkMenuStillOpen) withObject:nil afterDelay:0.2];
+	[self performSelector:@selector(checkMenuStillOpen) withObject:nil afterDelay:kMenuStillOpenCheckDelay];
 }
 
 - (void)checkMenuStillOpen {

@@ -40,6 +40,8 @@
 #import "TGChatService.h"
 #import "TGMessageService.h"
 
+static const NSTimeInterval kGlobalSearchDebounce = 0.35;
+
 @implementation TGSearchViewController (Searching)
 
 #pragma mark - recents
@@ -192,7 +194,7 @@
 	NSInteger generation = _generation;
 	NSString *query_ = _query;
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kGlobalSearchDebounce * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGSearchViewController *strongSelf = weakSelf;
 			if (!strongSelf)

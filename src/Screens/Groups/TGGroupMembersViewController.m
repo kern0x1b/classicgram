@@ -69,6 +69,8 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 @end
 
+static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
+
 @implementation TGGroupMembersViewController
 
 - (instancetype)init {
@@ -283,7 +285,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[self restoreListAfterSearch];
 		return;
 	}
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:0.3f];
+	[self performSelector:@selector(runSearch) withObject:nil afterDelay:kGroupMembersSearchDebounce];
 }
 
 - (void)runSearch {

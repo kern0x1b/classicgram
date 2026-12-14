@@ -16,6 +16,7 @@ static const NSTimeInterval kCopiedTitleSeconds = 1.2;
 @property (nonatomic, assign) BOOL showsCopied;
 @end
 
+
 @implementation TGQRCodeViewController
 
 - (id)initWithLink:(NSString *)link caption:(NSString *)caption {

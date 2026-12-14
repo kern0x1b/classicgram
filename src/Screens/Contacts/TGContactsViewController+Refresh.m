@@ -4,6 +4,8 @@
 #import "TGClient+UserStatus.h"
 #import "TGContactsService.h"
 
+static const NSTimeInterval kContactsReloadCoalesceDelay = 0.15;
+
 @implementation TGContactsViewController (Refresh)
 
 - (void)refreshTable {
@@ -19,7 +21,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(reloadTableNow)
 											   object:nil];
-	[self performSelector:@selector(reloadTableNow) withObject:nil afterDelay:0.15f];
+	[self performSelector:@selector(reloadTableNow) withObject:nil afterDelay:kContactsReloadCoalesceDelay];
 }
 
 - (void)reloadTableNow {
