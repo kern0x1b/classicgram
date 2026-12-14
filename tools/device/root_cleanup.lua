@@ -1,24 +1,3 @@
--- What classicgram's installs left behind on the phone. A dry run by default: it prints each path and its size and
--- deletes nothing. `--delete` removes the LEFTOVER bundles in /Applications only, and only with the phone claimed
--- (swap_app_files' rule). A LIVE path (a file an installed package owns) is never removed, and nothing inside the live
--- bundle is removed by this script at all.
---
--- The paths come from our packages and scripts, not from guesses:
---   com.kern0x1b.telegram      xmake.lua target Telegram installs /Applications/Telegram.app
---   telegramd                  daemon/relaunch: /private/var/revenant/libexec/telegramd (xmake.lua DAEMON_DIR), the LaunchDaemons plist
---                              and /etc/telegramd.conf (add_installfiles in xmake.lua)
---   telegramsystemcall         tweaks/system-call/packaging/DEBIAN/postinst: the MobileSubstrate dylib and filter
---   swap_app_files.lua         the staging folder: device.lua's SCRATCH_ROOT, one folder per holder
---   daemon/relaunch            the telegramd logs: /var/log/telegramd.log (and .log.1), .out and .err
--- Sections printed:
---   1. live: kept, owned by the installed packages.
---   2. leftovers on `/`: other Telegram*.app bundles in /Applications. The only thing `--delete` removes.
---   3. unowned files in /Applications/Telegram.app, per `dpkg -S`: listed, never removed here.
---   4. our leftovers on /var, not on `/`: the staging folders and the telegramd logs. Listed, never removed here.
--- The swap's backups are not on the phone: swap_app_files keeps them in its --backup-dir on the Mac, so none is listed.
--- Not ours, never listed or removed: revenant's runtimes (/usr/lib/revenant, /usr/lib/rev-fw, space.kern0x1b.rev) and
--- anything else the owner installed.
-
 local LIVE = {
     {path = "/Applications/Telegram.app", what = "the app bundle (com.kern0x1b.telegram)"},
     {path = "/private/var/revenant/libexec/telegramd", what = "telegramd (on /var; its folder is revenant's libexec)"},
@@ -28,7 +7,6 @@ local LIVE = {
     {path = "/Library/MobileSubstrate/DynamicLibraries/TelegramSystemCall.plist", what = "system-call tweak filter"},
 }
 
--- The swap's staging root, as revenant's device.lua names it: one folder per holder beneath it.
 local SCRATCH_ROOT = "/var/root/revenant-scratch"
 local BUNDLE = "/Applications/Telegram.app"
 
@@ -37,13 +15,10 @@ for _, item in ipairs(LIVE) do
     LIVE_SET[item.path] = true
 end
 
--- A leftover is another Telegram*.app in /Applications: a demo or harness copy our installs put there. Its name is the
--- only test; the live bundle is excluded by path.
 local function leftover_name(name)
     return name:match("^Telegram.*%.app$") ~= nil and name ~= "Telegram.app"
 end
 
--- The leftover paths among the names in /Applications.
 function leftovers(names)
     local found = {}
     for _, name in ipairs(names) do
@@ -55,19 +30,16 @@ function leftovers(names)
     return found
 end
 
--- True when a path may be deleted: a leftover in /Applications, never a live path, never outside /Applications.
 function deletable(file)
     if LIVE_SET[file] then return false end
     local name = file:match("^/Applications/([^/]+)$")
     return name ~= nil and leftover_name(name)
 end
 
--- True for a telegramd log in /var/log: telegramd.log, its rotation telegramd.log.N, and the launchd telegramd.out and .err.
 function telegramd_log(name)
     return name:match("^telegramd%.[%a]+$") ~= nil or name:match("^telegramd%.log%.%d+$") ~= nil
 end
 
--- The files `dpkg -S` reports as owned by no package: dpkg-query prints "no path found matching pattern <file>" for each.
 function unowned(output)
     local found = {}
     for line in tostring(output):gmatch("[^\r\n]+") do
@@ -85,7 +57,6 @@ local function shell_quote(value)
     return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
 end
 
--- The lines a listing prints. Any failure of the command raises: nothing here hides an error.
 local function lines_of(device, settings, command)
     local lines = {}
     local listing = device.run(settings, command, {capture = true})
@@ -95,11 +66,8 @@ local function lines_of(device, settings, command)
     return lines
 end
 
--- The size in KB of the regular files under a path on the phone, summed from `ls -lR` (the phone has no `du`). Each
--- regular file's line starts with "-" and carries its size in the fifth column.
 local function size_of(device, settings, file)
     local bytes = 0
-    -- the trailing slash makes ls follow a symlink such as Telegram13.app, which points into /var
     for line in tostring(device.run(settings, "ls -lR " .. shell_quote(file .. "/"), {capture = true})):gmatch("[^\r\n]+") do
         local fields = {}
         for field in line:gmatch("%S+") do
@@ -169,7 +137,6 @@ function main(...)
     if not bundle_there then
         print("  the bundle is not installed")
     else
-        -- -H: BUNDLE is a symlink into /private/var, and find without it stops at the link
         local files = lines_of(device, settings, "find -H " .. shell_quote(BUNDLE) .. " -type f")
         local stray = {}
         if #files > 0 then
