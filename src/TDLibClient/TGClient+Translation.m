@@ -108,11 +108,11 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 		TDGetOption *request = [[TDGetOption alloc] initWithName:@"language_pack_id"];
 		[weakSelf sendFunction:request
 			   typedCompletion:^(TDOptionValue *option, TDError *error) {
-						NSString *current = [option isKindOfClass:TDOptionValueString.class] ? ((TDOptionValueString *)option).value : nil;
-						if (!current.length)
-							current = [TGLocalization defaultLanguagePackId];
-						completion(packs ?: [NSArray array], current, failed);
-					}];
+				NSString *current = [option isKindOfClass:TDOptionValueString.class] ? ((TDOptionValueString *)option).value : nil;
+				if (!current.length)
+					current = [TGLocalization defaultLanguagePackId];
+				completion(packs ?: [NSArray array], current, failed);
+			}];
 	};
 
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
