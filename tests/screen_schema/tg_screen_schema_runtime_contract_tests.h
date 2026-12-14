@@ -10,6 +10,7 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void);
 TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void);
 TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void);
 TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void);
+TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void);
 TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexAndFocus(void);
 TGTestOutcome TGScreenSchemaRuntimeTestTextRowsAndLimits(void);
 TGTestOutcome TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse(void);

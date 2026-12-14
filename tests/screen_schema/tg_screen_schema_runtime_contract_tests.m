@@ -125,6 +125,15 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenFooterHeight(@"", 20, 8) == 8, "an empty footer text shows no footer, only the untitled spacing");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterHeight(nil, 20, 8) == 8, "a footer with no text shows no footer");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterHeight(@"Name is taken", 20, 8) == 20, "a footer with text takes its measured height");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

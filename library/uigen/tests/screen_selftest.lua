@@ -150,6 +150,10 @@ expect(#failure_report.errors == 0 and refused(failure_emit), "a save failure wi
 local image_report, image_emit = variant('<Section footer={{key: "VenueSetup.Text"}}>', '<Section footer={{key: "VenueSetup.Text"}}><Image source="x" />')
 expect(#image_report.errors == 0 and refused(image_emit), "an element outside the table rows is refused by the emitter")
 
+local footer_bound_report, footer_bound_emit = variant('<Section footer={{key: "VenueSetup.Text"}}>', '<Section footer={dto.error}>')
+expect(#footer_bound_report.errors == 0, "a section footer bound to a field passes the checker", table.concat(footer_bound_report.errors, "; "))
+expect(has(footer_bound_emit()["UGVenueController.m"], "footer:") and has(footer_bound_emit()["UGVenueController.m"], "content.error"), "a section footer bound to a field reads that field when the screen is built")
+
 local returns_report, returns_emit = variant("maxLength={96} fill />", 'maxLength={96} fill returns="next" />')
 expect(#returns_report.errors == 0, "a next return key passes the checker", table.concat(returns_report.errors, "; "))
 expect_has(returns_emit()["UGVenueController.m"], "returningToNext]", "a next return key is a row property")
