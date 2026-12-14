@@ -80,21 +80,25 @@
 	if (!messageId || !chatId)
 		return;
 
+	NSMutableArray *without = [self.reminders mutableCopy];
+	[without removeObject:reminder];
+	self.reminders = without;
+	[self redraw];
+
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.controller.view
 					  text:TGStr_Chat_DeletedForYou()
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  NSMutableArray *without = [weakSelf.reminders mutableCopy];
-												 [without removeObject:reminder];
-												 weakSelf.reminders = without;
-												 [weakSelf redraw];
-												 [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
+					  [TGMessageService deleteMessagesWithChatId:chatId messageIds:@[ @(messageId) ] revoke:NO completion:^(__unused TDOk *ok, TDError *error) {
 												 if (error)
 													 [weakSelf reloadReminders];
 											 }];
-				  }];
+				  }
+					onUndo:^{
+						  [weakSelf reloadReminders];
+					  }];
 }
 
 @end

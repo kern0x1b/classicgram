@@ -434,6 +434,7 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, assign) CGFloat swipeOffset;
 @property (nonatomic, assign) BOOL swipeArmed;
 @property (nonatomic, assign) NSInteger pressedRow;
+@property (nonatomic, strong) NSNumber *albumHighlightPending;
 @property (nonatomic, assign) int64_t peerMenuUserId;
 @property (nonatomic, copy) NSString *peerMenuName;
 @property (nonatomic, copy) NSString *heldLinkURL;

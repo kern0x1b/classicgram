@@ -275,9 +275,6 @@ const NSInteger kHistoryPageLimit = 60;
 	}
 	self.anchorToBottom = (self.openAnchorFetchId == 0 && !self.openAnchorIsUnread &&
 		self.openAnchorRestoreId == 0);
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ weakSelf.anchorToBottom = NO; });
 	if (changed) {
 		[self.table reloadData];
 		[self updateShortContentInset];

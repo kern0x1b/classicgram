@@ -632,6 +632,10 @@
 	for (TGMessagePresentation *m in self.messages)
 		if (![m.messageId isKindOfClass:NSNumber.class] || ![ids containsObject:m.messageId])
 			[left addObject:m];
+	NSMutableArray *removed = [NSMutableArray array];
+	for (TGMessagePresentation *m in self.messages)
+		if (![left containsObject:m])
+			[removed addObject:m];
 	self.messages = left;
 	[self endSelection];
 	[self updateEmptyState];
@@ -654,7 +658,7 @@
 															  [strongSelf reload];
 														  }
 													  }];
-				  }];
+				  } onUndo:^{ [weakSelf restoreDeletedMessages:removed]; }];
 }
 
 - (UIImage *)selectionGlyphChecked:(BOOL)checked {

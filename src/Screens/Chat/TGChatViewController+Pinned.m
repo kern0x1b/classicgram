@@ -332,24 +332,25 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	int64_t chatId = self.chatId;
 	int64_t messageId = self.pinnedMessageId;
 
+	[self purgeDeletedPinnedMessageId:messageId];
+
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
 					   text:TGStr_Chat_MessageUnpinned()
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   [weakSelf purgeDeletedPinnedMessageId:messageId];
 					   [TGMessageService unpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf || !error)
 													 return;
 												 [strongSelf loadPinnedMessage];
-														   [TGSnackbar showInView:strongSelf.view
+												 [TGSnackbar showInView:strongSelf.view
 																   text:TGStr_Toast_CouldNotUnpinMessage()
 																seconds:2
 															   onCommit:nil];
 											 }];
-				   }];
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 - (void)jumpToPinnedMessage:(TGMessagePresentation *)message withId:(int64_t)messageId {
@@ -635,21 +636,19 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	int64_t threadId = self.threadId;
 	int64_t savedTopicId = self.savedTopicId;
 
+	self.pinnedMessageId = 0;
+	self.pinnedMessages = @[];
+	self.pinnedIndex = 0;
+	[self leavePinnedListIfShowing];
+	[self hidePinnedBanner];
+
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
 					   text:TGStr_Topics_PinnedMessagesRemoved()
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   TGChatViewController *clearSelf = weakSelf;
-						   if (clearSelf) {
-							   clearSelf.pinnedMessageId = 0;
-							   clearSelf.pinnedMessages = @[];
-							   clearSelf.pinnedIndex = 0;
-							   [clearSelf leavePinnedListIfShowing];
-							   [clearSelf hidePinnedBanner];
-						   }
-						   void (^afterUnpin)(TDError *) = ^(TDError *error) {
+					   void (^afterUnpin)(TDError *) = ^(TDError *error) {
 						   TGChatViewController *strongSelf = weakSelf;
 						   if (!strongSelf || !error)
 							   return;
@@ -671,7 +670,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 						   return;
 					   }
 					   [TGMessageService unpinAllChatMessagesWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
-				   }];
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 @end
