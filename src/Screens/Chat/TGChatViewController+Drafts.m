@@ -327,13 +327,10 @@
 }
 
 - (void)presentSendAsPickerForSenders:(NSArray *)senders {
-	TGActionSheet *sheet = [[TGActionSheet alloc]
-				 initWithTitle:TGStr_Conversation_SendMessageAs()
-					  delegate:self
-			 cancelButtonTitle:nil
-		destructiveButtonTitle:nil
-			 otherButtonTitles:nil];
-	for (NSDictionary *sender in senders) {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSUInteger i = 0; i < senders.count; i++) {
+		NSDictionary *sender = senders[i];
 		BOOL current = [sender[@"senderId"] longLongValue] == self.currentSenderId &&
 			[sender[@"isChat"] boolValue] == self.currentSenderIsChat;
 		NSString *title = sender[@"name"];
@@ -342,11 +339,13 @@
 			displayTitle = TGStr_Chat_Current(title);
 		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount]))
 			displayTitle = TGStr_Chat_RequiresPremiumSuffix(title);
-		[sheet addButtonWithTitle:displayTitle];
+		NSInteger index = (NSInteger)i;
+		[actions addObject:[TGActionSheetAction actionWithTitle:displayTitle handler:^{
+			[weakSelf runSendAsPickerIndex:index];
+		}]];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSendAsSheetTag;
-	[sheet tg_showFromRect:self.sendButton.bounds inView:self.sendButton];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Conversation_SendMessageAs() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sendButton.bounds inView:self.sendButton];
 }
 
 - (void)runSendAsPickerIndex:(NSInteger)index {

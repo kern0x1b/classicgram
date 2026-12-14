@@ -31,7 +31,6 @@
 #import "TGMessageRowCell.h"
 #import "TGChatMessageLayout.h"
 #import "TGImageDecode.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGMosaicLayout.h"
 #import "TGCallViewController.h"
 #import "TGActionSheet.h"

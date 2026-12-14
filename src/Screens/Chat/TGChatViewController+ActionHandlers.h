@@ -11,7 +11,6 @@
 - (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
 - (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
 - (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)performAddOfferWithSendDate:(int64_t)sendDate;
 - (void)performApproveSuggestedPost;
 - (void)performDeclineSuggestedPostWithComment:(NSString *)comment;

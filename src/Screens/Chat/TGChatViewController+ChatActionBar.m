@@ -257,13 +257,15 @@
 	NSString *reportMessage = self.group
 		? TGStr_Conversation_ReportSpamGroupConfirmation()
 		: TGStr_Conversation_ReportSpamConfirmation();
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
-											   message:reportMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_ReportPeer_Report(), nil];
-	confirm.tag = kActionBarReportAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ReportSpam()
+		message:reportMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_ReportPeer_Report()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarReportSpam];
+		}];
 	[confirm show];
 }
 
@@ -292,15 +294,13 @@
 }
 
 - (void)actionBarBlockUser {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:
-			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kActionBarBlockSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in @[ TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle() ])
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runActionBarBlockOption:title];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName()) actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.actionBarView.bounds inView:self.actionBarView];
 }
 
@@ -371,13 +371,15 @@
 
 - (void)actionBarSharePhoneNumber {
 	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
-											   message:shareMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_Share_Title(), nil];
-	confirm.tag = kActionBarSharePhoneAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
+		message:shareMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_Share_Title()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarSharePhoneNumber];
+		}];
 	[confirm show];
 }
 

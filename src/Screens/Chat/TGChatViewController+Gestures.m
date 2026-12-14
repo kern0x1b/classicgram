@@ -65,20 +65,28 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return;
 	self.peerMenuUserId = userId;
 	self.peerMenuName = [TGContactsService nameForUserId:userId];
-	UIActionSheet *sheet =
-		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
-									delegate:self
-						   cancelButtonTitle:nil
-					  destructiveButtonTitle:nil
-						   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuOpenProfile()];
-	[sheet addButtonWithTitle:TGStr_UserInfo_SendMessage()];
-	if (!self.postingBlocked)
-		[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuMention()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kPeerMenuSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuOpenProfile() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuOpenProfile()];
+	}]];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_UserInfo_SendMessage() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_UserInfo_SendMessage()];
+	}]];
+	if (!self.postingBlocked) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuMention() handler:^{
+			[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuMention()];
+		}]];
+	}
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.peerMenuUserId = 0;
+		weakSelf.peerMenuName = nil;
+	};
+	[actions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil) actions:actions actionBlock:nil target:nil];
 	UIView *anchor = view ?: self.view;
-	[sheet tg_showFromRect:anchor.bounds inView:anchor];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:anchor.bounds inView:anchor];
 }
 
 - (void)runPeerMenuOption:(NSString *)chosen {

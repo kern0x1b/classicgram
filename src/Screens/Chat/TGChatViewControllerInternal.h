@@ -78,56 +78,8 @@ CGFloat TGRoundNoteRimWidth(void);
 UIColor *TGRoundNoteRimColour(void);
 UIImage *TGRoundNoteMuteBadge(void);
 
-extern const NSInteger kForwardSheetTag;
-extern const NSInteger kReportSheetTag;
-extern const NSInteger kSelectionDeleteSheetTag;
-extern const NSInteger kLinkSheetTag;
-extern const NSInteger kReportTextAlertTag;
-extern const NSInteger kJoinLinkAlertTag;
-extern const NSInteger kModerationSheetTag;
-extern const NSInteger kModerationConfirmSheetTag;
-extern const NSInteger kLocationSheetTag;
-extern const NSInteger kTextToolsSheetTag;
-extern const NSInteger kPinnedSheetTag;
-extern const NSInteger kSelectionMoreSheetTag;
-extern const NSInteger kVenueTitleAlertTag;
-extern const NSInteger kVenueAddressAlertTag;
-extern const NSInteger kChecklistAddAlertTag;
-extern const NSInteger kAddLanguagePackAlertTag;
-extern const NSInteger kPollAddOptionAlertTag;
-extern const NSInteger kAiSuggestionAlertTag;
-extern const NSInteger kAiRewriteStyleSheetTag;
 extern const NSInteger kAlbumSelectionLimit;
 extern const NSInteger kAlbumBatchLimit;
-extern const NSInteger kBotMenuSheetTag;
-extern const NSInteger kBotButtonsSheetTag;
-extern const NSInteger kBotPasswordAlertTag;
-extern const NSInteger kBotStartAlertTag;
-extern const NSInteger kAllowBotAlertTag;
-extern const NSInteger kTextLinksSheetTag;
-extern const NSInteger kPeerMenuSheetTag;
-extern const NSInteger kHeldLinkSheetTag;
-extern const NSInteger kFailedMessageSheetTag;
-extern const NSInteger kPinOptionsSheetTag;
-extern const NSInteger kActionBarBlockSheetTag;
-extern const NSInteger kActionBarReportAlertTag;
-extern const NSInteger kActionBarSharePhoneAlertTag;
-extern const NSInteger kEffectPickerSheetTag;
-extern const NSInteger kFactCheckAlertTag;
-extern const NSInteger kSendAsSheetTag;
-extern const NSInteger kApprovePostAlertTag;
-extern const NSInteger kDeclinePostAlertTag;
-extern const NSInteger kSuggestPostPriceAlertTag;
-extern const NSInteger kSuggestPostTimingSheetTag;
-extern const NSInteger kChecklistEditAlertTag;
-extern const NSInteger kChecklistDeleteTaskSheetTag;
-extern const NSInteger kChecklistTaskMenuSheetTag;
-extern const NSInteger kBankCardSheetTag;
-extern const NSInteger kGroupBotCommandsPickSheetTag;
-extern const NSInteger kQuoteOutdatedAlertTag;
-extern const NSInteger kWallpaperRevertAlertTag;
-extern const NSInteger kBotRequestPhoneAlertTag;
-extern const NSInteger kBotRequestLocationAlertTag;
 
 typedef NS_ENUM(NSInteger, TGComposeMode) {
 	TGComposeModeNew = 0,
@@ -140,7 +92,6 @@ extern const NSInteger kHistoryPageLimit;
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
 	UIScrollViewDelegate,
-	UIAlertViewDelegate,
 	UITextViewDelegate,
 	ABPeoplePickerNavigationControllerDelegate,
 	MPMediaPickerControllerDelegate,

@@ -373,58 +373,6 @@
 							}];
 }
 
-- (void)handleReportTextAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (!self.reportTextOptional && buttonIndex == alertView.cancelButtonIndex)
-		return;
-	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
-	NSString *text = @"";
-	if (wantsText && [alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		text = [alertView textFieldAtIndex:0].text;
-	[self reportMessages:self.reportMessageIds
-				 optionId:self.reportTextOptionId
-					 text:text];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kActionBarReportAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarReportSpam];
-		return;
-	}
-	if (alertView.tag == kActionBarSharePhoneAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarSharePhoneNumber];
-		return;
-	}
-	if (alertView.tag == kFactCheckAlertTag) {
-		[self handleFactCheckAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kApprovePostAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performApproveSuggestedPost];
-		return;
-	}
-	if (alertView.tag == kDeclinePostAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *comment = [alertView textFieldAtIndex:0].text;
-		[self performDeclineSuggestedPostWithComment:comment];
-		return;
-	}
-	if (alertView.tag == kSuggestPostPriceAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *priceText = [alertView textFieldAtIndex:0].text;
-		self.suggestPostStarCount = MAX(0, [priceText longLongValue]);
-		[self showSuggestPostTimingSheet];
-		return;
-	}
-	if (alertView.tag != kReportTextAlertTag)
-		return;
-	[self handleReportTextAlert:alertView buttonIndex:buttonIndex];
-}
-
 
 - (void)showAlertTitle:(NSString *)title message:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];

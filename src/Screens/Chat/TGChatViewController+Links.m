@@ -91,13 +91,18 @@
 		}
 		strongSelf.pendingBotStartLink = url;
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:botTitle
-						 message:TGStr_Chat_StartAChatWithThisBot()
-						delegate:strongSelf
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
-		ask.tag = kBotStartAlertTag;
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:botTitle
+													  message:TGStr_Chat_StartAChatWithThisBot()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_UserInfo_StartSecretChatStart()
+											  completionBlock:^(bool okButtonPressed) {
+												  NSString *pendingLink = weakMe.pendingBotStartLink;
+												  weakMe.pendingBotStartLink = nil;
+												  if (!okButtonPressed || !pendingLink.length)
+													  return;
+												  [weakMe startPendingBotLink:pendingLink];
+											  }];
 		[ask show];
 	}];
 }
@@ -172,18 +177,18 @@
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:nil];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSMutableArray *actions = [NSMutableArray array];
 		NSInteger shown = MIN((NSUInteger)8, targets.count);
-		for (NSInteger i = 0; i < shown; i++)
-			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kTextLinksSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		for (NSInteger i = 0; i < shown; i++) {
+			NSDictionary *linkTarget = [targets objectAtIndex:i];
+			[actions addObject:[TGActionSheetAction actionWithTitle:linkTarget[@"label"] handler:^{
+				[weakMe followTextTarget:linkTarget];
+				weakMe.tappedLinkTargets = nil;
+			}]];
+		}
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_PeerInfo_PaneLinks() actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
 }
 
@@ -468,13 +473,31 @@
 				return;
 			}
 			strongSelf.pendingLanguagePackId = packId;
-			TGAlertView *ask = [TGAlertView alloc];
-			ask = [ask initWithTitle:name
-							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
-							delegate:strongSelf
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Conversation_ApplyLocalization(), nil];
-			ask.tag = kAddLanguagePackAlertTag;
+			__weak typeof(strongSelf) weakMe = strongSelf;
+			TGAlertView *ask = [[TGAlertView alloc] initWithTitle:name
+														  message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
+												cancelButtonTitle:TGStr_Common_Cancel()
+													okButtonTitle:TGStr_Conversation_ApplyLocalization()
+												  completionBlock:^(bool okButtonPressed) {
+													  NSString *pendingPackId = weakMe.pendingLanguagePackId;
+													  weakMe.pendingLanguagePackId = nil;
+													  if (!okButtonPressed || !pendingPackId.length)
+														  return;
+													  [TGSettingsService applyLanguagePack:pendingPackId completion:^(BOOL success, BOOL packNotFound) {
+														  TGChatViewController *strongApply = weakMe;
+														  if (!strongApply)
+															  return;
+														  if (!success) {
+															  if (packNotFound) {
+																  [strongApply showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+															  } else {
+																  [TGSnackbar showInView:strongApply.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+															  }
+															  return;
+														  }
+														  [TGSnackbar showInView:strongApply.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
+													  }];
+												  }];
 			[ask show];
 		}];
 		return YES;
@@ -960,16 +983,25 @@
 			domain = [[NSURL URLWithString:url] host] ?: url;
 
 		strongSelf.pendingLinkURL = target;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:domain
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Web_OpenExternal(),
-			TGStr_GroupInfo_InviteLink_CopyLink(), nil];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kLinkSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSArray *actions = @[
+			[TGActionSheetAction actionWithTitle:TGStr_Web_OpenExternal() handler:^{
+				NSString *link = weakMe.pendingLinkURL;
+				weakMe.pendingLinkURL = nil;
+				if (!link.length)
+					return;
+				[weakMe openExternalLink:link];
+			}],
+			[TGActionSheetAction actionWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() handler:^{
+				NSString *link = weakMe.pendingLinkURL;
+				weakMe.pendingLinkURL = nil;
+				if (!link.length)
+					return;
+				[UIPasteboard generalPasteboard].string = link;
+			}]
+		];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:domain actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
 }
 

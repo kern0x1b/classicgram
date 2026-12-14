@@ -375,12 +375,12 @@
 		[self openInfoForMessageId:[[self.selectedIds firstObject] longLongValue]];
 		return;
 	}
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:nil
-										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionMoreSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_MessageDialogRetry() handler:^{
+		[weakSelf runSelectionMore:TGStr_Conversation_MessageDialogRetry()];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_More()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
@@ -608,16 +608,17 @@
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
 	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
 	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:destructiveTitle
-								   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *destructiveAction = [[TGActionSheetAction alloc] initWithTitle:destructiveTitle action:nil type:TGActionSheetActionTypeDestructive];
+	destructiveAction.handler = ^{
+		[weakSelf deleteSelectedForEveryone:[destructiveTitle isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
+	};
+	NSMutableArray *actions = [NSMutableArray arrayWithObject:destructiveAction];
 	if (offerForEveryone)
-		[sheet addButtonWithTitle:TGStr_ChatList_DeleteForMe()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionDeleteSheetTag;
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_ChatList_DeleteForMe() handler:^{
+			[weakSelf deleteSelectedForEveryone:NO];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_Delete()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }

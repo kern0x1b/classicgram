@@ -633,19 +633,19 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = canUnpinAll
-		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:TGStr_Chat_PanelUnpinAllMessages()
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil]
-		: [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil];
-	sheet.tag = kPinnedSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	if (canUnpinAll) {
+		TGActionSheetAction *unpinAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_PanelUnpinAllMessages() action:nil type:TGActionSheetActionTypeDestructive];
+		unpinAction.handler = ^{
+			[weakSelf unpinEverything];
+		};
+		[actions addObject:unpinAction];
+	}
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_PinnedListPreview_ShowAllMessages() handler:^{
+		[weakSelf showAllPinnedMessages];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned() actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.pinnedBanner.bounds inView:self.pinnedBanner];
 }
 
