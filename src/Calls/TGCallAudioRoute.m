@@ -3,6 +3,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
 #import "TGCall.h"
+#import "TGAudioSession.h"
 #import "TGLazyFramework.h"
 #import "TGNotificationCatalog.h"
 
@@ -46,11 +47,7 @@
 
 - (void)setSpeakerOn:(BOOL)speakerOn {
 	_speakerOn = speakerOn;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	[session overrideOutputAudioPort:(speakerOn
-											  ? AVAudioSessionPortOverrideSpeaker
-											  : AVAudioSessionPortOverrideNone)
-							   error:nil];
+	[[TGAudioSession shared] setSpeakerOverride:speakerOn];
 	if (self.established)
 		[self setProximityEnabled:!speakerOn];
 	else
@@ -63,11 +60,7 @@
 }
 
 - (void)audioRouteDidChange {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	BOOL speaker = NO;
-	for (AVAudioSessionPortDescription *output in session.currentRoute.outputs)
-		if ([output.portType isEqualToString:TGAVString(AVAudioSessionPortBuiltInSpeaker)])
-			speaker = YES;
+	BOOL speaker = [[TGAudioSession shared] isSpeakerRouted];
 	_speakerOn = speaker;
 	if (self.established)
 		[self setProximityEnabled:!speaker];
@@ -90,8 +83,7 @@
 - (void)reset {
 	if (_speakerOn) {
 		_speakerOn = NO;
-		AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-		[session overrideOutputAudioPort:AVAudioSessionPortOverrideNone error:nil];
+		[[TGAudioSession shared] setSpeakerOverride:NO];
 	}
 	[self setProximityEnabled:NO];
 }
