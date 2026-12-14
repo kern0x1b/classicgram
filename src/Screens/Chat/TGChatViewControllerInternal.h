@@ -789,7 +789,7 @@ BOOL TGChatIsPad(void);
 - (NSDictionary *)mosaicForRow:(NSInteger)row;
 - (CGSize)imageSizeForRow:(NSInteger)row;
 - (BOOL)dayHeadersOpenTheCalendar;
-- (void)openDayCalendarAroundDate:(NSTimeInterval)date;
+- (void)openDayCalendarAroundDate:(NSTimeInterval)date fromRow:(NSInteger)row;
 - (BOOL)messageCanTile:(TGMessagePresentation *)m;
 - (BOOL)scrollToMessageId:(int64_t)messageId;
 

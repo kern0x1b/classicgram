@@ -390,7 +390,7 @@
 			return;
 		case TGBubbleCellPartDayPlate: {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			[self openDayCalendarAroundDate:m.message.date];
+			[self openDayCalendarAroundDate:m.message.date fromRow:row];
 			return;
 		}
 		case TGBubbleCellPartComments:

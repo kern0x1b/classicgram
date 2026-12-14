@@ -171,7 +171,7 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 		!self.selecting && self.messagesBeforePinnedList == nil;
 }
 
-- (void)openDayCalendarAroundDate:(NSTimeInterval)date {
+- (void)openDayCalendarAroundDate:(NSTimeInterval)date fromRow:(NSInteger)row {
 	if (![self dayHeadersOpenTheCalendar] || date <= 0)
 		return;
 
@@ -186,6 +186,9 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 			[loadedDates addObject:when];
 	}
 
+	CGRect anchor = [self.table convertRect:[self.table rectForRowAtIndexPath:
+		[NSIndexPath indexPathForRow:row inSection:0]] toView:self.view];
+
 	__weak typeof(self) weakSelf = self;
 	[TGDayCalendarView showForChat:self.chatId
 					  savedTopicId:self.savedTopicId
@@ -193,6 +196,9 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 						aroundDate:date
 					   loadedDates:loadedDates
 					reachesPresent:[self historyWindowHoldsTheNewest]
+							inView:self.view
+						 asPopover:TGChatIsPad()
+						anchorRect:anchor
 						 onPickDay:^(NSTimeInterval seek, NSTimeInterval dayStart) {
 							 [weakSelf jumpToDayFrom:seek dayStart:dayStart];
 						 }];

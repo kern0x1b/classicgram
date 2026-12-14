@@ -293,6 +293,7 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 		[strongSelf resetForAccountSwitch];
 		[strongSelf.accountStorage discardDatabaseForScope:scope];
 		[TGDatabaseEncryptionKey deleteKeyForScope:scope];
+		[TGDatabaseDidReset postObject:nil];
 		[strongSelf resumeFromBackground];
 	}];
 }

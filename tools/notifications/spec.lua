@@ -134,6 +134,7 @@ function entries()
         }},
         {name = "TGContactsDidChangeNotification"},
         {name = "TGCustomEmojiImagesDidChangeNotification"},
+        {name = "TGDatabaseDidResetNotification"},
         {name = "TGDirectMessagesChatTopicsUpdatedNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
