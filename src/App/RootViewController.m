@@ -1,5 +1,6 @@
 #import "RootViewController.h"
 #import "TGClient.h"
+#import "TGTopController.h"
 #import "TGNotificationCatalog.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
@@ -149,7 +150,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		UISplitViewController *split = [self splitLayoutController];
 		self.tabBar.hidden = true;
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UIWindow *window = [UIApplication sharedApplication].keyWindow;
+			UIWindow *window = TGMainWindow();
 			if (window.rootViewController == self)
 				window.rootViewController = split;
 		});

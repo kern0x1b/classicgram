@@ -1,4 +1,5 @@
 #import "TGCallPeerStateText.h"
+#import "TGTopController.h"
 #import "TGTextFieldStyle.h"
 #import "TGStrings.h"
 #import "TGCallViewController.h"
@@ -16,7 +17,6 @@
 #import "TGLocalization.h"
 
 static UIWindow *sCallWindow = nil;
-static UIWindow *sCallPreviousKeyWindow = nil;
 
 @interface TGCallViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) id videoStateChangedObserverToken;
@@ -73,32 +73,23 @@ static UIWindow *sCallPreviousKeyWindow = nil;
 	if (sCallWindow != nil)
 		return;
 
-	UIWindow *host = [UIApplication sharedApplication].keyWindow;
-	if (host == nil)
-		host = [[UIApplication sharedApplication].windows firstObject];
-	if (host == nil)
-		return;
-
 	TGCallViewController *screen = [[TGCallViewController alloc]
 		initWithUserId:userId
 				  name:name
 			  outgoing:outgoing
 				 video:video];
 
-	UIWindow *window = [[UIWindow alloc] initWithFrame:host.bounds];
+	UIWindow *window = [[UIWindow alloc] initWithFrame:TGMainWindow().bounds];
 	window.windowLevel = UIWindowLevelNormal + 1.0f;
 	window.rootViewController = screen;
-	sCallPreviousKeyWindow = host;
 	sCallWindow = window;
 	[window makeKeyAndVisible];
 }
 
 + (void)hideCallWindow {
 	UIWindow *window = sCallWindow;
-	UIWindow *previous = sCallPreviousKeyWindow;
 	sCallWindow = nil;
-	sCallPreviousKeyWindow = nil;
-	[previous makeKeyAndVisible];
+	[TGMainWindow() makeKeyWindow];
 
 	[UIView animateWithDuration:0.3 animations:^{
 		window.alpha = 0.0f;
