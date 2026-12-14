@@ -13,6 +13,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageStamp.h"
+#import "TGChatRowText.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -156,7 +157,7 @@
 	resolved.pictureSize = [self imageSizeForRow:row];
 	resolved.bodyRichLayout = [self bodyLayoutFor:m mosaic:CGSizeZero picture:resolved.pictureSize];
 	resolved.pictureLoadFailed = [self pictureFailedFor:m] && ![self imageFor:m];
-	resolved.mediaBadgeText = [self mediaBadgeTextFor:m];
+	resolved.mediaBadgeText = TGMediaBadgeTextForMessage(m, [self fileStateFor:m]);
 
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	if (media.fileId && media.isAnimatedSticker)

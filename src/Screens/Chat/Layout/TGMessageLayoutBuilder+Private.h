@@ -34,6 +34,20 @@ CGFloat TGMessageLayoutHeaderHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutBubbleWidthBudget(TGChatLayoutContext *context);
 
 typedef struct {
+	BOOL mapCard;
+	BOOL burnsOnOpening;
+	BOOL sticker;
+	BOOL videoNote;
+	BOOL carriesPicture;
+	CGSize tile;
+	CGSize declared;
+	CGSize loaded;
+} TGMessagePictureInputs;
+
+CGSize TGMessageLayoutPictureDrawnSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context);
+CGSize TGMessageLayoutPictureSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context);
+
+typedef struct {
 	BOOL outgoing;
 	BOOL avatarIndented;
 	BOOL forwardOriginIsReachable;

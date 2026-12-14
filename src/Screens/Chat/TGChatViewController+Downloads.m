@@ -264,7 +264,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	CGFloat scale = [UIScreen mainScreen].scale;
 	if (scale < 1.0f)
 		scale = 1.0f;
-	return MAX(kImageMax, TGMessageLayoutBubbleWidthBudget([self tg_buildLayoutContext])) * scale;
+	return MAX(kMessageLayoutImageMax, TGMessageLayoutBubbleWidthBudget([self tg_buildLayoutContext])) * scale;
 }
 
 - (void)pictureFailed:(NSNumber *)fileId {
