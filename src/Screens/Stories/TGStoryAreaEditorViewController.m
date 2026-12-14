@@ -118,7 +118,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 			return;
 		if (error != nil) {
 			strongSelf->_linkAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[strongSelf showMessage:strongSelf->_linkAreaCountFailure];
+			[strongSelf showRefusalWithTitle:TGStr_Error_Story_AddArea() message:strongSelf->_linkAreaCountFailure];
 			[strongSelf updateCountControls];
 			return;
 		}
@@ -137,7 +137,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 			return;
 		if (error != nil) {
 			strongSelf->_reactionAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[strongSelf showMessage:strongSelf->_reactionAreaCountFailure];
+			[strongSelf showRefusalWithTitle:TGStr_Error_Story_AddArea() message:strongSelf->_reactionAreaCountFailure];
 			[strongSelf updateCountControls];
 			return;
 		}
@@ -318,13 +318,13 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)addLocationArea {
 	if ([self countOfKind:@"location"] >= kTGStoryAreaMaxLocations) {
-		[self showMessage:TGStr_Story_Areas_TooManyLocations()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Areas_TooManyLocations()];
 		return;
 	}
 
 	Class managerClass = TGCLClass(CLLocationManager);
 	if (!managerClass) {
-		[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
+		[self showRefusalWithTitle:TGStr_Error_Story_Location() message:nil];
 		return;
 	}
 	if (_locationManager == nil) {
@@ -346,7 +346,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
 	(void)error;
 	[manager stopUpdatingLocation];
-	[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
+	[self showRefusalWithTitle:TGStr_Error_Story_Location() message:nil];
 }
 
 - (void)placeLocationChipWithLatitude:(double)latitude longitude:(double)longitude {
@@ -360,12 +360,12 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)addLinkArea {
 	if (!self.premium) {
-		[self showMessage:TGStr_Story_Editor_TooltipPremiumExpiration()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Editor_TooltipPremiumExpiration()];
 		return;
 	}
 	if ([self countOfKind:@"link"] >= _linkAreaCountMax) {
 		NSString *value = TGStr_Story_Editor_TooltipLinkLimitValue(_linkAreaCountMax);
-		[self showMessage:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
 		return;
 	}
 	UIAlertView *alert = [[TGAlertView alloc]
@@ -383,7 +383,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)addMessageArea {
 	if ([self countOfKind:@"message"] >= kTGStoryAreaMaxMessages) {
-		[self showMessage:TGStr_Story_Areas_OnlyOneMessage()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Areas_OnlyOneMessage()];
 		return;
 	}
 	TGForwardPicker *picker = [[TGForwardPicker alloc] init];
@@ -436,7 +436,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		NSString *value = TGStr_Story_Editor_TooltipPremiumReactionLimitValue(_reactionAreaCountMax);
 		NSString *text = TGStr_Story_Editor_TooltipReachedReactionLimitText(value);
 		NSString *title = TGStr_Story_Editor_TooltipReachedReactionLimitTitle();
-		[self showMessage:[NSString stringWithFormat:@"%@ %@", title, text]];
+		[self showRefusalWithTitle:title message:text];
 		return;
 	}
 
@@ -602,6 +602,10 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)showMessage:(NSString *)message {
 	[TGSnackbar showInView:self.view text:message seconds:3 onCommit:nil];
+}
+
+- (void)showRefusalWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 - (void)donePressed {

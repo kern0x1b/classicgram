@@ -12,7 +12,7 @@
 #import "TGStarsService.h"
 #import "TGStarsDerivation.h"
 #import "TGPaymentsDerivation.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGStarsOverviewListBridge.h"
@@ -188,10 +188,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		strongSelf.subscriptionsLoaded = YES;
 		[strongSelf.subscriptions removeAllObjects];
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())];
 			[strongSelf refreshScreen];
 			return;
 		}

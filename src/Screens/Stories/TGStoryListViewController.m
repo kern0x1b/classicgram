@@ -13,6 +13,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGTheme.h"
 #import "RootViewController.h"
 #import "TGStoryHelpers.h"
@@ -37,6 +38,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	NSInteger _fromStoryId;
 	BOOL _loading;
 	BOOL _loadFailed;
+	NSString *_loadFailureText;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
 	void (^_firstLoadCompletion)(NSArray *, NSError *);
@@ -179,6 +181,19 @@ static TDError *TGStoryListMissingFailure(void) {
 
 #pragma mark - loading
 
+- (BOOL)loadFailed {
+	return _loadFailed && _rows.count > 0;
+}
+
+- (NSString *)loadFailedText {
+	return _loadFailureText;
+}
+
+- (void)retryLoadMore {
+	_loadFailed = NO;
+	[self loadMore];
+}
+
 - (TGStoryPageAppend)appendStoriesHandlerFailing:(NSString *)failure {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
@@ -189,10 +204,13 @@ static TDError *TGStoryListMissingFailure(void) {
 		strongSelf->_loading = NO;
 		if (error != nil) {
 			strongSelf->_loadFailed = YES;
-			[strongSelf showMessage:failure];
+			strongSelf->_loadFailureText = failure;
 			[strongSelf finishLoad];
+			if (strongSelf->_rows.count == 0)
+				[TGLoadFailureView showInView:strongSelf.view text:failure];
 			return;
 		}
+		[TGLoadFailureView hideInView:strongSelf.view];
 		if (stories.count > 0) {
 			[strongSelf->_rows addObjectsFromArray:stories];
 			NSDictionary *last = [stories objectAtIndex:stories.count - 1];
@@ -470,7 +488,7 @@ static TDError *TGStoryListMissingFailure(void) {
 	}
 
 	if (self.mode == TGStoryListExceptions) {
-		[self askMutingForChat:row];
+		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
 		return;
 	}
 
@@ -525,7 +543,7 @@ static TDError *TGStoryListMissingFailure(void) {
 				  }];
 }
 
-- (void)askMutingForChat:(NSDictionary *)chat {
+- (void)askMutingForChat:(NSDictionary *)chat anchor:(CGRect)anchor {
 	int64_t chatId = TGStoryChatId(chat, @"id");
 	if (chatId == 0)
 		return;
@@ -544,7 +562,7 @@ static TDError *TGStoryListMissingFailure(void) {
 						 [weakSelf reload];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 #pragma mark - albums
@@ -708,7 +726,7 @@ static TDError *TGStoryListMissingFailure(void) {
 						   }];
 }
 
-- (void)addStoryToAlbum:(NSInteger)storyId {
+- (void)addStoryToAlbum:(NSInteger)storyId anchor:(CGRect)anchor {
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGStoryService storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
@@ -724,13 +742,14 @@ static TDError *TGStoryListMissingFailure(void) {
 			return;
 		}
 
-		[strongSelf presentAlbumChooser:albums forStoryId:storyId inChat:chatId];
+		[strongSelf presentAlbumChooser:albums forStoryId:storyId inChat:chatId anchor:anchor];
 	}];
 }
 
 - (void)presentAlbumChooser:(NSArray *)albums
 				 forStoryId:(NSInteger)storyId
-					 inChat:(int64_t)chatId {
+					 inChat:(int64_t)chatId
+						 anchor:(CGRect)anchor {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
 	for (NSDictionary *album in albums) {
@@ -769,7 +788,7 @@ static TDError *TGStoryListMissingFailure(void) {
 						 actions:actions
 					 actionBlock:chosen
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 - (void)removeStoryFromAlbum:(NSInteger)storyId {
@@ -881,7 +900,7 @@ static TDError *TGStoryListMissingFailure(void) {
 						 if ([action isEqualToString:@"pin"])
 							 [strongSelf togglePinnedForStory:storyId];
 						 else if ([action isEqualToString:@"album"])
-							 [strongSelf addStoryToAlbum:storyId];
+							 [strongSelf addStoryToAlbum:storyId anchor:[strongSelf rectForRowWithIdentifier:[strongSelf identifierForRowAtIndex:index]]];
 						 else if ([action isEqualToString:@"unprofile"]) {
 							 [TGStoryService setStoryIsPostedToChatPageWithStoryPosterChatId:strongSelf.chatId storyId:(int32_t)storyId isPostedToChatPage:NO completion:^(__unused TDOk *ok, TDError *error) {
 								 TGStoryListViewController *innerSelf = weakSelf;
