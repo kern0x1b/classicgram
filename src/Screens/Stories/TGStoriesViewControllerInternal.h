@@ -7,8 +7,7 @@
 @class TDReportStoryResult;
 @class TDReportStoryResultOptionRequired;
 
-@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
+@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate> {
 	int64_t _chatId;
 	NSArray *_storyIds;
 	NSInteger _index;
@@ -254,10 +253,7 @@
 
 - (void)replacePhoto;
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handleReplacedPhotoInfo:(NSDictionary *)info;
 
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId;
 

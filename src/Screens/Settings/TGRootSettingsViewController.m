@@ -54,6 +54,7 @@
 #import "RootViewController.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
 
@@ -63,7 +64,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [RootViewController pushInDetail:target];
 }
 
-@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) TGRootListBridge *list;
 @property (nonatomic, strong) UIImage *accountPhoto;
@@ -72,9 +73,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 @property (nonatomic, strong) NSString *proxyDetail;
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, assign) NSInteger slotPendingSignOut;
-@property (nonatomic, assign) BOOL pickingProfilePhoto;
 @property (nonatomic, strong) NSArray *photoSheetActions;
-@property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) id connectionStateObserverToken;
 @property (nonatomic, strong) id accountSignOutFailedObserverToken;
 @property (nonatomic, strong) id accountsChangedObserverToken;
@@ -383,12 +382,14 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)presentProfilePhotoPickerFromSource:(UIImagePickerControllerSourceType)source {
-	self.pickingProfilePhoto = YES;
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self showPicker:picker];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:source mediaTypes:nil allowsEditing:YES
+							 anchorRect:[self rectForRowWithIdentifier:@"photo"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
+		if (image)
+			[weakSelf takeProfilePhoto:image];
+	}];
 }
 
 - (void)takeProfilePhoto:(UIImage *)image {
@@ -427,21 +428,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 #pragma mark - pickers and sheets
 
-- (void)showPicker:(UIImagePickerController *)picker {
-	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad || picker.sourceType == UIImagePickerControllerSourceTypeCamera) {
-		[self presentViewController:picker animated:YES completion:nil];
-		return;
-	}
-	[self dismissPickerPopover];
-	UIPopoverController *popover =
-		[[UIPopoverController alloc] initWithContentViewController:picker];
-	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self rectForRowWithIdentifier:@"photo"]
-		inView:self.tableView
-		permittedArrowDirections:UIPopoverArrowDirectionAny
-		animated:YES];
-}
-
 - (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
 	CGRect rect = [self rectForRowWithIdentifier:identifier];
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
@@ -449,35 +435,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		return;
 	}
 	[sheet showFromRect:rect inView:self.tableView animated:YES];
-}
-
-- (BOOL)dismissPickerPopover {
-	if (!self.pickerPopover)
-		return NO;
-	[self.pickerPopover dismissPopoverAnimated:YES];
-	self.pickerPopover = nil;
-	return YES;
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
-	UIImage *image = info[UIImagePickerControllerOriginalImage];
-	if (self.pickingProfilePhoto) {
-		self.pickingProfilePhoto = NO;
-		UIImage *edited = info[UIImagePickerControllerEditedImage];
-		if (edited)
-			image = edited;
-		if (image)
-			[self takeProfilePhoto:image];
-	}
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	self.pickingProfilePhoto = NO;
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
