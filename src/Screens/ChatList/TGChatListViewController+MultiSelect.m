@@ -217,7 +217,9 @@
 
 - (void)confirmDeleteSelectedChats:(NSArray *)ids {
 	NSString *text = TGStr_ChatList_DeletedChats(ids.count);
+	[self.chatsPendingDeletion addObjectsFromArray:ids];
 	[self endMultiSelect];
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view text:text seconds:5 kind:TGSnackbarKindDestructiveUndo onCommit:^{
 		__block NSInteger remaining = (NSInteger)ids.count;
@@ -228,6 +230,7 @@
 				if (error)
 					anyFailed = YES;
 				remaining--;
+				[strongSelf.chatsPendingDeletion removeObject:chatId];
 				if (remaining > 0 || !strongSelf)
 					return;
 				[strongSelf reload];
@@ -236,6 +239,9 @@
 				}
 			}];
 		}
+	} onUndo:^{
+		[weakSelf.chatsPendingDeletion minusSet:[NSSet setWithArray:ids]];
+		[weakSelf refreshScreen];
 	}];
 }
 

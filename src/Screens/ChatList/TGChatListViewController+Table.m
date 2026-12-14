@@ -733,16 +733,11 @@
 							  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_DeleteChat() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  }
 					  }];
-				  }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatListViewController *strongSelf = weakSelf;
-			if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
-				[strongSelf.chatsPendingDeletion removeObject:pendingId];
-				[strongSelf refreshScreen];
-			}
-		});
+				  } onUndo:^{
+		  TGChatListViewController *innerSelf = weakSelf;
+		  [innerSelf.chatsPendingDeletion removeObject:pendingId];
+		  [innerSelf refreshScreen];
+	  }];
 }
 
 @end
