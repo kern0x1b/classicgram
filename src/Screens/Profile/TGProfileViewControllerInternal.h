@@ -2,6 +2,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import "TGActionSheet.h"
 #import "TGProfileAction.h"
+#import "TGProfileMoreAction.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
 
@@ -222,7 +223,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)handleReportPhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)sendReportChatPhoto:(long long)fileId reason:(NSString *)reason text:(NSString *)text;
 - (void)showMoreMenuFrom:(UIView *)tile;
-- (void)runMoreAction:(NSString *)title;
+- (void)runMoreAction:(TGProfileMoreAction)action;
 - (void)promptToAddContact;
 - (void)pushContactFormEditing:(BOOL)editing;
 - (NSString *)setCustomPhotoTitle;
