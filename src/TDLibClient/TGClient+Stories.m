@@ -15,6 +15,7 @@
 #import "TGStoryDerivation.h"
 #import "TGStoryAlbum.h"
 #import "TGStoryRow.h"
+#import "TGStoryForward.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -248,7 +249,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *, NSString *, TDError *))completion {
+				   completion:(void (^)(NSArray<TGStoryForward *> *, NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetStoryPublicForwards alloc] initWithStoryPosterChatId:chatId
 																		   storyId:(int32_t)storyId
 																			offset:TGStoryText(offset)
@@ -260,32 +261,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDPublicForward *forward in result.forwards) {
-				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					TGStoryRow *story = [[TGStoryRow alloc] initWithStory:((TDPublicForwardStory *)forward).story];
-					if (story.storyId == 0)
-						continue;
-					[out addObject:@{
-						@"chatId" : @(story.chatId),
-						@"title" : @"",
-						@"date" : @(story.date),
-						@"isStory" : @YES,
-						@"storyId" : @(story.storyId),
-					}];
-					continue;
-				}
-				TDMessage *message = ((TDPublicForwardMessage *)forward).message;
-				if (!message)
-					continue;
-				[out addObject:@{
-					@"chatId" : @(message.chatId),
-					@"title" : @"",
-					@"date" : @(message.date),
-					@"isStory" : @NO,
-				}];
-			}
-			completion(out, result.nextOffset, nil);
+			completion([TGStoryForward forwardsOfPublicForwards:result.forwards], result.nextOffset, nil);
 		}];
 }
 

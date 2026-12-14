@@ -6,6 +6,7 @@
 @class TDError;
 @class TGStoryAlbum;
 @class TGStoryRow;
+@class TGStoryForward;
 @class TDInputStoryArea;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -62,7 +63,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^ _Nullable)(NSArray *forwards, NSString *nextOffset,
+				   completion:(void (^ _Nullable)(NSArray<TGStoryForward *> *forwards, NSString *nextOffset,
 					   TDError *_Nullable error))completion;
 
 #pragma mark - posting
