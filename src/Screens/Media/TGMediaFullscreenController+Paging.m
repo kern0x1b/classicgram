@@ -69,9 +69,26 @@
 		[_pagePool addObject:page];
 }
 
+- (NSString *)imageCacheKeyForIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)_items.count)
+		return nil;
+	return TGMediaImageUniqueIdForItem(_items[index], self.view.bounds.size.width, [UIScreen mainScreen].scale);
+}
+
+- (UIImage *)cachedImageForIndex:(NSInteger)index {
+	NSString *key = [self imageCacheKeyForIndex:index];
+	return key ? _imageCache[key] : nil;
+}
+
 - (void)trimImageCache {
-	for (NSNumber *key in _imageCache.allKeys) {
-		if (labs((long)([key integerValue] - _currentIndex)) > 3)
+	NSMutableSet *window = [NSMutableSet set];
+	for (NSInteger index = _currentIndex - 3; index <= _currentIndex + 3; index++) {
+		NSString *key = [self imageCacheKeyForIndex:index];
+		if (key)
+			[window addObject:key];
+	}
+	for (NSString *key in _imageCache.allKeys) {
+		if (![window containsObject:key])
 			[_imageCache removeObjectForKey:key];
 	}
 }
@@ -113,7 +130,7 @@
 		[_pagingView addSubview:page];
 		_visiblePages[key] = page;
 
-		UIImage *cached = _imageCache[key];
+		UIImage *cached = [self cachedImageForIndex:index];
 		if (cached) {
 			[page setPageImage:cached];
 			[self prefetchNeighboursOfIndex:index];
@@ -124,7 +141,7 @@
 	}
 }
 
-- (void)showMinithumbOnPage:(TGMediaPageView *)page forItem:(NSDictionary *)item {
+- (void)showMinithumbOnPage:(TGMediaPageView *)page forItem:(TGMediaViewItem *)item {
 	if (page.imageView.image)
 		return;
 	NSData *tiny = TGMediaMinithumbForItem(item).data;
@@ -137,22 +154,28 @@
 	page.showingMinithumb = YES;
 }
 
-- (NSNumber *)downloadFileIdForItem:(NSDictionary *)item {
-	if ([item[@"isVideo"] boolValue])
-		return item[@"thumbId"];
+- (NSNumber *)thumbFileNumberForItem:(TGMediaViewItem *)item {
+	return item.thumbFileId ? @(item.thumbFileId) : nil;
+}
 
-	return TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale) ?: item[@"fullId"];
+- (NSNumber *)downloadFileIdForItem:(TGMediaViewItem *)item {
+	if (item.isVideo)
+		return [self thumbFileNumberForItem:item];
+
+	int32_t photoFileId = TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale);
+	int32_t fileId = photoFileId ? photoFileId : item.fullFileId;
+	return fileId ? @(fileId) : nil;
 }
 
 - (void)loadImageForPageAtIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)_items.count)
 		return;
 
-	NSDictionary *item = _items[index];
+	TGMediaViewItem *item = _items[index];
 	NSNumber *fileId = [self downloadFileIdForItem:item];
-	if (![fileId isKindOfClass:NSNumber.class])
-		fileId = item[@"thumbId"];
-	if (![fileId isKindOfClass:NSNumber.class])
+	if (!fileId)
+		fileId = [self thumbFileNumberForItem:item];
+	if (!fileId)
 		return;
 
 	NSNumber *key = @(index);
@@ -167,8 +190,8 @@
 
 	[self showMinithumbOnPage:page forItem:item];
 
-	NSNumber *thumbId = item[@"thumbId"];
-	if ([thumbId isKindOfClass:NSNumber.class] && ![thumbId isEqual:fileId] &&
+	NSNumber *thumbId = [self thumbFileNumberForItem:item];
+	if (thumbId && ![thumbId isEqual:fileId] &&
 		(!page.imageView.image || page.showingMinithumb))
 		[self loadThumbnailForPageAtIndex:index fileId:thumbId];
 
@@ -179,7 +202,8 @@
 								   priority:(index == _currentIndex ? 32 : 8)
 								 completion:nil];
 
-	void (^handlePath)(NSString *) = [self pathHandlerForPageKey:key fileId:fileId maxSidePixels:maxSidePixels];
+	NSString *imageKey = TGMediaImageUniqueIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale);
+	void (^handlePath)(NSString *) = [self pathHandlerForPageKey:key fileId:fileId imageKey:imageKey maxSidePixels:maxSidePixels];
 
 	TDPhoto *photo = TGMediaPhotoForItem(item);
 	if (photo.sizes.count) {
@@ -203,6 +227,7 @@
 
 - (void (^)(NSString *))pathHandlerForPageKey:(NSNumber *)key
 									   fileId:(NSNumber *)fileId
+									 imageKey:(NSString *)imageKey
 								maxSidePixels:(CGFloat)maxSidePixels {
 	__weak typeof(self) weakSelf = self;
 	return ^(NSString *path) {
@@ -233,7 +258,8 @@
 					[innerSelf updateLoadingChrome];
 					return;
 				}
-				innerSelf.imageCache[key] = image;
+				if (imageKey)
+					innerSelf.imageCache[imageKey] = image;
 				[target setPageImage:image crossfade:(target.imageView.image != nil)];
 				[innerSelf updateLoadingChrome];
 			});
@@ -258,10 +284,10 @@
 				if (!strongSelf)
 					return;
 				TGMediaPageView *target = strongSelf.visiblePages[key];
-				if (!target || strongSelf.imageCache[key])
+				if (!target || [strongSelf cachedImageForIndex:index])
 					return;
 				if (index >= (NSInteger)strongSelf.items.count ||
-					![strongSelf.items[index][@"thumbId"] isEqual:thumbId])
+					![[strongSelf thumbFileNumberForItem:strongSelf.items[index]] isEqual:thumbId])
 					return;
 				if (target.imageView.image && !target.showingMinithumb)
 					return;
@@ -279,12 +305,12 @@
 	for (NSInteger index = _currentIndex - 1; index <= _currentIndex + 1; index++) {
 		if (index < 0 || index >= (NSInteger)_items.count)
 			continue;
-		NSDictionary *item = _items[index];
+		TGMediaViewItem *item = _items[index];
 		NSNumber *fullId = [self downloadFileIdForItem:item];
-		NSNumber *thumbId = item[@"thumbId"];
-		if ([fullId isKindOfClass:NSNumber.class])
+		NSNumber *thumbId = [self thumbFileNumberForItem:item];
+		if (fullId)
 			[wanted addObject:fullId];
-		if ([thumbId isKindOfClass:NSNumber.class])
+		if (thumbId)
 			[wanted addObject:thumbId];
 	}
 
@@ -303,13 +329,13 @@
 		if (at < 0 || at >= (NSInteger)_items.count)
 			continue;
 
-		NSDictionary *item = _items[at];
-		if ([item[@"isVideo"] boolValue])
+		TGMediaViewItem *item = _items[at];
+		if (item.isVideo)
 			continue;
 
-		NSNumber *fileId = item[@"fullId"];
-		if (![fileId isKindOfClass:NSNumber.class] || [fileId longLongValue] <= 0)
+		if (item.fullFileId <= 0)
 			continue;
+		NSNumber *fileId = @(item.fullFileId);
 		if ([_prefetchedFiles containsObject:fileId])
 			continue;
 
@@ -327,8 +353,9 @@
 	NSNumber *key = @(_currentIndex);
 	TGMediaPageView *page = _visiblePages[key];
 
-	BOOL failed = page && !_imageCache[key] && [_failedPages containsObject:key];
-	BOOL loading = page && !_imageCache[key] && page.loadingFileId && !failed;
+	BOOL cached = [self cachedImageForIndex:_currentIndex] != nil;
+	BOOL failed = page && !cached && [_failedPages containsObject:key];
+	BOOL loading = page && !cached && page.loadingFileId && !failed;
 
 	if (loading || failed) {
 		_progressLabel.text = @"";
@@ -377,9 +404,12 @@
 
 	_ringFileId = page.loadingFileId;
 
-	NSDictionary *item = [self currentItem];
-	if (![item[@"isVideo"] boolValue])
-		_ringFileId = TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale) ?: _ringFileId;
+	TGMediaViewItem *item = [self currentItem];
+	if (!item.isVideo) {
+		int32_t photoFileId = TGMediaPhotoFileIdForItem(item, self.view.bounds.size.width, [UIScreen mainScreen].scale);
+		if (photoFileId)
+			_ringFileId = @(photoFileId);
+	}
 
 	if (_progressRing.hidden) {
 		_progressRing.progress = 0.0f;

@@ -26,11 +26,11 @@ static NSDictionary *TGMediaItemsRawPhotoMessage(void) {
 	});
 }
 
-static void TGMediaItemsExpectTypedItem(TGTestOutcome *outcome, NSDictionary *item, const char *reason) {
+static void TGMediaItemsExpectTypedItem(TGTestOutcome *outcome, TGMediaViewItem *item, const char *reason) {
 	TGTestExpectTrue(outcome, item != nil, reason);
-	TGTestExpectTrue(outcome, [item[@"message"] isKindOfClass:TDMessage.class],
+	TGTestExpectTrue(outcome, [item.message isKindOfClass:TDMessage.class],
 		"the media item must carry a TDMessage, not the raw JSON");
-	TGTestExpectTrue(outcome, [((TDMessage *)item[@"message"]).content isKindOfClass:TDMessagePhoto.class],
+	TGTestExpectTrue(outcome, [item.message.content isKindOfClass:TDMessagePhoto.class],
 		"the carried message must hold typed photo content");
 	(void)TGMediaMinithumbForItem(item);
 }

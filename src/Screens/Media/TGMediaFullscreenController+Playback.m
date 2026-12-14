@@ -18,21 +18,20 @@
 		return;
 	}
 
-	NSDictionary *item = _items[_currentIndex];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:NSNumber.class])
+	TGMediaViewItem *item = _items[_currentIndex];
+	if (!item.fullFileId)
 		return;
 
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
-	[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
+	[TGFileDownloadService startDownloadingFile:item.fullFileId
 								   priority:32
 								 completion:nil];
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:item.fullFileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

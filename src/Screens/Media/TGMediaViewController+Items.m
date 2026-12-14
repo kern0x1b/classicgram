@@ -62,13 +62,13 @@ CGFloat TGMediaFullScreenWidth(void) {
 	return MAX(screen.width, screen.height);
 }
 
-TDPhoto *TGMediaPhotoForItem(NSDictionary *item) {
-	TDMessage *message = item[@"message"];
+TDPhoto *TGMediaPhotoForItem(TGMediaViewItem *item) {
+	TDMessage *message = item.message;
 	return [message.content isKindOfClass:TDMessagePhoto.class] ? ((TDMessagePhoto *)message.content).photo : nil;
 }
 
-TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item) {
-	TDMessageContent *content = ((TDMessage *)item[@"message"]).content;
+TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item) {
+	TDMessageContent *content = item.message.content;
 	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
 			return ((TDMessagePhoto *)content).photo.minithumbnail;
@@ -183,43 +183,50 @@ TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item) {
 	}
 }
 
-NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale) {
+NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale) {
+	if (item.isVideo)
+		return item.thumbUniqueId.length ? item.thumbUniqueId : nil;
 	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
-	return chosen ? @(chosen.photo.identifier) : nil;
+	NSString *unique = chosen.photo.remote.uniqueId;
+	return unique.length ? unique : nil;
 }
 
-NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale) {
+int32_t TGMediaPhotoFileIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale) {
+	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
+	return chosen ? chosen.photo.identifier : 0;
+}
+
+typedef struct {
+	int32_t thumbId;
+	int32_t fullId;
+	NSString *thumbUniqueId;
+	NSInteger duration;
+	BOOL isVideo;
+} TGMediaFileIds;
+
+static BOOL TGMediaPhotoFileIds(TDPhoto *photo, CGFloat scale, TGMediaFileIds *ids) {
 	if (photo.sizes.count == 0)
-		return nil;
+		return NO;
 	TDPhotoSize *small = TGBestPhotoSizeForWidthScale(photo.sizes, kMediaTileSide, scale);
 	TDPhotoSize *large = TGBestPhotoSizeForWidthScale(photo.sizes, TGMediaFullScreenWidth(), scale);
 
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"thumbId"] = @(small.photo.identifier);
-	NSString *thumbUnique = small.photo.remote.uniqueId;
-	if (thumbUnique.length)
-		fields[@"thumbUniqueId"] = thumbUnique;
-	fields[@"fullId"] = @(large.photo.identifier);
-	fields[@"fileType"] = TGFileTypePhoto;
-	return fields;
+	ids->thumbId = small.photo.identifier;
+	ids->thumbUniqueId = small.photo.remote.uniqueId ?: @"";
+	ids->fullId = large.photo.identifier;
+	ids->duration = 0;
+	ids->isVideo = NO;
+	return YES;
 }
 
-NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
-	int32_t duration, NSString *fileType) {
+static BOOL TGMediaMovingImageFileIds(TDThumbnail *thumbnail, TDFile *file, int32_t duration, TGMediaFileIds *ids) {
 	TDFile *thumbFile = TGDecodableThumbnailFile(thumbnail);
 
-	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	if (thumbFile)
-		fields[@"thumbId"] = @(thumbFile.identifier);
-	NSString *thumbUnique = thumbFile.remote.uniqueId;
-	if (thumbUnique.length)
-		fields[@"thumbUniqueId"] = thumbUnique;
-	if (file)
-		fields[@"fullId"] = @(file.identifier);
-	fields[@"duration"] = @(duration);
-	fields[@"fileType"] = fileType;
-	fields[@"isVideo"] = @(YES);
-	return fields;
+	ids->thumbId = thumbFile.identifier;
+	ids->thumbUniqueId = thumbFile.remote.uniqueId ?: @"";
+	ids->fullId = file.identifier;
+	ids->duration = duration;
+	ids->isVideo = YES;
+	return YES;
 }
 
 NSString *TGMediaSenderName(TDMessage *message) {
@@ -242,7 +249,7 @@ static TDMessage *TGMediaTypedMessage(id message) {
 		: [TDMessage decodeJSON:message source:TGDecodeSourceAnswer];
 }
 
-NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
+TGMediaViewItem *TGMediaItemFromMessage(NSDictionary *message) {
 	TDMessage *typed = TGMediaTypedMessage(message);
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
@@ -250,21 +257,21 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	TDMessageContent *content = typed.content;
 	CGFloat scale = [UIScreen mainScreen].scale;
 
-	NSMutableDictionary *fields = nil;
+	TGMediaFileIds ids = { 0, 0, @"", 0, NO };
+	BOOL found = NO;
 	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
-			fields = TGMediaPhotoFields(((TDMessagePhoto *)content).photo, scale);
+			found = TGMediaPhotoFileIds(((TDMessagePhoto *)content).photo, scale, &ids);
 			break;
 		case TDMessageContentKindMessageVideo: {
 			TDVideo *video = ((TDMessageVideo *)content).video;
-			fields = TGMediaMovingImageFields(video.thumbnail, video.video, video.duration,
-				TGFileTypeVideo);
+			found = TGMediaMovingImageFileIds(video.thumbnail, video.video, video.duration, &ids);
 			break;
 		}
 		case TDMessageContentKindMessageAnimation: {
 			TDAnimation *animation = ((TDMessageAnimation *)content).animation;
-			fields = TGMediaMovingImageFields(animation.thumbnail, animation.animation,
-				animation.duration, TGFileTypeAnimation);
+			found = TGMediaMovingImageFileIds(animation.thumbnail, animation.animation,
+				animation.duration, &ids);
 			break;
 		}
 		case TDMessageContentKindUnknown:
@@ -373,37 +380,28 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 			return nil;
 	}
 
-	if (!fields)
+	if (!found)
 		return nil;
 
-	NSNumber *thumbId = fields[@"thumbId"];
-	NSNumber *fullId = fields[@"fullId"];
-	NSInteger duration = [fields[@"duration"] integerValue];
-	BOOL isVideo = [fields[@"isVideo"] boolValue];
-	NSString *fileType = fields[@"fileType"];
-	NSString *thumbUniqueId = fields[@"thumbUniqueId"];
-
-	if (![thumbId isKindOfClass:NSNumber.class] && ![fullId isKindOfClass:NSNumber.class])
+	int32_t thumbId = ids.thumbId ? ids.thumbId : ids.fullId;
+	int32_t fullId = ids.fullId ? ids.fullId : ids.thumbId;
+	if (!thumbId && !fullId)
 		return nil;
 
 	NSString *caption = TGMessageContentCaption(content).text;
 	NSString *author = typed.isOutgoing ? @"" : TGMediaSenderName(typed);
 
-	NSMutableDictionary *item = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"message" : typed,
-		@"thumbId" : [thumbId isKindOfClass:NSNumber.class] ? thumbId : (fullId ?: @(0)),
-		@"fullId" : [fullId isKindOfClass:NSNumber.class] ? fullId : (thumbId ?: @(0)),
-		@"duration" : @(duration),
-		@"isVideo" : @(isVideo),
-		@"fileType" : fileType,
-	}];
-	if (caption)
-		item[@"caption"] = caption;
-	if (author)
-		item[@"author"] = author;
-	if ([thumbUniqueId isKindOfClass:NSString.class] && thumbUniqueId.length)
-		item[@"thumbUniqueId"] = thumbUniqueId;
-	return item;
+	return [TGMediaViewItem itemWithMessage:typed
+								thumbFileId:thumbId
+								 fullFileId:fullId
+							  thumbUniqueId:ids.thumbUniqueId
+								   duration:ids.duration
+									isVideo:ids.isVideo
+									caption:caption
+									 author:author
+									  burns:NO
+							   destructTimer:0
+								 destructIn:0];
 }
 
 NSArray *TGMediaScopeTitles(void) {
