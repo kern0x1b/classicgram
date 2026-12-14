@@ -7,7 +7,7 @@
 #import "TGMessagePresentation.h"
 
 NSString *TGPinnedDescriptor(TGMessagePresentation *target) {
-	NSString *descriptor = TGPinnedDescriptorForContentKind(target.kind);
+	NSString *descriptor = TGPinnedDescriptorForContentKind(target.message.content.kind);
 	if (descriptor.length)
 		return descriptor;
 
