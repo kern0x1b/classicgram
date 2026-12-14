@@ -102,8 +102,13 @@ static void TGColdStartRemoveWidthsPlist(void) {
 static void TGColdStartEnsureWidthsLoaded(void) {
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		TGChatCellWidthsLoad();
+		TGChatCellWidthsLoad(TGColdStartFreshMeasure);
 	});
+}
+
+static CGSize TGColdStartCachedMeasure(NSString *text, UIFont *font, CGSize limit,
+	NSLineBreakMode mode, NSInteger maxLines) {
+	return [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
 }
 
 static volatile BOOL gTGHostMeasureOnMain = YES;
@@ -185,7 +190,7 @@ TGTestOutcome TGColdStartTestWidthsPlistMatchesSynchronousPass(void) {
 	TGColdStartRemoveWidthsPlist();
 	TGColdStartEnsureWidthsLoaded();
 	for (NSString *text in texts)
-		TGChatCellMeasure(text, font, limit, mode, lines);
+		TGChatCellMeasure(text, font, limit, mode, lines, TGColdStartCachedMeasure);
 
 	TGColdStartResetProbe();
 	TGChatCellWidthsSetProbe(TGColdStartProbe);
@@ -209,7 +214,7 @@ TGTestOutcome TGColdStartTestWidthsPlistMatchesSynchronousPass(void) {
 		"the widths plist is byte-for-byte equal in content to a synchronous measurement pass");
 	BOOL cacheMatches = YES;
 	for (NSString *text in texts) {
-		CGSize size = TGChatCellMeasure(text, font, limit, mode, lines);
+		CGSize size = TGChatCellMeasure(text, font, limit, mode, lines, TGColdStartCachedMeasure);
 		CGSize wanted = TGColdStartExpectedSize(text, font);
 		if (fabs(size.width - wanted.width) > 0.5 || fabs(size.height - wanted.height) > 0.5)
 			cacheMatches = NO;
@@ -226,7 +231,7 @@ TGTestOutcome TGColdStartTestWidthVerificationRunsOffMain(void) {
 	NSLineBreakMode mode = NSLineBreakByWordWrapping;
 	NSArray *texts = TGColdStartWidthTexts(8, @"Thread");
 	for (NSString *text in texts)
-		TGChatCellMeasure(text, font, limit, mode, 1);
+		TGChatCellMeasure(text, font, limit, mode, 1, TGColdStartCachedMeasure);
 
 	TGColdStartResetProbe();
 	TGChatCellWidthsSetProbe(TGColdStartProbe);
@@ -247,7 +252,7 @@ TGTestOutcome TGColdStartTestWidthVerificationRunsOffMain(void) {
 		"the verifier finishes and applies its results on the main thread");
 	BOOL appliedValues = YES;
 	for (NSString *text in texts) {
-		CGSize size = TGChatCellMeasure(text, font, limit, mode, 1);
+		CGSize size = TGChatCellMeasure(text, font, limit, mode, 1, TGColdStartCachedMeasure);
 		CGSize wanted = TGColdStartExpectedSize(text, font);
 		if (fabs(size.width - wanted.width) > 0.5 || fabs(size.height - wanted.height) > 0.5)
 			appliedValues = NO;
@@ -264,11 +269,11 @@ TGTestOutcome TGColdStartTestWidthVerificationDiscardsStaleGeneration(void) {
 	NSLineBreakMode mode = NSLineBreakByCharWrapping;
 	NSArray *texts = TGColdStartWidthTexts(6, @"Stale");
 	for (NSString *text in texts)
-		TGChatCellMeasure(text, font, limit, mode, 1);
+		TGChatCellMeasure(text, font, limit, mode, 1, TGColdStartCachedMeasure);
 
 	NSMutableDictionary *before = [NSMutableDictionary dictionaryWithCapacity:texts.count];
 	for (NSString *text in texts)
-		before[text] = [NSValue valueWithCGSize:TGChatCellMeasure(text, font, limit, mode, 1)];
+		before[text] = [NSValue valueWithCGSize:TGChatCellMeasure(text, font, limit, mode, 1, TGColdStartCachedMeasure)];
 
 	TGColdStartResetProbe();
 	gTGHostAdvanceGeneration = YES;
@@ -284,7 +289,7 @@ TGTestOutcome TGColdStartTestWidthVerificationDiscardsStaleGeneration(void) {
 		"a generation change during measurement discards the stale result on the main thread");
 	BOOL unchanged = YES;
 	for (NSString *text in texts) {
-		CGSize size = TGChatCellMeasure(text, font, limit, mode, 1);
+		CGSize size = TGChatCellMeasure(text, font, limit, mode, 1, TGColdStartCachedMeasure);
 		CGSize earlier = [before[text] CGSizeValue];
 		if (fabs(size.width - earlier.width) > 0.5 || fabs(size.height - earlier.height) > 0.5)
 			unchanged = NO;
