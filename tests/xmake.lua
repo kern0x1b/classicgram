@@ -250,6 +250,8 @@ local host_sources = {
     "../src/Screens/Calls/TGCallEndText.m",
     "../src/Views/TGEmptyStateView.m",
     "../src/Utilities/TGRichText.m",
+    "../src/Layout/TGRichTextLayout.m",
+    "../src/Theme/TGRichTextPalette.m",
     "../src/Screens/Media/TGPlayerClock.m",
     "../src/Screens/Chat/TGLiveLocationFix.m",
     "../src/Screens/Chat/TGDiceEmoji.m",

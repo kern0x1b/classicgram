@@ -313,7 +313,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
 	return [TGRichTextLayout layoutWithText:styled width:width maxLines:1
 								  alignment:alignment
-							 expandedBlocks:nil];
+							 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 }
 
 - (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath {

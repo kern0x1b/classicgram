@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TDLib.h"
 #import "TGClient+Private.h"
 #import "TGChatOpenAnchor.h"
@@ -737,7 +738,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded];
+		expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];
