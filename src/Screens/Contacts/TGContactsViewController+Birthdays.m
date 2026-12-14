@@ -53,10 +53,6 @@
 	sheet.tag = 6;
 
 	CGFloat sheetWidth = self.navigationController.view.bounds.size.width;
-	if (sheetWidth < 1.0f)
-		sheetWidth = self.view.bounds.size.width;
-	if (sheetWidth < 1.0f)
-		sheetWidth = TGContactsScreenWidth();
 	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, sheetWidth, 44)];
 	bar.barStyle = UIBarStyleBlackTranslucent;
 	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]

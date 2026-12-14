@@ -51,10 +51,6 @@ BOOL TGContactsShowInDetailPane(UIViewController *sender,
 	return [RootViewController pushInDetail:target];
 }
 
-CGFloat TGContactsScreenWidth(void) {
-	return [UIScreen mainScreen].bounds.size.width;
-}
-
 UIImage *TGContactsScaledImage(NSString *name, CGFloat side) {
 	static NSMutableDictionary *cache = nil;
 	if (!cache)
