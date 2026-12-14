@@ -18,27 +18,27 @@ export default (
   <Screen title={dto.screenTitle} tableStyle="plain" fidelity="plain_rows">
     <Section id="headers" when={dto.hasHeaders} untitledHeader={0} untitledFooter={0}>
       <FlatList data={dto.rows} keyExtractor="identifier">
-        <Component when={item.isHeader} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} />
+        <Component when={item.isHeader} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} />
       </FlatList>
     </Section>
     <Section id="pinned" when={dto.hasPinned} untitledHeader={0} untitledFooter={0}>
       <FlatList data={dto.rows} keyExtractor="identifier">
-        <Component when={item.isPinned} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
+        <Component when={item.isPinned} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
       </FlatList>
     </Section>
     <Section id="pinnedReorder" when={dto.canReorderPinned} untitledHeader={0} untitledFooter={0} onReorder={delegate.movePinned}>
       <FlatList data={dto.rows} keyExtractor="identifier">
-        <Component when={item.isPinned} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
+        <Component when={item.isPinned} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
       </FlatList>
     </Section>
     <Section id="chats" when={dto.hasChats} untitledHeader={0} untitledFooter={0}>
       <FlatList data={dto.rows} keyExtractor="identifier">
-        <Component when={item.isChat} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
+        <Component when={item.isChat} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} removeTitle={item.removeTitle} removable={item.canRemove} onRemove={{remove: true}} />
       </FlatList>
     </Section>
     <Section id="search" when={dto.hasSearch} untitledHeader={0} untitledFooter={0}>
       <FlatList data={dto.rows} keyExtractor="identifier">
-        <Component when={item.isSearch} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} />
+        <Component when={item.isSearch} data={{type: "TGChatListRowData", factory: "dataWithModel:", args: [item.data]}} height={73} onPress={{select: true}} onDisplay={{display: true}} onEndDisplay={{endDisplay: true}} />
       </FlatList>
     </Section>
   </Screen>
