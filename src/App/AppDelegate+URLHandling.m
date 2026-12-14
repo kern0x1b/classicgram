@@ -1,6 +1,6 @@
 #import "TDLib.h"
 #import "AppDelegate+Private.h"
-#import "TGDebugScheme.h"
+#import "TGHarnessHooks.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -56,11 +56,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	if ([scheme isEqualToString:@"tg"] || [scheme isEqualToString:@"telegram"])
 		return [self handleTelegramLinkURL:url host:host];
 
-	if ([scheme isEqualToString:TGDebugURLScheme()] &&
-		[self respondsToSelector:@selector(handleDebugHarnessURL:)])
-		return [self handleDebugHarnessURL:url];
-
-	return NO;
+	return TGHarnessHandleURL(self, url);
 }
 
 - (BOOL)handleTelegramLinkURL:(NSURL *)url host:(NSString *)host {

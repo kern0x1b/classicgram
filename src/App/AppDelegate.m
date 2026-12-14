@@ -188,8 +188,7 @@
 	[self installClientStorageHooks];
 	[self installCrossLayerProviders];
 
-	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
-		[self installHarnessCommandWatcher];
+	TGHarnessInstall(self);
 
 	NSURL *launchURL = launchOptions[UIApplicationLaunchOptionsURLKey];
 	if ([launchURL isKindOfClass:[NSURL class]]) {
