@@ -73,8 +73,29 @@ How to add a screen:
 
 ## Hand-made screens
 
-`tools/screens/table_screen_gate.lua` refuses a view controller that uses `UITableView` and is not a subclass of a
-generated controller, unless it is listed here with the reason it stays hand-made.
+`tools/screens/screen_spec_gate.lua` refuses a view controller that is not a subclass of a generated controller, a
+direct subclass of a UIKit view controller or one that uses `UITableView`, unless it is listed here with the reason it
+stays hand-made. A list, a form or a settings page is a spec; what is listed here is not one.
+
+- `RootViewController`: the tab bar that holds the tabs and, on the iPad, the split between the chat list and the
+  chat. It shows no content of its own.
+- `TGDetailPlaceholderViewController`: the iPad detail pane shown while no chat is open: the wallpaper and one line.
+- `TGDayCalendarWindowController`: the root of the overlay window of the jump-to-date calendar, a month grid of days.
+- `TGAssetPicker`: picks several photos and videos from the library at once. `UIImagePickerController` of iOS 6 picks
+  one item, so the grid of library thumbnails stays custom.
+- `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: grids of animated thumbnails loaded
+  from TDLib files, the same panel the chat input uses. They are tiles, not rows.
+- `TGBusinessLocationPickerViewController`: a full-screen map with a pin fixed at its centre, moved by dragging the
+  map, as Maps drops a pin.
+- `TGCallViewController`: the call screen: the peer, the call state and the call buttons.
+- `TGVideoCaptureViewController`, `TGQRViewController`: the camera preview, for a round video and for a QR code.
+- `TGMediaFullscreenController`: the full-screen photo and video pager with its own zoom and paging.
+- `TGMediaSendPreviewViewController`: the media about to be sent, full screen, with its caption field.
+- `TGStoriesViewController`, `TGStoryAreaEditorViewController`: the full-screen story player and the editor that
+  places areas on a story picture.
+- `TGQuotePickerViewController`: selects a range of a message's text in a `UITextView` to quote.
+- `TGPasscodeLockViewController`: the passcode lock over the whole app.
+- `TGWebViewController`, `TGWebAppViewController`, `TGPaymentWebViewController`: a `UIWebView` with its toolbar.
 
 - `TGInstantViewController`: reads a TDLib page as a list of mixed blocks (text runs, photos, embeds) laid out by its
   own cells. The block grammar is the page's, not a settings table, so it stays custom. Its web-page part is the

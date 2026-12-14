@@ -1,4 +1,4 @@
-import("table_screen", {rootdir = os.scriptdir()})
+import("screen_spec", {rootdir = os.scriptdir()})
 import("generate", {rootdir = path.join(os.scriptdir(), "..", "..", "library", "uigen", "generator")})
 import("manifest", {rootdir = path.join(os.scriptdir(), "..", "..", "library", "uigen", "generator")})
 
@@ -28,18 +28,18 @@ end
 local generated = generated_classes()
 local found = {}
 for _, file in ipairs(source_files()) do
-    table_screen.scan_text(found, path.relative(file, ROOT), io.readfile(file))
+    screen_spec.scan_text(found, path.relative(file, ROOT), io.readfile(file))
 end
-local tables = table_screen.table_screens(found)
+local found_screens = screen_spec.screens(found)
 
 local docs = io.readfile(path.join(ROOT, "docs", "MAINTAINING.md"))
-local hand_made = table_screen.hand_made_names(docs)
+local hand_made = screen_spec.hand_made_names(docs)
 if not hand_made then
-    raise("docs/MAINTAINING.md has no '" .. table_screen.SECTION .. "' section listing the hand-made screens")
+    raise("docs/MAINTAINING.md has no '" .. screen_spec.SECTION .. "' section listing the hand-made screens")
 end
 
-local specced, listed, violations = table_screen.judge(tables, generated, hand_made)
+local specced, listed, violations = screen_spec.judge(found_screens, generated, hand_made)
 if #violations > 0 then
-    raise("a table screen has no uigen spec and is not listed as hand-made in docs/MAINTAINING.md:\n" .. table.concat(violations, "\n"))
+    raise("a screen has no uigen spec and is not listed as hand-made in docs/MAINTAINING.md:\n" .. table.concat(violations, "\n"))
 end
-print(string.format("table screen check passed: %d table controller(s) on generated classes, %d hand-made", specced, listed))
+print(string.format("screen check passed: %d controller(s) on generated classes, %d hand-made", specced, listed))

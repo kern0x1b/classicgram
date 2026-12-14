@@ -1,5 +1,15 @@
 SECTION = "## Hand-made screens"
 
+UIKIT_CONTROLLERS = {
+    UIViewController = true,
+    UITableViewController = true,
+    UITabBarController = true,
+    UINavigationController = true,
+    UISplitViewController = true,
+    UIPageViewController = true,
+    UICollectionViewController = true,
+}
+
 function owns_table(line)
     if string.find(line, "UITableView alloc", 1, true) then
         return true
@@ -17,8 +27,9 @@ function scan_text(found, rel, text)
         if class then
             current = class
             local super = string.match(line, "^@interface%s+[%w_]+%s*:%s*([%w_]+)")
-            if super and string.sub(class, -14) == "ViewController" then
-                found[class] = found[class] or {super = super, file = rel, uses = super == "UITableViewController"}
+            if super and (UIKIT_CONTROLLERS[super] or string.sub(class, -14) == "ViewController") then
+                found[class] = found[class] or {super = super, file = rel, uses = super == "UITableViewController",
+                    uikit = UIKIT_CONTROLLERS[super] == true}
             end
         elseif string.match(line, "^@end") then
             current = nil
@@ -29,14 +40,14 @@ function scan_text(found, rel, text)
     return found
 end
 
-function table_screens(found)
-    local tables = {}
+function screens(found)
+    local result = {}
     for name, entry in pairs(found) do
-        if entry.uses then
-            tables[name] = entry
+        if entry.uses or entry.uikit then
+            result[name] = entry
         end
     end
-    return tables
+    return result
 end
 
 function hand_made_names(docs_text)
@@ -50,27 +61,28 @@ function hand_made_names(docs_text)
     if stop then
         body = string.sub(body, 1, stop)
     end
-    for name in string.gmatch(body, "`(TG[%w_]+ViewController)`") do
+    for name in string.gmatch(body, "\n%- `([%w_]+)`") do
         names[name] = true
     end
     return names
 end
 
-function judge(tables, generated, hand_made)
+function judge(found_screens, generated, hand_made)
     local names = {}
-    for name in pairs(tables) do
+    for name in pairs(found_screens) do
         table.insert(names, name)
     end
     table.sort(names)
     local specced, listed, violations = 0, 0, {}
     for _, name in ipairs(names) do
-        local entry = tables[name]
+        local entry = found_screens[name]
         if generated[entry.super] then
             specced = specced + 1
         elseif hand_made[name] then
             listed = listed + 1
         else
-            table.insert(violations, entry.file .. ": " .. name .. " uses UITableView without a uigen spec (superclass " .. entry.super .. ")")
+            local what = entry.uses and "uses UITableView" or "is a view controller"
+            table.insert(violations, entry.file .. ": " .. name .. " " .. what .. " without a uigen spec (superclass " .. entry.super .. ")")
         end
     end
     return specced, listed, violations
