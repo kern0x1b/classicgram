@@ -13,7 +13,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true}
+local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true, editable = true, editableLeft = true, editableEnabled = true}
 local SECTION_PROPS = {footer = true, header = true, when = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
@@ -303,6 +303,20 @@ local function build_method(ctx)
     body[#body + 1] = "let screen = UGTableScreen.screen(withTitle: " .. title .. ", copiedText: nil, fidelity: " .. fidelity .. ")"
     if props.rightItem then
         right_item_lines(ctx, props.rightItem, body)
+    end
+    for _, flag in ipairs({"editable", "editableLeft"}) do
+        if props[flag] then
+            if props[flag].kind ~= "bool" or props[flag].value ~= true then
+                fail(flag .. " is true or not given")
+            end
+            body[#body + 1] = "screen." .. flag .. " = true"
+        end
+    end
+    if props.editableEnabled then
+        if not props.editable then
+            fail("editableEnabled needs editable, the Edit button it enables")
+        end
+        body[#body + 1] = "screen.editableDisabled = !(" .. expression(props.editableEnabled, ctx) .. ")"
     end
     for index, section in ipairs(root.children) do
         section_lines(ctx, section, index, body)

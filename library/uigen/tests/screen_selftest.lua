@@ -1506,7 +1506,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.heading} tableStyle="grouped">
+  <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload">
     <Section>
       <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
       <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
@@ -1517,9 +1517,20 @@ export default (
 local swift_module = reader.parse_module(swift_text, "venue.tsx")
 local swift_report = checker.check_module(swift_module, catalog, "venue.tsx")
 expect(#swift_report.errors == 0, "a Swift screen with a hidden-while-editing Cell passes the checker", table.concat(swift_report.errors, "; "))
-local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", {})["UGVenueController.swift"]
+local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", options)["UGVenueController.swift"]
 expect_has(swift_controller, "if !(isEditing) { ", "a Cell is hidden while the table is editing in the Swift target")
 expect_has(swift_controller, "if content.flag && !(isEditing) { ", "a Cell with when and hiddenWhen takes both conditions in the Swift target")
+local swift_edit_text = replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editable={true} editableLeft={true} editableEnabled={dto.flag}>')
+local swift_edit_module = reader.parse_module(swift_edit_text, "venue.tsx")
+local swift_edit_report = checker.check_module(swift_edit_module, catalog, "venue.tsx")
+expect(#swift_edit_report.errors == 0, "a Swift screen with an Edit button passes the checker", table.concat(swift_edit_report.errors, "; "))
+local swift_edit_controller = swift_screen.emit_swift_screen(swift_edit_module, swift_edit_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_edit_controller, "screen.editable = true", "a Swift screen is editable")
+expect_has(swift_edit_controller, "screen.editableLeft = true", "a Swift screen is editable on the left")
+expect_has(swift_edit_controller, "screen.editableDisabled = !(content.flag)", "a Swift Edit button is disabled while the bool field is false")
+local swift_alone_module = reader.parse_module(replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editableEnabled={dto.flag}>'), "venue.tsx")
+local swift_alone_report = checker.check_module(swift_alone_module, catalog, "venue.tsx")
+expect(refused(function () return swift_screen.emit_swift_screen(swift_alone_module, swift_alone_report, "Venue", options) end), "editableEnabled without editable is refused by the Swift emitter")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
