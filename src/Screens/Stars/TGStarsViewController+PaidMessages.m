@@ -121,7 +121,6 @@
 		strongController.actions = actions;
 		strongController.actionsComment =
 			TGStr_Stars_PaidMessages_AllowingAContactCannotBeUndone();
-		[strongController.tableView reloadData];
 	}];
 }
 
@@ -272,7 +271,6 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
-	[controller.tableView reloadData];
 	[TGStarsService disconnectAffiliateProgramWithUrl:url completion:^(__unused TDConnectedAffiliateProgram *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
@@ -281,7 +279,6 @@
 		if (error != nil) {
 			if (innerController) {
 				innerController.busy = NO;
-				[innerController.tableView reloadData];
 			}
 			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotDisconnectBot())];
 			return;
@@ -335,7 +332,6 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
-	[controller.tableView reloadData];
 	[TGStarsService connectAffiliateProgramForBotWithUserId:botUserId completion:^(TDConnectedAffiliateProgram *program, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
@@ -345,7 +341,6 @@
 			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			if (innerController) {
 				innerController.busy = NO;
-				[innerController.tableView reloadData];
 			}
 			return;
 		}
