@@ -87,9 +87,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	translatable:(BOOL)translatable
 	  completion:(void (^)(BOOL ok))completion {
 	TDToggleChatIsTranslatable *request = [[TDToggleChatIsTranslatable alloc] initWithChatId:chatId isTranslatable:translatable];
-	[self sendFunction:request completion:^(NSDictionary *result) {
+	[self sendFunction:request typedCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(error == nil);
 	}];
 }
 
@@ -126,7 +126,7 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 	if (!packId.length)
 		return;
 	TDSynchronizeLanguagePack *request = [[TDSynchronizeLanguagePack alloc] initWithLanguagePackId:packId];
-	[self sendFunction:request completion:nil];
+	[self send:request];
 }
 
 - (void)deleteLanguagePack:(NSString *)packId

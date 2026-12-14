@@ -100,6 +100,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *bridgeRecvCounts;
 @property (nonatomic, strong) NSLock *bridgeCountsLock;
 
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
 - (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *))completion;
 - (void)request:(NSDictionary *)request
 	   deadline:(NSTimeInterval)deadline
