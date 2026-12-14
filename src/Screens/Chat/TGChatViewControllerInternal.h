@@ -222,6 +222,7 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSMutableSet *quotesMissing;
 @property (nonatomic, strong) NSMutableSet *voiceFilesRequested;
 @property (nonatomic, strong) TGMessagePresentation *actionMessage;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, assign) int64_t replyToId;
 @property (nonatomic, copy) NSString *replyQuoteText;
 @property (nonatomic, copy) NSArray *replyQuoteEntities;

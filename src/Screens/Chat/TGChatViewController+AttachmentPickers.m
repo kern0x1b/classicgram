@@ -996,7 +996,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 												  period:[action integerValue]];
 		  }
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)startLiveLocationWithLatitude:(double)latitude

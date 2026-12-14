@@ -24,6 +24,7 @@
 @interface TGTopicsViewController () <UIAlertViewDelegate>
 
 @property (nonatomic, strong) NSArray *topics;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, strong) NSArray *searchResults;
 @property (nonatomic, copy) NSString *searchQuery;
 @property (nonatomic, assign) BOOL searching;
@@ -110,6 +111,7 @@
 - (BOOL)topicIsMuted:(TDForumTopic *)topic;
 - (NSInteger)pinnedCount;
 - (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier;
 - (void)appendMenuItemsForTopic:(TDForumTopic *)topic intoItems:(NSMutableArray *)items keys:(NSMutableArray *)keys;
 - (void)runTopicAction:(NSString *)key;
 - (void)openTopicInfoForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;

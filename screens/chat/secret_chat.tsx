@@ -19,8 +19,8 @@ export default (
       <Cell title={{key: "SavedMessages.OpenChat"}} accessory="disclosure" detail={dto.openDetail} onPress={delegate.openChat} />
     </Section>
     <Section header={dto.autodeleteHeader} footer={dto.autodeleteFooter}>
-      <Cell title={{key: "AutoremoveSetup.Title"}} accessory="disclosure" detail={dto.ttlDetail} onPress={delegate.chooseTTL} />
-      <Cell title={{key: "SecretChat.DefaultForNewChats"}} accessory="disclosure" detail={dto.defaultDetail} onPress={delegate.chooseDefaultTTL} />
+      <Cell id="ttl" title={{key: "AutoremoveSetup.Title"}} accessory="disclosure" detail={dto.ttlDetail} onPress={delegate.chooseTTL} />
+      <Cell id="default_ttl" title={{key: "SecretChat.DefaultForNewChats"}} accessory="disclosure" detail={dto.defaultDetail} onPress={delegate.chooseDefaultTTL} />
     </Section>
     <Section untitledHeader={14}>
       <Cell title={{key: "SecretChat.Terminate"}} destructive onPress={delegate.confirmTerminate} />

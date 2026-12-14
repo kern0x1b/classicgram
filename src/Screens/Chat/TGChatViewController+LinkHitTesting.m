@@ -151,7 +151,7 @@
 		[sheet addButtonWithTitle:TGStr_Conversation_AddToReadingList()];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kHeldLinkSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (Class)readingListClass {
@@ -164,7 +164,7 @@
 	if (!url.length)
 		return;
 	if ([chosen isEqualToString:TGStr_Conversation_LinkDialogOpen()]) {
-		[self openLink:url];
+		[self openLink:url anchorRect:self.sheetAnchorRect anchorView:self.view];
 		return;
 	}
 	if ([chosen isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
@@ -224,7 +224,7 @@
 	[sheet addButtonWithTitle:TGStr_Chat_Context_Card_Copy()];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kBankCardSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runBankCardOptionIndex:(NSInteger)index {
@@ -235,7 +235,7 @@
 	if (index >= 0 && index < (NSInteger)actions.count) {
 		NSString *url = ((TDBankCardActionOpenUrl *)actions[(NSUInteger)index]).url;
 		if (url.length)
-			[self openLink:url];
+			[self openLink:url anchorRect:self.sheetAnchorRect anchorView:self.view];
 		return;
 	}
 	if (number.length) {

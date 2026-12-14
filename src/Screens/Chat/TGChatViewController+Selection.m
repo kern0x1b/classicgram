@@ -462,6 +462,7 @@
 		return;
 	self.forwardMessageId = 0;
 	self.forwardIds = [ids copy];
+	[self anchorSheetToView:[self selectionForwardButton]];
 	[self showForwardOptions];
 }
 

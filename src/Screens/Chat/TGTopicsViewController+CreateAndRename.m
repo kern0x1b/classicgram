@@ -153,8 +153,10 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 						  target:self];
 	self.currentActionSheet = sheet;
 
-	UIView *view = self.navigationController.view;
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	if (editing)
+		[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	else
+		[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItems.firstObject inView:self.view];
 }
 
 - (NSInteger)iconColourForName:(NSString *)name {

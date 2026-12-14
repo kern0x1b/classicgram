@@ -1090,6 +1090,8 @@ static void TGWatchForIncomingCalls(void) {
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self.window.rootViewController
+						anchorRect:CGRectZero
+						anchorView:nil
 						completion:^(int64_t addedChatId, TDError *addError) {
 							AppDelegate *strongSelf = weakSelf;
 							if (!strongSelf)

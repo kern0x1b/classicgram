@@ -16,6 +16,7 @@
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGReactionListViewController () <TGReactionListListHandler> {
 	int64_t _chatId;
@@ -97,10 +98,7 @@
 }
 
 - (void)close {
-	if ([self respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[self dismissViewControllerAnimated:YES completion:nil];
-	else
-		[self dismissModalViewControllerAnimated:YES];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 #pragma mark filters

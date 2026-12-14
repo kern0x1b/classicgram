@@ -154,7 +154,8 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[sheet addButtonWithTitle:title];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachSheetTag;
-	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
+	[self anchorSheetToRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 	if (startedAt > 0)
 		NSLog(@"PERF attach sheet up in %.0f ms",
 			([NSDate timeIntervalSinceReferenceDate] - startedAt) * 1000.0);
@@ -278,7 +279,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	if (sheet.tag == kTextLinksSheetTag) {
 		if (index >= 0 && index < (NSInteger)self.tappedLinkTargets.count)
-			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index]];
+			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index] anchorRect:self.sheetAnchorRect anchorView:self.view];
 		self.tappedLinkTargets = nil;
 		return;
 	}
@@ -487,7 +488,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[sheet addButtonWithTitle:title];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachMoreSheetTag;
-	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runAttachMore:(NSString *)chosen {

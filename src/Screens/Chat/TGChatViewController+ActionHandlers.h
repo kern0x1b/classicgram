@@ -1,6 +1,9 @@
 #import "TGChatViewControllerInternal.h"
 
 @interface TGChatViewController (ActionHandlers)
+- (void)anchorSheetToView:(UIView *)view;
+- (void)anchorSheetToRect:(CGRect)rect inView:(UIView *)view;
+- (void)anchorSheetToRow:(NSInteger)row;
 - (void)forwardWithCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions;
 - (void)runPinOption:(NSString *)chosen;
 - (void)runSuggestPostTimingOption:(NSString *)title;

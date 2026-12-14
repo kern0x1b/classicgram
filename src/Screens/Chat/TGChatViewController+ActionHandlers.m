@@ -54,11 +54,26 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 
 @implementation TGChatViewController (ActionHandlers)
 
+- (void)anchorSheetToView:(UIView *)view {
+	[self anchorSheetToRect:view.bounds inView:view];
+}
+
+- (void)anchorSheetToRect:(CGRect)rect inView:(UIView *)view {
+	self.sheetAnchorRect = [view convertRect:rect toView:self.view];
+}
+
+- (void)anchorSheetToRow:(NSInteger)row {
+	if (row == NSNotFound)
+		return;
+	[self anchorSheetToRect:[self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]] inView:self.table];
+}
+
 - (void)performMessageAction:(NSString *)action {
 	TGMessagePresentation *m = self.actionMessage;
 	if (![m.messageId isKindOfClass:NSNumber.class])
 		return;
 	int64_t messageId = m.message.identifier;
+	[self anchorSheetToRow:[self rowForMessageId:messageId]];
 	NSString *bodyText = [self originalTextOf:m];
 	__weak typeof(self) weakSelf = self;
 
@@ -324,7 +339,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 		TGStr_SuggestPost_SetTime_Label(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSuggestPostTimingSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runSuggestPostTimingOption:(NSString *)title {
@@ -585,7 +600,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 														 [sheet addButtonWithTitle:title];
 													 sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Done()];
 													 sheet.tag = kModerationSheetTag;
-													 [sheet tg_showFromRect:CGRectMake(CGRectGetMidX(innerSelf.view.bounds), CGRectGetMidY(innerSelf.view.bounds), 1, 1) inView:innerSelf.view];
+													 [sheet tg_showFromRect:innerSelf.sheetAnchorRect inView:innerSelf.view];
 												 }];
 							  }];
 }
@@ -609,7 +624,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kModerationConfirmSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)performModerationAction:(NSString *)action {
@@ -715,7 +730,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 		TGStr_Conversation_ForwardOptions_HideCaption(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kForwardSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)forwardWithCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions {

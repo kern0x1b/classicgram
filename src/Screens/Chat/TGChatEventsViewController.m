@@ -26,6 +26,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGChatService.h"
 #import "TDLib.h"
+#import "UIViewController+TGListPopover.h"
 
 static const CGFloat kTGChatEventsInfoSide = 36.0f;
 static const CGFloat kTGChatEventsInfoInset = 14.0f;
@@ -784,7 +785,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:controller];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromBarButtonItem:self.navigationItem.rightBarButtonItem];
 }
 
 @end

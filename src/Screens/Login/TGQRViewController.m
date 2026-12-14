@@ -415,9 +415,9 @@
 		if (strongSelf.navigationController)
 			[strongSelf.navigationController pushViewController:chat animated:YES];
 		else
-			[strongSelf presentModalViewController:
+			[strongSelf presentViewController:
 					[[UINavigationController alloc] initWithRootViewController:chat]
-								  animated:YES];
+									 animated:YES completion:nil];
 	}];
 }
 
