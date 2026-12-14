@@ -22,7 +22,7 @@
 
 + (void)emojiStatusStickerForCurrentUserWithCompletion:(void (^)(TDSticker *_Nullable sticker, TDError *_Nullable error))completion;
 
-+ (void)profileInfoWithPersonalChatTitleWithCompletion:(void (^)(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo, NSString *_Nullable personalChatTitle))completion;
++ (void)profileInfoWithPersonalChatTitleWithCompletion:(void (^)(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo))completion titleCompletion:(void (^)(NSString *_Nullable personalChatTitle))titleCompletion;
 
 @end
 

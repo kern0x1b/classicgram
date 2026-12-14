@@ -138,19 +138,16 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 	}];
 }
 
-+ (void)profileInfoWithPersonalChatTitleWithCompletion:(void (^)(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo, NSString *_Nullable personalChatTitle))completion {
++ (void)profileInfoWithPersonalChatTitleWithCompletion:(void (^)(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo))completion titleCompletion:(void (^)(NSString *_Nullable personalChatTitle))titleCompletion {
 	[self profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
-		if (user == nil) {
-			completion(nil, nil, nil);
+		completion(user, fullInfo);
+		if (user == nil)
 			return;
-		}
 		int64_t personal = fullInfo.personalChatId;
-		if (!personal) {
-			completion(user, fullInfo, nil);
+		if (!personal)
 			return;
-		}
 		[TGChatService titleForChatId:personal completion:^(NSString *title, TDError *titleError) {
-			completion(user, fullInfo, title);
+			titleCompletion(title);
 		}];
 	}];
 }

@@ -136,7 +136,7 @@
 
 - (void)reloadProfileFields {
 	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService profileInfoWithPersonalChatTitleWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, NSString *personalChatTitle) {
+	[TGAccountInfoService profileInfoWithPersonalChatTitleWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo) {
 		if (!user)
 			return;
 		TDBirthdate *birthdate = fullInfo.birthdate;
@@ -150,6 +150,15 @@
 				: [NSString stringWithFormat:@"%02ld.%02ld", (long)day, (long)month];
 		else
 			weakSelf.birthdayValue = nil;
+		[weakSelf refreshScreen];
+
+		int64_t personal = fullInfo.personalChatId;
+		if (!personal) {
+			weakSelf.personalChatTitle = nil;
+			[weakSelf refreshScreen];
+			return;
+		}
+	} titleCompletion:^(NSString *personalChatTitle) {
 		weakSelf.personalChatTitle = [personalChatTitle isKindOfClass:[NSString class]]
 			? personalChatTitle
 			: nil;
