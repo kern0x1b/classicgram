@@ -74,10 +74,6 @@ NSString *TGActiveUsername(TDUser *user) {
 
 static const NSTimeInterval kRequestDeadline = 300.0;
 
-NSString *TGTDLibTypeOf(id object) {
-	return TDTypeNameOf(object) ?: @"";
-}
-
 static TDError *TGResultError(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return nil;
