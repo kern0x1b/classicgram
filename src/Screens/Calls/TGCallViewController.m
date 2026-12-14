@@ -1,4 +1,5 @@
 #import "TGCallPeerStateText.h"
+#import "TGTopController.h"
 #import "TGTextFieldStyle.h"
 #import "TGStrings.h"
 #import "TGCallViewController.h"
@@ -65,14 +66,9 @@
 @implementation TGCallViewController
 
 + (void)presentForUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
-	if (window == nil)
-		window = [[UIApplication sharedApplication].windows count] ? [[UIApplication sharedApplication].windows objectAtIndex:0] : nil;
-	UIViewController *top = window.rootViewController;
+	UIViewController *top = TGTopPresentedController();
 	if (top == nil)
 		return;
-	while (top.presentedViewController)
-		top = top.presentedViewController;
 
 	if ([top isKindOfClass:[TGCallViewController class]])
 		return;

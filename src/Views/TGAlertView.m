@@ -380,17 +380,8 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 }
 
 - (UIView *)hostViewForPanel {
-	UIWindow *window = [[UIApplication sharedApplication] keyWindow];
-	if (window == nil) {
-		NSArray *windows = [[UIApplication sharedApplication] windows];
-		window = windows.count != 0 ? [windows objectAtIndex:0] : nil;
-	}
-
-	UIViewController *controller = window.rootViewController;
-	while (controller.presentedViewController != nil)
-		controller = controller.presentedViewController;
-
-	return controller.view != nil ? controller.view : window;
+	UIViewController *controller = TGTopPresentedController();
+	return controller.view != nil ? controller.view : TGMainWindow();
 }
 
 - (void)presentPanel {

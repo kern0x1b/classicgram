@@ -1,4 +1,5 @@
 #import "TGTableKitEnvironment.h"
+#import "TGTopController.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
