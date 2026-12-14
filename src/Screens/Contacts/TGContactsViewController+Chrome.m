@@ -1,6 +1,7 @@
 #import "TDUser.h"
 #import "TGPreferences.h"
 #import "TDError.h"
+#import "TGFlavorHooks.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGNewContactViewController.h"
@@ -79,11 +80,7 @@
 }
 
 - (void)addContactTapped {
-#ifdef TG_DEMO
-	ABAuthorizationStatus status = kABAuthorizationStatusDenied;
-#else
-	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
-#endif
+	ABAuthorizationStatus status = TGOutwardContactsAuthorizationStatus();
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
 		[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 									message:TGStr_AccessDenied_Contacts()
@@ -93,7 +90,7 @@
 		return;
 	}
 	if (status == kABAuthorizationStatusNotDetermined) {
-		ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+		ABAddressBookRef book = TGOutwardCreateAddressBook();
 		if (book) {
 			__weak typeof(self) weakSelf = self;
 			ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {

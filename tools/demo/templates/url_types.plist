@@ -4,7 +4,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.kern0x1b.telegram.demo.devrun</string>
+			<string>com.kern0x1b.telegram.devrun</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>telegramdemo</string>

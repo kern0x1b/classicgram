@@ -1,11 +1,9 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGInviteFriendsViewController.h"
 #import "TGInviteFriendsListBridge.h"
 #import "TGInviteFriendFields.h"
 #import "TGStrings.h"
 #import <MessageUI/MessageUI.h>
+#import "TGFlavorHooks.h"
 
 @interface TGInviteFriendsViewController () <TGInviteFriendsListHandler, MFMessageComposeViewControllerDelegate> {
 	NSMutableSet *_selected;
@@ -64,14 +62,7 @@
 	NSString *text = self.inviteText.length ? self.inviteText : nil;
 	if (!text.length)
 		return;
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ text ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
-#endif
+	TGOutwardShare(self, @[ text ]);
 }
 
 - (void)invite {
@@ -86,20 +77,8 @@
 	if (!recipients.count)
 		return;
 
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	if (![MFMessageComposeViewController canSendText]) {
+	if (!TGOutwardPresentSMSComposer(self, recipients, self.inviteText, self))
 		[self shareFallback];
-		return;
-	}
-	MFMessageComposeViewController *composer = [[MFMessageComposeViewController alloc] init];
-	composer.recipients = recipients;
-	if (self.inviteText.length)
-		composer.body = self.inviteText;
-	composer.messageComposeDelegate = self;
-	[self presentViewController:composer animated:YES completion:nil];
-#endif
 }
 
 - (void)messageComposeViewController:(MFMessageComposeViewController *)controller didFinishWithResult:(MessageComposeResult)result {

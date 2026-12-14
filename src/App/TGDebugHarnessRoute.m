@@ -1,5 +1,4 @@
 #import "TGDebugHarnessRoute.h"
-#import "TGDebugScheme.h"
 
 static NSString *const TGDebugHarnessCommandHosts[] = {
 	@"alert", @"archive", @"back", @"badgetest", @"bgstatus", @"bridgecounts",
@@ -14,8 +13,8 @@ static NSString *const TGDebugHarnessCommandHosts[] = {
 	@"symdump", @"tab", @"tap", @"tdlog", @"touch", @"type", @"where"
 };
 
-TGDebugHarnessRoute TGDebugHarnessRouteForURL(NSURL *url) {
-	if (![[url scheme] isEqualToString:TG_DEBUG_SCHEME])
+TGDebugHarnessRoute TGDebugHarnessRouteForURL(NSURL *url, NSString *scheme) {
+	if (![[url scheme] isEqualToString:scheme])
 		return TGDebugHarnessRouteNone;
 
 	NSString *host = [url host];

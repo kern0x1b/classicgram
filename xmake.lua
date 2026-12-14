@@ -104,7 +104,8 @@ local function telegram_application(harness, demo)
         set_default(false)
         set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
         add_defines("TG_INTERNAL_BUILD")
-        add_files("src/**.m|Resources/**|CallsEngine/**", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
+        local flavour_excluded = demo and "|Utilities/TGFlavorHooks.m" or ""
+        add_files("src/**.m|Resources/**|CallsEngine/**" .. flavour_excluded, "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
         add_values("apple.architectures", "armv7", "arm64")
@@ -113,7 +114,6 @@ local function telegram_application(harness, demo)
         add_values("revenant.licenses", "LICENSE", "NOTICE")
     end
     if demo then
-        add_defines("TG_DEMO")
         add_includedirs(path.join(os.scriptdir(), "demo", "config"))
         add_files("demo/app/*.m")
         add_includedirs(path.join(os.scriptdir(), "demo", "app"))

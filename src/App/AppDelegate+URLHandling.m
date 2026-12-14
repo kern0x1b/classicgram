@@ -56,7 +56,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	if ([scheme isEqualToString:@"tg"] || [scheme isEqualToString:@"telegram"])
 		return [self handleTelegramLinkURL:url host:host];
 
-	if ([scheme isEqualToString:TG_DEBUG_SCHEME] &&
+	if ([scheme isEqualToString:TGDebugURLScheme()] &&
 		[self respondsToSelector:@selector(handleDebugHarnessURL:)])
 		return [self handleDebugHarnessURL:url];
 
