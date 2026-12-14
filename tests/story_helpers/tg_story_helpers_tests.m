@@ -1,5 +1,6 @@
 #import "tg_story_helpers_tests.h"
 #import "../../src/Companions/TGStoryHelpers.h"
+#import "../../src/Companions/TGStoryPoster.h"
 #import "TDChatActiveStories.h"
 
 static TDChatActiveStories *TGStoryHelpersTestActive(NSArray *storyIds, BOOL archived, NSInteger order) {
@@ -75,13 +76,13 @@ TGTestOutcome TGStoryHelpersTestAgeTextIsEmptyWithoutADate(void) {
 TGTestOutcome TGStoryHelpersTestPosterEntryCarriesEveryStoryId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *entry = TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[ @3, @5, @8 ], NO, 9));
+	TGStoryPoster *entry = [TGStoryPoster posterForChatId:77 title:@"Ada" active:TGStoryHelpersTestActive(@[ @3, @5, @8 ], NO, 9)];
 	TGTestExpectTrue(&outcome, entry != nil, "a poster with stories has an entry");
-	TGTestExpectTrue(&outcome, [entry[@"chatId"] longLongValue] == 77, "the entry keeps the chat id");
-	TGTestExpectTrue(&outcome, [entry[@"title"] isEqualToString:@"Ada"], "the entry keeps the title");
-	TGTestExpectTrue(&outcome, [entry[@"order"] integerValue] == 9, "the entry keeps the server's order");
+	TGTestExpectTrue(&outcome, entry.chatId == 77, "the entry keeps the chat id");
+	TGTestExpectTrue(&outcome, [entry.title isEqualToString:@"Ada"], "the entry keeps the title");
+	TGTestExpectTrue(&outcome, entry.order == 9, "the entry keeps the server's order");
 	TGTestExpectTrue(&outcome,
-			[entry[@"ids"] isEqualToArray:(@[ @3, @5, @8 ])],
+			[entry.storyIds isEqualToArray:(@[ @3, @5, @8 ])],
 			"every story id is carried, in the order the server sent them");
 
 	return outcome;
@@ -91,11 +92,11 @@ TGTestOutcome TGStoryHelpersTestPosterEntryRefusesArchivedAndEmptyPosters(void) 
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[ @3 ], YES, 0)) == nil,
+			[TGStoryPoster posterForChatId:77 title:@"Ada" active:TGStoryHelpersTestActive(@[ @3 ], YES, 0)] == nil,
 			"an archived poster never reaches the tray");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", TGStoryHelpersTestActive(@[], NO, 0)) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryPoster posterForChatId:77 title:@"Ada" active:TGStoryHelpersTestActive(@[], NO, 0)] == nil,
 			"a poster with no stories has no entry");
-	TGTestExpectTrue(&outcome, TGStoryPosterEntry(77, @"Ada", nil) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryPoster posterForChatId:77 title:@"Ada" active:nil] == nil,
 			"a nil active-stories reply has no entry");
 
 	return outcome;

@@ -59,19 +59,3 @@ BOOL TGStoryFlag(NSDictionary *story, NSString *key) {
 	id value = [story objectForKey:key];
 	return [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO;
 }
-
-NSDictionary *TGStoryPosterEntry(int64_t chatId, NSString *title, TDChatActiveStories *active) {
-	if (active.stories.count == 0 || TGStoryActiveIsArchived(active))
-		return nil;
-
-	NSMutableArray *ids = [[NSMutableArray alloc] init];
-	for (TDStoryInfo *info in active.stories)
-		[ids addObject:[NSNumber numberWithInteger:info.storyId]];
-
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			[NSNumber numberWithLongLong:chatId], @"chatId",
-		title, @"title",
-		ids, @"ids",
-		[NSNumber numberWithLongLong:active.order], @"order",
-		nil];
-}
