@@ -1,7 +1,5 @@
 #import "TGTableLocationMapData.h"
 
-#import "TGTableLocationMapCell.h"
-
 @implementation TGTableLocationMapData
 
 + (instancetype)dataWithLatitude:(double)latitude longitude:(double)longitude {
@@ -9,10 +7,6 @@
 	data->_latitude = latitude;
 	data->_longitude = longitude;
 	return data;
-}
-
-- (Class)slotCellClass {
-	return [TGTableLocationMapCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {

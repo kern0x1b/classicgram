@@ -1,7 +1,5 @@
 #import "TGTableProfileHeaderData.h"
 
-#import "TGTableProfileHeaderCell.h"
-
 @implementation TGTableProfileHeaderData
 
 + (instancetype)dataWithName:(NSString *)name status:(NSString *)status avatar:(UIImage *)avatar {
@@ -10,10 +8,6 @@
 	data->_status = [status copy];
 	data->_avatar = avatar;
 	return data;
-}
-
-- (Class)slotCellClass {
-	return [TGTableProfileHeaderCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {

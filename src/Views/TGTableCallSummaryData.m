@@ -1,7 +1,5 @@
 #import "TGTableCallSummaryData.h"
 
-#import "TGTableCallSummaryCell.h"
-
 @implementation TGTableCallSummaryData
 
 + (instancetype)dataWithTitle:(NSString *)title status:(NSString *)status live:(BOOL)live {
@@ -10,10 +8,6 @@
 	data->_status = [status copy];
 	data->_live = live;
 	return data;
-}
-
-- (Class)slotCellClass {
-	return [TGTableCallSummaryCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {

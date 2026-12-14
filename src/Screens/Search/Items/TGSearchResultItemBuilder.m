@@ -1,18 +1,16 @@
 #import "TGSearchResultItemBuilder.h"
 #import "TGStringTruncation.h"
-#import "TGSearchResultCellCatalogue.h"
 #import "TGSearchRowMetrics.h"
-#import "TGIcons.h"
 
 @implementation TGSearchResultItemBuilder
 
-+ (TGSearchResultItem *)itemFromRow:(NSDictionary *)row isMessage:(BOOL)isMessage {
++ (TGSearchResultItem *)itemFromRow:(NSDictionary *)row isMessage:(BOOL)isMessage style:(id<TGSearchResultStyle>)style {
 	if (isMessage)
-		return [self itemFromMessageRow:row];
-	return [self itemFromGenericRow:row];
+		return [self itemFromMessageRow:row style:style];
+	return [self itemFromGenericRow:row style:style];
 }
 
-+ (TGSearchResultItem *)itemFromMessageRow:(NSDictionary *)row {
++ (TGSearchResultItem *)itemFromMessageRow:(NSDictionary *)row style:(id<TGSearchResultStyle>)style {
 	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	NSString *author = [row[@"author"] isKindOfClass:NSString.class] ? row[@"author"] : nil;
 	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : nil;
@@ -21,8 +19,8 @@
 	NSNumber *fileId = [row[@"fileId"] isKindOfClass:NSNumber.class] ? row[@"fileId"] : nil;
 
 	return [[TGSearchResultItem alloc] initWithKind:TGSearchRowKindMessage
-									reuseIdentifier:[TGSearchResultCellCatalogue reuseIdentifierForKind:TGSearchRowKindMessage]
-										  cellClass:[TGSearchResultCellCatalogue cellClassForKind:TGSearchRowKindMessage]
+									reuseIdentifier:[style reuseIdentifierForKind:TGSearchRowKindMessage]
+										  cellClass:[style cellClassForKind:TGSearchRowKindMessage]
 										 titleFirst:title
 										titleSecond:nil
 										 authorText:author
@@ -35,7 +33,7 @@
 								  avatarPrecomputed:nil];
 }
 
-+ (TGSearchResultItem *)itemFromGenericRow:(NSDictionary *)row {
++ (TGSearchResultItem *)itemFromGenericRow:(NSDictionary *)row style:(id<TGSearchResultStyle>)style {
 	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : nil;
 	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : nil;
 	NSString *date = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : nil;
@@ -58,12 +56,12 @@
 	NSString *hashtagRow = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
 	if (hashtagRow.length) {
 		NSString *initial = TGSafeFirstCharacter(hashtagRow);
-		UIImage *avatar = [TGIcons avatarWithInitials:initial
-												 size:kSearchAvatar
-											 colourId:(int64_t)hashtagRow.hash];
+		UIImage *avatar = [style avatarWithInitials:initial
+											   size:kSearchAvatar
+										   colourId:(int64_t)hashtagRow.hash];
 		return [[TGSearchResultItem alloc] initWithKind:TGSearchRowKindGeneric
-										reuseIdentifier:[TGSearchResultCellCatalogue reuseIdentifierForKind:TGSearchRowKindGeneric]
-											  cellClass:[TGSearchResultCellCatalogue cellClassForKind:TGSearchRowKindGeneric]
+										reuseIdentifier:[style reuseIdentifierForKind:TGSearchRowKindGeneric]
+											  cellClass:[style cellClassForKind:TGSearchRowKindGeneric]
 											 titleFirst:titleFirst
 											titleSecond:titleSecond
 											 authorText:nil
@@ -79,8 +77,8 @@
 	NSNumber *fileId = [row[@"fileId"] isKindOfClass:NSNumber.class] ? row[@"fileId"] : nil;
 
 	return [[TGSearchResultItem alloc] initWithKind:TGSearchRowKindGeneric
-									reuseIdentifier:[TGSearchResultCellCatalogue reuseIdentifierForKind:TGSearchRowKindGeneric]
-										  cellClass:[TGSearchResultCellCatalogue cellClassForKind:TGSearchRowKindGeneric]
+									reuseIdentifier:[style reuseIdentifierForKind:TGSearchRowKindGeneric]
+										  cellClass:[style cellClassForKind:TGSearchRowKindGeneric]
 										 titleFirst:titleFirst
 										titleSecond:titleSecond
 										 authorText:nil
