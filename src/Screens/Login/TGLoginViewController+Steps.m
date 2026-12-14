@@ -408,13 +408,14 @@
 
 	if (self.currentStep == TGLoginStepPassword) {
 		[self setBusy:YES];
+		UIView *anchor = self.extraButton;
 		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(__unused TDOk *ok, TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
 			[strongSelf setBusy:NO];
 			if (error) {
-				[strongSelf showPasswordResetOptions];
+				[strongSelf showPasswordResetOptionsFromView:anchor];
 				return;
 			}
 			[strongSelf showRecoveryCodeStep];
@@ -428,7 +429,7 @@
 	}
 }
 
-- (void)showPasswordResetOptions {
+- (void)showPasswordResetOptionsFromView:(UIView *)anchor {
 	[self.inputField resignFirstResponder];
 
 	NSArray *actions = @[ [[TGActionSheetAction alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete() action:@"delete" type:TGActionSheetActionTypeDestructive],
@@ -443,24 +444,27 @@
 						 if (strongSelf == nil)
 							 return;
 						 if ([action isEqualToString:@"delete"])
-							 [strongSelf confirmAccountDeletion];
+							 [strongSelf confirmAccountDeletionFromView:anchor];
 						 else
 							 [strongSelf.inputField becomeFirstResponder];
 					 }
 						  target:self];
 	self.currentActionSheet = sheet;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[anchor convertRect:anchor.bounds toView:self.view] inView:self.view];
 }
 
-- (void)confirmAccountDeletion {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-						 message:TGStr_DeleteAccount_ConfirmationAlertText()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kLoginAlertDeleteAccount;
-	[alert show];
+- (void)confirmAccountDeletionFromView:(UIView *)anchor {
+	__weak TGLoginViewController *weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+							  destructiveTitle:TGStr_Common_Delete()
+									fromRect:[anchor convertRect:anchor.bounds toView:self.view]
+										inView:self.view
+									completion:^{
+										[weakSelf deleteAccountNow];
+									}
+									 cancelled:^{
+										 [weakSelf.inputField becomeFirstResponder];
+									 }];
 }
 
 - (void)deleteAccountNow {
@@ -490,13 +494,6 @@
 		if (self.currentStep == TGLoginStepRegistration)
 			[self.inputField becomeFirstResponder];
 		return;
-	}
-
-	if (alertView.tag == kLoginAlertDeleteAccount) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self deleteAccountNow];
-		else
-			[self.inputField becomeFirstResponder];
 	}
 }
 

@@ -6,6 +6,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGActionSheet.h"
+#import "TGTopicRowModel.h"
 #import "TGPopupMenu.h"
 #import "TGDateUtils.h"
 #import "TGDateLabel.h"
@@ -120,7 +121,7 @@
 - (void)copyLinkForTopic:(int32_t)topicId;
 - (void)setGeneralTopicHidden:(BOOL)hide;
 - (void)showMuteDurationsForTopic:(int32_t)topicId;
-- (void)confirmDeleteTopic:(TDForumTopic *)topic;
+- (void)confirmDeleteTopic:(TDForumTopic *)topic fromRect:(CGRect)rect;
 - (void)deleteTopic:(int32_t)topicId;
 
 @end
