@@ -16,6 +16,8 @@
 #import "TDMessageSenderUser.h"
 #import "TDStoryList.h"
 #import "../../src/TDLibClient/TGStoryDerivation.h"
+#import "../../src/TDLibClient/TGStatisticsGraph.h"
+#import "../../src/TDLibClient/TGChannelsDerivation.h"
 
 TGTestOutcome TGStoriesTestPrivacySettingsKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -113,17 +115,19 @@ TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphData", @{
 		@"json_data" : @"{\"x\":1}",
 	})];
-	NSDictionary *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
-	TGTestExpectTrue(&outcome, [fromData[@"json"] isEqualToString:@"{\"x\":1}"],
-			"a data graph keeps its json");
-	TGTestExpectTrue(&outcome, [fromData[@"key"] isEqualToString:@"story_interaction_graph"],
+	TGStatisticsGraph *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
+	TGTestExpectTrue(&outcome, fromData.graph == data,
+			"a data graph keeps its graph");
+	TGTestExpectTrue(&outcome, [fromData.key isEqualToString:@"story_interaction_graph"],
 			"a data graph keeps its key");
+	TGTestExpectTrue(&outcome, [fromData.title isEqualToString:@"Views"],
+			"a data graph keeps its title");
 
 	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphAsync", @{
 		@"token" : @"abc",
 	})];
-	NSDictionary *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
-	TGTestExpectTrue(&outcome, [fromAsync[@"token"] isEqualToString:@"abc"],
+	TGStatisticsGraph *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
+	TGTestExpectTrue(&outcome, [TGChannelsGraphToken(fromAsync.graph) isEqualToString:@"abc"],
 			"an async graph keeps its token");
 
 	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{

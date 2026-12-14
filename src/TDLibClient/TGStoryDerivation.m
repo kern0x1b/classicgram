@@ -1,5 +1,6 @@
 #import "TGStoryDerivation.h"
 #import "TDLib.h"
+#import "TGStatisticsGraph.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -7,10 +8,6 @@ static NSString *TGStoryDerivationText(NSString *value) {
 	if (value)
 		return value;
 	return @"";
-}
-
-static NSString *TGStoryDerivationString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
 }
 
 static NSNumber *TGStoryDerivationNumber(id value) {
@@ -128,24 +125,10 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 	return [[TDInputStoryArea alloc] initWithPosition:position type:type];
 }
 
-NSDictionary *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	if (!graph)
+TGStatisticsGraph *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *graph) {
+	if (!graph || (graph.kind != TDStatisticalGraphKindStatisticalGraphData && graph.kind != TDStatisticalGraphKindStatisticalGraphAsync))
 		return nil;
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphData) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"json" : TGStoryDerivationString(((TDStatisticalGraphData *)graph).jsonData),
-		};
-	}
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphAsync) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"token" : TGStoryDerivationString(((TDStatisticalGraphAsync *)graph).token),
-		};
-	}
-	return nil;
+	return [TGStatisticsGraph graphWithKey:key title:title graph:graph];
 }
 
 static NSNumber *TGStoryLargestPhotoIdOf(TDPhoto *photo) {

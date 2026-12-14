@@ -4,6 +4,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGStatisticsGraph.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
@@ -276,9 +277,9 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 		[self resolveGraph:graphs[(NSUInteger)i] isPrimary:(i == 0)];
 }
 
-- (void)resolveGraph:(NSDictionary *)descriptor isPrimary:(BOOL)isPrimary {
-	NSString *title = TGProfileText(descriptor[@"title"]);
-	TDStatisticalGraph *graph = descriptor[@"graph"];
+- (void)resolveGraph:(TGStatisticsGraph *)descriptor isPrimary:(BOOL)isPrimary {
+	NSString *title = TGProfileText(descriptor.title);
+	TDStatisticalGraph *graph = descriptor.graph;
 	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyGraphPoints:nil error:error title:title isPrimary:isPrimary];

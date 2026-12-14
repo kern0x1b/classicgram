@@ -5,6 +5,7 @@
 #import "TGClient+Notifications.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
+#import "TGStatisticsGraph.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
 #import "TGClient+TDSenders.h"
@@ -681,11 +682,11 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				return;
 			}
 			NSMutableArray *graphs = [NSMutableArray array];
-			NSDictionary *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
+			TGStatisticsGraph *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
 				result.storyInteractionGraph);
 			if (interaction)
 				[graphs addObject:interaction];
-			NSDictionary *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
+			TGStatisticsGraph *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
 				result.storyReactionGraph);
 			if (reaction)
 				[graphs addObject:reaction];
