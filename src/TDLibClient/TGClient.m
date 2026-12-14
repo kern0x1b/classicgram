@@ -44,7 +44,6 @@
 #import "TGAccountManager.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGRemoteImageView.h"
-#import "TGDayCalendarView.h"
 #import "TGStarsViewController.h"
 #import "TGSettingsDefaults.h"
 #import "TGStickerPanelView.h"
@@ -309,6 +308,7 @@ static TGClient *gSharedInstanceOverride = nil;
 		[strongSelf resetForAccountSwitch];
 		[TGDiskCache discardDatabaseForScope:scope];
 		[TGDatabaseEncryptionKey deleteKeyForScope:scope];
+		[TGDatabaseDidReset postObject:nil];
 		[strongSelf resumeFromBackground];
 	}];
 }
@@ -381,7 +381,6 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.closeBirthdayUsers = @[];
 
 	[TGRemoteImageView tgPurgeMemoryCache];
-	[TGDayCalendarView resetForAccountSwitch];
 	[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
 	TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
 	TGSettingsResetDataSaverCacheForAccountSwitch();
