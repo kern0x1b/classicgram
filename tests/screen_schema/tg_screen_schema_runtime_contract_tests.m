@@ -126,6 +126,25 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	return outcome;
 }
 
+@interface TGScreenSchemaRuntimeCancellingSource : TGTestRowImageSource
+@end
+
+@implementation TGScreenSchemaRuntimeCancellingSource
+
+- (void)rowImageDidEndDisplaying {
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaRuntimeTestImageCancelOnlyWhenStated(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenShouldCancelImage([[TGScreenSchemaRuntimeCancellingSource alloc] init]), "a source that stops loading on display end is asked to cancel");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldCancelImage([TGTestRowImageSource sourceWithIdentifier:1]), "a source without the hook is not asked");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldCancelImage(nil), "a row with no image source asks nothing");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestRowsWithImages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

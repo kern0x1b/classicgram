@@ -1257,6 +1257,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.endDisplayAction)
 		row.endDisplayAction();
+	if (UGTableScreenShouldCancelImage(row.imageSource))
+		[row.imageSource rowImageDidEndDisplaying];
 	if ([cell respondsToSelector:@selector(endDisplayingSlot)])
 		[(id<UGTableSlotCell>)cell endDisplayingSlot];
 }

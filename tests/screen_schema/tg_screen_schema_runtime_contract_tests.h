@@ -14,6 +14,7 @@ TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void);
 TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexForIdentifier(void);
 TGTestOutcome TGScreenSchemaRuntimeTestEditingEnded(void);
 TGTestOutcome TGScreenSchemaRuntimeTestRowsWithImages(void);
+TGTestOutcome TGScreenSchemaRuntimeTestImageCancelOnlyWhenStated(void);
 TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexAndFocus(void);
 TGTestOutcome TGScreenSchemaRuntimeTestTextRowsAndLimits(void);
 TGTestOutcome TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse(void);

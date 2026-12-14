@@ -3675,6 +3675,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestEditingEnded},
 			{"screen_schema_runtime_rows_with_images",
 				TGScreenSchemaRuntimeTestRowsWithImages},
+			{"screen_schema_runtime_image_cancel_only_when_stated",
+				TGScreenSchemaRuntimeTestImageCancelOnlyWhenStated},
 			{"screen_schema_runtime_section_index_and_focus",
 				TGScreenSchemaRuntimeTestSectionIndexAndFocus},
 			{"screen_schema_runtime_text_rows_and_limits",

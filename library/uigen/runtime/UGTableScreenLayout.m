@@ -278,6 +278,10 @@ BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing) {
 	return wasEditing && !editing;
 }
 
+BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source) {
+	return source && [source respondsToSelector:@selector(rowImageDidEndDisplaying)];
+}
+
 NSArray *UGTableScreenRowsWithImages(NSArray *rows) {
 	NSMutableArray *withImages = [NSMutableArray array];
 	for (UGTableRow *row in rows) {
