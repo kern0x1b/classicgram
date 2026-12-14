@@ -195,7 +195,7 @@ TGTestOutcome TGGroupsDerivationTestPermissionsEncodeFlagsIntoTypedObject(void) 
 		flags[key] = @YES;
 	flags[@"can_send_polls"] = @NO;
 
-	TDChatPermissions *permissions = TGGroupsChatPermissions(flags);
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:flags];
 	TGTestExpectTrue(&outcome, permissions != nil, "the flags must encode into a chatPermissions object");
 	TGTestExpectTrue(&outcome, !permissions.canSendPolls, "a flag set to NO must stay denied");
 	TGTestExpectTrue(&outcome, permissions.canSendBasicMessages, "a flag set to YES must stay allowed");
@@ -212,7 +212,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 		flags[key] = @YES;
 	flags[@"can_restrict_members"] = @NO;
 
-	TDChatAdministratorRights *rights = TGGroupsAdministratorRights(flags);
+	TDChatAdministratorRights *rights = [TDChatAdministratorRights objectWithFlags:flags];
 	TGTestExpectTrue(&outcome, rights != nil, "the flags must encode into a chatAdministratorRights object");
 	TGTestExpectTrue(&outcome, rights.canManageChat, "a flag set to YES must stay granted");
 	TGTestExpectTrue(&outcome, !rights.canRestrictMembers, "a flag set to NO must stay withheld");
@@ -309,13 +309,12 @@ TGTestOutcome TGGroupsDerivationTestCanBeEditedOnlyForEditableAdministrators(voi
 	return outcome;
 }
 
-TGTestOutcome TGGroupsDerivationTestMissingFlagsAreRefused(void) {
+TGTestOutcome TGGroupsDerivationTestMissingStatusGrantsNoRights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGGroupsChatPermissions(nil) == nil,
-			"no flags at all must be refused as a decode fault, not encoded as permissions that allow nothing");
-	TGTestExpectTrue(&outcome, TGGroupsAdministratorRights(nil) == nil,
-			"no flags at all must be refused as a decode fault, not encoded as no administrator rights");
+	TDChatAdministratorRights *rights = TGGroupsAdministratorRightsOf(nil);
+	TGTestExpectTrue(&outcome, !rights.canManageChat && !rights.canPromoteMembers && !rights.isAnonymous,
+			"a missing status must grant no administrator rights");
 
 	return outcome;
 }

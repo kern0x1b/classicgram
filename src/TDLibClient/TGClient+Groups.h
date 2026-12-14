@@ -6,6 +6,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDError;
 @class TDUser;
 @class TDCanTransferOwnershipResult;
+@class TDChatAdministratorRights;
 @class TDCheckChatUsernameResult;
 @class TDReportChatResult;
 
@@ -61,7 +62,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)promoteMember:(int64_t)userId
 			  inGroup:(int64_t)chatId
-			   rights:(NSDictionary *)rights
+			   rights:(TDChatAdministratorRights *)rights
 		  customTitle:(NSString *)customTitle
 		   completion:(void (^ _Nullable)(TDError *_Nullable statusError, TDError *_Nullable tagError))completion;
 
