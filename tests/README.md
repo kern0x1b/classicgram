@@ -123,8 +123,9 @@ impure file the same way the flatten code was split out of `TGClient.m` original
   `TGFlattenMessage` and moved out the same way, as `TGFlatten<Area>.h/.m`. The remaining
   `TGClient+*.m` category files almost certainly hold more of this same shape — see a prior
   inventory pass for the specific candidates not yet extracted.
-- `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
-  names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
+- `tests/call_problem/` (3 cases) exercises `TGCallProblemForKind`, which maps the call-feedback problem
+  kind onto typed `TDCallProblem` objects, and `TGCallProblemName`, the wire name written into the debug text;
+  the written-JSON case pins the TDLib `@type` each one carries.
 - `tests/group_call_info/` (5 cases) decodes a TDLib `groupCall` and derives `TGGroupCallInfo` from it with
   stub name resolvers: user and chat speakers keep their own ids, an unknown name stays nil, and a speaker
   with no participant is dropped.
