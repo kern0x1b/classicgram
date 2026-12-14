@@ -1,5 +1,6 @@
 #import "TGChatBackgroundViewController.h"
 #import "TGChatBackgroundListBridge.h"
+#import "TGChatBackgroundModels.h"
 #import "TGChatBackgroundFields.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
@@ -107,7 +108,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGChatBackgroundModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService installedBackgroundsWithForDarkTheme:NO completion:^(TDBackgrounds *result, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -116,13 +117,17 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		if (error) {
 			strongSelf.backgroundsFailed = YES;
 			strongSelf.backgroundsLoaded = YES;
-			completion([strongSelf backgroundModels], nil);
+			TGChatBackgroundModels *container = [[TGChatBackgroundModels alloc] init];
+			container.models = [strongSelf backgroundModels];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
 		strongSelf.backgrounds = result.backgrounds;
 		strongSelf.backgroundsLoaded = YES;
-		completion([strongSelf backgroundModels], nil);
+		TGChatBackgroundModels *container = [[TGChatBackgroundModels alloc] init];
+		container.models = [strongSelf backgroundModels];
+		completion(container, nil);
 	}];
 	[TGChatService chatWithChatId:self.chatId completion:^(TDChat *chat, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;

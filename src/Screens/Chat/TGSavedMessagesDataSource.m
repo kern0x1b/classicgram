@@ -1,4 +1,5 @@
 #import "TGSavedMessagesDataSourceInternal.h"
+#import "TGSavedMessagesModels.h"
 
 #import "TGClient.h"
 #import "TGClient+Notifications.h"
@@ -203,8 +204,14 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
 	return [self statusLoading] || [self statusEmpty];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGSavedMessagesModels *container, NSError *error))completion {
+	TGSavedMessagesModels *container = [[TGSavedMessagesModels alloc] init];
+	NSDictionary *modelsByList = [self modelsByList];
+	container.topics = modelsByList[@"topics"];
+	container.topicHits = modelsByList[@"topicHits"];
+	container.messageHits = modelsByList[@"messageHits"];
+	container.statusRows = modelsByList[@"statusRows"];
+	completion(container, nil);
 }
 
 - (NSDictionary *)modelsByList {
