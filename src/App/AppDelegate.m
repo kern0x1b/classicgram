@@ -76,6 +76,8 @@
 #import "TGContactsService.h"
 #import "TGWebLinkService.h"
 #import "TGSettingsService.h"
+#import "TGHarnessHooks.h"
+#import "TGDetailPlaceholderViewController.h"
 #include <stdio.h>
 #include <sys/sysctl.h>
 #include <mach/mach.h>
@@ -870,8 +872,7 @@ static void TGWatchForIncomingCalls(void) {
 	[self installMusicPlayerBarHooks];
 	[self installCrossLayerProviders];
 
-	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
-		[self installHarnessCommandWatcher];
+	TGHarnessInstall(self);
 
 	NSURL *launchURL = launchOptions[UIApplicationLaunchOptionsURLKey];
 	if ([launchURL isKindOfClass:[NSURL class]]) {
@@ -1467,7 +1468,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController isKindOfClass:[TGDetailPlaceholderViewController class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)

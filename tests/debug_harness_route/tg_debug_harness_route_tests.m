@@ -2,7 +2,7 @@
 #import "../../src/App/TGDebugHarnessRoute.h"
 
 static TGDebugHarnessRoute TGRouteForText(NSString *text) {
-	return TGDebugHarnessRouteForURL([NSURL URLWithString:text]);
+	return TGDebugHarnessRouteForURL([NSURL URLWithString:text], @"telegramdev");
 }
 
 TGTestOutcome TGDebugHarnessRouteTestOpensTheStickersScreen(void) {

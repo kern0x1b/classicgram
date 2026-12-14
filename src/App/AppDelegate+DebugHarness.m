@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGLoginService.h"
+#import "TGDebugScheme.h"
 #import "TGNotificationCatalog.h"
 #import "TGDecodeFault.h"
 #import "TGPreferences.h"
@@ -9,7 +10,6 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
-#import "TGDebugScheme.h"
 #import <objc/runtime.h>
 #import "TGClient.h"
 #import "TGClient+Account.h"
@@ -41,6 +41,7 @@
 #import "TGChatService.h"
 #import "TGSettingsService.h"
 #import "TGDebugHarnessRoute.h"
+#import "TGHarnessHooks.h"
 #import "TGStickersViewController.h"
 
 @implementation AppDelegate (DebugHarness)
@@ -167,11 +168,12 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (BOOL)handleDebugHarnessURL:(NSURL *)url {
-	TGDebugHarnessRoute route = TGDebugHarnessRouteForURL(url);
+	NSString *scheme = TGDebugURLScheme();
+	TGDebugHarnessRoute route = TGDebugHarnessRouteForURL(url, scheme);
 	NSString *host = url.host;
 	NSString *arg = [url.path stringByReplacingOccurrencesOfString:@"/" withString:@""];
 
-	if (![url.scheme isEqualToString:TG_DEBUG_SCHEME])
+	if (![url.scheme isEqualToString:scheme])
 		return NO;
 
 	NSArray<NSString *> *harnessCommandsExemptFromPasscodeLock = @[
@@ -640,9 +642,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 					break;
 				}
 
-			Class tabBarClass = NSClassFromString(@"TGTabBar");
 			for (UIView *view = hit; view; view = view.superview) {
-				if (tabBarClass && [view isKindOfClass:tabBarClass]) {
+				if ([view isKindOfClass:[TGTabBar class]]) {
 					int slot = [(id<TGTabBarHitTesting>)view
 						indexForLocation:[view convertPoint:point fromView:nil]];
 					NSInteger index = [(id<TGTabBarHitTesting>)view tabForSlot:slot];
@@ -1000,7 +1001,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSString *text = [[[url absoluteString]
 				substringFromIndex:MIN([url absoluteString].length,
-									   [(TG_DEBUG_SCHEME @"://compose/") length])]
+									   [[scheme stringByAppendingString:@"://compose/"] length])]
 				stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
 			if (!text) {
 				NSLog(@"compose: the text is not valid UTF-8 after percent-decoding");
@@ -1167,3 +1168,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 @end
+
+void TGHarnessInstall(AppDelegate *delegate) {
+	[delegate installHarnessCommandWatcher];
+}
+
+BOOL TGHarnessHandleURL(AppDelegate *delegate, NSURL *url) {
+	if (![url.scheme isEqualToString:TGDebugURLScheme()])
+		return NO;
+	return [delegate handleDebugHarnessURL:url];
+}
