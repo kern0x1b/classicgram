@@ -1,6 +1,7 @@
 #import "TGQRViewController.h"
 #import "TGFlavorHooks.h"
 #import "TGLocalization.h"
+#import "TGIcons.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGSettingsService.h"
@@ -370,6 +371,10 @@
 	return candidate;
 }
 
+- (void)dismissChatPresentation {
+	[self dismissModalViewControllerAnimated:YES];
+}
+
 - (void)actOn:(NSString *)text {
 	text = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -410,10 +415,15 @@
 		chat.chatTitle = title ?: username;
 		if (strongSelf.navigationController)
 			[strongSelf.navigationController pushViewController:chat animated:YES];
-		else
+		else {
+			chat.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel()
+																				   bold:NO
+																				 target:strongSelf
+																				 action:@selector(dismissChatPresentation)];
 			[strongSelf presentModalViewController:
 					[[UINavigationController alloc] initWithRootViewController:chat]
 								  animated:YES];
+		}
 	}];
 }
 

@@ -169,8 +169,6 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		if (item)
 			[left addObject:item];
 	}
-	if (self.screen.closesWithDone && self.screen.leftBarItems.count == 0)
-		[left addObject:[[UGTableKit environment] headerBarButtonItemWithTitle:[[UGTableKit environment] localizedDone] bold:YES target:self action:@selector(doneTapped)]];
 	if (left.count == 0 && self.screen.editable && self.screen.editableLeft)
 		[left addObject:[self editBarItem]];
 	self.navigationItem.leftBarButtonItems = left.count ? left : nil;
@@ -181,6 +179,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		if (item)
 			[right insertObject:item atIndex:0];
 	}
+	if (self.screen.closesWithDone)
+		[right insertObject:[[UGTableKit environment] headerBarButtonItemWithTitle:[[UGTableKit environment] localizedDone] bold:YES target:self action:@selector(doneTapped)] atIndex:0];
 	if (right.count == 0 && self.screen.editable && !self.screen.editableLeft)
 		[right addObject:[self editBarItem]];
 	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
