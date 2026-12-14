@@ -74,8 +74,6 @@ static NSString *TGString(id value) {
 		@"isAdmin" : @([name isEqualToString:@"creator"] ||
 			[name isEqualToString:@"administrator"]),
 		@"untilDate" : @(untilDate),
-		@"inviterUserId" : @(member.inviterUserId),
-		@"joinedDate" : @(member.joinedChatDate),
 		@"canBeEdited" : @(canBeEdited),
 		@"presenceText" : TGString(presence.text),
 		@"presenceIsOnline" : @(presence.isOnline),
