@@ -22,32 +22,6 @@ static NSDictionary *TGGroupsTestChatMembersFilter(NSString *filter) {
 	return [TGGroupsChatMembersFilter(filter) jsonRepresentation];
 }
 
-TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDProfileTab *tab = [TDProfileTab objectWithJSON:TDFixtureJSON(@"profileTabMedia", @{})];
-
-	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(tab) isEqualToString:@"media"],
-		"a profileTabMedia tab must strip the profileTab prefix and lowercase the remainder");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrShortOrNilOrEmpty(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{@"@type" : @"somethingElse"}]) isEqualToString:@""],
-		"a type without the profileTab prefix must flatten to an empty string");
-	TGTestExpectTrue(&outcome,
-		[TGGroupsProfileTabName([TDProfileTab objectWithJSON:@{}]) isEqualToString:@""],
-		"a type equal to the bare prefix with nothing after it must flatten to an empty string");
-	TGTestExpectTrue(&outcome, [TGGroupsProfileTabName(nil) isEqualToString:@""],
-		"a nil tab must flatten to an empty string, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

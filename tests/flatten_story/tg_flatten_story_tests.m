@@ -6,6 +6,7 @@
 #import "../../src/TDLibClient/TGStoryAlbumItem.h"
 #import "TDStory.h"
 #import "TDStoryAlbum.h"
+#import "TDLib.h"
 #import "TDMessageSender.h"
 #import "TDReactionType.h"
 
@@ -296,31 +297,35 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void) {
 	return outcome;
 }
 
+static TDCanPostStoryResult *TGFlattenStoryLimitResultNamed(NSString *typeName) {
+	return [TDCanPostStoryResult objectWithJSON:TDFixtureJSON(typeName, @{})];
+}
+
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultPremiumNeeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultPremiumNeeded"))
 					isEqualToString:@"Posting more stories requires Telegram Premium."],
 			"canPostStoryResultPremiumNeeded must map to the Premium-needed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultBoostNeeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultBoostNeeded"))
 					isEqualToString:@"This channel needs more boosts before it can post stories."],
 			"canPostStoryResultBoostNeeded must map to the boosts-needed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultActiveStoryLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultActiveStoryLimitExceeded"))
 					isEqualToString:@"Too many active stories. Delete one first."],
 			"canPostStoryResultActiveStoryLimitExceeded must map to the active-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultWeeklyLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultWeeklyLimitExceeded"))
 					isEqualToString:@"The weekly story limit has been reached."],
 			"canPostStoryResultWeeklyLimitExceeded must map to the weekly-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultMonthlyLimitExceeded")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultMonthlyLimitExceeded"))
 					isEqualToString:@"The monthly story limit has been reached."],
 			"canPostStoryResultMonthlyLimitExceeded must map to the monthly-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultLiveStoryIsActive")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultLiveStoryIsActive"))
 					isEqualToString:@"A live story is still running."],
 			"canPostStoryResultLiveStoryIsActive must map to the live-story-running text");
 
@@ -331,7 +336,7 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryLimitReason(@"canPostStoryResultSomeFutureVariant")
+			[TGStoryLimitReason(TGFlattenStoryLimitResultNamed(@"canPostStoryResultSomeFutureVariant"))
 					isEqualToString:@"Stories cannot be posted right now."],
 			"an unrecognised limit reason must fall back to the generic cannot-post text");
 	TGTestExpectTrue(&outcome,

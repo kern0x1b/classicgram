@@ -202,8 +202,9 @@ BOOL TGStoryActiveIsArchived(TDChatActiveStories *active) {
 	return active.list.kind == TDStoryListKindStoryListArchive;
 }
 
-NSString *TGStoryLimitReason(NSString *type) {
-	switch (TDCanPostStoryResultKindForTypeName(type)) {
+NSString *TGStoryLimitReason(TDCanPostStoryResult *result) {
+	TDCanPostStoryResultKind kind = result ? result.kind : TDCanPostStoryResultKindUnknown;
+	switch (kind) {
 		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
 			return TGStr_Story_PostError_PremiumNeeded();
 		case TDCanPostStoryResultKindCanPostStoryResultBoostNeeded:

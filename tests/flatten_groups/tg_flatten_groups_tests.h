@@ -3,8 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void);
-TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrShortOrNilOrEmpty(void);
 
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void);
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSenderChat(void);

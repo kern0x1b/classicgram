@@ -19,6 +19,7 @@ extern const CGFloat kOverlayPagerBottom;
 extern const CGFloat kOverlayPagerHeight;
 
 #import "TGProfileViewController.h"
+@class TDProfileTab;
 
 @class TGProfileListBridge;
 @class TGLottieView;
@@ -168,7 +169,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) BOOL chatOwner;
 @property (nonatomic, assign) NSInteger unrestrictBoostCount;
 @property (nonatomic, assign) BOOL automaticTranslation;
-@property (nonatomic, copy) NSString *channelMainProfileTab;
+@property (nonatomic, strong) TDProfileTab *channelMainProfileTab;
 @property (nonatomic, assign) int32_t videoChatGroupCallId;
 @property (nonatomic, assign) BOOL videoChatHasParticipants;
 @property (nonatomic, strong) NSArray *activeUsernames;

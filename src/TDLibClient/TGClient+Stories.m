@@ -281,7 +281,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(YES, nil, nil);
 				return;
 			}
-			completion(NO, TGStoryLimitReason(result.typeName), nil);
+			completion(NO, TGStoryLimitReason(result), nil);
 		}];
 }
 
