@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGTopController.h"
 #import "TGDecodeFault.h"
 #import "TGMainThreadWatchdog.h"
 #import "TGTableKit.h"
@@ -739,7 +740,7 @@ static void TGWatchForIncomingCalls(void) {
 	[TGDecodeFault persistInCachesDirectory];
 	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
 	[TGPreferenceFaultNotice setPresenter:^BOOL(NSString *text) {
-		UIView *host = [UIApplication sharedApplication].keyWindow.rootViewController.view;
+		UIView *host = TGMainWindow().rootViewController.view;
 		if (!host)
 			return NO;
 		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
@@ -904,9 +905,7 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 
 	[TGMusicPlayerBar setFullPlayerPresenter:^{
-		UIViewController *host = [UIApplication sharedApplication].keyWindow.rootViewController;
-		while (host.presentedViewController)
-			host = host.presentedViewController;
+		UIViewController *host = TGTopPresentedController();
 		if (!host)
 			return;
 
@@ -1433,7 +1432,7 @@ static void TGWatchForIncomingCalls(void) {
 	if ([candidate isKindOfClass:UITabBarController.class])
 		return candidate;
 
-	UIViewController *windowRoot = [UIApplication sharedApplication].keyWindow.rootViewController;
+	UIViewController *windowRoot = self.window.rootViewController;
 	if ([windowRoot isKindOfClass:UISplitViewController.class]) {
 		for (UIViewController *pane in [(UISplitViewController *)windowRoot viewControllers]) {
 			if ([pane isKindOfClass:UITabBarController.class])

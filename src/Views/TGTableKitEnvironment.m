@@ -1,4 +1,5 @@
 #import "TGTableKitEnvironment.h"
+#import "TGTopController.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
@@ -280,10 +281,7 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	delegate.completion = completion;
 	picker.delegate = delegate;
 	objc_setAssociatedObject(picker, &TGTableImagePickerDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
-	while (presenter.presentedViewController)
-		presenter = presenter.presentedViewController;
-	[presenter presentViewController:picker animated:YES completion:nil];
+	[TGTopPresentedController() presentViewController:picker animated:YES completion:nil];
 }
 
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
