@@ -80,10 +80,12 @@ provides. The library never reads a localization file, so the app chooses the la
 
 ### 3.6 Plugins
 
-A plugin is a hand-written Objective-C class for a component the kit does not draw. The app registers it by name in a
-registry file (`{"plugins": [...]}`): its kind, class, props, events, slots and children. The generator checks the
-registration against the catalog and writes the kind-to-class table; the class conforms to `UGComponent` and draws
-geometry only, with its look coming from resolved style values.
+An element the catalog does not draw is registered by the app. The registry file, named by the `plugins` option
+(`{"plugins": [...]}`), holds one entry per element: `kind`, `class`, `factory`, `args`, `props` and `children`. The
+class conforms to `UGTableSlotData` and is built by its factory, and the element is drawn by the same component row
+that `Component` uses. `args` name the props passed to the factory, one for each label of the selector. The generator
+checks the entries against the catalog, merges them into the catalog for the checker and the manifest check, and emits
+the row. Props that are not declared by a registration stay out of the library: the library names no app prop.
 
 ## 4. Outputs
 
@@ -110,7 +112,7 @@ Every check is an error, reported with its file and position:
 - Styles: unknown tokens, cycles, unknown properties, colour and number forms.
 - Manifest: listed files exist and parse; each spec file under `screens/` is listed; targets resolve to a screen or a
   declared legacy class; no two screens generate the same class.
-- Plugins: the registry matches the catalog, and each required selector is implemented by the class.
+- Plugins: each registered entry matches the catalog and names a factory whose labels are its args.
 - Names: the library-neutral check (section 6).
 
 The editor files (`editor/`) are emitted from the same schemas. `emit.lua --check` fails when a committed file is not

@@ -2,7 +2,6 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
 local registry = import("spec.registry", {rootdir = path.join(ROOT, "uigen")})
 local dts = import("spec.dts", {rootdir = path.join(ROOT, "uigen")})
-local copy = import("generator.copy", {rootdir = path.join(ROOT, "uigen")})
 
 local checks, failures = 0, 0
 
@@ -61,17 +60,23 @@ local function plugin_errors(plugin)
     return errors
 end
 
+local function bubble(overrides)
+    local entry = {kind = "Bubble", class = "AcmeBubbleView", factory = "bubbleWithOutgoing:", args = {"outgoing"}, props = {outgoing = "bool", tailPath = "path", tailStyle = "style", text = "text", onLongPress = "event:none"}, children = "none"}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
+
 local plugins = registry.load_plugins(path.join(ROOT, "uigen", "tests", "fixtures", "plugin_bubble.json"))
 local kinds, errors = registry.check_plugins(plugins, checker.load_catalog(CATALOG_PATH), "plugin_bubble.json")
 expect(#errors == 0, "the bubble plugin is valid", table.concat(errors, "; "))
 expect(kinds.Bubble and kinds.Bubble.class == "AcmeBubbleView", "Bubble maps to AcmeBubbleView")
-expect(kinds.Bubble.props.onLongPress == "event:none", "an event becomes an event:none prop")
+expect(kinds.Bubble.factory == "bubbleWithOutgoing:" and kinds.Bubble.args[1] == "outgoing", "the factory and its args are kept")
+expect(kinds.Bubble.props.onLongPress == "event:none", "an event prop keeps its type")
 expect(kinds.Bubble.props.tailPath == "path", "a path prop keeps its type")
 
-local catalog = checker.load_catalog(CATALOG_PATH)
-for kind, entry in pairs(kinds) do
-    catalog.kinds[kind] = entry
-end
+local catalog = registry.merged_catalog(checker.load_catalog(CATALOG_PATH), kinds)
 
 local ts = dts.emit_uigen(catalog)
 expect(has(ts, "tailPath?: string;"), "a path prop is a string in the .d.ts", "no tailPath line")
@@ -96,51 +101,24 @@ for _, case in ipairs(refusals) do
 end
 
 local plugin_refusals = {
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}}, "has no 'children'"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none", colour = "red"}, "has the unknown key 'colour'"},
-    {{kind = "bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none"}, "kind must be an upper camel name"},
-    {{kind = "Text", class = "AcmeText", props = {}, events = {}, slots = {}, children = "none"}, "kind Text is a catalog kind"},
-    {{kind = "Bubble", class = "tg bubble", props = {}, events = {}, slots = {}, children = "none"}, "class must be a class name"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "many"}, "children must be none, elements, text or template"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {onLongPress = "text"}, events = {"onLongPress"}, slots = {}, children = "none"}, "event onLongPress is also a prop"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {"longPress"}, slots = {}, children = "none"}, "event names are on"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {"tail"}, children = "none"}, "slot tail needs prop tailStyle of type style"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {x = "colour"}, events = {}, slots = {}, children = "none"}, "Bubble.x has type 'colour'"},
+    {(function () local entry = bubble() entry.children = nil return entry end)(), "has no 'children'"},
+    {bubble({colour = "red"}), "has the unknown key 'colour'"},
+    {bubble({kind = "bubble"}), "kind must be an upper camel name"},
+    {bubble({kind = "Text"}), "kind Text is a catalog kind"},
+    {bubble({class = "tg bubble"}), "class must be a class name"},
+    {bubble({children = "many"}), "children must be none, elements, text or template"},
+    {bubble({factory = "bubbleWithOutgoing"}), "factory is a selector whose labels are the args"},
+    {bubble({factory = "bubbleWithOutgoing:text:"}), "factory is a selector whose labels are the args"},
+    {bubble({args = {"missing"}}), "arg missing is not a prop"},
+    {bubble({props = {outgoing = "bool", colour = "colour"}}), "Bubble.colour has type 'colour'"},
 }
 for _, case in ipairs(plugin_refusals) do
     local messages = plugin_errors(case[1])
     expect(contains(messages, case[2]), "refuses " .. case[2], table.concat(messages, "; "))
 end
 
-local twice = plugin_errors({kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none"})
 local _, duplicate_errors = registry.check_plugins({plugins[1], plugins[1]}, checker.load_catalog(CATALOG_PATH), "test.json")
-expect(#twice == 0 and contains(duplicate_errors, "kind Bubble is registered twice"), "a kind registered twice is refused", table.concat(duplicate_errors, "; "))
-
-local COMPLETE = [[
-@implementation AcmeBubbleView
-+ (instancetype)newWithProps:(AcmeProps *)props {
-    return nil;
-}
-- (void)applyStyles:(AcmeStyleSet *)styles {
-}
-- (CGSize)sizeThatFits:(CGSize)size {
-    return size;
-}
-- (void)setEvent:(NSString *)name handler:(void (^)(id payload))handler {
-}
-@end
-]]
-expect(#registry.missing_selectors(COMPLETE, "Acme") == 0, "a class implementing the four selectors has none missing")
-local declared = registry.missing_selectors("- (void)applyStyles:(AcmeStyleSet *)styles;\n", "Acme")
-expect(#declared == 4 and declared[2] == "- (void)applyStyles:(AcmeStyleSet *)styles", "a declaration is not an implementation", table.concat(declared, "; "))
-
-local header = registry.emit_registry_header()
-expect(has(header, "Class UGPluginClassForKind(NSString *kind);"), "the registry header declares UGPluginClassForKind")
-local source = registry.emit_registry_source(plugins)
-expect(has(source, '#import "AcmeBubbleView.h"'), "the registry imports the plugin class header")
-expect(has(source, 'if ([kind isEqualToString:@"Bubble"]) {'), "the registry matches the kind")
-expect(has(source, "return [AcmeBubbleView class];"), "the registry returns the class")
-expect(has(copy.rewrite_text(source, "Acme"), "Class AcmePluginClassForKind(NSString *kind) {"), "the registry symbol is renamed at copy time")
+expect(contains(duplicate_errors, "kind Bubble is registered twice"), "a kind registered twice is refused", table.concat(duplicate_errors, "; "))
 
 io.write(string.format("registry self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

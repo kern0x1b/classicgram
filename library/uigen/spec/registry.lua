@@ -1,19 +1,8 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
 local checker = import("checker", {rootdir = os.scriptdir()})
-local copy = import("generator.copy", {rootdir = path.join(os.scriptdir(), "..")})
 
-local ENTRY_KEYS = {"kind", "class", "props", "events", "slots", "children"}
-local CHILDREN = {none = true, elements = true, text = true, template = true}
-local SELECTORS = {
-    "+ (instancetype)newWithProps:(UGProps *)props",
-    "- (void)applyStyles:(UGStyleSet *)styles",
-    "- (CGSize)sizeThatFits:(CGSize)size",
-    "- (void)setEvent:(NSString *)name handler:(void (^)(id payload))handler",
-}
-
-local function squeeze(text)
-    return (text:gsub("%s+", ""))
-end
+local ENTRY_KEYS = {"kind", "class", "factory", "args", "props", "children"}
+local REQUIRED_KEYS = {"kind", "class", "factory", "props", "children"}
 
 function load_plugins(file)
     local value = reader.plain(reader.read_literal_file(file))
@@ -21,6 +10,28 @@ function load_plugins(file)
         raise(file .. " has no plugins list")
     end
     return value.plugins
+end
+
+local function labels_of(factory)
+    local labels = {}
+    for label in factory:gmatch("([%a_][%w_]*):") do
+        table.insert(labels, label)
+    end
+    return labels
+end
+
+local function factory_valid(factory, args)
+    if type(factory) ~= "string" then
+        return false
+    end
+    if factory:match("^[%a_][%w_]*$") then
+        return #args == 0
+    end
+    local rebuilt = ""
+    for _, label in ipairs(labels_of(factory)) do
+        rebuilt = rebuilt .. label .. ":"
+    end
+    return rebuilt == factory and #labels_of(factory) == #args
 end
 
 function check_plugins(plugins, catalog, file)
@@ -31,7 +42,7 @@ function check_plugins(plugins, catalog, file)
     end
     for index, entry in ipairs(plugins) do
         local where = "plugins[" .. index .. "]"
-        for _, key in ipairs(ENTRY_KEYS) do
+        for _, key in ipairs(REQUIRED_KEYS) do
             if entry[key] == nil then
                 fail(where .. " has no '" .. key .. "'")
             end
@@ -52,82 +63,50 @@ function check_plugins(plugins, catalog, file)
         if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
             fail(where .. " class must be a class name")
         end
-        if not CHILDREN[entry.children] then
-            fail(where .. " children must be none, elements, text or template")
-        end
+        local args = entry.args or {}
         local props = {}
         for name, ptype in pairs(entry.props or {}) do
             props[name] = ptype
         end
-        for _, event in ipairs(entry.events or {}) do
-            if type(event) ~= "string" or not event:match("^on%u%w*$") then
-                fail(where .. " event names are on and an upper-case letter, then letters")
-            elseif props[event] then
-                fail(where .. " event " .. event .. " is also a prop")
-            else
-                props[event] = "event:none"
-            end
+        if not factory_valid(entry.factory, args) then
+            fail(where .. " factory is a selector whose labels are the args, one label for each arg")
         end
-        for _, slot in ipairs(entry.slots or {}) do
-            if type(slot) ~= "string" or not slot:match("^[%a_][%w_]*$") then
-                fail(where .. " slot names are identifiers")
-            elseif props[slot .. "Style"] ~= "style" then
-                fail(where .. " slot " .. slot .. " needs prop " .. slot .. "Style of type style")
+        for _, arg in ipairs(args) do
+            if not props[arg] then
+                fail(where .. " arg " .. tostring(arg) .. " is not a prop")
             end
         end
         if type(kind) == "string" then
-            kinds[kind] = {class = entry.class, props = props, children = entry.children, slots = entry.slots}
+            kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = args, props = props, children = entry.children, required = {}}
         end
     end
+    local merged = merged_catalog(catalog, kinds)
     local report = checker.new_report(file)
-    checker.check_catalog({kinds = kinds}, report)
+    checker.check_catalog(merged, report)
     for _, message in ipairs(report.errors) do
         table.insert(errors, message)
     end
     return kinds, errors
 end
 
-function missing_selectors(source, prefix)
-    local squeezed = squeeze(source)
-    local missing = {}
-    for _, selector in ipairs(SELECTORS) do
-        local name = copy.rewrite_text(selector, prefix)
-        if not squeezed:find(squeeze(name) .. "{", 1, true) then
-            table.insert(missing, name)
-        end
+function catalog_with(catalog, file)
+    if not file then
+        return catalog, {}
     end
-    return missing
+    local kinds, errors = check_plugins(load_plugins(file), catalog, file)
+    if #errors > 0 then
+        raise(table.concat(errors, "; "))
+    end
+    return merged_catalog(catalog, kinds), kinds
 end
 
-function emit_registry_header()
-    return table.concat({
-        "#import <Foundation/Foundation.h>",
-        "",
-        "Class UGPluginClassForKind(NSString *kind);",
-        "",
-    }, "\n")
-end
-
-function emit_registry_source(plugins)
-    local sorted = {}
-    for _, entry in ipairs(plugins) do
-        table.insert(sorted, entry)
+function merged_catalog(catalog, kinds)
+    local merged = {common = catalog.common, kinds = {}, unsupported = catalog.unsupported}
+    for name, kind in pairs(catalog.kinds) do
+        merged.kinds[name] = kind
     end
-    table.sort(sorted, function (a, b)
-        return a.kind < b.kind
-    end)
-    local out = {'#import "UGPlugins.h"'}
-    for _, entry in ipairs(sorted) do
-        table.insert(out, '#import "' .. entry.class .. '.h"')
+    for name, kind in pairs(kinds or {}) do
+        merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required}
     end
-    table.insert(out, "")
-    table.insert(out, "Class UGPluginClassForKind(NSString *kind) {")
-    for _, entry in ipairs(sorted) do
-        table.insert(out, '    if ([kind isEqualToString:@"' .. entry.kind .. '"]) {')
-        table.insert(out, "        return [" .. entry.class .. " class];")
-        table.insert(out, "    }")
-    end
-    table.insert(out, "    return nil;")
-    table.insert(out, "}")
-    return table.concat(out, "\n") .. "\n"
+    return merged
 end

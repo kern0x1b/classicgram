@@ -3,6 +3,7 @@ local plain = reader.plain
 local sorted_keys = reader.sorted_keys
 local render = import("template_render", {rootdir = os.scriptdir()})
 local swift_screen = import("screen_swift", {rootdir = os.scriptdir()})
+local registry = import("spec.registry", {rootdir = path.join(os.scriptdir(), "..")})
 render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
 local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id", texts = "NSArray *"}
@@ -1047,9 +1048,40 @@ local function component_row(ctx, id, props)
     return long_pressed(ctx, row, props)
 end
 
+local function plugin_row(ctx, id, props, plugin)
+    local call = "[" .. plugin.class
+    if #plugin.args == 0 then
+        call = call .. " " .. plugin.factory
+    else
+        local labels = {}
+        for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+            labels[#labels + 1] = label
+        end
+        for index, arg in ipairs(plugin.args) do
+            local node = required(props, arg, plugin.kind)
+            if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
+                fail(plugin.kind .. " " .. arg .. " is an item or dto binding, true, false or a number")
+            end
+            call = call .. " " .. labels[index] .. ":" .. expression(node, ctx)
+        end
+    end
+    call = call .. "]"
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    local height = required(props, "height", plugin.kind)
+    local height_text = height.kind == "path" and ("(NSInteger)" .. expression(height, ctx)) or number_expression(height, plugin.kind .. " height")
+    return "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. height_text .. " data:" .. call .. "]"
+end
+
 local function row_statement(ctx, section, id, child)
+    local plugin = ctx.options.plugins and ctx.options.plugins[child.name]
     local allowed = ROW_PROPS[child.name]
-    if not allowed then
+    if plugin then
+        allowed = {id = true, height = true, when = true}
+        for _, prop in ipairs(plugin.args) do
+            allowed[prop] = true
+        end
+    elseif not allowed then
         fail("<" .. child.name .. "> is not in this slice of the emitter")
     end
     local props = props_of(child, allowed)
@@ -1065,7 +1097,9 @@ local function row_statement(ctx, section, id, child)
         id = '@"' .. props.id.value .. '"'
     end
     local row
-    if child.name == "TextInput" then
+    if plugin then
+        row = plugin_row(ctx, id, props, plugin)
+    elseif child.name == "TextInput" then
         row = text_row(ctx, id, props)
     elseif child.name == "Cell" then
         row = cell_row(ctx, id, props)
@@ -2906,8 +2940,8 @@ function screen_name(stem, mappings)
 end
 
 function generate_specs(settings)
-    local catalog = checker.load_catalog(catalog_path)
-    local options = {fidelity = settings.fidelity}
+    local catalog, plugins = registry.catalog_with(checker.load_catalog(catalog_path), settings.plugins_file)
+    local options = {fidelity = settings.fidelity, plugins = plugins}
     local emit = emit_screen
     if settings.generator == "swift" then
         swift_screen.set_swift_types(swift_screen.swift_types(settings.typeMappings))

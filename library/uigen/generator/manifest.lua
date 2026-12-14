@@ -1,6 +1,7 @@
 local json = import("core.base.json")
 local reader = import("spec.reader", {rootdir = path.join(os.scriptdir(), "..")})
 local checker = import("spec.checker", {rootdir = path.join(os.scriptdir(), "..")})
+local registry = import("spec.registry", {rootdir = path.join(os.scriptdir(), "..")})
 local screen = import("screen", {rootdir = os.scriptdir()})
 
 local CATALOG = path.join(os.scriptdir(), "..", "schema", "catalog.json")
@@ -204,7 +205,7 @@ function check(m, settings)
     local function add(message)
         table.insert(problems, m.label .. ": " .. message)
     end
-    local catalog = checker.load_catalog(CATALOG)
+    local catalog = registry.catalog_with(checker.load_catalog(CATALOG), settings.plugins_file)
     local by_class = {}
     for _, item in ipairs(m.screens) do
         item.name = screen.screen_name(item.stem, settings.nameMappings)
