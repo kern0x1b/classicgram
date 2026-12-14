@@ -1,10 +1,9 @@
 import Foundation
-import Synchronization
 
 final class ReceiveLoop: Sendable {
     private let transport: any TDLibTransport
     private let sink: AsyncStream<String>.Continuation
-    private let running = Atomic<Bool>(true)
+    private let flag = RunningFlag()
 
     init(transport: any TDLibTransport, sink: AsyncStream<String>.Continuation) {
         self.transport = transport
@@ -13,7 +12,7 @@ final class ReceiveLoop: Sendable {
 
     func start() {
         let thread = Thread { [self] in
-            while running.load(ordering: .acquiring) {
+            while flag.isRunning {
                 if let message = transport.receive(timeout: 1) {
                     sink.yield(message)
                 }
@@ -25,6 +24,23 @@ final class ReceiveLoop: Sendable {
     }
 
     func stop() {
-        running.store(false, ordering: .releasing)
+        flag.stop()
+    }
+}
+
+private final class RunningFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var running = true
+
+    var isRunning: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return running
+    }
+
+    func stop() {
+        lock.lock()
+        running = false
+        lock.unlock()
     }
 }
