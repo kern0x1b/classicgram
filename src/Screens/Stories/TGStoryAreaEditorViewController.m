@@ -12,7 +12,6 @@
 #import "TGTheme.h"
 #import "TGPlateMetrics.h"
 #import "TGSnackbar.h"
-#import "TGLazyFramework.h"
 #import "TGReactionPickerView.h"
 #import "TDLib.h"
 
@@ -322,13 +321,8 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		return;
 	}
 
-	Class managerClass = TGCLClass(CLLocationManager);
-	if (!managerClass) {
-		[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
-		return;
-	}
 	if (_locationManager == nil) {
-		_locationManager = [[managerClass alloc] init];
+		_locationManager = [[CLLocationManager alloc] init];
 		_locationManager.delegate = self;
 	}
 	[self showMessage:TGStr_Map_Locating()];

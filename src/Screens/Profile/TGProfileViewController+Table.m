@@ -34,7 +34,6 @@
 #import "TGCollectibleInfoViewController.h"
 #import "TGMediaViewController.h"
 #import "TGStarsViewController.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>

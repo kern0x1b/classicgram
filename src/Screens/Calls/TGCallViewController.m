@@ -4,7 +4,6 @@
 #import "TGCallViewController.h"
 #import "TGStringTruncation.h"
 #import "TGCallEndText.h"
-#import "TGLazyFramework.h"
 #import "TGEmoji.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>

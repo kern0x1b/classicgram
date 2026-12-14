@@ -4,7 +4,6 @@
 #import <UIKit/UIKit.h>
 #import "TGCall.h"
 #import "TGAudioSession.h"
-#import "TGLazyFramework.h"
 #import "TGNotificationCatalog.h"
 
 @interface TGCallAudioRoute ()

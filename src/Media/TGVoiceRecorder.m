@@ -1,5 +1,4 @@
 #import "TGVoiceRecorder.h"
-#import "TGLazyFramework.h"
 #import "TGAudioSession.h"
 #import <AVFoundation/AVFoundation.h>
 #include <opusenc.h>
@@ -148,17 +147,17 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	[[NSFileManager defaultManager] removeItemAtPath:self.pcmPath error:nil];
 
 	NSDictionary *settings = @{
-		TGAVString(AVFormatIDKey) : @(kAudioFormatLinearPCM),
-		TGAVString(AVSampleRateKey) : @(48000.0),
-		TGAVString(AVNumberOfChannelsKey) : @(1),
-		TGAVString(AVLinearPCMBitDepthKey) : @(16),
-		TGAVString(AVLinearPCMIsFloatKey) : @NO,
-		TGAVString(AVLinearPCMIsBigEndianKey) : @NO,
+		AVFormatIDKey : @(kAudioFormatLinearPCM),
+		AVSampleRateKey : @(48000.0),
+		AVNumberOfChannelsKey : @(1),
+		AVLinearPCMBitDepthKey : @(16),
+		AVLinearPCMIsFloatKey : @NO,
+		AVLinearPCMIsBigEndianKey : @NO,
 	};
 
 	err = nil;
 	NSURL *pcmURL = [NSURL fileURLWithPath:self.pcmPath];
-	self.recorder = [[TGAVClass(AVAudioRecorder) alloc] initWithURL:pcmURL settings:settings error:&err];
+	self.recorder = [[AVAudioRecorder alloc] initWithURL:pcmURL settings:settings error:&err];
 	if (!self.recorder || err) {
 		NSLog(@"TGVoiceRecorder: %@", err);
 		self.recorder = nil;

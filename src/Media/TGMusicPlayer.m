@@ -11,6 +11,7 @@
 #import "TGMusicPlaylistLoader.h"
 #import "TGPreferenceFlags.h"
 #import <AVFoundation/AVFoundation.h>
+#import <MediaPlayer/MediaPlayer.h>
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 

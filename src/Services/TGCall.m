@@ -2,7 +2,6 @@
 #import "TGCallAudioRoute.h"
 #import "TGAudioSession.h"
 #import "TGNotificationCatalog.h"
-#import "TGLazyFramework.h"
 #import "TGClient.h"
 #import "TGClient+Calls.h"
 #import "TGClient+TDSenders.h"

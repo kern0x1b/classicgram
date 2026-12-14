@@ -1,5 +1,5 @@
+#import <AVFoundation/AVFoundation.h>
 #import "TGAudioSession.h"
-#import "TGLazyFramework.h"
 
 @interface TGAudioSession ()
 @property (nonatomic, strong) NSMapTable *modesByUser;
@@ -45,7 +45,7 @@
 }
 
 - (BOOL)apply {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	TGAudioSessionMode mode = [self requestedMode];
 
 	if (mode == TGAudioSessionModeInactive) {
@@ -58,17 +58,17 @@
 	BOOL applied = NO;
 	switch (mode) {
 		case TGAudioSessionModePlayback:
-			applied = [session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:nil];
+			applied = [session setCategory:AVAudioSessionCategoryPlayback error:nil];
 			break;
 		case TGAudioSessionModeRecording:
-			applied = [session setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord) error:nil];
+			applied = [session setCategory:AVAudioSessionCategoryPlayAndRecord error:nil];
 			break;
 		case TGAudioSessionModeCall:
-			applied = [session setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord)
+			applied = [session setCategory:AVAudioSessionCategoryPlayAndRecord
 							   withOptions:AVAudioSessionCategoryOptionAllowBluetooth
 									 error:nil];
 			if (applied)
-				applied = [session setMode:TGAVString(AVAudioSessionModeVoiceChat) error:nil];
+				applied = [session setMode:AVAudioSessionModeVoiceChat error:nil];
 			break;
 		case TGAudioSessionModeInactive:
 			break;
@@ -81,39 +81,39 @@
 }
 
 - (void)setSpeakerOverride:(BOOL)speaker {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	[session overrideOutputAudioPort:(speaker ? AVAudioSessionPortOverrideSpeaker
 											  : AVAudioSessionPortOverrideNone)
 							   error:nil];
 }
 
 - (BOOL)isSpeakerRouted {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	for (AVAudioSessionPortDescription *output in session.currentRoute.outputs)
-		if ([output.portType isEqualToString:TGAVString(AVAudioSessionPortBuiltInSpeaker)])
+		if ([output.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker])
 			return YES;
 	return NO;
 }
 
 - (BOOL)inputIsAvailable {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if (![session respondsToSelector:@selector(inputIsAvailable)])
 		return YES;
 	return session.inputIsAvailable;
 }
 
 - (BOOL)recordPermissionSupported {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	return [session respondsToSelector:@selector(recordPermission)];
 }
 
 - (AVAudioSessionRecordPermission)recordPermission {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	return session.recordPermission;
 }
 
 - (void)requestRecordPermission:(void (^)(BOOL granted))completion {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if (![session respondsToSelector:@selector(requestRecordPermission:)])
 		return;
 	[session requestRecordPermission:completion];

@@ -4,7 +4,6 @@
 #import "TGWebViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGFileDetailsViewController.h"
 
 #import <MediaPlayer/MediaPlayer.h>
@@ -67,7 +66,7 @@
 			return;
 		}
 		if (isMusic) {
-			MPMoviePlayerViewController *player = [[TGMPClass(MPMoviePlayerViewController) alloc]
+			MPMoviePlayerViewController *player = [[MPMoviePlayerViewController alloc]
 				initWithContentURL:[NSURL fileURLWithPath:path]];
 			[strongSelf presentMoviePlayerViewControllerAnimated:player];
 			return;

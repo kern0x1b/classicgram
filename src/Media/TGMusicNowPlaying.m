@@ -1,7 +1,6 @@
 #import "TGMusicNowPlaying.h"
 #import "TGMusicPlayer.h"
 #import "TGFileDownloadService.h"
-#import "TGLazyFramework.h"
 #import <MediaPlayer/MediaPlayer.h>
 
 @implementation TGMusicNowPlaying {
@@ -29,21 +28,21 @@
 		[self clear];
 		return;
 	}
-	Class centre = TGMPClass(MPNowPlayingInfoCenter);
+	Class centre = MPNowPlayingInfoCenter.class;
 	if (!centre)
 		return;
 	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[TGMPString(MPMediaItemPropertyTitle)] = track[TGMusicTrackTitle] ?: @"Audio";
+	info[MPMediaItemPropertyTitle] = track[TGMusicTrackTitle] ?: @"Audio";
 	NSString *performer = track[TGMusicTrackPerformer];
 	if (performer.length)
-		info[TGMPString(MPMediaItemPropertyArtist)] = performer;
-	info[TGMPString(MPMediaItemPropertyPlaybackDuration)] = [NSNumber numberWithDouble:duration];
-	info[TGMPString(MPNowPlayingInfoPropertyElapsedPlaybackTime)] = [NSNumber numberWithDouble:currentTime];
-	info[TGMPString(MPNowPlayingInfoPropertyPlaybackRate)] = [NSNumber numberWithDouble:(playing ? 1.0 : 0.0)];
+		info[MPMediaItemPropertyArtist] = performer;
+	info[MPMediaItemPropertyPlaybackDuration] = [NSNumber numberWithDouble:duration];
+	info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = [NSNumber numberWithDouble:currentTime];
+	info[MPNowPlayingInfoPropertyPlaybackRate] = [NSNumber numberWithDouble:(playing ? 1.0 : 0.0)];
 
 	UIImage *cover = [self artworkForTrack:track didLoad:didLoadArtwork];
-	Class artworkClass = TGMPClass(MPMediaItemArtwork);
-	NSString *artworkKey = TGMPString(MPMediaItemPropertyArtwork);
+	Class artworkClass = MPMediaItemArtwork.class;
+	NSString *artworkKey = MPMediaItemPropertyArtwork;
 	if (cover && artworkClass && artworkKey.length) {
 		id artwork = [[artworkClass alloc] initWithImage:cover];
 		if (artwork)
@@ -54,7 +53,7 @@
 }
 
 - (void)clear {
-	Class centre = TGMPClass(MPNowPlayingInfoCenter);
+	Class centre = MPNowPlayingInfoCenter.class;
 	if (centre)
 		[(MPNowPlayingInfoCenter *)[centre defaultCenter] setNowPlayingInfo:nil];
 }

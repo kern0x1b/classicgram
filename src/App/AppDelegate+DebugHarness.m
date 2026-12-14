@@ -26,7 +26,6 @@
 #import "TGChatListViewController.h"
 #import "TGTopicsViewController.h"
 #import "TGTabBar.h"
-#import "TGLazyFramework.h"
 #import "RootViewController.h"
 #import "TGCall.h"
 #import "TGSearchViewController.h"
@@ -181,7 +180,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		@"mem",
 		@"bgstatus",
 		@"memflush",
-		@"lazyframeworks",
 		@"launchimage",
 		@"regions",
 		@"captureframes",
@@ -237,11 +235,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 					what, before / 1048576.0, after / 1048576.0,
 					((double)before - (double)after) / 1048576.0);
 			});
-		return YES;
-	}
-
-	if ([host isEqualToString:@"lazyframeworks"]) {
-		TGFrameworkSelfTest();
 		return YES;
 	}
 

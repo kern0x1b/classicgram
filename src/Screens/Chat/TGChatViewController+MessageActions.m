@@ -20,7 +20,8 @@
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGMessageService.h"
-#import "TGLazyFramework.h"
+#import <EventKit/EventKit.h>
+#import <EventKitUI/EventKitUI.h>
 #import "TGSettingsService.h"
 
 @implementation TGChatViewController (MessageActions)
@@ -302,32 +303,23 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 
 - (EKEventStore *)sharedEventStore {
 	if (!self.eventStore) {
-		Class storeClass = TGFrameworkClass(@"EventKit", @"EKEventStore");
-		if (!storeClass)
-			return nil;
-		self.eventStore = [[storeClass alloc] init];
+		self.eventStore = [[EKEventStore alloc] init];
 	}
 	return self.eventStore;
 }
 
 - (void)addToCalendarAtUnixTime:(NSTimeInterval)unixTime {
 	EKEventStore *store = [self sharedEventStore];
-	if (!store)
-		return;
 	__weak typeof(self) weakSelf = self;
 	void (^presentEditor)(void) = ^{
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		Class eventClass = TGFrameworkClass(@"EventKit", @"EKEvent");
-		Class editorClass = TGFrameworkClass(@"EventKitUI", @"EKEventEditViewController");
-		if (!eventClass || !editorClass)
-			return;
-		EKEvent *event = [eventClass eventWithEventStore:strongSelf.eventStore];
+		EKEvent *event = [EKEvent eventWithEventStore:strongSelf.eventStore];
 		event.startDate = [NSDate dateWithTimeIntervalSince1970:unixTime];
 		event.endDate = [NSDate dateWithTimeIntervalSince1970:unixTime + 3600];
 
-		EKEventEditViewController *editor = [[editorClass alloc] init];
+		EKEventEditViewController *editor = [[EKEventEditViewController alloc] init];
 		editor.eventStore = strongSelf.eventStore;
 		editor.event = event;
 		editor.editViewDelegate = strongSelf;

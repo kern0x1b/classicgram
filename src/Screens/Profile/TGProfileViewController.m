@@ -15,7 +15,6 @@
 #import "TGForwardPicker.h"
 #import "UIView+SafeTint.h"
 #import "TGImageDecode.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>

@@ -44,7 +44,6 @@
 #import "UIView+SafeTint.h"
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
-#import "TGLazyFramework.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
 #import "TGDateUtils.h"
@@ -513,7 +512,7 @@
 		if (!path.length)
 			return;
 		NSError *error = nil;
-		AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc]
+		AVAudioPlayer *player = [[AVAudioPlayer alloc]
 			initWithContentsOfURL:[NSURL fileURLWithPath:path]
 							error:&error];
 		if (!player || error) {

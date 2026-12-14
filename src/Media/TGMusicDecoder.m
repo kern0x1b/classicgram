@@ -1,6 +1,5 @@
 #import "TGMusicDecoder.h"
 #import "TGVoiceDecoder.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 
 static BOOL TGMusicNeedsOpusDecode(NSString *path, NSString *fileName) {
@@ -29,7 +28,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (!voice && !TGMusicNeedsOpusDecode(path, fileName)) {
 		NSString *usable = TGMusicPathWithExtension(path, fileName);
 		NSURL *url = [NSURL fileURLWithPath:usable];
-		player = [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:url error:nil];
+		player = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:nil];
 		if (player)
 			return player;
 	}
@@ -37,7 +36,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (!wav.length)
 		return nil;
 	NSURL *wavUrl = [NSURL fileURLWithPath:wav];
-	return [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:wavUrl error:nil];
+	return [[AVAudioPlayer alloc] initWithContentsOfURL:wavUrl error:nil];
 }
 
 @implementation TGMusicDecoder

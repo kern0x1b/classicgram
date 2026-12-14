@@ -14,7 +14,6 @@
 #import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGGifDerivation.h"
-#import "TGLazyFramework.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
@@ -650,13 +649,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 		dispatch_async(frames, ^{
 			UIImage *still = nil;
 			@autoreleasepool {
-				Class generatorClass = TGAVClass(AVAssetImageGenerator);
-				AVURLAsset *asset = [TGAVClass(AVURLAsset)
+				AVURLAsset *asset = [AVURLAsset
 					URLAssetWithURL:[NSURL fileURLWithPath:path]
 							options:nil];
-				if (asset != nil && generatorClass != Nil) {
+				if (asset != nil) {
 					AVAssetImageGenerator *generator =
-						[[generatorClass alloc] initWithAsset:asset];
+						[[AVAssetImageGenerator alloc] initWithAsset:asset];
 					generator.appliesPreferredTrackTransform = YES;
 					generator.maximumSize = CGSizeMake(side * scale, side * scale);
 					CMTime start = CMTimeMake(0, 1);

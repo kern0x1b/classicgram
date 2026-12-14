@@ -4,7 +4,6 @@
 #import <stdlib.h>
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
-#import "TGLazyFramework.h"
 #import "TGCall.h"
 
 static const double kToneRate = 8000.0;
@@ -96,7 +95,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	if (data == nil)
 		return;
 	[[TGCall shared] activateToneAudioSession];
-	AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc] initWithData:data error:NULL];
+	AVAudioPlayer *player = [[AVAudioPlayer alloc] initWithData:data error:NULL];
 	if (player == nil)
 		return;
 	player.numberOfLoops = loop ? -1 : 0;

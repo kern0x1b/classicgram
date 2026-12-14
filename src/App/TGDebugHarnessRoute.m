@@ -6,7 +6,7 @@ static NSString *const TGDebugHarnessCommandHosts[] = {
 	@"captureframes", @"chatindex", @"clearpositions", @"code", @"compose",
 	@"composerstate", @"counts", @"dayplate", @"device", @"dumpcode",
 	@"faults", @"gifpicker", @"hangup", @"hold", @"holdrow",
-	@"i18n", @"launchimage", @"layoutcache", @"lazyframeworks", @"mem",
+	@"i18n", @"launchimage", @"layoutcache", @"mem",
 	@"memflush", @"password", @"perflog", @"phone", @"pinnedmenu",
 	@"pollupdate", @"profile", @"regions", @"savedscope", @"screenshot",
 	@"scroll", @"scrollmaster", @"scrollrow", @"scrollrun", @"search",
