@@ -15,6 +15,7 @@
 @property (nonatomic, assign) NSTimeInterval winnersDate;
 @property (nonatomic, assign) BOOL onlyNewMembers;
 @property (nonatomic, assign) BOOL publicWinners;
+@property (nonatomic, copy) NSString *launchError;
 @property (nonatomic, strong) UIView *datePickerPanel;
 @property (nonatomic, strong) UIDatePicker *datePicker;
 
@@ -49,6 +50,14 @@
 
 - (NSString *)prizeDetail {
 	return TGPrepaidGiveawayDetail(self.giveaway.prize, self.giveaway.winnerCount);
+}
+
+- (NSString *)errorText {
+	return self.launchError ?: @"";
+}
+
+- (BOOL)launchFailed {
+	return self.launchError.length > 0;
 }
 
 - (NSString *)dateText {
@@ -153,6 +162,7 @@
 
 - (void)commitLaunchWithWinnerCount:(NSInteger)winnerCount stars:(long long)stars {
 	long long giveawayId = self.giveaway.identifier;
+	self.launchError = nil;
 	__weak typeof(self) weakSelf = self;
 	[TGPremiumService launchPrepaidGiveawayWithId:giveawayId
 						   inChat:self.chatId
@@ -168,13 +178,8 @@
 						   if (!strongSelf)
 							   return;
 						   if (error != nil) {
-							   TGAlertView *failure = [TGAlertView alloc];
-							   failure = [failure initWithTitle:TGStr_BoostGift_StartGiveaway()
-													   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-											 cancelButtonTitle:TGStr_Common_OK()
-												 okButtonTitle:nil
-											 completionBlock:nil];
-							   [failure show];
+							   strongSelf.launchError = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+							   [strongSelf refreshScreen];
 							   return;
 						   }
 						   if (strongSelf.onLaunched)
