@@ -3,6 +3,9 @@ function entries()
         {name = "TGAccentColorCatalogDidChangeNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
+        {name = "TGAccountSlotRecoveredNotification", fields = {
+            {name = "waitsForFirstLayout", type = "bool"},
+        }},
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},
@@ -107,6 +110,7 @@ function entries()
         }},
         {name = "TGChatsDidChangeNotification"},
         {name = "TGClientErrorNotification", fields = {
+            {name = "title", type = "string"},
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},
         }},

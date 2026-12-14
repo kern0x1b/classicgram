@@ -2,6 +2,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDError;
 @class TDMessageEffect;
 @class TDMessageInteractionInfo;
 @class TGReactionAvailability;
@@ -68,7 +69,8 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 						   limit:(NSInteger)limit
 					  completion:(void (^ _Nullable)(NSArray *reactors,
 									 NSString *nextOffset,
-									 NSInteger totalCount))completion;
+									 NSInteger totalCount,
+									 TDError *_Nullable error))completion;
 
 - (void)paidReactorsForMessage:(int64_t)messageId
 						inChat:(int64_t)chatId

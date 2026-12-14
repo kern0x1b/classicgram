@@ -758,4 +758,9 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	[self invokeCompletionWithResult:false];
 }
 
++ (void)presentErrorWithTitle:(NSString *)title message:(NSString *)message {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK() okButtonTitle:nil completionBlock:nil];
+	[alert show];
+}
+
 @end

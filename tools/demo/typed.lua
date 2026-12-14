@@ -1,4 +1,4 @@
-local schema = import("schema", {rootdir = path.join(os.scriptdir(), "..", "tdlib")})
+local schema = import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
 local json = import("core.base.json")
 
 local PARAM = {int32 = "int", int53 = "long long", int64 = "long long", double = "double", Bool = "BOOL", string = "NSString *", bytes = "NSString *"}

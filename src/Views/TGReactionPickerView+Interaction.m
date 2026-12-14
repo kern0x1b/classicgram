@@ -3,6 +3,7 @@
 
 #import "TGReactionService.h"
 #import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGActionSheet.h"
@@ -38,18 +39,13 @@
 		return;
 	}
 
-	UIView *host = self.window ? (UIView *)self.window : nil;
 	[TGReactionService toggleReaction:emoji
 							onMessage:self.messageId
 							   inChat:self.chatId
 								  big:NO
 						   completion:^(BOOL nowChosen, BOOL succeeded) {
 							   if (!succeeded) {
-								   if (host)
-									   [TGSnackbar showInView:host
-														  text:TGStr_Toast_CouldNotUpdateReaction()
-													   seconds:2
-													  onCommit:nil];
+								   [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotUpdateReaction() message:nil];
 								   return;
 							   }
 							   if (picked != nil)
@@ -74,10 +70,7 @@
 		if (!host)
 			return;
 		if (!ok) {
-			[TGSnackbar showInView:host
-							   text:TGStr_Toast_CouldNotSetQuickReaction()
-							seconds:2
-						   onCommit:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSetQuickReaction() message:nil];
 			return;
 		}
 		[TGSnackbar showInView:host
@@ -162,11 +155,7 @@
 										  anonymous:anonymous
 										 completion:^(BOOL addOk) {
 											 if (!addOk) {
-												 if (host)
-													 [TGSnackbar showInView:host
-																	   text:TGStr_Toast_CouldNotSendPaidReaction()
-																	seconds:2
-																   onCommit:nil];
+												 [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSendPaidReaction() message:nil];
 												 return;
 											 }
 											 [TGReactionService commitPaidReactionsOnMessage:messageId
@@ -175,11 +164,7 @@
 																					  if (commitOk)
 																						  return;
 																					  [TGReactionService cancelPaidReactionsInChat:chatId messageId:messageId];
-																					  if (host)
-																						  [TGSnackbar showInView:host
-																											text:TGStr_Toast_CouldNotSendPaidReaction()
-																										 seconds:2
-																										onCommit:nil];
+																					  [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSendPaidReaction() message:nil];
 																				  }];
 										 }];
 	};
