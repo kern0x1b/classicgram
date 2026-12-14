@@ -1,5 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TGChatFolderDerivation.h"
+#import "TGUnreadSummary.h"
+#import "TGChatListChoice.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
@@ -145,7 +147,7 @@ static NSCache *TGChatTitleCache(void) {
 		}];
 }
 
-- (NSDictionary *)unreadSummaryForList:(TGChatListId)list {
+- (TGUnreadSummary *)unreadSummaryForList:(TGChatListId)list {
 	NSArray<TDChat *> *chats = (list == TGChatListArchive) ? self.archivedChats : self.chats;
 	NSInteger chatCount = 0, unmutedChats = 0, messages = 0, unmutedMessages = 0;
 	for (TDChat *chat in chats) {
@@ -162,10 +164,10 @@ static NSCache *TGChatTitleCache(void) {
 			unmutedMessages += contribution;
 		}
 	}
-	return @{@"chats" : @(chatCount),
-		@"unmutedChats" : @(unmutedChats),
-		@"messages" : @(messages),
-		@"unmutedMessages" : @(unmutedMessages)};
+	return [TGUnreadSummary summaryWithChats:chatCount
+								unmutedChats:unmutedChats
+									messages:messages
+							 unmutedMessages:unmutedMessages];
 }
 
 - (NSInteger)unreadBadgeCountForChats:(NSArray<TDChat *> *)chats countsChats:(BOOL)countsChats includesMuted:(BOOL)includesMuted {
@@ -221,7 +223,7 @@ static NSCache *TGChatTitleCache(void) {
 		}];
 }
 
-- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray<TGChatListChoice *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatListsToAddChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChatLists *result, TDError *error) {
 			if (!completion)
@@ -230,15 +232,14 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGChatListChoice *> *out = [NSMutableArray array];
 			for (TDChatList *list in result.chatLists) {
 				TGChatListId listId = 0;
 					if (!TGChatListIdFromTD(list, &listId)) {
 						completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
 						return;
 					}
-				[out addObject:@{@"list" : @(listId),
-					@"title" : [self tgcl_titleForList:listId]}];
+				[out addObject:[TGChatListChoice choiceWithListId:listId title:[self tgcl_titleForList:listId]]];
 			}
 			completion(out, nil);
 		}];

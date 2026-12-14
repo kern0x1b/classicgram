@@ -4,6 +4,7 @@
 #import "TDLib.h"
 #import "TGChatFolderDerivation.h"
 #import "TGFolderListListBridge.h"
+#import "TGFolderListRow.h"
 #import "TGFolderListRowFields.h"
 #import "TGFolderSupport.h"
 #import "TGFolderEditorViewController.h"
@@ -402,30 +403,24 @@ static const CGFloat kCaptionInset = 20.0f;
 	NSMutableArray *models = [NSMutableArray array];
 	for (id entry in [self combinedListRows]) {
 		if (entry == [NSNull null]) {
-			[models addObject:@{@"key": @"all"}];
+			[models addObject:[TGFolderListRow allRow]];
 			continue;
 		}
 		TDChatFolderInfo *folder = entry;
 		NSNumber *identifier = @(folder.identifier);
-		NSMutableDictionary *model = [NSMutableDictionary dictionary];
-		model[@"id"] = identifier;
-		model[@"title"] = TGChatFolderTitle(folder);
-		model[@"key"] = [NSString stringWithFormat:@"folder.%@", identifier];
-		NSString *icon = self.icons[identifier];
-		if (icon.length)
-			model[@"icon"] = icon;
-		NSNumber *count = self.counts[identifier];
-		if (count)
-			model[@"count"] = count;
-		[models addObject:model];
+		TGFolderListRow *row = [TGFolderListRow folderRowWithIdentifier:folder.identifier
+																   name:TGChatFolderTitle(folder)
+																   icon:self.icons[identifier]];
+		row.count = self.counts[identifier];
+		[models addObject:row];
 	}
 	return models;
 }
 
 - (NSArray *)actionModels {
 	return @[
-		@{@"key": @"new"},
-		@{@"key": @"tags", @"value": @([TGFolderService folderTagsEnabled])},
+		[TGFolderListRow newFolderRow],
+		[TGFolderListRow tagsRowWithValue:[TGFolderService folderTagsEnabled]],
 	];
 }
 
@@ -435,8 +430,9 @@ static const CGFloat kCaptionInset = 20.0f;
 		NSString *name = entry.folder.name.text.text;
 		if (!name.length)
 			name = TGStr_ChatListFolder_DefaultTitle();
-		[models addObject:@{@"key": [NSString stringWithFormat:@"recommended.%p", entry],
-			@"title": name, @"icon": (entry.folder.icon.name ?: @""), @"entry": entry}];
+		[models addObject:[TGFolderListRow recommendedRowForEntry:entry
+															 name:name
+															 icon:(entry.folder.icon.name ?: @"")]];
 	}
 	return models;
 }
@@ -476,42 +472,40 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self reloadModelsAndRefresh];
 }
 
-- (void)selectFoldersModel:(NSDictionary *)model {
-	NSNumber *identifier = [model objectForKey:@"id"];
-	if ([identifier isKindOfClass:[NSNumber class]])
-		[self openFolder:identifier.integerValue];
+- (void)selectFoldersModel:(TGFolderListRow *)model {
+	if (model.isFolder)
+		[self openFolder:model.folderId];
 }
 
-- (void)removeFoldersModel:(NSDictionary *)model {
-	NSNumber *identifier = [model objectForKey:@"id"];
-	if ([identifier isKindOfClass:[NSNumber class]])
-		[self confirmDeleteFolderWithIdentifier:identifier];
+- (void)removeFoldersModel:(TGFolderListRow *)model {
+	if (model.isFolder)
+		[self confirmDeleteFolderWithIdentifier:@(model.folderId)];
 }
 
-- (void)setFoldersModel:(NSDictionary *)model on:(BOOL)on {
+- (void)setFoldersModel:(TGFolderListRow *)model on:(BOOL)on {
 }
 
-- (void)selectActionsModel:(NSDictionary *)model {
-	if ([TGFolderListRowKey(model) isEqualToString:@"new"])
+- (void)selectActionsModel:(TGFolderListRow *)model {
+	if (model.isNewFolder)
 		[self newFolderTapped];
 }
 
-- (void)removeActionsModel:(NSDictionary *)model {
+- (void)removeActionsModel:(TGFolderListRow *)model {
 }
 
-- (void)setActionsModel:(NSDictionary *)model on:(BOOL)on {
-	if ([TGFolderListRowKey(model) isEqualToString:@"tags"])
+- (void)setActionsModel:(TGFolderListRow *)model on:(BOOL)on {
+	if (model.isTags)
 		[self folderTagsChanged:on];
 }
 
-- (void)selectRecommendedModel:(NSDictionary *)model {
-	[self addRecommendedEntry:[model objectForKey:@"entry"]];
+- (void)selectRecommendedModel:(TGFolderListRow *)model {
+	[self addRecommendedEntry:model.recommendation];
 }
 
-- (void)removeRecommendedModel:(NSDictionary *)model {
+- (void)removeRecommendedModel:(TGFolderListRow *)model {
 }
 
-- (void)setRecommendedModel:(NSDictionary *)model on:(BOOL)on {
+- (void)setRecommendedModel:(TGFolderListRow *)model on:(BOOL)on {
 }
 
 #pragma mark - status label
