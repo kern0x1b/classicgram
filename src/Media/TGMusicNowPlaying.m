@@ -7,6 +7,7 @@
 @implementation TGMusicNowPlaying {
 	NSMutableDictionary *_artwork;
 	NSMutableSet *_artworkRequested;
+	NSUInteger _generation;
 }
 
 + (instancetype)shared {
@@ -73,8 +74,9 @@
 		_artworkRequested = [NSMutableSet set];
 	[_artworkRequested addObject:uniqueId];
 
+	NSUInteger generation = _generation;
 	[TGFileDownloadService downloadFile:coverId completion:^(NSString *path) {
-		if (!path.length)
+		if (generation != _generation || !path.length)
 			return;
 		UIImage *image = [UIImage imageWithContentsOfFile:path];
 		if (!image)
@@ -89,6 +91,7 @@
 }
 
 - (void)resetArtwork {
+	_generation++;
 	_artwork = nil;
 	_artworkRequested = nil;
 }
