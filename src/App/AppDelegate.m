@@ -1,50 +1,9 @@
 #import "AppDelegate+Private.h"
-<<<<<<< HEAD
-=======
-#import "TGCapabilities.h"
-#import "TGCustomEmojiCache.h"
-#import "TGRichText.h"
-#import "TGMusicPlayerViewController.h"
-#import "TGMusicPlayerBar.h"
-#import <objc/runtime.h>
-#import <execinfo.h>
-#import <signal.h>
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGLazyFramework.h"
-#import "TGLaunchSnapshot.h"
-#import "TGPasscodeLock.h"
-#import "TGPasscodeLockPresenter.h"
->>>>>>> origin/issue-60-layers
 #import "RootViewController.h"
 #import "TGAccountManager.h"
-<<<<<<< HEAD
 #import "TGAppLog.h"
 #import "TGBackgroundSession.h"
 #import "TGBackgroundSuspension.h"
-=======
-#import "TGAlertView.h"
-#import "TGChatHistoryCache.h"
-#import "TGClient.h"
-#import "TGAppCacheCoordinator.h"
-#import "TGLoginService.h"
-#import "TGClient+Account.h"
-#import "TGClient+UserStatus.h"
-#import "TGClient+Translation.h"
-#import "TGClient+Private.h"
-#import "TGClient+Bots.h"
-#import "TGBotService.h"
-#import "TGBotStartLink.h"
-#import "TGClient+ChatList.h"
-#import "TGClient+ChatState.h"
-#import "TGClient+TDSenders.h"
-#import "TGChatDerivation.h"
-#import "TDLib.h"
-#import "TGTheme.h"
-#import "TGSnackbar.h"
-#import "TGPreferenceFaultNotice.h"
-#import "TGChatListHelpers.h"
->>>>>>> origin/issue-60-layers
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
 #import "TGChatHistoryCache.h"
@@ -167,18 +126,10 @@
 	[accounts prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:accounts.currentSlot]];
-<<<<<<< HEAD
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
 	self.appCoordinator = [[TGAppCoordinator alloc] initWithWindow:self.window];
 	[self.appCoordinator observeAppEvents];
-=======
-	TGInstallAppCacheCoordinator();
-	[TGClient shared].isTrackingUserInteraction = ^BOOL {
-		return [[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode];
-	};
-	[self watchAccountSwitching];
->>>>>>> origin/issue-60-layers
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
@@ -193,12 +144,7 @@
 			return;
 		[strongSelf finishAccountSlotRecovery];
 	}];
-<<<<<<< HEAD
 	[self.appCoordinator applicationDidFinishLaunching];
-=======
-	TGInstallPasscodeLockPresenter();
-	[[TGPasscodeLock shared] applicationDidFinishLaunching];
->>>>>>> origin/issue-60-layers
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			AppDelegate *strongSelf = weakSelf;

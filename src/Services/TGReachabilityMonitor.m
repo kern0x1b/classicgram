@@ -7,11 +7,11 @@
 @interface TGReachabilityMonitor ()
 
 @property (nonatomic, assign) SCNetworkReachabilityRef reachabilityRef;
-@property (nonatomic, copy) NSString *currentNetworkTypeKind;
+@property (nonatomic, assign) TDNetworkTypeKind currentNetworkTypeKind;
 @property (nonatomic, assign) BOOL started;
 
 - (void)tgReachabilityFlagsDidChange:(SCNetworkReachabilityFlags)flags;
-- (void)applyNetworkTypeKind:(NSString *)kind;
+- (void)applyNetworkTypeKind:(TDNetworkTypeKind)kind;
 
 @end
 
@@ -37,7 +37,7 @@ static void TGReachabilityCallback(SCNetworkReachabilityRef target,
 	self = [super init];
 	if (!self)
 		return nil;
-	_currentNetworkTypeKind = @"other";
+	_currentNetworkTypeKind = TDNetworkTypeKindNetworkTypeOther;
 	return self;
 }
 
@@ -74,7 +74,7 @@ static void TGReachabilityCallback(SCNetworkReachabilityRef target,
 }
 
 - (void)tgReachabilityFlagsDidChange:(SCNetworkReachabilityFlags)flags {
-	NSString *kind = TGReachabilityNetworkTypeKindForFlags(flags);
+	TDNetworkTypeKind kind = TGReachabilityNetworkTypeKindForFlags(flags);
 	if (![NSThread isMainThread]) {
 		__weak typeof(self) weakSelf = self;
 		dispatch_async(dispatch_get_main_queue(), ^{
@@ -85,8 +85,8 @@ static void TGReachabilityCallback(SCNetworkReachabilityRef target,
 	[self applyNetworkTypeKind:kind];
 }
 
-- (void)applyNetworkTypeKind:(NSString *)kind {
-	if ([self.currentNetworkTypeKind isEqualToString:kind])
+- (void)applyNetworkTypeKind:(TDNetworkTypeKind)kind {
+	if (self.currentNetworkTypeKind == kind)
 		return;
 	self.currentNetworkTypeKind = kind;
 	[[TGClient shared] setNetworkTypeKind:kind];

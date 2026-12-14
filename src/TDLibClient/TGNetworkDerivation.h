@@ -1,13 +1,14 @@
 #import <Foundation/Foundation.h>
 
-@class TDNetworkType;
+#import "TDNetworkType.h"
+
 @class TDOptionValue;
 @class TDProxy;
 @class TDProxyType;
 
 NS_ASSUME_NONNULL_BEGIN
 
-TDNetworkType *TGNetworkTypeForKind(NSString *_Nullable kind);
+TDNetworkType *TGNetworkTypeForKind(TDNetworkTypeKind kind);
 TDOptionValue *TGNetworkOptionBoolean(BOOL value);
 TDOptionValue *TGNetworkOptionInteger(int64_t value);
 NSNumber *_Nullable TGNetworkOptionNumber(TDOptionValue *_Nullable value);

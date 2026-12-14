@@ -26,17 +26,22 @@
 #import "TGProgressHUD.h"
 
 static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
-	NSString *liveKind = [TGReachabilityMonitor shared].currentNetworkTypeKind;
-	if (!liveKind.length)
-		liveKind = @"other";
-	if ([liveKind isEqualToString:@"mobile"]) {
-		TDAutoDownloadSettings *mobile = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"mobile")];
-		TDAutoDownloadSettings *roaming = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"roaming")];
-		return TGAutoDownloadSettingsMergedForMobile(mobile, roaming);
+	TDNetworkTypeKind liveKind = [TGReachabilityMonitor shared].currentNetworkTypeKind;
+	switch (liveKind) {
+		case TDNetworkTypeKindNetworkTypeMobile: {
+			TDAutoDownloadSettings *mobile = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeMobile)];
+			TDAutoDownloadSettings *roaming = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeMobileRoaming)];
+			return TGAutoDownloadSettingsMergedForMobile(mobile, roaming);
+		}
+		case TDNetworkTypeKindNetworkTypeNone:
+			return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeOther)];
+		case TDNetworkTypeKindNetworkTypeWiFi:
+		case TDNetworkTypeKindNetworkTypeMobileRoaming:
+			return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(liveKind)];
+		case TDNetworkTypeKindNetworkTypeOther:
+		case TDNetworkTypeKindUnknown:
+			return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeOther)];
 	}
-	if ([liveKind isEqualToString:@"none"])
-		return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"other")];
-	return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(liveKind)];
 }
 
 @implementation TGChatViewController (Downloads)
