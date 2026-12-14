@@ -18,8 +18,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (int64_t)chatIdForLocalNotification:(UILocalNotification *)notification;
 - (int64_t)threadIdForLocalNotification:(UILocalNotification *)notification;
 
-+ (void)previewToneId:(long long)toneId;
-
 @end
 
 NS_ASSUME_NONNULL_END
