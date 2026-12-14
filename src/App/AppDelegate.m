@@ -1315,7 +1315,6 @@ static void TGWatchForIncomingCalls(void) {
 			break;
 		case TGAuthStateWaitPassword:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
 			break;
 		case TGAuthStateWaitRegistration:
 			[self showLoginUI];
@@ -1352,6 +1351,11 @@ static void TGWatchForIncomingCalls(void) {
 		[self.loginCoordinator showCodeStep];
 	else
 		[self.loginCoordinator leaveCodeStep];
+
+	if (state == TGAuthStateWaitPassword)
+		[self.loginCoordinator showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
+	else
+		[self.loginCoordinator leavePasswordStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {
