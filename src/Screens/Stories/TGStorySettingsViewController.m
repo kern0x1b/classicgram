@@ -177,7 +177,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 						}];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"reaction_source"] inView:self.tableView];
 }
 
 - (void)editCloseFriends {
@@ -199,6 +199,8 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 			[current addObject:@(user.identifier)];
 
 		[TGStoryContactPicker presentFrom:strongSelf
+							   anchorRect:[strongSelf rectForRowWithIdentifier:@"close_friends"]
+							   anchorView:strongSelf.tableView
 									title:TGStr_PrivacySettings_LastSeenCloseFriends()
 							  preselected:current
 								   picked:^(NSArray *userIds) {
