@@ -4,7 +4,6 @@
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
@@ -99,10 +98,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return TGHostThemeColour(@"cellDetailColour");
 }
 
-- (UIColor *)typingColour {
-	return TGHostThemeColour(@"typingColour");
-}
-
 - (UIColor *)onlineColour {
 	return TGHostThemeColour(@"onlineColour");
 }
@@ -178,14 +173,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	NSString *name = [NSString stringWithFormat:@"TGHostAvatar.%@.%.0f", initials ?: @"", size];
 	TGHostSetNamedImageSize(name, CGSizeMake(size, size));
 	return [UIImage imageNamed:name];
-}
-
-@end
-
-@implementation TGBubbleCellCatalogue
-
-+ (Class)cellClassForKind:(TGBubbleCellKind)kind {
-	return [NSObject class];
 }
 
 @end

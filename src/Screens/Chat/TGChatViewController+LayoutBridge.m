@@ -20,6 +20,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGChatPresenter.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageItem.h"
+#import "TGBubbleCellCatalogue.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageStamp.h"
 #import "TGChatRowText.h"
@@ -289,6 +290,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		itemFromPresentation:presented
 					  chatId:self.chatId
 				 cellKind:cellKind
+				   cellClass:[TGBubbleCellCatalogue cellClassForKind:cellKind]
 				albumMembers:@[]
 					resolved:resolved];
 	self.stableMessageEntries[@(messageId)] = @[ m, @(sideRevision), item, @(cellKind) ];

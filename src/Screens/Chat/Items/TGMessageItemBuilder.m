@@ -7,7 +7,6 @@
 #import "TGMessageMedia.h"
 #import "TGMessagePresentation.h"
 #import "TGDisappearingMedia.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
 #import "TGTextContent.h"
 #import "TGPhotoContent.h"
@@ -273,6 +272,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
 						cellKind:(TGBubbleCellKind)cellKind
+							  cellClass:(Class)cellClass
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved {
 	TDMessage *typed = presentation.message;
@@ -324,8 +324,6 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 					   suggestedPostInfo:nil
 									kind:kind
 								 content:content];
-
-	Class cellClass = [TGBubbleCellCatalogue cellClassForKind:cellKind];
 
 	TGMessageItem *messageItem = [TGMessageItem alloc];
 	return [messageItem initWithMessageId:messageId

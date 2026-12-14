@@ -241,12 +241,12 @@ static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentat
 	TGBubbleCellKind cellKind = TGChatRowsCellKind(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-			cellKind:cellKind albumMembers:@[] resolved:resolved];
+			cellKind:cellKind cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
 	}];
 	if (isAlbum && item) {
 		[run guardStage:@"item" key:@"itemFromPresentation(album)" work:^{
 			item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-				cellKind:cellKind albumMembers:@[item.message] resolved:resolved];
+				cellKind:cellKind cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
 		}];
 	}
 	return item;

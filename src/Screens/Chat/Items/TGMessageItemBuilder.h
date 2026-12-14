@@ -13,6 +13,7 @@ TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrict
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
 						cellKind:(TGBubbleCellKind)cellKind
+							  cellClass:(Class)cellClass
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved;
 
