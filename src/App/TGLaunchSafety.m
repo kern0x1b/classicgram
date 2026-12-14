@@ -23,6 +23,16 @@ void TGNoteUncleanLaunch(void) {
 	[defaults synchronize];
 }
 
+static BOOL TGLaunchSafeModeFlag = NO;
+
+void TGRecordLaunchSafeMode(BOOL enabled) {
+	TGLaunchSafeModeFlag = enabled;
+}
+
+BOOL TGLaunchSafeMode(void) {
+	return TGLaunchSafeModeFlag;
+}
+
 BOOL TGShouldEnterSafeMode(void) {
 	NSArray *times = [[NSUserDefaults standardUserDefaults] arrayForKey:TGUncleanLaunchesKey];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];

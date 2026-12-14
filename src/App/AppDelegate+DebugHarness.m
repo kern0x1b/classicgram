@@ -372,7 +372,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
 		NSCharacterSet *inArg = [NSCharacterSet characterSetWithCharactersInString:arg];
 		NSString *number = [digits isSupersetOfSet:inArg] ? [@"+" stringByAppendingString:arg] : arg;
-		self.currentPhoneNumber = number;
+		self.appCoordinator.currentPhoneNumber = number;
 		[TGLoginService sendPhoneNumber:number];
 		return YES;
 	}
@@ -1051,7 +1051,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"back"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UIViewController *presented = self.rootViewController.presentedViewController;
+			UIViewController *presented = self.appCoordinator.rootViewController.presentedViewController;
 			while (presented.presentedViewController)
 				presented = presented.presentedViewController;
 			if (presented) {
@@ -1075,7 +1075,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 
 	if ([host isEqualToString:@"tap"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			UIViewController *presented = self.rootViewController.presentedViewController;
+			UIViewController *presented = self.appCoordinator.rootViewController.presentedViewController;
 			while (presented.presentedViewController)
 				presented = presented.presentedViewController;
 			UIViewController *top;
@@ -1167,7 +1167,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (UITabBarController *)tabControllerForHarness {
-	id candidate = self.rootViewController;
+	id candidate = self.appCoordinator.rootViewController;
 	if ([candidate isKindOfClass:UITabBarController.class])
 		return candidate;
 
