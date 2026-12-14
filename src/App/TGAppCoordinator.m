@@ -23,7 +23,6 @@
 #import "TGPasscodeLockPresenter.h"
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
 #import "TGTopicsViewController.h"
@@ -45,6 +44,7 @@
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
 @property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
+@property (nonatomic, strong) TGAlertView *floodWaitAlert;
 
 @end
 
@@ -90,12 +90,17 @@
 				block:^(TGClientFloodWaitPayload *payload) {
 					TGAppCoordinator *strongSelf = weakSelf;
 					NSString *text = TGFloodWaitNoticeText(payload.seconds);
-					if (!text.length || !strongSelf.window.rootViewController.view)
+					if (!text.length || strongSelf.floodWaitAlert)
 						return;
-					[TGSnackbar showInView:strongSelf.window.rootViewController.view
-									  text:text
-								   seconds:3
-								  onCommit:nil];
+					TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_TooManyAttemptsTitle()
+																	message:text
+														  cancelButtonTitle:TGStr_Common_OK()
+															 okButtonTitle:nil
+															completionBlock:^(bool okButtonPressed) {
+																weakSelf.floodWaitAlert = nil;
+															}];
+					strongSelf.floodWaitAlert = alert;
+					[alert show];
 				}];
 	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -124,11 +129,11 @@
 		NSString *msg = payload.message;
 		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
 		if (payload.resetsLocalData)
-			[strongSelf confirmResetLocalDataWithMessage:msg];
+			[strongSelf confirmResetLocalDataWithTitle:payload.title message:msg];
 		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)
 			[strongSelf showDatabaseKeyFailureWithMessage:msg];
 		else
-			[strongSelf showMessage:msg];
+			[strongSelf showErrorWithTitle:payload.title message:msg];
 	}];
 }
 
@@ -443,8 +448,8 @@
 	[[TGAccountManager shared] cancelAddingAccount];
 }
 
-- (void)confirmResetLocalDataWithMessage:(NSString *)msg {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
+- (void)confirmResetLocalDataWithTitle:(NSString *)title message:(NSString *)msg {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:msg cancelButtonTitle:TGStr_Common_Cancel()
 										  otherButtonTitles:@[ TGStr_Login_ResetLocalData() ] completionBlock:^(bool okButtonPressed) {
 											  if (okButtonPressed)
 												  [TGSettingsService resetLocalDatabaseAfterRejectedKey];
@@ -452,9 +457,9 @@
 	[alert show];
 }
 
-- (void)showMessage:(NSString *)msg {
+- (void)showErrorWithTitle:(NSString *)title message:(NSString *)msg {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
+	alert = [alert initWithTitle:title
 						 message:msg
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()

@@ -1202,13 +1202,15 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		self.authState != TGAuthStateWaitPassword &&
 		self.authState != TGAuthStateWaitRegistration)
 		return;
-	[TGClientError postObject:self message:TGAuthErrorMessage(error.message) resetsLocalData:NO];
+	[TGClientError postObject:self title:TGStr_Alert_Title_CouldNotSignIn() message:TGAuthErrorMessage(error.message) resetsLocalData:NO];
 }
 
 - (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
+	BOOL resets = error == TGDatabaseEncryptionKeyErrorWrongKey;
 	[TGClientError postObject:self
+		title:resets ? TGStr_Alert_Title_ResetLocalData() : TGStr_Alert_Title_CouldNotUnlockData()
 		message:TGDatabaseEncryptionKeyErrorMessage(error)
-		resetsLocalData:(error == TGDatabaseEncryptionKeyErrorWrongKey)];
+		resetsLocalData:resets];
 }
 
 - (void)handleAuthState:(TDAuthorizationState *)state {
@@ -1236,7 +1238,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 			NSString *message = supportEmail.length
 				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
 				: TGStr_Login_PremiumPurchaseRequired();
-			[TGClientError postObject:self message:message resetsLocalData:NO];
+			[TGClientError postObject:self title:TGStr_Alert_Title_CouldNotSignIn() message:message resetsLocalData:NO];
 			[self tdLogOutWithCompletion:nil];
 			return;
 		}

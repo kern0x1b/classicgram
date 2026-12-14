@@ -7,7 +7,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @implementation TGStickerPanelView (Preview)
 

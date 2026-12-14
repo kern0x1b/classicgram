@@ -31,7 +31,7 @@
 #import "TGReachabilityMonitor.h"
 #import "TGRemoteImageView.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 
@@ -60,7 +60,7 @@
 		UIView *host = TGMainWindow().rootViewController.view;
 		if (!host)
 			return NO;
-		[TGSnackbar showInView:host text:text seconds:3 onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Error_SettingReset() message:text];
 		return YES;
 	}];
 	TGInstallCrashLogging();
