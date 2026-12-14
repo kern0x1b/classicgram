@@ -29,6 +29,7 @@
 #import "TGAssetPicker.h"
 #import "TGImageStaging.h"
 #import "TGMediaSendPreviewViewController.h"
+#import "TGLiveLocationService.h"
 #import "TGLiveLocationExpiry.h"
 #import "TGLiveLocationFix.h"
 
@@ -311,7 +312,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 }
 
 - (BOOL)chatHasPendingLiveLocationCountdown {
-	if (self.liveLocationMessageId)
+	if ([[TGLiveLocationService shared] activeMessageIdInChat:self.chatId])
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	for (TGMessagePresentation *m in self.messages) {
@@ -323,25 +324,12 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	return NO;
 }
 
-- (void)refreshLiveLocationTimerState {
-	BOOL needed = [self chatHasPendingLiveLocationCountdown];
-	if (needed == (self.liveLocationRefreshTimer != nil))
-		return;
-	if (needed) {
-		self.liveLocationRefreshTimer = [NSTimer scheduledTimerWithTimeInterval:kLiveLocationRefreshInterval
-																		  target:self
-																		selector:@selector(liveLocationRefreshTimerFired)
-																		userInfo:nil
-																		 repeats:YES];
-	} else {
-		[self.liveLocationRefreshTimer invalidate];
-		self.liveLocationRefreshTimer = nil;
-	}
+- (void)refreshLiveLocationCountdownWatch {
+	BOOL watched = self.view.window != nil && [self chatHasPendingLiveLocationCountdown];
+	[[TGLiveLocationService shared] setCountdownWatched:watched forChat:self.chatId];
 }
 
-- (void)liveLocationRefreshTimerFired {
-	if ([self liveLocationTrackingHasExpired])
-		[self stopExpiredLiveLocationTracking];
+- (void)liveLocationDidChange {
 	for (TGMessagePresentation *m in self.messages) {
 		if (![m.message.content isKindOfClass:TDMessageLiveLocation.class])
 			continue;
@@ -350,7 +338,14 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
 	[self.table reloadData];
-	[self refreshLiveLocationTimerState];
+	[self refreshLiveLocationCountdownWatch];
+}
+
+- (void)liveLocationShareFailedWithReason:(NSString *)reason {
+	if ([reason isEqualToString:@"denied"])
+		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
+	else
+		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotUpdateLiveLocation()];
 }
 
 - (void)sendCurrentLocation {
@@ -382,8 +377,6 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 - (void)scheduleLocationFetchTimeout {
 	[self cancelLocationFetchTimeout];
-	if ([self.locationMode isEqualToString:@"tracking"])
-		return;
 	self.locationFetchTimeoutTimer = [NSTimer scheduledTimerWithTimeInterval:kLocationFetchTimeout
 																	   target:self
 																	 selector:@selector(locationFetchTimedOut)
@@ -398,8 +391,6 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 - (void)locationFetchTimedOut {
 	self.locationFetchTimeoutTimer = nil;
-	if ([self.locationMode isEqualToString:@"tracking"])
-		return;
 	[self.locationManager stopUpdatingLocation];
 	self.locationMode = nil;
 	self.venuePrefetchedLocation = nil;
@@ -437,44 +428,6 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	 didUpdateLocations:(NSArray *)locations {
 	CLLocation *fix = [locations lastObject];
 	NSString *mode = self.locationMode ?: @"point";
-
-	if ([mode isEqualToString:@"tracking"]) {
-		if ([self liveLocationTrackingHasExpired]) {
-			[self stopExpiredLiveLocationTracking];
-			return;
-		}
-		if (fix && self.liveLocationMessageId) {
-			__weak typeof(self) weakSelf = self;
-			int64_t trackedMessageId = self.liveLocationMessageId;
-			[TGMessageService updateLiveLocation:trackedMessageId
-										   inChat:self.chatId
-										 latitude:fix.coordinate.latitude
-										longitude:fix.coordinate.longitude
-										  heading:TGLiveLocationHeadingFromCourse(fix.course)
-										 accuracy:TGLiveLocationAccuracyFromFix(fix.horizontalAccuracy)
-								   completion:^(BOOL ok, NSInteger errorCode) {
-									typeof(self) strongSelf = weakSelf;
-									if (!strongSelf || strongSelf.liveLocationMessageId != trackedMessageId)
-										return;
-									if (ok) {
-										strongSelf.liveLocationFailureCount = 0;
-										return;
-									}
-									BOOL terminal = errorCode == kLiveLocationTerminalErrorCode;
-									if (!terminal) {
-										strongSelf.liveLocationFailureCount++;
-										if (strongSelf.liveLocationFailureCount < kLiveLocationMaxConsecutiveFailures)
-											return;
-									}
-									strongSelf.liveLocationMessageId = 0;
-									strongSelf.locationMode = nil;
-									[strongSelf stopLiveLocationTrackingCleanup];
-									[strongSelf refreshLiveLocationTimerState];
-									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUpdateLiveLocation()];
-								   }];
-		}
-		return;
-	}
 
 	[manager stopUpdatingLocation];
 	[self cancelLocationFetchTimeout];
@@ -535,9 +488,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	[self cancelLocationFetchTimeout];
 	if (![error.domain isEqualToString:kCLErrorDomain] || error.code != kCLErrorDenied)
 		return;
-	if ([self.locationMode isEqualToString:@"tracking"] && self.liveLocationMessageId)
-		[self stopExpiredLiveLocationTracking];
-	else if (self.locationMode.length)
+	if (self.locationMode.length)
 		self.locationMode = nil;
 	[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
 }
@@ -549,16 +500,8 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		if (!self.locationMode.length)
 			return;
 		[self cancelLocationFetchTimeout];
-		if ([self.locationMode isEqualToString:@"tracking"] && self.liveLocationMessageId)
-			[self stopExpiredLiveLocationTracking];
-		else
-			self.locationMode = nil;
+		self.locationMode = nil;
 		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
-		return;
-	}
-	if ([self.locationMode isEqualToString:@"tracking"]) {
-		if (status == kCLAuthorizationStatusAuthorizedAlways)
-			TGSetAllowsBackgroundLocationUpdates(manager, YES);
 		return;
 	}
 	if (self.locationMode.length) {

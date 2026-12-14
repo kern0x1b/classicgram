@@ -24,7 +24,7 @@
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGChatComposerState.h"
-#import "TGLiveLocationMessageIdRemap.h"
+#import "TGLiveLocationService.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGMessageIndex.h"
 #import "TGClient+Notifications.h"
@@ -595,12 +595,25 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 	if (TGChatIsPad() && self.masterRevealItem &&
 		self.navigationItem.leftBarButtonItem != self.masterRevealItem)
 		self.navigationItem.leftBarButtonItem = self.masterRevealItem;
-	if (self.liveLocationMessageId && [self.locationMode isEqualToString:@"tracking"])
-		[self.locationManager startUpdatingLocation];
-	[self refreshLiveLocationTimerState];
+	[self installLiveLocationHandlers];
+	[self refreshLiveLocationCountdownWatch];
 	if (self.hasCompletedInitialAppear)
 		[self refreshCommentThreadStateIfStale];
 	self.hasCompletedInitialAppear = YES;
+}
+
+- (void)installLiveLocationHandlers {
+	if (self.liveLocationDidChangeObserverToken)
+		return;
+	__weak typeof(self) weakSelf = self;
+	self.liveLocationDidChangeObserverToken = [TGLiveLocationDidChange observeOnMainQueue:^{
+		[weakSelf liveLocationDidChange];
+	}];
+	self.liveLocationShareFailedObserverToken = [TGLiveLocationShareFailed observeOnMainQueue:^(TGLiveLocationShareFailedPayload *payload) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (strongSelf && payload.chatId == strongSelf.chatId)
+			[strongSelf liveLocationShareFailedWithReason:payload.reason];
+	}];
 }
 
 - (void)installPollHandler {
@@ -674,8 +687,9 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 		if (message) {
 			NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
 			if (deletedId && newId) {
-				strongSelf.liveLocationMessageId = TGRemappedLiveLocationMessageId(
-						strongSelf.liveLocationMessageId, deletedId, newId.longLongValue);
+				[[TGLiveLocationService shared] replaceMessageIdInChat:strongSelf.chatId
+														  oldMessageId:deletedId
+														  newMessageId:newId.longLongValue];
 				[strongSelf.sendStates removeObjectForKey:@(deletedId)];
 				[strongSelf.sendStatesRequested removeObject:@(deletedId)];
 				[strongSelf.sendStates removeObjectForKey:newId];
@@ -712,7 +726,7 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 						[strongSelf.reactionChipsRequested removeObject:newId];
 					}
 					[strongSelf tg_invalidateLayoutForMessageId:newId.longLongValue];
-					[strongSelf refreshLiveLocationTimerState];
+					[strongSelf refreshLiveLocationCountdownWatch];
 					[strongSelf.table reloadData];
 					return;
 				}
@@ -745,7 +759,7 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 					[strongSelf fetchMissingImages];
 					[strongSelf refreshEditedPinnedMessage:message];
 					[strongSelf tg_invalidateLayoutForMessageId:newId.longLongValue];
-					[strongSelf refreshLiveLocationTimerState];
+					[strongSelf refreshLiveLocationCountdownWatch];
 					[strongSelf.table reloadData];
 					return;
 				}
@@ -764,7 +778,7 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 			[next addObject:message];
 			strongSelf.messages = next;
 			[strongSelf warmMinithumbnailsFor:@[ message ]];
-			[strongSelf refreshLiveLocationTimerState];
+			[strongSelf refreshLiveLocationCountdownWatch];
 			[strongSelf setNeedsTableReloadFollowingBottom:follow];
 			[strongSelf updateEmptyState];
 			[strongSelf setNeedsFetchMissingImages];

@@ -36,7 +36,7 @@
 #import "TGFileDownloadService.h"
 #import "TGAccountManager.h"
 #import "TGChatPositionKey.h"
-#import "TGLiveLocationRehydration.h"
+#import "TGLiveLocationService.h"
 #import "TGLinkPreviewFetchDecision.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
@@ -540,13 +540,8 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	if (changed) {
 		[self.table reloadData];
 		[self updateShortContentInset];
-		if (!self.liveLocationMessageId) {
-			int64_t ownActiveLiveLocationMessageId = TGOwnActiveLiveLocationMessageId(messages,
-				[NSDate timeIntervalSinceReferenceDate]);
-			if (ownActiveLiveLocationMessageId)
-				self.liveLocationMessageId = ownActiveLiveLocationMessageId;
-		}
-		[self refreshLiveLocationTimerState];
+		[[TGLiveLocationService shared] adoptOwnActiveShareInChat:self.chatId fromMessages:messages];
+		[self refreshLiveLocationCountdownWatch];
 	}
 	if (final && messages.count && ![TGContactsService isSecretChat:self.chatId])
 		[[TGChatHistoryCache shared] setMessages:messages
