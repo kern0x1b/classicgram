@@ -1,6 +1,8 @@
 #import "TGActionsMenu.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDLib.h"
+#import "TGChatFolderDerivation.h"
 #import "TGFolderStore.h"
 #import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
@@ -176,17 +178,12 @@ static TGActionsMenuView *sOpenMenu = nil;
 		@"folder" : @0,
 		@"current" : [NSNumber numberWithBool:_currentFolderId == 0]}];
 
-	NSArray *folders = [TGFolderStore folders];
-	if (![folders isKindOfClass:[NSArray class]])
-		folders = @[];
+	NSArray<TDChatFolderInfo *> *folders = [TGFolderStore folders];
 
-	for (id raw in folders) {
-		if (![raw isKindOfClass:[NSDictionary class]])
-			continue;
-		NSDictionary *folder = raw;
-		NSInteger listId = [folder[@"id"] integerValue];
-		NSString *title = folder[@"title"];
-		if (![title isKindOfClass:[NSString class]] || title.length == 0)
+	for (TDChatFolderInfo *folder in folders) {
+		NSInteger listId = folder.identifier;
+		NSString *title = TGChatFolderTitle(folder);
+		if (title.length == 0)
 			title = TGStr_ChatListFolder_DefaultTitle();
 		[items addObject:@{@"title" : [self decoratedTitle:title forList:listId],
 			@"action" : TGActionsMenuSelectList,

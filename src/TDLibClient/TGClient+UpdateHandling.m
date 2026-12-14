@@ -1185,15 +1185,10 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDChatFolderInfo *folder in update.chatFolders) {
-		[out addObject:@{@"id" : @(folder.identifier),
-			@"title" : folder.name.text.text ?: @""}];
-	}
-	self.folders = out;
+	self.folders = update.chatFolders;
 	self.folderTagsEnabled = update.areTagsEnabled;
 	self.mainChatListPosition = update.mainChatListPosition;
-	NSLog(@"TGClient: %lu folders", (unsigned long)out.count);
+	NSLog(@"TGClient: %lu folders", (unsigned long)self.folders.count);
 	[self saveCachedFolders];
 	[self refreshFolderTagDefinitions];
 }

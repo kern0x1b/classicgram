@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
 #import "TGNotificationCatalog.h"
 #import "TGUnreadSummaryKey.h"
 #import "TDError.h"
@@ -171,12 +172,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 - (NSArray *)folderStripEntries {
 	NSMutableArray *entries = [NSMutableArray array];
 	[entries addObject:@{@"title" : TGStr_ChatList_Tabs_AllChats(), @"folder" : @0}];
-	for (id entry in [self folderList]) {
-		NSDictionary *folder = TGReplyDictionary(entry);
-		[entries addObject:@{@"title" : (TGReplyString(folder[@"title"]) ?: TGStr_ChatListFolder_DefaultTitle()),
-			@"folder" : ([folder[@"id"] isKindOfClass:[NSNumber class]]
-					? folder[@"id"]
-					: @0)}];
+	for (TDChatFolderInfo *folder in [self folderList]) {
+		[entries addObject:@{@"title" : TGChatFolderTitle(folder),
+			@"folder" : @(folder.identifier)}];
 	}
 	return entries;
 }
@@ -669,9 +667,8 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	lastFolderSweep = now;
 
 	__weak typeof(self) weakSelf = self;
-	for (id entry in (TGReplyArray(client.folders))) {
-		NSDictionary *folder = TGReplyDictionary(entry);
-		NSInteger listId = [folder[@"id"] integerValue];
+	for (TDChatFolderInfo *folder in client.folders) {
+		NSInteger listId = folder.identifier;
 		if (listId == 0)
 			continue;
 		if ([self.listUnreadIsNative containsObject:@(listId)])
@@ -810,12 +807,11 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			TGStr_ChatList_Tabs_AllChats(),
 			[self unreadSuffixForList:TGChatListMain]],
 		@"folder" : @0}];
-	for (id entry in folders) {
-		NSDictionary *f = TGReplyDictionary(entry);
-		NSInteger listId = [f[@"id"] integerValue];
+	for (TDChatFolderInfo *folder in folders) {
+		NSInteger listId = folder.identifier;
 		if (!listId)
 			continue;
-		NSString *name = TGReplyString(f[@"title"]) ?: TGStr_ChatListFolder_DefaultTitle();
+		NSString *name = TGChatFolderTitle(folder);
 		[items addObject:@{@"kind" : @"list",
 			@"title" : [NSString stringWithFormat:@"%@%@%@",
 				(self.folderId == listId ? @"✓ " : @""), name,

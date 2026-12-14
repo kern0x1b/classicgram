@@ -1,7 +1,9 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatFolderInfo;
+
 @interface TGFolderStore : NSObject
 
-+ (NSArray *)folders;
++ (NSArray<TDChatFolderInfo *> *)folders;
 
 @end

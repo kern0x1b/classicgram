@@ -21,6 +21,7 @@
 #import "TGFolderService.h"
 #import "TGSessionsService.h"
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
 #import "TGClient+Network.h"
 #import "TGClient+SecretChats.h"
 #import "TGAccountManager.h"
@@ -277,8 +278,8 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (BOOL)folderExists:(NSInteger)folderId {
-	for (id entry in [self folderList])
-		if ([TGReplyDictionary(entry)[@"id"] integerValue] == folderId)
+	for (TDChatFolderInfo *folder in [self folderList])
+		if (folder.identifier == folderId)
 			return YES;
 	return NO;
 }
@@ -481,10 +482,9 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (self.showsArchive)
 		return TGStr_ChatListFolder_CategoryArchived();
 	if (self.folderId != 0) {
-		for (id entry in [self folderList]) {
-			NSDictionary *f = TGReplyDictionary(entry);
-			if ([f[@"id"] integerValue] == self.folderId)
-				return TGReplyString(f[@"title"]) ?: TGStr_DialogList_SearchSectionMessages();
+		for (TDChatFolderInfo *folder in [self folderList]) {
+			if (folder.identifier == self.folderId)
+				return TGChatFolderTitle(folder);
 		}
 	}
 	return TGStr_DialogList_SearchSectionMessages();
