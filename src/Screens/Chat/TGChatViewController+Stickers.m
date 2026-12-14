@@ -164,7 +164,7 @@
 		void (^sendCompletion)(TDMessage *, TDError *) = ^(TDMessage *message, TDError *error) {
 			TGChatViewController *sentSelf = weakSelf;
 			if (sentSelf && error != nil)
-				[sentSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[sentSelf showAlertTitle:TGStr_Alert_Title_GifPicker_CouldNotLoad() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 		};
 		if (inlineResult != nil)
 			[TGMessageService sendInlineResult:inlineResult

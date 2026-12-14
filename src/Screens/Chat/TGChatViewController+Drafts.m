@@ -309,7 +309,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotLoadSendAs() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		strongSelf.availableSenders = senders;

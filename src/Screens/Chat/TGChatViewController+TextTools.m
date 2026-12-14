@@ -155,7 +155,7 @@
 									   if (!strongSelf)
 										   return;
 									   if (error != nil) {
-									       [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									       [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotLoadPreview() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									       return;
 									   }
 									   TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
@@ -189,7 +189,7 @@
 		NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 		NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 		if (!language.length) {
-			[self showAlertTitle:TGStr_Alert_Title_Error() message:TGStr_Login_UnknownError()];
+			[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotTranslateMessage() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		void (^performTranslate)(NSString *, NSArray *) = ^(NSString *sourceText, NSArray *sourceEntities) {

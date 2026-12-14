@@ -993,7 +993,7 @@
 		return;
 	}
 	NSString *fallback = TGStr_Message_AudioTranscription_ErrorEmpty();
-	[self showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(errorMessage, fallback)];
+	[self showAlertTitle:TGStr_Alert_Title_Transcription_CouldNotTranscribe() message:TGFriendlyErrorText(errorMessage, fallback)];
 }
 
 - (void)translateMessage:(int64_t)messageId {
@@ -1011,7 +1011,7 @@
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 	if (!language.length) {
-		[self showAlertTitle:TGStr_Alert_Title_Error() message:TGStr_Login_UnknownError()];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotTranslateMessage() message:TGStr_Login_UnknownError()];
 		return;
 	}
 	NSNumber *generation = @(++self.translationRequestGeneration);

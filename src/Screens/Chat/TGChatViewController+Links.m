@@ -72,7 +72,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
@@ -123,7 +123,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotProcessText() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		NSMutableArray *targets = [NSMutableArray array];
@@ -332,7 +332,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 			return;
 		}
 		[strongSelf openLink:link];
@@ -346,7 +346,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
@@ -355,7 +355,7 @@
 				if (!innerSelf)
 					return;
 				if (error) {
-					[innerSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+					[innerSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 					return;
 				}
 				int64_t messageId = info.message ? info.message.identifier : 0;
@@ -408,7 +408,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !user.identifier) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 				return;
 			}
 			[strongSelf openProfileForUserId:user.identifier];
@@ -428,7 +428,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !info) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenInviteLink() message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
 				return;
 			}
 			int64_t known = info.chatId;
@@ -453,7 +453,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_ApplyLanguage_CouldNotAdd() message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
 				return;
 			}
 			NSString *name = pack.nativeName;
@@ -689,7 +689,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenSupportChat() message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
 				return;
 			}
 			[strongSelf openChatId:chatId title:title isGroup:NO];
@@ -704,7 +704,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !url.length) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotShowQrCode() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
@@ -859,7 +859,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		NSString *text = TGWebLinkDeepLinkText(info);
@@ -925,7 +925,7 @@
 		if (!strongSelf)
 			return;
 		if (error || !info) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		NSString *target = url;
@@ -969,7 +969,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error || !opened.url.length) {
-									   [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 									   return;
 								   }
 								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];
@@ -1013,7 +1013,7 @@
 										  if (!strongSelf)
 											  return;
 										  if (error)
-											  [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+											  [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenArticle() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }

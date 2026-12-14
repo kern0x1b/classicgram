@@ -241,7 +241,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf tgb_presentBotCommandsList:commands];
@@ -260,7 +260,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			TDBotInfo *info = full.botInfo;
@@ -285,7 +285,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			NSString *url = button.url;
@@ -305,7 +305,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 							 if (!strongSelf)
 								 return;
 							 if (error) {
-								 [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+								 [strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 								 return;
 							 }
 							 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
@@ -472,7 +472,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotOpenWebApp() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf
@@ -491,7 +491,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotOpenWebApp() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf
@@ -601,7 +601,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 								   if (!strongSelf)
 									   return;
 								   if (!answer) {
-									   [strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									   return;
 								   }
 								   [strongSelf showCallbackAnswer:answer];
@@ -818,7 +818,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_Error() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotShare() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
