@@ -9,6 +9,7 @@
 #import "TGClient+ChatList.h"
 #import "TGFolderService.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDError.h"
@@ -23,7 +24,7 @@
 	return symbol.length ? symbol : nil;
 }
 
-+ (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
++ (void)offerToLeaveChatsForFolder:(NSInteger)identifier fromRect:(CGRect)rect inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
 	[TGFolderService chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
 		if (error) {
 			if (completion)
@@ -40,17 +41,23 @@
 				completion(nil, nil);
 			return;
 		}
-		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
-		TGAlertView *sheet = [TGAlertView alloc];
-		sheet = [sheet initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats()
-							 message:message
-				   cancelButtonTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder()
-				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
-					 completionBlock:^(bool leave) {
-						 if (completion)
-							 completion(leave ? chatIds : nil, nil);
-					 }];
-		[sheet show];
+		NSArray *actions = @[
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() action:@"leave" type:TGActionSheetActionTypeDestructive],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder() action:@"keep" type:TGActionSheetActionTypeGeneric],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel] ];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count)
+															actions:actions
+														actionBlock:^(__unused id target, NSString *action) {
+															if ([action isEqualToString:@"leave"]) {
+																if (completion)
+																	completion(chatIds, nil);
+															} else if ([action isEqualToString:@"keep"]) {
+																if (completion)
+																	completion(nil, nil);
+															}
+														}
+															 target:self];
+		[sheet tg_showFromRect:rect inView:view];
 	}];
 }
 

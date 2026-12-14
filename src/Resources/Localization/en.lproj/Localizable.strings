@@ -839,6 +839,7 @@ on your other device";
 "Conversation.ContextMenuCopy" = "Copy";
 "Conversation.ContextMenuDelete" = "Delete";
 "Conversation.ContextMenuEditFactCheck" = "Edit Fact Check";
+"Conversation.ContextMenuRemoveFactCheck" = "Remove Fact Check";
 "Conversation.ContextMenuForward" = "Forward";
 "Conversation.ContextMenuNoViews" = "Nobody Viewed";
 "Conversation.ContextMenuReply" = "Reply";
