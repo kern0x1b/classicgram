@@ -17,6 +17,16 @@
 #import "UIImage+WebP.h"
 #import "TGAlertView.h"
 
+typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
+	TGMediaFullscreenActionForward,
+	TGMediaFullscreenActionSave,
+	TGMediaFullscreenActionShowInChat,
+	TGMediaFullscreenActionWhichSticker,
+	TGMediaFullscreenActionDelete,
+	TGMediaFullscreenActionDeleteForEveryone,
+	TGMediaFullscreenActionDeleteForMe,
+};
+
 @implementation TGMediaFullscreenController (Actions)
 
 #pragma mark - actions
@@ -79,27 +89,37 @@
 
 	NSMutableArray *actions = [NSMutableArray array];
 	if (hasMessage && !burns && canForward)
-		[actions addObject:@"forward"];
+		[actions addObject:@(TGMediaFullscreenActionForward)];
 	if (!burns && canSave)
-		[actions addObject:@"save"];
+		[actions addObject:@(TGMediaFullscreenActionSave)];
 	if (hasMessage && self.onShowInChat)
-		[actions addObject:@"showInChat"];
+		[actions addObject:@(TGMediaFullscreenActionShowInChat)];
 	if (hasFile && self.onOpenStickerSet)
-		[actions addObject:@"whichSticker"];
+		[actions addObject:@(TGMediaFullscreenActionWhichSticker)];
 	if (actions.count == 0)
 		return;
 	self.sheetActions = actions;
 
 	NSMutableArray *otherTitles = [NSMutableArray array];
-	for (NSString *action in actions) {
-		if ([action isEqualToString:@"save"])
+	for (NSNumber *value in actions) {
+		switch ((TGMediaFullscreenAction)value.integerValue) {
+		case TGMediaFullscreenActionSave:
 			[otherTitles addObject:TGStr_Preview_SaveToCameraRoll()];
-		else if ([action isEqualToString:@"showInChat"])
+			break;
+		case TGMediaFullscreenActionShowInChat:
 			[otherTitles addObject:TGStr_MediaPlayer_ContextMenu_ShowInChat()];
-		else if ([action isEqualToString:@"forward"])
+			break;
+		case TGMediaFullscreenActionForward:
 			[otherTitles addObject:TGStr_Conversation_ContextMenuForward()];
-		else if ([action isEqualToString:@"whichSticker"])
+			break;
+		case TGMediaFullscreenActionWhichSticker:
 			[otherTitles addObject:TGStr_StickerPack_ViewPack()];
+			break;
+		case TGMediaFullscreenActionDelete:
+		case TGMediaFullscreenActionDeleteForEveryone:
+		case TGMediaFullscreenActionDeleteForMe:
+			break;
+		}
 	}
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -152,11 +172,11 @@
 
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (offerForEveryone) {
-		self.sheetActions = @[ @"deleteForEveryone", @"deleteForMe" ];
+		self.sheetActions = @[ @(TGMediaFullscreenActionDeleteForEveryone), @(TGMediaFullscreenActionDeleteForMe) ];
 		[otherTitles addObject:TGStr_Stickers_Delete_ForEveryone()];
 		[otherTitles addObject:TGStr_ChatList_DeleteForMe()];
 	} else {
-		self.sheetActions = @[ @"delete" ];
+		self.sheetActions = @[ @(TGMediaFullscreenActionDelete) ];
 		[otherTitles addObject:singleTitle];
 	}
 
@@ -193,21 +213,29 @@
 	if (index < 0 || index >= (NSInteger)self.sheetActions.count)
 		return;
 
-	NSString *action = self.sheetActions[index];
-	if ([action isEqualToString:@"save"])
+	switch ((TGMediaFullscreenAction)[self.sheetActions[index] integerValue]) {
+	case TGMediaFullscreenActionSave:
 		[self saveCurrentItem];
-	else if ([action isEqualToString:@"forward"])
+		break;
+	case TGMediaFullscreenActionForward:
 		[self forwardCurrentItem];
-	else if ([action isEqualToString:@"delete"])
+		break;
+	case TGMediaFullscreenActionDelete:
 		[self deleteCurrentItemForEveryone:[TGContactsService isSecretChat:self.chatId]];
-	else if ([action isEqualToString:@"deleteForEveryone"])
+		break;
+	case TGMediaFullscreenActionDeleteForEveryone:
 		[self deleteCurrentItemForEveryone:YES];
-	else if ([action isEqualToString:@"deleteForMe"])
+		break;
+	case TGMediaFullscreenActionDeleteForMe:
 		[self deleteCurrentItemForEveryone:NO];
-	else if ([action isEqualToString:@"showInChat"])
+		break;
+	case TGMediaFullscreenActionShowInChat:
 		[self showCurrentItemInChat];
-	else if ([action isEqualToString:@"whichSticker"])
+		break;
+	case TGMediaFullscreenActionWhichSticker:
 		[self lookupStickerForCurrentItem];
+		break;
+	}
 }
 
 - (void)lookupStickerForCurrentItem {
