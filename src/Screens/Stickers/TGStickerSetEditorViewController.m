@@ -24,6 +24,12 @@ static const NSInteger kAlertChooseLink = 6;
 static const NSInteger kSheetNavActions = 10;
 static const NSInteger kSheetStickerActions = 20;
 
+typedef NS_ENUM(NSInteger, TGStickerAction) {
+	TGStickerActionChangeEmoji,
+	TGStickerActionSetKeywords,
+	TGStickerActionRemove,
+};
+
 @interface TGStickerSetEditorViewController () <TGStickerSetEditorListHandler,
 	UIAlertViewDelegate, UIActionSheetDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
@@ -34,6 +40,7 @@ static const NSInteger kSheetStickerActions = 20;
 @property (nonatomic, strong) NSString *pendingName;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, strong) NSIndexPath *actionIndexPath;
+@property (nonatomic, copy) NSArray *stickerActions;
 @property (nonatomic, strong) NSString *pendingStickerPath;
 @property (nonatomic, assign) BOOL promptingNewStickerEmoji;
 @property (nonatomic, assign) BOOL pickingThumbnail;
@@ -510,10 +517,23 @@ static long long TGStickerSetEditorFileId(id item) {
 	self.actionIndexPath = indexPath;
 	BOOL pending = TGStickerSetEditorIsPending(self.stickers[indexPath.row]);
 
-	NSArray *titles = pending
-		? @[ TGStr_Stickers_ChangeEmoji(), TGStr_PeerInfo_Gifts_RemoveCollectionAction() ]
-		: @[ TGStr_Stickers_ChangeEmoji(), TGStr_Stickers_SetKeywords(),
-			  TGStr_PeerInfo_Gifts_RemoveCollectionAction() ];
+	self.stickerActions = pending
+		? @[ @(TGStickerActionChangeEmoji), @(TGStickerActionRemove) ]
+		: @[ @(TGStickerActionChangeEmoji), @(TGStickerActionSetKeywords), @(TGStickerActionRemove) ];
+	NSMutableArray *titles = [NSMutableArray array];
+	for (NSNumber *action in self.stickerActions) {
+		switch ((TGStickerAction)action.integerValue) {
+			case TGStickerActionChangeEmoji:
+				[titles addObject:TGStr_Stickers_ChangeEmoji()];
+				break;
+			case TGStickerActionSetKeywords:
+				[titles addObject:TGStr_Stickers_SetKeywords()];
+				break;
+			case TGStickerActionRemove:
+				[titles addObject:TGStr_PeerInfo_Gifts_RemoveCollectionAction()];
+				break;
+		}
+	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
@@ -758,15 +778,19 @@ static long long TGStickerSetEditorFileId(id item) {
 		NSIndexPath *indexPath = self.actionIndexPath;
 		if (!indexPath)
 			return;
-		if (buttonIndex == actionSheet.destructiveButtonIndex) {
-			[self removeStickerAtIndexPath:indexPath];
+		if (buttonIndex < 0 || buttonIndex >= (NSInteger)self.stickerActions.count)
 			return;
+		switch ((TGStickerAction)[self.stickerActions[(NSUInteger)buttonIndex] integerValue]) {
+			case TGStickerActionChangeEmoji:
+				[self promptEmojiForExistingStickerAtIndexPath:indexPath];
+				break;
+			case TGStickerActionSetKeywords:
+				[self promptKeywordsAtIndexPath:indexPath];
+				break;
+			case TGStickerActionRemove:
+				[self removeStickerAtIndexPath:indexPath];
+				break;
 		}
-		NSString *title = [actionSheet buttonTitleAtIndex:buttonIndex];
-		if ([title isEqualToString:TGStr_Stickers_ChangeEmoji()])
-			[self promptEmojiForExistingStickerAtIndexPath:indexPath];
-		else if ([title isEqualToString:TGStr_Stickers_SetKeywords()])
-			[self promptKeywordsAtIndexPath:indexPath];
 	}
 }
 

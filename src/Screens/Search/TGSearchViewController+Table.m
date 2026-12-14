@@ -101,7 +101,8 @@
 		NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
 		BOOL isMessage = [info[@"messages"] boolValue];
 		BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue] || [info[@"usedHashtags"] boolValue];
-		BOOL clearable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
+		TGSearchClear clear = [info[@"tags"] boolValue] ? TGSearchClearRecentTags
+			: ([info[@"recent"] boolValue] ? TGSearchClearRecents : TGSearchClearNone);
 		NSString *title = [info[@"noHeader"] boolValue] ? @"" : (info[@"title"] ?: @"");
 		BOOL first = (sectionIndex == 0);
 		for (NSDictionary *row in rows) {
@@ -111,7 +112,7 @@
 			model.rowId = [NSString stringWithFormat:@"r.%lu", (unsigned long)counter++];
 			model.sectionTitle = title ?: @"";
 			model.first = first;
-			model.clearable = clearable;
+			model.clearKind = clear;
 			model.isMessage = isMessage;
 			model.generic = !isMessage;
 			model.removable = removable;
