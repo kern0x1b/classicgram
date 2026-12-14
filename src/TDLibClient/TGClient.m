@@ -288,12 +288,16 @@ static TGClient *gSharedInstanceOverride = nil;
 		return;
 
 	self.suspended = NO;
+	NSLog(@"TGClient: reopening TDLib for the foreground");
+	[self reopen];
+}
+
+- (void)reopen {
 	self.chatListComplete = NO;
 	self.loadChatsAttempts = 0;
 	self.connectionState = TGConnectionStateUnknown;
 	[self loadCachedChats];
 
-	NSLog(@"TGClient: reopening TDLib for the foreground");
 	if (![self start])
 		NSLog(@"TGClient: could not reopen TDLib");
 }
@@ -441,16 +445,10 @@ static TGClient *gSharedInstanceOverride = nil;
 }
 
 - (void)restartAfterUnexpectedClose {
+	if (self.suspending || self.suspended || self.running)
+		return;
 	NSLog(@"TGClient: TDLib closed outside a suspend - creating the instance again");
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.suspending || strongSelf.suspended || strongSelf.running)
-				return;
-			strongSelf.suspended = YES;
-			[strongSelf resumeFromBackground];
-		});
+	[self reopen];
 }
 
 - (void)retryDatabaseKeyAccess {
