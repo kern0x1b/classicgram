@@ -43,6 +43,7 @@
 #import "TGChatService.h"
 #import "TGSettingsService.h"
 #import "TGDebugHarnessRoute.h"
+#import "TGHarnessHooks.h"
 #import "TGStickersViewController.h"
 
 @implementation AppDelegate (DebugHarness)
@@ -1267,3 +1268,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 @end
+
+void TGHarnessInstall(AppDelegate *delegate) {
+	[delegate installHarnessCommandWatcher];
+}
+
+BOOL TGHarnessHandleURL(AppDelegate *delegate, NSURL *url) {
+	if (![url.scheme isEqualToString:TGDebugURLScheme()])
+		return NO;
+	return [delegate handleDebugHarnessURL:url];
+}

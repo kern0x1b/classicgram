@@ -43,7 +43,6 @@ extern void TGEmojiPurgeImages(void);
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url;
 - (BOOL)handleAppURL:(NSURL *)url;
 - (BOOL)handleDebugHarnessURL:(NSURL *)url;
-- (void)installHarnessCommandWatcher;
 - (BOOL)handleTelegramLinkURL:(NSURL *)url host:(NSString *)host;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url;
 - (void)openPublicChatLinkWithInfo:(TDInternalLinkTypePublicChat *)info;

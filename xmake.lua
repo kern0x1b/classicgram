@@ -104,12 +104,12 @@ local function telegram_application(harness, demo)
         set_default(false)
         set_targetdir(demo and "$(builddir)/demo" or "$(builddir)/harness")
         add_defines("TG_INTERNAL_BUILD")
-        local flavour_excluded = demo and "|Utilities/TGFlavorHooks.m" or ""
+        local flavour_excluded = "|App/TGHarnessHooks.m" .. (demo and "|Utilities/TGFlavorHooks.m" or "")
         add_files("src/**.m|Resources/**|CallsEngine/**" .. flavour_excluded, "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
         add_values("apple.architectures", "armv7", "arm64")
-        add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m|App/TGDebugHarnessRoute.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
+        add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m|App/TGDebugHarnessRoute.m|App/TGDebugScheme.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         set_values("revenant.control", "packaging/control")
         add_values("revenant.licenses", "LICENSE", "NOTICE")
     end
