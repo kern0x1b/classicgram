@@ -75,7 +75,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 		AVAuthorizationStatus status =
 			[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
-			[self showAlertTitle:@"" message:TGStr_AccessDenied_Camera()];
+			[self showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_Camera()];
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
@@ -89,7 +89,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 					if (granted)
 						[strongSelf takePhoto];
 					else
-						[strongSelf showAlertTitle:@"" message:TGStr_AccessDenied_Camera()];
+						[strongSelf showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_Camera()];
 				});
 			}];
 			return;
@@ -152,10 +152,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	if ([self blockSendForSlowMode])
 		return;
 	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
 		return;
 	}
 	__typeof__(self.chatId) chatId = self.chatId;
@@ -203,7 +200,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	MPMediaItem *item = [collection.items firstObject];
 	NSURL *asset = [item valueForProperty:MPMediaItemPropertyAssetURL];
 	if (!asset) {
-		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
+		[self showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 		return;
 	}
 
@@ -216,7 +213,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 		initWithAsset:source
 		   presetName:AVAssetExportPresetAppleM4A];
 	if (!export) {
-		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
+		[self showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 		return;
 	}
 
@@ -234,7 +231,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 			if (!strongSelf)
 				return;
 			if (status != AVAssetExportSessionStatusCompleted) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_CannotSendTrack() message:nil];
 				return;
 			}
 			[TGMessageService sendAudioAtPath:path
@@ -368,7 +365,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	CLAuthorizationStatus status = [managerClass authorizationStatus];
 	if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
 		self.locationMode = nil;
-		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
+		[self showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_Location()];
 		return NO;
 	}
 	if (status == kCLAuthorizationStatusNotDetermined) {
@@ -401,7 +398,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.locationMode = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
-	[self showAlertTitle:@"" message:TGStr_Chat_LocationIsNotAvailable()];
+	[self showAlertTitle:TGStr_Alert_Title_LocationUnavailable() message:nil];
 }
 
 - (void)prefetchVenueLocation {
@@ -496,7 +493,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	if (self.locationMode.length)
 		self.locationMode = nil;
-	[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
+	[self showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_Location()];
 }
 
 - (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status {
@@ -755,7 +752,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	if ([mode isEqualToString:@"animation"]) {
 		if (!moviePath.length) {
-			[self showAlertTitle:@"" message:TGStr_Chat_AGIFIsMadeFromA()];
+			[self showAlertTitle:TGStr_Alert_Title_GifFromVideo() message:nil];
 			return;
 		}
 		AVURLAsset *animationSource = [AVURLAsset
@@ -802,8 +799,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (self.postingBlocked)
 		return;
 	if (![TGAssetPicker available]) {
-		[self showAlertTitle:@""
-					 message:TGStr_AccessDenied_PhotosAndVideos()];
+		[self showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_PhotosAndVideos()];
 		return;
 	}
 
@@ -833,10 +829,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	}
 	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
 		return;
 	}
 
@@ -901,10 +894,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 										 return;
 									 if (error) {
 										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										 [TGSnackbar showInView:strongSelf.view
-														   text:TGStr_Toast_CouldNotSendPhotos()
-														seconds:3
-													   onCommit:nil];
+										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSendPhotos() message:nil];
 										 [strongSelf reload];
 										 return;
 									 }
@@ -981,10 +971,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  if (!strongSelf)
 												  return;
 											  if (error || !message) {
-												  [TGSnackbar showInView:strongSelf.view
-																	 text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())
-																  seconds:3
-																 onCommit:nil];
+												  [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotShareLiveLocation() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotShareLiveLocation())];
 												  return;
 											  }
 											  strongSelf.liveLocationMessageId = message.identifier;

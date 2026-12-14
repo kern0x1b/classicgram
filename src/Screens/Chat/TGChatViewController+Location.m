@@ -76,10 +76,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Map_StopLiveLocationFailed()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Map_StopLiveLocationFailed() message:nil];
 			return;
 		}
 		[strongSelf reload];

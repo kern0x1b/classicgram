@@ -241,7 +241,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf tgb_presentBotCommandsList:commands];
@@ -260,7 +260,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			TDBotInfo *info = full.botInfo;
@@ -285,7 +285,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			NSString *url = button.url;
@@ -305,7 +305,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 							 if (!strongSelf)
 								 return;
 							 if (error) {
-								 [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+								 [strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 								 return;
 							 }
 						 }];
@@ -346,7 +346,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (!openedChatId) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 			return;
 		}
 		[strongSelf openChatId:openedChatId title:name isGroup:NO];
@@ -470,7 +470,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf
@@ -489,7 +489,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf
@@ -586,7 +586,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"callbackGame"]) {
-		[TGSnackbar showInView:self.view text:TGStr_Chat_GameButtonUnsupported() seconds:3 onCommit:nil];
+		[self showAlertTitle:TGStr_Alert_Title_GamesNotSupported() message:nil];
 		return;
 	}
 
@@ -599,7 +599,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 								   if (!strongSelf)
 									   return;
 								   if (!answer) {
-									   [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									   return;
 								   }
 								   [strongSelf showCallbackAnswer:answer];
@@ -732,9 +732,10 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		[TGSnackbar showInView:self.view text:TGStr_Common_Done() seconds:2 onCommit:nil];
 		return;
 	}
-	if (answer.showAlert)
-		[self showAlertTitle:@"" message:text];
-	else
+	if (answer.showAlert) {
+		NSString *botName = [TGContactsService nameForUserId:self.botButtonsBotUserId] ?: TGStr_Attachment_Bot();
+		[self showAlertTitle:botName message:text];
+	} else
 		[TGSnackbar showInView:self.view text:text seconds:3 onCommit:nil];
 }
 
@@ -815,7 +816,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 	};

@@ -248,10 +248,7 @@
 		if (!strongSelf || ok)
 			return;
 		[strongSelf setChatActionBarInfo:dismissed];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotOpenLink()
-					   seconds:2
-					  onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:nil];
 	}];
 }
 
@@ -327,10 +324,7 @@
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotBlockUser()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotBlockUser() message:nil];
 		}];
 	}
 	[self recomputeComposerState];
@@ -362,10 +356,7 @@
 				[innerSelf setChatActionBarInfo:nil];
 				return;
 			}
-			[TGSnackbar showInView:innerSelf.view
-							   text:TGStr_Toast_CouldNotSaveContact()
-							seconds:2
-						   onCommit:nil];
+			[innerSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
 		};
 		[strongSelf.navigationController pushViewController:form animated:YES];
 	}];
@@ -391,10 +382,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Login_UnknownError()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		[strongSelf setChatActionBarInfo:nil];
@@ -411,10 +399,7 @@
 	if (!self.composerState.slowModeBlocked)
 		return NO;
 	NSInteger seconds = MAX(self.composerState.slowModeSecondsRemaining, (NSInteger)1);
-	[TGSnackbar showInView:self.view
-					   text:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))
-					seconds:3
-				   onCommit:nil];
+	[self showAlertTitle:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds)) message:nil];
 	return YES;
 }
 
@@ -628,10 +613,7 @@
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Login_UnknownError()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 	}];
 	[self recomputeComposerState];
 }
@@ -649,10 +631,7 @@
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotUnblockUser()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Toast_CouldNotUnblockUser() message:nil];
 	}];
 	[self recomputeComposerState];
 }

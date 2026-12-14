@@ -632,12 +632,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 				return;
 			strongSelf.channelMuted = !muted;
 			[strongSelf updateChannelActionTitle];
-			[TGSnackbar showInView:strongSelf.view
-							  text:(muted
-										   ? TGStr_Toast_CouldNotMuteChat()
-										   : TGStr_Toast_CouldNotUnmuteChat())
-				seconds:3
-						  onCommit:nil];
+			[strongSelf showAlertTitle:(muted ? TGStr_Toast_CouldNotMuteChat() : TGStr_Toast_CouldNotUnmuteChat()) message:nil];
 		}];
 }
 

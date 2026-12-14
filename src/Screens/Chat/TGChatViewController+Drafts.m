@@ -326,18 +326,12 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Login_UnknownError()
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		strongSelf.availableSenders = senders;
 		if (senders.count < 2) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Chat_SendAsNoLongerAvailable()
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_SendAsUnavailable() message:TGStr_Chat_SendAsNoLongerAvailable()];
 			return;
 		}
 		[strongSelf presentSendAsPickerForSenders:senders];
@@ -376,8 +370,7 @@
 	if (senderId == self.currentSenderId && isChat == self.currentSenderIsChat)
 		return;
 	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount])) {
-		[self showAlertTitle:@""
-					  message:TGStr_Chat_SendAsNeedsPremium()];
+		[self showAlertTitle:TGStr_Alert_Title_PremiumNeeded() message:nil];
 		return;
 	}
 	int64_t chatId = self.chatId;
@@ -387,10 +380,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Chat_CouldNotChangeSender()
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotChangeSender() message:nil];
 			[TGChatService currentSenderForChatId:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf || currentError)
