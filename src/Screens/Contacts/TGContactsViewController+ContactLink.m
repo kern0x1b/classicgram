@@ -164,24 +164,4 @@
 	}
 }
 
-- (void)handleLinkSheetAtIndex:(NSInteger)index {
-	NSString *link = [self shareableLink];
-	if (!link.length)
-		return;
-	if (index == 0) {
-		[UIPasteboard generalPasteboard].string = link;
-		return;
-	}
-	if (index == 1) {
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		UIActivityViewController *share = [[UIActivityViewController alloc]
-			initWithActivityItems:@[ link ]
-			applicationActivities:nil];
-		[self presentViewController:share animated:YES completion:nil];
-#endif
-	}
-}
-
 @end

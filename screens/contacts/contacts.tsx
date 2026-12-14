@@ -19,10 +19,10 @@ export default (
       <Component data={{type: "TGContactBannerData", factory: "dataWithTitle:", args: [dto.bannerTitle]}} height={40} onPress={delegate.bannerPressed} />
     </Section>
     <Section when={dto.showsActions}>
-      <Component data={{type: "TGContactActionData", factory: "inviteData", args: []}} height={44} onPress={delegate.inviteFriendsTapped} />
+      <Component id="contact_invite" data={{type: "TGContactActionData", factory: "inviteData", args: []}} height={44} onPress={delegate.inviteFriendsTapped} />
       <Component data={{type: "TGContactActionData", factory: "newGroupData", args: []}} height={44} onPress={delegate.newGroupTapped} />
       <Component data={{type: "TGContactActionData", factory: "newChannelData", args: []}} height={44} onPress={delegate.newChannelTapped} />
-      <Component when={dto.showsLink} data={{type: "TGContactActionData", factory: "linkData", args: []}} height={44} onPress={delegate.contactLinkTapped} />
+      <Component id="contact_link" when={dto.showsLink} data={{type: "TGContactActionData", factory: "linkData", args: []}} height={44} onPress={delegate.contactLinkTapped} />
     </Section>
     <SectionList data={dto.contacts} keyExtractor="userId" sectionExtractor="sectionTitle"
       headerSlot={{type: "TGContactDividerData", factory: "dataWithTitle:groupIndex:leading:", args: [item.sectionTitle, item.groupIndex, dto.hasLeadingSections], height: 25}}>
