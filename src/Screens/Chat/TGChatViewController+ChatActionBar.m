@@ -1,5 +1,7 @@
 #import "TDError.h"
 #import "TGMessageLayoutBuilder.h"
+#import "TGChatActionBarLayout.h"
+#import "TGChatComposerLayout.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -23,7 +25,6 @@
 #import "TGFrozenAccountViewController.h"
 #import "TGAlertView.h"
 
-static const CGFloat kChatActionBarHeight = 40.0f;
 
 @implementation TGChatViewController (ChatActionBar)
 
@@ -96,20 +97,17 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)buildActionBarViewWithSpecs:(NSArray *)specs {
 	static const NSInteger kActionBarCloseTag = 8999;
 	static const NSInteger kActionBarButtonBase = 9100;
-	static const CGFloat kActionBarCloseWidth = 36.0f;
 
 	if (!self.actionBarView) {
-		CGRect b = self.view.bounds;
 		self.actionBarView = [[UIView alloc] initWithFrame:
-				CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - kChatActionBarHeight,
-					b.size.width, kChatActionBarHeight)];
+				TGChatActionBarFrame(self.view.bounds.size.width, CGRectGetMinY(self.inputBar.frame))];
 		self.actionBarView.backgroundColor = [[TGTheme shared] inputBarColour];
 		self.actionBarView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleTopMargin;
 		self.actionBarView.clipsToBounds = YES;
 
 		UIView *hair = [[UIView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kMessageLayoutRetinaPixel)];
+				TGChatActionBarHairlineFrame(self.view.bounds.size.width)];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
@@ -135,8 +133,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			[sub removeFromSuperview];
 
 	UIView *close = [self.actionBarView viewWithTag:kActionBarCloseTag];
-	close.frame = CGRectMake(width - kActionBarCloseWidth, 0,
-		kActionBarCloseWidth, kChatActionBarHeight);
+	close.frame = TGChatActionBarCloseFrame(width);
 
 	NSInteger count = (NSInteger)specs.count;
 	if (!count) {
@@ -145,8 +142,6 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 
 	NSMutableArray *actions = [NSMutableArray array];
-	CGFloat available = width - kActionBarCloseWidth;
-	CGFloat buttonWidth = floor(available / count);
 	UIColor *destructiveColour = [UIColor colorWithRed:0.85f green:0.16f blue:0.14f alpha:1.0f];
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *spec = specs[i];
@@ -155,7 +150,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 		button.tag = kActionBarButtonBase + i;
 		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
-		button.frame = CGRectMake(i * buttonWidth, 0, buttonWidth, kChatActionBarHeight);
+		button.frame = TGChatActionBarButtonFrame(width, count, i);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
 		BOOL destructive = [spec[@"destructive"] boolValue];
 		UIColor *colour = destructive ? destructiveColour : [[TGTheme shared] accentColour];
@@ -169,7 +164,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 		if (i > 0) {
 			UIView *divider = [[UIView alloc] initWithFrame:
-					CGRectMake(i * buttonWidth, 9, kMessageLayoutRetinaPixel, kChatActionBarHeight - 18)];
+					TGChatActionBarDividerFrame(width, count, i)];
 			divider.tag = kActionBarButtonBase + 50 + i;
 			divider.backgroundColor = [[TGTheme shared] separatorColour];
 			divider.userInteractionEnabled = NO;
@@ -189,15 +184,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.bottom += shown ? kChatActionBarHeight : -self.actionBarInset;
-	self.actionBarInset = shown ? kChatActionBarHeight : 0.0f;
+	insets.bottom += shown ? TGChatActionBarHeight : -self.actionBarInset;
+	self.actionBarInset = shown ? TGChatActionBarHeight : 0.0f;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 
 	if (shown) {
-		self.actionBarView.frame = CGRectMake(0,
-			CGRectGetMinY(self.inputBar.frame) - kChatActionBarHeight,
-			self.view.bounds.size.width, kChatActionBarHeight);
+		self.actionBarView.frame = TGChatActionBarFrame(self.view.bounds.size.width,
+			CGRectGetMinY(self.inputBar.frame));
 		self.actionBarView.alpha = 0.0f;
 		self.actionBarView.hidden = NO;
 	}
@@ -513,8 +507,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (self.channelActionBarView)
 		return;
 	CGRect b = self.view.bounds;
-	UIView *bar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height - kInputHeight, b.size.width, kInputHeight)];
+	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
+	TGChatComposerBarInputs barInputs;
+	barInputs.boundsHeight = b.size.height;
+	barInputs.barWidth = b.size.width;
+	barInputs.barHeight = kInputHeight;
+	barInputs.shadowHeight = shadow ? shadow.size.height : 0;
+	barInputs.retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
+	TGChatComposerBarFrames frames = TGChatComposerBarFramesMake(barInputs);
+	UIView *bar = [[UIView alloc] initWithFrame:frames.container];
 	bar.backgroundColor = [[TGTheme shared] inputBarColour];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
@@ -523,7 +524,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	UIImage *strip = [UIImage imageNamed:@"ConversationInputPanel_Background"];
 	if (strip) {
 		UIImageView *stripView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kInputHeight)];
+				frames.background];
 		stripView.image = [strip stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		stripView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleHeight;
@@ -531,17 +532,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		[bar addSubview:stripView];
 	}
 
-	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
 	if (shadow) {
-		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, -shadow.size.height, b.size.width, shadow.size.height)];
+		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:frames.shadow];
 		shadowView.image = [shadow stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		shadowView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleBottomMargin;
 		shadowView.userInteractionEnabled = NO;
 		[bar addSubview:shadowView];
 	} else {
-		UIView *hair = [[UIView alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 1)];
+		UIView *hair = [[UIView alloc] initWithFrame:frames.hairline];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
@@ -549,7 +548,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 
 	UIButton *action = [UIButton buttonWithType:UIButtonTypeCustom];
-	action.frame = CGRectMake(0, 0, b.size.width, kInputHeight);
+	action.frame = frames.fieldArt;
 	action.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleHeight;
 	action.backgroundColor = [UIColor clearColor];
