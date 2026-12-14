@@ -132,8 +132,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 @interface TGMusicPlayerBar () <UIGestureRecognizerDelegate>
 @end
 
-static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
-
 @implementation TGMusicPlayerBar {
 	UIButton *_previous;
 	UIButton *_toggle;
@@ -148,7 +146,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 	UIView *_topHighlight;
 	UIImageView *_art;
 	CAGradientLayer *_gradient;
-	NSTimer *_anchorTimer;
 	NSMutableArray *_insetViews;
 	BOOL _scrubbing;
 	BOOL _voice;
@@ -157,7 +154,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 	id _audioMetadataObserverToken;
 	id _musicPlayerProgressObserverToken;
 	id _themeChangedObserverToken;
-	id _backgroundObserverToken;
 	id _rotationObserverToken;
 	id _foregroundObserverToken;
 }
@@ -191,6 +187,11 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 											  otherButtonTitles:nil];
 		[alert show];
 	}];
+}
+
++ (void)reanchor {
+	if (sBar.superview)
+		[sBar reanchor];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -287,12 +288,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 			return;
 		[strongSelf themeNotified];
 	}];
-	_backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf backgroundNotified];
-	}];
 	_rotationObserverToken = [TGApplicationDidChangeStatusBarOrientation observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -311,7 +306,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 }
 
 - (void)dealloc {
-	[_anchorTimer invalidate];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (_musicPlayerStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_musicPlayerStateObserverToken];
@@ -321,8 +315,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 		[[NSNotificationCenter defaultCenter] removeObserver:_musicPlayerProgressObserverToken];
 	if (_themeChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_themeChangedObserverToken];
-	if (_backgroundObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_backgroundObserverToken];
 	if (_rotationObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_rotationObserverToken];
 	if (_foregroundObserverToken)
@@ -357,9 +349,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 }
 - (void)themeNotified {
 	[self restyle];
-}
-- (void)backgroundNotified {
-	[self suspendAnchoring];
 }
 - (void)rotationNotified {
 	if (self.superview)
@@ -528,14 +517,8 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 }
 
 - (void)detach {
-	[self suspendAnchoring];
 	[self dropInset];
 	[self removeFromSuperview];
-}
-
-- (void)suspendAnchoring {
-	[_anchorTimer invalidate];
-	_anchorTimer = nil;
 }
 
 #pragma mark - state
@@ -600,10 +583,6 @@ static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
 
 	[self reanchor];
 	[self setNeedsLayout];
-
-	if (!_anchorTimer) {
-		_anchorTimer = [NSTimer scheduledTimerWithTimeInterval:kMusicPlayerBarReanchorInterval target:self selector:@selector(reanchor) userInfo:nil repeats:YES];
-	}
 }
 
 - (void)progressed {

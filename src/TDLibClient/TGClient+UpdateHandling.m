@@ -963,8 +963,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	if (state == TGConnectionStateReady)
 		[TGClientConnectionReady postObject:nil];
 
-	NSString *broadcastTitle = [self connectionStateTitleForState:state];
-	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:broadcastTitle];
+	[self publishConnectionState];
 }
 
 - (TGFileState *)knownStateOfFile:(long long)fileId {

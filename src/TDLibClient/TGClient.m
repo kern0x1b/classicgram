@@ -273,6 +273,7 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	self.chatListComplete = NO;
 	self.loadChatsAttempts = 0;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	[self loadCachedChats];
 
 	if (![self start])
@@ -299,6 +300,7 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	self.me = nil;
 	self.authState = TGAuthStateUnknown;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	self.chatListComplete = NO;
 	self.cachedChatsLoaded = NO;
 	self.chatsChangedWhileBackgrounded = NO;

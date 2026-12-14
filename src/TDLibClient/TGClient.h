@@ -90,7 +90,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) NSInteger pinnedForumTopicCountMax;
 @property (nonatomic, assign) NSInteger pinnedChatCountMax;
 @property (nonatomic, assign) NSInteger pinnedArchivedChatCountMax;
-@property (nonatomic, assign) BOOL hasActiveLiveLocationShare;
 
 @property (nonatomic, assign) BOOL frozen;
 @property (nonatomic, assign) long long freezingDate;
