@@ -3,6 +3,7 @@
 #import "TGPaidReactors.h"
 #import "TGReactionService.h"
 #import "TGStrings.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGPaidReactorsViewController () <TGPaidReactorsListHandler> {
 	int64_t _chatId;
@@ -36,10 +37,7 @@
 }
 
 - (void)close {
-	if ([self respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[self dismissViewControllerAnimated:YES completion:nil];
-	else
-		[self dismissModalViewControllerAnimated:YES];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (NSString *)reactorsTitle {
