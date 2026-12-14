@@ -15,6 +15,7 @@
 @property (nonatomic, assign) NSInteger selectedTabIndex;
 @property (nonatomic, copy) void (^onTabSelected)(NSInteger index);
 @property (nonatomic, weak) TGStarsListViewController *mirrorTarget;
+@property (nonatomic, assign) CGRect tappedRowRect;
 
 - (void)appendRow:(NSDictionary *)row;
 - (void)finishLoadingWithMore:(BOOL)more;
