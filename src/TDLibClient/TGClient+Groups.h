@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
+#import "TDProfileTab.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
