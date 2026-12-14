@@ -7,6 +7,7 @@ export const contract: ScreenContract = {
     screenTitle: "text", scopeTitles: "texts", scope: "int",
     searchVisible: "bool", emptyTitle: "text", emptyImage: "object",
     hasMore: "bool", bannerVisible: "bool", bannerView: "object",
+    loadFailed: "bool", loadFailedText: "text",
   },
   item: {messageId: "int64", sectionTitle: "text", title: "text", detail: "text",
     isGrid: "bool", isList: "bool", hasDetails: "bool", noDetails: "bool", rowData: "object"},
@@ -21,6 +22,8 @@ export const contract: ScreenContract = {
     hasMore: {bridge: "hasMore", args: []},
     bannerVisible: {bridge: "bannerVisible", args: []},
     bannerView: {bridge: "bannerView", args: []},
+    loadFailed: {bridge: "loadFailed", args: []},
+    loadFailedText: {bridge: "loadFailedText", args: []},
   },
   list: {items: "rows", model: "TGMediaRowModel", access: "object", imports: ["TGMediaRowModel.h", "TGMediaGridRowData.h", "TGTableHostedViewData.h"],
     fields: {
@@ -43,6 +46,9 @@ export default (
       <Cell when={item.hasDetails} title={item.title} subtitle={item.detail} onPress={{select: true}} onLongPress={{longPress: true}} />
       <Cell when={item.noDetails} title={item.title} subtitle={item.detail} onPress={{select: true}} />
     </SectionList>
+    <Section when={dto.loadFailed}>
+      <Cell title={{key: "Common.Retry"}} subtitle={dto.loadFailedText} onPress={delegate.retryLoadMore} />
+    </Section>
     <Segmented placement="bar" edge="bottom" background="scope" inset={6} style="scopePlates" touch="down"
       items={dto.scopeTitles} selected={dto.scope} onChange={delegate.selectScope} />
   </Screen>
