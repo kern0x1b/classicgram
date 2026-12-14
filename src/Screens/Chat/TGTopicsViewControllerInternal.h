@@ -10,7 +10,7 @@
 #import "TGDateUtils.h"
 #import "TGDateLabel.h"
 #import "TGAlertView.h"
-#import "TGPlaceholderView.h"
+#import "TGEmptyStateView.h"
 #import "TGTableRow.h"
 #import "TGTopicCell.h"
 #import "TGTopicRowData.h"
@@ -34,7 +34,7 @@
 @property (nonatomic, assign) BOOL rightsLoaded;
 @property (nonatomic, assign) NSInteger pendingColour;
 @property (nonatomic, copy) NSString *pendingName;
-@property (nonatomic, strong) TGPlaceholderView *emptyContainer;
+@property (nonatomic, strong) TGEmptyStateView *emptyContainer;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) TDForumTopics *nextPage;
 @property (nonatomic, assign) NSInteger totalCount;

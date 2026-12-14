@@ -8,7 +8,6 @@
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
 #import "TGSettingsService.h"
@@ -231,8 +230,8 @@
 - (void)askRenameForTagKey:(NSString *)key {
 	if (![TGSettingsService isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
-		premiumAlert = [premiumAlert initWithTitle:nil
-											message:TGStr_Chat_RenameTagRequiresPremium()
+		premiumAlert = [premiumAlert initWithTitle:TGStr_Chat_RenameTagRequiresPremium()
+											message:nil
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil];
@@ -243,7 +242,7 @@
 	self.pendingRenameKey = key;
 
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil
+	alert = [alert initWithTitle:TGStr_Chat_EditTagTitle_TitleEdit()
 						 message:TGStr_Chat_EditTagTitle_Text()
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
@@ -298,11 +297,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			UIView *host = strongSelf.navigationController.view ? strongSelf.navigationController.view : strongSelf.view;
-			[TGSnackbar showInView:host
-							  text:TGStr_Chat_CouldNotRenameTag()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Tags_CouldNotRename() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (newLabel.length)

@@ -21,32 +21,10 @@
 	background.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	self.tableView.backgroundView = background;
 
-	self.emptyPlaceholder = [[UIView alloc] initWithFrame:
+	self.emptyPlaceholder = [[TGEmptyStateView alloc] initWithFrame:
 			CGRectMake(0, 0, background.bounds.size.width, 70)];
 	self.emptyPlaceholder.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
-	self.emptyPlaceholder.backgroundColor = [UIColor clearColor];
 	self.emptyPlaceholder.hidden = YES;
-
-	UIColor *placeholderColour = [[TGTheme shared] emptyStateColour];
-
-	self.emptyTitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyTitleLabel.backgroundColor = [UIColor clearColor];
-	self.emptyTitleLabel.font = [UIFont boldSystemFontOfSize:14];
-	self.emptyTitleLabel.textColor = placeholderColour;
-	self.emptyTitleLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyTitleLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.5f];
-	self.emptyTitleLabel.shadowOffset = CGSizeMake(0, 1);
-	[self.emptyPlaceholder addSubview:self.emptyTitleLabel];
-
-	self.emptyHelpLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyHelpLabel.backgroundColor = [UIColor clearColor];
-	self.emptyHelpLabel.font = [UIFont systemFontOfSize:14];
-	self.emptyHelpLabel.textColor = placeholderColour;
-	self.emptyHelpLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyHelpLabel.numberOfLines = 0;
-	self.emptyHelpLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.5f];
-	self.emptyHelpLabel.shadowOffset = CGSizeMake(0, 1);
-	[self.emptyPlaceholder addSubview:self.emptyHelpLabel];
 
 	[background addSubview:self.emptyPlaceholder];
 }
@@ -65,29 +43,14 @@
 	}
 
 	CGFloat width = self.emptyPlaceholder.bounds.size.width;
-	CGFloat helpWidth = MIN(260.0f, MAX(160.0f, width - 40.0f));
-
-	self.emptyTitleLabel.text = TGStr_ChatList_Search_NoResults();
-	CGSize titleSize = [self.emptyTitleLabel.text sizeWithFont:self.emptyTitleLabel.font];
-	self.emptyTitleLabel.frame = CGRectMake(0, 0, width, titleSize.height);
-
-	self.emptyHelpLabel.text = TGStr_Contacts_Search_NoResults();
-	CGSize helpSize = [self.emptyHelpLabel.text sizeWithFont:self.emptyHelpLabel.font
-										   constrainedToSize:CGSizeMake(helpWidth, 1000)
-											   lineBreakMode:NSLineBreakByWordWrapping];
-	self.emptyHelpLabel.frame = CGRectMake((CGFloat)(int)((width - helpWidth) / 2), 26,
-		helpWidth, helpSize.height);
+	self.emptyPlaceholder.titleLabel.text = TGStr_ChatList_Search_NoResults();
+	self.emptyPlaceholder.bodyLabel.text = TGStr_Contacts_Search_NoResults();
 
 	self.tableView.scrollEnabled = noResults;
-	CGFloat totalHeight = 26 + helpSize.height;
 	UIView *host = self.emptyPlaceholder.superview;
-	CGFloat hostHeight = host ? host.bounds.size.height : totalHeight;
-	CGRect frame = self.emptyPlaceholder.frame;
-	frame.size.height = totalHeight;
-	frame.origin.y = (CGFloat)(int)((hostHeight - totalHeight) / 2) - 40;
-	if (frame.origin.y < 0)
-		frame.origin.y = 0;
-	self.emptyPlaceholder.frame = frame;
+	CGRect bounds = host ? host.bounds : self.emptyPlaceholder.bounds;
+	bounds.origin.y -= 40;
+	[self.emptyPlaceholder centerInBounds:bounds width:width];
 	self.emptyPlaceholder.hidden = NO;
 }
 

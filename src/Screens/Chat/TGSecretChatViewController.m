@@ -15,7 +15,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
 #import "TGHexColour.h"
 #import "TGTableFingerprintData.h"
 #import "TGAlertView.h"
@@ -324,10 +323,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			if (!strongSelf)
 				return;
 			if (error != nil) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_Toast_CouldNotTerminateSecretChat()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotTerminateSecretChat() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf.navigationController popViewControllerAnimated:YES];
