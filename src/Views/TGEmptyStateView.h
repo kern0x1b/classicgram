@@ -1,12 +1,12 @@
 #import <UIKit/UIKit.h>
 
-@interface TGPlaceholderView : UIView
+@interface TGEmptyStateView : UIView
 
 @property (nonatomic, strong, readonly) UIImageView *iconView;
 @property (nonatomic, strong, readonly) UILabel *titleLabel;
 @property (nonatomic, strong, readonly) UILabel *bodyLabel;
 @property (nonatomic, strong, readonly) UIButton *actionButton;
 
-- (CGFloat)layoutContentWidth:(CGFloat)width;
+- (void)centerInBounds:(CGRect)bounds width:(CGFloat)width;
 
 @end
