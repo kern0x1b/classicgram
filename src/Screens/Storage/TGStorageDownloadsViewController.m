@@ -34,6 +34,8 @@ enum {
 
 @end
 
+static const NSTimeInterval kStorageDownloadsRestartDelay = 0.7;
+
 @implementation TGStorageDownloadsRow
 
 @end
@@ -156,7 +158,7 @@ enum {
 
 - (void)reloadSoon {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(reloadFromStart) object:nil];
-	[self performSelector:@selector(reloadFromStart) withObject:nil afterDelay:0.7];
+	[self performSelector:@selector(reloadFromStart) withObject:nil afterDelay:kStorageDownloadsRestartDelay];
 }
 
 - (void)finishPageWithError:(NSError *)error completion:(void (^)(NSError *error))completion {

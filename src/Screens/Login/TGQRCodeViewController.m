@@ -18,6 +18,8 @@
 @property (nonatomic, strong) UIButton *actionButton;
 @end
 
+static const NSTimeInterval kQRCopyTitleRestoreDelay = 1.2;
+
 @implementation TGQRCodeViewController
 
 - (id)initWithLink:(NSString *)link caption:(NSString *)caption {
@@ -189,7 +191,7 @@
 		return;
 	[UIPasteboard generalPasteboard].string = self.link;
 	[self.actionButton setTitle:TGStr_PeerInfo_QRCode_CopiedTitle() forState:UIControlStateNormal];
-	[self performSelector:@selector(restoreCopyTitle) withObject:nil afterDelay:1.2];
+	[self performSelector:@selector(restoreCopyTitle) withObject:nil afterDelay:kQRCopyTitleRestoreDelay];
 }
 
 - (void)restoreCopyTitle {

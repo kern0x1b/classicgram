@@ -21,6 +21,8 @@
 
 @end
 
+static const NSTimeInterval kPhoneLookupDebounce = 1.0;
+
 @implementation TGNewContactPhoneEntry
 
 @end
@@ -336,7 +338,7 @@
 	}
 	if ([self digitsOf:phone].length < 5)
 		return;
-	[self performSelector:@selector(runPhoneLookup) withObject:nil afterDelay:1.0];
+	[self performSelector:@selector(runPhoneLookup) withObject:nil afterDelay:kPhoneLookupDebounce];
 }
 
 - (void)runPhoneLookup {

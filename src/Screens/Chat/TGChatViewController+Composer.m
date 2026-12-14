@@ -773,10 +773,6 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			directMessagesTopic:self.directMessagesTopicId savedTopic:self.savedTopicId];
 		[self recomputeComposerState];
 		[self clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[self reload];
-			});
 		return;
 	}
 
@@ -801,10 +797,6 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 				return;
 			if (ok) {
 				[strongSelf clearComposeState];
-				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-					dispatch_get_main_queue(), ^{
-						[strongSelf reload];
-					});
 				return;
 			}
 			strongSelf.input.text = text;
@@ -977,11 +969,6 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		[self recomputeComposerState];
 	}
 	[self clearComposeState];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[self reload];
-		});
 }
 
 @end

@@ -235,6 +235,8 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 - (void)refreshArt;
 @end
 
+static const NSTimeInterval kPasscodeSubmitDelay = 0.06;
+
 @implementation TGPasscodeKeyButton
 
 - (void)setFrame:(CGRect)frame {
@@ -461,7 +463,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	if (self.entry.length < kPasscodeSimpleLength)
 		return;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(submit) object:nil];
-	[self performSelector:@selector(submit) withObject:nil afterDelay:0.06];
+	[self performSelector:@selector(submit) withObject:nil afterDelay:kPasscodeSubmitDelay];
 }
 
 - (void)deletePressed {

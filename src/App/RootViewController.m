@@ -66,6 +66,8 @@ static BOOL gFrozenScreenPresented = NO;
 static BOOL gAgeVerificationScreenPresented = NO;
 static BOOL gTermsOfServiceScreenPresented = NO;
 
+static const NSTimeInterval kIconBadgePushDelay = 1.5;
+
 @implementation RootViewController
 
 - (void)loadView {
@@ -766,7 +768,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(pushIconBadge)
 											   object:nil];
-	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:1.5];
+	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:kIconBadgePushDelay];
 }
 
 @end
