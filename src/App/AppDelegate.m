@@ -26,6 +26,7 @@
 #import "TGLazyFramework.h"
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
+#import "TGPasscodeLockPresenter.h"
 #import "RootViewController.h"
 #import "TGHacks.h"
 #import "TGLaunchScreenChoice.h"
@@ -811,6 +812,7 @@ static void TGWatchForIncomingCalls(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
+	[TGPasscodeLockPresenter start];
 	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
