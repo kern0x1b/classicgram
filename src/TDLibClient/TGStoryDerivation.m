@@ -152,21 +152,6 @@ NSDictionary *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGra
 	return nil;
 }
 
-static TGStoryPrivacy TGStoryPrivacyOf(TDStoryPrivacySettings *settings) {
-	switch (settings.kind) {
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends:
-			return TGStoryPrivacyCloseFriends;
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers:
-			return TGStoryPrivacySelected;
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsContacts:
-			return TGStoryPrivacyContacts;
-		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
-		case TDStoryPrivacySettingsKindUnknown:
-			return TGStoryPrivacyEveryone;
-	}
-	return TGStoryPrivacyEveryone;
-}
-
 static NSNumber *TGStoryLargestPhotoIdOf(TDPhoto *photo) {
 	TDPhotoSize *biggest = photo.sizes.lastObject;
 	return biggest.photo ? @(biggest.photo.identifier) : nil;
@@ -184,101 +169,6 @@ int64_t TGStorySenderIdOf(TDMessageSender *sender) {
 	if ([sender isKindOfClass:[TDMessageSenderUser class]])
 		return ((TDMessageSenderUser *)sender).userId;
 	return 0;
-}
-
-NSDictionary *TGStoryPresentation(TDStory *story) {
-	if (!story.identifier)
-		return nil;
-
-	TDStoryContent *content = story.content;
-	NSString *kind = @"unsupported";
-	NSNumber *photoId = nil;
-	NSNumber *videoId = nil;
-	NSNumber *duration = @(0);
-	NSNumber *width = @(0);
-	NSNumber *height = @(0);
-	if ([content isKindOfClass:[TDStoryContentPhoto class]]) {
-		kind = @"photo";
-		photoId = TGStoryLargestPhotoIdOf(((TDStoryContentPhoto *)content).photo);
-	} else if ([content isKindOfClass:[TDStoryContentVideo class]]) {
-		kind = @"video";
-		TDStoryContentVideo *videoContent = (TDStoryContentVideo *)content;
-		TDStoryVideo *video = videoContent.alternativeVideo ?: videoContent.video;
-		videoId = video.video ? @(video.video.identifier) : nil;
-		duration = @(video.duration);
-		width = @(video.width);
-		height = @(video.height);
-		photoId = video.thumbnail.file ? @(video.thumbnail.file.identifier) : nil;
-	} else if ([content isKindOfClass:[TDStoryContentLive class]]) {
-		kind = @"live";
-	}
-
-	TDStoryInteractionInfo *info = story.interactionInfo;
-	TDStoryRepostInfo *repost = story.repostInfo;
-	NSString *repostFrom = @"";
-	if ([repost.origin isKindOfClass:[TDStoryOriginHiddenUser class]])
-		repostFrom = ((TDStoryOriginHiddenUser *)repost.origin).posterName ?: @"";
-
-	TDStoryPrivacySettings *privacy = story.privacySettings;
-	NSArray *privacyUserIds = @[];
-	NSArray *exceptUserIds = @[];
-	if ([privacy isKindOfClass:[TDStoryPrivacySettingsSelectedUsers class]])
-		privacyUserIds = ((TDStoryPrivacySettingsSelectedUsers *)privacy).userIds ?: @[];
-	if ([privacy isKindOfClass:[TDStoryPrivacySettingsEveryone class]])
-		exceptUserIds = ((TDStoryPrivacySettingsEveryone *)privacy).exceptUserIds ?: @[];
-	else if ([privacy isKindOfClass:[TDStoryPrivacySettingsContacts class]])
-		exceptUserIds = ((TDStoryPrivacySettingsContacts *)privacy).exceptUserIds ?: @[];
-
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"id"] = @(story.identifier);
-	out[@"chatId"] = @(story.posterChatId);
-	out[@"senderId"] = @(TGStorySenderIdOf(story.posterId));
-	out[@"date"] = @(story.date);
-	out[@"caption"] = story.caption.text ?: @"";
-	out[@"kind"] = kind;
-	if (photoId)
-		out[@"photoId"] = photoId;
-	if (videoId)
-		out[@"videoId"] = videoId;
-	out[@"duration"] = duration;
-	out[@"width"] = width;
-	out[@"height"] = height;
-	out[@"views"] = @(info.viewCount);
-	out[@"forwards"] = @(info.forwardCount);
-	out[@"reactions"] = @(info.reactionCount);
-	out[@"myReaction"] = TGStoryReactionEmojiOf(story.chosenReactionType);
-	out[@"privacy"] = @(TGStoryPrivacyOf(privacy));
-	out[@"privacyUserIds"] = privacyUserIds;
-	out[@"privacyExceptUserIds"] = exceptUserIds;
-	out[@"isEdited"] = @(story.isEdited);
-	out[@"isBeingPosted"] = @(story.isBeingPosted);
-	out[@"isBeingEdited"] = @(story.isBeingEdited);
-	out[@"onProfile"] = @(story.isPostedToChatPage);
-	out[@"canAddToAlbum"] = @(story.canBeAddedToAlbum);
-	out[@"canDelete"] = @(story.canBeDeleted);
-	out[@"canEdit"] = @(story.canBeEdited);
-	out[@"canForward"] = @(story.canBeForwarded);
-	out[@"canReply"] = @(story.canBeReplied);
-	out[@"canSetPrivacy"] = @(story.canSetPrivacySettings);
-	out[@"canToggleProfile"] = @(story.canToggleIsPostedToChatPage);
-	out[@"canGetViewers"] = @(story.canGetInteractions);
-	out[@"canGetStatistics"] = @(story.canGetStatistics);
-	out[@"expiredViewers"] = @(story.hasExpiredViewers);
-	out[@"repostFrom"] = repostFrom;
-	out[@"albumIds"] = story.albumIds ?: @[];
-	return out;
-}
-
-NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDStory *story in stories) {
-		@autoreleasepool {
-			NSDictionary *flat = TGStoryPresentation(story);
-			if (flat)
-				[out addObject:flat];
-		}
-	}
-	return out;
 }
 
 BOOL TGStoryIsVideo(TDStory *story) {

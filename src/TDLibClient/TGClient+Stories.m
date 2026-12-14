@@ -14,6 +14,7 @@
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
 #import "TGStoryAlbum.h"
+#import "TGStoryRow.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -262,15 +263,15 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDPublicForward *forward in result.forwards) {
 				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					NSDictionary *story = TGStoryPresentation(((TDPublicForwardStory *)forward).story);
-					if (!story)
+					TGStoryRow *story = [[TGStoryRow alloc] initWithStory:((TDPublicForwardStory *)forward).story];
+					if (story.storyId == 0)
 						continue;
 					[out addObject:@{
-						@"chatId" : story[@"chatId"],
+						@"chatId" : @(story.chatId),
 						@"title" : @"",
-						@"date" : story[@"date"],
+						@"date" : @(story.date),
 						@"isStory" : @YES,
-						@"storyId" : story[@"id"],
+						@"storyId" : @(story.storyId),
 					}];
 					continue;
 				}
@@ -525,7 +526,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryRow rowsOfStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -543,7 +544,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories),
+			completion([TGStoryRow rowsOfStories:result.stories],
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
 }
@@ -607,7 +608,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryRow rowsOfStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -622,7 +623,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		completion(nil, nil, 0, error);
 		return;
 	}
-	completion(TGStoriesPresentation(result.stories), result.nextOffset, result.totalCount, nil);
+	completion([TGStoryRow rowsOfStories:result.stories], result.nextOffset, result.totalCount, nil);
 }
 
 - (void)searchStoriesWithTag:(NSString *)tag
