@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
-long long TGPublicForwardChatId(id value);
-NSString *TGPublicForwardTitle(id value);
-NSString *TGPublicForwardViews(id value);
+@class TGPublicForward;
+
+NSString *TGPublicForwardTitle(TGPublicForward *forward);
+NSString *TGPublicForwardViews(TGPublicForward *forward);

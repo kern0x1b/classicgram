@@ -20,6 +20,7 @@ local host_sources = {
     "../src/TDLibClient/TGStoryDerivation.m",
     "../src/TDLibClient/TGStoryItem.m",
     "../src/TDLibClient/TGBoost.m",
+    "../src/Model/TGPublicForward.m",
     "../src/TDLibClient/TGStoryViewer.m",
     "../src/TDLibClient/TGStoryAlbumItem.m",
     "../src/TDLibClient/TGPremiumDerivation.m",
