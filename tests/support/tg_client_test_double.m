@@ -1,10 +1,9 @@
 #import "tg_client_test_double.h"
 #import "TDFixtures.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+Private.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TDObject.h"
-#import "TGChatDerivation.h"
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
@@ -32,6 +31,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chatsById = _tgTestChatsById;
 @synthesize userRecordsById = _tgTestUserRecordsById;
 @synthesize pendingRequests = _tgTestPendingRequests;
+@synthesize scopeMuteForByScope = _tgTestScopeMuteForByScope;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
 	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
@@ -51,10 +51,6 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		fallback = [[TGClient alloc] init];
 	});
 	return fallback;
-}
-
-- (BOOL)effectiveMutedForChat:(TDChat *)chat {
-	return TGChatIsMuted(chat, 0);
 }
 
 - (void)saveCachedChats {
@@ -98,20 +94,6 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	}
 	[self.tgTestSentRequests addObject:request];
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
-}
-
-- (NSString *)placeholderTextForContentKind:(NSString *)kind {
-	if ([kind isEqualToString:@"messageExpiredPhoto"])
-		return TGStr_Message_ImageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideo"])
-		return TGStr_Message_VideoExpired();
-	if ([kind isEqualToString:@"messageExpiredVoiceNote"])
-		return TGStr_Message_VoiceMessageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideoNote"])
-		return TGStr_Message_VideoMessageExpired();
-	if ([kind isEqualToString:@"messageUnsupported"])
-		return TGStr_Conversation_UnsupportedMediaPlaceholder();
-	return nil;
 }
 
 @end
