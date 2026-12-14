@@ -73,8 +73,7 @@
 }
 
 - (void)applyTextCodeType:(BOOL)isPhrase {
-	self.codeIsText = YES;
-	self.codeIsPhrase = isPhrase;
+	[[self loginSession] applyCodeKind:isPhrase ? TGLoginCodeKindPhrase : TGLoginCodeKindWord];
 
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 	self.inputField.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -91,19 +90,18 @@
 	BOOL isWordCode = type.kind == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord;
 	BOOL isPhraseCode = type.kind == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase;
 
-	if (isWordCode || isPhraseCode) {
-		[self applyTextCodeType:isPhraseCode];
+	TGLoginCodeKind kind = [TGLoginSession codeKindForWord:isWordCode phrase:isPhraseCode];
+	if (kind != TGLoginCodeKindNumeric) {
+		[self applyTextCodeType:kind == TGLoginCodeKindPhrase];
 	} else if (self.codeIsText) {
-		self.codeIsText = NO;
-		self.codeIsPhrase = NO;
+		[[self loginSession] applyCodeKind:TGLoginCodeKindNumeric];
 		self.inputField.placeholder = TGStr_Login_Code();
 		self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 		if ([self.inputField isFirstResponder])
 			[self.inputField reloadInputViews];
 	}
 
-	NSInteger reportedLength = TGAccountCodeLength(type);
-	self.expectedCodeLength = reportedLength > 0 ? reportedLength : 5;
+	self.expectedCodeLength = [TGLoginSession codeLengthForReportedLength:TGAccountCodeLength(type)];
 
 	NSString *description = TGAccountCodeDescription(type, info.phoneNumber);
 	if (!self.codeIsText && description.length > 0)
@@ -119,8 +117,7 @@
 
 	if (info.timeout > 0) {
 		[self stopResendCountdown];
-		self.resendSeconds = info.timeout;
-		self.callRequestState = 0;
+		[[self loginSession] beginCountdownForTimeout:info.timeout];
 		self.timeoutLabel.alpha = 1.0f;
 		[self startResendTimer];
 	}

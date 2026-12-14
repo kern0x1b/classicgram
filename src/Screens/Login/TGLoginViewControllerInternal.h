@@ -4,24 +4,12 @@
 #import "TGLoginToolbarButton.h"
 #import "TGActionSheet.h"
 #import "TGResendCountdown.h"
+#import "TGLoginSession.h"
 
 @class TDAuthenticationCodeInfo;
 @class TDAuthenticationCodeType;
 @class TDAuthorizationStateWaitEmailCode;
 @class TDTermsOfService;
-
-typedef NS_ENUM(NSInteger, TGLoginStep) {
-	TGLoginStepPhone,
-	TGLoginStepCode,
-	TGLoginStepPassword,
-	TGLoginStepEmail,
-	TGLoginStepEmailCode,
-	TGLoginStepRecoveryCode,
-	TGLoginStepNewPassword,
-	TGLoginStepNewPasswordConfirm,
-	TGLoginStepNewPasswordHint,
-	TGLoginStepRegistration
-};
 
 static const NSInteger kLoginAlertTerms = 101;
 static const NSInteger kLoginAlertDeleteAccount = 102;
@@ -34,9 +22,9 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 	UITextField *_lastNameField;
 	UITextField *_inputField;
 	UITextField *_countryCodeField;
+	TGLoginSession *_loginSession;
 }
 
-@property (nonatomic, assign) TGLoginStep currentStep;
 @property (nonatomic, strong) UILabel *noticeLabel;
 @property (nonatomic, strong) UIButton *countryButton;
 @property (nonatomic, strong) UIImageView *inputBackgroundView;
@@ -52,12 +40,25 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 @property (nonatomic, strong) UILabel *timeoutLabel;
 @property (nonatomic, strong) UILabel *requestingCallLabel;
 @property (nonatomic, strong) UILabel *callSentLabel;
-@property (nonatomic, assign) NSInteger callRequestState;
 @property (nonatomic, strong) UIView *shadeView;
 @property (nonatomic, strong) UIImage *plateImage;
 @property (nonatomic, strong) UIImage *plateTopImage;
 @property (nonatomic, strong) UIImage *plateBottomImage;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, strong, nullable) TDAuthenticationCodeType *nextCodeType;
+@property (nonatomic, assign) BOOL busy;
+@property (nonatomic, strong) TGResendCountdown *resendCountdown;
+@property (nonatomic, strong) TGActionSheet *currentActionSheet;
+@property (nonatomic, strong) UITextField *lastNameField;
+@property (nonatomic, strong) UIImageView *lastNameBackgroundView;
+@property (nonatomic, assign) CGFloat keyboardHeight;
+@property (nonatomic, strong) id keyboardFrameObserverToken;
+
+@end
+
+@interface TGLoginViewController (Session)
+
+@property (nonatomic, assign) TGLoginStep currentStep;
 @property (nonatomic, copy) NSString *savedPhoneNumber;
 @property (nonatomic, copy) NSString *emailPattern;
 @property (nonatomic, copy) NSString *passwordHint;
@@ -65,24 +66,19 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 @property (nonatomic, copy) NSString *verifiedRecoveryCode;
 @property (nonatomic, copy) NSString *pendingNewPassword;
 @property (nonatomic, copy) NSString *nextCodeTypeTitle;
-@property (nonatomic, strong, nullable) TDAuthenticationCodeType *nextCodeType;
-@property (nonatomic, assign) BOOL busy;
-@property (nonatomic, strong) TGResendCountdown *resendCountdown;
-@property (nonatomic, assign) NSInteger resendSeconds;
-@property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, assign) BOOL suppressResendButton;
-@property (nonatomic, strong) UITextField *lastNameField;
-@property (nonatomic, strong) UIImageView *lastNameBackgroundView;
 @property (nonatomic, assign) BOOL codeIsText;
 @property (nonatomic, assign) BOOL codeIsPhrase;
 @property (nonatomic, assign) NSInteger expectedCodeLength;
+@property (nonatomic, assign) NSInteger resendSeconds;
+@property (nonatomic, assign) NSInteger callRequestState;
+@property (nonatomic, assign) BOOL suppressResendButton;
 @property (nonatomic, copy) NSString *termsText;
 @property (nonatomic, assign) NSInteger termsMinUserAge;
 @property (nonatomic, copy) NSString *lastQueriedPhonePrefix;
 @property (nonatomic, assign) BOOL countryCodeEdited;
 @property (nonatomic, assign) BOOL didPrefillGuessedCountry;
-@property (nonatomic, assign) CGFloat keyboardHeight;
-@property (nonatomic, strong) id keyboardFrameObserverToken;
+
+- (TGLoginSession *)loginSession;
 
 @end
 
