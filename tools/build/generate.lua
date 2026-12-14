@@ -102,3 +102,26 @@ function uigen_host()
         uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
     end)
 end
+
+function update_replay()
+    local dir = generated("update_replay")
+    return run_once("update_replay", dir, function ()
+        local tests = path.join(os.projectdir(), "tests")
+        import("update_replay.globals", {rootdir = tests}).generate(os.projectdir(), dir)
+        import("update_replay.fixtures", {rootdir = tests}).generate(os.projectdir(), dir)
+    end)
+end
+
+function chat_rows()
+    local dir = generated("chat_rows")
+    return run_once("chat_rows", dir, function ()
+        import("chat_rows.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), dir)
+    end)
+end
+
+function notification_catalog()
+    local dir = generated("notification_catalog")
+    return run_once("notification_catalog", dir, function ()
+        import("notification_catalog.roundtrip", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), dir)
+    end)
+end
