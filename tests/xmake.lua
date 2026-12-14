@@ -1,3 +1,5 @@
+local uigen_runtime = import("tools.uigen", {rootdir = os.projectdir()}).runtime_dir
+
 local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatCellWidths.m",
@@ -107,11 +109,11 @@ local host_sources = {
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
     "../src/Screens/Profile/TGDirectMessagesSettingsDataSource.m",
-    "../library/uigen/runtime/UGGroupedMetrics.m",
-    "../library/uigen/runtime/UGTableRow.m",
-    "../library/uigen/runtime/UGTableScreen.m",
-    "../library/uigen/runtime/UGTableScreenLayout.m",
-    "../library/uigen/runtime/UGTableSection.m",
+    path.join(uigen_runtime, "UGGroupedMetrics.m"),
+    path.join(uigen_runtime, "UGTableRow.m"),
+    path.join(uigen_runtime, "UGTableScreen.m"),
+    path.join(uigen_runtime, "UGTableScreenLayout.m"),
+    path.join(uigen_runtime, "UGTableSection.m"),
     "../src/Services/TGChatService.m",
     "../src/Services/TGContactsService.m",
     "../src/Services/TGStickerCatalogService.m",
@@ -702,7 +704,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
-    "../library/uigen/runtime",
+    uigen_runtime,
     "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",
@@ -862,7 +864,7 @@ target("host-tests")
         target:add("files", path.join(roundtrip, "*.m"))
         target:add("includedirs", roundtrip)
         local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
-        import("tools.uigen", {rootdir = os.projectdir()}).copy.copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
+        import("tools.uigen", {rootdir = os.projectdir()}).copy.copy(uigen_runtime, uigen, "TG")
         for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
             target:add("files", path.join(uigen, name))
         end
