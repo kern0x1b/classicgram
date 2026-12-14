@@ -828,7 +828,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	if (!footer)
 		return;
 	UGTableSection *own = [self sectionAtIndex:section];
-	[[UGTableKit environment] setGroupedCommentText:own.effectiveFooter positive:own.footerPositive inView:footer];
+	[[UGTableKit environment] setGroupedCommentText:own.effectiveFooter tone:UGTableScreenFooterTone(own.footerPositive, own.footerNegative) inView:footer];
 }
 
 - (void)dealloc {
@@ -1023,7 +1023,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		return nil;
 	return [[UGTableKit environment] groupedCommentViewWithText:own.effectiveFooter
 												  width:tableView.bounds.size.width
-											   positive:own.footerPositive];
+												  tone:UGTableScreenFooterTone(own.footerPositive, own.footerNegative)];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {

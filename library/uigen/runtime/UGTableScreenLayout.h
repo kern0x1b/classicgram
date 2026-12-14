@@ -1,5 +1,6 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
+#import "UGTableEnvironment.h"
 #import "UGTableRow.h"
 #import "UGTableScreen.h"
 
@@ -25,6 +26,7 @@ UGTableRow *UGTableScreenRowAtIndexPath(UGTableScreen *screen, NSIndexPath *inde
 UGTableScreenSelection UGTableScreenSelectionForRow(UGTableRow *row);
 NSString *UGTableScreenCopyLine(NSString *title, NSString *value);
 BOOL UGTableScreenRowChanges(UGTableScreen *from, UGTableScreen *to, NSArray **removed, NSArray **inserted, NSArray **changed);
+UGTableFooterTone UGTableScreenFooterTone(BOOL positive, BOOL negative);
 NSIndexSet *UGTableScreenFooterChanges(UGTableScreen *from, UGTableScreen *to);
 BOOL UGTableScreenFootersInPlace(UGTableScreen *from, UGTableScreen *to, UGTableStyle style);
 BOOL UGTableScreenRichFootersChanged(UGTableScreen *from, UGTableScreen *to);

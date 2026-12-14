@@ -151,6 +151,7 @@ declare module "uigen" {
     editingHeaderGap?: number;
     footer?: TextValue;
     footerPositive?: boolean;
+    footerNegative?: boolean;
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
