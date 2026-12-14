@@ -10,6 +10,7 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import "TGCall.h"
 #import "TGCallService.h"
+#import "TGCallTonePlayer.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -38,9 +39,7 @@
 @property (nonatomic, strong) UIButton *muteButton;
 @property (nonatomic, strong) UIButton *speakerButton;
 @property (nonatomic, assign) BOOL speakerOn;
-@property (nonatomic, strong) AVAudioPlayer *tonePlayer;
-@property (nonatomic, strong) NSTimer *vibrateTimer;
-@property (nonatomic, assign) BOOL tonesFinished;
+@property (nonatomic, strong) TGCallTonePlayer *tones;
 @property (nonatomic, strong) UIButton *endButton;
 @property (nonatomic, strong) UIButton *acceptButton;
 @property (nonatomic, strong) NSTimer *ticker;
@@ -96,6 +95,7 @@
 		_peerName = [(name) stringByTrimmingCharactersInSet:
 				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 		_outgoing = outgoing;
+		_tones = [[TGCallTonePlayer alloc] initWithOutgoing:outgoing];
 		_requestedVideo = video;
 	}
 	return self;
@@ -370,7 +370,7 @@
 - (void)teardown {
 	[self.ticker invalidate];
 	self.ticker = nil;
-	[self stopTone];
+	[self.tones stop];
 	if (self.speakerOn) {
 		self.speakerOn = NO;
 		AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
@@ -487,141 +487,6 @@
 	return button;
 }
 
-#pragma mark - call tones
-
-static void TGCallToneAppend(NSMutableData *samples, double freqA, double freqB,
-	double seconds, double rate) {
-	NSInteger count = (NSUInteger)(seconds * rate);
-	int16_t *buffer = (int16_t *)malloc(count * sizeof(int16_t));
-	if (buffer == NULL)
-		return;
-	for (NSInteger i = 0; i < count; i++) {
-		double t = (double)i / rate;
-		double value = 0.0;
-		if (freqA > 0.0)
-			value += sin(2.0 * M_PI * freqA * t);
-		if (freqB > 0.0)
-			value += sin(2.0 * M_PI * freqB * t);
-		if (freqA > 0.0 && freqB > 0.0)
-			value *= 0.5;
-		double fade = 1.0;
-		double fadeSamples = rate * 0.005;
-		if (i < fadeSamples)
-			fade = (double)i / fadeSamples;
-		else if (count > (NSUInteger)fadeSamples && i > count - (NSUInteger)fadeSamples)
-			fade = (double)(count - i) / fadeSamples;
-		buffer[i] = (int16_t)(value * fade * 9000.0);
-	}
-	[samples appendBytes:buffer length:count * sizeof(int16_t)];
-	free(buffer);
-}
-
-static void TGCallToneAppendSilence(NSMutableData *samples, double seconds, double rate) {
-	NSInteger count = (NSUInteger)(seconds * rate);
-	NSInteger bytes = count * sizeof(int16_t);
-	[samples increaseLengthBy:bytes];
-}
-
-static NSData *TGCallToneWrap(NSData *samples, double rate) {
-	uint32_t sampleRate = (uint32_t)rate;
-	uint32_t dataSize = (uint32_t)[samples length];
-	uint32_t byteRate = sampleRate * 2;
-	NSMutableData *wav = [NSMutableData dataWithCapacity:dataSize + 44];
-	uint32_t chunkSize = dataSize + 36;
-	uint32_t sixteen = 16;
-	uint16_t one = 1;
-	uint16_t bits = 16;
-	uint16_t align = 2;
-	[wav appendBytes:"RIFF" length:4];
-	[wav appendBytes:&chunkSize length:4];
-	[wav appendBytes:"WAVEfmt " length:8];
-	[wav appendBytes:&sixteen length:4];
-	[wav appendBytes:&one length:2];
-	[wav appendBytes:&one length:2];
-	[wav appendBytes:&sampleRate length:4];
-	[wav appendBytes:&byteRate length:4];
-	[wav appendBytes:&align length:2];
-	[wav appendBytes:&bits length:2];
-	[wav appendBytes:"data" length:4];
-	[wav appendBytes:&dataSize length:4];
-	[wav appendData:samples];
-	return wav;
-}
-
-- (void)playToneData:(NSData *)data loop:(BOOL)loop volume:(float)volume {
-	[self stopTone];
-	if (data == nil)
-		return;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if ([TGCall shared].state != TGCallStateEstablished) {
-		[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:nil];
-		[session setActive:YES error:nil];
-	}
-	NSError *error = nil;
-	AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc] initWithData:data error:&error];
-	if (player == nil)
-		return;
-	player.numberOfLoops = loop ? -1 : 0;
-	player.volume = volume;
-	[player prepareToPlay];
-	[player play];
-	self.tonePlayer = player;
-}
-
-- (void)startRingingTone {
-	if (self.tonePlayer != nil || self.tonesFinished || self.dismissing)
-		return;
-
-	double rate = 8000.0;
-	NSMutableData *samples = [NSMutableData data];
-	if (self.outgoing) {
-		TGCallToneAppend(samples, 425.0, 0.0, 1.0, rate);
-		TGCallToneAppendSilence(samples, 3.0, rate);
-	} else {
-		TGCallToneAppend(samples, 440.0, 480.0, 1.2, rate);
-		TGCallToneAppendSilence(samples, 2.4, rate);
-	}
-	[self playToneData:TGCallToneWrap(samples, rate) loop:YES volume:self.outgoing ? 0.5f : 1.0f];
-
-	if (!self.outgoing && self.vibrateTimer == nil) {
-		AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
-		self.vibrateTimer = [NSTimer scheduledTimerWithTimeInterval:3.6
-															 target:self
-														   selector:@selector(vibrate)
-														   userInfo:nil
-															repeats:YES];
-	}
-}
-
-- (void)vibrate {
-	if (self.dismissing || self.tonePlayer == nil)
-		return;
-	AudioServicesPlaySystemSound(kSystemSoundID_Vibrate);
-}
-
-- (void)playEndTone {
-	if (self.tonesFinished)
-		return;
-	[self stopTone];
-	self.tonesFinished = YES;
-	double rate = 8000.0;
-	NSMutableData *samples = [NSMutableData data];
-	for (NSInteger i = 0; i < 3; i++) {
-		TGCallToneAppend(samples, 425.0, 0.0, 0.2, rate);
-		TGCallToneAppendSilence(samples, 0.2, rate);
-	}
-	[self playToneData:TGCallToneWrap(samples, rate) loop:NO volume:0.6f];
-}
-
-- (void)stopTone {
-	[self.vibrateTimer invalidate];
-	self.vibrateTimer = nil;
-	if (self.tonePlayer != nil) {
-		[self.tonePlayer stop];
-		self.tonePlayer = nil;
-	}
-}
-
 - (void)applyVerificationEmojis {
 	NSArray *emojis = [TGCall shared].verificationEmojis;
 	if (![emojis isKindOfClass:NSArray.class] || emojis.count == 0) {
@@ -648,13 +513,13 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 			self.statusLabel.text = self.outgoing ? TGStr_Call_StatusRequesting()
 												  : (self.requestedVideo ? TGStr_Call_StatusIncomingVideo()
 																		 : TGStr_Call_StatusIncoming());
-			[self startRingingTone];
+			[self.tones startRinging];
 			break;
 		case TGCallStatePending:
 			self.statusLabel.text = self.outgoing ? TGStr_Call_StatusRinging()
 												  : (self.requestedVideo ? TGStr_Call_StatusIncomingVideo()
 																		 : TGStr_Call_StatusIncoming());
-			[self startRingingTone];
+			[self.tones startRinging];
 			self.acceptButton.hidden = self.outgoing;
 			self.muteButton.hidden = !self.outgoing;
 			break;
@@ -663,21 +528,21 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 			self.acceptButton.hidden = YES;
 			self.muteButton.hidden = NO;
 			[self setEndButtonEnding];
-			[self stopTone];
+			[self.tones stop];
 			break;
 		case TGCallStateConnecting:
 			self.statusLabel.text = TGStr_Call_StatusConnecting();
 			self.acceptButton.hidden = YES;
 			self.muteButton.hidden = NO;
 			[self setEndButtonEnding];
-			[self stopTone];
+			[self.tones stop];
 			break;
 		case TGCallStateEstablished:
 			self.acceptButton.hidden = YES;
 			self.muteButton.hidden = NO;
 			[self setEndButtonEnding];
 			self.wasEstablished = YES;
-			[self stopTone];
+			[self.tones stop];
 			[self setProximityEnabled:!self.speakerOn];
 			[self tick];
 			[self videoStateChanged];
@@ -686,13 +551,13 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		case TGCallStateFailed:
 			self.statusLabel.text = [self endText:TGStr_Call_StatusFailed()];
 			self.emojiKeyLabel.hidden = YES;
-			[self playEndTone];
+			[self.tones playEnd];
 			[self finish];
 			break;
 		case TGCallStateEnded:
 			self.statusLabel.text = [self endText:TGStr_Call_StatusEnded()];
 			self.emojiKeyLabel.hidden = YES;
-			[self playEndTone];
+			[self.tones playEnd];
 			[self finish];
 			break;
 		default:
@@ -801,7 +666,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 - (void)answer {
 	if (self.dismissing)
 		return;
-	[self stopTone];
+	[self.tones stop];
 	self.acceptButton.hidden = YES;
 	self.muteButton.hidden = NO;
 	self.speakerButton.hidden = NO;
@@ -815,7 +680,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		return;
 	[[TGCall shared] hangUp];
 	self.statusLabel.text = [self endText:TGStr_Call_StatusEnded()];
-	[self playEndTone];
+	[self.tones playEnd];
 	[self finish];
 }
 

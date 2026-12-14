@@ -313,6 +313,14 @@ static Class TGCallsEngineClass(void) {
 	[self.engine setAudioSessionActive:YES];
 }
 
+- (void)activateToneAudioSession {
+	if (self.state == TGCallStateEstablished)
+		return;
+	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:nil];
+	[session setActive:YES error:nil];
+}
+
 - (void)reactivateAudioSessionAfterInterruption {
 	if (!self.engine)
 		return;
