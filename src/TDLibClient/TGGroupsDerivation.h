@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDProfileTab.h"
 
 @class TDUser;
 @class TDChatPermissions;
@@ -14,7 +15,7 @@ NSArray *TGGroupsAdministratorRightKeys(void);
 NSString *TGGroupsStatusName(TDChatMemberStatus *_Nullable status);
 NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *_Nullable status);
 BOOL TGGroupsCanBeEdited(TDChatMemberStatus *_Nullable status);
-NSString *TGGroupsProfileTabName(TDProfileTab *_Nullable tab);
+TDProfileTabKind TGGroupsProfileTabKind(TDProfileTab *_Nullable tab);
 NSString *TGTitleForAdministratorRightKey(NSString *_Nullable key);
 NSString *TGTitleForMemberPermissionKey(NSString *_Nullable key);
 NSString *TGMentionCandidateName(TDUser *user);

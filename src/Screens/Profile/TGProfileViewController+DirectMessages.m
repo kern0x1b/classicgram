@@ -166,8 +166,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 - (void)applyChannelMainProfileTabAtIndex:(NSInteger)index {
 	if (index != 0 && index != 1)
 		return;
-	NSString *tab = index == 1 ? @"gifts" : @"posts";
-	NSString *previous = self.channelMainProfileTab;
+	TDProfileTabKind tab = index == 1 ? TDProfileTabKindProfileTabGifts : TDProfileTabKindProfileTabPosts;
+	TDProfileTabKind previous = self.channelMainProfileTab;
 	self.channelMainProfileTab = tab;
 	[self rebuildManageRows];
 	__weak typeof(self) weakSelf = self;
