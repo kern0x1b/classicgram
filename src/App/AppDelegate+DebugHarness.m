@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGUnreadSummary.h"
 #import "TGLoginService.h"
 #import "TGNotificationCatalog.h"
 #import "TGDecodeFault.h"
@@ -276,12 +277,12 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"counts"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGClient *client = [TGClient shared];
-			NSDictionary *main = [TGChatService unreadSummaryForList:TGChatListMain];
-			NSDictionary *archive = [TGChatService unreadSummaryForList:TGChatListArchive];
-			NSLog(@"PERF counts main=%lu archive=%lu mainUnreadChats=%@ archiveUnreadChats=%@",
+			TGUnreadSummary *main = [TGChatService unreadSummaryForList:TGChatListMain];
+			TGUnreadSummary *archive = [TGChatService unreadSummaryForList:TGChatListArchive];
+			NSLog(@"PERF counts main=%lu archive=%lu mainUnreadChats=%ld archiveUnreadChats=%ld",
 				(unsigned long)[client.chats count],
 				(unsigned long)[client.archivedChats count],
-				main[@"chats"], archive[@"chats"]);
+				(long)main.chats, (long)archive.chats);
 		});
 		return YES;
 	}

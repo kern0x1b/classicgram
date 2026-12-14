@@ -1,7 +1,7 @@
 #import "TDLib.h"
 #import "TGChatFolderDerivation.h"
 #import "TGNotificationCatalog.h"
-#import "TGUnreadSummaryKey.h"
+#import "TGUnreadSummary.h"
 #import "TDError.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
@@ -648,16 +648,13 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	TGClient *client = [TGClient shared];
 	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
 	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
-	NSString *messagesKey = TGUnreadSummaryKeyForBadge(countChats, includeMuted);
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
-		NSDictionary *main = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListMain]);
-		if ([main[messagesKey] isKindOfClass:[NSNumber class]])
-			self.listUnread[@(TGChatListMain)] = main[messagesKey];
+		TGUnreadSummary *main = [TGChatService unreadSummaryForList:TGChatListMain];
+		self.listUnread[@(TGChatListMain)] = @([main badgeCountCountingChats:countChats includingMuted:includeMuted]);
 	}
 	if (![self.listUnreadIsNative containsObject:@(TGChatListArchive)]) {
-		NSDictionary *archive = TGReplyDictionary([TGChatService unreadSummaryForList:TGChatListArchive]);
-		if ([archive[messagesKey] isKindOfClass:[NSNumber class]])
-			self.listUnread[@(TGChatListArchive)] = archive[messagesKey];
+		TGUnreadSummary *archive = [TGChatService unreadSummaryForList:TGChatListArchive];
+		self.listUnread[@(TGChatListArchive)] = @([archive badgeCountCountingChats:countChats includingMuted:includeMuted]);
 	}
 
 	static NSTimeInterval lastFolderSweep = 0;
