@@ -6,10 +6,6 @@
 
 @end
 
-@interface TGCoordinator ()
-@property (nonatomic, strong, readonly) NSMutableArray<id<TGCoordinator>> *childCoordinators;
-@end
-
 @implementation TGCoordinator
 
 - (instancetype)init {
