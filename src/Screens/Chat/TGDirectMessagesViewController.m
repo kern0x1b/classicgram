@@ -17,6 +17,8 @@
 @property (nonatomic, copy) void (^pendingLoad)(NSArray *models, NSError *error);
 @end
 
+static const NSTimeInterval kDirectMessagesLoadTimeout = 6.0;
+
 @implementation TGDirectMessagesViewController
 
 - (instancetype)init {
@@ -52,7 +54,7 @@
 	NSArray *cached = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
 	if (cached.count)
 		[self finishLoadWithTopics:cached];
-	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
+	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:kDirectMessagesLoadTimeout];
 	[TGChatService loadDirectMessagesChatTopicsWithChatId:self.chatId limit:100 completion:nil];
 }
 

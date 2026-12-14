@@ -26,6 +26,8 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 @property (nonatomic, copy) void (^didChange)(void);
 @end
 
+static const NSTimeInterval kStorageClearTimeout = 60.0;
+
 @implementation TGStorageChatViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId chatTitle:(NSString *)chatTitle bytes:(long long)bytes didChange:(void (^)(void))didChange {
@@ -140,7 +142,7 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 - (void)clearCacheWithCompletion:(void (^)(BOOL success))completion {
 	self.working = YES;
 	[self refreshScreen];
-	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:60.0];
+	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:kStorageClearTimeout];
 	__weak typeof(self) weakSelf = self;
 	[TGStorageService clearCacheForChat:self.chatId completion:^(long long freed, TDError *error) {
 		TGStorageChatViewController *strongSelf = weakSelf;

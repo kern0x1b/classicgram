@@ -5,6 +5,8 @@
 #import "TGClient+Forums.h"
 #import "TGForumTopicService.h"
 
+static const NSTimeInterval kTopicsSearchDebounce = 0.4;
+
 @implementation TGTopicsViewController (Search)
 
 - (void)searchTextChanged:(NSString *)text {
@@ -18,7 +20,7 @@
 	}
 
 	self.searchQuery = query;
-	[self performSelector:@selector(runSearchNow) withObject:nil afterDelay:0.4];
+	[self performSelector:@selector(runSearchNow) withObject:nil afterDelay:kTopicsSearchDebounce];
 }
 
 - (void)runSearchNow {

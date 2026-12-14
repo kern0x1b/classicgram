@@ -22,6 +22,8 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 
 @end
 
+static const NSTimeInterval kBotSearchDebounce = 0.4;
+
 @implementation TGBusinessBotSearchResultRow
 
 @end
@@ -118,7 +120,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 		[self refreshScreen];
 		return;
 	}
-	[self performSelector:@selector(runBotSearch) withObject:nil afterDelay:0.4];
+	[self performSelector:@selector(runBotSearch) withObject:nil afterDelay:kBotSearchDebounce];
 }
 
 - (void)runBotSearch {

@@ -3,6 +3,8 @@
 #import "TDUser.h"
 #import "TDUsernames.h"
 
+static const NSTimeInterval kServerContactSearchDebounce = 0.35;
+
 @implementation TGContactsViewController (Filtering)
 
 - (BOOL)matchesQuery:(TDUser *)u query:(NSString *)query {
@@ -55,7 +57,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runServerContactSearch)
 											   object:nil];
-	[self performSelector:@selector(runServerContactSearch) withObject:nil afterDelay:0.35f];
+	[self performSelector:@selector(runServerContactSearch) withObject:nil afterDelay:kServerContactSearchDebounce];
 }
 
 - (void)runServerContactSearch {

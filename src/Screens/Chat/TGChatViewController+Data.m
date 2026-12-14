@@ -42,6 +42,8 @@
 #import "TGMessageService.h"
 #import "TGChatService.h"
 
+static const NSTimeInterval kHistorySpinnerGrace = 0.4;
+
 @implementation TGChatViewController (Data)
 
 - (void)showHistorySpinnerAfterGrace {
@@ -57,7 +59,7 @@
 	[self.view insertSubview:self.historySpinner aboveSubview:self.table];
 
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHistorySpinnerGrace * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !strongSelf.historySpinner || strongSelf.messages.count)
@@ -530,11 +532,8 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[self.sendStates removeObjectForKey:key];
 		[self.sendStatesRequested removeObject:key];
 	}
-	self.anchorToBottom = (self.openAnchorFetchId == 0 && !self.openAnchorIsUnread &&
-		self.openAnchorRestoreId == 0);
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ weakSelf.anchorToBottom = NO; });
+	self.anchorToBottom = !_userScrolledSinceOpen && self.openAnchorFetchId == 0 &&
+		!self.openAnchorIsUnread && self.openAnchorRestoreId == 0;
 	if (changed) {
 		[self.table reloadData];
 		[self updateShortContentInset];
@@ -1586,6 +1585,13 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	BOOL wasAnchoredToBottom = self.anchorToBottom;
 	[self applyHistory:merged final:NO partial:NO];
 	self.anchorToBottom = wasAnchoredToBottom;
+}
+
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
+	if (scrollView != self.table)
+		return;
+	_userScrolledSinceOpen = YES;
+	self.anchorToBottom = NO;
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {

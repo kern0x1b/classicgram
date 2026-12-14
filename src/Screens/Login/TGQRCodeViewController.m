@@ -16,6 +16,8 @@ static const NSTimeInterval kCopiedTitleSeconds = 1.2;
 @property (nonatomic, assign) BOOL showsCopied;
 @end
 
+static const NSTimeInterval kQRCopyTitleRestoreDelay = 1.2;
+
 @implementation TGQRCodeViewController
 
 - (id)initWithLink:(NSString *)link caption:(NSString *)caption {

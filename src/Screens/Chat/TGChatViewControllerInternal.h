@@ -211,6 +211,7 @@ BOOL TGChatIsPad(void);
 	TGVoiceRecorderDelegate> {
 	NSInteger _pressedRow;
 	NSNumber *_jumpHighlightRow;
+	BOOL _userScrolledSinceOpen;
 }
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, assign) CGFloat laidOutWidth;

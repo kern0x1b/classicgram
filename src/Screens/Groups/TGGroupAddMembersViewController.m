@@ -29,6 +29,8 @@
 
 @end
 
+static const NSTimeInterval kGroupAddMembersSearchDebounce = 0.3;
+
 @implementation TGGroupAddMembersViewController
 
 - (id)initWithChatId:(int64_t)chatId {
@@ -93,7 +95,7 @@
 - (void)setSearchText:(NSString *)text {
 	_searchText = [text copy];
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runDelayedSearch) object:nil];
-	[self performSelector:@selector(runDelayedSearch) withObject:nil afterDelay:0.3f];
+	[self performSelector:@selector(runDelayedSearch) withObject:nil afterDelay:kGroupAddMembersSearchDebounce];
 }
 
 - (void)runDelayedSearch {

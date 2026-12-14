@@ -42,8 +42,6 @@
 									  if (!strongSelf)
 										  return;
 									  [strongSelf.reactionChipsRequested removeObject:@(messageId)];
-									  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-										  dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 								  }];
 }
 
@@ -327,8 +325,6 @@
 				return;
 			}
 			[innerSelf.reactionChipsRequested removeObject:@(messageId)];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [innerSelf reload]; });
 		}];
 	}];
 }

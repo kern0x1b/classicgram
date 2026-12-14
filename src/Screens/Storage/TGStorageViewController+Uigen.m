@@ -102,6 +102,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGMediaFormatBytes(maxBytes);
 }
 
+static const NSTimeInterval kStorageStatsTimeout = 20.0;
+static const NSTimeInterval kStorageDetailTimeout = 90.0;
+static const NSTimeInterval kStorageClearTimeout = 60.0;
+
 @implementation TGStorageViewController (Uigen)
 
 #pragma mark - models
@@ -409,7 +413,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[strongSelf refreshScreenIfAttached];
 	}];
 
-	[self performSelector:@selector(statsTimedOut) withObject:nil afterDelay:20.0];
+	[self performSelector:@selector(statsTimedOut) withObject:nil afterDelay:kStorageStatsTimeout];
 }
 
 - (void)statsTimedOut {
@@ -473,7 +477,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		}];
 	}];
 
-	[self performSelector:@selector(detailTimedOut) withObject:nil afterDelay:90.0];
+	[self performSelector:@selector(detailTimedOut) withObject:nil afterDelay:kStorageDetailTimeout];
 }
 
 - (void)detailTimedOut {
@@ -564,7 +568,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return NO;
 	self.working = YES;
 	[self refreshScreenIfAttached];
-	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:60.0];
+	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:kStorageClearTimeout];
 	return YES;
 }
 
