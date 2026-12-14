@@ -138,12 +138,14 @@ static BOOL TGCanSendSMS(void) {
 		[composer setBody:self.inviteText];
 	if ([composer respondsToSelector:@selector(setMessageComposeDelegate:)])
 		[composer setMessageComposeDelegate:self];
-	[self presentModalViewController:composer animated:YES];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		composer.modalPresentationStyle = UIModalPresentationPageSheet;
+	[self presentViewController:composer animated:YES completion:nil];
 #endif
 }
 
 - (void)messageComposeViewController:(id)controller didFinishWithResult:(int)result {
-	[self dismissModalViewControllerAnimated:YES];
+	[self dismissViewControllerAnimated:YES completion:nil];
 	[self.navigationController popViewControllerAnimated:YES];
 }
 

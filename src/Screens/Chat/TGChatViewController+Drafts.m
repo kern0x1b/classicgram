@@ -149,6 +149,7 @@
 					atPoint:CGPointMake(CGRectGetMidX(anchor), CGRectGetMinY(anchor))
 					 inView:self.view
 				   onChoice:^(NSInteger index, NSString *title) {
+					   [weakSelf anchorSheetToView:weakSelf.sendButton];
 					   [weakSelf runSendOption:title];
 				   }];
 }

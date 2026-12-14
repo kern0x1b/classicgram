@@ -69,7 +69,11 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.linkPreview.onOpenMedia = nil;
 	} else {
 		TGLinkPreviewPresentation *capturedPreview = preview;
-		cell.linkPreview.onOpen = ^(NSString *url) { [weakSelf openLink:url]; };
+		__weak UIView *weakPreview = cell.linkPreview;
+		cell.linkPreview.onOpen = ^(NSString *url) {
+			UIView *preview = weakPreview;
+			[weakSelf openLink:url anchorRect:preview.bounds anchorView:preview];
+		};
 		cell.linkPreview.onInstantView = ^(NSString *url) { [weakSelf openInstantView:url]; };
 		cell.linkPreview.onOpenMedia = capturedPreview.photoFileId
 			? ^(NSString *unusedUrl) {

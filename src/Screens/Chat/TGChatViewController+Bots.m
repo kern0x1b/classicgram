@@ -476,7 +476,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf
-								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString anchorRect:CGRectZero anchorView:nil]; }];
 	}];
 }
 
@@ -495,7 +495,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf
-								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString anchorRect:CGRectZero anchorView:nil]; }];
 	}];
 }
 
@@ -516,7 +516,8 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"url"]) {
-		[self openLink:button[@"url"]];
+		CGRect buttonRowRect = [self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:self.botButtonsRow inSection:0]];
+		[self openLink:button[@"url"] anchorRect:buttonRowRect anchorView:self.table];
 		return;
 	}
 
@@ -631,11 +632,11 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 									  if (!strongSelf)
 										  return;
 									  if (!info) {
-										  [strongSelf openLink:fallbackUrl];
+										  [strongSelf openLink:fallbackUrl anchorRect:CGRectZero anchorView:nil];
 										  return;
 									  }
 									  if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen && ((TDLoginUrlInfoOpen *)info).skipConfirmation) {
-										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url];
+										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url anchorRect:CGRectZero anchorView:nil];
 										  return;
 									  }
 									  [strongSelf tgb_confirmLoginUrl:info
@@ -685,7 +686,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 											TGChatViewController *innerSelf = weakSelf;
 											if (!innerSelf)
 												return;
-											[innerSelf openLink:url.length ? url : fallbackUrl];
+											[innerSelf openLink:url.length ? url : fallbackUrl anchorRect:CGRectZero anchorView:nil];
 										}];
 		  }];
 	[alert show];
@@ -726,7 +727,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		return;
 	NSString *url = answer.url;
 	if (url.length) {
-		[self openLink:url];
+		[self openLink:url anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	NSString *text = answer.text;

@@ -96,10 +96,12 @@
 	[self sendCurrentLocation];
 }
 
-- (void)addBotFromLink:(NSString *)link {
+- (void)addBotFromLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self
+						anchorRect:anchorRect
+						anchorView:anchorView
 						completion:^(int64_t addedChatId, TDError *addError) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
@@ -117,7 +119,7 @@
 						}];
 }
 
-- (void)startPendingBotLink:(NSString *)link {
+- (void)startPendingBotLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -130,7 +132,7 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"pickChat"]) {
-			[strongSelf addBotFromLink:link];
+			[strongSelf addBotFromLink:link anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
@@ -150,7 +152,7 @@
 	self.pendingBotStartLink = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !link.length)
 		return;
-	[self startPendingBotLink:link];
+	[self startPendingBotLink:link anchorRect:CGRectZero anchorView:nil];
 }
 
 - (void)handleJoinLinkAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {

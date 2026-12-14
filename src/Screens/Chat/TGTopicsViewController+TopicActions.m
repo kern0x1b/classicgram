@@ -34,6 +34,10 @@
 	return count;
 }
 
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier {
+	self.sheetAnchorRect = [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:self.view];
+}
+
 - (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId {
 	if (self.reordering)
 		return;

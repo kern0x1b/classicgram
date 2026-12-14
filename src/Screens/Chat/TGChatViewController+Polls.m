@@ -40,7 +40,7 @@
 		[[UINavigationController alloc] initWithRootViewController:composer];
 	if (TGChatIsPad())
 		nav.modalPresentationStyle = UIModalPresentationFormSheet;
-	[self presentModalViewController:nav animated:YES];
+	[self presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)sendComposedPollQuestion:(NSString *)question
