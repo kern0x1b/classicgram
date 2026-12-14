@@ -34,8 +34,11 @@
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
 #import "TGAccountManager.h"
+<<<<<<< HEAD
 #import "TGRemoteImageView.h"
 #import <UIKit/UIKit.h>
+=======
+>>>>>>> origin/issue-60-layers
 
 static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
 	if ([scope isEqualToString:@"groups"])

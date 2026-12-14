@@ -45,10 +45,14 @@
 #import "TGMessagePresentation.h"
 #import "TGVersionedCache.h"
 #import "TGDatabaseEncryptionKey.h"
+<<<<<<< HEAD
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>
 
 extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
+=======
+#import "TGDayCalendarView.h"
+>>>>>>> origin/issue-60-layers
 #include <dlfcn.h>
 #include "api_id.h"
 
@@ -365,10 +369,16 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 	self.folders = @[];
 	self.closeBirthdayUsers = @[];
 
+<<<<<<< HEAD
 	[TGClientAccountStateDidReset postObject:nil];
 	[self forgetAutoDownloadSettingsMirror];
 	[TGTheme resetDefaultBackgroundIdForAccountSwitch];
 	TGResetActiveChatThemeCachesForAccountSwitch();
+=======
+	[TGAccountCachesWillReset postObject:nil];
+	[TGDayCalendarView resetForAccountSwitch];
+	[self forgetAutoDownloadSettingsMirror];
+>>>>>>> origin/issue-60-layers
 	[self forgetChatSnapshotDigest];
 	[self rebuildChats];
 	NSLog(@"TGClient: in-memory state cleared for the account switch");
@@ -903,7 +913,8 @@ static NSString *const TGFolderLegacySnapshotName = @"folders";
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (now - self.lastChatSnapshotSave < kChatSnapshotInterval)
 		return;
-	if ([[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode]) {
+	BOOL (^tracking)(void) = self.isTrackingUserInteraction;
+	if (tracking && tracking()) {
 		TGChatSnapshotTracked = now;
 		return;
 	}

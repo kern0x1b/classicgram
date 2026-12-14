@@ -1,5 +1,8 @@
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #import "TGMessageLayout.h"
+
+UIImage *TGMessageLayoutBubbleArtwork(BOOL tall, BOOL outgoing);
 
 @class TGMessageItem;
 @class TGChatLayoutContext;

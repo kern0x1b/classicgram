@@ -40,7 +40,7 @@ TGTestOutcome TGMosaicLayoutTestCountTwoLandscapePairStacksTopAndBottom(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 2,
 			"a two-photo album must always lay out exactly two tiles");
@@ -71,7 +71,7 @@ TGTestOutcome TGMosaicLayoutTestCountTwoSideBySideForWwAndQqProportions(void) {
 	TGMosaicTile wideTiles[kMosaicMaxItems];
 	CGSize wideTotal = CGSizeZero;
 	NSUInteger wideLaid = TGMosaicLayoutTiles(wideSizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, wideTiles, kMosaicMaxItems, &wideTotal);
+			NO, 1.0f, wideTiles, kMosaicMaxItems, &wideTotal);
 
 	TGTestExpectEqualLongLong(&outcome, wideLaid, 2,
 			"a two-photo album must always lay out exactly two tiles");
@@ -89,7 +89,7 @@ TGTestOutcome TGMosaicLayoutTestCountTwoSideBySideForWwAndQqProportions(void) {
 	TGMosaicTile squareTiles[kMosaicMaxItems];
 	CGSize squareTotal = CGSizeZero;
 	NSUInteger squareLaid = TGMosaicLayoutTiles(squareSizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, squareTiles, kMosaicMaxItems, &squareTotal);
+			NO, 1.0f, squareTiles, kMosaicMaxItems, &squareTotal);
 
 	TGTestExpectEqualLongLong(&outcome, squareLaid, 2,
 			"a two near-square photo album must also lay out exactly two tiles");
@@ -111,7 +111,7 @@ TGTestOutcome TGMosaicLayoutTestCountTwoPortraitPairSplitsEvenly(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 2,
 			"a two-photo album must always lay out exactly two tiles");
@@ -136,7 +136,7 @@ TGTestOutcome TGMosaicLayoutTestCountTwoMixedRatioPairWeightsWidthByAspect(void)
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 2,
 			"a two-photo album must always lay out exactly two tiles");
@@ -159,7 +159,7 @@ TGTestOutcome TGMosaicLayoutTestCountThreeNarrowFirstImageMakesTallLeftColumn(vo
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 3, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 3,
 			"a three-photo album must always lay out exactly three tiles");
@@ -188,12 +188,12 @@ TGTestOutcome TGMosaicLayoutTestCountThreeFillWidthForcesExactHalfRightColumn(vo
 	TGMosaicTile fitTiles[kMosaicMaxItems];
 	CGSize fitTotal = CGSizeZero;
 	TGMosaicLayoutTiles(sizes, 3, CGSizeMake(300, 380), 2.0f,
-			NO, fitTiles, kMosaicMaxItems, &fitTotal);
+			NO, 1.0f, fitTiles, kMosaicMaxItems, &fitTotal);
 
 	TGMosaicTile fillTiles[kMosaicMaxItems];
 	CGSize fillTotal = CGSizeZero;
 	NSUInteger fillLaid = TGMosaicLayoutTiles(sizes, 3, CGSizeMake(300, 380), 2.0f,
-			YES, fillTiles, kMosaicMaxItems, &fillTotal);
+			YES, 1.0f, fillTiles, kMosaicMaxItems, &fillTotal);
 
 	TGTestExpectEqualLongLong(&outcome, fillLaid, 3,
 			"fillWidth must not change how many tiles are laid out");
@@ -220,7 +220,7 @@ TGTestOutcome TGMosaicLayoutTestCountThreeGeneralLayoutStacksTwoUnderOne(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 3, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 3,
 			"a three-photo album must always lay out exactly three tiles");
@@ -249,7 +249,7 @@ TGTestOutcome TGMosaicLayoutTestCountFourWideFirstImageMakesFullWidthHeader(void
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 4, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 4,
 			"a four-photo album must always lay out exactly four tiles");
@@ -277,7 +277,7 @@ TGTestOutcome TGMosaicLayoutTestCountFourNarrowFirstImageMakesTallLeftColumn(voi
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 4, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 4,
 			"a four-photo album must always lay out exactly four tiles");
@@ -307,7 +307,7 @@ TGTestOutcome TGMosaicLayoutTestCountFiveUsesGeneralSolver(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 5, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 5,
 			"a five-photo album must fall through to the general row solver and lay out five tiles");
@@ -336,7 +336,7 @@ TGTestOutcome TGMosaicLayoutTestCountSixUsesGeneralSolver(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 6, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 6,
 			"a six-photo album must fall through to the general row solver and lay out six tiles");
@@ -362,7 +362,7 @@ TGTestOutcome TGMosaicLayoutTestCountTenAtMosaicMaxItemsBoundary(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, kMosaicMaxItems, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, kMosaicMaxItems,
 			"a ten-photo album, exactly at kMosaicMaxItems, must still lay out every tile");
@@ -387,7 +387,7 @@ TGTestOutcome TGMosaicLayoutTestForceCalcTriggeredByExtremeWideRatioAtCountThree
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 3, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 3,
 			"an extreme aspect ratio must still lay out every photo, just via a different code path");
@@ -411,7 +411,7 @@ TGTestOutcome TGMosaicLayoutTestForceCalcTriggeredForCountTwo(void) {
 	TGMosaicTile tiles[kMosaicMaxItems];
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &total);
+			NO, 1.0f, tiles, kMosaicMaxItems, &total);
 
 	TGTestExpectEqualLongLong(&outcome, laid, 2,
 			"forceCalc must still lay out both photos even for the normally special-cased count of two");
@@ -436,7 +436,7 @@ TGTestOutcome TGMosaicLayoutTestDegenerateCountOutsideValidRangeReturnsZero(void
 
 	CGSize totalZero = CGSizeMake(-1, -1);
 	NSUInteger laidZero = TGMosaicLayoutTiles(sizes, 0, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalZero);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalZero);
 	TGTestExpectEqualLongLong(&outcome, laidZero, 0,
 			"an album with zero photos must lay out zero tiles rather than reading past the array");
 	TGTestExpectEqualDouble(&outcome, totalZero.width, 0, 0.01,
@@ -444,13 +444,13 @@ TGTestOutcome TGMosaicLayoutTestDegenerateCountOutsideValidRangeReturnsZero(void
 
 	CGSize totalOne = CGSizeMake(-1, -1);
 	NSUInteger laidOne = TGMosaicLayoutTiles(sizes, 1, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalOne);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalOne);
 	TGTestExpectEqualLongLong(&outcome, laidOne, 0,
 			"a single photo is never a mosaic and must lay out zero tiles");
 
 	CGSize totalEleven = CGSizeMake(-1, -1);
 	NSUInteger laidEleven = TGMosaicLayoutTiles(sizes, kMosaicMaxItems + 1, CGSizeMake(300, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalEleven);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalEleven);
 	TGTestExpectEqualLongLong(&outcome, laidEleven, 0,
 			"an album with more photos than kMosaicMaxItems must be rejected, not truncated silently");
 
@@ -477,7 +477,7 @@ TGTestOutcome TGMosaicLayoutTestDegenerateMaxSizeBelowOnePointReturnsZero(void) 
 
 	CGSize totalNoWidth = CGSizeMake(-1, -1);
 	NSUInteger laidNoWidth = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(0, 380), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalNoWidth);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalNoWidth);
 	TGTestExpectEqualLongLong(&outcome, laidNoWidth, 0,
 			"a bounding box with no width has nowhere to place a single pixel of any tile");
 	TGTestExpectEqualDouble(&outcome, totalNoWidth.width, 0, 0.01,
@@ -485,13 +485,13 @@ TGTestOutcome TGMosaicLayoutTestDegenerateMaxSizeBelowOnePointReturnsZero(void) 
 
 	CGSize totalNoHeight = CGSizeMake(-1, -1);
 	NSUInteger laidNoHeight = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, 0), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalNoHeight);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalNoHeight);
 	TGTestExpectEqualLongLong(&outcome, laidNoHeight, 0,
 			"a bounding box with no height has nowhere to place a single pixel of any tile");
 
 	CGSize totalNegativeHeight = CGSizeMake(-1, -1);
 	NSUInteger laidNegativeHeight = TGMosaicLayoutTiles(sizes, 2, CGSizeMake(300, -50), 2.0f,
-			NO, tiles, kMosaicMaxItems, &totalNegativeHeight);
+			NO, 1.0f, tiles, kMosaicMaxItems, &totalNegativeHeight);
 	TGTestExpectEqualLongLong(&outcome, laidNegativeHeight, 0,
 			"a negative height must be rejected exactly like a zero height, not treated as a magnitude");
 
@@ -505,7 +505,7 @@ TGTestOutcome TGMosaicLayoutTestMinTileSizeClampAppliesInThreeAndFourUpBranches(
 	TGMosaicTile threeTiles[kMosaicMaxItems];
 	CGSize threeTotal = CGSizeZero;
 	NSUInteger threeLaid = TGMosaicLayoutTiles(threeSizes, 3, CGSizeMake(300, 380), 2.0f,
-			NO, threeTiles, kMosaicMaxItems, &threeTotal);
+			NO, 1.0f, threeTiles, kMosaicMaxItems, &threeTotal);
 
 	TGTestExpectEqualLongLong(&outcome, threeLaid, 3,
 			"an extremely narrow narrow-first triple must still lay out three tiles");
@@ -520,7 +520,7 @@ TGTestOutcome TGMosaicLayoutTestMinTileSizeClampAppliesInThreeAndFourUpBranches(
 	TGMosaicTile fourTiles[kMosaicMaxItems];
 	CGSize fourTotal = CGSizeZero;
 	NSUInteger fourLaid = TGMosaicLayoutTiles(fourSizes, 4, CGSizeMake(300, 380), 2.0f,
-			NO, fourTiles, kMosaicMaxItems, &fourTotal);
+			NO, 1.0f, fourTiles, kMosaicMaxItems, &fourTotal);
 
 	TGTestExpectEqualLongLong(&outcome, fourLaid, 4,
 			"an extremely narrow narrow-first quad must still lay out four tiles");
@@ -541,21 +541,21 @@ TGTestOutcome TGMosaicLayoutTestInvariantNoNegativeSizesAndTilesFitWithinReturne
 	TGMosaicTile landscapeTiles[kMosaicMaxItems];
 	CGSize landscapeTotal = CGSizeZero;
 	NSUInteger landscapeLaid = TGMosaicLayoutTiles(landscapePair, 2, CGSizeMake(300, 380), 2.0f,
-			NO, landscapeTiles, kMosaicMaxItems, &landscapeTotal);
+			NO, 1.0f, landscapeTiles, kMosaicMaxItems, &landscapeTotal);
 	TGMosaicCheckInvariants(&outcome, "count2-landscape", landscapeTiles, landscapeLaid, landscapeTotal);
 
 	CGSize generalTriple[3] = {{1200, 900}, {900, 1200}, {900, 1200}};
 	TGMosaicTile tripleTiles[kMosaicMaxItems];
 	CGSize tripleTotal = CGSizeZero;
 	NSUInteger tripleLaid = TGMosaicLayoutTiles(generalTriple, 3, CGSizeMake(300, 380), 2.0f,
-			NO, tripleTiles, kMosaicMaxItems, &tripleTotal);
+			NO, 1.0f, tripleTiles, kMosaicMaxItems, &tripleTotal);
 	TGMosaicCheckInvariants(&outcome, "count3-general", tripleTiles, tripleLaid, tripleTotal);
 
 	CGSize wideFirstQuad[4] = {{1600, 900}, {900, 1200}, {1200, 900}, {900, 1200}};
 	TGMosaicTile quadTiles[kMosaicMaxItems];
 	CGSize quadTotal = CGSizeZero;
 	NSUInteger quadLaid = TGMosaicLayoutTiles(wideFirstQuad, 4, CGSizeMake(300, 380), 2.0f,
-			NO, quadTiles, kMosaicMaxItems, &quadTotal);
+			NO, 1.0f, quadTiles, kMosaicMaxItems, &quadTotal);
 	TGMosaicCheckInvariants(&outcome, "count4-wide-first", quadTiles, quadLaid, quadTotal);
 
 	CGSize fiveEqual[5];
@@ -564,7 +564,7 @@ TGTestOutcome TGMosaicLayoutTestInvariantNoNegativeSizesAndTilesFitWithinReturne
 	TGMosaicTile fiveTiles[kMosaicMaxItems];
 	CGSize fiveTotal = CGSizeZero;
 	NSUInteger fiveLaid = TGMosaicLayoutTiles(fiveEqual, 5, CGSizeMake(300, 380), 2.0f,
-			NO, fiveTiles, kMosaicMaxItems, &fiveTotal);
+			NO, 1.0f, fiveTiles, kMosaicMaxItems, &fiveTotal);
 	TGMosaicCheckInvariants(&outcome, "count5-general", fiveTiles, fiveLaid, fiveTotal);
 
 	CGSize tenEqual[kMosaicMaxItems];
@@ -573,21 +573,21 @@ TGTestOutcome TGMosaicLayoutTestInvariantNoNegativeSizesAndTilesFitWithinReturne
 	TGMosaicTile tenTiles[kMosaicMaxItems];
 	CGSize tenTotal = CGSizeZero;
 	NSUInteger tenLaid = TGMosaicLayoutTiles(tenEqual, kMosaicMaxItems, CGSizeMake(300, 380), 2.0f,
-			NO, tenTiles, kMosaicMaxItems, &tenTotal);
+			NO, 1.0f, tenTiles, kMosaicMaxItems, &tenTotal);
 	TGMosaicCheckInvariants(&outcome, "count10-general", tenTiles, tenLaid, tenTotal);
 
 	CGSize forceCalcTriple[3] = {{3000, 600}, {900, 1200}, {900, 1200}};
 	TGMosaicTile forceCalcTiles[kMosaicMaxItems];
 	CGSize forceCalcTotal = CGSizeZero;
 	NSUInteger forceCalcLaid = TGMosaicLayoutTiles(forceCalcTriple, 3, CGSizeMake(300, 380), 2.0f,
-			NO, forceCalcTiles, kMosaicMaxItems, &forceCalcTotal);
+			NO, 1.0f, forceCalcTiles, kMosaicMaxItems, &forceCalcTotal);
 	TGMosaicCheckInvariants(&outcome, "forceCalc-triple", forceCalcTiles, forceCalcLaid, forceCalcTotal);
 
 	CGSize minClampTriple[3] = {{600, 3000}, {180, 900}, {180, 900}};
 	TGMosaicTile minClampTiles[kMosaicMaxItems];
 	CGSize minClampTotal = CGSizeZero;
 	NSUInteger minClampLaid = TGMosaicLayoutTiles(minClampTriple, 3, CGSizeMake(300, 380), 2.0f,
-			NO, minClampTiles, kMosaicMaxItems, &minClampTotal);
+			NO, 1.0f, minClampTiles, kMosaicMaxItems, &minClampTotal);
 	TGMosaicCheckInvariants(&outcome, "min-clamp-triple", minClampTiles, minClampLaid, minClampTotal);
 
 	return outcome;

@@ -7,6 +7,7 @@
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
 #import "TGMessageTopic.h"
+<<<<<<< HEAD
 #import "TGLaunchTiming.h"
 
 @interface TGHistoryPrefetchSlot : NSObject
@@ -27,6 +28,8 @@
 }
 
 @end
+=======
+>>>>>>> origin/issue-60-layers
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGClient presentationsOfMessages:messages];

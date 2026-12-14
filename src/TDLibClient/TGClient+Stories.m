@@ -20,7 +20,6 @@
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
 #import "TGStoryService.h"
-#import "TGStoryComposer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDObject.h"
@@ -769,4 +768,14 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 	}];
 }
 
+<<<<<<< HEAD
+=======
+#pragma mark - account switch
+
+- (void)resetStoryPostCachesForAccountSwitch {
+	[TGStoryService cancelStoryPostsForAccountSwitch];
+	[TGStoryComposerCancelAllRequested postObject:nil];
+}
+
+>>>>>>> origin/issue-60-layers
 @end
