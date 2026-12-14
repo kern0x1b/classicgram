@@ -1012,8 +1012,10 @@
 										  TGChatViewController *strongSelf = weakSelf;
 										  if (!strongSelf)
 											  return;
-										  if (error)
+										  if (error) {
 											  [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenArticle() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+											  return;
+										  }
 										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }
