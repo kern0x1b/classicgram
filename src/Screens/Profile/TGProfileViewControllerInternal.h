@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGActionSheet.h"
+#import "TGProfileAction.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
 
@@ -212,7 +213,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)photoRequested:(NSInteger)value;
 - (void)photoLongPressed:(NSInteger)value point:(CGPoint)point;
 - (NSArray *)actionItems;
-- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor;
+- (void)performAction:(TGProfileAction)action anchor:(UIView *)anchor;
 - (void)updateMuteButton;
 - (void)setNotificationsOn:(BOOL)on;
 - (void)openConversation;
