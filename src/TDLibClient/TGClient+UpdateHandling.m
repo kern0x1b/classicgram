@@ -313,7 +313,6 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
 		TGUpdateGroup group = TGUpdateGroupForKind(kind);
-		// An ignored update reaches no handler, so it is never decoded: the dispatch returns at once for it.
 		if (group == TGUpdateGroupIgnored) {
 			[self dispatchUpdate:obj typed:nil group:group];
 			return;

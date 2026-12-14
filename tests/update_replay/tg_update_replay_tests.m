@@ -59,9 +59,6 @@ static TGTestOutcome TGUpdateReplayRegressionUserNameLookup(void) {
 	return outcome;
 }
 
-// An update in the Ignored group reaches no handler and is never decoded. The malformed field below would make a
-// decode record a fault, so a clean fault log shows no decode happened. The handled control carries the same bad
-// field and must fault, which proves the fault log does see a decode.
 static TGTestOutcome TGUpdateReplayIgnoredUpdateIsNeverDecoded(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 	TGClient *client = TGReplayNewClient();

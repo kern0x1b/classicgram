@@ -2,8 +2,6 @@
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 
-// A typed object built with plain -init, as the entity and type helpers in src/ do, must name its TDLib
-// type. Without that, its typeName and jsonRepresentation have no @type and TDLib rejects the request.
 
 TGTestOutcome TGTDRuntimeTestConcreteInitNamesItsType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
