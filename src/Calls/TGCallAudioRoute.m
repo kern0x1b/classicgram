@@ -68,8 +68,6 @@
 
 - (void)setProximityEnabled:(BOOL)enabled {
 	UIDevice *device = [UIDevice currentDevice];
-	if (![device respondsToSelector:@selector(setProximityMonitoringEnabled:)])
-		return;
 	if (enabled && !self.proximityWasEnabled) {
 		device.proximityMonitoringEnabled = YES;
 		self.proximityWasEnabled = YES;

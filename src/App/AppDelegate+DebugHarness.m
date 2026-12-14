@@ -27,6 +27,7 @@
 #import "TGTopicsViewController.h"
 #import "TGTabBar.h"
 #import "RootViewController.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGCall.h"
 #import "TGSearchViewController.h"
 #import "TGSnackbar.h"
@@ -1187,7 +1188,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController isKindOfClass:[TGDetailPlaceholderViewController class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)

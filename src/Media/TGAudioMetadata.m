@@ -104,15 +104,7 @@ static NSData *TGAudioMetadataImageData(id value) {
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path])
 		return nil;
 
-	AVURLAsset *asset = nil;
-	@try {
-		asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
-	} @catch (NSException *exception) {
-		NSLog(@"audio metadata: cannot open %@: %@", path, exception.reason);
-		return nil;
-	}
-	if (!asset)
-		return nil;
+	AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 
 	NSString *titleKey = AVMetadataCommonKeyTitle;
 	NSString *artistKey = AVMetadataCommonKeyArtist;
@@ -122,13 +114,7 @@ static NSData *TGAudioMetadataImageData(id value) {
 	TGAudioMetadata *parsed = [[TGAudioMetadata alloc] init];
 	NSData *artworkData = nil;
 
-	NSArray *items = nil;
-	@try {
-		items = asset.commonMetadata;
-	} @catch (NSException *exception) {
-		NSLog(@"audio metadata: cannot read the metadata of %@: %@", path, exception.reason);
-		return nil;
-	}
+	NSArray *items = asset.commonMetadata;
 
 	for (AVMetadataItem *item in items) {
 		NSString *common = item.commonKey;

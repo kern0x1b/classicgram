@@ -263,8 +263,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = text;
 	alert.tag = kEditMessageAlertTag;
 	[alert show];
@@ -277,8 +276,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kAddMessageAlertTag;
 	[alert show];
 }
@@ -457,8 +455,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateAlertTag;
 	[alert show];
 }
@@ -470,8 +467,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateTextAlertTag;
 	[alert show];
 }

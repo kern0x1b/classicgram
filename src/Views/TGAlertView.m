@@ -300,9 +300,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	if (TGAlertViewSystemVersionComponent(0) >= 7)
 		return NO;
 
-	if (![self respondsToSelector:@selector(setAlertViewStyle:)])
-		return NO;
-
 	if (style == UIAlertViewStyleDefault)
 		return NO;
 

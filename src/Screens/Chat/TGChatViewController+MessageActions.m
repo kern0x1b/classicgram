@@ -325,18 +325,14 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 		editor.editViewDelegate = strongSelf;
 		[strongSelf presentViewController:editor animated:YES completion:nil];
 	};
-	if ([store respondsToSelector:@selector(requestAccessToEntityType:completion:)]) {
-		[store requestAccessToEntityType:EKEntityTypeEvent completion:^(BOOL granted, NSError *error) {
-			dispatch_async(dispatch_get_main_queue(), ^{
-				TGChatViewController *strongSelf = weakSelf;
-				if (!strongSelf || !granted)
-					return;
-				presentEditor();
-			});
-		}];
-	} else {
-		presentEditor();
-	}
+	[store requestAccessToEntityType:EKEntityTypeEvent completion:^(BOOL granted, NSError *error) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || !granted)
+				return;
+			presentEditor();
+		});
+	}];
 }
 
 - (void)eventEditViewController:(EKEventEditViewController *)controller

@@ -482,9 +482,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 - (void)styleSearchBar {
 	TGTheme *theme = [TGTheme shared];
 	self.searchBar.barStyle = UIBarStyleDefault;
-	if ([self.searchBar respondsToSelector:@selector(setBackgroundImage:)]) {
-		[self.searchBar setBackgroundImage:[UIImage imageNamed:@"SearchBarBackground.png"]];
-	}
+	[self.searchBar setBackgroundImage:[UIImage imageNamed:@"SearchBarBackground.png"]];
 	if ([self.searchBar respondsToSelector:@selector(setBarTintColor:)]) {
 		self.searchBar.barTintColor = [theme listBackgroundColour];
 		[self.searchBar tg_setTintColor:[theme accentColour]];

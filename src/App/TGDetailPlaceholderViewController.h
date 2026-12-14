@@ -1,4 +1,4 @@
-#include <UIKit/UIKit.h>
+#import <UIKit/UIKit.h>
 
 @interface TGDetailPlaceholderViewController : UIViewController
 @property (nonatomic, strong) UIImageView *wallpaperView;

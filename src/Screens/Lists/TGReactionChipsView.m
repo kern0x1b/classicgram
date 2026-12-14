@@ -264,10 +264,7 @@
 		[[UINavigationController alloc] initWithRootViewController:list];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
 
-	if ([owner respondsToSelector:@selector(presentViewController:animated:completion:)])
-		[owner presentViewController:navigation animated:YES completion:nil];
-	else
-		[owner presentModalViewController:navigation animated:YES];
+	[owner presentViewController:navigation animated:YES completion:nil];
 }
 
 - (void)showPaidReactors {
@@ -285,10 +282,7 @@
 		[[UINavigationController alloc] initWithRootViewController:board];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
 
-	if ([owner respondsToSelector:@selector(presentViewController:animated:completion:)])
-		[owner presentViewController:navigation animated:YES completion:nil];
-	else
-		[owner presentModalViewController:navigation animated:YES];
+	[owner presentViewController:navigation animated:YES completion:nil];
 }
 
 - (void)chipTapped:(TGReactionChipView *)view {

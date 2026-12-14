@@ -1,5 +1,6 @@
 #import "AppDelegate+Private.h"
 #import "RootViewController.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGAccountManager.h"
 #import "TGAppLog.h"
 #import "TGBackgroundSession.h"
@@ -227,11 +228,6 @@
 
 	[TGDiskCache reassertDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
 
-	if (![application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
-		[[TGBackgroundSession shared] releasePrimarySocket];
-		[TGSettingsService suspendForBackgroundWithCompletion:nil];
-		return;
-	}
 	TGEnterBackgroundSuspension(application, TGLaunchSafeMode());
 }
 
