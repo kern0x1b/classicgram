@@ -19,6 +19,7 @@
 @interface TGMessageMedia ()
 
 @property (nonatomic, readwrite, nullable) NSNumber *fileId;
+@property (nonatomic, readwrite, nullable, copy) NSString *uniqueId;
 @property (nonatomic, readwrite, nullable) NSNumber *thumbnailFileId;
 @property (nonatomic, readwrite, nullable) NSNumber *width;
 @property (nonatomic, readwrite, nullable) NSNumber *height;
@@ -167,6 +168,7 @@ static void TGMessageMediaSetSticker(TGMessageMedia *media, TDSticker *sticker) 
 		case TDMessageContentKindMessageVoiceNote: {
 			TDVoiceNote *voiceNote = ((TDMessageVoiceNote *)content).voiceNote;
 			media.fileId = TGMessageMediaId(voiceNote.voice.identifier);
+			media.uniqueId = voiceNote.voice.remote.uniqueId;
 			media.mainFile = voiceNote.voice;
 			media.duration = voiceNote.duration;
 			media.waveform = voiceNote.waveform ?: [NSData data];
@@ -175,6 +177,7 @@ static void TGMessageMediaSetSticker(TGMessageMedia *media, TDSticker *sticker) 
 		case TDMessageContentKindMessageAudio: {
 			TDAudio *audio = ((TDMessageAudio *)content).audio;
 			media.fileId = TGMessageMediaId(audio.audio.identifier);
+			media.uniqueId = audio.audio.remote.uniqueId;
 			media.fileName = audio.fileName;
 			media.mimeType = audio.mimeType;
 			media.mainFile = audio.audio;
