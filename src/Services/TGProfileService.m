@@ -145,4 +145,75 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
++ (void)setChat:(int64_t)chatId
+ allHistoryAvailable:(BOOL)available
+			changed:(void (^)(void))changed
+			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual
+		   finished:(void (^)(TDError *_Nullable error))finished {
+	[self setChat:chatId allHistoryAvailable:available completion:^(TDError *error) {
+		if (!error) {
+			changed();
+			[self isAllHistoryAvailableForChat:chatId completion:actual];
+		}
+		finished(error);
+	}];
+}
+
++ (void)discussionGroupForChannel:(int64_t)chatId
+						   linked:(int64_t (^)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))linked
+							title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title {
+	[self discussionGroupForChannel:chatId completion:^(NSNumber *linkedChatId, TDError *error) {
+		int64_t resolve = linked(linkedChatId, error);
+		if (!resolve)
+			return;
+		[TGChatService titleForChatId:resolve completion:^(NSString *_Nullable chatTitle, TDError *_Nullable titleError) {
+			title(resolve, chatTitle, titleError);
+		}];
+	}];
+}
+
++ (void)setDiscussionGroup:(int64_t)discussionChatId
+				forChannel:(int64_t)chatId
+					changed:(void (^)(void))changed
+					  title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title
+				   finished:(void (^)(TDError *_Nullable error))finished {
+	[self setDiscussionGroup:discussionChatId forChannel:chatId completion:^(TDError *error) {
+		if (!error) {
+			changed();
+			if (discussionChatId)
+				[TGChatService titleForChatId:discussionChatId completion:^(NSString *_Nullable chatTitle, TDError *_Nullable titleError) {
+					title(discussionChatId, chatTitle, titleError);
+				}];
+		}
+		finished(error);
+	}];
+}
+
++ (void)setForumMode:(BOOL)isForum
+			 forChat:(int64_t)chatId
+		lookupFailed:(void (^)(TDError *_Nullable error))lookupFailed
+	   notSupergroup:(void (^)(void))notSupergroup
+			changed:(void (^)(void))changed
+		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows
+		   finished:(void (^)(TDError *_Nullable error))finished {
+	[self managementInfoForChat:chatId completion:^(TGGroupInfo *info, TDError *error) {
+		if (error) {
+			lookupFailed(error);
+			return;
+		}
+		if (!info.supergroup) {
+			notSupergroup();
+			return;
+		}
+		[self setSupergroup:info.supergroup.identifier isForum:isForum hasTabs:NO completion:^(TDError *setError) {
+			if (!setError) {
+				changed();
+				if (isForum)
+					[self forumTopicRowsForChat:chatId completion:topicRows];
+			}
+			finished(setError);
+		}];
+	}];
+}
+
 @end

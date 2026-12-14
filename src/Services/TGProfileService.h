@@ -34,6 +34,30 @@
 + (void)chatProfile:(int64_t)chatId
 		 completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
 
++ (void)setChat:(int64_t)chatId
+ allHistoryAvailable:(BOOL)available
+			changed:(void (^)(void))changed
+			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual
+		   finished:(void (^)(TDError *_Nullable error))finished;
+
++ (void)discussionGroupForChannel:(int64_t)chatId
+						   linked:(int64_t (^)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))linked
+							title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title;
+
++ (void)setDiscussionGroup:(int64_t)discussionChatId
+				forChannel:(int64_t)chatId
+					changed:(void (^)(void))changed
+					  title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title
+				   finished:(void (^)(TDError *_Nullable error))finished;
+
++ (void)setForumMode:(BOOL)isForum
+			 forChat:(int64_t)chatId
+		lookupFailed:(void (^)(TDError *_Nullable error))lookupFailed
+	   notSupergroup:(void (^)(void))notSupergroup
+			changed:(void (^)(void))changed
+		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows
+		   finished:(void (^)(TDError *_Nullable error))finished;
+
 @end
 
 #import "TGProfileService+Facade.h"
