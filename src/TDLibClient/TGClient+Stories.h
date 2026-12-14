@@ -4,6 +4,11 @@
 
 @class TDError;
 @class TDInputStoryArea;
+@class TGStatisticsGraph;
+@class TGStoryAlbumItem;
+@class TGStoryForward;
+@class TGStoryItem;
+@class TGStoryPeer;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -29,7 +34,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 #pragma mark - interactions
 
 - (void)storyReactionsWithLimit:(NSInteger)limit
-					 completion:(void (^ _Nullable)(NSArray *emoji, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<NSString *> *emoji, TDError *_Nullable error))completion;
 
 - (void)viewersOfStory:(NSInteger)storyId
 			  sortMode:(TGStoryViewerSortMode)sortMode
@@ -59,7 +64,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^ _Nullable)(NSArray *forwards, NSString *nextOffset,
+				   completion:(void (^ _Nullable)(NSArray<TGStoryForward *> *forwards, NSString *nextOffset,
 					   TDError *_Nullable error))completion;
 
 #pragma mark - posting
@@ -123,7 +128,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 		 userIds:(nullable NSArray *)userIds
 	  completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)hiddenStoryPostersWithCompletion:(void (^ _Nullable)(NSArray *users, TDError *_Nullable error))completion;
+- (void)hiddenStoryPostersWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPeer *> *users, TDError *_Nullable error))completion;
 
 - (void)setUser:(int64_t)userId storiesHidden:(BOOL)hidden;
 
@@ -141,12 +146,12 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)archivedStoriesInChat:(int64_t)chatId
 				  fromStoryId:(NSInteger)fromStoryId
 						limit:(NSInteger)limit
-				   completion:(void (^ _Nullable)(NSArray *stories, NSInteger total, TDError *_Nullable error))completion;
+				   completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSInteger total, TDError *_Nullable error))completion;
 
 - (void)profileStoriesInChat:(int64_t)chatId
 				 fromStoryId:(NSInteger)fromStoryId
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *stories, NSArray *pinnedIds, NSInteger total,
+				  completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSArray<NSNumber *> *pinnedIds, NSInteger total,
 					  TDError *_Nullable error))completion;
 
 - (void)setPinnedStories:(NSArray *)storyIds inChat:(int64_t)chatId;
@@ -157,7 +162,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *albums, TDError *_Nullable error))completion;
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray<TGStoryAlbumItem *> *albums, TDError *_Nullable error))completion;
 - (void)reorderStoryAlbums:(NSArray *)albumIds inChat:(int64_t)chatId;
 
 - (void)reorderStoryAlbums:(NSArray *)albumIds
@@ -168,7 +173,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				inChat:(int64_t)chatId
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *stories, NSInteger total, TDError *_Nullable error))completion;
+			completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSInteger total, TDError *_Nullable error))completion;
 
 #pragma mark - search and links
 
@@ -176,14 +181,14 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				posterChatId:(int64_t)posterChatId
 					  offset:(NSString *)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *stories, NSString *nextOffset, NSInteger total,
+				  completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSString *nextOffset, NSInteger total,
 					  TDError *_Nullable error))completion;
 
 - (void)searchStoriesAtVenueProvider:(NSString *)provider
 							 venueId:(NSString *)venueId
 							  offset:(NSString *)offset
 							   limit:(NSInteger)limit
-						  completion:(void (^ _Nullable)(NSArray *stories, NSString *nextOffset, NSInteger total,
+						  completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSString *nextOffset, NSInteger total,
 							  TDError *_Nullable error))completion;
 
 - (void)searchStoriesAtCountryCode:(NSString *)countryCode
@@ -192,7 +197,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 							street:(NSString *)street
 							offset:(NSString *)offset
 							 limit:(NSInteger)limit
-						completion:(void (^ _Nullable)(NSArray *stories, NSString *nextOffset, NSInteger total,
+						completion:(void (^ _Nullable)(NSArray<TGStoryItem *> *stories, NSString *nextOffset, NSInteger total,
 							TDError *_Nullable error))completion;
 
 #pragma mark - stealth mode and statistics
@@ -200,7 +205,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)statisticsForStory:(NSInteger)storyId
 					inChat:(int64_t)chatId
 					isDark:(BOOL)isDark
-				completion:(void (^ _Nullable)(NSArray *graphs, TDError *_Nullable error))completion;
+				completion:(void (^ _Nullable)(NSArray<TGStatisticsGraph *> *graphs, TDError *_Nullable error))completion;
 
 #pragma mark - reporting and notifications
 
@@ -210,7 +215,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
    storiesMuted:(BOOL)muted
 	 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
+- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPeer *> *chats, TDError *_Nullable error))completion;
 
 - (void)setStoryReactionNotificationSource:(NSString *)source;
 
