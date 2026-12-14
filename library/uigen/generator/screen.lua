@@ -3,6 +3,7 @@ local plain = reader.plain
 local sorted_keys = reader.sorted_keys
 local render = import("template_render", {rootdir = os.scriptdir()})
 local swift_screen = import("screen_swift", {rootdir = os.scriptdir()})
+local registry = import("spec.registry", {rootdir = path.join(os.scriptdir(), "..")})
 render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
 local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id", texts = "NSArray *"}
@@ -48,9 +49,6 @@ local AVATAR_PICKER_FIELD_PROPS = {id = true, value = true, placeholder = true, 
 local AVATAR_PICKER_PLACEHOLDERS = {profile = "UGAvatarPickerPlaceholderProfile", generic = "UGAvatarPickerPlaceholderGeneric"}
 local AVATAR_PICKER_SOURCES = {camera = "UGAvatarImageSourceCamera", library = "UGAvatarImageSourceLibrary"}
 local AVATAR_PICKER_RETURNS = {next = "UGAvatarPickerReturnKeyNext", done = "UGAvatarPickerReturnKeyDone"}
-local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, statusDate = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
-local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
-local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
 local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
@@ -58,7 +56,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -648,6 +646,50 @@ local function wrapped_row(row, props)
     return chain(row, "wrappingTitleToLines:" .. lines)
 end
 
+local function with_source_props(ctx, allowed)
+    local result = {}
+    for name in pairs(allowed) do
+        result[name] = true
+    end
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" then
+            for name in pairs(plugin.props) do
+                result[name] = true
+            end
+        end
+    end
+    return result
+end
+
+local function image_source_for(ctx, props)
+    local found = nil
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" and props[plugin.when] then
+            if found then
+                fail("a Cell takes exactly one of " .. found.when .. " and " .. plugin.when)
+            end
+            found = plugin
+        end
+    end
+    return found
+end
+
+local function image_source_expression(plugin, props, ctx)
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class
+    for index, name in ipairs(plugin.args) do
+        local node = required(props, name, plugin.kind)
+        local value = node.kind == "path" and expression(node, ctx) or number_expression(node, plugin.kind .. " " .. name)
+        call = call .. " " .. labels[index] .. ":" .. value
+    end
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    return call .. "]"
+end
+
 local function base_cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
@@ -657,8 +699,9 @@ local function base_cell_row(ctx, id, props)
     local switch = accessory == "switch"
     local choice = accessory == "choice"
     local plain = accessory == nil or accessory == "none"
-    if not avatar and (props.userId or props.chatId) then
-        fail("userId and chatId are for an avatar Cell")
+    local source = image_source_for(ctx, props)
+    if source and not avatar then
+        fail("a row image is for an avatar Cell")
     end
     if props.subtitle and not avatar and not (plain or disclosure or checkmark) then
         fail("a subtitle Cell is plain, an accessory disclosure or a checkmark")
@@ -801,16 +844,13 @@ local function base_cell_row(ctx, id, props)
     end
     if avatar then
         reject_props(props, {"busy", "detail"}, "an avatar Cell")
+        if not source then
+            fail("an avatar Cell takes a row image source that the app registers")
+        end
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
-        local row
-        if props.userId and not props.chatId then
-            row = styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
-        elseif props.chatId and not props.userId then
-            row = styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
-        else
-            fail("an avatar Cell takes exactly one of userId and chatId")
-        end
+        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]", props, ctx)
+        row = chain(row, "withImageSource:" .. image_source_expression(source, props, ctx))
         if props.value then
             row = chain(row, "checkedWhen:" .. expression(props.value, ctx))
         end
@@ -1047,10 +1087,46 @@ local function component_row(ctx, id, props)
     return long_pressed(ctx, row, props)
 end
 
+local function plugin_row(ctx, id, props, plugin)
+    local call = "[" .. plugin.class
+    if #plugin.args == 0 then
+        call = call .. " " .. plugin.factory
+    else
+        local labels = {}
+        for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+            labels[#labels + 1] = label
+        end
+        for index, arg in ipairs(plugin.args) do
+            local node = required(props, arg, plugin.kind)
+            if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
+                fail(plugin.kind .. " " .. arg .. " is an item or dto binding, true, false or a number")
+            end
+            call = call .. " " .. labels[index] .. ":" .. expression(node, ctx)
+        end
+    end
+    call = call .. "]"
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    local height = required(props, "height", plugin.kind)
+    local height_text = height.kind == "path" and ("(NSInteger)" .. expression(height, ctx)) or number_expression(height, plugin.kind .. " height")
+    return "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. height_text .. " data:" .. call .. "]"
+end
+
 local function row_statement(ctx, section, id, child)
+    local plugin = ctx.options.plugins and ctx.options.plugins[child.name]
+    if plugin and plugin.placement ~= "row" then
+        fail("<" .. child.name .. "> is a table header element, not a row")
+    end
     local allowed = ROW_PROPS[child.name]
-    if not allowed then
+    if plugin then
+        allowed = {id = true, height = true, when = true}
+        for _, prop in ipairs(plugin.args) do
+            allowed[prop] = true
+        end
+    elseif not allowed then
         fail("<" .. child.name .. "> is not in this slice of the emitter")
+    elseif child.name == "Cell" then
+        allowed = with_source_props(ctx, allowed)
     end
     local props = props_of(child, allowed)
     if props.id then
@@ -1065,7 +1141,9 @@ local function row_statement(ctx, section, id, child)
         id = '@"' .. props.id.value .. '"'
     end
     local row
-    if child.name == "TextInput" then
+    if plugin then
+        row = plugin_row(ctx, id, props, plugin)
+    elseif child.name == "TextInput" then
         row = text_row(ctx, id, props)
     elseif child.name == "Cell" then
         row = cell_row(ctx, id, props)
@@ -1448,135 +1526,151 @@ local function avatar_picker_lines(ctx, node, body)
     end
 end
 
-local function profile_header_lines(ctx, node, body)
-    local props = props_of(node, PROFILE_HEADER_PROPS)
-    local variant = required(props, "variant", "ProfileHeader")
-    local variant_value = nil
-    if variant.kind == "string" then
-        if not PROFILE_HEADER_VARIANTS[variant.value] then
-            fail("a ProfileHeader variant is user or group")
-        end
-        variant_value = PROFILE_HEADER_VARIANTS[variant.value]
-    else
-        local field = variant.kind == "path" and variant.parts[1] == "dto" and #variant.parts == 2 and variant.parts[2]
-        if not field or ctx.content[field] ~= "bool" then
-            fail("a ProfileHeader variant is user, group, or a bool binding to dto.<field>")
-        end
-        variant_value = "(" .. expression(variant, ctx) .. " ? " .. PROFILE_HEADER_VARIANTS.group .. " : " .. PROFILE_HEADER_VARIANTS.user .. ")"
+local function header_plugin(ctx, child)
+    local plugin = ctx.options.plugins and ctx.options.plugins[child.name]
+    if plugin and plugin.placement == "tableHeader" then
+        return plugin
     end
-    local variable = "profileHeader"
-    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. variant_value .. "];"
-    ctx.uses_profile_header = true
-    local user, chat = props.userId, props.chatId
-    local chat_flag = props.chat
-    if chat_flag then
-        if not user or not chat then
-            fail("a ProfileHeader with a chat binding takes both userId and chatId")
-        end
-        if chat_flag.kind == "path" then
-            local field = chat_flag.parts[1] == "dto" and #chat_flag.parts == 2 and chat_flag.parts[2]
-            if not field or ctx.content[field] ~= "bool" then
-                fail("a ProfileHeader chat binding is a bool field of the contract, dto.<field>")
-            end
-        elseif chat_flag.kind ~= "bool" then
-            fail("a ProfileHeader chat binding is true, false or a bool binding")
-        end
-        if chat_flag.kind == "bool" and not chat_flag.value then
-            fail("a ProfileHeader chat binding is true, false or a bool binding")
-        end
-    elseif user and chat then
-        fail("a ProfileHeader takes exactly one of userId and chatId")
-    elseif not user and not chat then
-        fail("a ProfileHeader takes a userId or a chatId")
+    return nil
+end
+
+local function plugin_allowed(plugin, extra)
+    local allowed = {}
+    for name in pairs(plugin.props) do
+        allowed[name] = true
     end
-    local function identity_field(node, prop)
+    for name, value in pairs(extra) do
+        allowed[name] = value
+    end
+    return allowed
+end
+
+local function enum_expression(plugin, name, node, ctx)
+    local rule = plugin.enums[name]
+    if node.kind == "string" then
+        local value = rule.values[node.value]
+        if not value then
+            fail(plugin.kind .. " " .. name .. " is one of " .. table.concat(sorted_keys(rule.values), ", "))
+        end
+        return value
+    end
+    local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+    local kind = field and ctx.content[field]
+    if kind == "bool" and rule.fromBool then
+        return "(" .. expression(node, ctx) .. " ? " .. rule.fromBool["true"] .. " : " .. rule.fromBool["false"] .. ")"
+    end
+    if kind == "text" and rule.fromText then
+        return rule.fromText .. "(" .. expression(node, ctx) .. ")"
+    end
+    fail(plugin.kind .. " " .. name .. " is one of its values, or a binding the registration maps")
+end
+
+local function plugin_value(plugin, name, ptype, node, ctx)
+    local what = plugin.kind .. " " .. name
+    if ptype:sub(1, 7) == "choice:" then
+        return enum_expression(plugin, name, node, ctx)
+    elseif ptype == "text" then
+        return text_value(node, ctx, what)
+    elseif ptype == "bool" then
+        return bool_expression(node, ctx, what)
+    elseif ptype == "number" or ptype == "float" then
+        if node.kind ~= "path" then
+            return number_expression(node, what)
+        end
+        local expression_text = expression(node, ctx)
+        return ptype == "float" and ("(CGFloat)" .. expression_text) or expression_text
+    elseif ptype:sub(1, 7) == "object:" then
+        return "(" .. ptype:sub(8) .. " *)" .. expression(node, ctx)
+    elseif ptype == "int64" then
         local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
         if not field or ctx.content[field] ~= "int64" then
-            fail(prop .. " is an int64 field of the contract, dto.<field>")
+            fail(what .. " is an int64 field of the contract, dto.<field>")
         end
         return expression(node, ctx)
     end
-    if user then
-        body[#body + 1] = variable .. ".userId = " .. identity_field(user, "userId") .. ";"
+    return expression(node, ctx)
+end
+
+local function plugin_event_line(plugin, name, node, variable, props, ctx, body)
+    local rule = plugin.events[name] or {property = name}
+    local event, payload = delegate_info(node, ctx)
+    if payload ~= "none" then
+        fail(plugin.kind .. " " .. name .. " names a delegate that takes no argument")
     end
-    if chat then
-        body[#body + 1] = variable .. ".chatId = " .. identity_field(chat, "chatId") .. ";"
+    local call = "^{ [weakSelf.bridge " .. event .. "]; [weakSelf refreshScreen];"
+    local presents = rule.presents == "photoViewer" and ctx.uses_photo_viewer and not (rule.unless and props[rule.unless])
+    if presents then
+        call = call .. " [weakSelf presentPhotoViewer];"
     end
-    if chat_flag then
-        body[#body + 1] = variable .. ".chat = " .. expression(chat_flag, ctx) .. ";"
-    elseif chat then
-        body[#body + 1] = variable .. ".chat = YES;"
+    body[#body + 1] = variable .. "." .. rule.property .. " = " .. call .. " };"
+end
+
+local function plugin_header_lines(ctx, node, plugin, body)
+    local props = props_of(node, plugin_allowed(plugin, {when = true}))
+    for _, name in ipairs(plugin.required) do
+        required(props, name, plugin.kind)
     end
-    body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
-    if props.badge then
-        body[#body + 1] = variable .. ".badge = " .. text_value(props.badge, ctx, "ProfileHeader badge") .. ";"
-    end
-    if props.badgeTone then
-        local tone = props.badgeTone
-        if tone.kind == "string" then
-            if not PROFILE_HEADER_TONES[tone.value] then
-                fail("a ProfileHeader badgeTone is normal, accent or danger")
+    for _, group in ipairs(plugin.exactlyOne) do
+        if not (group.unless and props[group.unless]) then
+            local present = 0
+            for _, name in ipairs(group.props) do
+                if props[name] then
+                    present = present + 1
+                end
             end
-            body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
-        else
-            local field = tone.kind == "path" and tone.parts[1] == "dto" and #tone.parts == 2 and tone.parts[2]
-            if not field or ctx.content[field] ~= "text" then
-                fail("a ProfileHeader badgeTone is normal, accent, danger, or a text binding to dto.<field>")
+            if present == 0 then
+                fail(plugin.kind .. " needs one of " .. table.concat(group.props, " or "))
+            elseif present > 1 then
+                fail(plugin.kind .. " takes exactly one of " .. table.concat(group.props, " and "))
             end
-            body[#body + 1] = variable .. ".badgeTone = UGProfileBadgeToneFromText(" .. expression(tone, ctx) .. ");"
         end
     end
-    local function badge_view(prop, cast, what)
-        local node = props[prop]
-        if not node then
-            return
-        end
-        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "object" then
-            fail(what .. " is an object field of the contract, dto.<field>")
-        end
-        body[#body + 1] = variable .. "." .. prop .. " = (" .. cast .. ")" .. expression(node, ctx) .. ";"
-    end
-    badge_view("badgeImage", "UIImage *", "ProfileHeader badgeImage")
-    badge_view("badgeAnimation", "UIView *", "ProfileHeader badgeAnimation")
-    if props.detail then
-        body[#body + 1] = variable .. ".detail = " .. text_value(props.detail, ctx, "ProfileHeader detail") .. ";"
-    end
-    if props.status then
-        body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
-    end
-    if props.statusDate then
-        local node = props.statusDate
-        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "int64" then
-            fail("ProfileHeader statusDate is an int64 field of the contract, dto.<field>")
-        end
-        body[#body + 1] = variable .. ".statusDate = " .. expression(node, ctx) .. ";"
-    end
-    if props.height then
-        body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
-    end
-    if props.ring then
-        body[#body + 1] = variable .. ".ring = " .. expression(props.ring, ctx) .. ";"
-    end
-    local function tap(prop, member, presenter)
-        if props[prop] then
-            local name, payload = delegate_info(props[prop], ctx)
-            if payload ~= "none" then
-                fail("ProfileHeader " .. prop .. " names a delegate that takes no argument")
+    for name, others in pairs(plugin.requires) do
+        if props[name] then
+            for _, other in ipairs(others) do
+                if not props[other] then
+                    fail(plugin.kind .. " " .. name .. " needs " .. other)
+                end
             end
-            local call = "^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen];"
-            if presenter then
-                call = call .. " [weakSelf presentPhotoViewer];"
-            end
-            body[#body + 1] = variable .. "." .. member .. " = " .. call .. " };"
         end
     end
-    tap("onAvatarPress", "avatarAction", ctx.uses_photo_viewer and not props.onPhotoOpen)
-    tap("onPhotoOpen", "photoAction", ctx.uses_photo_viewer)
-    tap("onStatusPress", "statusAction", false)
+    local arguments = {}
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class .. " " .. plugin.factory .. "]"
+    if #plugin.args > 0 then
+        call = "[" .. plugin.class
+        for index, name in ipairs(plugin.args) do
+            arguments[name] = true
+            call = call .. " " .. labels[index] .. ":" .. plugin_value(plugin, name, plugin.props[name], required(props, name, plugin.kind), ctx)
+        end
+        call = call .. "]"
+    end
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    local variable = plugin.kind:sub(1, 1):lower() .. plugin.kind:sub(2)
+    body[#body + 1] = plugin.class .. " *" .. variable .. " = " .. call .. ";"
+    for _, attribute in ipairs(node.attributes) do
+        local name = attribute.name
+        if name ~= "when" and not arguments[name] and plugin.props[name]:sub(1, 6) ~= "event:" then
+            body[#body + 1] = variable .. "." .. (plugin.properties[name] or name) .. " = " .. plugin_value(plugin, name, plugin.props[name], attribute.value, ctx) .. ";"
+        end
+    end
+    for _, attribute in ipairs(node.attributes) do
+        local name = attribute.name
+        if plugin.props[name] and plugin.props[name]:sub(1, 6) == "event:" and not table.contains(plugin.eventOrder, name) then
+            fail(plugin.kind .. " " .. name .. " is not in the eventOrder of its registration")
+        end
+    end
+    for _, name in ipairs(plugin.eventOrder) do
+        if props[name] then
+            plugin_event_line(plugin, name, props[name], variable, props, ctx, body)
+        end
+    end
     if props.when then
-        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, plugin.kind .. " when") .. ");"
     end
     body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
     if props.when then
@@ -2009,9 +2103,9 @@ local function build_method(ctx)
                 fail("a Screen takes one AvatarPicker")
             end
             screen_picker = child
-        elseif child.name == "ProfileHeader" then
+        elseif header_plugin(ctx, child) then
             if screen_header then
-                fail("a Screen takes one ProfileHeader")
+                fail("a Screen takes one table header element")
             end
             screen_header = child
         elseif child.name == "PhotoViewer" then
@@ -2025,20 +2119,21 @@ local function build_method(ctx)
     if screen_viewer then
         local opened = false
         if screen_header then
+            local plugin = header_plugin(ctx, screen_header)
             for _, attribute in ipairs(screen_header.attributes) do
-                if attribute.name == "onPhotoOpen" or attribute.name == "onAvatarPress" then
+                local rule = plugin.events[attribute.name]
+                if rule and rule.presents == "photoViewer" then
                     opened = true
                 end
             end
         end
         if not opened then
-            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen or onAvatarPress to open it")
+            fail("a PhotoViewer needs a table header element with an event that presents it")
         end
     end
     local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_picker and 1 or 0) + (screen_header and 1 or 0)
     if header_forms > 1 then
-        fail("a Screen takes one tableHeader, Bar, AvatarPicker or ProfileHeader, not several")
-
+        fail("a Screen takes one tableHeader, Bar, AvatarPicker or table header element, not several")
     end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
@@ -2063,7 +2158,7 @@ local function build_method(ctx)
         avatar_picker_lines(ctx, screen_picker, body)
     end
     if screen_header then
-        profile_header_lines(ctx, screen_header, body)
+        plugin_header_lines(ctx, screen_header, header_plugin(ctx, screen_header), body)
     end
     if screen_viewer then
         photo_viewer_lines(ctx, screen_viewer, body)
@@ -2098,7 +2193,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
+        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" and not header_plugin(ctx, child) and child.name ~= "PhotoViewer" then
             sections[#sections + 1] = child
         end
     end
@@ -2480,7 +2575,6 @@ local function controller_source(ctx)
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
         has_avatar_picker = ctx.uses_avatar_picker == true,
-        has_profile_header = ctx.uses_profile_header == true,
         has_photo_viewer = ctx.uses_photo_viewer == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
@@ -2906,8 +3000,8 @@ function screen_name(stem, mappings)
 end
 
 function generate_specs(settings)
-    local catalog = checker.load_catalog(catalog_path)
-    local options = {fidelity = settings.fidelity}
+    local catalog, plugins = registry.catalog_with(checker.load_catalog(catalog_path), settings.plugins_file)
+    local options = {fidelity = settings.fidelity, plugins = plugins}
     local emit = emit_screen
     if settings.generator == "swift" then
         swift_screen.set_swift_types(swift_screen.swift_types(settings.typeMappings))

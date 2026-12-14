@@ -1,0 +1,5 @@
+{
+  "prefix": "GX",
+  "fidelityModule": "tokens.fidelity",
+  "output": "generated/uigen_screens"
+}

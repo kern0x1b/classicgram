@@ -8,7 +8,7 @@ local MAP_KEYS = {derived = true, sheets = true, lists = true, targets = true}
 local SHAPES = {content = "Record<string, ContentType | { list: \"item\" }>", item = "Record<string, ContentType>", choices = "Record<string, unknown>"}
 
 local TS_CONTENT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number"}
-local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", objects = "ReadonlyArray<Record<string, unknown>>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }", sheet = "{ title: TextValue; options: unknown; onSelect: EventHandler }", headerVariant = '"user" | "group"', badgeTone = '"normal" | "accent" | "danger"'}
+local TS_PROP = {text = "TextValue", bool = "boolean", number = "number", string = "string", path = "string", style = "StyleValue", list = "ReadonlyArray<unknown>", object = "Record<string, unknown>", objects = "ReadonlyArray<Record<string, unknown>>", binding = "unknown", status = "{ loading?: TextValue; failed?: TextValue; empty?: TextValue; loadingWhen?: boolean; failedWhen?: boolean }", sheet = "{ title: TextValue; options: unknown; onSelect: EventHandler }"}
 local TS_PAYLOAD = {none = "", string = "payload: string", bool = "payload: boolean", number = "payload: number", point = "index: number, point: unknown", image = "payload: unknown", link = "payload: Record<string, unknown>"}
 local TS_RESULT = {text = "string", bool = "boolean", int = "number", int64 = "number", double = "number", object = "unknown"}
 
@@ -20,8 +20,22 @@ function ts_prop(ptype)
         end
         return table.concat(options, " | ")
     end
+    if ptype:sub(1, 7) == "choice:" then
+        local options = {}
+        for option in ptype:sub(8):gmatch("[^|]+") do
+            table.insert(options, '"' .. option .. '"')
+        end
+        table.insert(options, "unknown")
+        return table.concat(options, " | ")
+    end
     if ptype:sub(1, 6) == "event:" then
         return "EventValue"
+    end
+    if ptype:sub(1, 7) == "object:" then
+        return "unknown"
+    end
+    if ptype == "float" or ptype == "int64" then
+        return "number"
     end
     return TS_PROP[ptype]
 end

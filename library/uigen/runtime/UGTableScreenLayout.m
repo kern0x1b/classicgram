@@ -31,9 +31,7 @@ static BOOL UGTableRowContentEqual(UGTableRow *first, UGTableRow *second) {
 		&& first.checked == second.checked
 			&& first.marked == second.marked
 			&& (first.markerAction != nil) == (second.markerAction != nil)
-		&& first.avatarUserId == second.avatarUserId
-		&& first.avatarChatId == second.avatarChatId
-		&& first.avatarIsChat == second.avatarIsChat
+		&& (first.imageSource == second.imageSource)
 		&& (first.image == second.image)
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)

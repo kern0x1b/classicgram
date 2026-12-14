@@ -89,29 +89,6 @@
         "height": "number"
       }
     },
-    "ProfileHeader": {
-      "children": "none",
-      "required": ["variant", "title"],
-      "props": {
-        "variant": "headerVariant",
-        "userId": "number",
-        "chatId": "number",
-        "chat": "bool",
-        "title": "text",
-        "badge": "text",
-        "badgeTone": "badgeTone",
-        "badgeImage": "binding",
-        "badgeAnimation": "binding",
-        "detail": "text",
-        "status": "text",
-        "statusDate": "number",
-        "height": "number",
-        "ring": "bool",
-        "onAvatarPress": "event:none",
-        "onPhotoOpen": "event:none",
-        "onStatusPress": "event:none"
-      }
-    },
     "PhotoViewer": {
       "children": "none",
       "required": ["photos"],
@@ -149,8 +126,6 @@
         "titleLines": "number",
         "subtitle": "text",
         "detail": "text",
-        "userId": "number",
-        "chatId": "number",
         "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
         "current": "number",
         "options": "objects",

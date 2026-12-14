@@ -46,7 +46,6 @@ declare module "uigen" {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
     badge?: number;
     busy?: boolean;
-    chatId?: number;
     copy?: boolean;
     current?: number;
     destructive?: boolean;
@@ -75,7 +74,6 @@ declare module "uigen" {
     titleStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     trailing?: TextValue;
-    userId?: number;
     value?: boolean;
   }
   export interface CheckmarkProps extends CommonProps {
@@ -124,25 +122,6 @@ declare module "uigen" {
     disabled?: boolean;
     onLongPress?: EventValue;
     onPress?: EventValue;
-  }
-  export interface ProfileHeaderProps extends CommonProps {
-    badge?: TextValue;
-    badgeAnimation?: unknown;
-    badgeImage?: unknown;
-    badgeTone?: "normal" | "accent" | "danger";
-    chat?: boolean;
-    chatId?: number;
-    detail?: TextValue;
-    height?: number;
-    onAvatarPress?: EventValue;
-    onPhotoOpen?: EventValue;
-    onStatusPress?: EventValue;
-    ring?: boolean;
-    status?: TextValue;
-    statusDate?: number;
-    title: TextValue;
-    userId?: number;
-    variant: "user" | "group";
   }
   export interface ScreenProps extends CommonProps {
     bottomButton?: Record<string, unknown>;
@@ -270,7 +249,6 @@ declare module "uigen" {
   export const Map: (props: MapProps) => JSX.Element;
   export const PhotoViewer: (props: PhotoViewerProps) => JSX.Element;
   export const Pressable: (props: PressableProps) => JSX.Element;
-  export const ProfileHeader: (props: ProfileHeaderProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
   export const SearchBar: (props: SearchBarProps) => JSX.Element;
@@ -298,7 +276,6 @@ declare module "uigen" {
       Map: MapProps;
       PhotoViewer: PhotoViewerProps;
       Pressable: PressableProps;
-      ProfileHeader: ProfileHeaderProps;
       Screen: ScreenProps;
       ScrollView: ScrollViewProps;
       SearchBar: SearchBarProps;

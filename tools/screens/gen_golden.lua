@@ -1,6 +1,6 @@
 function main(...)
     local root = os.curdir()
-    local generate = import("library.uigen.generator.generate", {rootdir = root})
+    local generate = import("tools.uigen", {rootdir = root}).generate
     local out = path.join(os.tmpdir(), "uigen-golden-new")
     os.tryrm(out)
     os.mkdir(out)
