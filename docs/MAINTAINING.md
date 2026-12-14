@@ -80,7 +80,6 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
 - `RootViewController`: the tab bar that holds the tabs and, on the iPad, the split between the chat list and the
   chat. It shows no content of its own.
 - `TGDetailPlaceholderViewController`: the iPad detail pane shown while no chat is open: the wallpaper and one line.
-- `TGDayCalendarWindowController`: the root of the overlay window of the jump-to-date calendar, a month grid of days.
 - `TGAssetPicker`: picks several photos and videos from the library at once. `UIImagePickerController` of iOS 6 picks
   one item, so the grid of library thumbnails stays custom.
 - `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: grids of animated thumbnails loaded
