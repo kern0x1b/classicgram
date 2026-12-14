@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGChatService.h"
+#import "TGContactsService.h"
 #import "TGClient.h"
 #import "TGGroupInfo.h"
 #import "TGGroupService.h"
@@ -137,6 +138,56 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 		}
 		completion(info, nil);
 	}];
+}
+
++ (void)reportUserWithId:(int64_t)userId
+				optionId:(NSData *)optionId
+					text:(NSString *)text
+		  chatCompletion:(void (^)(int64_t chatId))chatCompletion
+		reportCompletion:(void (^)(TDReportChatResult *result, TDError *error))reportCompletion {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, __unused TDError *error) {
+		chatCompletion(chatId);
+		if (chatId)
+			[self reportGroup:chatId optionId:optionId text:text completion:reportCompletion];
+	}];
+}
+
++ (void)userDetailsForUser:(int64_t)userId
+			userCompletion:(void (^)(TDUser *user, TDError *error))userCompletion
+		 profileCompletion:(void (^)(TDUserFullInfo *info, TDError *error))profileCompletion
+		   noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
+   commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion
+		   requestsIssued:(void (^)(void))requestsIssued {
+	[self userInfo:userId completion:^(TDUser *user, TDError *error) {
+		userCompletion(user, error);
+		if (error)
+			return;
+		[self userProfile:userId completion:profileCompletion];
+		[TGContactsService noteForUser:userId completion:noteCompletion];
+		[TGContactsService groupsInCommonWithUser:userId completion:commonGroupsCompletion];
+		requestsIssued();
+	}];
+}
+
++ (void)membersAndProfileOfChat:(int64_t)chatId
+			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion
+			  profileCompletion:(void (^)(TGGroupInfo *info, TDError *error))profileCompletion {
+	[self membersOfChat:chatId completion:membersCompletion];
+	[self chatProfile:chatId completion:profileCompletion];
+}
+
++ (void)giftsAndBlockedStateForUser:(int64_t)userId
+					giftsCompletion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))giftsCompletion
+				  blockedCompletion:(void (^)(BOOL blocked, TDError *error))blockedCompletion {
+	[self giftsForUser:userId completion:giftsCompletion];
+	[TGContactsService isUserBlocked:userId completion:blockedCompletion];
+}
+
++ (void)photoAndFileCountsInChat:(int64_t)chatId
+			photoCountCompletion:(void (^)(NSInteger count))photoCountCompletion
+			 fileCountCompletion:(void (^)(NSInteger count))fileCountCompletion {
+	[self messageCountInChat:chatId filter:@"searchMessagesFilterPhotoAndVideo" completion:photoCountCompletion];
+	[self messageCountInChat:chatId filter:@"searchMessagesFilterDocument" completion:fileCountCompletion];
 }
 
 + (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {

@@ -1,0 +1,13 @@
+#import <UIKit/UIKit.h>
+
+@interface TGProfileViewController (DirectMessages)
+
+- (void)openOrToggleDirectMessagesGroup;
+
+- (void)pushDirectMessagesTopics;
+
+- (void)setDirectMessagesGroupEnabled:(BOOL)enabled
+							 starCount:(NSInteger)starCount
+							completion:(void (^)(BOOL ok))completion;
+
+@end
