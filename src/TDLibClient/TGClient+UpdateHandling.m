@@ -533,7 +533,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 - (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update {
 	TDMessage *message = update.message;
 	if (message)
-		TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], 0);
+		TGPostMessageChange(self, message.chatId, [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()], 0);
 }
 
 - (void)handleUpdateMessageSent:(TDUpdate *)update {
@@ -548,7 +548,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	}
 	if (!message)
 		return;
-	TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], oldId);
+	TGPostMessageChange(self, message.chatId, [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()], oldId);
 }
 
 static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messageId) {

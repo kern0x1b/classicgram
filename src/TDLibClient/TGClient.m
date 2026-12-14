@@ -106,19 +106,8 @@ static TGClient *gSharedInstanceOverride = nil;
 	gSharedInstanceOverride = override;
 }
 
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
-	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:TGCurrentFlattenContext()] : nil;
-}
-
-+ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessage *message in messages) {
-		TGMessagePresentation *presentation = [self presentationOfMessage:message];
-		if (presentation)
-			[out addObject:presentation];
-	}
-	return out;
++ (TGFlattenContext *)flattenContext {
+	return TGCurrentFlattenContext();
 }
 
 + (instancetype)shared {

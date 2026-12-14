@@ -3,6 +3,7 @@ function facade()
         "actualAuthorOfMessage:inChat:completion:",
         "addOfferForMessage:inChat:starCount:sendDate:completion:",
         "attachToPrefetchedHistoryForChat:aroundMessage:newer:limit:completion:",
+        {"hasActiveLiveLocationShare", writable = true},
         "hasMediaForMessage:inChat:completion:",
         "historyForChat:thread:limit:completion:",
         "historyForDirectMessagesTopic:inChat:aroundMessage:newer:limit:completion:",
@@ -126,7 +127,5 @@ function facade()
         {"tdStopPollWithChatId:messageId:replyMarkup:completion:", as = "stopPollWithChatId:messageId:completion:", pin = {replyMarkup = "nil"}},
         {"tdGetPollVoteStatisticsWithChatId:messageId:isDark:completion:", as = "pollVoteStatisticsWithChatId:messageId:isDark:completion:"},
         {"tdGetStatisticalGraphWithChatId:token:x:completion:", as = "statisticalGraphWithChatId:token:zoomAtX:completion:"},
-        "presentationOfMessage:",
-        "presentationsOfMessages:",
     }
 end

@@ -74,8 +74,7 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 + (instancetype)shared;
 
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
-+ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages;
++ (TGFlattenContext *)flattenContext;
 
 + (void)setSharedInstanceForTesting:(nullable TGClient *)override;
 

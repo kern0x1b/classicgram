@@ -95,7 +95,7 @@
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDMessage *message in result.messages) {
-				TGMessagePresentation *presentation = [TGClient presentationOfMessage:message];
+				TGMessagePresentation *presentation = [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()];
 				if (presentation)
 					[out insertObject:presentation atIndex:0];
 			}

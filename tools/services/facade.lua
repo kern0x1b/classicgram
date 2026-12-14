@@ -68,10 +68,19 @@ end
 local function parse_property(text)
     local body = text:match("^@property%s*(.*);$")
     if not body then return nil end
+    local attrs = body:match("^%((.-)%)") or ""
     body = body:gsub("^%b()%s*", "")
     local typ, name = body:match("^(.-)%s*(%w+)$")
     if not name then return nil end
-    return {sign = "-", ret = plain(typ), selector = name, params = {}, property = true}
+    return {
+        sign = "-",
+        ret = plain(typ),
+        selector = name,
+        params = {},
+        property = true,
+        readonly = attrs:find("readonly", 1, true) ~= nil,
+        custom_getter = attrs:find("getter=", 1, true) ~= nil,
+    }
 end
 
 local function signature_key(d)
@@ -118,6 +127,12 @@ local function resolve_entry(class, index, entry, api)
         return nil, where .. ": TGClient declares " .. name .. " with different signatures"
     end
     local pins = opts.pin or {}
+    if opts.writable then
+        if not client.property then return nil, where .. ": writable needs a property, " .. name .. " is a method" end
+        if client.readonly then return nil, where .. ": writable needs a read-write property, " .. name .. " is read-only" end
+        if client.custom_getter then return nil, where .. ": writable cannot derive the setter of " .. name .. " with a custom getter" end
+        if opts.as or any(pins) then return nil, where .. ": writable takes neither pin nor as" end
+    end
     local known = {}
     for _, p in ipairs(client.params) do known[p.kw] = true end
     for kw in pairs(pins) do
@@ -157,19 +172,34 @@ local function resolve_entry(class, index, entry, api)
     for i, p in ipairs(params) do
         method.params[i] = {kw = kws[i], type = p.type, name = p.name}
     end
-    return method
+    if not opts.writable then return {method} end
+    local cap = client.selector:sub(1, 1):upper() .. client.selector:sub(2)
+    local setter = {
+        sign = "+",
+        selector = "set" .. cap .. ":",
+        ret = "void",
+        params = {{kw = "set" .. cap, type = client.ret, name = "value"}},
+        args = {},
+        call = client.selector,
+        receiver = "[TGClient shared]",
+        assign = true,
+        file = client.file,
+    }
+    return {method, setter}
 end
 
 function resolve(class, entries, api)
     local methods, seen = {}, {}
     for index, entry in ipairs(entries) do
-        local method, problem = resolve_entry(class, index, entry, api)
-        if not method then return nil, problem end
-        if seen[method.selector] then
-            return nil, "services/" .. class .. ".lua: " .. method.selector .. " is exposed twice"
+        local found, problem = resolve_entry(class, index, entry, api)
+        if not found then return nil, problem end
+        for _, method in ipairs(found) do
+            if seen[method.selector] then
+                return nil, "services/" .. class .. ".lua: " .. method.selector .. " is exposed twice"
+            end
+            seen[method.selector] = true
+            methods[#methods + 1] = method
         end
-        seen[method.selector] = true
-        methods[#methods + 1] = method
     end
     return methods
 end
@@ -244,8 +274,12 @@ function implementation(class, methods)
     out[#out + 1] = ""
     for _, m in ipairs(methods) do
         out[#out + 1] = declaration(m) .. " {"
-        local keyword = m.ret == "void" and "" or "return "
-        out[#out + 1] = "\t" .. keyword .. "[" .. m.receiver .. " " .. message(m) .. "];"
+        if m.assign then
+            out[#out + 1] = "\t" .. m.receiver .. "." .. m.call .. " = " .. m.params[1].name .. ";"
+        else
+            local keyword = m.ret == "void" and "" or "return "
+            out[#out + 1] = "\t" .. keyword .. "[" .. m.receiver .. " " .. message(m) .. "];"
+        end
         out[#out + 1] = "}"
         out[#out + 1] = ""
     end
