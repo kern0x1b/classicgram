@@ -14,6 +14,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 	self.requestsGeneration++;
 	self.outstanding = 5;
 	self.failed = NO;
+	self.requestsMoreFailed = NO;
 
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService canManageInviteLinksInChat:self.chatId completion:^(BOOL canManage, TDError *error) {
@@ -60,6 +61,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 	if (self.loadingMoreRequests || self.outstanding > 0 || !self.nextRequestOffset)
 		return;
 	self.loadingMoreRequests = YES;
+	self.requestsMoreFailed = NO;
 	TDChatJoinRequest *offset = self.nextRequestOffset;
 	NSInteger generation = self.requestsGeneration;
 
@@ -72,7 +74,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 										  return;
 									  strongSelf.loadingMoreRequests = NO;
 									  if (error) {
-										  [strongSelf failedWithMessage:TGStr_InviteLink_MoreRequestsCouldNotBeLoaded()];
+										  strongSelf.requestsMoreFailed = YES;
 										  [strongSelf refreshModels];
 										  return;
 									  }

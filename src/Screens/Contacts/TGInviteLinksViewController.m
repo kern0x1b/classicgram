@@ -169,7 +169,9 @@
 		NSInteger remaining = self.requestTotal - (NSInteger)self.requests.count;
 		NSString *title = self.loadingMoreRequests
 			? TGStr_Channel_NotificationLoading()
-			: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
+			: self.requestsMoreFailed
+				? TGStr_InviteLink_MoreRequestsRetry()
+				: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
 		[rows addObject:[self rowWithKind:@"action"
 								   title:title
 								subtitle:nil

@@ -14,6 +14,7 @@ export const contract: ScreenContract = {
     editable: {bridge: "editable", args: []},
     readOnly: {bridge: "readOnly", args: []},
     saveEnabled: {bridge: "saveEnabled", args: []},
+    formFailed: {bridge: "formFailed", args: []},
   },
   list: {items: "days", model: "TGBusinessHoursRowModel", access: "object", imports: ["TGBusinessHoursRowModel.h"],
     fields: {
@@ -30,7 +31,7 @@ export default (
       <Cell when={dto.editable} title={{key: "BusinessHoursSetup.TimeZone"}} detail={dto.timeZoneId} accessory="disclosure" onPress={delegate.openTimeZonePicker} />
       <Cell when={dto.readOnly} title={{key: "BusinessHoursSetup.TimeZone"}} detail={dto.timeZoneId} />
     </Section>
-    <Section footer={dto.footerText}>
+    <Section footer={dto.footerText} footerNegative={dto.formFailed}>
       <FlatList data={dto.days} keyExtractor="identifier">
         <Cell when={item.interactive} title={item.title} detail={item.detail} accessory="switch" value={item.open} enabled={dto.editable} onValueChange={{toggle: true}} onPress={{select: true}} />
         <Cell when={item.plainDay} title={item.title} detail={item.detail} accessory="switch" value={item.open} enabled={dto.editable} onValueChange={{toggle: true}} />

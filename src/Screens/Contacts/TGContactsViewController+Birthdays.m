@@ -123,12 +123,15 @@
 									   TGContactsViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
-									   [TGSnackbar showInView:strongSelf.view
-														  text:(error == nil
-															  ? TGStr_Contacts_BirthdaySuggested()
-															  : TGStr_Contacts_CouldNotSuggestBirthday())
-													   seconds:2
-													  onCommit:nil];
+									   if (error == nil) {
+										   [TGSnackbar showInView:strongSelf.view text:TGStr_Contacts_BirthdaySuggested() seconds:2 onCommit:nil];
+										   return;
+									   }
+									   [[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSuggestBirthday()
+																	message:nil
+																  delegate:nil
+														 cancelButtonTitle:TGStr_Common_OK()
+														 otherButtonTitles:nil] show];
 								   }];
 }
 
