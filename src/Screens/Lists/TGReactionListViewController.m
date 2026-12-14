@@ -17,6 +17,7 @@
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGReactionListViewController () <TGReactionListListHandler> {
 	int64_t _chatId;

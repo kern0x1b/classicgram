@@ -4,6 +4,7 @@
 #import "TGPaidReactors.h"
 #import "TGReactionService.h"
 #import "TGStrings.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGPaidReactorsViewController () <TGPaidReactorsListHandler> {
 	int64_t _chatId;

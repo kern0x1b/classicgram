@@ -152,7 +152,9 @@
 					   onCommit:nil];
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
-	[self presentModalViewController:nav animated:YES];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		nav.modalPresentationStyle = UIModalPresentationFormSheet;
+	[self presentViewController:nav animated:YES completion:nil];
 }
 
 @end

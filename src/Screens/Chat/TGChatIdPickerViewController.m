@@ -7,6 +7,7 @@
 #import "TGChatListHelpers.h"
 #import "TGStorageService.h"
 #import "TGChatService.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGChatIdPickerViewController () <TGChatIdPickerListHandler> {
 	NSMutableSet *_selected;
@@ -119,6 +120,10 @@
 	[self dismissPicker];
 	if (confirm)
 		confirm(picked);
+}
+
+- (void)cancelPicker {
+	[self dismissPicker];
 }
 
 - (void)dismissPicker {

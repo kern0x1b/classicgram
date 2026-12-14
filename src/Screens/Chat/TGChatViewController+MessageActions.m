@@ -156,7 +156,7 @@
 					  if (!strongSelf)
 						  return;
 					  if (index == 0) {
-						  [strongSelf followTextTarget:@{@"mention" : username}];
+						  [strongSelf followTextTarget:@{@"mention" : username} anchorRect:strongSelf.sheetAnchorRect anchorView:strongSelf.view];
 					  } else if (index == 1) {
 						  [UIPasteboard generalPasteboard].string = mention;
 					  } else if (index == 2) {
@@ -226,7 +226,7 @@
 										  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:video];
 									  }];
 					  } else if (index == 3) {
-						  [strongSelf openLink:[@"tel:" stringByAppendingString:digits]];
+						  [strongSelf openLink:[@"tel:" stringByAppendingString:digits] anchorRect:CGRectZero anchorView:nil];
 					  } else if (index == 4) {
 						  [UIPasteboard generalPasteboard].string = number;
 					  }
