@@ -15,7 +15,6 @@
 #import "TGStringTruncation.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGClient+TDSenders.h"
 
 static NSArray *TGMCArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;

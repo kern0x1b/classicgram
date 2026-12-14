@@ -7,7 +7,6 @@
 #import "TGTableStickerSetRowData.h"
 #import "TGTableStickerTilesRowData.h"
 #import "TGTableStickerTrendRowData.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGPerfSlow.h"
 #import "TGStrings.h"

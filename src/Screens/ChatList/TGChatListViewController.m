@@ -31,12 +31,9 @@
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
-#import "TGSwipeGestureRecognizer.h"
-#import "TGEmoji.h"
 #import "TGActionsMenu.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
-#import "TGImageDecode.h"
 #import "AppDelegate.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGAlertView.h"

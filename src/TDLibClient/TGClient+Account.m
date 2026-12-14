@@ -11,7 +11,6 @@
 #import "TGFloodWaitMessage.h"
 #import "TGNetworkDerivation.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGInternalLinkUsername.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"

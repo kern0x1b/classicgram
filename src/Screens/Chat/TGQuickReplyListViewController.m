@@ -13,7 +13,6 @@
 #import "TGAlertView.h"
 #import "TGCapabilities.h"
 #import "TGQuickReplyPreviewLayoutHost.h"
-#import "TGMessagesDerivation.h"
 #import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListListBridge.h"

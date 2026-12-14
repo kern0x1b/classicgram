@@ -12,7 +12,6 @@
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+TDSenders.h"
-#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGSnackbar.h"
 #import "TGSettingsService.h"

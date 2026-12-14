@@ -1,6 +1,5 @@
 #import "TGChatThemeViewController.h"
 #import "TGChatThemeListBridge.h"
-#import "TGChatThemeFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"

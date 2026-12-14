@@ -1,7 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "TGLoginViewController.h"
 #import "TGBackspaceTextField.h"
-#import "TGLoginToolbarButton.h"
 #import "TGActionSheet.h"
 #import "TGResendCountdown.h"
 

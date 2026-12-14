@@ -2,9 +2,6 @@
 #import "TGChatViewControllerInternal.h"
 #import "TDLib.h"
 #import "TGMessageService.h"
-#import "TGIcons.h"
-#import "TGTheme.h"
-#import "TGMessageModel.h"
 
 static NSString *TGCarriedSendState(TGMessagePresentation *message) {
 	TDMessage *typed = message.message;

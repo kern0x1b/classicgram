@@ -1,6 +1,5 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAutoDownloadListBridge.h"
-#import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"

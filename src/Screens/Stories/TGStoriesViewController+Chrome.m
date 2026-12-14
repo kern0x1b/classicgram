@@ -10,12 +10,9 @@
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
-#import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
-#import "TGStoryTextViewController.h"
 
 #import "TGStoryContactPicker.h"
 #import "TGStoryViewersViewController.h"
@@ -23,7 +20,6 @@
 
 #import "TGStoryPage.h"
 #import "TGStoryPostOptions.h"
-#import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 

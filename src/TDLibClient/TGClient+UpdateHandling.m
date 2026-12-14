@@ -21,7 +21,6 @@
 #import "TGFlattenChatState.h"
 #import "TGTDLibInt64.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGChatActionPhraseComposer.h"
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"

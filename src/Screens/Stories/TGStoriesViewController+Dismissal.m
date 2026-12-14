@@ -17,7 +17,6 @@
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
 #import "TGChatViewController.h"
 #import "TGWebViewController.h"

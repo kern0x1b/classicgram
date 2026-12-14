@@ -12,12 +12,10 @@
 #import "TGMessageService.h"
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGStickerPanelView.h"
 #import "TGStickersViewController.h"
 #import "TGGifPickerViewController.h"
 #import "TGQuickReplyListViewController.h"
-#import "TGSnackbar.h"
 #import "TGSettingsService.h"
 
 @implementation TGChatViewController (Stickers)

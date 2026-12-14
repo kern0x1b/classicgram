@@ -1,4 +1,5 @@
 #import "TGSearchResultItemBuilder.h"
+#import "TGSearchResultItem.h"
 #import "TGStringTruncation.h"
 #import "TGSearchResultCellCatalogue.h"
 #import "TGSearchRowMetrics.h"

@@ -1,5 +1,5 @@
 #import <Foundation/Foundation.h>
-#import "TGMessageLayout.h"
+@class TGMessageLayout;
 
 @class TGMessageItem;
 @class TGChatLayoutContext;

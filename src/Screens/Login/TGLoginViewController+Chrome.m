@@ -6,7 +6,6 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGActionSheet.h"
-#import "TGAccountManager.h"
 #import "TGBackspaceTextField.h"
 #import "TGLoginToolbarButton.h"
 #import <QuartzCore/QuartzCore.h>

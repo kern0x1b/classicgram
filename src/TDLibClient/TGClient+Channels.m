@@ -5,7 +5,6 @@
 #import "TGClient+TDSenders.h"
 #import "TGClient+Search.h"
 #import "TGClient+Channels.h"
-#import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
 #import "TGChatSummary.h"
 #import "TGFlattenMessages.h"

@@ -12,7 +12,6 @@
 #import "TGPreferenceFlags.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
-#import "TGMessageMedia.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"

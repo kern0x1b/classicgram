@@ -1,5 +1,4 @@
 #import "TGMessageService.h"
-#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGActionSheet.h"

@@ -3,7 +3,6 @@
 #endif
 #import "TGRootSettingsViewController.h"
 #import "TGRootListBridge.h"
-#import "TGRootFields.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageStaging.h"
 #import "TGClient.h"

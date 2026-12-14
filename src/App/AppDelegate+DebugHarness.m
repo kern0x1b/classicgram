@@ -6,8 +6,6 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
 #import "TGDebugScheme.h"
 #import <objc/runtime.h>

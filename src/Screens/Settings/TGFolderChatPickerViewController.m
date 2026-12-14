@@ -4,7 +4,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGFolderChatPickerViewController.h"
 #import "TGFolderChatPickerListBridge.h"
-#import "TGFolderChatPickerFields.h"
 #import "TDError.h"
 #import "TGAlertView.h"
 #import "TGChatListId.h"

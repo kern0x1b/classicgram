@@ -2,10 +2,8 @@
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
-#import "TGMessageTopic.h"
 #import "AppDelegate.h"
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {

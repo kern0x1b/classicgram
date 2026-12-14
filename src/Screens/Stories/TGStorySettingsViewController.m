@@ -16,7 +16,6 @@
 #import "TGLocalization.h"
 #import "TGSnackbar.h"
 #import "TGStoryContactPicker.h"
-#import "TGStoryHelpers.h"
 #import "TGStrings.h"
 
 @interface TGStorySettingsViewController () <TGStorySettingsBridge>

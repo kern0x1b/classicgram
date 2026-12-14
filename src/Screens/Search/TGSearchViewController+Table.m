@@ -13,8 +13,6 @@
 #import "TGSearchResultItem.h"
 #import "TGSearchResultItemBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultItem.h"
-#import "TGSearchResultItemBuilder.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTableCategoryHeaderData.h"
@@ -28,7 +26,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGSearchService.h"

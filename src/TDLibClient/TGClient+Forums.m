@@ -3,7 +3,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGForumsDerivation.h"
 #import "TDLib.h"
 
 static TDError *TGForumsFailure(NSString *message) {
