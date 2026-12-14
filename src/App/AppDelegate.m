@@ -1307,7 +1307,6 @@ static void TGWatchForIncomingCalls(void) {
 			break;
 		case TGAuthStateWaitEmailAddress:
 		case TGAuthStateWaitEmailCode:
-			// The email steps are the coordinator's screens, as the code step is.
 			[self showLoginUI];
 			break;
 		case TGAuthStateWaitPassword:

@@ -27,8 +27,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)showPasswordStepWithHint:(nullable NSString *)hint recoveryEmailPattern:(nullable NSString *)recoveryEmailPattern;
 - (void)leavePasswordStep;
 
-// The email address step, and the email code step once a code has been sent.
-// Both are taken off once TDLib moves past them.
 - (void)showEmailStep;
 - (void)showEmailCodeStep:(nullable NSString *)pattern;
 - (void)leaveEmailFamily;

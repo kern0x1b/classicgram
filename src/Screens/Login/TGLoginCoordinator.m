@@ -17,7 +17,6 @@
 @property (nonatomic, strong) NSMutableArray *passwordFamilyControllers;
 @property (nonatomic, strong, nullable) TGLoginEmailViewController *emailViewController;
 @property (nonatomic, strong, nullable) TGLoginEmailCodeViewController *emailCodeViewController;
-// The email step and the email code step, which stay together on the stack.
 @property (nonatomic, strong) NSMutableArray *emailFamilyControllers;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
 @property (nonatomic, strong, nullable) TGLoginSession *loginSession;
@@ -234,7 +233,6 @@
 }
 
 - (void)showEmailStep {
-	// TDLib is back at the address, so a code screen left over from a reset goes.
 	if (self.emailCodeViewController != nil)
 		[self removeEmailFamilyController:self.emailCodeViewController];
 	if (self.emailViewController != nil || self.loginSession == nil)
@@ -284,7 +282,6 @@
 	[nav pushViewController:code animated:NO];
 }
 
-// Takes one email step off the stack: the top one is popped, any other removed.
 - (void)removeEmailFamilyController:(UIViewController *)controller {
 	if (controller == nil)
 		return;
@@ -303,7 +300,6 @@
 	[nav setViewControllers:stack animated:NO];
 }
 
-// Takes the email steps off the stack once TDLib has moved past them.
 - (void)leaveEmailFamily {
 	if (self.emailViewController == nil && self.emailCodeViewController == nil)
 		return;
