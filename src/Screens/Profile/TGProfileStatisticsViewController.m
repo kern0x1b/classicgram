@@ -17,6 +17,7 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGStoryStatisticsViewController.h"
+#import "TGBoost.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGUserDisplayName.h"

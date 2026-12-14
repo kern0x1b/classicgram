@@ -10,6 +10,8 @@
 #import "TGProfileService.h"
 #import "TGPremiumService.h"
 #import "TGBoosterPageMerge.h"
+#import "TGBoostSourceTitle.h"
+#import "TGBoost.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileStyle.h"
 #import "TGLocalization.h"
