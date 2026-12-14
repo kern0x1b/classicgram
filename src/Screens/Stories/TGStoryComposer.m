@@ -3,7 +3,6 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGStoryService.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
@@ -422,7 +421,7 @@ static BOOL TGVideoFrameLooksBlack(CGImageRef frame) {
 
 static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	AVAssetImageGenerator *generator =
-		[[TGAVClass(AVAssetImageGenerator) alloc] initWithAsset:asset];
+		[[AVAssetImageGenerator alloc] initWithAsset:asset];
 	generator.appliesPreferredTrackTransform = YES;
 	generator.maximumSize = maximumSize;
 
@@ -458,7 +457,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path])
 		return NO;
 
-	AVURLAsset *asset = [TGAVClass(AVURLAsset) URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
+	AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 	CMTime length = asset.duration;
 	double seconds = CMTIME_IS_NUMERIC(length) ? CMTimeGetSeconds(length) : 0.0;
 	if (seconds > 60.0) {

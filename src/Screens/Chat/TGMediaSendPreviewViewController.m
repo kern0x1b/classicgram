@@ -5,7 +5,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 
 static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
@@ -139,9 +138,9 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 - (UIImage *)videoThumbnail {
 	if (!self.videoPath.length)
 		return nil;
-	AVURLAsset *asset = [TGAVClass(AVURLAsset)
+	AVURLAsset *asset = [AVURLAsset
 		URLAssetWithURL:[NSURL fileURLWithPath:self.videoPath] options:nil];
-	AVAssetImageGenerator *generator = [[TGAVClass(AVAssetImageGenerator) alloc] initWithAsset:asset];
+	AVAssetImageGenerator *generator = [[AVAssetImageGenerator alloc] initWithAsset:asset];
 	generator.appliesPreferredTrackTransform = YES;
 	CGImageRef frame = [generator copyCGImageAtTime:CMTimeMake(0, 1) actualTime:NULL error:NULL];
 	if (!frame)

@@ -4,7 +4,6 @@
 #import "TGQRViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGChatViewController.h"
 #import "TGSettingsService.h"
 #import "TDError.h"
@@ -52,18 +51,17 @@
 }
 
 - (void)startCamera {
-	if ([TGAVClass(AVCaptureDevice) respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
+	if ([AVCaptureDevice respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
 		AVAuthorizationStatus status =
-			[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
+			[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
 			self.failure = TGStr_QR_CameraAccessDenied();
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
 			__weak typeof(self) weakSelf = self;
-			Class captureDeviceClass = TGAVClass(AVCaptureDevice);
-			[captureDeviceClass
-				requestAccessForMediaType:TGAVString(AVMediaTypeVideo)
+			[AVCaptureDevice
+				requestAccessForMediaType:AVMediaTypeVideo
 						completionHandler:^(BOOL granted) {
 							dispatch_async(dispatch_get_main_queue(), ^{
 								TGQRViewController *strongSelf = weakSelf;
@@ -82,10 +80,10 @@
 		}
 	}
 
-	AVCaptureDevice *camera = [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeVideo)];
+	AVCaptureDevice *camera = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
 	NSError *error = nil;
 	AVCaptureDeviceInput *input = camera
-		? [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:&error]
+		? [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error]
 		: nil;
 	if (!input) {
 		self.failure = TGStr_QR_NoCameraToScanWith();
@@ -93,7 +91,7 @@
 	}
 	self.camera = camera;
 
-	self.session = [[TGAVClass(AVCaptureSession) alloc] init];
+	self.session = [[AVCaptureSession alloc] init];
 	[self.session addInput:input];
 
 	if (![self attachMetadataReader]) {
@@ -102,8 +100,8 @@
 		return;
 	}
 
-	self.preview = [TGAVClass(AVCaptureVideoPreviewLayer) layerWithSession:self.session];
-	self.preview.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	self.preview = [AVCaptureVideoPreviewLayer layerWithSession:self.session];
+	self.preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.preview.frame = self.view.bounds;
 	[self.view.layer insertSublayer:self.preview atIndex:0];
 
@@ -117,8 +115,8 @@
 - (BOOL)attachMetadataReader {
 	AVCaptureMetadataOutput *codes = [[AVCaptureMetadataOutput alloc] init];
 
-	if ([self.session canSetSessionPreset:TGAVString(AVCaptureSessionPreset640x480)])
-		self.session.sessionPreset = TGAVString(AVCaptureSessionPreset640x480);
+	if ([self.session canSetSessionPreset:AVCaptureSessionPreset640x480])
+		self.session.sessionPreset = AVCaptureSessionPreset640x480;
 	if (![self.session canAddOutput:codes])
 		return NO;
 	[self.session addOutput:codes];

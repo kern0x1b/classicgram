@@ -28,7 +28,6 @@
 #import "TGColourViewController.h"
 #import "TGEmojiStatusPickerViewController.h"
 #import "TGChatViewController.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>

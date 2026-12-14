@@ -1,6 +1,5 @@
 #import "TGCall.h"
 #import "TGNotificationCatalog.h"
-#import "TGLazyFramework.h"
 #import "TGClient.h"
 #import "TGClient+Calls.h"
 #import "TGClient+TDSenders.h"
@@ -304,11 +303,11 @@ static Class TGCallsEngineClass(void) {
 #pragma mark - media
 
 - (void)activateCallAudioSession {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	[session setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord)
+	AVAudioSession *session = [AVAudioSession sharedInstance];
+	[session setCategory:AVAudioSessionCategoryPlayAndRecord
 			 withOptions:AVAudioSessionCategoryOptionAllowBluetooth
 				   error:nil];
-	[session setMode:TGAVString(AVAudioSessionModeVoiceChat) error:nil];
+	[session setMode:AVAudioSessionModeVoiceChat error:nil];
 	[session setActive:YES error:nil];
 	[self.engine setAudioSessionActive:YES];
 }
@@ -530,7 +529,7 @@ static Class TGCallsEngineClass(void) {
 	[engine stop];
 	self.establishedAt = nil;
 	self.callId = 0;
-	[[TGAVClass(AVAudioSession) sharedInstance] setActive:NO error:nil];
+	[[AVAudioSession sharedInstance] setActive:NO error:nil];
 }
 
 @end

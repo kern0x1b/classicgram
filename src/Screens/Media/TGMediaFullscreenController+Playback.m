@@ -1,7 +1,7 @@
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
-#import "TGLazyFramework.h"
+#import <MediaPlayer/MediaPlayer.h>
 #import "TGMediaViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -54,7 +54,7 @@
 - (void)startInlinePlaybackAtPath:(NSString *)path {
 	[self stopInlinePlayer];
 
-	MPMoviePlayerController *player = [[TGMPClass(MPMoviePlayerController) alloc]
+	MPMoviePlayerController *player = [[MPMoviePlayerController alloc]
 		initWithContentURL:[NSURL fileURLWithPath:path]];
 	if (!player)
 		return;

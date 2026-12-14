@@ -15,7 +15,6 @@
 #import "TGMessageMedia.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
@@ -533,7 +532,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (!voice && !TGMusicNeedsOpusDecode(path, fileName)) {
 		NSString *usable = TGMusicPathWithExtension(path, fileName);
 		NSURL *url = [NSURL fileURLWithPath:usable];
-		player = [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:url error:nil];
+		player = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:nil];
 		if (player)
 			return player;
 	}
@@ -541,7 +540,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (!wav.length)
 		return nil;
 	NSURL *wavUrl = [NSURL fileURLWithPath:wav];
-	return [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:wavUrl error:nil];
+	return [[AVAudioPlayer alloc] initWithContentsOfURL:wavUrl error:nil];
 }
 
 - (void)beginPlaybackWith:(AVAudioPlayer *)player {
@@ -913,8 +912,8 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 #pragma mark - session, remote control, lock screen
 
 - (void)activateSession {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:nil];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
+	[session setCategory:AVAudioSessionCategoryPlayback error:nil];
 	[session setActive:YES error:nil];
 	if (!_sessionActive) {
 		_sessionActive = YES;
@@ -929,7 +928,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	[[UIApplication sharedApplication] endReceivingRemoteControlEvents];
 	TGCallState call = [TGCall shared].state;
 	if (call == TGCallStateNone || call == TGCallStateEnded || call == TGCallStateFailed)
-		[[TGAVClass(AVAudioSession) sharedInstance] setActive:NO error:nil];
+		[[AVAudioSession sharedInstance] setActive:NO error:nil];
 }
 
 - (void)handleRemoteControlEvent:(UIEvent *)event {
@@ -1002,10 +1001,6 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	return nil;
 }
 
-- (Class)nowPlayingCentre {
-	return TGMPClass(MPNowPlayingInfoCenter);
-}
-
 - (void)updateNowPlaying {
 	NSDictionary *track = self.currentTrack;
 	if (!track)
@@ -1015,30 +1010,22 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		_lastNowPlayingUpdate = [NSDate timeIntervalSinceReferenceDate];
 		return;
 	}
-	Class centre = [self nowPlayingCentre];
-	if (!centre)
-		return;
 	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[TGMPString(MPMediaItemPropertyTitle)] = track[TGMusicTrackTitle] ?: @"Audio";
+	info[MPMediaItemPropertyTitle] = track[TGMusicTrackTitle] ?: @"Audio";
 	NSString *performer = track[TGMusicTrackPerformer];
 	if (performer.length)
-		info[TGMPString(MPMediaItemPropertyArtist)] = performer;
-	info[TGMPString(MPMediaItemPropertyPlaybackDuration)] = [NSNumber numberWithDouble:self.duration];
-	info[TGMPString(MPNowPlayingInfoPropertyElapsedPlaybackTime)] =
+		info[MPMediaItemPropertyArtist] = performer;
+	info[MPMediaItemPropertyPlaybackDuration] = [NSNumber numberWithDouble:self.duration];
+	info[MPNowPlayingInfoPropertyElapsedPlaybackTime] =
 		[NSNumber numberWithDouble:self.currentTime];
-	info[TGMPString(MPNowPlayingInfoPropertyPlaybackRate)] =
+	info[MPNowPlayingInfoPropertyPlaybackRate] =
 		[NSNumber numberWithDouble:(self.playing ? 1.0 : 0.0)];
 
 	UIImage *cover = self.currentArtwork;
-	Class artworkClass = TGMPClass(MPMediaItemArtwork);
-	NSString *artworkKey = TGMPString(MPMediaItemPropertyArtwork);
-	if (cover && artworkClass && artworkKey.length) {
-		id artwork = [[artworkClass alloc] initWithImage:cover];
-		if (artwork)
-			info[artworkKey] = artwork;
-	}
+	if (cover)
+		info[MPMediaItemPropertyArtwork] = [[MPMediaItemArtwork alloc] initWithImage:cover];
 
-	[(MPNowPlayingInfoCenter *)[centre defaultCenter] setNowPlayingInfo:info];
+	[[MPNowPlayingInfoCenter defaultCenter] setNowPlayingInfo:info];
 	_lastNowPlayingUpdate = [NSDate timeIntervalSinceReferenceDate];
 }
 

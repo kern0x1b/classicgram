@@ -22,7 +22,6 @@
 #import "TGAlertView.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
 #import "TGReactionService.h"
 #import "TGMessageService.h"

@@ -32,7 +32,6 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>

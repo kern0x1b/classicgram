@@ -1,6 +1,5 @@
 #import "TGAudioMetadata.h"
 #import "TGNotificationCatalog.h"
-#import "TGLazyFramework.h"
 #import "TGFileDownloadService.h"
 #import <AVFoundation/AVFoundation.h>
 #import "TGImageRender.h"
@@ -29,11 +28,6 @@ static NSData *TGAudioMetadataImageData(id value) {
 		return [data isKindOfClass:NSData.class] ? data : nil;
 	}
 	return nil;
-}
-
-static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback) {
-	NSString *value = TGAVString(symbol);
-	return value.length ? value : fallback;
 }
 
 @implementation TGAudioMetadata
@@ -95,25 +89,22 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 }
 
 + (TGAudioMetadata *)parseFileAtPath:(NSString *)path {
-	Class assetClass = TGAVClass(AVURLAsset);
-	if (!assetClass)
-		return nil;
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path])
 		return nil;
 
 	AVURLAsset *asset = nil;
 	@try {
-		asset = [assetClass URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
+		asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 	} @catch (NSException *exception) {
 		return nil;
 	}
 	if (!asset)
 		return nil;
 
-	NSString *titleKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyTitle", @"title");
-	NSString *artistKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyArtist", @"artist");
-	NSString *albumKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyAlbumName", @"albumName");
-	NSString *artworkKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyArtwork", @"artwork");
+	NSString *titleKey = AVMetadataCommonKeyTitle;
+	NSString *artistKey = AVMetadataCommonKeyArtist;
+	NSString *albumKey = AVMetadataCommonKeyAlbumName;
+	NSString *artworkKey = AVMetadataCommonKeyArtwork;
 
 	TGAudioMetadata *parsed = [[TGAudioMetadata alloc] init];
 	NSData *artworkData = nil;

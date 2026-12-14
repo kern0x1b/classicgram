@@ -3,7 +3,6 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGImageDecode.h"
-#import "TGLazyFramework.h"
 #import "TGStoryHelpers.h"
 #import "TGStoryDerivation.h"
 #import "TDLib.h"
@@ -161,7 +160,7 @@ static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	if (!path.length)
 		return;
 
-	MPMoviePlayerController *player = [[TGMPClass(MPMoviePlayerController) alloc]
+	MPMoviePlayerController *player = [[MPMoviePlayerController alloc]
 		initWithContentURL:[NSURL fileURLWithPath:path]];
 	if (!player)
 		return;

@@ -4,7 +4,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
