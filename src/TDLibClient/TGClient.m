@@ -43,20 +43,7 @@
 #import "TGVersionedCache.h"
 #import "TGAccountManager.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGRemoteImageView.h"
 #import "TGDayCalendarView.h"
-#import "TGStarsViewController.h"
-#import "TGSettingsDefaults.h"
-#import "TGStickerPanelView.h"
-#import "TGStickerThumbnailCache.h"
-#import "TGGifPickerViewController.h"
-#import "TGMusicPlayer.h"
-#import "TGTheme.h"
-#import "TGAudioMetadata.h"
-#import "AppDelegate.h"
-#import <UIKit/UIKit.h>
-
-extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
 #include <dlfcn.h>
 #include "api_id.h"
 
@@ -380,19 +367,9 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.folders = @[];
 	self.closeBirthdayUsers = @[];
 
-	[TGRemoteImageView tgPurgeMemoryCache];
+	[TGAccountCachesWillReset postObject:nil];
 	[TGDayCalendarView resetForAccountSwitch];
-	[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
-	TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
-	TGSettingsResetDataSaverCacheForAccountSwitch();
 	[self forgetAutoDownloadSettingsMirror];
-	[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
-	[TGStickerThumbnailCache purgeMemory];
-	[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
-	[TGMusicPlayer resetForAccountSwitch];
-	[TGTheme resetDefaultBackgroundIdForAccountSwitch];
-	[TGAudioMetadata flush];
-	TGResetActiveChatThemeCachesForAccountSwitch();
 	[self forgetChatSnapshotDigest];
 	[self rebuildChats];
 	NSLog(@"TGClient: in-memory state cleared for the account switch");
@@ -923,7 +900,8 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (now - self.lastChatSnapshotSave < kChatSnapshotInterval)
 		return;
-	if ([[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode]) {
+	BOOL (^tracking)(void) = self.isTrackingUserInteraction;
+	if (tracking && tracking()) {
 		TGChatSnapshotTracked = now;
 		return;
 	}

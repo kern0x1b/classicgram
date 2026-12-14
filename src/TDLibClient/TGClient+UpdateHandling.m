@@ -50,11 +50,6 @@
 #import "TGDiskCache.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAccountManager.h"
-#import "TGRemoteImageView.h"
-#import "AppDelegate.h"
-#import "TGAppSettingsBackground.h"
-#import "TGTheme.h"
-#import <UIKit/UIKit.h>
 #import "TGBase64.h"
 #import "TGUpdateRoutes.h"
 #import "TDLib.h"
@@ -371,10 +366,8 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 	TDUpdateDefaultBackground *update = (TDUpdateDefaultBackground *)typed;
 	BOOL forDarkTheme = update.forDarkTheme;
 	TDBackground *background = update.background;
-	if (!forDarkTheme) {
-		BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
-		[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
-	}
+	if (!forDarkTheme)
+		[TGDefaultBackgroundDidChange postObject:nil background:background];
 	[TGChatBackgroundDidChange postObject:nil chatId:nil];
 }
 
@@ -1323,7 +1316,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[self clearCachedChats];
 		if (![TGAccountManager shared].addingAccount)
 			[TGDiskCache clearImages];
-		[TGRemoteImageView tgPurgeMemoryCache];
+		[TGRemoteImageMemoryPurgeRequested postObject:nil];
 		[self invalidateAllChatActionTimers];
 		[self.chatsById removeAllObjects];
 		[self.chatsConfirmedByServer removeAllObjects];

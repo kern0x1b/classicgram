@@ -26,6 +26,7 @@
 #import "TGLazyFramework.h"
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
+#import "TGPasscodeLockPresenter.h"
 #import "RootViewController.h"
 #import "TGHacks.h"
 #import "TGLaunchScreenChoice.h"
@@ -33,6 +34,7 @@
 #import "TGAlertView.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
+#import "TGAppCacheCoordinator.h"
 #import "TGLoginService.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
@@ -802,6 +804,10 @@ static void TGWatchForIncomingCalls(void) {
 	[accounts prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:accounts.currentSlot]];
+	TGInstallAppCacheCoordinator();
+	[TGClient shared].isTrackingUserInteraction = ^BOOL {
+		return [[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode];
+	};
 	[self watchAccountSwitching];
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 	if (isBackgroundLaunch) {
@@ -817,6 +823,7 @@ static void TGWatchForIncomingCalls(void) {
 			return;
 		[strongSelf openPendingNotificationChat];
 	}];
+	TGInstallPasscodeLockPresenter();
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{

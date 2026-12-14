@@ -99,6 +99,8 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, copy, nullable) NSString *ageVerificationBotUsername;
 @property (nonatomic, copy, nullable) NSString *ageVerificationCountry;
 
+@property (nonatomic, copy, nullable) BOOL (^isTrackingUserInteraction)(void);
+
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceId;
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceText;
 @property (nonatomic, copy, nullable) NSArray<TDTextEntity *> *pendingTermsOfServiceEntities;
