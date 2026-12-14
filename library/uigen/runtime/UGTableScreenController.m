@@ -488,7 +488,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (BOOL)measureGroupedInset {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (self.tableStyle != UGTableStyleGrouped || width < 1 || fabs(width - self.groupedInsetWidth) < 0.5f)
+	if (!UGTableScreenMeasuresGroupedInset(self.tableStyle, width, self.groupedInsetWidth))
 		return NO;
 	self.groupedInsetWidth = width;
 	UITableView *probe = [[UITableView alloc] initWithFrame:CGRectMake(0, 0, width, 44) style:UITableViewStyleGrouped];
@@ -502,7 +502,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		if (inset >= 0)
 			break;
 	}
-	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
+	if (!UGTableScreenInsetChanged(inset, self.groupedInset))
 		return NO;
 	self.groupedInset = inset;
 	return YES;

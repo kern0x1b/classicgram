@@ -261,6 +261,14 @@ UIViewContentMode UGTableRowImageContentModeFor(id<UGTableRowImageSource> source
 	return UIViewContentModeScaleAspectFill;
 }
 
+BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloat measuredWidth) {
+	return style == UGTableStyleGrouped && width >= 1 && fabs(width - measuredWidth) >= 0.5f;
+}
+
+BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored) {
+	return measured >= 0 && fabs(measured - stored) >= 0.5f;
+}
+
 CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth) {
 	if (tableWidth < 1)
 		return -1;

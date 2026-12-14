@@ -110,3 +110,17 @@ TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void) {
 		"a source that states none keeps the aspect fill of avatars");
 	return outcome;
 }
+
+TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenMeasuresGroupedInset(TGTableStyleGrouped, 320, 0), "a grouped table measures its inset when its width is first known");
+	TGTestExpectTrue(&outcome, !TGTableScreenMeasuresGroupedInset(TGTableStyleGrouped, 320, 320), "a steady width does not measure again");
+	TGTestExpectTrue(&outcome, TGTableScreenMeasuresGroupedInset(TGTableStyleGrouped, 480, 320), "a changed width measures again");
+	TGTestExpectTrue(&outcome, !TGTableScreenMeasuresGroupedInset(TGTableStyleGrouped, 0, 0), "a table with no width does not measure");
+	TGTestExpectTrue(&outcome, !TGTableScreenMeasuresGroupedInset(TGTableStylePlain, 320, 0), "a plain table has no grouped inset to measure");
+	TGTestExpectTrue(&outcome, TGTableScreenInsetChanged(10, 0), "a first inset is a change");
+	TGTestExpectTrue(&outcome, !TGTableScreenInsetChanged(10, 10), "the same inset is not a change, so the screen is not rebuilt");
+	TGTestExpectTrue(&outcome, !TGTableScreenInsetChanged(-1, 10), "an unmeasured inset is never a change");
+	return outcome;
+}
