@@ -20,12 +20,18 @@ static char TGImagePresenterSessionKey;
 	self.completion = nil;
 	self.popover = nil;
 	self.content = nil;
-	if (dismissPopover && popover != nil)
+	if (dismissPopover && popover != nil) {
 		[popover dismissPopoverAnimated:YES];
-	else if (dismissPopover)
-		[content dismissViewControllerAnimated:YES completion:nil];
-	if (completion != nil)
+		if (completion != nil)
+			completion(info);
+	} else if (dismissPopover) {
+		[content dismissViewControllerAnimated:YES completion:^{
+			if (completion != nil)
+				completion(info);
+		}];
+	} else if (completion != nil) {
 		completion(info);
+	}
 }
 
 - (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
