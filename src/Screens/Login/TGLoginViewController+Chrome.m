@@ -240,17 +240,15 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	bar.barStyle = UIBarStyleBlackOpaque;
 
 	UIImage *header = [UIImage imageNamed:@"LoginHeader.png"];
-	if (header != nil && [bar respondsToSelector:@selector(setBackgroundImage:forBarMetrics:)])
+	if (header != nil)
 		[bar setBackgroundImage:header forBarMetrics:UIBarMetricsDefault];
 
-	if ([bar respondsToSelector:@selector(setTitleTextAttributes:)]) {
-		if ([bar respondsToSelector:@selector(setBarTintColor:)])
-			bar.titleTextAttributes = @{NSForegroundColorAttributeName : [UIColor whiteColor]};
-		else
-			bar.titleTextAttributes = @{UITextAttributeTextColor : [UIColor whiteColor],
-				UITextAttributeTextShadowColor : TGColourFromHex(0x25272b),
-				UITextAttributeTextShadowOffset : [NSValue valueWithUIOffset:UIOffsetMake(0, 1)]};
-	}
+	if ([bar respondsToSelector:@selector(setBarTintColor:)])
+		bar.titleTextAttributes = @{NSForegroundColorAttributeName : [UIColor whiteColor]};
+	else
+		bar.titleTextAttributes = @{UITextAttributeTextColor : [UIColor whiteColor],
+			UITextAttributeTextShadowColor : TGColourFromHex(0x25272b),
+			UITextAttributeTextShadowOffset : [NSValue valueWithUIOffset:UIOffsetMake(0, 1)]};
 
 	self.nextButton = [self
 		loginToolbarButtonWithTitle:TGStr_Common_Next()

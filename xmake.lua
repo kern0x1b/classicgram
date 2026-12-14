@@ -606,7 +606,7 @@ local function telegram_application(harness, demo)
     add_mxflags(table.unpack(table.join(common, {"-Wobjc-missing-super-calls", "-fobjc-arc"})))
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
-    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation")
+    add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation", "MediaPlayer", "AssetsLibrary", "EventKit", "EventKitUI", "MessageUI")
     add_packages("backports")
     add_syslinks("z", "pthread")
     local shipped = {}

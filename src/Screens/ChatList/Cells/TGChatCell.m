@@ -470,7 +470,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		? self.dateLabel.highlightedTextColor
 		: (_dateBaseColor ?: self.dateLabel.textColor);
 
-	if (!_dateSuffix.length || ![self.dateLabel respondsToSelector:@selector(setAttributedText:)]) {
+	if (!_dateSuffix.length) {
 		self.dateLabel.text = text;
 		if (ink)
 			self.dateLabel.textColor = ink;

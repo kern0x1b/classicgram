@@ -1,7 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -86,9 +85,7 @@ static void TGStoryShowViewError(TDError *error) {
 	[TGReactionPickerView dismiss];
 	[self closeCurrent];
 
-	BOOL leaving = YES;
-	if ([self respondsToSelector:@selector(isMovingFromParentViewController)])
-		leaving = self.isMovingFromParentViewController || self.isBeingDismissed;
+	BOOL leaving = self.isMovingFromParentViewController || self.isBeingDismissed;
 	if (leaving)
 		[self cancelAllPhotoLoads];
 }

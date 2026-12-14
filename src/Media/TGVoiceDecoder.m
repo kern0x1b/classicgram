@@ -33,6 +33,26 @@ static void TGVoiceDecoderFillHeader(unsigned char *header, int rate, int channe
 	put32(header + 40, dataSize);
 }
 
+static BOOL TGVoiceDecoderWrite(NSFileHandle *handle, NSData *data) {
+	@try {
+		[handle writeData:data];
+		return YES;
+	} @catch (NSException *exception) {
+		NSLog(@"TGVoiceDecoder: write failed %@", exception);
+		return NO;
+	}
+}
+
+static BOOL TGVoiceDecoderSeekToStart(NSFileHandle *handle) {
+	@try {
+		[handle seekToFileOffset:0];
+		return YES;
+	} @catch (NSException *exception) {
+		NSLog(@"TGVoiceDecoder: seek failed %@", exception);
+		return NO;
+	}
+}
+
 + (NSString *)cacheNameForOpusPath:(NSString *)opusPath {
 	NSString *base = opusPath.lastPathComponent.stringByDeletingPathExtension;
 	NSMutableString *safe = [NSMutableString stringWithCapacity:base.length];
@@ -101,52 +121,49 @@ static void TGVoiceDecoderFillHeader(unsigned char *header, int rate, int channe
 	unsigned char header[44];
 	TGVoiceDecoderFillHeader(header, rate, channels, 0);
 
-	BOOL failed = NO;
+	BOOL failed = !TGVoiceDecoderWrite(handle, [NSData dataWithBytes:header length:sizeof(header)]);
 	unsigned long long dataBytes = 0;
-	@try {
-		[handle writeData:[NSData dataWithBytes:header length:sizeof(header)]];
 
-		opus_int16 buffer[5760 * 2];
-		NSInteger capacity = (int)(sizeof(buffer) / sizeof(buffer[0]));
-		if (channels == 1)
-			capacity = 5760;
+	opus_int16 buffer[5760 * 2];
+	NSInteger capacity = (int)(sizeof(buffer) / sizeof(buffer[0]));
+	if (channels == 1)
+		capacity = 5760;
 
-		for (;;) {
-			int link = -1;
-			NSInteger samples = (channels == 1)
-				? op_read(of, buffer, capacity, &link)
-				: op_read_stereo(of, buffer, capacity);
-			if (channels == 1 && samples > 0 && op_channel_count(of, link) != 1) {
-				NSLog(@"TGVoiceDecoder: unexpected channel change");
-				failed = YES;
-				break;
-			}
-			if (samples < 0) {
-				NSLog(@"TGVoiceDecoder: op_read failed (%ld)", (long)samples);
-				failed = YES;
-				break;
-			}
-			if (samples == 0)
-				break;
-			NSInteger length = (NSUInteger)samples * (NSUInteger)channels * sizeof(opus_int16);
-			NSData *chunk = [NSData dataWithBytesNoCopy:buffer length:length freeWhenDone:NO];
-			[handle writeData:chunk];
-			dataBytes += length;
-			if (dataBytes > 0xf0000000ull) {
-				NSLog(@"TGVoiceDecoder: stream too long");
-				failed = YES;
-				break;
-			}
+	while (!failed) {
+		int link = -1;
+		NSInteger samples = (channels == 1)
+			? op_read(of, buffer, capacity, &link)
+			: op_read_stereo(of, buffer, capacity);
+		if (channels == 1 && samples > 0 && op_channel_count(of, link) != 1) {
+			NSLog(@"TGVoiceDecoder: unexpected channel change");
+			failed = YES;
+			break;
 		}
-
-		if (!failed && dataBytes > 0) {
-			TGVoiceDecoderFillHeader(header, rate, channels, (uint32_t)dataBytes);
-			[handle seekToFileOffset:0];
-			[handle writeData:[NSData dataWithBytes:header length:sizeof(header)]];
+		if (samples < 0) {
+			NSLog(@"TGVoiceDecoder: op_read failed (%ld)", (long)samples);
+			failed = YES;
+			break;
 		}
-	} @catch (NSException *exception) {
-		NSLog(@"TGVoiceDecoder: write failed %@", exception);
-		failed = YES;
+		if (samples == 0)
+			break;
+		NSInteger length = (NSUInteger)samples * (NSUInteger)channels * sizeof(opus_int16);
+		NSData *chunk = [NSData dataWithBytesNoCopy:buffer length:length freeWhenDone:NO];
+		if (!TGVoiceDecoderWrite(handle, chunk)) {
+			failed = YES;
+			break;
+		}
+		dataBytes += length;
+		if (dataBytes > 0xf0000000ull) {
+			NSLog(@"TGVoiceDecoder: stream too long");
+			failed = YES;
+			break;
+		}
+	}
+
+	if (!failed && dataBytes > 0) {
+		TGVoiceDecoderFillHeader(header, rate, channels, (uint32_t)dataBytes);
+		failed = !TGVoiceDecoderSeekToStart(handle)
+			|| !TGVoiceDecoderWrite(handle, [NSData dataWithBytes:header length:sizeof(header)]);
 	}
 
 	[handle closeFile];

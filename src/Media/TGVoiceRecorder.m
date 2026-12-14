@@ -1,5 +1,4 @@
 #import "TGVoiceRecorder.h"
-#import "TGLazyFramework.h"
 #import "TGCall.h"
 #import <AVFoundation/AVFoundation.h>
 #include <opusenc.h>
@@ -77,9 +76,9 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 }
 
 - (void)deactivateSession {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	NSError *err = nil;
-	[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:&err];
+	[session setCategory:AVAudioSessionCategoryPlayback error:&err];
 	TGCallState call = [TGCall shared].state;
 	if (call == TGCallStateNone || call == TGCallStateEnded || call == TGCallStateFailed) {
 		err = nil;
@@ -95,21 +94,21 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 }
 
 - (BOOL)microphoneAccessDenied {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if (![session respondsToSelector:@selector(recordPermission)])
 		return NO;
 	return session.recordPermission == AVAudioSessionRecordPermissionDenied;
 }
 
 - (BOOL)microphoneAccessUndetermined {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if (![session respondsToSelector:@selector(recordPermission)])
 		return NO;
 	return session.recordPermission == AVAudioSessionRecordPermissionUndetermined;
 }
 
 - (BOOL)microphoneAccessAllowedRequestingIfNeeded {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
+	AVAudioSession *session = [AVAudioSession sharedInstance];
 	if (![session respondsToSelector:@selector(recordPermission)])
 		return YES;
 
@@ -142,8 +141,8 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 		return NO;
 
 	NSError *err = nil;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![session setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord) error:&err]) {
+	AVAudioSession *session = [AVAudioSession sharedInstance];
+	if (![session setCategory:AVAudioSessionCategoryPlayAndRecord error:&err]) {
 		NSLog(@"TGVoiceRecorder: audio session category: %@", err);
 		return NO;
 	}
@@ -153,7 +152,7 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 		return NO;
 	}
 
-	if ([session respondsToSelector:@selector(inputIsAvailable)] && !session.inputIsAvailable) {
+	if (!session.inputIsAvailable) {
 		NSLog(@"TGVoiceRecorder: no audio input available");
 		[self deactivateSession];
 		return NO;
@@ -163,17 +162,17 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	[[NSFileManager defaultManager] removeItemAtPath:self.pcmPath error:nil];
 
 	NSDictionary *settings = @{
-		TGAVString(AVFormatIDKey) : @(kAudioFormatLinearPCM),
-		TGAVString(AVSampleRateKey) : @(48000.0),
-		TGAVString(AVNumberOfChannelsKey) : @(1),
-		TGAVString(AVLinearPCMBitDepthKey) : @(16),
-		TGAVString(AVLinearPCMIsFloatKey) : @NO,
-		TGAVString(AVLinearPCMIsBigEndianKey) : @NO,
+		AVFormatIDKey : @(kAudioFormatLinearPCM),
+		AVSampleRateKey : @(48000.0),
+		AVNumberOfChannelsKey : @(1),
+		AVLinearPCMBitDepthKey : @(16),
+		AVLinearPCMIsFloatKey : @NO,
+		AVLinearPCMIsBigEndianKey : @NO,
 	};
 
 	err = nil;
 	NSURL *pcmURL = [NSURL fileURLWithPath:self.pcmPath];
-	self.recorder = [[TGAVClass(AVAudioRecorder) alloc] initWithURL:pcmURL settings:settings error:&err];
+	self.recorder = [[AVAudioRecorder alloc] initWithURL:pcmURL settings:settings error:&err];
 	if (!self.recorder || err) {
 		NSLog(@"TGVoiceRecorder: %@", err);
 		self.recorder = nil;
@@ -244,14 +243,8 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	}
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		NSString *oga = nil;
 		self.pendingWaveform = nil;
-		@try {
-			oga = [self encodePCMAtPath:pcmPath];
-		} @catch (NSException *exception) {
-			NSLog(@"TGVoiceRecorder: encode exception %@", exception);
-			oga = nil;
-		}
+		NSString *oga = [self encodePCMAtPath:pcmPath];
 		NSData *waveform = self.pendingWaveform;
 		self.pendingWaveform = nil;
 		[[NSFileManager defaultManager] removeItemAtPath:pcmPath error:nil];

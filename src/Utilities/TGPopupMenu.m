@@ -600,8 +600,7 @@ static NSTimeInterval sLastHideTime = 0;
 	_card.alpha = 1.0f;
 	_card.transform = CGAffineTransformMakeScale(0.1f, 0.1f);
 
-	if ([_card.layer respondsToSelector:@selector(setRasterizationScale:)])
-		_card.layer.rasterizationScale = [[UIScreen mainScreen] scale];
+	_card.layer.rasterizationScale = [[UIScreen mainScreen] scale];
 	_card.layer.shouldRasterize = YES;
 
 	UIView *card = _card;

@@ -43,7 +43,6 @@
 #import "UIView+SafeTint.h"
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
-#import "TGLazyFramework.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
 #import "TGDateUtils.h"
@@ -512,7 +511,7 @@
 		if (!path.length)
 			return;
 		NSError *error = nil;
-		AVAudioPlayer *player = [[TGAVClass(AVAudioPlayer) alloc]
+		AVAudioPlayer *player = [[AVAudioPlayer alloc]
 			initWithContentsOfURL:[NSURL fileURLWithPath:path]
 							error:&error];
 		if (!player || error) {
@@ -638,8 +637,7 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Stars_Transaction_Reaction_Post(), nil];
 	caption.tag = 79;
-	if ([caption respondsToSelector:@selector(setAlertViewStyle:)])
-		caption.alertViewStyle = UIAlertViewStylePlainTextInput;
+	caption.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[caption show];
 }
 
@@ -1069,8 +1067,7 @@
 		cancelButtonTitle:nil
 		otherButtonTitles:TGStr_PhotoEditor_Skip(), TGStr_MediaPicker_Send(), nil];
 	alert.tag = 97;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 

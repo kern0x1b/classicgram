@@ -799,8 +799,6 @@ void TGEmojiLogHealthOnce(void) {
 @implementation TGEmojiLabel
 
 - (NSAttributedString *)emojiStyledText {
-	if (![self respondsToSelector:@selector(attributedText)])
-		return nil;
 	NSAttributedString *styled = self.attributedText;
 	if (!styled.length)
 		return nil;

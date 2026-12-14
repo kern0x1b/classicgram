@@ -4,7 +4,6 @@
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -89,8 +88,7 @@
 								   if (!okButtonPressed)
 									   return;
 								   NSString *text = nil;
-								   if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-									   text = [weakAlert textFieldAtIndex:0].text;
+								   text = [weakAlert textFieldAtIndex:0].text;
 								   if (text.length == 0)
 									   return;
 								   [TGStoryService replyToStory:storyId
@@ -115,8 +113,7 @@
 								   }];
 							   }];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -1008,13 +1005,11 @@
 									   return;
 								   }
 								   NSString *text = nil;
-								   if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-									   text = [weakAlert textFieldAtIndex:0].text;
+								   text = [weakAlert textFieldAtIndex:0].text;
 								   [strongSelf reportWithOptionId:optionId text:(text ?: @"")];
 							   }];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 

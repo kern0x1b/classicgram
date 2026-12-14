@@ -32,7 +32,6 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>
@@ -831,8 +830,6 @@
 }
 
 - (NSString *)textFromAlert:(UIAlertView *)alert {
-	if (![alert respondsToSelector:@selector(textFieldAtIndex:)])
-		return nil;
 	return TGProfileText([alert textFieldAtIndex:0].text);
 }
 

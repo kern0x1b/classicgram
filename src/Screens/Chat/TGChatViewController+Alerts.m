@@ -23,8 +23,6 @@
 @implementation TGChatViewController (Alerts)
 
 - (NSString *)textInAlert:(UIAlertView *)alertView {
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		return @"";
 	return [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
@@ -309,11 +307,9 @@
 				 delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_MediaPicker_Send(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)]) {
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		if (self.venueGeocodedAddress.length)
-			[ask textFieldAtIndex:0].text = self.venueGeocodedAddress;
-	}
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	if (self.venueGeocodedAddress.length)
+		[ask textFieldAtIndex:0].text = self.venueGeocodedAddress;
 	ask.tag = kVenueAddressAlertTag;
 	[ask show];
 }
@@ -409,7 +405,7 @@
 		return;
 	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
 	NSString *text = @"";
-	if (wantsText && [alertView respondsToSelector:@selector(textFieldAtIndex:)])
+	if (wantsText)
 		text = [alertView textFieldAtIndex:0].text;
 	[self reportMessages:self.reportMessageIds
 				 optionId:self.reportTextOptionId

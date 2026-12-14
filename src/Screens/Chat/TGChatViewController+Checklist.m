@@ -59,8 +59,7 @@
 									  delegate:self
 							 cancelButtonTitle:TGStr_Common_Cancel()
 							 otherButtonTitles:TGStr_Common_Done(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kChecklistAddAlertTag;
 	[ask show];
 }
@@ -209,10 +208,8 @@
 										  delegate:self
 								 cancelButtonTitle:TGStr_Common_Cancel()
 								 otherButtonTitles:TGStr_Common_Done(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-	if ([ask respondsToSelector:@selector(textFieldAtIndex:)])
-		[ask textFieldAtIndex:0].text = text;
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[ask textFieldAtIndex:0].text = text;
 	ask.tag = kChecklistEditAlertTag;
 	[ask show];
 }

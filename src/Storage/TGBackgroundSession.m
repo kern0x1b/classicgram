@@ -219,13 +219,11 @@ static void TGVoipMarkPrimarySocket(int fd) {
 
 	self.launchedIntoBackground = YES;
 
-	if ([application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
-		__weak typeof(self) weakSelf = self;
-		UIBackgroundTaskIdentifier task = [application beginBackgroundTaskWithExpirationHandler:^{
-			[weakSelf endColdLaunchTask];
-		}];
-		self.coldLaunchTask = task;
-	}
+	__weak typeof(self) weakSelf = self;
+	UIBackgroundTaskIdentifier task = [application beginBackgroundTaskWithExpirationHandler:^{
+		[weakSelf endColdLaunchTask];
+	}];
+	self.coldLaunchTask = task;
 
 	BOOL installed = [self installKeepAliveWithSource:@"cold_launch"];
 
@@ -325,12 +323,10 @@ static void TGVoipMarkPrimarySocket(int fd) {
 	self.healthCheckRunning = YES;
 	NSInteger generation = ++self.healthCheckGeneration;
 
-	if ([application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
-		__weak typeof(self) weakSelf = self;
-		self.healthTask = [application beginBackgroundTaskWithExpirationHandler:^{
-			[weakSelf finishHealthCheck:generation reason:@"lease_expired" reconnect:NO];
-		}];
-	}
+	__weak typeof(self) weakSelf = self;
+	self.healthTask = [application beginBackgroundTaskWithExpirationHandler:^{
+		[weakSelf finishHealthCheck:generation reason:@"lease_expired" reconnect:NO];
+	}];
 
 	NSLog(@"BGSESSION health begin gen=%lu rxAge=%ld state=%d remaining=%.0f",
 		(unsigned long)generation, (long)age, (int)[TGClient shared].connectionState,

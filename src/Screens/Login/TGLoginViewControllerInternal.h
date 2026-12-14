@@ -97,8 +97,6 @@ static inline void tgStylePlaceholder(UITextField *field, UIFont *font, UIColor 
 	NSString *text = field.placeholder;
 	if (text.length == 0)
 		return;
-	if (![field respondsToSelector:@selector(setAttributedPlaceholder:)])
-		return;
 	NSMutableDictionary *attributes = [NSMutableDictionary dictionary];
 	if (colour != nil)
 		[attributes setObject:colour forKey:NSForegroundColorAttributeName];
