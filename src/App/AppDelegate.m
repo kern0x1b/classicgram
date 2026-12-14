@@ -783,8 +783,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installClientStorageHooks {
-	// The client asks the storage layer for its files through this object, and posts the background
-	// events that the storage layer's session observes. App wires both, nothing else does.
 	[TGClient shared].accountStorage = [TGAccountStorage shared];
 	self.clientStorageObserverTokens = [NSMutableArray array];
 	[self.clientStorageObserverTokens addObject:[TGClientTDLibHandleOpened observe:^(TGClientTDLibHandleOpenedPayload *payload) {
@@ -802,8 +800,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installAccountStateResetHooks {
-	// The client posts this synchronously during an account switch. The screens, views and media that
-	// hold per-account state clear it here, so the client never reaches up into them.
 	self.accountStateResetObserverToken = [TGClientAccountStateDidReset observe:^{
 		[TGStoryService cancelStoryPostsForAccountSwitch];
 		[TGStoryComposer cancelAllForAccountSwitch];
@@ -821,7 +817,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installMusicPlayerBarHooks {
-	// The player posts what it needs; the bar and the alert are UI, so the app shows them.
 	self.musicPlayerBarObserverToken = [TGMusicPlayerBarRequested observeOnMainQueue:^{
 		[TGMusicPlayerBar activate];
 	}];
@@ -1316,9 +1311,6 @@ static void TGWatchForIncomingCalls(void) {
 	[self.window setRootViewController:vc];
 }
 
-// The database key could not be obtained (revenant#231: the keychain answers -25308 on iOS 6), so TDLib has not
-// received its parameters and the loading screen would wait forever. The failure is shown with a retry and, when
-// an account is being added, a way back to the previous one.
 - (void)showDatabaseKeyFailureWithMessage:(NSString *)message {
 	UIViewController *vc = [[UIViewController alloc] init];
 	vc.view.backgroundColor = [UIColor colorWithRed:0.87f green:0.89f blue:0.92f alpha:1.0f];

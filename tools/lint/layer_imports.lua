@@ -1,9 +1,6 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
--- The layers, bottom up: the data model and the wire types; the wire and the calls; the TDLib client, which
--- Stores and Services consume; the stores and services; the views and companions; the screens and the app.
--- The utilities, theme, layout, media and storage sit where their importers and imports put them.
 local LAYER_RANK = {Model = 0, ["Wire/Types"] = 0, Wire = 1, Calls = 1, Utilities = 1, Theme = 1, Layout = 1,
     TDLibClient = 2, Stores = 3, Services = 3, Media = 3, Storage = 3, Views = 4, Companions = 4, App = 5}
 local SCREENS_RANK = 5
@@ -23,8 +20,6 @@ local function basename(relpath)
     return relpath:match("([^/]*)$")
 end
 
--- The folders of build/generated and the layer each one belongs to: the generated TDLib types are the wire
--- layer, the generated sender extension is the TDLib client, the generated screens are screens.
 local GENERATED_LAYER = {tdlib = "Wire", ["tdlib-senders"] = "TDLibClient", uigen_screens = "Screens",
     strings = "Model", localization = "Model"}
 local GENERATED_PREFIX = "@generated"
@@ -142,13 +137,10 @@ local function check_tdlib_schema(files)
     end)
 end
 
--- The update routes the generator writes. TGClient+UpdateHandling.m includes this file, so every class a route
--- messages is an edge of the TDLib client, whatever folder the generated file sits in.
 local UPDATE_DISPATCH = "build/generated/tdlib/TGUpdateDispatch.inc"
 local UPDATE_DISPATCH_IMPORTER = "TDLibClient"
 local ROUTE_RECEIVER = "%[%s*(TG%u%w*)%s"
 
--- The routes in `text` that message a class whose header sits above `importer`'s layer.
 local function route_violations(text, header_index, importer)
     local violations = {}
     local importer_rank = rank_for(importer)
@@ -242,7 +234,6 @@ function main(args)
     for _, file in ipairs(tree.walk(tree.src(), tree.all_sources(), {})) do
         files[#files + 1] = tree.relative(file):sub(#"src/" + 1)
     end
-    -- Generated headers are import targets, not importers: they are indexed under their folder's layer.
     local generated_root = path.join(tree.root(), "build", "generated")
     local generated = {}
     if os.isdir(generated_root) then

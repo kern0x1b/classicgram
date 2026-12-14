@@ -218,7 +218,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (void)setHasActiveLiveLocationShare:(BOOL)active;
 
-// Placeholder text for a content kind, as the Wire layer defines it.
 + (NSString *)placeholderTextForContentKind:(NSString *)kind;
 
 @end

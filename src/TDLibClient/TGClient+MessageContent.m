@@ -26,12 +26,11 @@ static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 }
 
 TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
-	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeCustomEmoji",
-		@"custom_emoji_id" : [NSString stringWithFormat:@"%lld", customEmojiId]});
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId].jsonRepresentation);
 }
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
-	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @(userId)});
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId].jsonRepresentation);
 }
 
 @implementation TGClient (MessageContent)
@@ -239,9 +238,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)hasMediaForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
+	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;

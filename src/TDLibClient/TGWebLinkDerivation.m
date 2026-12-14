@@ -21,6 +21,9 @@ BOOL TGWebLinkTypeSupported(TDInternalLinkType *type) {
 		case TDInternalLinkTypeKindInternalLinkTypeLiveStory:
 		case TDInternalLinkTypeKindInternalLinkTypeBusinessChat:
 		case TDInternalLinkTypeKindInternalLinkTypeChatSelection:
+		case TDInternalLinkTypeKindInternalLinkTypeBotInvite:
+		case TDInternalLinkTypeKindInternalLinkTypeTonConnect:
+		case TDInternalLinkTypeKindInternalLinkTypeTonWalletTransfer:
 			return NO;
 		case TDInternalLinkTypeKindInternalLinkTypeAuthenticationCode:
 		case TDInternalLinkTypeKindInternalLinkTypeBackground:

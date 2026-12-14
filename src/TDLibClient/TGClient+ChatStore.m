@@ -34,6 +34,20 @@ static BOOL TGChatStoreIsListPosition(TDChatPosition *position) {
 
 static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId) {
 	switch (kind) {
+		case TDUpdateKindUpdateAllowedBotUsernamePremiumSuffixes:
+		case TDUpdateKindUpdateChatTextCompositionParameters:
+		case TDUpdateKindUpdateNewInlineWidgetQuery:
+		case TDUpdateKindUpdateNewWidgetCopyQuery:
+		case TDUpdateKindUpdateNewWidgetQuery:
+		case TDUpdateKindUpdateSpeechRecognitionInFile:
+		case TDUpdateKindUpdateTonWalletGaslessTransfersInfo:
+		case TDUpdateKindUpdateTonWalletState:
+		case TDUpdateKindUpdateTonWalletTonConnectSession:
+		case TDUpdateKindUpdateTonWalletTonConnectSessionDisconnectRequired:
+		case TDUpdateKindUpdateWebProxyCarrierClosed:
+		case TDUpdateKindUpdateWebProxyCarrierData:
+		case TDUpdateKindUpdateWebProxyCarrierOpened:
+			break;
 		case TDUpdateKindUpdateChatReadOutbox:
 			[TGChatReadOutboxDidChange postObject:@(chatId) chatId:chatId];
 			break;

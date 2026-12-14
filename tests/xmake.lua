@@ -772,7 +772,7 @@ target("host-tests")
         add_files(source, {mflags = {"-Werror=switch"}})
     end
     add_includedirs(table.unpack(host_includes))
-    add_mflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
+    add_mflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter", "-Werror=switch", "-Werror=return-type")
     add_mxxflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
     add_frameworks("Foundation", "CoreGraphics", "CoreText", "Security", "SystemConfiguration")
     add_syslinks("c++", "z")

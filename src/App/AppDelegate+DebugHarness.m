@@ -83,6 +83,22 @@
 		if (table)
 			return table;
 	}
+	UIViewController *top = [self topControllerOnScreen];
+	return top ? [self firstTableViewIn:top.view] : nil;
+}
+
+- (UIAlertView *)alertViewOnScreenForHarness {
+	NSMutableArray<UIView *> *queue = [NSMutableArray array];
+	for (UIWindow *window in [UIApplication sharedApplication].windows)
+		if (!window.hidden)
+			[queue addObject:window];
+	while (queue.count) {
+		UIView *view = queue.firstObject;
+		[queue removeObjectAtIndex:0];
+		if ([view isKindOfClass:UIAlertView.class] && !view.hidden)
+			return (UIAlertView *)view;
+		[queue addObjectsFromArray:view.subviews];
+	}
 	return nil;
 }
 
@@ -178,8 +194,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		@"tdlog",
 	];
 	if (![harnessCommandsExemptFromPasscodeLock containsObject:host] &&
-		[[TGPasscodeLock shared] isLocked])
+		[[TGPasscodeLock shared] isLocked]) {
+		NSLog(@"harness: %@ ignored: passcode lock is on", host);
 		return YES;
+	}
 
 	if ([host isEqualToString:@"i18n"]) {
 		[self i18nDumpForLanguage:arg];
@@ -372,13 +390,48 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		return YES;
 	}
 
+	if ([host isEqualToString:@"alert"]) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			UIAlertView *alert = [self alertViewOnScreenForHarness];
+			if (!alert) {
+				NSLog(@"alert %@ refused: no alert on screen", arg);
+				return;
+			}
+			if (![arg isEqualToString:@"dismiss"]) {
+				NSLog(@"alert %@ refused: only alert/dismiss is allowed", arg);
+				return;
+			}
+			NSInteger cancel = alert.cancelButtonIndex;
+			if (cancel < 0 || cancel >= alert.numberOfButtons) {
+				NSLog(@"alert dismiss refused: %@ has no cancel button", alert.title ?: @"alert");
+				return;
+			}
+			[alert dismissWithClickedButtonIndex:cancel animated:NO];
+			NSLog(@"alert dismissed with its cancel button (%ld)", (long)cancel);
+		});
+		return YES;
+	}
+
 	if ([host isEqualToString:@"tab"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
+			UIAlertView *blocking = [self alertViewOnScreenForHarness];
+			if (blocking)
+				NSLog(@"tab %@: an alert is on screen (%@); the tab changes under it",
+					arg, blocking.title ?: @"no title");
 			UITabBarController *tabs = [self tabControllerForHarness];
 			NSInteger idx = [arg integerValue];
-			if (!tabs || idx < 0 || idx >= (NSInteger)tabs.viewControllers.count)
+			if (!tabs) {
+				NSLog(@"tab %ld ignored: no tab controller on screen", (long)idx);
 				return;
+			}
+			if (idx < 0 || idx >= (NSInteger)tabs.viewControllers.count) {
+				NSLog(@"tab %ld ignored: %lu tabs (%@)", (long)idx,
+					(unsigned long)tabs.viewControllers.count, NSStringFromClass(tabs.class));
+				return;
+			}
 			[tabs setSelectedIndex:(NSUInteger)idx];
+			NSLog(@"tab %ld selected: now %lu of %@", (long)idx,
+				(unsigned long)tabs.selectedIndex, NSStringFromClass(tabs.class));
 
 			UIViewController *chosen = tabs.viewControllers[idx];
 			if ([chosen isKindOfClass:UINavigationController.class])
@@ -526,8 +579,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			TDChat *c = chats[idx];
 
 			UITabBarController *tabs = [self tabControllerForHarness];
-			if (!tabs)
+			if (!tabs) {
+				NSLog(@"chatindex %ld ignored: no tab controller on screen", (long)idx);
 				return;
+			}
 			tabs.selectedIndex = kTabIndexChats;
 			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
