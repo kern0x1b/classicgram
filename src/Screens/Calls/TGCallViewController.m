@@ -13,6 +13,9 @@
 #import "TGCallService.h"
 #import "TGCallTonePlayer.h"
 #import "TGCallAudioRoute.h"
+#import "TGCallButton.h"
+#import "TGCallRatingView.h"
+#import "TGCallRatingSubmission.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -424,61 +427,8 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 
 - (UIButton *)buttonWithTitle:(NSString *)title asset:(NSString *)asset
 						frame:(CGRect)frame
-					   action:(SEL)action {
-	UIImage *raw = [UIImage imageNamed:[asset stringByAppendingString:@".png"]];
-	UIImage *rawHighlighted = [UIImage imageNamed:
-			[asset stringByAppendingString:@"_Highlighted.png"]];
-
-	BOOL centreStretch = [asset isEqualToString:@"MenuRedButton"];
-	NSInteger topCap = centreStretch ? (NSInteger)(raw.size.height / 2) : 0;
-	NSInteger topCapHighlighted = centreStretch ? (NSInteger)(rawHighlighted.size.height / 2) : 0;
-
-	UIImage *bg = [raw stretchableImageWithLeftCapWidth:(NSInteger)(raw.size.width / 2)
-										   topCapHeight:topCap];
-	UIImage *backgroundHighlighted = [rawHighlighted
-		stretchableImageWithLeftCapWidth:(NSInteger)(rawHighlighted.size.width / 2)
-							topCapHeight:topCapHighlighted];
-
-	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-	button.frame = frame;
-	button.exclusiveTouch = YES;
-	button.adjustsImageWhenDisabled = NO;
-	[button setBackgroundImage:bg forState:UIControlStateNormal];
-	[button setBackgroundImage:backgroundHighlighted forState:UIControlStateHighlighted];
-	[button setBackgroundImage:backgroundHighlighted forState:UIControlStateSelected];
-	[button setBackgroundImage:backgroundHighlighted
-					  forState:UIControlStateSelected | UIControlStateHighlighted];
-	[button setTitle:title forState:UIControlStateNormal];
-
-	if ([asset isEqualToString:@"GroupedActionButton"]) {
-		[button setTitleColor:[UIColor colorWithRed:0x4a / 255.0f green:0x65 / 255.0f
-											   blue:0x87 / 255.0f
-											  alpha:1.0f]
-					 forState:UIControlStateNormal];
-		[button setTitleShadowColor:[UIColor colorWithWhite:1.0f alpha:0.45f]
-						   forState:UIControlStateNormal];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-		[button setTitleShadowColor:[UIColor clearColor] forState:UIControlStateHighlighted];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateSelected];
-		[button setTitleShadowColor:[UIColor clearColor] forState:UIControlStateSelected];
-		[button setTitleColor:[UIColor whiteColor]
-					 forState:UIControlStateSelected | UIControlStateHighlighted];
-		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		button.titleLabel.shadowOffset = CGSizeMake(0, 1);
-	} else {
-		BOOL green = [asset isEqualToString:@"GroupedActionButtonGreen"];
-		UIColor *shadow = green
-			? [UIColor colorWithRed:0x12 / 255.0f green:0x46 / 255.0f blue:0x06 / 255.0f alpha:0.3f]
-			: [UIColor colorWithRed:0xa1 / 255.0f green:0x06 / 255.0f blue:0x03 / 255.0f alpha:0.5f];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-		[button setTitleShadowColor:shadow forState:UIControlStateNormal];
-		[button setTitleShadowColor:shadow forState:UIControlStateHighlighted];
-		button.titleLabel.font = [UIFont boldSystemFontOfSize:green ? 16 : 17];
-		button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-	}
-
-	[button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+					       action:(SEL)action {
+	UIButton *button = [TGCallButton buttonWithTitle:title asset:asset frame:frame target:self action:action];
 	[self.view addSubview:button];
 	return button;
 }
@@ -694,120 +644,14 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	}];
 
 	CGFloat top = CGRectGetMaxY(statusFrame) + 12;
-	self.ratingPanel = [[UIView alloc] initWithFrame:
+	self.ratingView = [[TGCallRatingView alloc] initWithFrame:
 			CGRectMake(0, top, b.size.width, b.size.height - top)];
-	self.ratingPanel.backgroundColor = [UIColor clearColor];
-	self.ratingPanel.alpha = 0.0f;
-	[self.view addSubview:self.ratingPanel];
-
-	UIColor *chromeShadow = [UIColor colorWithRed:0x32 / 255.0f green:0x3c / 255.0f
-											 blue:0x4a / 255.0f
-											alpha:1.0f];
-
-	self.ratingTitleLabel = [[UILabel alloc] initWithFrame:CGRectMake(9, 0, b.size.width - 18, 40)];
-	self.ratingTitleLabel.numberOfLines = 2;
-	self.ratingTitleLabel.text = TGStr_Calls_RatingTitle();
-	self.ratingTitleLabel.font = [UIFont boldSystemFontOfSize:17];
-	self.ratingTitleLabel.textColor = [UIColor whiteColor];
-	self.ratingTitleLabel.shadowColor = chromeShadow;
-	self.ratingTitleLabel.shadowOffset = CGSizeMake(0, 1);
-	self.ratingTitleLabel.textAlignment = NSTextAlignmentCenter;
-	self.ratingTitleLabel.backgroundColor = [UIColor clearColor];
-	[self.ratingPanel addSubview:self.ratingTitleLabel];
-
-	self.starButtons = [NSMutableArray array];
-	CGFloat starsWidth = 246;
-	CGFloat starsHeight = 38;
-	CGFloat starsY = 46;
-	CGFloat starsX = (CGFloat)(int)((b.size.width - starsWidth) / 2);
-	UIView *starsStrip = [[UIView alloc] initWithFrame:
-			CGRectMake(starsX, starsY, starsWidth, starsHeight)];
-	starsStrip.backgroundColor = [UIColor clearColor];
-	[starsStrip addGestureRecognizer:[[UIPanGestureRecognizer alloc]
-										 initWithTarget:self
-												 action:@selector(handleStarPan:)]];
-	[self.ratingPanel addSubview:starsStrip];
-	for (NSInteger i = 0; i < 5; i++) {
-		UIButton *star = [UIButton buttonWithType:UIButtonTypeCustom];
-		star.frame = CGRectMake(18 + 42 * i, 0, 42, starsHeight);
-		star.tag = i + 1;
-		star.exclusiveTouch = YES;
-		star.adjustsImageWhenHighlighted = NO;
-		star.backgroundColor = [UIColor clearColor];
-		star.titleLabel.font = [UIFont systemFontOfSize:30];
-		[star setTitle:@"☆" forState:UIControlStateNormal];
-		star.accessibilityLabel = TGStr_Call_RatingStars(star.tag);
-		[star setTitleColor:[UIColor colorWithWhite:1.0f alpha:0.6f] forState:UIControlStateNormal];
-		[star addTarget:self action:@selector(starPressed:)
-			forControlEvents:UIControlEventTouchUpInside];
-		[starsStrip addSubview:star];
-		[self.starButtons addObject:star];
-	}
-
-	CGFloat y = starsY + starsHeight + 8;
-	self.problemButtons = [NSMutableArray array];
-	NSArray *titles = [NSArray arrayWithObjects:
-			TGStr_CallFeedback_ReasonEcho(),
-		TGStr_CallFeedback_ReasonNoise(),
-		TGStr_CallFeedback_ReasonInterruption(),
-		TGStr_CallFeedback_ReasonDistortedSpeech(),
-		TGStr_CallFeedback_ReasonSilentRemote(),
-		TGStr_CallFeedback_ReasonDropped(), nil];
-	CGFloat cellWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
-	for (NSInteger i = 0; i < [titles count]; i++) {
-		CGFloat px = (i % 2 == 0) ? 9 : (b.size.width - 9 - cellWidth);
-		CGFloat py = y + (CGFloat)(int)(i / 2) * 45;
-		UIButton *chip = [self ratingButtonWithTitle:[titles objectAtIndex:i]
-											   asset:@"GroupedActionButton"
-											   frame:CGRectMake(px, py, cellWidth, 43)
-											  action:@selector(problemPressed:)];
-		chip.tag = (NSInteger)i;
-		chip.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		chip.hidden = YES;
-		[self.problemButtons addObject:chip];
-	}
-
-	CGRect plateFrame = CGRectMake(9, y + 3 * 45 + 4, b.size.width - 18, 43);
-	UIImage *rawInput = [UIImage imageNamed:@"LoginInput.png"];
-	self.commentBackgroundView = [[UIImageView alloc] initWithImage:
-			[rawInput stretchableImageWithLeftCapWidth:(NSInteger)(rawInput.size.width / 2)
-										  topCapHeight:0]];
-	self.commentBackgroundView.frame = plateFrame;
-	self.commentBackgroundView.hidden = YES;
-	[self.ratingPanel addSubview:self.commentBackgroundView];
-
-	self.commentField = [[UITextField alloc] initWithFrame:
-			CGRectMake(plateFrame.origin.x + 9, plateFrame.origin.y + 10,
-				plateFrame.size.width - 20, 22)];
-	self.commentField.borderStyle = UITextBorderStyleNone;
-	self.commentField.backgroundColor = [UIColor colorWithWhite:0xf5 / 255.0f alpha:1.0f];
-	self.commentField.font = [UIFont systemFontOfSize:16];
-	self.commentField.placeholder = TGStr_Calls_RatingFeedback();
-	self.commentField.returnKeyType = UIReturnKeyDone;
-	self.commentField.autocorrectionType = UITextAutocorrectionTypeDefault;
-	self.commentField.clearButtonMode = UITextFieldViewModeWhileEditing;
-	TGStyleTextField(self.commentField);
-	self.commentField.delegate = self;
-	self.commentField.hidden = YES;
-	[self.ratingPanel addSubview:self.commentField];
-
-	CGFloat baseline = b.size.height - 20 - self.ratingPanel.frame.origin.y;
-	CGFloat buttonWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
-	CGRect laterFrame = CGRectMake(9, baseline - 43, buttonWidth, 43);
-	CGRect sendFrame = CGRectMake(b.size.width - 9 - buttonWidth, baseline - 43, buttonWidth, 43);
-	self.laterButton = [self ratingButtonWithTitle:TGStr_Common_NotNow()
-											 asset:@"GroupedActionButton"
-											 frame:laterFrame
-											action:@selector(skipRating)];
-	self.sendButton = [self ratingButtonWithTitle:TGStr_CallFeedback_Send()
-											asset:@"GroupedActionButtonGreen"
-											frame:sendFrame
-										   action:@selector(submitRating)];
-	self.sendButton.enabled = NO;
-	self.sendButton.alpha = 0.7f;
+	self.ratingView.delegate = self;
+	self.ratingView.alpha = 0.0f;
+	[self.view addSubview:self.ratingView];
 
 	[UIView animateWithDuration:0.2 animations:^{
-		self.ratingPanel.alpha = 1.0f;
+		self.ratingView.alpha = 1.0f;
 	}];
 }
 
@@ -907,33 +751,39 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	self.laterButton.enabled = NO;
 	self.statusLabel.text = TGStr_Call_RatingSending();
 
-	if (self.stars > 0 && self.stars < 4)
-		[TGCallService sendCallDebugInformation:[self callDebugInformation]
-									  forCallId:self.lastCallId
-									 completion:nil];
-
 	__weak typeof(self) weakSelf = self;
-	[TGCallService rateCallId:self.lastCallId
-					   rating:self.stars
-					  comment:comment
-		problems:[self selectedProblems]
-				   completion:^(TDError *error) {
-					   TGCallViewController *strongSelf = weakSelf;
-					   if (strongSelf == nil)
-						   return;
-					   strongSelf.statusLabel.text = !error ? TGStr_CallFeedback_Success()
-														: TGStr_Call_RatingSendFailed();
-					   [strongSelf closeRating];
-				   }];
+	[TGCallRatingSubmission submitForCallId:self.lastCallId
+								   duration:self.lastDuration
+									  stars:ratingView.stars
+								   problems:ratingView.selectedProblems
+									comment:ratingView.comment
+								 completion:^(TDError *error) {
+		TGCallViewController *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		strongSelf.statusLabel.text = !error ? TGStr_CallFeedback_Success()
+											 : TGStr_Call_RatingSendFailed();
+		[strongSelf closeRating];
+	}];
 }
 
-- (void)skipRating {
-	[self.commentField resignFirstResponder];
+- (void)ratingViewDidSkip:(TGCallRatingView *)ratingView {
 	[self closeRating];
 }
 
-- (void)closeRating {
-	if (!self.rating)
+- (void)ratingView:(TGCallRatingView *)ratingView commentEditingDidChange:(BOOL)editing {
+	if (editing) {
+		if (self.keyboardShift > 0)
+			return;
+		CGFloat needed = CGRectGetMaxY(self.view.bounds) - 216 - (ratingView.commentBottom + 8);
+		if (needed >= 0)
+			return;
+		self.keyboardShift = -needed;
+		CGRect frame = self.view.frame;
+		frame.origin.y -= self.keyboardShift;
+		[UIView animateWithDuration:0.25 animations:^{
+			self.view.frame = frame;
+		}];
 		return;
 	self.rating = NO;
 	[UIView animateWithDuration:0.2 animations:^{
@@ -945,26 +795,6 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	}];
 }
 
-- (BOOL)textFieldShouldReturn:(UITextField *)textField {
-	[textField resignFirstResponder];
-	return NO;
-}
-
-- (void)textFieldDidBeginEditing:(UITextField *)textField {
-	if (self.keyboardShift > 0)
-		return;
-	CGFloat needed = CGRectGetMaxY(self.view.bounds) - 216 - (self.ratingPanel.frame.origin.y + CGRectGetMaxY(self.commentBackgroundView.frame) + 8);
-	if (needed >= 0)
-		return;
-	self.keyboardShift = -needed;
-	CGRect frame = self.view.frame;
-	frame.origin.y -= self.keyboardShift;
-	[UIView animateWithDuration:0.25 animations:^{
-		self.view.frame = frame;
-	}];
-}
-
-- (void)textFieldDidEndEditing:(UITextField *)textField {
 	if (self.keyboardShift <= 0)
 		return;
 	CGRect frame = self.view.frame;
@@ -973,6 +803,20 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	[UIView animateWithDuration:0.25 animations:^{
 		self.view.frame = frame;
 	}];
+}
+
+- (void)closeRating {
+	if (!self.rating)
+		return;
+	self.rating = NO;
+	TGCallRatingView *ratingView = self.ratingView;
+	self.ratingView = nil;
+	[UIView animateWithDuration:0.2 animations:^{
+		ratingView.alpha = 0.0f;
+	} completion:^(BOOL finished) {
+		[ratingView removeFromSuperview];
+	}];
+	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:0.8];
 }
 
 - (void)dismissNow {
