@@ -594,7 +594,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 77;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)pickStoryPhotoFromCamera:(BOOL)camera {
@@ -627,7 +627,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 78;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)askStoryCaption {
@@ -1148,6 +1148,7 @@
 }
 
 - (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor {
+	[self anchorSheetToView:anchor];
 	if ([action isEqualToString:@"story"]) {
 		[self postStoryTapped];
 		return;
@@ -1334,6 +1335,7 @@
 #pragma mark actions
 
 - (void)selectDetailsModel:(NSDictionary *)model {
+	[self anchorSheetToRowWithIdentifier:[NSString stringWithFormat:@"details_%@", model[@"key"]]];
 	NSString *label = model[@"key"];
 	if ([label hasPrefix:@"detail-"])
 		label = [label substringFromIndex:[@"detail-" length]];
@@ -1372,6 +1374,7 @@
 }
 
 - (void)selectManageModel:(NSDictionary *)model {
+	[self anchorSheetToRowWithIdentifier:[NSString stringWithFormat:@"manage_%@", model[@"key"]]];
 	NSString *action = model[@"key"];
 	if ([action hasPrefix:@"manage-"])
 		action = [action substringFromIndex:[@"manage-" length]];
@@ -1413,6 +1416,7 @@
 }
 
 - (void)deleteContact {
+	[self anchorSheetToRowWithIdentifier:@"delete"];
 	[self deleteContactTapped];
 }
 
