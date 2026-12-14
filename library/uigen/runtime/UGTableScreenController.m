@@ -1458,6 +1458,15 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		row.focusAction();
 }
 
+- (void)textFieldDidEndEditing:(UITextField *)field {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:UGTableScreenCellContaining(field)];
+	if (!indexPath)
+		return;
+	UGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.blurAction)
+		row.blurAction();
+}
+
 - (void)removeControlTapped:(UIButton *)sender {
 	NSIndexPath *indexPath = [self.tableView indexPathForCell:UGTableScreenCellContaining(sender)];
 	if (!indexPath)

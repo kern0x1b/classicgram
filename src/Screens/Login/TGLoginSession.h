@@ -47,7 +47,17 @@ extern const NSInteger TGLoginDefaultCodeLength;
 
 + (NSInteger)codeLengthForReportedLength:(NSInteger)reported;
 
++ (NSDictionary<NSString *, NSString *> *)dialCodes;
+
++ (NSString *)dialCodeForCountryId:(NSString *)countryId;
+
++ (NSString *)countryIdForDialCode:(NSString *)dialCode preferring:(NSString *)preferredId;
+
++ (NSString *)fullPhoneForDialDigits:(NSString *)dialDigits nationalDigits:(NSString *)nationalDigits;
+
 + (NSString *)digitsOnly:(NSString *)string;
+
++ (NSString *)digitsOnly:(NSString *)string limit:(NSUInteger)limit;
 
 + (BOOL)hasSubmittableInput:(NSString *)text
                     forStep:(TGLoginStep)step

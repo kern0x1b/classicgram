@@ -18,6 +18,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)start;
 - (void)finish;
 
+- (void)showPhoneStep;
+- (void)leavePhoneStep;
+
 @end
 
 NS_ASSUME_NONNULL_END

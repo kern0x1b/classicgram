@@ -198,6 +198,7 @@
         "disabled": "bool",
         "focus": "bool",
         "onSubmit": "event:none",
+        "onBlur": "event:none",
         "removeTitle": "text",
         "removable": "bool",
         "onRemove": "event:none",
