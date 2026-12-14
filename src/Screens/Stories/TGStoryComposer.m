@@ -522,7 +522,9 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	_optionsNavigation = [[UINavigationController alloc] initWithRootViewController:_options];
 	[[TGTheme shared] styleNavigationBar:_optionsNavigation.navigationBar];
-	[_host tg_presentListController:_optionsNavigation fromRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		_optionsNavigation.modalPresentationStyle = UIModalPresentationFormSheet;
+	[_host presentViewController:_optionsNavigation animated:YES completion:nil];
 }
 
 - (void)pushAreaEditorWithApply:(void (^)(NSArray *areas))applyAreas {
