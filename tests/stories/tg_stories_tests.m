@@ -8,6 +8,8 @@
 #import "TDInputStoryContentVideo.h"
 #import "TDInputStoryContentPhoto.h"
 #import "TDInputFileId.h"
+#import "TGChannelsDerivation.h"
+#import "TGStoryGraph.h"
 #import "TDInputStoryArea.h"
 #import "TDInputStoryAreaType.h"
 #import "TDAreaPosition.h"
@@ -113,25 +115,27 @@ TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphData", @{
 		@"json_data" : @"{\"x\":1}",
 	})];
-	NSDictionary *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
-	TGTestExpectTrue(&outcome, [fromData[@"json"] isEqualToString:@"{\"x\":1}"],
+	TGStoryGraph *fromData = [TGStoryGraph graphWithKey:@"story_interaction_graph" title:@"Views" graph:data];
+	TGTestExpectTrue(&outcome, [TGChannelsGraphJson(fromData.graph) isEqualToString:@"{\"x\":1}"],
 			"a data graph keeps its json");
-	TGTestExpectTrue(&outcome, [fromData[@"key"] isEqualToString:@"story_interaction_graph"],
+	TGTestExpectTrue(&outcome, [fromData.key isEqualToString:@"story_interaction_graph"],
 			"a data graph keeps its key");
+	TGTestExpectTrue(&outcome, [fromData.title isEqualToString:@"Views"],
+			"a data graph keeps its title");
 
 	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphAsync", @{
 		@"token" : @"abc",
 	})];
-	NSDictionary *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
-	TGTestExpectTrue(&outcome, [fromAsync[@"token"] isEqualToString:@"abc"],
+	TGStoryGraph *fromAsync = [TGStoryGraph graphWithKey:@"story_reaction_graph" title:@"Reactions" graph:async];
+	TGTestExpectTrue(&outcome, [TGChannelsGraphToken(fromAsync.graph) isEqualToString:@"abc"],
 			"an async graph keeps its token");
 
 	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{
 		@"error_message" : @"not available",
 	})];
-	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", failed) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryGraph graphWithKey:@"story_reaction_graph" title:@"Reactions" graph:failed] == nil,
 			"a graph that failed to load has no entry");
-	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", nil) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryGraph graphWithKey:@"story_reaction_graph" title:@"Reactions" graph:nil] == nil,
 			"a missing graph has no entry");
 
 	return outcome;

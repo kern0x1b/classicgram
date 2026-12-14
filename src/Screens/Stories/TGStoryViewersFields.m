@@ -1,12 +1,12 @@
 #import "TGStoryViewersFields.h"
+#import "TGStoryViewer.h"
 #import "TGStoryHelpers.h"
 
-NSString *TGStoryViewersTitle(NSDictionary *viewer) {
-	NSString *name = TGStoryString(viewer, @"name");
-	NSString *emoji = TGStoryString(viewer, @"emoji");
-	return emoji.length > 0 ? [NSString stringWithFormat:@"%@  %@", name, emoji] : name;
+NSString *TGStoryViewersTitle(TGStoryViewer *viewer) {
+	NSString *emoji = viewer.emoji;
+	return emoji.length > 0 ? [NSString stringWithFormat:@"%@  %@", viewer.name, emoji] : viewer.name;
 }
 
-NSString *TGStoryViewersSubtitle(NSDictionary *viewer) {
-	return TGStoryAgeText((int)TGStoryNumber(viewer, @"date"));
+NSString *TGStoryViewersSubtitle(TGStoryViewer *viewer) {
+	return TGStoryAgeText((int)viewer.date);
 }

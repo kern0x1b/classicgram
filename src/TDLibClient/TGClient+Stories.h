@@ -8,6 +8,8 @@
 @class TGStoryRow;
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
+@class TGStoryViewer;
+@class TGStoryGraph;
 @class TDInputStoryArea;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -40,7 +42,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *viewers, NSString *nextOffset, NSInteger total,
+			completion:(void (^ _Nullable)(NSArray<TGStoryViewer *> *viewers, NSString *nextOffset, NSInteger total,
 				TDError *_Nullable error))completion;
 
 - (void)viewersOfStory:(NSInteger)storyId
@@ -48,7 +50,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *viewers, NSString *nextOffset, NSInteger total,
+			completion:(void (^ _Nullable)(NSArray<TGStoryViewer *> *viewers, NSString *nextOffset, NSInteger total,
 				TDError *_Nullable error))completion;
 
 - (void)replyToStory:(NSInteger)storyId
@@ -205,7 +207,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)statisticsForStory:(NSInteger)storyId
 					inChat:(int64_t)chatId
 					isDark:(BOOL)isDark
-				completion:(void (^ _Nullable)(NSArray *graphs, TDError *_Nullable error))completion;
+				completion:(void (^ _Nullable)(NSArray<TGStoryGraph *> *graphs, TDError *_Nullable error))completion;
 
 #pragma mark - reporting and notifications
 

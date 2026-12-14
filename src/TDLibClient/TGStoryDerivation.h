@@ -25,7 +25,6 @@ TDInputStoryArea *_Nullable TGStoryInputArea(NSString *_Nullable kind,
 	double xPercent, double yPercent, double widthPercent, double heightPercent,
 	double latitude, double longitude, NSString *_Nullable url,
 	int64_t chatId, int64_t messageId, NSString *_Nullable reactionEmoji);
-NSDictionary *_Nullable TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *_Nullable graph);
 BOOL TGStoryIsVideo(TDStory *_Nullable story);
 TDStoryVideo *_Nullable TGStoryVideoOf(TDStory *_Nullable story);
 NSNumber *_Nullable TGStoryPhotoFileIdOf(TDStory *_Nullable story);

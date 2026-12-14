@@ -17,6 +17,8 @@
 #import "TGStoryRow.h"
 #import "TGStoryForward.h"
 #import "TGStoryHiddenPoster.h"
+#import "TGStoryViewer.h"
+#import "TGStoryGraph.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -73,7 +75,7 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 @interface TGClient (StoriesInternal)
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
 - (void)handleFoundStories:(TDFoundStories *)result
 					 error:(TDError *)error
 				completion:(void (^)(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error))completion;
@@ -132,33 +134,17 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
+	NSMutableArray<TGStoryViewer *> *out = [NSMutableArray array];
 	for (TDStoryInteraction *one in interactions) {
 		int64_t actorId = TGStorySenderIdOf(one.actorId);
-		NSString *kind = @"view";
-		switch (one.type.kind) {
-			case TDStoryInteractionTypeKindStoryInteractionTypeForward:
-				kind = @"forward";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
-				kind = @"repost";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeView:
-			case TDStoryInteractionTypeKindUnknown:
-				break;
-		}
 		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]
 			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType
 			: nil;
-		[out addObject:@{
-			@"id" : @(actorId),
-			@"name" : TGStorySenderName(self, actorId),
-			@"date" : @(one.interactionDate),
-			@"emoji" : TGStoryReactionEmojiOf(reaction),
-			@"kind" : kind,
-			@"blocked" : @(one.blockList != nil),
-		}];
+		[out addObject:[[TGStoryViewer alloc] initWithActorId:actorId
+														 name:TGStorySenderName(self, actorId)
+														emoji:TGStoryReactionEmojiOf(reaction)
+														 date:one.interactionDate]];
 	}
 	return out;
 }
@@ -167,7 +153,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetStoryInteractions alloc] initWithStoryId:(int32_t)storyId
 																 query:@""
@@ -193,7 +179,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatStoryInteractions alloc] initWithStoryPosterChatId:chatId
 																			 storyId:(int32_t)storyId
@@ -662,13 +648,15 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *graphs = [NSMutableArray array];
-			NSDictionary *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
-				result.storyInteractionGraph);
+			NSMutableArray<TGStoryGraph *> *graphs = [NSMutableArray array];
+			TGStoryGraph *interaction = [TGStoryGraph graphWithKey:@"story_interaction_graph"
+															 title:TGStr_Stats_ViewsAndShares()
+															 graph:result.storyInteractionGraph];
 			if (interaction)
 				[graphs addObject:interaction];
-			NSDictionary *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
-				result.storyReactionGraph);
+			TGStoryGraph *reaction = [TGStoryGraph graphWithKey:@"story_reaction_graph"
+														  title:@"Reactions"
+														  graph:result.storyReactionGraph];
 			if (reaction)
 				[graphs addObject:reaction];
 			completion(graphs, nil);
