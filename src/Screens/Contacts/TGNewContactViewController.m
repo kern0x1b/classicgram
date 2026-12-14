@@ -12,6 +12,7 @@
 #import "TDError.h"
 #import "TDUser.h"
 #import <AddressBook/AddressBook.h>
+#import "TGFlavorHooks.h"
 
 @interface TGNewContactPhoneEntry : NSObject
 
@@ -403,11 +404,7 @@
 }
 
 - (void)saveToAddressBookFirst:(NSString *)first last:(NSString *)last phones:(NSArray *)phones {
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	UIImage *photo = self.avatarImage;
@@ -450,11 +447,7 @@
 	NSString *targetDigits = [self digitsOf:phone];
 	if (!targetDigits.length)
 		return;
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {

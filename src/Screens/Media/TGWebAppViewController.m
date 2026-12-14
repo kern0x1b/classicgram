@@ -1,4 +1,5 @@
 #import "TGWebAppViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGWebAppBridge.h"
 #import "TGWebAppService.h"
 #import "TDLib.h"
@@ -218,7 +219,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 			[self closeTapped];
 			break;
 		case TGWebAppEventKindOpenLink:
-			[[UIApplication sharedApplication] openURL:event.link];
+			TGOutwardOpenURL(event.link);
 			break;
 		case TGWebAppEventKindOpenTgLink:
 			[self openTelegramLink:event.telegramLink];

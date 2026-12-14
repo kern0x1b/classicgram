@@ -1,6 +1,4 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
+#import "TGFlavorHooks.h"
 #import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -102,7 +100,7 @@
 	if ([self phonebookAccessDenied])
 		return;
 
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	self.importing = YES;
@@ -219,14 +217,7 @@
 }
 
 - (void)shareInviteLinkDirectly {
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ [self inviteMessageText] ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
-#endif
+	TGOutwardShare(self, @[ [self inviteMessageText] ]);
 }
 
 - (void)inviteFriendsTapped {
@@ -237,11 +228,7 @@
 		[self shareInviteLinkDirectly];
 		return;
 	}
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book) {
 		[self shareInviteLinkDirectly];
 		return;

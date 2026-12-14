@@ -244,11 +244,14 @@ the generated table (section 1), so a new function in a schema bump answers 501 
      `demo/config` first on the include path, so `api_id.h` resolves there and the real header is never opened. The
      demo target also skips the check for `src/Resources/Config/tg_config.h`, so it builds on a machine without
      credentials.
-  5. `TG_DEMO` is defined for this target only. The demo-only guards are `#ifdef TG_DEMO` branches (section 4.1, below).
+  5. `TG_DEMO` is not defined anywhere. The debug scheme comes from the bundle: `TGDebugURLScheme()` reads the
+     `CFBundleURLTypes` entry named `com.kern0x1b.telegram.devrun`, which is `telegramdev` in `Info.plist` and
+     `telegramdemo` in the demo's generated plist. The demo app replaces
+     `src/Utilities/TGFlavorHooks.m` (see the outward actions above).
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
   8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
-     The harness URL scheme in the demo is `telegramdemo://` (`src/App/TGDebugScheme.h`). The harness build keeps
+     The harness URL scheme in the demo is `telegramdemo://` (the bundle's devrun entry). The harness build keeps
      `telegramdev://`.
   9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one
      scheme, `telegramdemo`. `tools/demo/generate.lua` writes it, and `xmake.lua:625` selects it for this target. The
@@ -257,24 +260,17 @@ the generated table (section 1), so a new function in a schema bump answers 501 
 - Isolation: a different bundle id gives a different sandbox (Documents, Caches), keychain group and
   `NSUserDefaults`. The mock never opens a database directory and ignores the encryption key the app passes.
 - Marker: home-screen name "Telegram DEMO", TDLib `version` option `demo`, and a "DEMO" footer under the Settings
-  root (`TGRootSettingsViewController`, `viewDidLoad`, `TGDemoFooterView`, 60 points, demo build only).
-- Outward actions are refused in the demo build with one shared helper, `TGDemoRefuseOutwardAction()`
-  (`demo/app/TGDemoSupport.m`). It shows an alert, "Not available in demo", and does nothing else. It is called at 11
-  sites, all under `#ifdef TG_DEMO`:
-  - `UIActivityViewController`, 4 sites in 4 files: `TGContactsViewController+Import` (invite link),
-    `TGContactsViewController+ContactLink`, `TGInviteFriendsViewController` (fallback share), `TGStarsViewController+Taps`.
-  - `MFMessageComposeViewController`, 1 site: `TGInviteFriendsViewController`, the invite composer, found through
-    `NSClassFromString`. Its class lookup is also `#ifndef TG_DEMO`.
-  - `openURL:`, 6 sites in 4 files: `TGStoriesViewController+Dismissal` (map), `TGProfileViewController+Table` (`tel:`
-    and `facetime:`), `TGQRViewController` (scanned link), and three in `TGWebViewController` (open in Safari, link
-    click, and the URL it is given).
-  - Web views: `TGWebViewController` and `TGPaymentWebViewController` fail to load with
-    `NSURLErrorNotConnectedToInternet` (commit 3).
-  - Device contacts: the phonebook reports denied or empty (commit 3).
-  The real build's code is not changed by any of these (section 7).
-- The real app's compiled code is unchanged by commit 5 as well. The scheme is a macro, `TG_DEBUG_SCHEME`, in
-  `src/App/TGDebugScheme.h`: in the harness build it expands to the same `@"telegramdev"` literal as before.
-  Section 7 has the object-file proof.
+  root (`TGRootSettingsViewController`, `viewDidLoad`, `TGSettingsFooterView`, 60 points, demo build only).
+- Every outward action and every build-dependent answer goes through one point, `src/Utilities/TGFlavorHooks.h`:
+  `TGOutwardOpenURL`, `TGOutwardShare`, `TGOutwardPresentSMSComposer`, `TGOutwardPresentContactPicker`,
+  `TGOutwardContactsAuthorizationStatus`, `TGOutwardCreateAddressBook`, `TGOutwardWebLoadError`, and `TGSettingsFooterView`.
+  The screens call them without any `#ifdef`. The real implementation is `src/Utilities/TGFlavorHooks.m`.
+- The demo build replaces that file with `demo/app/TGFlavorHooks.m`. `xmake.lua` leaves the real file out of the demo
+  target (`flavour_excluded`), so the same names are defined once. In the demo the outward functions show the alert
+  "Not available in demo", the contacts status is denied, the address book is NULL, web loads fail with
+  `NSURLErrorNotConnectedToInternet`, and the settings footer is the DEMO label.
+- No `#ifdef TG_DEMO` and no scheme define remain. `TGDebugURLScheme()` (`src/App/TGDebugScheme.m`) is the one place
+  that reads the scheme, from the bundle. The object-file proof is in section 8.
 - Size: the bundle is 41,600 KiB on disk (`du -sk` of `TelegramDemo.app`), of which the armv7 binary is 14.4 MB. The media are 31 files.
 
 ### 4.2 Install on a device (runbook)
@@ -374,8 +370,8 @@ After launch, the device should show:
 - Mock: Objective-C in `demo/mock`, 298 lines in all: the index 157 (`tg_demo_index.m`), the session 76, the C ABI 34, and the headers 31.
   The query runtime is `tools/tdlib/fake/runtime/tg_demo_query.{h,m}`, 445 lines. Together they are 743 lines of hand-written ObjC.
   `NSJSONSerialization` parses and writes, so no JSON parser is hand-written. The store and the handler table are gone (stage 2).
-- App side: `demo/app/` is 23 lines (the helper and the footer view). The guards are `#ifdef TG_DEMO` branches in 14
-  source files besides the scheme header, the list in section 4.1. The scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
+- App side: `demo/app/TGFlavorHooks.m` is the demo's implementation of the flavour point, `src/Utilities/TGFlavorHooks.m`
+  the real one. The screens have no `#ifdef TG_DEMO`; the scheme is a define set in `xmake.lua`.
 - Generator and composer: `tools/tdlib/fake/answers.lua` 700 (the responder and the contract cases), `tools/tdlib/fake/overlay.lua` 577,
   `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 1,106 (the scene composer; its literal data and TDLib
   shapes are JSON in `tools/demo/world/`), `tools/demo/generate.lua` 348 (its static C and plist text is in `tools/demo/templates/`),
@@ -463,8 +459,11 @@ Not in commit 5, deferred:
 
 Owner-approved (earlier commits and the coordinator's decisions):
 
-- The guards exist only in the demo build, behind `TG_DEMO`. The real app's compiled code is unchanged. The proof for the
-  real app is the `Telegram-harness` build, whose object files are compared before and after the change (section 7).
+- The demo-only behaviour exists only in `demo/app/TGFlavorHooks.m`. The screens are the same code in both builds.
+  The object-file proof compares `Telegram-harness` with `TelegramDemo` object by object for `src/**`. Every object is
+  identical except `TGFlavorHooks.m` (the real one in the harness, the demo one in the demo) and the three files that
+  compile the scheme literal (`AppDelegate+DebugHarness.m`, `AppDelegate+URLHandling.m`, `TGDebugHarnessRoute.m`),
+  which differ only in `telegramdev` / `telegramdemo`. The proof does not involve a device run.
 - The DEMO footer is demo-only, placed under the last section of the Settings root, with no new screen.
 - Outward actions are refused in the demo with one shared helper and an explicit alert (section 4.1).
 - Stories and login screens are out of v1. The demo starts authorized; stories answer empty.

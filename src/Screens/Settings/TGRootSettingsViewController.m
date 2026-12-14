@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGRootSettingsViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGRootListBridge.h"
 #import "TGRootModels.h"
 #import "TGRootFields.h"
@@ -105,9 +103,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-#ifdef TG_DEMO
-	self.tableView.tableFooterView = TGDemoFooterView(self.view.bounds.size.width);
-#endif
 
 	__weak typeof(self) weakSelf = self;
 	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
@@ -296,6 +291,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (int64_t)accountUserId {
 	return [[TGSettingsService me][@"id"] longLongValue];
+}
+
+- (id)footerView {
+	return TGSettingsFooterView(self.view.bounds.size.width);
 }
 
 - (id)profileAvatar {
