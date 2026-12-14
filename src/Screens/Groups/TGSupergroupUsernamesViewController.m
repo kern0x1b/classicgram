@@ -83,26 +83,31 @@
 	if (self.busy)
 		return;
 	BOOL isEditable = self.editableUsername.length && [username isEqualToString:self.editableUsername];
+	__weak typeof(self) weakSelf = self;
 	NSMutableArray *actions = [NSMutableArray array];
-	if (row > 0)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Username_MoveToTopAction() action:@"top"]];
-	if (!isEditable)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Username_DisableAction() action:@"disable"]];
+	if (row > 0) {
+		TGActionSheetAction *top = [[TGActionSheetAction alloc] initWithTitle:TGStr_Username_MoveToTopAction() action:nil];
+		top.handler = ^{
+			[weakSelf promoteUsername:username];
+		};
+		[actions addObject:top];
+	}
+	if (!isEditable) {
+		TGActionSheetAction *disable = [[TGActionSheetAction alloc] initWithTitle:TGStr_Username_DisableAction() action:nil];
+		disable.handler = ^{
+			[weakSelf disableUsername:username];
+		};
+		[actions addObject:disable];
+	}
 	if (!actions.count)
 		return;
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
-														   action:@"cancel"
+														   action:nil
 															 type:TGActionSheetActionTypeCancel]];
-	__weak typeof(self) weakSelf = self;
 	self.usernameSheet = [[TGActionSheet alloc] initWithTitle:[NSString stringWithFormat:@"@%@", username]
 													  actions:actions
-												  actionBlock:^(id target, NSString *action) {
-													  if ([action isEqualToString:@"top"])
-														  [weakSelf promoteUsername:username];
-													  else if ([action isEqualToString:@"disable"])
-														  [weakSelf disableUsername:username];
-												  }
-												   target:self];
+												  actionBlock:nil
+													   target:nil];
 	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
 	[self.usernameSheet tg_showFromRect:cell.frame inView:self.tableView];
 }
