@@ -57,6 +57,8 @@ typedef NS_ENUM(NSInteger, TGMenuGlyph) {
 + (UIImage *)floatingPlateOfSide:(CGFloat)side chevron:(BOOL)chevron
 						 pressed:(BOOL)pressed;
 
++ (UIImage *)plainConversationGlyph;
+
 + (UIImage *)microphoneOfSide:(CGFloat)side colour:(UIColor *)colour;
 
 + (UIImage *)waveform:(NSData *)waveform size:(CGSize)size

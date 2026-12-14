@@ -42,6 +42,7 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGImageRender.h"
+#import "TGChatOverlayLayout.h"
 #import "TGContactsService.h"
 #import "TGMessageService.h"
 #import "TGChatService.h"
@@ -1241,8 +1242,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self updateScrollDownButton];
 }
 
-static const CGFloat kEmptyPlateWidth = 122.0f;
-static const CGFloat kEmptyPlateHeight = 116.0f;
 
 - (void)centreEmptyPlate {
 	if (!self.emptyPlate)
@@ -1250,13 +1249,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	CGRect history = self.table.frame;
 	if (history.size.height < 1)
 		return;
-	self.emptyPlate.frame = CGRectMake(
-		floor((history.size.width - kEmptyPlateWidth) / 2),
-		CGRectGetMinY(history) + self.pinnedBannerInset +
-			floor((history.size.height - self.pinnedBannerInset -
-					   kEmptyPlateHeight) /
-				2),
-		kEmptyPlateWidth, kEmptyPlateHeight);
+	self.emptyPlate.frame = TGChatEmptyPlateFrame(history, self.pinnedBannerInset);
 }
 
 - (void)updateEmptyState {
@@ -1265,9 +1258,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 		return;
 
 	if (!self.emptyPlate) {
-		self.emptyPlate = [[UIView alloc]
-			initWithFrame:
-				CGRectMake(0, 0, kEmptyPlateWidth, kEmptyPlateHeight)];
+		self.emptyPlate = [[UIView alloc] init];
 		self.emptyPlate.backgroundColor = TGSystemPlateColour();
 		self.emptyPlate.layer.cornerRadius = 10;
 		self.emptyPlate.userInteractionEnabled = NO;
@@ -1280,11 +1271,9 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 
 		UIImage *glyph = [UIImage imageNamed:@"ConversationIconPlain.png"];
 		if (!glyph)
-			glyph = [self plainConversationGlyph];
+			glyph = [TGIcons plainConversationGlyph];
 		self.emptyGlyph = [[UIImageView alloc] initWithImage:glyph];
-		self.emptyGlyph.frame = CGRectMake(
-			floor((kEmptyPlateWidth - glyph.size.width) / 2), 23,
-			glyph.size.width, glyph.size.height);
+		self.emptyGlyph.frame = TGChatEmptyGlyphFrame(glyph.size);
 		[self.emptyPlate addSubview:self.emptyGlyph];
 
 		self.emptyLabel = [[UILabel alloc] init];
@@ -1301,10 +1290,8 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	self.emptyLabel.text = self.chatSearchBar
 		? TGStr_Conversation_SearchNoResults()
 		: TGStr_Conversation_EmptyPlaceholder();
-	CGSize fits = [self.emptyLabel sizeThatFits:CGSizeMake(110, 1000)];
-	self.emptyLabel.frame = CGRectMake(floor((kEmptyPlateWidth - fits.width) / 2),
-		kEmptyPlateHeight - fits.height - 8,
-		fits.width, fits.height);
+	CGSize fits = [self.emptyLabel sizeThatFits:CGSizeMake(kChatEmptyLabelMaxWidth, 1000)];
+	self.emptyLabel.frame = TGChatEmptyLabelFrame(fits);
 	[self centreEmptyPlate];
 
 	BOOL shown = (!self.emptyPlate.hidden && self.emptyPlate.alpha > 0.01f);
@@ -1325,40 +1312,6 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 			if (finished && self.emptyPlate.alpha < 0.01f)
 				self.emptyPlate.hidden = YES;
 		}];
-}
-
-- (UIImage *)plainConversationGlyph {
-	CGSize size = CGSizeMake(47, 39);
-	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextSetLineWidth(ctx, 1.5f);
-		CGContextSetLineJoin(ctx, kCGLineJoinRound);
-
-		CGRect body = CGRectMake(1, 1, 45, 30);
-		CGFloat radius = 6;
-		CGContextBeginPath(ctx);
-		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
-		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
-			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
-			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
-			CGRectGetMinX(body), CGRectGetMinY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
-			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
-		CGContextClosePath(ctx);
-		CGContextStrokePath(ctx);
-
-		CGContextBeginPath(ctx);
-		CGContextMoveToPoint(ctx, 11, 30.5f);
-		CGContextAddLineToPoint(ctx, 23, 30.5f);
-		CGContextAddLineToPoint(ctx, 12, 38.5f);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-	});
-	return image;
 }
 
 - (void)setFloatingButton:(UIButton *)button shown:(BOOL)shown {
@@ -1389,22 +1342,19 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 }
 
 - (void)layoutFloatingButtons {
-	CGFloat right = self.view.bounds.size.width - kFloatingButtonSide - kFloatingButtonGap;
-	CGFloat bottom = CGRectGetMinY(self.inputBar.frame) - self.composeBannerInset -
-		self.actionBarInset - kFloatingButtonGap;
+	CGFloat stackBottom = TGChatFloatingStackBottom(CGRectGetMinY(self.inputBar.frame),
+		self.composeBannerInset, self.actionBarInset);
 	NSArray *column = @[ self.scrollDownButton ?: (id)[NSNull null],
 		self.mentionButton ?: (id)[NSNull null],
 		self.reactionButton ?: (id)[NSNull null] ];
+	NSInteger shown = 0;
 	for (id entry in column) {
 		if (![entry isKindOfClass:UIButton.class])
 			continue;
 		UIButton *button = entry;
 		if (button.hidden && button.alpha < 0.01f)
 			continue;
-		bottom -= kFloatingButtonSide;
-		button.frame = CGRectMake(right, bottom,
-			kFloatingButtonSide, kFloatingButtonSide);
-		bottom -= kFloatingButtonGap;
+		button.frame = TGChatFloatingButtonFrame(self.view.bounds.size.width, stackBottom, shown++);
 		[self.view bringSubviewToFront:button];
 	}
 }
@@ -1418,14 +1368,12 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 
 	if (!self.scrollDownButton) {
 		self.scrollDownButton = [UIButton buttonWithType:UIButtonTypeCustom];
-		self.scrollDownButton.frame = CGRectMake(0, 0, kFloatingButtonSide,
-			kFloatingButtonSide);
 
 		[self.scrollDownButton setBackgroundImage:
-				[TGIcons floatingPlateOfSide:kFloatingButtonSide chevron:YES pressed:NO]
+				[TGIcons floatingPlateOfSide:kChatFloatingButtonSide chevron:YES pressed:NO]
 										 forState:UIControlStateNormal];
 		[self.scrollDownButton setBackgroundImage:
-				[TGIcons floatingPlateOfSide:kFloatingButtonSide chevron:YES pressed:YES]
+				[TGIcons floatingPlateOfSide:kChatFloatingButtonSide chevron:YES pressed:YES]
 										 forState:UIControlStateHighlighted];
 		self.scrollDownButton.showsTouchWhenHighlighted = NO;
 		self.scrollDownButton.adjustsImageWhenHighlighted = NO;
@@ -1435,7 +1383,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 		self.scrollDownButton.layer.shadowOpacity = 0.25f;
 		self.scrollDownButton.layer.shadowPath =
 			[UIBezierPath bezierPathWithOvalInRect:
-					CGRectMake(0, 0, kFloatingButtonSide, kFloatingButtonSide)]
+					CGRectMake(0, 0, kChatFloatingButtonSide, kChatFloatingButtonSide)]
 				.CGPath;
 		self.scrollDownButton.hidden = YES;
 		self.scrollDownButton.alpha = 0.0f;
@@ -1470,9 +1418,8 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 
 	self.scrollDownBadge.text = unread > 99 ? @"99+"
 											: [NSString stringWithFormat:@"%ld", (long)unread];
-	CGFloat width = MAX(18.0f, ceil([self.scrollDownBadge.text sizeWithFont:self.scrollDownBadge.font].width) + 10.0f);
-	self.scrollDownBadge.frame = CGRectMake(
-		(kFloatingButtonSide - width) / 2, -6, width, 18);
+	self.scrollDownBadge.frame = TGChatScrollDownBadgeFrame(
+		[self.scrollDownBadge.text sizeWithFont:self.scrollDownBadge.font].width);
 	self.scrollDownBadge.hidden = NO;
 	[self.scrollDownButton bringSubviewToFront:self.scrollDownBadge];
 }
