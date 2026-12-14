@@ -69,6 +69,9 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 		limit = 100;
 	TDGetForumTopics *request = [[TDGetForumTopics alloc] initWithChatId:chatId
 																   query:query ?: @""
+																   iconCustomEmojiId:0
+																	 excludeOpen:NO
+																	excludeClosed:NO
 															  offsetDate:(int32_t)offsetDate
 														 offsetMessageId:offsetMessageId
 													  offsetForumTopicId:offsetTopicId
@@ -153,7 +156,8 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 		   completion:(void (^)(TDError *))completion {
 	[self runForumOk:[[TDToggleSupergroupIsForum alloc] initWithSupergroupId:supergroupId
 																	 isForum:isForum
-																hasForumTabs:hasTabs]
+																hasForumTabs:hasTabs
+														hasForumSidebar:NO]
 		  completion:completion];
 }
 

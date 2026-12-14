@@ -53,6 +53,8 @@ static TDRichText *TGPageRichChild(TDRichText *node) {
 			return ((TDRichTextUnderline *)node).text;
 		case TDRichTextKindRichTextUrl:
 			return ((TDRichTextUrl *)node).text;
+		case TDRichTextKindRichTextTonAddress:
+			return ((TDRichTextTonAddress *)node).text;
 		case TDRichTextKindRichTextPlain:
 		case TDRichTextKindRichTextCustomEmoji:
 		case TDRichTextKindRichTextIcon:
@@ -122,6 +124,7 @@ static NSDictionary *TGPageRichEntityType(TDRichText *node) {
 		case TDRichTextKindRichTextMathematicalExpression:
 		case TDRichTextKindRichTextButton:
 		case TDRichTextKindRichTextDiff:
+		case TDRichTextKindRichTextTonAddress:
 		case TDRichTextKindRichTextReference:
 		case TDRichTextKindRichTextAnchor:
 		case TDRichTextKindRichTexts:
@@ -188,6 +191,7 @@ static void TGPageRichAppend(TDRichText *node, NSMutableString *text, NSMutableA
 		case TDRichTextKindRichTextDiff:
 		case TDRichTextKindRichTextReference:
 		case TDRichTextKindRichTextReferenceLink:
+		case TDRichTextKindRichTextTonAddress:
 		case TDRichTextKindRichTextAnchorLink:
 		case TDRichTextKindUnknown:
 			break;
@@ -235,8 +239,6 @@ TDRichText *TGPageBlockText(TDPageBlock *block) {
 			return ((TDPageBlockPreformatted *)block).text;
 		case TDPageBlockKindPageBlockSectionHeading:
 			return ((TDPageBlockSectionHeading *)block).text;
-		case TDPageBlockKindPageBlockExpandableBlockQuote:
-			return ((TDPageBlockExpandableBlockQuote *)block).text;
 		case TDPageBlockKindPageBlockThinking:
 			return ((TDPageBlockThinking *)block).text;
 		case TDPageBlockKindPageBlockDetails:
@@ -248,6 +250,7 @@ TDRichText *TGPageBlockText(TDPageBlock *block) {
 		case TDPageBlockKindPageBlockAnchor:
 		case TDPageBlockKindPageBlockList:
 		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
 		case TDPageBlockKindPageBlockAnimation:
 		case TDPageBlockKindPageBlockAudio:
 		case TDPageBlockKindPageBlockDocument:
@@ -283,6 +286,8 @@ static NSArray<TDPageBlock *> *TGPageNestedBlocks(TDPageBlock *block) {
 			return ((TDPageBlockSlideshow *)block).blocks;
 		case TDPageBlockKindPageBlockBlockQuote:
 			return ((TDPageBlockBlockQuote *)block).blocks;
+		case TDPageBlockKindPageBlockExpandableBlockQuote:
+			return ((TDPageBlockExpandableBlockQuote *)block).blocks;
 		case TDPageBlockKindPageBlockDetails:
 			return ((TDPageBlockDetails *)block).blocks;
 		case TDPageBlockKindPageBlockTitle:
@@ -300,7 +305,6 @@ static NSArray<TDPageBlock *> *TGPageNestedBlocks(TDPageBlock *block) {
 		case TDPageBlockKindPageBlockMathematicalExpression:
 		case TDPageBlockKindPageBlockAnchor:
 		case TDPageBlockKindPageBlockList:
-		case TDPageBlockKindPageBlockExpandableBlockQuote:
 		case TDPageBlockKindPageBlockPullQuote:
 		case TDPageBlockKindPageBlockAnimation:
 		case TDPageBlockKindPageBlockAudio:
