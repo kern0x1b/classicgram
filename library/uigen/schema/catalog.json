@@ -123,6 +123,7 @@
         "destructive": "bool",
         "enabled": "bool",
         "hiddenWhen": "bool",
+        "align": "enum:center",
         "busy": "bool",
         "onPress": "event:none",
         "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",

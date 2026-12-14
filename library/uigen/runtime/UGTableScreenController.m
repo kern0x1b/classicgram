@@ -1141,6 +1141,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	cell.textLabel.text = row.title;
 	if (UGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = [[UGTableKit environment] leadingTextAlignment];
+	if (row.centeredText)
+		cell.textLabel.textAlignment = NSTextAlignmentCenter;
 	cell.textLabel.numberOfLines = row.titleLines;
 	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)

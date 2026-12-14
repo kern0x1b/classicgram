@@ -51,7 +51,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    Cell = {align = true, current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -726,6 +726,9 @@ local function base_cell_row(ctx, id, props)
     local avatar = accessory == "avatar"
     local checkmark = accessory == "checkmark"
     local link = accessory == "link"
+    if props.align and not link then
+        fail("align is for a link Cell")
+    end
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
     local choice = accessory == "choice"
@@ -832,6 +835,12 @@ local function base_cell_row(ctx, id, props)
             end
         end
         local row = "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowTone" .. tone .. " action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        if props.align then
+            if props.align.kind ~= "string" or props.align.value ~= "center" then
+                fail("align is center")
+            end
+            row = chain(row, "centred")
+        end
         if props.detail then
             row = chain(row, "withDetail:" .. expression(props.detail, ctx))
         end

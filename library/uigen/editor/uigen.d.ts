@@ -35,6 +35,7 @@ declare module "uigen" {
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
+    align?: "center";
     badge?: number;
     busy?: boolean;
     hiddenWhen?: boolean;

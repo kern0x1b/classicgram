@@ -52,6 +52,10 @@ maximum height and scrolls past the maximum, the table is updated without a relo
 attributes as a single-line field apply (`maxLength`, `sanitize`, `placeholder`, `debounce`). `multiline` takes only
 `true`; a `false` or a non-literal value is refused.
 
+A link `Cell` (`accessory="link"`) is a plate-less row: its title is accent by default and `tone` sets another tone. With
+`align="center"` the title is centred, which is the button row of a grouped table (a row that only performs an action,
+without a plate). `align` takes only `center` and is accepted by a link Cell only.
+
 ### 3.2 Contract
 
 The contract declares what the bridge provides and what the generator owns:

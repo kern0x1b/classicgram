@@ -18,7 +18,7 @@ local SECTION_PROPS = {footer = true, header = true, when = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, when = true},
-    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true, hiddenWhen = true},
+    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true, hiddenWhen = true, align = true, tone = true},
 }
 local COMPLETION = "completion: @escaping (Error?) -> Void"
 
@@ -191,6 +191,8 @@ local function text_row(ctx, id, props)
     return row
 end
 
+local SWIFT_TONES = {normal = "normal", primary = "primary", muted = "muted", accent = "accent", info = "info", destructive = "destructive", disabled = "disabled"}
+
 local function cell_row(ctx, id, props)
     local checkmark = props.accessory and props.accessory.kind == "string" and props.accessory.value == "checkmark"
     local titleNode = required(props, "title", "Cell")
@@ -199,6 +201,26 @@ local function cell_row(ctx, id, props)
         local value = expression(required(props, "value", "Cell"), ctx)
         local changed = delegate_block(required(props, "onValueChange", "Cell"), ctx)
         return "UGTableRow.switchRow(withIdentifier: " .. id .. ", title: " .. title .. ", on: " .. value .. ", changed: " .. changed .. ")"
+    end
+    if props.align and not (props.accessory and props.accessory.kind == "string" and props.accessory.value == "link") then
+        fail("align is for a link Cell")
+    end
+    if props.accessory and props.accessory.kind == "string" and props.accessory.value == "link" then
+        local tone = ".accent"
+        if props.tone then
+            if props.tone.kind ~= "string" or not SWIFT_TONES[props.tone.value] then
+                fail("tone is normal, primary, muted, accent, info, destructive or disabled")
+            end
+            tone = "." .. SWIFT_TONES[props.tone.value]
+        end
+        local row = "UGTableRow.linkRow(withIdentifier: " .. id .. ", title: " .. title .. ", tone: " .. tone .. ", action: " .. delegate_block(required(props, "onPress", "Cell"), ctx) .. ")"
+        if props.align then
+            if props.align.kind ~= "string" or props.align.value ~= "center" then
+                fail("align is center")
+            end
+            row = row .. ".centred()"
+        end
+        return row
     end
     if props.destructive and props.destructive.kind == "bool" and props.destructive.value == true then
         return "UGTableRow.destructiveRow(withIdentifier: " .. id .. ", title: " .. title .. ", enabled: true, action: " .. delegate_block(required(props, "onPress", "Cell"), ctx) .. ")"
