@@ -2,6 +2,9 @@
 #import "TGClient+TDSenders.h"
 #import "TGChatListId.h"
 
+@class TGUnreadSummary;
+@class TGChatListChoice;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDChat;
@@ -28,7 +31,7 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (NSDictionary *)unreadSummaryForList:(TGChatListId)list;
+- (TGUnreadSummary *)unreadSummaryForList:(TGChatListId)list;
 - (NSInteger)unreadBadgeCountForChats:(NSArray<TDChat *> *)chats countsChats:(BOOL)countsChats includesMuted:(BOOL)includesMuted;
 
 - (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^_Nullable)(TDError *_Nullable error))completion;
@@ -50,7 +53,7 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)addChat:(int64_t)chatId toList:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)listsToAddChat:(int64_t)chatId completion:(void (^_Nullable)(NSArray *_Nullable lists, TDError *_Nullable error))completion;
+- (void)listsToAddChat:(int64_t)chatId completion:(void (^_Nullable)(NSArray<TGChatListChoice *> *_Nullable lists, TDError *_Nullable error))completion;
 
 #pragma mark - folders
 
