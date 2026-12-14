@@ -75,7 +75,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error inView:strongSelf.view];
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
@@ -112,13 +112,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	[TGFolderService createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
 									  completion:^(TDChatFolderInviteLink *link, TDError *error) {
 										  if (error || !link) {
-											  TGAlertView *alert = [[TGAlertView alloc]
-													  initWithTitle:TGStr_FolderLinkScreen_Title()
-															message:TGStr_ChatListFilter_CreateLinkUnknownError()
-													  cancelButtonTitle:TGStr_Common_OK()
-															okButtonTitle:nil
-													  completionBlock:nil];
-											  [alert show];
+											  [TGSnackbar showInView:self.view text:TGStr_ChatListFilter_CreateLinkUnknownError() seconds:3 onCommit:nil];
 											  return;
 										  }
 										  TGFolderEditorViewController *strongSelf = weakSelf;
@@ -172,7 +166,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error inView:strongSelf.view];
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
@@ -201,13 +195,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 						  chatIds:chatIds
 					   completion:^(TDChatFolderInviteLink *updated, TDError *error) {
 						   if (error || !updated) {
-							   TGAlertView *alert = [[TGAlertView alloc]
-									   initWithTitle:TGStr_FolderLinkScreen_Title()
-												message:TGStr_Login_UnknownError()
-									  cancelButtonTitle:TGStr_Common_OK()
-										okButtonTitle:nil
-									  completionBlock:nil];
-							   [alert show];
+							   [TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 							   return;
 						   }
 						   [weakSelf loadInviteLinks];
@@ -222,13 +210,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 							 if (!strongSelf)
 								 return;
 							 if (error) {
-								 TGAlertView *alert = [[TGAlertView alloc]
-										 initWithTitle:TGStr_FolderLinkScreen_Title()
-											   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-									 cancelButtonTitle:TGStr_Common_OK()
-										okButtonTitle:nil
-									  completionBlock:nil];
-								 [alert show];
+								 [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
 								 return;
 							 }
 							 [strongSelf.inviteLinks removeObject:link];

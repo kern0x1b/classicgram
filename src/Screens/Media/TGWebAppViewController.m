@@ -2,7 +2,7 @@
 #import "TGWebAppBridge.h"
 #import "TGWebAppService.h"
 #import "TDLib.h"
-#import "TGAlertView.h"
+#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -266,12 +266,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self.spinner stopAnimating];
 	if (TGWebAppIsPolicyCancel(error))
 		return;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError())
-										  cancelButtonTitle:TGStr_Common_Done()
-										  otherButtonTitles:nil
-											completionBlock:nil];
-	[alert show];
+	[TGSnackbar showInView:self.view text:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
 }
 
 @end

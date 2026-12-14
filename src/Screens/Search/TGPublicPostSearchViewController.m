@@ -16,6 +16,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
 #import "TGChatService.h"
+#import "TGSnackbar.h"
 
 @interface TGPublicPostSearchViewController () <TGPublicPostSearchListHandler>
 @property (nonatomic, strong) TGPublicPostSearchListBridge *list;
@@ -252,7 +253,7 @@
 		if (strongSelf == nil)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 			return;
 		}
 		TGChatViewController *controller = [[TGChatViewController alloc] init];

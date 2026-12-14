@@ -16,7 +16,6 @@
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
 #import "TGActionSheet.h"
-#import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
 #import "TGImageDecode.h"
@@ -36,14 +35,10 @@
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 
-static void TGStoryShowViewError(TDError *error) {
+static void TGStoryShowViewError(UIView *host, TDError *error) {
 	if (error == nil)
 		return;
-	[[[TGAlertView alloc] initWithTitle:nil
-		message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-		cancelButtonTitle:TGStr_Common_OK()
-		okButtonTitle:nil
-		completionBlock:nil] show];
+	[TGSnackbar showInView:host text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
 }
 
 @implementation TGStoriesViewController (Paging)
@@ -62,7 +57,7 @@ static void TGStoryShowViewError(TDError *error) {
 			[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
 				if (error != nil && self->_openStoryId == openingId)
 					self->_openStoryId = 0;
-				TGStoryShowViewError(error);
+				TGStoryShowViewError(self.view, error);
 			}];
 		}
 	}
@@ -263,7 +258,7 @@ static void TGStoryShowViewError(TDError *error) {
 	[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
 		if (error != nil && self->_openStoryId == openingId)
 			self->_openStoryId = 0;
-		TGStoryShowViewError(error);
+		TGStoryShowViewError(self.view, error);
 	}];
 
 	[self resetTimeline];

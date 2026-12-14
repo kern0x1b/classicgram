@@ -14,6 +14,7 @@
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
+#import "TGSnackbar.h"
 #import "TGQRViewController.h"
 #import "TGProxyLinkInText.h"
 #import "TDLib.h"
@@ -58,14 +59,8 @@ static NSString *TGProxyServerLine(TDAddedProxy *added) {
 	return [NSString stringWithFormat:@"%@:%d", server, (int)port];
 }
 
-static void TGProxyShowError(TDError *error) {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
-						 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
+static void TGProxyShowError(UIView *host, TDError *error) {
+	[TGSnackbar showInView:host text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
 }
 
 #pragma mark - the add / edit form
@@ -248,7 +243,7 @@ static void TGProxyShowError(TDError *error) {
 			return;
 		strongSelf.parsingLink = NO;
 		if (error) {
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 			return;
 		}
 		if (!proxy)
@@ -349,7 +344,7 @@ static void TGProxyShowError(TDError *error) {
 		strongSelf.saving = NO;
 		[strongSelf reloadModelsAndRefresh];
 		if (error) {
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 			return;
 		}
 		if (strongSelf.onSaved)
@@ -486,7 +481,7 @@ static void TGProxyShowError(TDError *error) {
 			return;
 		strongSelf.loaded = YES;
 		if (error) {
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 			completion([strongSelf proxyModels], nil);
 			return;
 		}
@@ -673,7 +668,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!strongSelf)
 			return;
 		if (error)
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 		[strongSelf reload];
 	}];
 }
@@ -685,7 +680,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!strongSelf)
 			return;
 		if (error)
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 		[strongSelf reload];
 	}];
 }
@@ -701,7 +696,7 @@ static void TGProxyShowError(TDError *error) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			TGProxyShowError(error);
+			TGProxyShowError(strongSelf.view, error);
 			return;
 		}
 		[strongSelf.pings removeObjectForKey:@(proxyId)];
@@ -713,7 +708,7 @@ static void TGProxyShowError(TDError *error) {
 - (void)shareLinkForProxy:(TDAddedProxy *)proxy {
 	[TGProxyService proxyLinkFor:proxy.proxy completion:^(NSString *link, TDError *error) {
 		if (error) {
-			TGProxyShowError(error);
+			TGProxyShowError(self.view, error);
 			return;
 		}
 		if (!link.length)

@@ -27,6 +27,7 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGSnackbar.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "TGAlertView.h"
@@ -396,7 +397,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (error) {
-									 [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+									 [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									 return;
 								 }
 								 NSString *name = resolvedTitle.length ? resolvedTitle : title;
@@ -444,7 +445,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 					return;
 				}
 				BOOL group = chat.isGroup || chat.isChannel;

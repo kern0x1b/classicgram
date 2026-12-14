@@ -7,7 +7,7 @@
 #import "TGLanguagePackDerivation.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
-#import "TGAlertView.h"
+#import "TGSnackbar.h"
 
 @interface TGAppLanguageViewController () <TGAppLanguageListHandler>
 @property (nonatomic, strong) TGAppLanguageListBridge *list;
@@ -112,7 +112,7 @@
 	NSString *packId = language.identifier;
 	if (![packId isEqualToString:@"en"] && !language.pluralCode.length) {
 		NSLog(@"language pack %@ has no plural code", packId);
-		[self showLanguageUnavailableAlert];
+		[self showLanguageUnavailable];
 		return;
 	}
 	NSString *previousLanguage = self.currentLanguage;
@@ -137,20 +137,15 @@
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
 			[strongSelf rebuildRows];
-			[strongSelf showLanguageUnavailableAlert];
+			[strongSelf showLanguageUnavailable];
 			return;
 		}
 		[[TGLocalization shared] installPackId:packId strings:TGLanguagePackRuntimeStrings(result) pluralCode:pluralCode rtl:rtl];
 	}];
 }
 
-- (void)showLanguageUnavailableAlert {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGStr_Login_UnknownError()
-												   delegate:nil
-										  cancelButtonTitle:TGStr_Common_OK()
-										  otherButtonTitles:nil];
-	[alert show];
+- (void)showLanguageUnavailable {
+	[TGSnackbar showInView:self.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 }
 
 @end

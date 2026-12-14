@@ -301,7 +301,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds, TDError *error) {
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error inView:self.view];
 			return;
 		}
 		[weakSelf finishDeletingFolder:identifier leavingChats:leaveChatIds];
@@ -315,7 +315,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error inView:self.view];
 			return;
 		}
 		[strongSelf.navigationController popViewControllerAnimated:YES];

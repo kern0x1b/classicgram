@@ -35,6 +35,7 @@
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
+#import "TGSnackbar.h"
 
 static const NSInteger kInfoCaptionAlertTag = 71;
 static const NSInteger kInfoQuoteOutdatedAlertTag = 126;
@@ -620,11 +621,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
 	[self applyGraph:nil completion:completion];
-	[[[TGAlertView alloc] initWithTitle:@""
-								message:TGStr_Login_UnknownError()
-							   delegate:nil
-					  cancelButtonTitle:TGStr_Common_OK()
-					  otherButtonTitles:nil] show];
+	[TGSnackbar showInView:self.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 }
 
 - (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {

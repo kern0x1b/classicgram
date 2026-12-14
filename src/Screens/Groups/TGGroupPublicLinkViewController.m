@@ -9,6 +9,7 @@
 #import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGChatService.h"
+#import "TGSnackbar.h"
 
 @interface TGGroupPublicLinkViewController () <TGGroupPublicLinkListHandler> {
 	int64_t _chatId;
@@ -230,11 +231,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 			return;
 		}
 		NSMutableArray *chats = [strongSelf.publicChats mutableCopy];
@@ -271,11 +268,7 @@
 		strongSelf.saving = NO;
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 			return;
 		}
 		if (strongSelf.onChanged)
