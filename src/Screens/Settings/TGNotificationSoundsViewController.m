@@ -1,11 +1,11 @@
 #import "TGNotificationSoundsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationSoundsListBridge.h"
 #import "TGNotificationSoundsModels.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGListLoadFailure.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 
@@ -104,10 +104,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 			return;
 		}
 		NSMutableArray *rest = [NSMutableArray array];

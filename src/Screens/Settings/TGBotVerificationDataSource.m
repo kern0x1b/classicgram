@@ -1,4 +1,5 @@
 #import "TGBotVerificationDataSource.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGBotVerificationContent.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -147,8 +148,11 @@
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *note = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : TGStr_BotVerification_Added(name);
-		[TGSnackbar showInView:strongSelf.controller.view text:note seconds:2 onCommit:nil];
+		if (error) {
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_BotVerificationAddTitle(), TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		[TGSnackbar showInView:strongSelf.controller.view text:TGStr_BotVerification_Added(name) seconds:2 onCommit:nil];
 	}];
 }
 
@@ -189,8 +193,11 @@
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *note = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : TGStr_BotVerification_Removed(name);
-		[TGSnackbar showInView:strongSelf.controller.view text:note seconds:2 onCommit:nil];
+		if (error) {
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_BotVerificationRemoveTitle(), TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+			return;
+		}
+		[TGSnackbar showInView:strongSelf.controller.view text:TGStr_BotVerification_Removed(name) seconds:2 onCommit:nil];
 	}];
 }
 

@@ -1,4 +1,4 @@
-#import "TGSnackbar.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAccountDerivation.h"
 #import "TGImageStaging.h"
 #import "TDLib.h"
@@ -475,10 +475,7 @@
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadPersonalChats()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_PersonalChatsTitle(), nil);
 			return;
 		}
 		NSMutableArray *picks = [NSMutableArray array];
