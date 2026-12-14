@@ -13,6 +13,7 @@
 #import "TGWebViewController.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGSettingsService.h"
 
 
@@ -26,7 +27,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceBridge>
+@interface TGTermsOfServiceUpdateViewController () <TGTermsOfServiceBridge>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
 @property (nonatomic, assign) BOOL accepting;

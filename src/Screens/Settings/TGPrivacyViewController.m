@@ -1,6 +1,7 @@
 #import "TGPasswordCheckOutcome.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGPrivacyListBridge.h"

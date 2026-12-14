@@ -881,6 +881,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 	id row = [_rows objectAtIndex:(NSUInteger)index];
 	NSInteger storyId = TGStoryListIdentifierOf(row);
 
+	CGRect anchor = [self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]];
 	NSArray *actions = [self heldRowActionsForStory:row];
 
 	if (actions.count == 0)
@@ -934,7 +935,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 							 [strongSelf deleteAlbum:row fromRect:[strongSelf rectForRowWithIdentifier:[strongSelf identifierForRowAtIndex:index]]];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]] inView:self.tableView];
+	[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 @end

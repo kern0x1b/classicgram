@@ -40,6 +40,15 @@ local function refused(fn)
     return failure ~= nil
 end
 
+local function refused_with(fn, piece)
+    local failure = nil
+    try {
+        function () fn() end,
+        catch { function (errors) failure = tostring(errors) end }
+    }
+    return failure ~= nil and has(failure, piece)
+end
+
 local catalog, plugins = registry.catalog_with(checker.load_catalog(path.join(ROOT, "uigen", "schema", "catalog.json")), path.join(ROOT, "uigen", "tests", "fixtures", "plugins_header.json"))
 local fixture = path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx")
 local source = io.readfile(fixture)
@@ -942,6 +951,12 @@ expect_has(button_controller, "screen.bottomButtonHidden = !content.isLoading;",
 expect_has(button_controller, "screen.bottomButtonDestructive = YES;", "a destructive bottom button is marked")
 local button_bad_report, button_bad_emit = check_and_emit(replace(button_text, ', destructive: true', ', tint: true'))
 expect(#button_bad_report.errors == 0 and refused(button_bad_emit), "a bottom button with an unknown key is refused by the emitter")
+local button_confirm_text = replace(button_text, 'onPress: delegate.finish', 'onPress: {request: {call: delegate.finish, confirm: {message: {key: "Venue.Title"}, button: {key: "Venue.Title"}}}}')
+local button_confirm_report, button_confirm_emit = check_and_emit(button_confirm_text)
+expect(#button_confirm_report.errors == 0 and refused_with(button_confirm_emit, "confirm supports row actions only"), "a confirm on a bottom button is refused with the row-only message")
+local bar_confirm_text = replace(mapped_text, 'onPress: actions.save, enabled: dto.canSave', 'onPress: {request: {call: delegate.finish, confirm: {message: {key: "Venue.Title"}, button: {key: "Venue.Title"}}}}, enabled: dto.canSave')
+local bar_confirm_report, bar_confirm_emit = check_and_emit(bar_confirm_text)
+expect(#bar_confirm_report.errors == 0 and refused_with(bar_confirm_emit, "confirm supports row actions only"), "a confirm on a right bar item is refused with the row-only message")
 local submit_report, submit_emit = check_and_emit(replace(mapped_text, '    <Section status=', '    <SearchBar onChangeText={delegate.query} onSubmit={delegate.submitQuery} />\n    <Section status='))
 expect(#submit_report.errors == 0, "a search with onSubmit passes the checker", table.concat(submit_report.errors, "; "))
 expect_has(submit_emit()["UGVenueController.m"], "screen.searchSubmitted = ^{ [weakSelf.bridge submitQuery]; [weakSelf refreshScreen]; };", "the search submit goes to the bridge")
