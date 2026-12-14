@@ -10,6 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDCheckChatUsernameResult;
 @class TDReportChatResult;
 @class TGGroupMemberRow;
+@class TGPublicChatEntry;
+@class TDChatInviteLinkCount;
 
 @interface TGClient (Groups)
 
@@ -83,12 +85,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setGroup:(int64_t)chatId mainProfileTab:(NSString *)tab
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
+- (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray<TGPublicChatEntry *> *chats, TDError *_Nullable error))completion;
 
 #pragma mark - invite links
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
-					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<TDChatInviteLinkCount *> *counts, TDError *_Nullable error))completion;
 
 #pragma mark - joining
 

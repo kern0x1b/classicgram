@@ -10,6 +10,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGGroupsDerivation.h"
 #import "TGGroupMemberRow.h"
+#import "TGPublicChatEntry.h"
 #import "TGUserStatusDerivation.h"
 #import "TGGroupService.h"
 
@@ -506,7 +507,7 @@ static NSString *TGString(id value) {
 	} completion:completion];
 }
 
-- (void)createdPublicChatsWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)createdPublicChatsWithCompletion:(void (^)(NSArray<TGPublicChatEntry *> *, TDError *))completion {
 	[self sendFunction:[[TDGetCreatedPublicChats alloc] initWithType:[[TDPublicChatTypeHasUsername alloc] init]]
 		typedCompletion:^(TDChats *result, TDError *error) {
 			if (!completion)
@@ -518,8 +519,10 @@ static NSString *TGString(id value) {
 			NSMutableArray *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
 				TDChat *info = self.chatsById[chatId];
-				[out addObject:@{@"id" : chatId,
-					@"title" : TGString(info.title)}];
+				TGPublicChatEntry *entry = [[TGPublicChatEntry alloc] init];
+				entry.chatId = chatId.longLongValue;
+				entry.title = TGString(info.title);
+				[out addObject:entry];
 			}
 			completion(out, nil);
 		}];
@@ -528,7 +531,7 @@ static NSString *TGString(id value) {
 #pragma mark - invite links
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
-					 completion:(void (^)(NSArray *, TDError *))completion {
+					 completion:(void (^)(NSArray<TDChatInviteLinkCount *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatInviteLinkCounts alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChatInviteLinkCounts *result, TDError *error) {
 			if (!completion)
@@ -537,18 +540,7 @@ static NSString *TGString(id value) {
 				completion(nil, error);
 				return;
 			}
-			int64_t myId = self.me.identifier;
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatInviteLinkCount *entry in result.inviteLinkCounts) {
-				[out addObject:@{
-					@"id" : @(entry.userId),
-					@"isMe" : @(entry.userId == myId),
-					@"name" : [self nameForUserId:entry.userId] ?: TGStr_Contacts_UnknownName(),
-					@"linkCount" : @(entry.inviteLinkCount),
-					@"revokedLinkCount" : @(entry.revokedInviteLinkCount),
-				}];
-			}
-			completion(out, nil);
+			completion(result.inviteLinkCounts, nil);
 		}];
 }
 

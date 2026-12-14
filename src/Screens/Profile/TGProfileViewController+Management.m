@@ -426,18 +426,14 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray *counts, TDError *error) {
-		if (error || ![counts isKindOfClass:[NSArray class]])
+	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray<TDChatInviteLinkCount *> *counts, TDError *error) {
+		if (error || !counts)
 			return;
+		int64_t myId = [TGClient shared].me.identifier;
 		NSInteger total = 0;
-		for (id entry in counts) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			if (![[entry objectForKey:@"isMe"] boolValue])
-				continue;
-			id count = [entry objectForKey:@"linkCount"];
-			if ([count isKindOfClass:[NSNumber class]])
-				total += [count integerValue];
+		for (TDChatInviteLinkCount *entry in counts) {
+			if (entry.userId == myId)
+				total += entry.inviteLinkCount;
 		}
 		weakSelf.inviteLinkCount = total;
 		[weakSelf rebuildManageRows];
