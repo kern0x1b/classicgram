@@ -43,7 +43,7 @@
 #import "TGChatManagementDerivation.h"
 #import "TGGroupInfo.h"
 #import "TGPremiumService.h"
-#import "TGProfileViewControllerManagementCategories.h"
+#import "TGProfileViewController+ManagementLoading.h"
 
 @implementation TGProfileViewController (ManagementLoading)
 

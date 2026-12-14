@@ -43,7 +43,7 @@
 #import "TGChatManagementDerivation.h"
 #import "TGGroupInfo.h"
 #import "TGPremiumService.h"
-#import "TGProfileViewControllerManagementCategories.h"
+#import "TGProfileViewController+ManagementDiscussion.h"
 
 @implementation TGProfileViewController (ManagementDiscussion)
 
@@ -107,18 +107,20 @@
 
 - (void)linkDiscussionChat:(int64_t)discussionChatId {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setDiscussionGroup:discussionChatId forChannel:self.chatId linked:^(TDError *error) {
-		if (!error) {
-			weakSelf.discussionChatId = discussionChatId;
-			weakSelf.discussionTitle = nil;
-			[weakSelf rebuildManageRows];
-		}
+	[TGProfileService setDiscussionGroup:discussionChatId forChannel:self.chatId changed:^{
+		weakSelf.discussionChatId = discussionChatId;
+		weakSelf.discussionTitle = nil;
+		[weakSelf rebuildManageRows];
+	} title:^(int64_t chatId, NSString *title, TDError *error) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.discussionTitle = TGProfileText(title);
+		[strongSelf rebuildManageRows];
+	} finished:^(TDError *error) {
 		NSString *changed = discussionChatId ? TGStr_Toast_DiscussionGroupLinked() : TGStr_Toast_DiscussionGroupRemoved();
 		NSString *failure = TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotChangeDiscussionGroup());
 		[weakSelf showToast:(!error ? changed : failure)];
-	} title:^(int64_t chatId, NSString *title, TDError *error) {
-		weakSelf.discussionTitle = TGProfileText(title);
-		[weakSelf rebuildManageRows];
 	}];
 }
 

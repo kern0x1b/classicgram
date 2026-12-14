@@ -36,8 +36,9 @@
 
 + (void)setChat:(int64_t)chatId
  allHistoryAvailable:(BOOL)available
-			changed:(void (^)(TDError *_Nullable error))changed
-			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual;
+			changed:(void (^)(void))changed
+			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual
+		   finished:(void (^)(TDError *_Nullable error))finished;
 
 + (void)discussionGroupForChannel:(int64_t)chatId
 						   linked:(int64_t (^)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))linked
@@ -45,15 +46,17 @@
 
 + (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
-					linked:(void (^)(TDError *_Nullable error))linked
-					 title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title;
+					changed:(void (^)(void))changed
+					  title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title
+				   finished:(void (^)(TDError *_Nullable error))finished;
 
 + (void)setForumMode:(BOOL)isForum
 			 forChat:(int64_t)chatId
 		lookupFailed:(void (^)(TDError *_Nullable error))lookupFailed
 	   notSupergroup:(void (^)(void))notSupergroup
-			applied:(BOOL (^)(TDError *_Nullable error))applied
-		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows;
+			changed:(void (^)(void))changed
+		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows
+		   finished:(void (^)(TDError *_Nullable error))finished;
 
 @end
 

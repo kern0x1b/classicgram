@@ -43,7 +43,7 @@
 #import "TGChatManagementDerivation.h"
 #import "TGGroupInfo.h"
 #import "TGPremiumService.h"
-#import "TGProfileViewControllerManagementCategories.h"
+#import "TGProfileViewController+ManagementForum.h"
 
 @implementation TGProfileViewController (ManagementForum)
 
@@ -95,22 +95,21 @@
 		[weakSelf showToast:TGStr_Login_UnknownError()];
 	} notSupergroup:^{
 		[weakSelf showToast:TGStr_Toast_OnlyOwnerCanChangeTopics()];
-	} applied:^BOOL(TDError *error) {
-		if (!error) {
-			weakSelf.forumChat = isForum;
-			weakSelf.forumTopicsKnown = NO;
-			weakSelf.forumTopicCount = 0;
-			[weakSelf rebuildManageRows];
-		}
+	} changed:^{
+		weakSelf.forumChat = isForum;
+		weakSelf.forumTopicsKnown = NO;
+		weakSelf.forumTopicCount = 0;
+		[weakSelf rebuildManageRows];
+	} topicRows:^(NSArray *topics, TDError *error) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf || error)
+			return;
+		strongSelf.forumTopicsKnown = YES;
+		strongSelf.forumTopicCount = (NSInteger)topics.count;
+		[strongSelf rebuildManageRows];
+	} finished:^(TDError *error) {
 		NSString *changed = isForum ? TGStr_Toast_TopicsTurnedOn() : TGStr_Toast_TopicsTurnedOff();
 		[weakSelf showToast:(error ? TGStr_Toast_OnlyOwnerCanChangeTopics() : changed)];
-		return !error && weakSelf != nil;
-	} topicRows:^(NSArray *topics, TDError *error) {
-		if (error)
-			return;
-		weakSelf.forumTopicsKnown = YES;
-		weakSelf.forumTopicCount = (NSInteger)topics.count;
-		[weakSelf rebuildManageRows];
 	}];
 }
 

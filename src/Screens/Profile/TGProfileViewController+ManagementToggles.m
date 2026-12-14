@@ -43,7 +43,7 @@
 #import "TGChatManagementDerivation.h"
 #import "TGGroupInfo.h"
 #import "TGPremiumService.h"
-#import "TGProfileViewControllerManagementCategories.h"
+#import "TGProfileViewController+ManagementToggles.h"
 
 @implementation TGProfileViewController (ManagementToggles)
 
@@ -69,18 +69,18 @@
 	if (available == self.historyAvailable)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId allHistoryAvailable:available changed:^(TDError *error) {
-		if (!error) {
-			weakSelf.historyAvailable = available;
-			[weakSelf rebuildManageRows];
-		}
+	[TGProfileService setChat:self.chatId allHistoryAvailable:available changed:^{
+		weakSelf.historyAvailable = available;
+		[weakSelf rebuildManageRows];
+	} actual:^(BOOL actual, TDError *error) {
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf || error || actual == strongSelf.historyAvailable)
+			return;
+		strongSelf.historyAvailable = actual;
+		[strongSelf rebuildManageRows];
+	} finished:^(TDError *error) {
 		NSString *changed = available ? TGStr_Toast_HistoryVisibleToNewMembers() : TGStr_Toast_HistoryHiddenFromNewMembers();
 		[weakSelf showToast:(!error ? changed : TGStr_Toast_CouldNotChangeHistorySetting())];
-	} actual:^(BOOL actual, TDError *error) {
-		if (error || actual == weakSelf.historyAvailable)
-			return;
-		weakSelf.historyAvailable = actual;
-		[weakSelf rebuildManageRows];
 	}];
 }
 
