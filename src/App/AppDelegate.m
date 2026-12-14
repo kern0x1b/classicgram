@@ -783,8 +783,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installClientStorageHooks {
-	// The client asks the storage layer for its files through this object, and posts the background
-	// events that the storage layer's session observes. App wires both, nothing else does.
 	[TGClient shared].accountStorage = [TGAccountStorage shared];
 	self.clientStorageObserverTokens = [NSMutableArray array];
 	[self.clientStorageObserverTokens addObject:[TGClientTDLibHandleOpened observe:^(TGClientTDLibHandleOpenedPayload *payload) {
@@ -802,8 +800,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installAccountStateResetHooks {
-	// The client posts this synchronously during an account switch. The screens, views and media that
-	// hold per-account state clear it here, so the client never reaches up into them.
 	self.accountStateResetObserverToken = [TGClientAccountStateDidReset observe:^{
 		[TGStoryService cancelStoryPostsForAccountSwitch];
 		[TGStoryComposer cancelAllForAccountSwitch];
@@ -821,7 +817,6 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installMusicPlayerBarHooks {
-	// The player posts what it needs; the bar and the alert are UI, so the app shows them.
 	self.musicPlayerBarObserverToken = [TGMusicPlayerBarRequested observeOnMainQueue:^{
 		[TGMusicPlayerBar activate];
 	}];

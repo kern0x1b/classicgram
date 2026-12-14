@@ -367,7 +367,6 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.folders = @[];
 	self.closeBirthdayUsers = @[];
 
-	// Screens, views, media and settings own their caches: App clears them when this posts.
 	[TGClientAccountStateDidReset postObject:nil];
 	[self forgetAutoDownloadSettingsMirror];
 	[TGTheme resetDefaultBackgroundIdForAccountSwitch];

@@ -2,8 +2,6 @@
 
 @class TGAccountStorageLocation;
 
-// What the TDLib client needs from the storage layer, answered synchronously. App injects the
-// implementation into the client, so the client never looks up its account or its directories.
 @protocol TGClientAccountStorage <NSObject>
 
 - (TGAccountStorageLocation *)currentAccountStorageLocation;

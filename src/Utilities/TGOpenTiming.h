@@ -1,9 +1,5 @@
 #import <Foundation/Foundation.h>
 
-// Launch and open timing ("PERF" log lines). Lives below App so TDLibClient
-// and Screens can mark stages without importing the application delegate.
-
-// App registers how a frame is captured to disk when capture is enabled.
 typedef void (^TGOpenTimingFrameCapture)(NSString *name);
 void TGOpenTimingSetFrameCapture(TGOpenTimingFrameCapture capture);
 

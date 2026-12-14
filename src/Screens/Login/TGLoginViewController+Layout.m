@@ -66,8 +66,6 @@ static const CGFloat kLoginNavigationBarHeight = 44.0f;
 		screenSize.width = screenSize.height;
 		screenSize.height = swap;
 	}
-	// The keyboard's height comes from its end frame (see observeKeyboardFrame). Until the first keyboard
-	// notification there is none, so no space is reserved for it; that notification lays the screen out again.
 	CGFloat keyboard = self.keyboardHeight;
 	CGSize viewSize = CGSizeMake(screenSize.width,
 		screenSize.height - kLoginStatusBarHeight - kLoginNavigationBarHeight - keyboard);

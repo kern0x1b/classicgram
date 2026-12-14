@@ -26,9 +26,7 @@
 + (NSString *)clockMarkerPm;
 + (NSString *)stringForDayDivider:(int)date;
 + (NSString *)stringForDayDivider:(int)date now:(time_t)now;
-// The localized date and time in the given styles: the text NSDateFormatter gives for them.
 + (NSString *)localizedStringFromDate:(NSDate *)date dateStyle:(NSDateFormatterStyle)dateStyle timeStyle:(NSDateFormatterStyle)timeStyle;
-// The text of a fixed format such as "HH:mm", in the current calendar and locale.
 + (NSString *)stringForFormat:(NSString *)format date:(NSDate *)date;
 
 @end

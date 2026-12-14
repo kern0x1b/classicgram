@@ -75,7 +75,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 + (instancetype)shared;
 
-// Set by App before the client starts: the account's files, keys and defaults come through it.
 @property (nonatomic, strong) id<TGClientAccountStorage> accountStorage;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
