@@ -10,6 +10,7 @@
 #import "TGClient.h"
 #import "TGDiskCache.h"
 #import "TGIcons.h"
+#import "TGInAppBannerView.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
 #import "TGLaunchTiming.h"
@@ -41,7 +42,7 @@
 @property (nonatomic, strong) id accountWillSwitchObserverToken;
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
-@property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
+@property (nonatomic, strong) id notificationBannerObserverToken;
 
 @end
 
@@ -62,8 +63,8 @@
 		[center removeObserver:self.clientErrorObserverToken];
 	if (self.passcodeUnlockObserverToken)
 		[center removeObserver:self.passcodeUnlockObserverToken];
-	if (self.notificationManagerOpenChatObserverToken)
-		[center removeObserver:self.notificationManagerOpenChatObserverToken];
+	if (self.notificationBannerObserverToken)
+		[center removeObserver:self.notificationBannerObserverToken];
 	if (self.accountWillSwitchObserverToken)
 		[center removeObserver:self.accountWillSwitchObserverToken];
 	if (self.accountDidSwitchObserverToken)
@@ -85,12 +86,12 @@
 			return;
 		[strongSelf openPendingNotificationChat];
 	}];
-	self.notificationManagerOpenChatObserverToken = [TGNotificationManagerDidRequestOpenChat
-		observe:^(TGNotificationManagerDidRequestOpenChatPayload *payload) {
+	self.notificationBannerObserverToken = [TGNotificationManagerDidRequestBanner
+		observe:^(TGNotificationManagerDidRequestBannerPayload *payload) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf openChatFromNotification:payload.chatId];
+			[strongSelf notificationManagerDidRequestBanner:payload];
 		}];
 	self.authStateObserverToken = [TGAuthStateDidChange
 		observeOnMainQueue:^(TGAuthStateDidChangePayload *payload) {
@@ -446,6 +447,18 @@
 - (void)notePendingNotificationChatId:(int64_t)chatId threadId:(int64_t)threadId {
 	self.pendingNotificationChatId = chatId;
 	self.pendingNotificationThreadId = threadId;
+}
+
+- (void)notificationManagerDidRequestBanner:(TGNotificationManagerDidRequestBannerPayload *)payload {
+	UIView *host = self.window.rootViewController.view;
+	if (!host)
+		return;
+	int64_t chatId = payload.chatId;
+	__weak typeof(self) weakSelf = self;
+	[TGInAppBannerView showInView:host title:payload.title body:payload.body onTap:^{
+		if (chatId)
+			[weakSelf openChatFromNotification:chatId];
+	}];
 }
 
 - (void)openPendingNotificationChat {
