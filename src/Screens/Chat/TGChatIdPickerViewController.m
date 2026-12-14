@@ -119,6 +119,10 @@
 		confirm(picked);
 }
 
+- (void)cancelPicker {
+	[self dismissPicker];
+}
+
 - (void)dismissPicker {
 	UINavigationController *navigation = self.navigationController;
 	if (navigation.viewControllers.count > 1) {

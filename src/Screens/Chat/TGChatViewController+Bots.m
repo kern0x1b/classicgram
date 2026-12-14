@@ -516,7 +516,8 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"url"]) {
-		[self openLink:button[@"url"] anchorRect:CGRectZero anchorView:nil];
+		CGRect buttonRowRect = [self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:self.botButtonsRow inSection:0]];
+		[self openLink:button[@"url"] anchorRect:buttonRowRect anchorView:self.table];
 		return;
 	}
 

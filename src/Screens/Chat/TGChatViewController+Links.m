@@ -168,7 +168,7 @@
 			return;
 		}
 		if (targets.count == 1) {
-			[strongSelf followTextTarget:[targets objectAtIndex:0] anchorRect:CGRectZero anchorView:nil];
+			[strongSelf followTextTarget:[targets objectAtIndex:0] anchorRect:strongSelf.sheetAnchorRect anchorView:strongSelf.view];
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
@@ -183,7 +183,7 @@
 			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kTextLinksSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		[sheet tg_showFromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
@@ -201,6 +201,7 @@
 }
 
 - (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
+	[self anchorSheetToRow:row];
 	NSString *kind = link[TGRichLinkKindKey];
 	NSString *value = link[TGRichLinkValueKey];
 	if (![kind isKindOfClass:NSString.class] || ![value isKindOfClass:NSString.class])
@@ -793,7 +794,7 @@
 			  }];
 		  }
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)declineOauthRequestForUrl:(NSString *)url {
@@ -972,7 +973,7 @@
 			TGStr_GroupInfo_InviteLink_CopyLink(), nil];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kLinkSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		[sheet tg_showFromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 

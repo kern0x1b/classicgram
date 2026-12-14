@@ -40,6 +40,7 @@
 	if (!path)
 		return;
 
+	[self anchorSheetToRow:path.row];
 	[self.table deselectRowAtIndexPath:path animated:NO];
 
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
@@ -153,7 +154,7 @@
 					  if (!strongSelf)
 						  return;
 					  if (index == 0) {
-						  [strongSelf followTextTarget:@{@"mention" : username} anchorRect:CGRectZero anchorView:nil];
+						  [strongSelf followTextTarget:@{@"mention" : username} anchorRect:strongSelf.sheetAnchorRect anchorView:strongSelf.view];
 					  } else if (index == 1) {
 						  [UIPasteboard generalPasteboard].string = mention;
 					  } else if (index == 2) {
