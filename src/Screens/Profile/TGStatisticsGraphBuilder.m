@@ -33,7 +33,6 @@
 	return rows;
 }
 
-// Sets the body row from the graph it holds: its data, its error, or a token still to fetch.
 + (void)resolveBody:(TGStatisticsGraphRowModel *)body {
 	NSString *error = TGProfileText(TGChannelsGraphError(body.graph));
 	if (error) {
@@ -50,7 +49,6 @@
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toRow:body];
 		return;
 	}
-	// The chart stays empty until the token graph arrives.
 	body.token = token;
 	body.isChart = YES;
 	body.points = @[];
