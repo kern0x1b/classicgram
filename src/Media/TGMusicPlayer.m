@@ -28,6 +28,8 @@ NSString *const TGMusicTrackIsVoice = @"voice";
 NSString *const TGMusicTrackSender = @"sender";
 NSString *const TGMusicTrackDate = @"date";
 NSString *const TGMusicTrackAlbumCoverId = @"albumCoverId";
+NSString *const TGMusicTrackFileUniqueId = @"fileUniqueId";
+NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 
 @interface TGMusicPlayer () <AVAudioPlayerDelegate>
 @end

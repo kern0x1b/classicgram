@@ -58,6 +58,10 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 		TGMusicTrackSender : TGMusicMessageSenderName(message, chatTitle),
 		TGMusicTrackDate : @(message.date),
 		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
+		TGMusicTrackFileUniqueId : media.uniqueId ?: @"",
+		TGMusicTrackAlbumCoverUniqueId : [typed isKindOfClass:TDMessageAudio.class]
+			? (((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.remote.uniqueId ?: @"")
+			: @"",
 	};
 }
 

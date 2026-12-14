@@ -210,15 +210,16 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (TGAudioMetadata *)audioTagsFor:(TGMessagePresentation *)m {
-	int64_t fileId = [TGMessageMedia mediaOf:m.message].fileId.longLongValue;
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
+	int64_t fileId = media.fileId.longLongValue;
 	if (!fileId)
 		return nil;
-	TGAudioMetadata *cached = [TGAudioMetadata cachedForFileId:fileId];
+	TGAudioMetadata *cached = [TGAudioMetadata cachedForUniqueId:media.uniqueId];
 	if (cached)
 		return cached;
 	if (([m.message.content isKindOfClass:TDMessageAudio.class] && ((TDMessageAudio *)m.message.content).audio.audio.local.isDownloadingCompleted) ||
 		[[TGMusicPlayer shared] isCurrentMessage:m.message.identifier inChat:self.chatId])
-		[TGAudioMetadata requestForFileId:fileId];
+		[TGAudioMetadata requestForFileId:fileId uniqueId:media.uniqueId];
 	return nil;
 }
 

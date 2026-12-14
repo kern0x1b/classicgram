@@ -60,18 +60,18 @@
 
 - (UIImage *)artworkForTrack:(NSDictionary *)track didLoad:(void (^)(void))didLoad {
 	long long coverId = [track[TGMusicTrackAlbumCoverId] longLongValue];
-	if (coverId <= 0)
+	NSString *uniqueId = track[TGMusicTrackAlbumCoverUniqueId];
+	if (coverId <= 0 || !uniqueId.length)
 		return nil;
-	NSNumber *key = [NSNumber numberWithLongLong:coverId];
-	UIImage *cached = _artwork[key];
+	UIImage *cached = _artwork[uniqueId];
 	if (cached)
 		return cached;
 
-	if ([_artworkRequested containsObject:key])
+	if ([_artworkRequested containsObject:uniqueId])
 		return nil;
 	if (!_artworkRequested)
 		_artworkRequested = [NSMutableSet set];
-	[_artworkRequested addObject:key];
+	[_artworkRequested addObject:uniqueId];
 
 	[TGFileDownloadService downloadFile:coverId completion:^(NSString *path) {
 		if (!path.length)
@@ -81,7 +81,7 @@
 			return;
 		if (!_artwork)
 			_artwork = [NSMutableDictionary dictionary];
-		_artwork[key] = image;
+		_artwork[uniqueId] = image;
 		if (didLoad)
 			didLoad();
 	}];

@@ -660,9 +660,10 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	int64_t fileId = [track[TGMusicTrackFileId] longLongValue];
 	if (!fileId)
 		return nil;
-	TGAudioMetadata *tags = [TGAudioMetadata cachedForFileId:fileId];
+	NSString *uniqueId = track[TGMusicTrackFileUniqueId];
+	TGAudioMetadata *tags = [TGAudioMetadata cachedForUniqueId:uniqueId];
 	if (!tags)
-		[TGAudioMetadata requestForFileId:fileId];
+		[TGAudioMetadata requestForFileId:fileId uniqueId:uniqueId];
 	return tags;
 }
 
@@ -766,9 +767,10 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	NSDictionary *track = tracks[indexPath.row];
 	BOOL current = (indexPath.row == player.currentIndex);
 	long long trackFileId = [track[TGMusicTrackFileId] longLongValue];
-	TGAudioMetadata *tags = [TGAudioMetadata cachedForFileId:trackFileId];
+	NSString *trackUniqueId = track[TGMusicTrackFileUniqueId];
+	TGAudioMetadata *tags = [TGAudioMetadata cachedForUniqueId:trackUniqueId];
 	if (!tags)
-		[TGAudioMetadata requestForFileId:trackFileId];
+		[TGAudioMetadata requestForFileId:trackFileId uniqueId:trackUniqueId];
 
 	NSString *title = track[TGMusicTrackTitle];
 	if (!title.length)

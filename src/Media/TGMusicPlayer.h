@@ -14,6 +14,8 @@ extern NSString *const TGMusicTrackIsVoice;
 extern NSString *const TGMusicTrackSender;
 extern NSString *const TGMusicTrackDate;
 extern NSString *const TGMusicTrackAlbumCoverId;
+extern NSString *const TGMusicTrackFileUniqueId;
+extern NSString *const TGMusicTrackAlbumCoverUniqueId;
 
 typedef NS_ENUM(NSInteger, TGMusicRepeatMode) {
 	TGMusicRepeatOff = 0,
