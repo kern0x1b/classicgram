@@ -1335,9 +1335,13 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 }
 
 - (void)switchChanged:(UISwitch *)toggle {
-	UGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:UGTableScreenCellContaining(toggle)]];
+	NSIndexPath *path = [self.tableView indexPathForCell:UGTableScreenCellContaining(toggle)];
+	UGTableRow *row = [self rowAtIndexPath:path];
 	if (row.switchChanged)
 		row.switchChanged(toggle.on);
+	UGTableRow *current = [self rowAtIndexPath:path];
+	if (current.kind == UGTableRowKindSwitch)
+		toggle.on = current.on;
 }
 
 - (void)markerTapped:(UIButton *)marker {
