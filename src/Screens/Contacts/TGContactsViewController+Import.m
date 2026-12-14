@@ -25,6 +25,7 @@
 #import "TGAlertView.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
+#import "TGImagePresenter.h"
 
 @implementation TGContactsViewController (Import)
 
@@ -222,10 +223,8 @@
 #ifdef TG_DEMO
 	TGDemoRefuseOutwardAction();
 #else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ [self inviteMessageText] ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
+	[TGImagePresenter presentActivityItems:@[ [self inviteMessageText] ] from:self
+								anchorRect:[self rectForRowWithIdentifier:@"contact_invite"] inView:self.tableView];
 #endif
 }
 

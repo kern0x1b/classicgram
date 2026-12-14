@@ -25,6 +25,7 @@
 #import "TGQRCodeViewController.h"
 #import "TGActionSheet.h"
 #import "TGWebLinkService.h"
+#import "TGImagePresenter.h"
 
 @implementation TGContactsViewController (ContactLink)
 
@@ -176,10 +177,8 @@
 #ifdef TG_DEMO
 		TGDemoRefuseOutwardAction();
 #else
-		UIActivityViewController *share = [[UIActivityViewController alloc]
-			initWithActivityItems:@[ link ]
-			applicationActivities:nil];
-		[self presentViewController:share animated:YES completion:nil];
+		[TGImagePresenter presentActivityItems:@[ link ] from:self
+								   anchorRect:[self rectForRowWithIdentifier:@"contact_link"] inView:self.tableView];
 #endif
 	}
 }
