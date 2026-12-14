@@ -1,7 +1,8 @@
-local tdlib_schema = import("tools.tdlib.schema", {rootdir = path.join(os.scriptdir(), "..", "..")})
-local tdlib_model = import("tools.tdlib.model", {rootdir = path.join(os.scriptdir(), "..", "..")})
+local tdlib_schema = import("tools.lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..", "..")})
+local tdlib_model = import("tools.lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..", "..")})
 
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
+local row_kinds = import("tools.screens.row_kinds", {rootdir = path.join(os.scriptdir(), "..", "..")})
+local KINDS = row_kinds.order
 
 local KIND_FIELDS = {
     value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true, action = true, enabled = true, busy = true},
@@ -807,7 +808,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image, text, component")
+        raise(context .. ": kind must be one of " .. table.concat(KINDS, ", "))
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do

@@ -3,6 +3,7 @@ function entries()
         {name = "TGAccentColorCatalogDidChangeNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
+        {name = "TGAccountSlotRecoveredNotification"},
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},
@@ -166,6 +167,11 @@ function entries()
             {name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
         }},
         {name = "TGPasscodeLockDidUnlockNotification"},
+        {name = "TGPasscodeLockPresentationChangedNotification", fields = {
+            {name = "visible", type = "bool"},
+            {name = "askForIt", type = "bool"},
+            {name = "animated", type = "bool"},
+        }},
         {name = "TGPollDidChangeNotification", fields = {
             {name = "poll", type = "object", class = "TDPoll", header = "TDPoll.h"},
         }},
