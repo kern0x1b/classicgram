@@ -9,7 +9,7 @@
 #import "TDBirthdate.h"
 
 @class TDSticker;
-@class TGContactsProgressWindow;
+@class TGProgressHUD;
 @class TGContactRowData;
 @class TGTableRow;
 
@@ -58,7 +58,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) NSString *actionBirthdate;
 @property (nonatomic, assign) BOOL actionSheetShown;
 @property (nonatomic, strong) NSMutableDictionary *birthdays;
-@property (nonatomic, strong) TGContactsProgressWindow *progress;
+@property (nonatomic, strong) TGProgressHUD *progress;
 @property (nonatomic, assign) BOOL importing;
 @property (nonatomic, copy) NSString *contactLink;
 @property (nonatomic, assign) NSInteger contactLinkExpiresIn;
