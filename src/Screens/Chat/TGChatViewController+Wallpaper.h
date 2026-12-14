@@ -1,0 +1,10 @@
+#import "TGChatViewControllerInternal.h"
+
+@interface TGChatViewController (Wallpaper)
+- (void)loadChatWallpaper;
+- (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
+- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload;
+- (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m;
+- (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
+
+@end
