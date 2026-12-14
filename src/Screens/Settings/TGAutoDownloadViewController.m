@@ -1,6 +1,11 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAutoDownloadListBridge.h"
+<<<<<<< HEAD
 #import "TGAutoDownloadRow.h"
+=======
+#import "TGAutoDownloadModels.h"
+#import "TGAutoDownloadFields.h"
+>>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"
@@ -34,8 +39,15 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 	return self;
 }
 
+<<<<<<< HEAD
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
 	completion([TGAutoDownloadRow rowsForNetworkKinds:[TGAutoDownloadPresets networkKinds]], nil);
+=======
+- (void)loadModelsWithCompletion:(void (^)(TGAutoDownloadModels *container, NSError *error))completion {
+	TGAutoDownloadModels *container = [[TGAutoDownloadModels alloc] init];
+	container.models = [TGAutoDownloadPresets networkKinds];
+	completion(container, nil);
+>>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 }
 
 - (void)selectModel:(TGAutoDownloadRow *)row {

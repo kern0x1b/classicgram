@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGProfilePermissionsController.h"
 #import "TGGroupPermissionsListBridge.h"
+#import "TGGroupPermissionsModels.h"
 #import "TGGroupService.h"
 
 @interface TGProfilePermissionsController () <TGGroupPermissionsListHandler>
@@ -20,7 +21,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGroupPermissionsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGGroupService permissionsForChat:self.chatId completion:^(TDChatPermissions *permissions, TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;
@@ -32,9 +33,17 @@
 		}
 		strongSelf.permissions = permissions;
 		NSMutableArray *models = [NSMutableArray array];
+<<<<<<< HEAD
 		for (NSInteger flag = 0; flag < TDChatPermissionsFlagCount; flag++)
 			[models addObject:@{@"key" : [TDChatPermissions nameOfFlag:(TDChatPermissionsFlag)flag], @"flag" : @(flag)}];
 		completion(models, nil);
+=======
+		for (NSString *flag in [TDChatPermissions flagNames])
+			[models addObject:@{@"key" : flag}];
+		TGGroupPermissionsModels *container = [[TGGroupPermissionsModels alloc] init];
+		container.models = models;
+		completion(container, nil);
+>>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 	}];
 }
 

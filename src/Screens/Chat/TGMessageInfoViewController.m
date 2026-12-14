@@ -6,8 +6,10 @@
 #import "TGFriendlyError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoListBridge.h"
+#import "TGMessageInfoModels.h"
 #import "TGMessageInfoRowModel.h"
 #import "TGPollOptionVotersListBridge.h"
+#import "TGPollOptionVotersModels.h"
 #import "TGPollVoteStatisticsController.h"
 #import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
@@ -77,8 +79,10 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self infoRows], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGMessageInfoModels *container, NSError *error))completion {
+	TGMessageInfoModels *container = [[TGMessageInfoModels alloc] init];
+	container.models = [self infoRows];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGMessageInfoRowModel *)model {
@@ -687,7 +691,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 	self.exhausted = !voters.count || (total > 0 && (NSInteger)self.voters.count >= total);
 }
 
-- (void)loadFirstPageWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadFirstPageWithCompletion:(void (^)(TGPollOptionVotersModels *container, NSError *error))completion {
 	self.loading = YES;
 	self.failed = NO;
 	self.exhausted = NO;
@@ -704,7 +708,7 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 									 TGPollOptionVotersViewController *strongSelf = weakSelf;
 									 if (!strongSelf || strongSelf.votersGeneration != generation) {
 										 if (completion)
-											 completion(nil, [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
+											 completion([[TGPollOptionVotersModels alloc] init], [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
 										 return;
 									 }
 									 strongSelf.loading = NO;
@@ -716,12 +720,15 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 									 }
 									 strongSelf.list.models = [strongSelf.voters copy];
 									 [strongSelf refreshScreen];
-									 if (completion)
-										 completion(ok ? strongSelf.list.models : nil, ok ? nil : [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
+									 if (completion) {
+										 TGPollOptionVotersModels *container = [[TGPollOptionVotersModels alloc] init];
+										 container.models = ok ? strongSelf.list.models : nil;
+										 completion(container, ok ? nil : [NSError errorWithDomain:@"TGPollOptionVoters" code:1 userInfo:nil]);
+									 }
 								 }];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPollOptionVotersModels *container, NSError *error))completion {
 	[self loadFirstPageWithCompletion:completion];
 }
 

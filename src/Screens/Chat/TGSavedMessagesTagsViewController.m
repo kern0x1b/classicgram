@@ -1,6 +1,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesTagsListBridge.h"
+#import "TGSavedMessagesTagsModels.h"
 #import "TGSavedMessagesTagRow.h"
 #import "TGSavedMessagesTagFields.h"
 #import "TGSavedMessagesTagFilterViewController.h"
@@ -100,9 +101,11 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSavedMessagesTagsModels *container, NSError *error))completion {
 	if (self.loading) {
-		completion(self.models, nil);
+		TGSavedMessagesTagsModels *container = [[TGSavedMessagesTagsModels alloc] init];
+		container.models = self.models;
+		completion(container, nil);
 		return;
 	}
 
@@ -143,7 +146,9 @@
 
 		strongSelf.models = [models copy];
 		strongSelf.loading = NO;
-		completion(strongSelf.models, nil);
+		TGSavedMessagesTagsModels *container = [[TGSavedMessagesTagsModels alloc] init];
+		container.models = strongSelf.models;
+		completion(container, nil);
 	}];
 }
 

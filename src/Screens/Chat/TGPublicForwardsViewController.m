@@ -1,6 +1,10 @@
 #import "TGPublicForwardsViewController.h"
 #import "TGPublicForwardsListBridge.h"
+<<<<<<< HEAD
 #import "TGPublicForward.h"
+=======
+#import "TGPublicForwardsModels.h"
+>>>>>>> 609beca2a1f4a5b08b2b4bd0bee7c98262b3b874
 #import "TGClient+Channels.h"
 #import "TGMessageService.h"
 #import "TDError.h"
@@ -14,7 +18,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) NSInteger forwardsGeneration;
 @property (nonatomic, strong) TGPublicForwardsListBridge *list;
-@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^loadCompletion)(TGPublicForwardsModels *container, NSError *error);
 @end
 
 @implementation TGPublicForwardsViewController
@@ -30,7 +34,7 @@ static const NSInteger kPublicForwardsPageSize = 50;
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPublicForwardsModels *container, NSError *error))completion {
 	self.loadCompletion = completion;
 	[self loadFirstPage];
 }
@@ -93,9 +97,11 @@ static const NSInteger kPublicForwardsPageSize = 50;
 
 - (void)finishRequest {
 	if (self.loadCompletion) {
-		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		void (^completion)(TGPublicForwardsModels *, NSError *) = self.loadCompletion;
 		self.loadCompletion = nil;
-		completion([self.forwards copy], nil);
+		TGPublicForwardsModels *container = [[TGPublicForwardsModels alloc] init];
+		container.models = [self.forwards copy];
+		completion(container, nil);
 		return;
 	}
 	self.list.models = [self.forwards copy];

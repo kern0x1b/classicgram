@@ -2,6 +2,7 @@
 #import "TGProfileViewControllerInternal.h"
 #import "TGStoryPostTarget.h"
 #import "TGProfileListBridge.h"
+#import "TGProfileModels.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGNotificationCatalog.h"
@@ -98,11 +99,15 @@
 	return self.userId == 0 && self.chatId != 0;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileModels *container, NSError *error))completion {
 	[self updateListModels];
-	completion(@{@"details": self.list.detailsModels ?: @[], @"actions": self.list.actionsModels ?: @[],
-				 @"manage": self.list.manageModels ?: @[], @"members": self.list.membersModels ?: @[],
-				 @"photos": self.overlayPhotos ?: @[]}, nil);
+	TGProfileModels *container = [[TGProfileModels alloc] init];
+	container.details = self.list.detailsModels ?: @[];
+	container.actions = self.list.actionsModels ?: @[];
+	container.manage = self.list.manageModels ?: @[];
+	container.members = self.list.membersModels ?: @[];
+	container.photos = self.overlayPhotos ?: @[];
+	completion(container, nil);
 }
 
 - (BOOL)isSongPlaying {

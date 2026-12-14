@@ -13,6 +13,7 @@ local host_screen_files = {
     "TGDeviceContent.m",
     "TGDeviceController.m",
     "TGDeviceListBridge.m",
+    "TGDeviceModels.m",
 }
 
 local host_service_facades = {

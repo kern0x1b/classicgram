@@ -1,6 +1,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGPrivacyRuleListBridge.h"
+#import "TGPrivacyRuleModels.h"
 #import "TGPrivacyRuleRowModel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -40,7 +41,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPrivacyRuleModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGPrivacyService privacyRuleDetailed:self.setting completion:^(TGPrivacyRule *rule, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -48,7 +49,10 @@
 			return;
 		if (error || rule.value == TGPrivacyBaseValueUnknown) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
-			completion(@{@"values": @[], @"exceptions": @[]}, nil);
+			TGPrivacyRuleModels *container = [[TGPrivacyRuleModels alloc] init];
+			container.values = @[];
+			container.exceptions = @[];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.loaded = YES;
@@ -60,7 +64,10 @@
 		strongSelf.allowBots = rule.allowBots;
 		strongSelf.restrictBots = rule.restrictBots;
 		strongSelf.allowPremiumUsers = rule.allowPremiumUsers;
-		completion(@{@"values": [strongSelf builtValueModels], @"exceptions": [strongSelf builtExceptionModels]}, nil);
+		TGPrivacyRuleModels *container = [[TGPrivacyRuleModels alloc] init];
+		container.values = [strongSelf builtValueModels];
+		container.exceptions = [strongSelf builtExceptionModels];
+		completion(container, nil);
 	}];
 }
 

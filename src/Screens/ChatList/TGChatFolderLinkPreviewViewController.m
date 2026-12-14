@@ -11,6 +11,7 @@
 #import "TGAlertView.h"
 #import "TGChatService.h"
 #import "TGChatFolderLinkPreviewListBridge.h"
+#import "TGChatFolderLinkPreviewModels.h"
 #import "TGChatFolderLinkPreviewFields.h"
 
 @interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewListHandler>
@@ -89,8 +90,10 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self chatModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatFolderLinkPreviewModels *container, NSError *error))completion {
+	TGChatFolderLinkPreviewModels *container = [[TGChatFolderLinkPreviewModels alloc] init];
+	container.models = [self chatModels];
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

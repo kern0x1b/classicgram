@@ -1,6 +1,7 @@
 #import "TGStickerEmojiKeywordsViewController.h"
 #import "TGSearchDebounce.h"
 #import "TGEmojiKeywordsListBridge.h"
+#import "TGEmojiKeywordsModels.h"
 #import "TGEmojiKeywordsRow.h"
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
@@ -69,9 +70,13 @@
 	[super refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"categoryRows": [self categoryModels], @"emojiRows": [self emojiModels],
-		@"exactRows": [self exactModels], @"suggestionRows": [self suggestionModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGEmojiKeywordsModels *container, NSError *error))completion {
+	TGEmojiKeywordsModels *container = [[TGEmojiKeywordsModels alloc] init];
+	container.categoryRows = [self categoryModels];
+	container.emojiRows = [self emojiModels];
+	container.exactRows = [self exactModels];
+	container.suggestionRows = [self suggestionModels];
+	completion(container, nil);
 }
 
 - (NSArray *)categoryModels {

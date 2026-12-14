@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import "TGDeviceController.h"
 #import "TGDeviceListBridge.h"
+#import "TGDeviceModels.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
 #import "TGTableScreenLayout.h"
@@ -16,12 +17,14 @@ static NSString *const kTGScreenSchemaDeviceFooter = @"Vintage: iPhone 3GS and 4
 
 @implementation TGScreenSchemaStubDeviceSource
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGDeviceModels *container, NSError *error))completion {
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSInteger index = 0; index < self.capabilityCount; index++) {
 		[models addObject:@{ @"identifier" : [NSString stringWithFormat:@"capability.%ld", (long)index], @"title" : @"Feature", @"detail" : @"on" }];
 	}
-	completion(models, nil);
+	TGDeviceModels *container = [[TGDeviceModels alloc] init];
+	container.models = models;
+	completion(container, nil);
 }
 
 - (NSString *)modelName {

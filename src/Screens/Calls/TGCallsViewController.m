@@ -207,7 +207,7 @@ static BOOL TGCallsTabletLayout(void) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGCallsModels *container, NSError *error))completion {
 	self.reloadGeneration++;
 	self.nextOffset = @"";
 	self.reachedEnd = NO;
@@ -215,26 +215,32 @@ static BOOL TGCallsTabletLayout(void) {
 	[self fetchPageReplacing:YES completion:completion];
 }
 
+- (TGCallsModels *)callsContainer {
+	TGCallsModels *container = [[TGCallsModels alloc] init];
+	container.models = [self currentModels];
+	return container;
+}
+
 - (void)loadMore {
 	if (self.loadingMore || self.reachedEnd || !self.list.loaded)
 		return;
 	self.loadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	[self fetchPageReplacing:NO completion:^(NSArray *models, NSError *error) {
+	[self fetchPageReplacing:NO completion:^(TGCallsModels *container, NSError *error) {
 		TGCallsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loadingMore = NO;
 		if (!error)
-			strongSelf.list.models = models;
+			strongSelf.list.models = container.models;
 		[strongSelf refreshScreen];
 	}];
 }
 
-- (void)fetchPageReplacing:(BOOL)replacing completion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)fetchPageReplacing:(BOOL)replacing completion:(void (^)(TGCallsModels *container, NSError *error))completion {
 	if (!replacing && (self.loading || self.reachedEnd)) {
 		if (completion)
-			completion([self currentModels], nil);
+			completion([self callsContainer], nil);
 		return;
 	}
 	self.loading = YES;
@@ -257,7 +263,7 @@ static BOOL TGCallsTabletLayout(void) {
 									  strongSelf.loadFailed = YES;
 									  [strongSelf refreshScreen];
 									  if (completion)
-										  completion(nil, [NSError errorWithDomain:@"TGCalls" code:error.code userInfo:nil]);
+										  completion([[TGCallsModels alloc] init], [NSError errorWithDomain:@"TGCalls" code:error.code userInfo:nil]);
 									  return;
 								  }
 								  strongSelf.loadedOnce = YES;
@@ -270,7 +276,7 @@ static BOOL TGCallsTabletLayout(void) {
 								  [strongSelf resolveMissingNames];
 								  [strongSelf.avatarPrefetcher fetchPhotosForRows];
 								  if (completion)
-									  completion([strongSelf currentModels], nil);
+									  completion([strongSelf callsContainer], nil);
 								  else
 									  [strongSelf refreshScreen];
 							  }];
@@ -503,8 +509,10 @@ static BOOL TGCallsTabletLayout(void) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.group.calls, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGCallDetailModels *container, NSError *error))completion {
+	TGCallDetailModels *container = [[TGCallDetailModels alloc] init];
+	container.models = self.group.calls;
+	completion(container, nil);
 }
 
 - (int64_t)userId {

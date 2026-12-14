@@ -1,6 +1,7 @@
 #import "TGFormSaveState.h"
 #import "TGBusinessOpeningHoursViewController.h"
 #import "TGBusinessOpeningHoursListBridge.h"
+#import "TGBusinessOpeningHoursModels.h"
 #import "TGBusinessHoursRowModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
@@ -105,7 +106,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGBusinessOpeningHoursModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -117,7 +118,9 @@ static NSString *TGOHTimeText(NSInteger minute) {
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
-			completion(@[], [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
+			TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
 			return;
 		}
 		TDBusinessOpeningHours *hours = info.openingHours;
@@ -125,7 +128,9 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		strongSelf.timeZoneId = hours.timeZoneId.length ? hours.timeZoneId : [[NSTimeZone localTimeZone] name];
 		strongSelf.readOnly = [TGBusinessOpeningDay weekHasComplexSchedule:strongSelf.days];
 		strongSelf.loaded = YES;
-		completion([strongSelf buildRowModels], nil);
+		TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
+		container.models = [strongSelf buildRowModels];
+		completion(container, nil);
 		if (strongSelf.readOnly)
 			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
 	}];

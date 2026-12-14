@@ -4,6 +4,7 @@
 #import "TGDataViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGDataListBridge.h"
+#import "TGDataModels.h"
 #import "TGDataRowModel.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
@@ -278,8 +279,11 @@ static NSArray *TGDataArchiveTitles(void) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{ @"privacyRows": [self privacyModels], @"archiveRows": [self archiveModels] }, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGDataModels *container, NSError *error))completion {
+	TGDataModels *container = [[TGDataModels alloc] init];
+	container.privacyRows = [self privacyModels];
+	container.archiveRows = [self archiveModels];
+	completion(container, nil);
 }
 
 - (void)setPrivacyRowsModel:(TGDataRowModel *)model on:(BOOL)on {
