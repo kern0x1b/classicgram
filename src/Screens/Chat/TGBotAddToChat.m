@@ -1,5 +1,4 @@
 #import "TGBotAddToChat.h"
-#import "TGBotAdminRights.h"
 #import "TGBotDerivation.h"
 #import "TGBotService.h"
 #import "TGBotStartLink.h"
@@ -37,7 +36,7 @@ static TDError *TGBotAddFailure(NSString *code) {
 			return;
 		}
 		BOOL channel = startLink.kind == TGBotStartLinkKindChannel;
-		NSDictionary *rights = TGBotAdminRightsDictionary(startLink.administratorRights);
+		TDChatAdministratorRights *rights = startLink.administratorRights;
 		NSString *parameter = startLink.parameter;
 
 		[TGBotService resolveBotForUsername:startLink.username completion:^(int64_t botUserId, TDError *resolveError) {
@@ -65,7 +64,7 @@ static TDError *TGBotAddFailure(NSString *code) {
 
 + (void)presentPickerForChats:(NSArray *)chats
 					botUserId:(int64_t)botUserId
-		  administratorRights:(NSDictionary *)rights
+		  administratorRights:(TDChatAdministratorRights *)rights
 					parameter:(NSString *)parameter
 			   fromController:(UIViewController *)owner
 				   completion:(void (^)(int64_t chatId, TDError *error))completion {
