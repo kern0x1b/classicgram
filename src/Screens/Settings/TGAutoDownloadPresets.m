@@ -2,52 +2,61 @@
 #import "TGSettingsDefaults.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
-#import "TGAutoDownloadSettings.h"
 #import "TDAutoDownloadSettings.h"
 
-static NSString *TGAutoDownloadPresetTitle(NSString *name) {
-	if ([name isEqualToString:@"low"])
-		return TGStr_AutoDownloadSettings_DataUsageLow();
-	if ([name isEqualToString:@"high"])
-		return TGStr_AutoDownloadSettings_DataUsageHigh();
+static NSString *TGAutoDownloadPresetTitle(TGAutoDownloadPreset preset) {
+	switch (preset) {
+		case TGAutoDownloadPresetLow:
+			return TGStr_AutoDownloadSettings_DataUsageLow();
+		case TGAutoDownloadPresetHigh:
+			return TGStr_AutoDownloadSettings_DataUsageHigh();
+		case TGAutoDownloadPresetNone:
+		case TGAutoDownloadPresetMedium:
+			return TGStr_PhotoEditor_QualityMedium();
+	}
 	return TGStr_PhotoEditor_QualityMedium();
 }
 
 @implementation TGAutoDownloadPresets
 
-+ (NSString *)presetNameForNetwork:(NSString *)kind {
++ (TGAutoDownloadPreset)presetForNetwork:(TDNetworkTypeKind)kind {
 	NSDictionary *stored = [[NSUserDefaults standardUserDefaults]
 		objectForKey:TGSettingsPresetDefaultsKey];
-	if ([stored isKindOfClass:[NSDictionary class]] && [stored[kind] isKindOfClass:[NSString class]])
-		return stored[kind];
-	return nil;
+	if (![stored isKindOfClass:[NSDictionary class]])
+		return TGAutoDownloadPresetNone;
+	NSString *name = stored[TGAutoDownloadNetworkNameForKind(kind)];
+	if (![name isKindOfClass:[NSString class]])
+		return TGAutoDownloadPresetNone;
+	return TGAutoDownloadPresetNamed(name);
 }
 
-+ (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind {
++ (void)rememberPreset:(TGAutoDownloadPreset)preset forNetwork:(TDNetworkTypeKind)kind {
 	NSDictionary *stored = [[NSUserDefaults standardUserDefaults]
 		objectForKey:TGSettingsPresetDefaultsKey];
 	NSMutableDictionary *next = [stored isKindOfClass:[NSDictionary class]]
 		? [stored mutableCopy]
 		: [NSMutableDictionary dictionary];
+	NSString *key = TGAutoDownloadNetworkNameForKind(kind);
+	NSString *name = TGAutoDownloadPresetName(preset);
 	if (name)
-		next[kind] = name;
+		next[key] = name;
 	else
-		[next removeObjectForKey:kind];
+		[next removeObjectForKey:key];
 	[[NSUserDefaults standardUserDefaults] setObject:next
 											  forKey:TGSettingsPresetDefaultsKey];
 	[[NSUserDefaults standardUserDefaults] synchronize];
 }
 
-+ (NSString *)detailForNetwork:(NSString *)kind {
-	TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(kind)];
++ (NSString *)detailForNetwork:(TDNetworkTypeKind)kind {
+	TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(kind)];
 	if (!settings)
 		return TGStr_AutoDownloadSettings_NotSet();
 	if (!settings.isAutoDownloadEnabled)
 		return TGStr_PrivacySettings_PasscodeOff();
 
-	NSString *name = [self presetNameForNetwork:kind];
-	if (name)
-		return TGAutoDownloadPresetTitle(name);
+	TGAutoDownloadPreset preset = [self presetForNetwork:kind];
+	if (preset != TGAutoDownloadPresetNone)
+		return TGAutoDownloadPresetTitle(preset);
 
 	NSMutableArray *on = [NSMutableArray array];
 	if (settings.maxPhotoFileSize > 0)
@@ -61,31 +70,42 @@ static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 	return [on componentsJoinedByString:@", "];
 }
 
++ (NSString *)titleForNetwork:(TDNetworkTypeKind)kind {
+	switch (kind) {
+		case TDNetworkTypeKindNetworkTypeWiFi:
+			return TGStr_NetworkUsageSettings_Wifi();
+		case TDNetworkTypeKindNetworkTypeMobile:
+			return TGStr_NetworkUsageSettings_Cellular();
+		case TDNetworkTypeKindNetworkTypeMobileRoaming:
+			return TGStr_Settings_Roaming();
+		case TDNetworkTypeKindNetworkTypeOther:
+		case TDNetworkTypeKindNetworkTypeNone:
+		case TDNetworkTypeKindUnknown:
+			return nil;
+	}
+	return nil;
+}
+
 + (NSArray *)networkKinds {
 	static NSArray *kinds = nil;
 	if (!kinds)
-		kinds = @[ @"wifi", @"mobile", @"roaming" ];
+		kinds = @[ @(TDNetworkTypeKindNetworkTypeWiFi), @(TDNetworkTypeKindNetworkTypeMobile),
+			@(TDNetworkTypeKindNetworkTypeMobileRoaming) ];
 	return kinds;
 }
 
 + (NSArray *)networkTypes {
 	NSMutableArray *types = [NSMutableArray array];
-	for (NSString *kind in [self networkKinds])
-		[types addObject:TGAutoDownloadNetworkTypeNamed(kind)];
+	for (NSNumber *kind in [self networkKinds])
+		[types addObject:TGAutoDownloadNetworkType((TDNetworkTypeKind)kind.integerValue)];
 	return types;
 }
 
-+ (NSArray *)networkTitles {
-	return @[ TGStr_NetworkUsageSettings_Wifi(),
-		TGStr_NetworkUsageSettings_Cellular(),
-		TGStr_Settings_Roaming() ];
-}
-
-+ (NSArray *)presetNames {
-	static NSArray *names = nil;
-	if (!names)
-		names = @[ @"low", @"medium", @"high" ];
-	return names;
++ (NSArray *)presets {
+	static NSArray *presets = nil;
+	if (!presets)
+		presets = @[ @(TGAutoDownloadPresetLow), @(TGAutoDownloadPresetMedium), @(TGAutoDownloadPresetHigh) ];
+	return presets;
 }
 
 @end

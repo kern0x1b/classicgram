@@ -745,9 +745,9 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 }
 
 - (void)setStoryPreloading:(BOOL)preload
-				 onNetwork:(NSString *)type
+				 onNetwork:(TDNetworkTypeKind)kind
 				completion:(void (^)(TDError *error))completion {
-	TDNetworkType *network = TGAutoDownloadNetworkTypeNamed(type);
+	TDNetworkType *network = TGAutoDownloadNetworkType(kind);
 	void (^send)(TDAutoDownloadSettings *) = ^(TDAutoDownloadSettings *base) {
 		TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:base];
 		draft.preloadStories = preload;
@@ -758,7 +758,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		send(current);
 		return;
 	}
-	[self autoDownloadPresetNamed:@"low" completion:^(TDAutoDownloadSettings *settings, TDError *error) {
+	[self autoDownloadPreset:TGAutoDownloadPresetLow completion:^(TDAutoDownloadSettings *settings, TDError *error) {
 		if (error) {
 			if (completion)
 				completion(error);

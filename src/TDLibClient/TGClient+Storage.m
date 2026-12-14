@@ -211,8 +211,8 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 	return [TDAutoDownloadSettings objectWithJSON:mirror[name]];
 }
 
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^_Nullable)(TDAutoDownloadSettings *_Nullable settings, TDError *_Nullable error))completion {
+- (void)autoDownloadPreset:(TGAutoDownloadPreset)preset
+				completion:(void (^_Nullable)(TDAutoDownloadSettings *_Nullable settings, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetAutoDownloadSettingsPresets alloc] init]
 		typedCompletion:^(TDAutoDownloadSettingsPresets *presets, TDError *error) {
 			if (!completion)
@@ -221,16 +221,16 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 				completion(nil, error);
 				return;
 			}
-			TDAutoDownloadSettings *settings = TGAutoDownloadPresetNamed(presets, name);
-			completion(settings, settings ? nil : TGAutoDownloadMissingPresetError(name));
+			TDAutoDownloadSettings *settings = TGAutoDownloadPresetSettings(presets, preset);
+			completion(settings, settings ? nil : TGAutoDownloadMissingPresetError(preset));
 		}];
 }
 
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
-						  toNetworks:(NSArray<TDNetworkType *> *)types
-						  completion:(void (^_Nullable)(TDError *_Nullable error))completion {
+- (void)applyAutoDownloadPreset:(TGAutoDownloadPreset)preset
+					 toNetworks:(NSArray<TDNetworkType *> *)types
+					 completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self autoDownloadPresetNamed:name completion:^(TDAutoDownloadSettings *settings, TDError *error) {
+	[self autoDownloadPreset:preset completion:^(TDAutoDownloadSettings *settings, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
