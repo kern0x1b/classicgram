@@ -74,25 +74,19 @@ static const unsigned int kFolderTagColours[7] = {
 	else
 		[self loadFolderLimit];
 	if (completion) {
-		TGFolderEditorModels *container = [[TGFolderEditorModels alloc] init];
-		NSDictionary *models = [self modelsByList];
-		container.detailRows = models[@"detailRows"];
-		container.includeRows = models[@"includeRows"];
-		container.excludeRows = models[@"excludeRows"];
-		container.inviteRows = models[@"inviteRows"];
-		container.deleteRows = models[@"deleteRows"];
+		TGFolderEditorModels *container = [self modelsContainer];
 		completion(container, nil);
 	}
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"detailRows": [self detailModels],
-		@"includeRows": [self sectionModelsIncluding:YES],
-		@"excludeRows": [self sectionModelsIncluding:NO],
-		@"inviteRows": [self inviteModels],
-		@"deleteRows": [self deleteModels]
-	};
+- (TGFolderEditorModels *)modelsContainer {
+	TGFolderEditorModels *container = [[TGFolderEditorModels alloc] init];
+	container.detailRows = [self detailModels];
+	container.includeRows = [self sectionModelsIncluding:YES];
+	container.excludeRows = [self sectionModelsIncluding:NO];
+	container.inviteRows = [self inviteModels];
+	container.deleteRows = [self deleteModels];
+	return container;
 }
 
 - (void)refreshScreen {

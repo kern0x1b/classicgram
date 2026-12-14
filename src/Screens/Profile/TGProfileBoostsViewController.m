@@ -94,12 +94,7 @@ static const NSInteger kBoostersPageLimit = 50;
 - (void)loadModelsWithCompletion:(void (^)(TGProfileBoostsModels *container, NSError *error))completion {
 	[self reload];
 	if (completion) {
-		TGProfileBoostsModels *container = [[TGProfileBoostsModels alloc] init];
-		NSDictionary *modelsByList = [self modelsByList];
-		container.summaryRows = modelsByList[@"summaryRows"];
-		container.actionRows = modelsByList[@"actionRows"];
-		container.boosterRows = modelsByList[@"boosterRows"];
-		container.featureRows = modelsByList[@"featureRows"];
+		TGProfileBoostsModels *container = [self modelsContainer];
 		completion(container, nil);
 	}
 }
@@ -270,13 +265,13 @@ static const NSInteger kBoostersPageLimit = 50;
 	return rows;
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"summaryRows": [self summaryModels],
-		@"actionRows": [self actionModels],
-		@"boosterRows": [self boosterModels],
-		@"featureRows": [self featureModels]
-	};
+- (TGProfileBoostsModels *)modelsContainer {
+	TGProfileBoostsModels *container = [[TGProfileBoostsModels alloc] init];
+	container.summaryRows = [self summaryModels];
+	container.actionRows = [self actionModels];
+	container.boosterRows = [self boosterModels];
+	container.featureRows = [self featureModels];
+	return container;
 }
 
 - (void)refreshLists {

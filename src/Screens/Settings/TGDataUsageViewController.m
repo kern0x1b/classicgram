@@ -17,7 +17,7 @@
 
 - (void)loadUsage;
 - (void)reloadScreen;
-- (NSDictionary *)modelsByList;
+- (TGDataUsageModels *)modelsContainer;
 
 @end
 
@@ -80,7 +80,7 @@
 	}];
 }
 
-- (NSDictionary *)modelsByList {
+- (TGDataUsageModels *)modelsContainer {
 	TGNetworkUsage *usage = self.networkUsage;
 	NSMutableArray *total = [NSMutableArray array];
 	NSMutableArray *media = [NSMutableArray array];
@@ -93,15 +93,15 @@
 		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesSent() bytes:usage.callsSent]];
 		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesReceived() bytes:usage.callsReceived]];
 	}
-	return @{ @"totalRows": total, @"mediaRows": media, @"callRows": calls };
+	TGDataUsageModels *container = [[TGDataUsageModels alloc] init];
+	container.totalRows = total;
+	container.mediaRows = media;
+	container.callRows = calls;
+	return container;
 }
 
 - (void)loadModelsWithCompletion:(void (^)(TGDataUsageModels *container, NSError *error))completion {
-	TGDataUsageModels *container = [[TGDataUsageModels alloc] init];
-	NSDictionary *models = [self modelsByList];
-	container.totalRows = models[@"totalRows"];
-	container.mediaRows = models[@"mediaRows"];
-	container.callRows = models[@"callRows"];
+	TGDataUsageModels *container = [self modelsContainer];
 	completion(container, nil);
 }
 

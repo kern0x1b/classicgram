@@ -141,21 +141,17 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 - (void)loadModelsWithCompletion:(void (^)(TGWallpaperModels *container, NSError *error))completion {
 	[self loadWallpaperPage];
 	if (completion) {
-		TGWallpaperModels *container = [[TGWallpaperModels alloc] init];
-		NSDictionary *models = [self modelsByList];
-		container.chooserRows = models[@"chooserRows"];
-		container.builtinRows = models[@"builtinRows"];
-		container.accountRows = models[@"accountRows"];
+		TGWallpaperModels *container = [self modelsContainer];
 		completion(container, nil);
 	}
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"chooserRows": [self chooserModels],
-		@"builtinRows": [self builtinModels],
-		@"accountRows": [self accountModels]
-	};
+- (TGWallpaperModels *)modelsContainer {
+	TGWallpaperModels *container = [[TGWallpaperModels alloc] init];
+	container.chooserRows = [self chooserModels];
+	container.builtinRows = [self builtinModels];
+	container.accountRows = [self accountModels];
+	return container;
 }
 
 - (void)refreshScreen {
