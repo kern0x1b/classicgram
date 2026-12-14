@@ -482,7 +482,7 @@ static BOOL TGCallsTabletLayout(void) {
 		  }
 			   target:self];
 	UIView *view = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:view];
 }
 
 @end
