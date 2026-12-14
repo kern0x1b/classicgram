@@ -67,9 +67,8 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, assign, readwrite) BOOL canGetViewers;
 @property (nonatomic, assign, readwrite) BOOL canGetReadDate;
 @property (nonatomic, weak) UIView *menuView;
+@property (nonatomic, strong) id menuDismissToken;
 @end
-
-static const NSTimeInterval kMenuStillOpenCheckDelay = 0.2;
 
 @implementation TGMessageActionsSheet
 
@@ -88,7 +87,7 @@ static const NSTimeInterval kMenuStillOpenCheckDelay = 0.2;
 }
 
 - (void)dealloc {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+	[self stopDismissalWatch];
 }
 
 #pragma mark - presenting
@@ -228,29 +227,35 @@ static const NSTimeInterval kMenuStillOpenCheckDelay = 0.2;
 }
 
 - (void)scheduleDismissalWatch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
-	[self performSelector:@selector(checkMenuStillOpen) withObject:nil afterDelay:kMenuStillOpenCheckDelay];
+	if (self.menuDismissToken)
+		return;
+	__weak typeof(self) weakSelf = self;
+	self.menuDismissToken = [[NSNotificationCenter defaultCenter]
+		addObserverForName:TGPopupMenuDidDismissNotification
+					object:nil
+					 queue:nil
+				usingBlock:^(NSNotification *note) {
+					__strong typeof(weakSelf) strongSelf = weakSelf;
+					[strongSelf menuDidDismiss:note];
+				}];
 }
 
-- (void)checkMenuStillOpen {
+- (void)menuDidDismiss:(NSNotification *)note {
 	if (self.finished || self.confirming)
 		return;
-	UIView *menu = self.menuView;
-	if (menu != nil && menu.superview != nil && menu.window != nil) {
-		[self scheduleDismissalWatch];
+	if (note.object == nil || note.object != self.menuView)
 		return;
-	}
-	self.menuView = nil;
+	if ([note.userInfo[TGPopupMenuDismissedByChoiceKey] boolValue])
+		return;
 	[self finishWithAction:nil];
 }
 
 - (void)stopDismissalWatch {
 	self.menuView = nil;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
+	if (self.menuDismissToken) {
+		[[NSNotificationCenter defaultCenter] removeObserver:self.menuDismissToken];
+		self.menuDismissToken = nil;
+	}
 }
 
 - (void)add:(NSMutableArray *)items

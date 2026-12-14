@@ -60,6 +60,8 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 
 - (NSString *)connectionStateTitleForState:(TGConnectionState)state;
 
+- (void)publishConnectionState;
+
 - (void)beginBroadcastingConnectionState;
 
 - (void)endBroadcastingConnectionState;

@@ -97,7 +97,17 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
 
 static TGClient *gSharedInstanceOverride = nil;
 
+NSString *const TGClientLiveLocationShareDidChangeNotification = @"TGClientLiveLocationShareDidChangeNotification";
+
 @implementation TGClient
+
+- (void)setHasActiveLiveLocationShare:(BOOL)hasActiveLiveLocationShare {
+	if (_hasActiveLiveLocationShare == hasActiveLiveLocationShare)
+		return;
+	_hasActiveLiveLocationShare = hasActiveLiveLocationShare;
+	[[NSNotificationCenter defaultCenter] postNotificationName:TGClientLiveLocationShareDidChangeNotification
+														object:self];
+}
 
 + (void)setSharedInstanceForTesting:(TGClient *_Nullable)override {
 	gSharedInstanceOverride = override;
@@ -282,6 +292,7 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 	self.chatListComplete = NO;
 	self.loadChatsAttempts = 0;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	[self loadCachedChats];
 
 	NSLog(@"TGClient: reopening TDLib for the foreground");
@@ -308,6 +319,7 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 	self.me = nil;
 	self.authState = TGAuthStateUnknown;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	self.chatListComplete = NO;
 	self.cachedChatsLoaded = NO;
 	self.chatsChangedWhileBackgrounded = NO;

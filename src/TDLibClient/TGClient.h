@@ -71,6 +71,8 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 }
 #endif
 
+extern NSString *const TGClientLiveLocationShareDidChangeNotification;
+
 @interface TGClient : NSObject
 
 + (instancetype)shared;

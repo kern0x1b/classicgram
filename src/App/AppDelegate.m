@@ -437,10 +437,19 @@ static BOOL TGSafeMode = NO;
 static int64_t TGPendingNotificationChatId = 0;
 static int64_t TGPendingNotificationThreadId = 0;
 
+static NSMutableArray *TGBackgroundWorkObservers = nil;
+
+static void TGStopWatchingBackgroundWork(void) {
+	for (id token in TGBackgroundWorkObservers)
+		[[NSNotificationCenter defaultCenter] removeObserver:token];
+	TGBackgroundWorkObservers = nil;
+}
+
 static void TGEndBackgroundTask(void) {
 	if (!TGBackgroundTaskActive)
 		return;
 	TGBackgroundTaskActive = NO;
+	TGStopWatchingBackgroundWork();
 	[[UIApplication sharedApplication] endBackgroundTask:TGBackgroundTask];
 }
 
@@ -458,10 +467,10 @@ static void TGRunAfterLaunchSettles(void (^work)(void)) {
 
 static const NSTimeInterval kBackgroundSuspendMargin = 20.0;
 static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
-static const NSTimeInterval kLiveLocationSuspendRetryInterval = 20.0;
 static const NSTimeInterval kBackgroundSuspendMaxLead = 4.0 * 60.0 * 60.0;
 
 static void TGSuspendTDLibForBackground(void) {
+	TGStopWatchingBackgroundWork();
 	[[TGBackgroundSession shared] releasePrimarySocket];
 	[TGSettingsService suspendForBackgroundWithCompletion:^{
 		TGEndBackgroundTask();
@@ -473,20 +482,51 @@ static BOOL TGHasActiveCall(void) {
 	return state != TGCallStateNone && state != TGCallStateEnded && state != TGCallStateFailed;
 }
 
+static BOOL TGHasBackgroundWork(void) {
+	return [TGClient shared].hasActiveLiveLocationShare || TGHasActiveCall();
+}
+
+static void TGSuspendWhenBackgroundWorkEnds(void) {
+	if (TGBackgroundWorkObservers)
+		return;
+	TGBackgroundWorkObservers = [[NSMutableArray alloc] init];
+	void (^workMaybeEnded)(void) = ^{
+		if (!TGBackgroundTaskActive) {
+			TGStopWatchingBackgroundWork();
+			return;
+		}
+		if (TGHasBackgroundWork())
+			return;
+		TGSuspendTDLibForBackground();
+	};
+	[TGBackgroundWorkObservers addObject:[TGCallStateDidChange observeObject:nil
+																	   queue:[NSOperationQueue mainQueue]
+																	   block:^{
+																		   workMaybeEnded();
+																	   }]];
+	[TGBackgroundWorkObservers addObject:[[NSNotificationCenter defaultCenter]
+											 addObserverForName:TGClientLiveLocationShareDidChangeNotification
+														 object:nil
+														  queue:[NSOperationQueue mainQueue]
+													 usingBlock:^(NSNotification *note) {
+														 workMaybeEnded();
+													 }]];
+}
+
 static void TGScheduleBackgroundSuspend(UIApplication *application) {
 	NSTimeInterval lead = application.backgroundTimeRemaining - kBackgroundSuspendMargin;
 	if (lead < 1.0)
 		lead = 1.0;
-	if (([TGClient shared].hasActiveLiveLocationShare || TGHasActiveCall()) && lead > kLiveLocationSuspendRetryInterval)
-		lead = kLiveLocationSuspendRetryInterval;
 	if (lead > kBackgroundSuspendMaxLead)
 		lead = kBackgroundSuspendMaxLead;
+	if (TGHasBackgroundWork())
+		TGSuspendWhenBackgroundWorkEnds();
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(lead * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			if (!TGBackgroundTaskActive)
 				return;
-			if ([TGClient shared].hasActiveLiveLocationShare || TGHasActiveCall()) {
-				TGScheduleBackgroundSuspend(application);
+			if (TGHasBackgroundWork()) {
+				TGSuspendWhenBackgroundWorkEnds();
 				return;
 			}
 			TGSuspendTDLibForBackground();
