@@ -7,11 +7,6 @@
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
 
-CGSize TGEmojiTextSize(NSString *text, UIFont *font, CGSize limit,
-					   NSLineBreakMode mode, NSInteger maxLines) {
-	return [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
-}
-
 BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
 	return NO;
 }
