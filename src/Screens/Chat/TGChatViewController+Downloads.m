@@ -38,6 +38,9 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(liveKind)];
 }
 
+static const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
+static const NSUInteger kMaxLivePictures = 12;
+
 @implementation TGChatViewController (Downloads)
 
 - (void)beginDownloadHUDForFile:(long long)fileId {

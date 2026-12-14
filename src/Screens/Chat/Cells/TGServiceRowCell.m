@@ -3,7 +3,7 @@
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 
-extern UIColor *TGSystemPlateColour(void);
+#import "TGChatStyle.h"
 
 @interface TGServiceRowCell ()
 

@@ -18,6 +18,10 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGChatPinnedBannerLayout.h"
 
+static const NSInteger kPinnedBannerHighlightTag = 991;
+static const NSInteger kPinnedBannerCaptionTag = 992;
+static const NSInteger kPinnedBannerBodyTag = 993;
+
 @implementation TGChatViewController (Pinned)
 
 static NSString *TGPinnedBannerLoadingText(void) {

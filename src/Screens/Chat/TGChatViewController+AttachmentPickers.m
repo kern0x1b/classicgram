@@ -59,6 +59,8 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	return path;
 }
 
+static const NSTimeInterval kDeferredActionDelay = 1.0;
+
 @implementation TGChatViewController (AttachmentPickers)
 
 - (void)takePhoto {

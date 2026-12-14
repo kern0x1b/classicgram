@@ -13,6 +13,8 @@
 #import "TGClient+Search.h"
 #import "TGMessageService.h"
 
+static const NSInteger kDayJumpContextRows = 12;
+
 @implementation TGChatViewController (Albums)
 
 - (BOOL)messageCanTile:(TGMessagePresentation *)m {
