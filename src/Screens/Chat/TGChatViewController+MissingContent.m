@@ -178,4 +178,37 @@
 	}
 }
 
+- (void)fetchMissingImages {
+	__weak typeof(self) weakSelf = self;
+	[self fetchMissingReactionChips];
+	[self fetchMissingLinkPreviews];
+	[self fetchMissingRichMessageCovers];
+
+	for (TGMessagePresentation *m in self.messages) {
+		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
+		if (!media.isAnimatedSticker)
+			continue;
+		NSNumber *docId = media.fileId;
+		if (!docId || self.lottiePaths[docId])
+			continue;
+		if ([self.imagesRequested containsObject:docId])
+			continue;
+		[self.imagesRequested addObject:docId];
+
+		[TGFileDownloadService downloadFile:[docId longLongValue] completion:^(NSString *path) {
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || !path)
+				return;
+			strongSelf.lottiePaths[docId] = path;
+			int64_t messageId = m.message.identifier;
+			if (messageId)
+				[strongSelf tg_invalidateLayoutForMessageId:messageId];
+			[strongSelf setNeedsTableReloadKeepingBottom];
+		}];
+	}
+
+	self.photoWindow = NSMakeRange(NSNotFound, 0);
+	[self fetchVisiblePictures];
+}
+
 @end
