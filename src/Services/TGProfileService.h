@@ -4,7 +4,10 @@
 @class TDChatInviteLinkMember;
 @class TDError;
 @class TDReceivedGift;
+@class TDReportChatResult;
 @class TDSupergroup;
+@class TDUser;
+@class TDUserFullInfo;
 @class TGGroupInfo;
 
 @interface TGProfileService : NSObject

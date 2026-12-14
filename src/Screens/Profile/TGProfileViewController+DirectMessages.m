@@ -49,16 +49,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGImageRender.h"
-
-static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
-	NSInteger count = 0;
-	for (TDChatMember *member in members) {
-		TDChatMemberStatusKind kind = member.status.kind;
-		if (kind == TDChatMemberStatusKindChatMemberStatusCreator || kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
-			count++;
-	}
-	return count;
-}
+#import "TGProfileViewController+DirectMessages.h"
 
 @implementation TGProfileViewController (DirectMessages)
 
