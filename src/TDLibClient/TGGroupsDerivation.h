@@ -20,8 +20,7 @@ NSString *TGTitleForMemberPermissionKey(NSString *_Nullable key);
 NSString *TGMentionCandidateName(TDUser *user);
 NSString *TGMentionCandidateUsername(TDUser *user);
 
-TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags);
-TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags);
+TDChatAdministratorRights *TGGroupsAdministratorRightsOf(TDChatMemberStatus *_Nullable status);
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions);
 NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender);
 TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query);

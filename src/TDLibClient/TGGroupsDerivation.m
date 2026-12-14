@@ -47,14 +47,6 @@ TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter) {
 	return [[TDChatMembersFilterMembers alloc] init];
 }
 
-TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags) {
-	return [TDChatPermissions objectWithFlags:flags];
-}
-
-TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags) {
-	return [TDChatAdministratorRights objectWithFlags:flags];
-}
-
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions) {
 	if (!permissions)
 		return NO;
@@ -76,22 +68,23 @@ NSArray *TGGroupsAdministratorRightKeys(void) {
 	return keys;
 }
 
+TDChatAdministratorRights *TGGroupsAdministratorRightsOf(TDChatMemberStatus *status) {
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
+		return [[TDChatAdministratorRights alloc] initWithCanManageChat:YES canChangeInfo:YES canPostMessages:YES
+			canEditMessages:YES canDeleteMessages:YES canInviteUsers:YES canRestrictMembers:YES canPinMessages:YES
+			canManageTopics:YES canPromoteMembers:YES canManageVideoChats:YES canPostStories:YES canEditStories:YES
+			canDeleteStories:YES canManageDirectMessages:YES canManageTags:YES canSendWelcomeMessages:NO
+			isAnonymous:((TDChatMemberStatusCreator *)status).isAnonymous];
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
+		return ((TDChatMemberStatusAdministrator *)status).rights;
+	return [[TDChatAdministratorRights alloc] initWithCanManageChat:NO canChangeInfo:NO canPostMessages:NO
+		canEditMessages:NO canDeleteMessages:NO canInviteUsers:NO canRestrictMembers:NO canPinMessages:NO
+		canManageTopics:NO canPromoteMembers:NO canManageVideoChats:NO canPostStories:NO canEditStories:NO
+		canDeleteStories:NO canManageDirectMessages:NO canManageTags:NO canSendWelcomeMessages:NO isAnonymous:NO];
+}
+
 NSDictionary *TGGroupsAdministratorRightFlags(TDChatMemberStatus *status) {
-	NSArray *keys = TGGroupsAdministratorRightKeys();
-	NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
-		for (NSString *key in keys)
-			rights[key] = @YES;
-		rights[@"is_anonymous"] = @(((TDChatMemberStatusCreator *)status).isAnonymous);
-	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-		NSDictionary *raw = [((TDChatMemberStatusAdministrator *)status).rights flagDictionary];
-		for (NSString *key in keys)
-			rights[key] = @([raw[key] boolValue]);
-	} else {
-		for (NSString *key in keys)
-			rights[key] = @NO;
-	}
-	return rights;
+	return [TGGroupsAdministratorRightsOf(status) flagDictionary];
 }
 
 BOOL TGGroupsCanBeEdited(TDChatMemberStatus *status) {

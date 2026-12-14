@@ -438,16 +438,15 @@ static NSString *TGString(id value) {
 
 - (void)promoteMember:(int64_t)userId
 			  inGroup:(int64_t)chatId
-			   rights:(NSDictionary *)rights
+			   rights:(TDChatAdministratorRights *)rights
 		  customTitle:(NSString *)customTitle
 		   completion:(void (^)(TDError *, TDError *))completion {
-	TDChatAdministratorRights *adminRights = TGGroupsAdministratorRights(rights);
-	if (!adminRights) {
+	if (!rights) {
 		if (completion)
 			completion(TGGroupsFailure(@"Invalid administrator rights"), nil);
 		return;
 	}
-	[self grp_setStatus:[[TDChatMemberStatusAdministrator alloc] initWithCanBeEdited:YES rights:adminRights]
+	[self grp_setStatus:[[TDChatMemberStatusAdministrator alloc] initWithCanBeEdited:YES rights:rights]
 				 ofUser:userId
 				inGroup:chatId
 			 completion:^(TDError *statusError) {
