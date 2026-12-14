@@ -420,9 +420,9 @@
 																				   bold:NO
 																				 target:strongSelf
 																				 action:@selector(dismissChatPresentation)];
-			[strongSelf presentModalViewController:
+			[strongSelf presentViewController:
 					[[UINavigationController alloc] initWithRootViewController:chat]
-								  animated:YES];
+								  animated:YES completion:nil];
 		}
 	}];
 }

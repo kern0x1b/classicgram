@@ -17,6 +17,7 @@
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGReactionListViewController () <TGReactionListListHandler> {
 	int64_t _chatId;
@@ -100,9 +101,7 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 }
 
 - (void)close {
-	[self dismissViewControllerAnimated:YES completion:nil];
-	else
-		[self dismissModalViewControllerAnimated:YES];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 #pragma mark filters

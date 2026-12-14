@@ -27,6 +27,7 @@
 #import "TGTableSection.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
+#import "UIViewController+TGListPopover.h"
 
 static const NSInteger kTGForwardChatRowHeight = 73;
 static const NSInteger kTGForwardContactRowHeight = 51;
@@ -618,7 +619,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 
 - (void)cancelPressed {
 	[self.view endEditing:YES];
-	[self dismissViewControllerAnimated:YES completion:nil];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (void)donePressed {
@@ -755,7 +756,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
-	[self dismissViewControllerAnimated:YES completion:nil];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (void)showFailure:(NSString *)message {

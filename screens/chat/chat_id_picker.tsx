@@ -12,7 +12,7 @@ export const contract: ScreenContract = {
 
 export default (
   <Screen title={dto.pickerTitle} tableStyle="grouped" fidelity="settings_grouped"
-    leftItem={{title: {key: "Common.Cancel"}, onPress: {dismiss: true}, visible: dto.showsCancel}}
+    leftItem={{title: {key: "Common.Cancel"}, onPress: delegate.cancelPicker, visible: dto.showsCancel}}
     rightItem={{title: dto.confirmButtonTitle, onPress: delegate.confirm, enabled: dto.canConfirm, visible: dto.showsConfirm}}>
     <Section header={dto.promptText}>
       <FlatList data={dto.chats} keyExtractor="chatId">

@@ -4,10 +4,13 @@
 #import "TGStrings.h"
 #import "TGHexColour.h"
 #import "TGTheme.h"
+#import "UIViewController+TGListPopover.h"
 
 @implementation TGLoginCountryPresenter
 
 + (void)presentPickerFrom:(UIViewController *)presenter
+              anchorRect:(CGRect)anchorRect
+              anchorView:(UIView *)anchorView
               cancelTarget:(id)cancelTarget
               cancelAction:(SEL)cancelAction
                     onPick:(void (^)(NSString *name, NSString *flag, NSString *dialCode))onPick {
@@ -31,7 +34,7 @@
 															  action:cancelAction];
 	picker.navigationItem.leftBarButtonItem = cancel;
 
-	[presenter presentViewController:navigationController animated:YES completion:nil];
+	[presenter tg_presentListController:navigationController fromRect:anchorRect inView:anchorView];
 }
 
 @end

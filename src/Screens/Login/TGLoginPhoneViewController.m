@@ -2,6 +2,7 @@
 #import "TGLoginPhoneBridge.h"
 #import "TGLoginPhoneContent.h"
 #import "TGLoginCountryPresenter.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPhoneFormat.h"
@@ -193,6 +194,8 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 - (void)countryPressed {
 	__weak TGLoginPhoneViewController *weakSelf = self;
 	[TGLoginCountryPresenter presentPickerFrom:self
+								anchorRect:[self rectForRowWithIdentifier:@"country"]
+								anchorView:self.tableView
 								  cancelTarget:self
 								  cancelAction:@selector(dismissCountryPicker)
 										onPick:^(NSString *name, NSString *flag, NSString *dialCode) {
@@ -209,13 +212,13 @@ static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 												strongSelf.session.lastQueriedPhonePrefix = nil;
 											}
 											strongSelf.phoneText = [strongSelf formattedPhoneForDigits:[TGLoginSession digitsOnly:strongSelf.phoneText]];
-											[strongSelf dismissViewControllerAnimated:YES completion:nil];
+											[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 											[strongSelf refreshScreen];
 										}];
 }
 
 - (void)dismissCountryPicker {
-	[self dismissViewControllerAnimated:YES completion:nil];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (void)countryCodeChanged:(NSString *)value {

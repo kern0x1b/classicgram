@@ -2,6 +2,7 @@
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionChipView.h"
 #import "TGReactionListViewController.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGPaidReactorsViewController.h"
 #import "TGReactionService.h"
 #import "TGTheme.h"
@@ -233,10 +234,10 @@
 		? (TGReactionChipView *)recognizer.view
 		: nil;
 	if (chip.paid) {
-		[self showPaidReactors];
+		[self showPaidReactors:chip];
 		return;
 	}
-	[self showReactionList];
+	[self showReactionList:chip];
 }
 
 - (BOOL)canOfferReactionList {
@@ -245,7 +246,7 @@
 	return NO;
 }
 
-- (void)showReactionList {
+- (void)showReactionList:(UIView *)source {
 	if (_chatId == 0 || _messageId == 0)
 		return;
 	if (![self canOfferReactionList])
@@ -263,11 +264,10 @@
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:list];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-
-	[owner presentViewController:navigation animated:YES completion:nil];
+	[owner tg_presentListController:navigation fromRect:[source convertRect:source.bounds toView:owner.view] inView:owner.view];
 }
 
-- (void)showPaidReactors {
+- (void)showPaidReactors:(UIView *)source {
 	if (_chatId == 0 || _messageId == 0)
 		return;
 
@@ -281,8 +281,7 @@
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:board];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-
-	[owner presentViewController:navigation animated:YES completion:nil];
+	[owner tg_presentListController:navigation fromRect:[source convertRect:source.bounds toView:owner.view] inView:owner.view];
 }
 
 - (void)chipTapped:(TGReactionChipView *)view {
@@ -291,12 +290,12 @@
 		return;
 
 	if (view.paid) {
-		[self showPaidReactors];
+		[self showPaidReactors:view];
 		return;
 	}
 
 	if (view.custom) {
-		[self showReactionList];
+		[self showReactionList:view];
 		return;
 	}
 

@@ -16,6 +16,7 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "UIImage+WebP.h"
 #import "TGAlertView.h"
+#import "UIViewController+TGListPopover.h"
 
 typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 	TGMediaFullscreenActionForward,
@@ -408,7 +409,7 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 
 	UINavigationController *wrapper = [[UINavigationController alloc]
 		initWithRootViewController:picker];
-	[self presentViewController:wrapper animated:YES completion:nil];
+	[self tg_presentListController:wrapper fromRect:_actionButton.bounds inView:_actionButton];
 }
 
 - (void)deleteCurrentItemForEveryone:(BOOL)forEveryone {

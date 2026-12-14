@@ -276,7 +276,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		return;
 	if (sheet.tag == kTextLinksSheetTag) {
 		if (index >= 0 && index < (NSInteger)self.tappedLinkTargets.count)
-			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index]];
+			[self followTextTarget:[self.tappedLinkTargets objectAtIndex:index] anchorRect:self.sheetAnchorRect anchorView:self.view];
 		self.tappedLinkTargets = nil;
 		return;
 	}

@@ -21,6 +21,8 @@ BOOL TGOutwardPresentSMSComposer(UIViewController *presenter, NSArray *recipient
 	if (body.length)
 		composer.body = body;
 	composer.messageComposeDelegate = delegate;
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		composer.modalPresentationStyle = UIModalPresentationPageSheet;
 	[presenter presentViewController:composer animated:YES completion:nil];
 	return YES;
 }
