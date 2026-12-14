@@ -113,7 +113,7 @@ local function image_checks()
     local function png_header(width, height)
         return "\137PNG\r\n\26\n" .. "\0\0\0\13IHDR" .. be32(width) .. be32(height) .. "\8\6\0\0\0"
     end
-    local dir = path.join(os.tmpdir(), "uigen-styles-selftest")
+    local dir = os.tmpfile()
     os.tryrm(dir)
     os.mkdir(dir)
     io.writefile(path.join(dir, "Blue@2x.png"), png_header(200, 60), {encoding = "binary"})

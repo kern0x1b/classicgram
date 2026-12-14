@@ -11,7 +11,7 @@ local function expect(condition, label, detail)
     end
 end
 
-local work = path.join(os.tmpdir(), "uigen-app-manifest-selftest")
+local work = os.tmpfile()
 os.tryrm(work)
 os.mkdir(work)
 
