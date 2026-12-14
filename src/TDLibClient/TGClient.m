@@ -117,9 +117,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	dispatch_once(&once, ^{
 		s = [[TGClient alloc] init];
 		s.chatsById = [NSMutableDictionary dictionary];
-		s.chatActionsByChatId = [NSMutableDictionary dictionary];
 		s.slowModeDelayByChatId = [NSMutableDictionary dictionary];
-		s.chatActionTimers = [NSMutableDictionary dictionary];
 		s.usersById = [NSMutableDictionary dictionary];
 		s.userPhotosById = [NSMutableDictionary dictionary];
 		s.userPhotoKeysById = [NSMutableDictionary dictionary];
@@ -326,9 +324,8 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 
 	[self.updateInbox clear];
 
-	[self invalidateAllChatActionTimers];
+	[TGChatActionsReset postObject:nil];
 	[self.chatsById removeAllObjects];
-	[self.chatActionsByChatId removeAllObjects];
 	[self.slowModeDelayByChatId removeAllObjects];
 	[self.usersById removeAllObjects];
 	[self.userPhotosById removeAllObjects];
