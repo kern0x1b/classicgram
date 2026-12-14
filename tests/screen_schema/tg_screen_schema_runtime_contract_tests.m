@@ -125,6 +125,16 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenWidthChanged(320, 0), "a table whose width is first known has changed");
+	TGTestExpectTrue(&outcome, !TGTableScreenWidthChanged(320, 320), "a steady width does not rebuild the screen");
+	TGTestExpectTrue(&outcome, TGTableScreenWidthChanged(480, 320), "a rotated width rebuilds the screen");
+	TGTestExpectTrue(&outcome, !TGTableScreenWidthChanged(0, 320), "a table with no width does not rebuild the screen");
+	return outcome;
+}
+
 static TGTableRow *TGScreenSchemaRuntimeTestTextRow(NSString *identifier, BOOL focuses) {
 	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier title:identifier text:nil placeholder:nil numeric:NO secure:NO changed:nil];
 	row.focusesOnShow = focuses;

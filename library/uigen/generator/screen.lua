@@ -15,7 +15,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -2090,6 +2090,12 @@ local function build_method(ctx)
             fail("background is clear")
         end
         body[#body + 1] = "screen.background = [UIColor clearColor];"
+    end
+    if props.rebuildsOnWidthChange then
+        if props.rebuildsOnWidthChange.kind ~= "bool" or props.rebuildsOnWidthChange.value ~= true then
+            fail("rebuildsOnWidthChange is true or not given")
+        end
+        body[#body + 1] = "screen.rebuildsOnWidthChange = YES;"
     end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)

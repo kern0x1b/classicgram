@@ -36,6 +36,7 @@ BOOL UGTableScreenIsEmbedded(UIViewController *controller);
 CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth);
 BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloat measuredWidth);
 BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored);
+BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut);
 
 typedef NS_ENUM(NSInteger, UGTableFooterAction) {
 	UGTableFooterActionKeep,

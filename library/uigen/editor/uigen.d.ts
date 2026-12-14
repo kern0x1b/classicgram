@@ -116,6 +116,7 @@ declare module "uigen" {
   }
   export interface ScreenProps extends CommonProps {
     background?: "clear";
+    rebuildsOnWidthChange?: boolean;
     bottomButton?: Record<string, unknown>;
     closesWithDone?: boolean;
     copied?: TextValue;

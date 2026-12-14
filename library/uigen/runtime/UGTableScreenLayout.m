@@ -270,6 +270,10 @@ BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored) {
 	return measured >= 0 && fabs(measured - stored) >= 0.5f;
 }
 
+BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut) {
+	return width >= 1 && fabs(width - laidOut) >= 0.5f;
+}
+
 NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *title) {
 	NSArray *sections = screen.sections;
 	for (NSUInteger section = 0; section < sections.count; section++) {

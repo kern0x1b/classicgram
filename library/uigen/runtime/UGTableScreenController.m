@@ -33,6 +33,7 @@
 @property (nonatomic, assign, readwrite) CGRect selectedRowRect;
 @property (nonatomic, assign, readwrite) CGFloat groupedInset;
 @property (nonatomic, assign) CGFloat groupedInsetWidth;
+@property (nonatomic, assign) CGFloat laidOutWidth;
 @property (nonatomic, strong) UGTableGroupedInsetProbe *groupedInsetProbe;
 @property (nonatomic, copy) UGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) UGTableStyle tableStyle;
@@ -486,6 +487,15 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[self layoutBottomBar];
 	if ([self measureGroupedInset] && self.screen)
 		[self refreshScreen];
+	[self rebuildOnWidthChangeIfNeeded];
+}
+
+- (void)rebuildOnWidthChangeIfNeeded {
+	CGFloat width = self.tableView.bounds.size.width;
+	if (!self.screen.rebuildsOnWidthChange || !UGTableScreenWidthChanged(width, self.laidOutWidth))
+		return;
+	self.laidOutWidth = width;
+	[self refreshScreen];
 }
 
 - (BOOL)measureGroupedInset {

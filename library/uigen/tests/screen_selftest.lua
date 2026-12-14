@@ -1456,6 +1456,16 @@ local plain_report, plain_emit = check_and_emit(list_text)
 expect(#plain_report.errors == 0 and not has(plain_emit()["UGVenueController.m"], "screen.background"), "a screen without a background sets none")
 end
 
+do
+local width_report, width_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" rebuildsOnWidthChange>'))
+expect(#width_report.errors == 0, "a screen that rebuilds on width change passes the checker", table.concat(width_report.errors, "; "))
+expect_has(width_emit()["UGVenueController.m"], "screen.rebuildsOnWidthChange = YES;", "a screen that rebuilds on width change sets the flag")
+local width_off_report, width_off_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" rebuildsOnWidthChange={false}>'))
+expect(refused(width_off_emit), "a rebuildsOnWidthChange that is not true is refused by the emitter")
+local width_plain_report, width_plain_emit = check_and_emit(list_text)
+expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
+end
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")
