@@ -1489,6 +1489,29 @@ local width_plain_report, width_plain_emit = check_and_emit(list_text)
 expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
 end
 
+local swift_screen = import("generator.screen_swift", {rootdir = path.join(ROOT, "uigen")})
+swift_screen.set_swift_types(swift_screen.swift_types({}))
+local swift_text = [[
+export const contract: ScreenContract = {
+  content: {heading: "text", flag: "bool"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped">
+    <Section>
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
+    </Section>
+  </Screen>
+);
+]]
+local swift_module = reader.parse_module(swift_text, "venue.tsx")
+local swift_report = checker.check_module(swift_module, catalog, "venue.tsx")
+expect(#swift_report.errors == 0, "a Swift screen with a hidden-while-editing Cell passes the checker", table.concat(swift_report.errors, "; "))
+local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", {})["UGVenueController.swift"]
+expect_has(swift_controller, "if !(isEditing) { ", "a Cell is hidden while the table is editing in the Swift target")
+expect_has(swift_controller, "if content.flag && !(isEditing) { ", "a Cell with when and hiddenWhen takes both conditions in the Swift target")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

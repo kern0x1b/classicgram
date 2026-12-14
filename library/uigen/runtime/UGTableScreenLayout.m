@@ -289,6 +289,10 @@ BOOL UGTableScreenEditingChanged(BOOL wasEditing, BOOL editing) {
 	return wasEditing != editing;
 }
 
+BOOL UGTableScreenHidesTrailingSeparators(UGTableStyle style, CGFloat footerHeight) {
+	return style == UGTableStylePlain && footerHeight <= 0;
+}
+
 BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source) {
 	return source && [source respondsToSelector:@selector(rowImageDidEndDisplaying)];
 }
