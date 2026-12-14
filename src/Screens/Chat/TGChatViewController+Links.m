@@ -61,7 +61,6 @@
 #import "TGProfileService.h"
 
 @implementation TGChatViewController (Links)
-
 #pragma mark - links
 
 - (void)openLink:(NSString *)url anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
@@ -944,7 +943,7 @@
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService externalLinkInfoWithLink:url completion:^(TDLoginUrlInfo *info, TDError *error) {
+	[TGWebLinkService openExternalLinkWithUrl:url confirmation:^(NSString *target, NSString *domain) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
