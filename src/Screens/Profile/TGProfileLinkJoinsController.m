@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChatManagementService.h"
 #import "TDChatInviteLinkMember.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLinkJoinsListBridge.h"
@@ -30,7 +31,7 @@ static const NSInteger kJoinsPageLimit = 50;
 }
 
 - (void)fetchPageAfter:(TDChatInviteLinkMember *)last completion:(void (^)(NSArray<TDChatInviteLinkMember *> *page, NSError *error))completion {
-	[TGInviteLinkService membersJoinedViaInviteLink:self.link
+	[TGChatManagementService membersJoinedViaInviteLink:self.link
 											inChat:self.chatId
 									   afterMember:last
 											 limit:kJoinsPageLimit

@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGChatManagementService.h"
 #import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -257,7 +258,7 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGChatManagementService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (strongSelf && !error && senders.count > 1)
 			strongSelf.availableSenders = senders;
@@ -303,7 +304,7 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
+	[TGChatManagementService availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

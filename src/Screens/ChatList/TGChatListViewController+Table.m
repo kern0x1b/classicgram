@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGChatManagementService.h"
 #import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
 #import "TDLib.h"
@@ -738,7 +739,7 @@
 		seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [TGChatService deleteChat:chatId revoke:revoke completion:^(TDError *error) {
+					  [TGChatManagementService deleteChat:chatId revoke:revoke completion:^(TDError *error) {
 						  TGChatListViewController *innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;

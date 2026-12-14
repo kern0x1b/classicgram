@@ -1,4 +1,5 @@
 #import "TGForwardPicker.h"
+#import "TGChatManagementService.h"
 #import "TGForwardPickerListBridge.h"
 #import "TGForwardPickerRow.h"
 #import "TGForwardPickerController.h"
@@ -676,7 +677,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	}
 	int64_t chatId = [[chats objectAtIndex:index] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[TGChatService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatManagementService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -723,7 +724,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{ weakSelf.picking = NO; });
-	[TGChatService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
+	[TGChatManagementService canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 		TGForwardPicker *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

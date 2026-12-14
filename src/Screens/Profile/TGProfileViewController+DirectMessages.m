@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
@@ -427,7 +428,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 
 - (void)removeChatPhoto {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService removePhotoForChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService removePhotoForChat:self.chatId completion:^(TDError *error) {
 		if (!error)
 			[weakSelf refreshScreen];
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
@@ -498,7 +499,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 
 - (void)saveChatDescription:(NSString *)description {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setDescription:(description ?: @"") forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setDescription:(description ?: @"") forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.chatDescription = description.length ? description : nil;
 			if (description.length) {
@@ -716,7 +717,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
 		if (!error)
 			[weakSelf refreshScreen];
@@ -802,7 +803,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 
 - (void)loadGroupDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService membersOfChat:self.chatId completion:^(NSArray *members, TDError *error) {
+	[TGChatManagementService membersOfChat:self.chatId completion:^(NSArray *members, TDError *error) {
 		weakSelf.members = error ? @[] : members;
 		[weakSelf refreshScreen];
 	}];

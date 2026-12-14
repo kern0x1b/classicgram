@@ -2,9 +2,7 @@ function facade()
     return {
         "banMember:inGroup:untilDate:revokeMessages:completion:",
         "deleteMessagesFromUser:inChat:completion:",
-        "reportNotSpamMessages:inChat:completion:",
         "addMembers:toGroup:completion:",
-        "administratorsForChat:completion:",
         "botCommandsInGroup:completion:",
         "memberRowForChatMember:",
         "membersInGroup:filter:offset:limit:completion:",
@@ -22,8 +20,6 @@ function facade()
         {"tdCreateNewBasicGroupChatWithUserIds:title:messageAutoDeleteTime:completion:", as = "createBasicGroupWithUserIds:title:completion:", pin = {messageAutoDeleteTime = "0"}},
         {"tdCreateNewSupergroupChatWithTitle:isForum:isChannel:descriptionValue:location:messageAutoDeleteTime:forImport:completion:", as = "createSupergroupWithTitle:isForum:isChannel:description:completion:", pin = {location = "nil", messageAutoDeleteTime = "0", forImport = "NO"}},
         {"tdSetChatPermissionsWithChatId:permissions:completion:", as = "setChatPermissionsWithChatId:permissions:completion:"},
-        "permissionsForChat:completion:",
-        "setPermissions:forChat:completion:",
         {"tdSetSupergroupUsernameWithSupergroupId:username:completion:", as = "setUsernameWithSupergroupId:username:completion:"},
         {"tdToggleSupergroupUsernameIsActiveWithSupergroupId:username:isActive:completion:", as = "toggleUsernameIsActiveWithSupergroupId:username:isActive:completion:"},
         {"tdReorderSupergroupActiveUsernamesWithSupergroupId:usernames:completion:", as = "reorderActiveUsernamesWithSupergroupId:usernames:completion:"},
