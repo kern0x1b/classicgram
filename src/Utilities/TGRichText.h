@@ -48,7 +48,6 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 
 @property (nonatomic, readonly) CGSize size;
 @property (nonatomic, readonly) BOOL carriesSpoilers;
-@property (nonatomic, readonly) BOOL carriesCollapsedBlocks;
 
 - (void)drawInRect:(CGRect)rect;
 

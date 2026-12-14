@@ -67,6 +67,11 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 @interface TGMusicPlayer () <AVAudioPlayerDelegate>
 @end
 
+@interface TGMusicPlayer ()
++ (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
+- (void)seekToSeconds:(NSTimeInterval)seconds;
+@end
+
 @implementation TGMusicPlayer {
 	NSMutableArray *_playlist;
 	NSInteger _index;

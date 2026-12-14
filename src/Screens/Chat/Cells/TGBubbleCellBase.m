@@ -99,6 +99,12 @@ static UIImage *TGBubbleFailedGlyph(void) {
 
 @end
 
+@interface TGBubbleCellBase ()
+- (TGEmojiLabel *)forwardLabel;
+- (UIButton *)forwardJumpButton;
+- (UILabel *)signatureLabel;
+@end
+
 @implementation TGBubbleCellBase
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

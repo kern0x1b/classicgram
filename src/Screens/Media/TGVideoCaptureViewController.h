@@ -4,9 +4,7 @@
 
 - (id)initWithRoundVideoNote:(BOOL)round;
 
-@property (nonatomic, readonly) BOOL roundVideoNote;
 @property (nonatomic, assign) NSTimeInterval maximumDuration;
-@property (nonatomic, assign) NSTimeInterval minimumDuration;
 
 @property (nonatomic, copy) void (^onFinish)(NSString *path, NSTimeInterval duration, CGSize dimensions);
 @property (nonatomic, copy) void (^onCancel)(void);

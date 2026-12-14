@@ -10,6 +10,15 @@
 
 @end
 
+@interface TGSwipeGestureRecognizer ()
+@property (nonatomic) float directionLockThreshold;
+@property (nonatomic) float horizontalThreshold;
+@property (nonatomic) float verticalThreshold;
+@property (nonatomic) float velocityThreshold;
+@property (nonatomic) float velocityFailDistance;
+- (void)failGesture;
+@end
+
 @implementation TGSwipeGestureRecognizer
 
 - (id)initWithTarget:(id)target action:(SEL)action {

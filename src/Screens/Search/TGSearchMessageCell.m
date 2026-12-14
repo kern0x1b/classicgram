@@ -7,6 +7,10 @@
 
 static const CGFloat kSearchMessageTextLeft = 73.0f;
 
+@interface TGSearchMessageCell ()
+@property (nonatomic, strong) UILabel *textLabel_;
+@end
+
 @implementation TGSearchMessageCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

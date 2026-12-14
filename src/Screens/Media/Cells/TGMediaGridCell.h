@@ -18,7 +18,4 @@
 
 @property (nonatomic, copy) UIImage * (^instantThumbnailProvider)(NSDictionary *item);
 
-- (void)configureWithItems:(NSArray *)items baseIndex:(NSInteger)baseIndex;
-- (void)releaseTiles;
-
 @end

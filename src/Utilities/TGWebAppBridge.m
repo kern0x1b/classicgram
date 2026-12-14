@@ -76,6 +76,10 @@ static TGWebAppEventKind TGWebAppEventKindNamed(NSString *name) {
 	return kind ? kind.integerValue : TGWebAppEventKindUnsupported;
 }
 
+@interface TGWebAppMainButton ()
++ (TGWebAppMainButton *)buttonFromPayload:(NSDictionary *)payload;
+@end
+
 @implementation TGWebAppMainButton {
 	BOOL _visible;
 	BOOL _active;

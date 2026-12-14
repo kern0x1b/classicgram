@@ -12,7 +12,6 @@ UIImage *TGMediaTilePlaceholder(void);
 
 @property (nonatomic, strong) UIView *badgeBar;
 @property (nonatomic, strong) UILabel *badgeLabel;
-@property (nonatomic, strong) UIImageView *playView;
 @property (nonatomic, strong) UIImageView *shadowView;
 
 - (void)showVideoBadge:(NSString *)text;

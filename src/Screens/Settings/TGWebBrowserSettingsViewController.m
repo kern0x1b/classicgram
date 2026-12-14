@@ -29,6 +29,10 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 @end
 
+@interface TGWebBrowserSettingsViewController ()
+@property (nonatomic, strong) id settingsChangedObserverToken;
+@end
+
 @implementation TGWebBrowserSettingsViewController
 
 - (instancetype)init {

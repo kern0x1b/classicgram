@@ -18,6 +18,11 @@
 @property (nonatomic, strong) TGNewGroupMembersListBridge *list;
 @end
 
+@interface TGNewGroupMembersViewController ()
+@property (nonatomic, strong) UILabel *nextLabel;
+@property (nonatomic, assign) BOOL creatingGroup;
+@end
+
 @implementation TGNewGroupMembersViewController
 
 - (instancetype)init {

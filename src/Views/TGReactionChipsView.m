@@ -18,6 +18,10 @@
 
 @end
 
+@interface TGReactionChipsView ()
+@property (nonatomic, assign) BOOL allowsReactionToggle;
+@end
+
 @implementation TGReactionChipsView {
 	NSMutableArray *_chipViews;
 }

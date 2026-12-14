@@ -8,6 +8,15 @@
 
 static BOOL (^sVideoEncoderProbe)(void) = nil;
 
+@interface TGCapabilities ()
++ (BOOL)is64Bit;
++ (BOOL)canRunWebApps;
++ (BOOL)canAnimateInline;
++ (BOOL)canHoldMultipleAccounts;
++ (BOOL)canEncodeVideoCall;
++ (BOOL)canPlayAnimatedStickers;
+@end
+
 @implementation TGCapabilities
 
 + (void)setVideoEncoderProbe:(BOOL (^)(void))probe {

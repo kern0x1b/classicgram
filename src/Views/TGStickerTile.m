@@ -3,6 +3,10 @@
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 
+@interface TGStickerTile ()
+@property (nonatomic, strong) UIImageView *pressPlate;
+@end
+
 @implementation TGStickerTile
 
 - (id)initWithFrame:(CGRect)frame {

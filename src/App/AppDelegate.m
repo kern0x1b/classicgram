@@ -458,6 +458,20 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 @property (nonatomic, strong) id floodWaitObserverToken;
 @end
 
+@interface AppDelegate ()
+@property (nonatomic, strong) TGLoginCoordinator *loginCoordinator;
+@property (nonatomic, strong) NSOperationQueue *syncData;
+@property (nonatomic, strong) NSString *smallPhotoCache;
+@property (nonatomic, strong) NSString *peerPhotoCache;
+@property (nonatomic, strong) NSString *imagesCache;
+@property (nonatomic, strong) NSString *filesCache;
+@property (nonatomic, strong) NSString *thumbDocCache;
+@property (nonatomic, assign) BOOL showNotifications;
+@property (nonatomic, assign) BOOL deferredUIBuild;
+- (void)showMainUI;
+- (void)showLoginUI;
+@end
+
 @implementation AppDelegate
 
 - (void)dealloc {

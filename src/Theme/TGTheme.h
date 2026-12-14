@@ -15,7 +15,6 @@ extern NSString *const TGThemeChangedNotification;
 @property (nonatomic, assign) CGFloat messageFontSize;
 
 + (NSArray *)messageFontSizes;
-+ (CGFloat)defaultMessageFontSize;
 + (UIColor *)folderTagColourForColourId:(NSInteger)colourId;
 
 @property (nonatomic, assign) NSUInteger messageFontStep;

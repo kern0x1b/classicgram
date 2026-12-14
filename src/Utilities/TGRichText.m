@@ -389,6 +389,10 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 
 #pragma mark - layout
 
+@interface TGRichTextLayout ()
+@property (nonatomic, readonly) BOOL carriesCollapsedBlocks;
+@end
+
 @implementation TGRichTextLayout {
 	NSAttributedString *_text;
 	NSMutableArray *_lines;

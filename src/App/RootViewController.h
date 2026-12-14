@@ -6,8 +6,6 @@
 
 - (CGFloat)tabBarInsetForController:(UIViewController *)controller;
 
-+ (RootViewController *)splitRootController;
-
 + (BOOL)isSplitLayoutActive;
 - (BOOL)isSplitLayoutActive;
 

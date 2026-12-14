@@ -5,6 +5,11 @@
 #import "TGLocalization.h"
 #import "TGHexColour.h"
 
+@interface TGFlatActionCell ()
+@property (nonatomic, strong) UIImageView *disclosureIndicator;
+- (void)setIconNamed:(NSString *)name at:(CGPoint)origin;
+@end
+
 @implementation TGFlatActionCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
