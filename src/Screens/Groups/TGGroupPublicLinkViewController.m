@@ -9,6 +9,7 @@
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGChatService.h"
 
@@ -22,6 +23,7 @@
 @property (nonatomic, copy) NSString *checkedUsername;
 @property (nonatomic, assign) BOOL channel;
 @property (nonatomic, assign) BOOL checkOk;
+@property (nonatomic, assign) BOOL statusFailed;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, assign) NSInteger checkGeneration;
 @property (nonatomic, strong) NSArray *publicChats;
@@ -100,6 +102,7 @@
 - (void)setLinkName:(NSString *)name {
 	_linkName = [name copy];
 	self.checkOk = NO;
+	self.statusFailed = NO;
 	self.checkedUsername = nil;
 	if (name.length == 0)
 		self.statusText = [self helpText];
@@ -129,7 +132,8 @@
 	TDCheckChatUsernameResultKind kind = error ? TDCheckChatUsernameResultKindUnknown : result.kind;
 	if (![name isEqualToString:self.linkName])
 		return;
-	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultOk) {
+	self.statusFailed = NO;
+	if (kind ==TDCheckChatUsernameResultKindCheckChatUsernameResultOk) {
 		self.checkOk = YES;
 		self.checkedUsername = name;
 		self.statusText = TGStr_Channel_Username_UsernameIsAvailable(name);
@@ -245,6 +249,14 @@
 			[strongSelf refreshModels];
 		}
 	}];
+}
+
+- (void)showFormError:(TDError *)error {
+	self.checkOk = NO;
+	self.checkedUsername = nil;
+	self.statusFailed = YES;
+	self.statusText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+	[self refreshScreen];
 }
 
 - (void)save {

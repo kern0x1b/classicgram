@@ -94,6 +94,7 @@ static void TGProxyShowError(TDError *error) {
 @property (nonatomic, strong) NSString *focusIdentifier;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, assign) BOOL parsingLink;
+@property (nonatomic, copy) NSString *errorText;
 @end
 
 @implementation TGProxyEditViewController
@@ -141,7 +142,13 @@ static void TGProxyShowError(TDError *error) {
 	return !self.existing && self.pasteboardLink.length > 0;
 }
 
+- (BOOL)fieldsFailed {
+	return self.errorText.length > 0;
+}
+
 - (NSString *)fieldsFooter {
+	if (self.errorText.length)
+		return self.errorText;
 	if ([self isMtproto])
 		return TGStr_SocksProxySetup_MTProtoFormFooter();
 	return TGStr_SocksProxySetup_Socks5FormFooter();
@@ -257,7 +264,8 @@ static void TGProxyShowError(TDError *error) {
 			return;
 		strongSelf.parsingLink = NO;
 		if (error) {
-			TGProxyShowError(error);
+			strongSelf.errorText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf reloadModelsAndRefresh];
 			return;
 		}
 		if (!proxy)
@@ -285,6 +293,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 	[self.view endEditing:YES];
 	self.type = picked;
+	self.errorText = nil;
 	[self reloadModelsAndRefresh];
 }
 
@@ -345,6 +354,7 @@ static void TGProxyShowError(TDError *error) {
 		return;
 
 	self.saving = YES;
+	self.errorText = nil;
 	[self reloadModelsAndRefresh];
 	[self storeProxy:proxy];
 }
@@ -356,11 +366,10 @@ static void TGProxyShowError(TDError *error) {
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
+		strongSelf.errorText = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : nil;
 		[strongSelf reloadModelsAndRefresh];
-		if (error) {
-			TGProxyShowError(error);
+		if (error)
 			return;
-		}
 		if (strongSelf.onSaved)
 			strongSelf.onSaved();
 		[strongSelf.navigationController popViewControllerAnimated:YES];

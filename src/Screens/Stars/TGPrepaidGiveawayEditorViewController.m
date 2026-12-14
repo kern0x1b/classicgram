@@ -51,6 +51,14 @@
 	return TGPrepaidGiveawayDetail(self.giveaway.prize, self.giveaway.winnerCount);
 }
 
+- (NSString *)errorText {
+	return self.launchError ?: @"";
+}
+
+- (BOOL)launchFailed {
+	return self.launchError.length > 0;
+}
+
 - (NSString *)dateText {
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
 	return [TGDateUtils localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
@@ -102,6 +110,7 @@
 
 - (void)commitLaunchWithWinnerCount:(NSInteger)winnerCount stars:(long long)stars {
 	long long giveawayId = self.giveaway.identifier;
+	self.launchError = nil;
 	__weak typeof(self) weakSelf = self;
 	[TGPremiumService launchPrepaidGiveawayWithId:giveawayId
 						   inChat:self.chatId
