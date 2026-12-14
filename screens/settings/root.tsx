@@ -6,7 +6,6 @@ export const contract: ScreenContract = {
     suggestionRows: {list: "item"},
     accountRows: {list: "item"},
     showsSuggestions: "bool",
-    showsLogout: "bool",
     showsStories: "bool",
     displayName: "text",
     connectionStatus: "text",
@@ -19,7 +18,6 @@ export const contract: ScreenContract = {
   load: {bridge: "loadWithCompletion"},
   derived: {
     showsSuggestions: {bridge: "showsSuggestions", args: []},
-    showsLogout: {bridge: "showsLogout", args: []},
     showsStories: {bridge: "showsStories", args: []},
     displayName: {bridge: "displayName", args: []},
     connectionStatus: {bridge: "connectionStatus", args: []},
@@ -104,8 +102,8 @@ export default (
       <Cell id="faq" title={{key: "Settings.FAQ"}} accessory="disclosure" onPress={delegate.openFAQ} />
       <Cell id="privacy_policy" title={{key: "Permissions.PrivacyPolicy"}} accessory="disclosure" onPress={delegate.openPrivacyPolicy} />
     </Section>
-    <Section id="logout" when={dto.showsLogout}>
-      <Cell id="logout" title={{key: "Settings.Logout"}} destructive={true} onPress={delegate.confirmLogout} />
+    <Section id="logout">
+      <Cell id="logout" title={{key: "Settings.Logout"}} destructive={true} hiddenWhen={dto.isEditing} onPress={delegate.confirmLogout} />
     </Section>
   </Screen>
 );
