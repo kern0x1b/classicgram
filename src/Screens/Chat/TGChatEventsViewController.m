@@ -149,24 +149,10 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)buildInfoButton {
-	self.infoButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	self.infoButton = [UIButton buttonWithType:UIButtonTypeInfoLight];
 	self.infoButton.frame = CGRectMake(0, 0, kTGChatEventsInfoSide, kTGChatEventsInfoSide);
 	self.infoButton.autoresizingMask =
 		UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin;
-	self.infoButton.backgroundColor = [UIColor whiteColor];
-	self.infoButton.layer.cornerRadius = kTGChatEventsInfoSide / 2;
-	self.infoButton.layer.masksToBounds = YES;
-	self.infoButton.layer.borderWidth = 1.0f / [UIScreen mainScreen].scale;
-	self.infoButton.layer.borderColor = TGColourFromHex(0xd9dde2).CGColor;
-
-	UIImage *icon = [UIImage imageNamed:@"EventsInfo.png"];
-	if (icon) {
-		[self.infoButton setImage:icon forState:UIControlStateNormal];
-	} else {
-		[self.infoButton setTitle:@"i" forState:UIControlStateNormal];
-		self.infoButton.titleLabel.font = [UIFont boldSystemFontOfSize:18];
-		[self.infoButton setTitleColor:TGColourFromHex(0x337acc) forState:UIControlStateNormal];
-	}
 	[self.infoButton addTarget:self action:@selector(infoButtonPressed)
 			  forControlEvents:UIControlEventTouchUpInside];
 }

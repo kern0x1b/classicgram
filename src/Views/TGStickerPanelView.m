@@ -262,7 +262,7 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 		[_retryButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		_retryButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		_retryButton.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		UIColor *retryShadowColour = [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f blue:0x4d / 255.0f alpha:0.4f];
+		UIColor *retryShadowColour = [[TGTheme shared] barButtonTitleShadowColour];
 		[_retryButton setTitleShadowColor:retryShadowColour forState:UIControlStateNormal];
 		_retryButton.hidden = YES;
 		[_retryButton addTarget:self action:@selector(reload)

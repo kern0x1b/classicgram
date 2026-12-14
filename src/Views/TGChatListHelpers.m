@@ -49,9 +49,7 @@ UIColor *TGChatListMessageColour(void) {
 UIColor *TGChatListActionColour(void) {
 	static UIColor *colour = nil;
 	if (!colour)
-		colour = [UIColor colorWithRed:0x53 / 255.0f green:0x6c / 255.0f
-								  blue:0x8c / 255.0f
-								 alpha:1.0f];
+		colour = [[TGTheme shared] typingColour];
 	return colour;
 }
 
