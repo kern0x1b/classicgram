@@ -1,19 +1,5 @@
--- Checks that xmake-requires.lock holds every revenant@ requirement of xmake.lua on the pinned commit, under the exact key
--- xmake computes for it.
---
--- xmake looks a requirement up in the lock by its whole key: the require string, '#', and a hash of the requirement.
--- A requirement without configs has the hash NO_CONFIG_HASH; one with configs in add_requires has a hash of them
--- (revenant@libcxx#5a7b3a05 for packaged=true), which xmake's own requirekey module computes and this check calls.
--- A key the lock does not hold makes xmake read that package's recipe from the tip of the unlocked repository and
--- rewrite the lock, so the lock must hold the exact key of every requirement, and configs must be a literal table
--- the check can read. A failing check stops the build before that happens.
---
--- usage: xmake lua scripts/check-revenant-pin.lua [xmake.lua] [xmake-requires.lock]
---        xmake lua scripts/check-revenant-pin.lua --self-test
-
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
--- The revenant commit this repository is pinned to. Every revenant@ entry of the lock must name it.
 local PIN = "d958b60ea17aec6aadcaf9ad7d2736ff452baee8"
 
 local function read(file)
@@ -27,7 +13,6 @@ local function read(file)
     return text
 end
 
--- Every revenant@ key of the lock, with the commit of its repository.
 local function locked_keys(text)
     local keys, current = {}, nil
     for line in text:gmatch("[^\n]+") do
@@ -43,11 +28,6 @@ local function locked_keys(text)
     return keys
 end
 
--- The revenant requirements of xmake.lua: the dependency table, add_requires and add_deps. Each carries whether it has
--- configs in add_requires, which change its key. A requirement that appears more than once keeps the configs of any
--- of its lines.
--- configs is the literal text of the configs table, false when there is none, or true when there is one the check
--- cannot read (a variable).
 local function requirements(text)
     local found, index = {}, {}
     local function add(requirement, configs)
@@ -65,8 +45,6 @@ local function requirements(text)
     for line in text:gmatch("[^\n]+") do
         local name, version, rest = line:match('{%s*"([^"]+)"%s*,%s*"([^"]*)"%s*,%s*"revenant@"(.*)$')
         if name then
-            -- A fourth element of a revenant row is the configs add_requires receives (dependency[4]); the row ends at
-            -- '}', so a comma right after the third element means there is one.
             local configs = false
             if rest:match("^%s*,") then
                 configs = rest:match("^%s*,%s*(%b{})") or true
@@ -88,19 +66,16 @@ local function requirements(text)
     return found
 end
 
--- The hash xmake puts after '#' in the lock key of a requirement with these configs.
 local function key_hash(configs)
     import("private.action.require.impl.utils.requirekey")
     return requirekey({configs = configs}, {hash = true})
 end
 
--- The configs table a literal holds, or nil when it is not a plain table literal.
 local function read_configs(literal)
     local value = try { function () return string.deserialize(literal) end }
     return type(value) == "table" and value or nil
 end
 
--- Problems of one xmake.lua and one lock, and what the lock holds. Pure: the self-test calls it on fixtures.
 local function evaluate(xmake_text, lock_text)
     local problems = {}
     local keys = locked_keys(lock_text)
@@ -144,8 +119,6 @@ local function evaluate(xmake_text, lock_text)
     return problems, {entries = #keys, commit = PIN, requirements = #wanted}
 end
 
--- Fixtures for --self-test. expect lists a substring that one problem of the pair must contain, one per problem;
--- an empty list is a clean pair.
 local SELF_TESTS = {
     {name = "clean pair", expect = {},
      xmake = [[
@@ -304,7 +277,6 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
 local function self_test()
     local failures = 0
     for _, case in ipairs(SELF_TESTS) do
-        -- The fixtures write the pin as @PIN@, so a repin moves PIN alone.
         local problems = evaluate(case.xmake, (case.lock:gsub("@PIN@", PIN)))
         local ok = #problems == #case.expect
         if not ok then

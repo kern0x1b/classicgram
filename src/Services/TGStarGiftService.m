@@ -160,8 +160,6 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 	}];
 }
 
-// A temporary password lets the account mint a gift without asking for the 2-step password again. The schema
-// accepts 60 to 86400 seconds; five minutes covers one minting action.
 static const int32_t TGStarGiftTemporaryPasswordValidFor = 300;
 
 + (void)mintingUrlWithReceivedGiftId:(NSString *)receivedGiftId password:(NSString *)password completion:(void (^)(TDHttpUrl *_Nullable result, TDError *_Nullable error))completion {

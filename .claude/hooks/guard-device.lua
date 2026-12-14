@@ -2,12 +2,8 @@ import("core.base.json")
 import("regex", {rootdir = path.join(os.scriptdir(), "..", "..", "tools", "lint")})
 
 local FORBIDDEN = {
-    -- A respring (SpringBoard, backboardd, uicache) is allowed. Killing these takes the device's services down or
-    -- reboots it.
     {[==[\bkillall\s+(-[A-Z0-9]+\s+)?(lockdownd|launchd|mediaserverd|cfprefsd)\b]==],
      "killing a core system daemon takes the device's services down or reboots it"},
-    -- A recursive rm, or any rm of a path inside the bundle, deletes the bundle. A plain rm of the path itself cannot
-    -- remove a directory, only the symlink the data-partition layout puts at /Applications/Telegram.app, so it is allowed.
     {[==[\brm\s+(--?[a-zA-Z-]+\s+)*(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app(/|[\s;&|"']|$)]==],
      "deleting the bundle unregisters the app with SpringBoard; replace the binary only"},
     {[==[\brm\s+(--?[a-zA-Z-]+\s+)*/Applications/Telegram\.app/]==],
