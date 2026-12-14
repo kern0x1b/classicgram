@@ -125,10 +125,7 @@
 		return;
 	}
 	UIViewController *presented = navigation ?: self;
-	if ([presented respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[presented dismissViewControllerAnimated:YES completion:nil];
-	else
-		[presented dismissModalViewControllerAnimated:YES];
+	[presented dismissViewControllerAnimated:YES completion:nil];
 }
 
 @end
