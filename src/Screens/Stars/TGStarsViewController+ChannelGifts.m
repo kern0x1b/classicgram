@@ -74,8 +74,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts) {
