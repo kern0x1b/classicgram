@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGCustomEmojiImageSource.h"
+#import "TGRichTextRenderer.h"
 #import "TGMessageModel.h"
 #import "TGPageBlocks.h"
 #import "TGClient+Contacts.h"
@@ -682,7 +683,7 @@ static const CGFloat kPreviewBar = 2.0f;
 		return;
 
 	CGPoint point = [body convertPoint:touchInCell fromView:cell.contentView];
-	NSDictionary *link = [layout linkAtPoint:point inRect:body.bounds];
+	NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:layout] linkAtPoint:point inRect:body.bounds];
 	if (link)
 		[self followInstantViewRichLink:link];
 }

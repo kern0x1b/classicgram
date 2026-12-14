@@ -1,5 +1,6 @@
 #import "TGTableRichFooterView.h"
 #import "TGRichText.h"
+#import "TGRichTextRenderer.h"
 #import "TGCustomEmojiImageSource.h"
 
 static const CGFloat kTGTableRichFooterInsetX = 15;
@@ -55,13 +56,13 @@ CGFloat TGTableRichFooterHeight(NSAttributedString *text, CGFloat width) {
 }
 
 - (void)drawRect:(CGRect)rect {
-	[self.richLayout drawInRect:self.textFrame];
+	[[TGRichTextRenderer rendererWithLayout:self.richLayout] drawInRect:self.textFrame];
 }
 
 - (void)handleTap:(UITapGestureRecognizer *)recognizer {
 	if (!self.onLink)
 		return;
-	NSDictionary *link = [self.richLayout linkAtPoint:[recognizer locationInView:self] inRect:self.textFrame];
+	NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:self.richLayout] linkAtPoint:[recognizer locationInView:self] inRect:self.textFrame];
 	if (link)
 		self.onLink(link);
 }

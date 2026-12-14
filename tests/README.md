@@ -267,7 +267,7 @@ Drawing calls are no-ops and text measurement is a deterministic `0.55 * pointSi
 (`TGHostTextWidthPerPoint`), which is exactly why the layout tests can assert exact geometry.
 
 That means a source file is host-testable even when it imports UIKit, as long as what you assert
-does not depend on real glyph metrics. `src/Utilities/TGRichText.m` was brought in this way for
+does not depend on real glyph metrics. `src/Utilities/TGRichText.m` and `src/Layout/TGRichTextLayout.m` were brought in this way for
 `tests/rich_text/` (12 cases over `TGRichTextBuild`: link/spoiler/custom-emoji attribute mapping,
 UTF-16 entity offsets, clamping and malformed-entity handling) — its CoreText use links against the
 real framework on the host, and only `TGEmojiSubstituteInString`/`TGEmojiDrawImagesInLine` stay
