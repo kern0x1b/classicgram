@@ -39,32 +39,29 @@ NSNumber *TGNetworkOptionNumber(TDOptionValue *value) {
 	}
 }
 
-TDProxy *TGNetworkProxyForForm(NSString *server, NSInteger port, NSString *kind, NSString *secret,
+TDProxy *TGNetworkProxyForForm(NSString *server, NSInteger port, TDProxyTypeKind kind, NSString *secret,
 	NSString *username, NSString *password) {
 	NSString *text = username ?: @"";
 	NSString *pass = password ?: @"";
 	TDProxyType *type = nil;
-	if ([kind isEqualToString:@"mtproto"])
-		type = [[TDProxyTypeMtproto alloc] initWithSecret:secret ?: @""];
-	else if ([kind isEqualToString:@"http"])
-		type = [[TDProxyTypeHttp alloc] initWithUsername:text password:pass httpOnly:NO];
-	else
-		type = [[TDProxyTypeSocks5 alloc] initWithUsername:text password:pass];
+	switch (kind) {
+		case TDProxyTypeKindProxyTypeMtproto:
+			type = [[TDProxyTypeMtproto alloc] initWithSecret:secret ?: @""];
+			break;
+		case TDProxyTypeKindProxyTypeHttp:
+			type = [[TDProxyTypeHttp alloc] initWithUsername:text password:pass httpOnly:NO];
+			break;
+		case TDProxyTypeKindProxyTypeSocks5:
+		case TDProxyTypeKindProxyTypeWeb:
+		case TDProxyTypeKindUnknown:
+			type = [[TDProxyTypeSocks5 alloc] initWithUsername:text password:pass];
+			break;
+	}
 	return [[TDProxy alloc] initWithServer:server ?: @"" port:(int32_t)port type:type];
 }
 
-NSString *TGNetworkProxyKind(TDProxyType *type) {
-	switch (type.kind) {
-		case TDProxyTypeKindProxyTypeMtproto:
-			return @"mtproto";
-		case TDProxyTypeKindProxyTypeHttp:
-			return @"http";
-		case TDProxyTypeKindProxyTypeSocks5:
-			return @"socks5";
-		case TDProxyTypeKindProxyTypeWeb:
-		case TDProxyTypeKindUnknown:
-			return @"unsupported";
-	}
+TDProxyTypeKind TGNetworkProxyKind(TDProxyType *type) {
+	return type.kind;
 }
 
 NSString *TGNetworkProxySecret(TDProxyType *type) {

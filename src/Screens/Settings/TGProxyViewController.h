@@ -1,6 +1,7 @@
 #import "TGProxyController.h"
+#import "TDProxyType.h"
 
-NSString *TGProxyKindTitle(NSString *kind);
+NSString *TGProxyKindTitle(TDProxyTypeKind kind);
 
 @interface TGProxyViewController : TGProxyController
 
