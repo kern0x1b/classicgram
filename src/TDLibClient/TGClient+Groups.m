@@ -47,13 +47,10 @@ static NSString *TGString(id value) {
 	NSString *name = TGGroupsStatusName(status);
 
 	NSInteger untilDate = 0;
-	NSDictionary *rights = nil;
-	NSDictionary *permissions = nil;
 	BOOL canBeEdited = NO;
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
 		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
 		untilDate = restricted.restrictedUntilDate;
-		permissions = [restricted.permissions flagDictionary];
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned) {
 		untilDate = ((TDChatMemberStatusBanned *)status).bannedUntilDate;
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusMember) {
@@ -61,7 +58,6 @@ static NSString *TGString(id value) {
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
 		TDChatMemberStatusAdministrator *administrator = (TDChatMemberStatusAdministrator *)status;
 		canBeEdited = administrator.canBeEdited;
-		rights = [administrator.rights flagDictionary];
 	}
 
 	TDUser *userRecord = isChat ? nil : self.userRecordsById[@(userId)];
@@ -81,8 +77,6 @@ static NSString *TGString(id value) {
 		@"inviterUserId" : @(member.inviterUserId),
 		@"joinedDate" : @(member.joinedChatDate),
 		@"canBeEdited" : @(canBeEdited),
-		@"rights" : rights ?: @{},
-		@"permissions" : permissions ?: @{},
 		@"presenceText" : TGString(presence.text),
 		@"presenceIsOnline" : @(presence.isOnline),
 	};
