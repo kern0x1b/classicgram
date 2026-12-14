@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TDLib.h"
 #import "TGGroupInfo.h"
 #import "TGProfileService.h"
@@ -180,7 +181,7 @@
 
 		if (i > 0) {
 			UIView *rule = [[UIView alloc] initWithFrame:
-					CGRectMake(floor(slice * i), 7, kRetinaPixel, height - 14)];
+					CGRectMake(floor(slice * i), 7, kMessageLayoutRetinaPixel, height - 14)];
 			rule.backgroundColor = [[TGTheme shared] separatorColour];
 			[panel addSubview:rule];
 		}

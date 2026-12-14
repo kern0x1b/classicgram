@@ -111,23 +111,6 @@ static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 	[transcripts removeObjectForKey:messageId];
 }
 
-const CGFloat kBubbleTailOverhang = 6.0f;
-const CGFloat kBubbleTailCap = 12.0f;
-const CGFloat kRetinaPixel = 0.5f;
-const CGFloat kBubbleMinW = 40.0f;
-const CGFloat kBubbleMinH = 31.0f;
-const CGFloat kBubbleMaxW = 244.0f;
-const CGFloat kBubbleReferenceWidth = 320.0f;
-const CGFloat kBubbleBudgetAtReference = 250.0f;
-const CGFloat kBubbleOutgoingTrim = 12.0f;
-const CGFloat kBubbleAvatarTrim = 40.0f;
-const CGFloat kPadH = 10.0f;
-const CGFloat kAvatarSide = 38.0f;
-const CGFloat kSenderAvatarRadius = kAvatarSide * 0.12f;
-const CGFloat kPadV = 5.0f;
-const CGFloat kForwardJumpSide = 24.0f;
-const CGFloat kForwardJumpGap = 4.0f;
-
 BOOL TGChatIsPad(void) {
 	static BOOL pad = NO;
 	static BOOL known = NO;
@@ -178,15 +161,12 @@ UIColor *TGMessageLinkColour(void) {
 const CGFloat kImageMax = 200.0f;
 const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
 const NSUInteger kMaxLivePictures = 12;
-const CGFloat kDayRowHeight = 27.0f;
-const CGFloat kUnreadRowHeight = 34.0f;
 const NSInteger kHistoryPageLimit = 60;
 const CGFloat kOlderHistoryTriggerOffset = 400.0f;
 const NSInteger kUnreadContextRows = 12;
 const NSInteger kRestoreContextRows = 25;
 const NSInteger kUnreadSlack = 4;
 const NSInteger kDayJumpContextRows = 12;
-const CGFloat kSystemPlateHeight = 21.0f;
 
 UIColor *TGSystemPlateColour(void) {
 	static UIColor *colour = nil;

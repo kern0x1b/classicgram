@@ -4,7 +4,6 @@
 #import "TGMessage.h"
 #import "TGEmoji.h"
 
-static const CGFloat kBareEmojiFontSize = 94.0f;
 static const CGFloat kBareEmojiMeasureWidth = 300.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
@@ -16,14 +15,14 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	BOOL hasAvatar = TGMessageLayoutRowIsAvatarIndented(item, context);
 	CGFloat senderH = hasSender ? 17 : 0;
 
-	UIFont *glyphFont = [UIFont systemFontOfSize:kBareEmojiFontSize];
+	UIFont *glyphFont = [UIFont systemFontOfSize:kMessageLayoutBareEmojiFontSize];
 	NSString *text = item.bodyText;
 	CGSize measured = text.length ? TGEmojiTextSize(text, glyphFont,
-		CGSizeMake(kBareEmojiMeasureWidth, kBareEmojiFontSize * 1.4f),
+		CGSizeMake(kBareEmojiMeasureWidth, kMessageLayoutBareEmojiFontSize * 1.4f),
 		NSLineBreakByClipping, 1) : CGSizeZero;
 	CGSize glyph = CGSizeMake(ceil(measured.width), ceil(measured.height));
 	if (glyph.width < 1 || glyph.height < 1)
-		glyph = CGSizeMake(kBareEmojiFontSize, kBareEmojiFontSize);
+		glyph = CGSizeMake(kMessageLayoutBareEmojiFontSize, kMessageLayoutBareEmojiFontSize);
 
 	CGFloat boxW = MAX(glyph.width, item.reactionRowSize.width);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;

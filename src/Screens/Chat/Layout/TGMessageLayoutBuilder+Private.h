@@ -1,4 +1,5 @@
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGMessage.h"
 
 @class TGMessageItem;
@@ -28,26 +29,19 @@ typedef struct {
 
 TGMessageLayoutComputed TGMessageLayoutComputedZero(void);
 
-extern const CGFloat kBubbleBudgetReferenceWidth;
-extern const CGFloat kMessageLayoutPadH;
-extern const CGFloat kMessageLayoutPadV;
-extern const CGFloat kMessageLayoutAvatarSide;
-extern const CGFloat kMessageLayoutBubbleMinW;
-extern const CGFloat kMessageLayoutBubbleMinH;
-extern const CGFloat kMessageLayoutBubbleMaxW;
-extern const CGFloat kMessageLayoutBubbleTailOverhang;
-extern const CGFloat kMessageLayoutForwardJumpSide;
-extern const CGFloat kMessageLayoutForwardJumpGap;
-extern const CGFloat kMessageLayoutDayRowHeight;
-extern const CGFloat kMessageLayoutUnreadRowHeight;
-extern const CGFloat kMessageLayoutSignatureHeight;
-extern const CGFloat kMessageLayoutSignatureTopGap;
-extern const CGFloat kMessageLayoutRetinaPixel;
-extern const CGFloat kMessageLayoutCaptionMinWrapWidth;
-
 CGFloat TGGapUnderMedia(CGSize body);
 CGFloat TGMessageLayoutHeaderHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutBubbleWidthBudget(TGChatLayoutContext *context);
+
+typedef struct {
+	BOOL outgoing;
+	BOOL avatarIndented;
+	BOOL forwardOriginIsReachable;
+	NSString *viewCountText;
+	NSString *stampText;
+} TGMessageBubbleWidthInputs;
+
+CGFloat TGMessageLayoutMaxBubbleWidthFor(TGMessageBubbleWidthInputs inputs, TGChatLayoutContext *context);
 CGFloat TGMessageLayoutStampGutterWidth(NSString *viewCountText,
 	NSString *stampText,
 	BOOL outgoing);

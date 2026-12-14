@@ -1,12 +1,9 @@
 #import "TGMessageRowCell.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 
-extern const CGFloat kSystemPlateHeight;
-extern const CGFloat kDayRowHeight;
-extern const CGFloat kUnreadRowHeight;
-extern const CGFloat kRetinaPixel;
 extern UIColor *TGSystemPlateColour(void);
 extern UIImage *TGUnreadDividerImage(void);
 extern UIImage *TGUnreadArrowImage(void);
@@ -33,7 +30,7 @@ extern UIImage *TGUnreadArrowImage(void);
 - (void)buildDayPlateViews {
 	self.dayPlate = [[UIView alloc] init];
 	self.dayPlate.backgroundColor = TGSystemPlateColour();
-	self.dayPlate.layer.cornerRadius = kSystemPlateHeight / 2;
+	self.dayPlate.layer.cornerRadius = kMessageLayoutSystemPlateHeight / 2;
 	self.dayPlate.userInteractionEnabled = NO;
 	self.dayPlate.hidden = YES;
 	[self addSubview:self.dayPlate];
@@ -173,11 +170,11 @@ extern UIImage *TGUnreadArrowImage(void);
 		[self.dayLabel sizeToFit];
 		CGRect label = self.dayLabel.frame;
 		label.origin = CGPointMake(floorf((width - label.size.width) / 2),
-			floorf((kDayRowHeight - label.size.height) / 2) - 1);
+			floorf((kMessageLayoutDayRowHeight - label.size.height) / 2) - 1);
 		self.dayLabel.frame = label;
 		self.dayPlate.frame = CGRectMake(label.origin.x - 10,
 			label.origin.y - 2,
-			label.size.width + 20, kSystemPlateHeight);
+			label.size.width + 20, kMessageLayoutSystemPlateHeight);
 		[self bringSubviewToFront:self.dayPlate];
 		[self bringSubviewToFront:self.dayLabel];
 		if (!self.dayHit.hidden) {
@@ -187,7 +184,7 @@ extern UIImage *TGUnreadArrowImage(void);
 	}
 
 	if (!self.unreadStrip.hidden) {
-		CGFloat top = _headerHeight - kUnreadRowHeight;
+		CGFloat top = _headerHeight - kMessageLayoutUnreadRowHeight;
 		CGFloat stripH = TGUnreadDividerImage()
 			? TGUnreadDividerImage().size.height
 			: 27.0f;
@@ -197,19 +194,19 @@ extern UIImage *TGUnreadArrowImage(void);
 				? [self.unreadStrip.layer.sublayers objectAtIndex:0]
 				: nil;
 			strip.frame = self.unreadStrip.bounds;
-			self.unreadTopLine.frame = CGRectMake(0, 0, width, kRetinaPixel);
+			self.unreadTopLine.frame = CGRectMake(0, 0, width, kMessageLayoutRetinaPixel);
 			self.unreadBottomLine.frame =
-				CGRectMake(0, stripH - kRetinaPixel, width, kRetinaPixel);
+				CGRectMake(0, stripH - kMessageLayoutRetinaPixel, width, kMessageLayoutRetinaPixel);
 		}
 
 		[self.unreadLabel sizeToFit];
 		CGRect label = self.unreadLabel.frame;
 		label.origin = CGPointMake(floorf((width - label.size.width) / 2),
-			top + floorf((kUnreadRowHeight - label.size.height) / 2) - 1);
+			top + floorf((kMessageLayoutUnreadRowHeight - label.size.height) / 2) - 1);
 		self.unreadLabel.frame = label;
 
 		CGRect arrow = self.unreadArrow.frame;
-		arrow.origin = CGPointMake(width - arrow.size.width - 7, top + 13 + kRetinaPixel);
+		arrow.origin = CGPointMake(width - arrow.size.width - 7, top + 13 + kMessageLayoutRetinaPixel);
 		self.unreadArrow.frame = arrow;
 
 		[self bringSubviewToFront:self.unreadStrip];

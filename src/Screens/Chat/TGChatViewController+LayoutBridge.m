@@ -130,8 +130,8 @@
 		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
 		resolved.quoteThumbnailSize = [self quoteThumbnailFor:m] ? CGSizeMake(32, 32) : CGSizeZero;
 
-		CGFloat quoteTextX = kPadH + (resolved.quoteThumbnailSize.width > 0 ? 45 : 8);
-		CGFloat quoteW = MAX([self maxBubbleWidthFor:m] - quoteTextX - kPadH, 40);
+		CGFloat quoteTextX = kMessageLayoutPadH + (resolved.quoteThumbnailSize.width > 0 ? 45 : 8);
+		CGFloat quoteW = MAX([self maxBubbleWidthFor:m] - quoteTextX - kMessageLayoutPadH, 40);
 		resolved.quoteRichLayout = [self quoteLayoutFor:m text:quoteBody width:quoteW];
 	}
 

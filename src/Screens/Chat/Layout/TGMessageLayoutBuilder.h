@@ -10,3 +10,32 @@
 						   context:(TGChatLayoutContext *)context;
 
 @end
+
+extern const CGFloat kMessageLayoutBudgetReferenceWidth;
+extern const CGFloat kMessageLayoutBudgetAtReference;
+extern const CGFloat kMessageLayoutOutgoingTrim;
+extern const CGFloat kMessageLayoutAvatarTrim;
+extern const CGFloat kMessageLayoutPadH;
+extern const CGFloat kMessageLayoutPadV;
+extern const CGFloat kMessageLayoutAvatarSide;
+extern const CGFloat kMessageLayoutSenderAvatarRadius;
+extern const CGFloat kMessageLayoutBubbleMinW;
+extern const CGFloat kMessageLayoutBubbleMinH;
+extern const CGFloat kMessageLayoutBubbleMaxW;
+extern const CGFloat kMessageLayoutBubbleTailOverhang;
+extern const CGFloat kMessageLayoutBubbleTailCap;
+extern const CGFloat kMessageLayoutForwardJumpSide;
+extern const CGFloat kMessageLayoutForwardJumpGap;
+extern const CGFloat kMessageLayoutDayRowHeight;
+extern const CGFloat kMessageLayoutUnreadRowHeight;
+extern const CGFloat kMessageLayoutSignatureHeight;
+extern const CGFloat kMessageLayoutSignatureTopGap;
+extern const CGFloat kMessageLayoutRetinaPixel;
+extern const CGFloat kMessageLayoutCaptionMinWrapWidth;
+extern const CGFloat kMessageLayoutViewsEyeWidth;
+extern const CGFloat kMessageLayoutViewsEyeHeight;
+extern const CGFloat kMessageLayoutViewsEyeGap;
+extern const CGFloat kMessageLayoutViewsTimeGap;
+extern const CGFloat kMessageLayoutStampLineHeight;
+extern const CGFloat kMessageLayoutBareEmojiFontSize;
+extern const CGFloat kMessageLayoutSystemPlateHeight;

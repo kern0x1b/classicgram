@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGMessageModel.h"
 #import "TGDayWindow.h"
 #import "TGIcons.h"
@@ -61,7 +62,7 @@
 - (CGSize)mosaicBoundsFor:(TGMessagePresentation *)m {
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
-	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kPadH;
+	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH;
 	if (budget < kMosaicMinTileSide)
 		budget = kMosaicMinTileSide;
 	CGFloat scale = MIN(1.0f, budget / MAX(1.0f, maxDimensions.width));

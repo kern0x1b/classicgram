@@ -1,8 +1,8 @@
 #import "TGBareEmojiBubbleCell.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 
-static const CGFloat kBareEmojiGlyphFontSize = 94.0f;
 
 @interface TGBareEmojiBubbleCell ()
 
@@ -21,7 +21,7 @@ static const CGFloat kBareEmojiGlyphFontSize = 94.0f;
 	self.glyph.numberOfLines = 1;
 	self.glyph.textAlignment = NSTextAlignmentCenter;
 	self.glyph.backgroundColor = [UIColor clearColor];
-	self.glyph.font = [UIFont systemFontOfSize:kBareEmojiGlyphFontSize];
+	self.glyph.font = [UIFont systemFontOfSize:kMessageLayoutBareEmojiFontSize];
 	[self.bubble addSubview:self.glyph];
 
 	return self;
