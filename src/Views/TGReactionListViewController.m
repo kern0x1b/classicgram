@@ -414,7 +414,7 @@
 			return;
 		if (!ok) {
 			[strongSelf reload];
-			[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotModerateReactions() message:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotCompleteAction() message:nil];
 			return;
 		}
 		[strongSelf removeRowsFromSender:senderId];

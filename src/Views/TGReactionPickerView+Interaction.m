@@ -45,7 +45,7 @@
 								  big:NO
 						   completion:^(BOOL nowChosen, BOOL succeeded) {
 							   if (!succeeded) {
-								   [TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotUpdateReaction() message:nil];
+								   [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotUpdateReaction() message:nil];
 								   return;
 							   }
 							   if (picked != nil)
@@ -70,7 +70,7 @@
 		if (!host)
 			return;
 		if (!ok) {
-			[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotSetQuickReaction() message:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSetQuickReaction() message:nil];
 			return;
 		}
 		[TGSnackbar showInView:host
@@ -155,7 +155,7 @@
 										  anonymous:anonymous
 										 completion:^(BOOL addOk) {
 											 if (!addOk) {
-												 [TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotSendPaidReaction() message:nil];
+												 [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSendPaidReaction() message:nil];
 												 return;
 											 }
 											 [TGReactionService commitPaidReactionsOnMessage:messageId
@@ -164,7 +164,7 @@
 																					  if (commitOk)
 																						  return;
 																					  [TGReactionService cancelPaidReactionsInChat:chatId messageId:messageId];
-																					  [TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotSendPaidReaction() message:nil];
+																					  [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotSendPaidReaction() message:nil];
 																				  }];
 										 }];
 	};

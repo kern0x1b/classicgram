@@ -249,7 +249,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[TGAlertView presentErrorWithTitle:TGStr_Stickers_CouldNotRemoveFromFavorites() message:nil];
+					[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotRemoveFromFavourites() message:TGStr_Stickers_CouldNotRemoveFromFavorites()];
 					return;
 				}
 				[strongSelf refreshFavourites];
@@ -262,7 +262,7 @@
 			if (!strongSelf)
 				return;
 			if (error)
-				[TGAlertView presentErrorWithTitle:TGStr_Stickers_CouldNotAddToFavorites() message:nil];
+				[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotAddToFavourites() message:TGStr_Stickers_CouldNotAddToFavorites()];
 			[strongSelf refreshFavourites];
 		}];
 		return;

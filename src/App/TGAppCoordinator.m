@@ -90,7 +90,7 @@
 					NSString *text = TGFloodWaitNoticeText(payload.seconds);
 					if (!text.length || strongSelf.floodWaitAlert)
 						return;
-					TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_TooManyAttempts()
+					TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_TooManyAttemptsTitle()
 																	message:text
 														  cancelButtonTitle:TGStr_Common_OK()
 															 okButtonTitle:nil

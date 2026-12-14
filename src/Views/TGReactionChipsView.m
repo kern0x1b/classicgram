@@ -326,7 +326,7 @@
 								  big:NO
 						   completion:^(BOOL nowChosen, BOOL succeeded) {
 							   if (!succeeded) {
-								   [TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotUpdateReaction() message:nil];
+								   [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotUpdateReaction() message:nil];
 								   return;
 							   }
 							   if (tapped != nil)

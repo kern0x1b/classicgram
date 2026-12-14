@@ -217,7 +217,7 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (void)presentToastText:(NSString *)text inView:(UIView *)view {
 	(void)view;
-	[TGAlertView presentErrorWithTitle:text message:nil];
+	[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotCompleteAction() message:text];
 }
 
 - (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {

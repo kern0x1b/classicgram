@@ -462,13 +462,13 @@ const NSInteger kAppBotStartAlertTag = 123;
 
 - (void)showLinkCouldNotBeOpenedAlert {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotOpenLink() message:nil];
 	});
 }
 
 - (void)showStickerSetNotFoundAlert {
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGAlertView presentErrorWithTitle:TGStr_StickerPack_ErrorNotFound() message:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Error_StickerSetNotFound() message:TGStr_StickerPack_ErrorNotFound()];
 	});
 }
 
@@ -481,7 +481,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			return;
 		if (error) {
 			dispatch_async(dispatch_get_main_queue(), ^{
-				[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			});
 			return;
 		}
@@ -567,7 +567,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			NSString *message = [error.message isEqualToString:@"notFound"]
 				? TGStr_Resolve_ErrorNotFound()
 				: TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[TGAlertView presentErrorWithTitle:TGStr_Toast_CouldNotOpenLink() message:message];
+			[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotOpenLink() message:message];
 		});
 	}];
 }
