@@ -20,16 +20,43 @@
 #import "TGStoryHelpers.h"
 #import "TGStrings.h"
 
+typedef NS_ENUM(NSInteger, TGStoryReactionSource) {
+	TGStoryReactionSourceAll,
+	TGStoryReactionSourceContacts,
+	TGStoryReactionSourceNone,
+};
+
 @interface TGStorySettingsViewController () <TGStorySettingsBridge>
 @property (nonatomic, assign) NSInteger closeFriendsCount;
 @property (nonatomic, assign) NSInteger hiddenCount;
 @property (nonatomic, assign) NSInteger exceptionCount;
 - (void)loadCounts;
-- (NSString *)reactionSource;
+- (TGStoryReactionSource)reactionSource;
+- (void)setReactionSource:(TGStoryReactionSource)source;
 - (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind;
 - (void)setPreloadOnNetwork:(TDNetworkTypeKind)kind on:(BOOL)on completion:(void (^)(BOOL success))completion;
 - (void)showMessage:(NSString *)message;
 @end
+
+static TGStoryReactionSource TGStoryReactionSourceNamed(NSString *name) {
+	if ([name isEqualToString:@"contacts"])
+		return TGStoryReactionSourceContacts;
+	if ([name isEqualToString:@"none"])
+		return TGStoryReactionSourceNone;
+	return TGStoryReactionSourceAll;
+}
+
+static NSString *TGStoryReactionSourceName(TGStoryReactionSource source) {
+	switch (source) {
+		case TGStoryReactionSourceAll:
+			return @"all";
+		case TGStoryReactionSourceContacts:
+			return @"contacts";
+		case TGStoryReactionSourceNone:
+			return @"none";
+	}
+	return nil;
+}
 
 static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 	if (kind == TDNetworkTypeKindNetworkTypeMobile)
@@ -97,19 +124,37 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 						completionBlock:nil] show];
 }
 
-- (NSString *)reactionSource {
+- (TGStoryReactionSource)reactionSource {
 	NSString *value = [[NSUserDefaults standardUserDefaults]
 		stringForKey:[TGAccountManager defaultsKey:@"TGStoryReactionSource"]];
-	return value.length > 0 ? value : @"all";
+	return TGStoryReactionSourceNamed(value);
+}
+
+- (void)setReactionSource:(TGStoryReactionSource)source {
+	__weak TGStorySettingsViewController *weakSelf = self;
+	NSString *name = TGStoryReactionSourceName(source);
+	NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
+	[TGStoryService setStoryReactionNotificationSource:name completion:^(TDError *error) {
+		if (error != nil) {
+			[weakSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
+			return;
+		}
+		[[NSUserDefaults standardUserDefaults] setObject:name forKey:defaultsKey];
+		[[NSUserDefaults standardUserDefaults] synchronize];
+		[weakSelf refreshScreen];
+	}];
 }
 
 - (NSString *)reactionSourceTitle {
-	NSString *value = [self reactionSource];
-	if ([value isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([value isEqualToString:@"none"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
+	switch ([self reactionSource]) {
+		case TGStoryReactionSourceAll:
+			return TGStr_PrivacySettings_LastSeenEverybody();
+		case TGStoryReactionSourceContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGStoryReactionSourceNone:
+			return TGStr_PrivacySettings_LastSeenNobody();
+	}
+	return nil;
 }
 
 - (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind {
@@ -142,42 +187,26 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 	[self setPreloadOnNetwork:TDNetworkTypeKindNetworkTypeWiFi on:on completion:completion];
 }
 
-- (void)askReactionSource {
-	NSArray *titles = [NSArray arrayWithObjects:
-			TGStr_PrivacySettings_LastSeenEverybody(),
-			TGStr_PrivacySettings_LastSeenContacts(),
-			TGStr_PrivacySettings_LastSeenNobody(), nil];
-	NSArray *values = [NSArray arrayWithObjects:@"all", @"contacts", @"none", nil];
-
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
-
+- (TGActionSheetAction *)reactionSourceActionWithTitle:(NSString *)title source:(TGStoryReactionSource)source {
 	__weak TGStorySettingsViewController *weakSelf = self;
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
-						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStorySettingsViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (index == NSNotFound)
-							 return;
-						 NSString *source = [values objectAtIndex:index];
-						 NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
-						[TGStoryService setStoryReactionNotificationSource:source completion:^(TDError *error) {
-							if (error != nil) {
-								[weakSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
-								return;
-							}
-							[[NSUserDefaults standardUserDefaults] setObject:source forKey:defaultsKey];
-							[[NSUserDefaults standardUserDefaults] synchronize];
-							[weakSelf refreshScreen];
-						}];
-					 }
-						  target:self];
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:TGActionSheetActionTypeGeneric];
+	action.handler = ^{
+		[weakSelf setReactionSource:source];
+	};
+	return action;
+}
+
+- (void)askReactionSource {
+	NSArray *actions = [NSArray arrayWithObjects:
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenEverybody() source:TGStoryReactionSourceAll],
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenContacts() source:TGStoryReactionSourceContacts],
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenNobody() source:TGStoryReactionSourceNone],
+			nil];
+
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
+														 actions:actions
+													 actionBlock:nil
+														  target:nil];
 	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"reaction_source"] inView:self.tableView];
 }
 
