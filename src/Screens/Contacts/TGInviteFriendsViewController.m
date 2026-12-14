@@ -1,6 +1,3 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGInviteFriendsViewController.h"
 #import "TGInviteFriendsListBridge.h"
 #import "TGInviteFriendFields.h"
@@ -64,14 +61,7 @@
 	NSString *text = self.inviteText.length ? self.inviteText : nil;
 	if (!text.length)
 		return;
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ text ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
-#endif
+	TGOutwardShare(self, @[ text ]);
 }
 
 - (void)invite {

@@ -9,6 +9,6 @@ typedef NS_ENUM(NSInteger, TGDebugHarnessRoute) {
 	TGDebugHarnessRouteCommand
 };
 
-TGDebugHarnessRoute TGDebugHarnessRouteForURL(NSURL *url);
+TGDebugHarnessRoute TGDebugHarnessRouteForURL(NSURL *url, NSString *scheme);
 
 #endif
