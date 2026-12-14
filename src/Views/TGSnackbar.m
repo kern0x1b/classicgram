@@ -64,6 +64,8 @@ static TGSnackbar *sOpenBar = nil;
 	self.userInteractionEnabled = NO;
 	void (^commit)(void) = _commit;
 	_commit = nil;
+	void (^undoAction)(void) = _undoAction;
+	_undoAction = nil;
 
 	if (animated && self.superview) {
 		UIView *me = self;
@@ -74,6 +76,8 @@ static TGSnackbar *sOpenBar = nil;
 		[self removeFromSuperview];
 	}
 
+	if (!runCommit && undoAction)
+		undoAction();
 	if (runCommit && commit)
 		commit();
 }
@@ -82,7 +86,7 @@ static TGSnackbar *sOpenBar = nil;
 			  text:(NSString *)text
 		   seconds:(NSInteger)seconds
 		  onCommit:(void (^)(void))commit {
-	[self showInView:host text:text seconds:seconds kind:TGSnackbarKindTransient onCommit:commit];
+	[self showInView:host text:text seconds:seconds kind:TGSnackbarKindTransient onCommit:commit onUndo:nil];
 }
 
 + (void)showInView:(UIView *)host

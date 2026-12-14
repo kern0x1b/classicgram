@@ -251,7 +251,6 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 			return;
 		if (messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];
