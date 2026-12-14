@@ -88,7 +88,6 @@ typedef NS_ENUM(NSInteger, TGComposeMode) {
 };
 
 extern const NSInteger kHistoryPageLimit;
-extern const NSTimeInterval kDeferredActionDelay;
 
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,

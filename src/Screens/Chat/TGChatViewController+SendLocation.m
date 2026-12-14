@@ -231,15 +231,14 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 								longitude:fix.coordinate.longitude
 								   toChat:self.chatId
 								  replyTo:self.replyToId
-								  options:[self sendOptionsDictionary]];
+								  options:[self sendOptionsDictionary]
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 	self.venueTitle = nil;
 	self.venueAddress = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
 	self.locationMode = nil;
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [self reload]; });
 }
 
 - (void)locationManager:(CLLocationManager *)manager

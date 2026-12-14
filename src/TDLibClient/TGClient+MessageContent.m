@@ -372,7 +372,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				 longitude:(double)longitude
 					toChat:(int64_t)chatId
 				   replyTo:(int64_t)replyToId
-				   options:(NSDictionary *)options {
+				   options:(NSDictionary *)options
+				completion:(void (^)(TDMessage *message, TDError *error))completion {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
 	TDVenue *venue = [[TDVenue alloc] initWithLocation:location
 												 title:title
@@ -387,7 +388,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				 savedTopic:0
 					replyTo:replyToId
 					options:options
-				 completion:nil];
+				 completion:completion];
 }
 
 - (void)sendLiveLocationWithLatitude:(double)latitude

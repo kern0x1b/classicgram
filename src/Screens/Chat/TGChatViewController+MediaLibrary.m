@@ -117,10 +117,8 @@
 								 duration:(NSInteger)[seconds doubleValue]
 								  caption:@""
 								  options:[strongSelf sendOptionsDictionary]
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 			[strongSelf clearComposeState];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 		});
 	}];
 }
@@ -172,10 +170,8 @@
 									width:(NSInteger)fabs(animationSize.width)
 								   height:(NSInteger)fabs(animationSize.height)
 								  options:[self sendOptionsDictionary]
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 		[self clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [self reload]; });
 		return;
 	}
 
