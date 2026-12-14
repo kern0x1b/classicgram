@@ -1,26 +1,6 @@
 #import "TGContactDerivation.h"
 #import "TDLib.h"
 
-NSString *TGContactUsernameStatus(TDCheckChatUsernameResultKind kind) {
-	switch (kind) {
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultOk:
-			return @"ok";
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameInvalid:
-			return @"invalid";
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameOccupied:
-			return @"occupied";
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernamePurchasable:
-			return @"purchasable";
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultPublicChatsTooMany:
-			return @"too_many";
-		case TDCheckChatUsernameResultKindCheckChatUsernameResultPublicGroupsUnavailable:
-			return @"unavailable";
-		case TDCheckChatUsernameResultKindUnknown:
-			return nil;
-	}
-	return nil;
-}
-
 BOOL TGContactAcceptsGifts(TDAcceptedGiftTypes *types) {
 	return types.unlimitedGifts || types.limitedGifts || types.upgradedGifts;
 }
