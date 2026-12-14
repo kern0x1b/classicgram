@@ -1,5 +1,5 @@
 #import "TGChatViewController.h"
-#import "TGReactionService.h"
+#import "TGReactionChips.h"
 #import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
@@ -51,7 +51,7 @@
 			  destructiveButtonTitle:nil
 				   otherButtonTitles:nil];
 		for (TDMessageEffect *effect in effects)
-			[sheet addButtonWithTitle:([TGReactionService emojiOfMessageEffect:effect] ?: @"?")];
+			[sheet addButtonWithTitle:(TGReactionEmojiOfMessageEffect(effect) ?: @"?")];
 		if (strongSelf.pendingEffectId)
 			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
@@ -74,7 +74,7 @@
 		return;
 	}
 	self.pendingEffectId = effect.identifier;
-	self.pendingEffectEmoji = [TGReactionService emojiOfMessageEffect:effect];
+	self.pendingEffectEmoji = TGReactionEmojiOfMessageEffect(effect);
 }
 
 - (void)playEffectBurstWithEmoji:(NSString *)emoji {

@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGReactionChips.h"
 #import "TGClient+Contacts.h"
 #import "TGReactionListViewController.h"
 #import "TGReactionListListBridge.h"
@@ -158,7 +159,7 @@
 }
 
 - (void)customEmojiResolved {
-	NSArray *resolved = [TGReactionService resolvedReactors:_rows];
+	NSArray *resolved = TGReactionResolvedReactors(_rows, [TGReactionService customEmojiLookup]);
 	if (resolved == _rows)
 		return;
 	[_rows setArray:resolved];

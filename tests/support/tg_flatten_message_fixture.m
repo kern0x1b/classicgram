@@ -1,5 +1,5 @@
 #import "TDChat.h"
-#import "TGReactionService.h"
+#import "TGReactionModels.h"
 #import "TDFixtures.h"
 #import "tg_flatten_message_fixture.h"
 #import "TGFlattenValues.h"
@@ -106,10 +106,10 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	context.rememberFileState = ^(TDFile *file) {
 	};
 	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
-		return [TGReactionService reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
+		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGReactionService reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
 	return context;
 }

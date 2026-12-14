@@ -8,6 +8,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Reactions)
 
++ (NSString *)knownEmojiForCustomEmojiId:(NSString *)customEmojiId;
+
++ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId;
+
 #pragma mark - sending
 
 - (void)addReaction:(NSString *)emoji

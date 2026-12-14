@@ -13,7 +13,7 @@
 #import "TGMessageModel.h"
 #import "TGMessageTopic.h"
 #import "TGReactionModels.h"
-#import "TGReactionService.h"
+#import "TGReactionChips.h"
 #import "TGAccountManager.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -79,7 +79,7 @@ static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableS
 	for (TDAvailableReaction *entry in list) {
 		if (TGReactionIsCustom(entry.type))
 			continue;
-		NSString *emoji = TGReactionEmoji(entry.type);
+		NSString *emoji = TGReactionEmojiForDisplay(entry.type);
 		if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder]) {
 			[out addObject:emoji];
 			if (entry.needsPremium && premiumOut)
@@ -104,6 +104,94 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		return [client nameForUserId:senderId] ?: TGStr_Contacts_UnknownName();
 	return [client chatForId:senderId].title ?: TGStr_Contacts_UnknownName();
 }
+
+static NSMutableDictionary *TGReactionCustomEmojiCache = nil;
+static NSMutableDictionary *TGReactionCustomEmojiIconCache = nil;
+static NSMutableDictionary *TGReactionCustomEmojiIconCallbacks = nil;
+static NSMutableSet *TGReactionCustomEmojiPending = nil;
+
+static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(TDSticker *icon)) {
+	if (!key.length) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+	TDSticker *known = TGReactionCustomEmojiIconCache[key];
+	if (known) {
+		if (completion)
+			completion(known);
+		return;
+	}
+	if (completion) {
+		if (!TGReactionCustomEmojiIconCallbacks)
+			TGReactionCustomEmojiIconCallbacks = [NSMutableDictionary dictionary];
+		NSMutableArray *waiters = TGReactionCustomEmojiIconCallbacks[key];
+		if (!waiters) {
+			waiters = [NSMutableArray array];
+			TGReactionCustomEmojiIconCallbacks[key] = waiters;
+		}
+		[waiters addObject:[completion copy]];
+	}
+
+	if (!TGReactionCustomEmojiPending)
+		TGReactionCustomEmojiPending = [NSMutableSet set];
+	if ([TGReactionCustomEmojiPending containsObject:key])
+		return;
+	[TGReactionCustomEmojiPending addObject:key];
+
+	[[TGClient shared] tdGetCustomEmojiStickersWithCustomEmojiIds:@[ @([key longLongValue]) ]
+													   completion:^(TDStickers *result, TDError *error) {
+														   TDSticker *resolved = nil;
+														   for (TDSticker *sticker in result.stickers) {
+															   if (sticker.fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+																   continue;
+															   NSString *stickerKey = [NSString stringWithFormat:@"%lld",
+																   ((TDStickerFullTypeCustomEmoji *)sticker.fullType).customEmojiId];
+															   if ([stickerKey isEqualToString:key]) {
+																   resolved = sticker;
+																   break;
+															   }
+														   }
+														   BOOL learned = NO;
+														   if (resolved) {
+															   if (resolved.emoji.length) {
+																   if (!TGReactionCustomEmojiCache)
+																	   TGReactionCustomEmojiCache = [NSMutableDictionary dictionary];
+																   TGReactionCustomEmojiCache[key] = resolved.emoji;
+																   learned = YES;
+															   }
+															   if (!TGReactionCustomEmojiIconCache)
+																   TGReactionCustomEmojiIconCache = [NSMutableDictionary dictionary];
+															   TGReactionCustomEmojiIconCache[key] = resolved;
+														   }
+														   [TGReactionCustomEmojiPending removeObject:key];
+														   NSArray *waiters = TGReactionCustomEmojiIconCallbacks[key];
+														   [TGReactionCustomEmojiIconCallbacks removeObjectForKey:key];
+														   for (void (^waiter)(TDSticker *) in waiters)
+															   waiter(resolved);
+														   if (learned)
+															   [TGReactionCustomEmojiResolved postObject:nil];
+													   }];
+}
+
+static void TGReactionResolveCustomEmoji(NSString *key) {
+	TGReactionResolveCustomEmojiIcon(key, nil);
+}
+
+static NSString *TGReactionDisplayEmoji(NSString *key) {
+	NSString *known = TGReactionCustomEmojiCache[key];
+	if (!known.length)
+		TGReactionResolveCustomEmoji(key);
+	return known;
+}
+
+
+static NSString *TGReactionEmojiForDisplay(TDReactionType *type) {
+	return TGReactionEmojiOf(type, ^NSString *(NSString *key) {
+		return TGReactionDisplayEmoji(key);
+	});
+}
+
 
 @implementation TGClient (Reactions)
 
@@ -256,7 +344,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 }
 
 - (void)applyServerDefaultReactionType:(NSDictionary *)reactionType {
-	NSString *emoji = TGReactionEmoji([TDReactionType objectWithJSON:reactionType]);
+	NSString *emoji = TGReactionEmojiForDisplay([TDReactionType objectWithJSON:reactionType]);
 	if (!emoji.length || [emoji isEqualToString:TGReactionPlaceholder])
 		return;
 	if ([emoji isEqualToString:TGQuickReaction])
@@ -277,7 +365,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			completion(@[]);
 			return;
 		}
-		completion(TGReactionChipsFromInfo(message.interactionInfo, chatId));
+		completion([TGClient reactionChipsFromTypedInfo:message.interactionInfo chatId:chatId]);
 	}];
 }
 
@@ -338,7 +426,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 											[out addObject:[[TGReactionReactor alloc]
 															   initWithSenderId:senderId
 																		   name:TGReactionSenderName(strongSelf, senderId)
-																		  emoji:TGReactionEmoji(r.type)
+																		  emoji:TGReactionEmojiForDisplay(r.type)
 																  customEmojiId:TGReactionCustomEmojiKey(r.type) ?: @""
 																		   date:r.date
 																		  stars:0
@@ -631,7 +719,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		for (TDReactionType *type in some.reactions) {
 			if (TGReactionIsCustom(type))
 				continue;
-			NSString *emoji = TGReactionEmoji(type);
+			NSString *emoji = TGReactionEmojiForDisplay(type);
 			if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder])
 				[emojis addObject:emoji];
 		}
@@ -704,6 +792,27 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			}
 		}];
 	}
+}
+
++ (NSString *)knownEmojiForCustomEmojiId:(NSString *)customEmojiId {
+	return customEmojiId.length ? TGReactionCustomEmojiCache[customEmojiId] : nil;
+}
+
++ (NSArray *)reactionChipsFromTypedInfo:(TDMessageInteractionInfo *)info chatId:(int64_t)chatId {
+	BOOL useSavedTagLabels = chatId != 0 && chatId == [[TGClient shared] savedMessagesChatId];
+	return TGReactionChipsFromInfo(info, ^NSString *(NSString *key) {
+		return TGReactionDisplayEmoji(key);
+	}, ^NSString *(TDReactionType *type) {
+		if (!useSavedTagLabels)
+			return nil;
+		NSString *plainEmoji = type.kind == TDReactionTypeKindReactionTypeEmoji
+			? ((TDReactionTypeEmoji *)type).emoji
+			: nil;
+		int64_t customEmojiId = type.kind == TDReactionTypeKindReactionTypeCustomEmoji
+			? ((TDReactionTypeCustomEmoji *)type).customEmojiId
+			: 0;
+		return [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:plainEmoji customEmojiId:customEmojiId];
+	});
 }
 
 @end
