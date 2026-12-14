@@ -175,7 +175,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 22:
-			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
+			TGEquivAppend(out, @([TDChatMemberStatus objectWithJSON:m].kind));
 			break;
 		case 23:
 			TGEquivAppend(out, TGSendFailureMessage([TDMessageSendingState objectWithJSON:m], NO));

@@ -59,7 +59,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 @property (nonatomic, strong) TDSupergroup *groupSupergroup;
 @property (nonatomic, strong) TDSupergroupFullInfo *groupSupergroupFullInfo;
 @property (nonatomic, strong) NSDictionary *myRights;
-@property (nonatomic, copy) NSString *myStatus;
+@property (nonatomic, assign) TDChatMemberStatusKind myStatus;
 @property (nonatomic, copy) NSArray *manageActions;
 @property (nonatomic, assign) int64_t pendingUserId;
 @property (nonatomic, strong) id chatMemberObserverToken;
@@ -431,7 +431,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							 if (member)
 								 strongSelf.myRights = TGGroupsAdministratorRightFlags(member.status);
 							 if (member)
-								 strongSelf.myStatus = TGGroupsStatusName(member.status);
+								 strongSelf.myStatus = member.status.kind;
 							 [strongSelf refreshScreen];
 						 }];
 }
@@ -487,16 +487,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	return [NSString stringWithFormat:@"section1_%lld", (long long)userId];
 }
 
-- (BOOL)status:(NSString *)status belongsToMode:(NSInteger)mode {
+- (BOOL)status:(TDChatMemberStatusKind)status belongsToMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
+			return status == TDChatMemberStatusKindChatMemberStatusAdministrator || status == TDChatMemberStatusKindChatMemberStatusCreator;
 		case 2:
-			return [status isEqualToString:@"banned"];
+			return status == TDChatMemberStatusKindChatMemberStatusBanned;
 		case 3:
-			return [status isEqualToString:@"restricted"];
+			return status == TDChatMemberStatusKindChatMemberStatusRestricted;
 		default:
-			return ![status isEqualToString:@"banned"] && ![status isEqualToString:@"left"];
+			return status != TDChatMemberStatusKindChatMemberStatusBanned && status != TDChatMemberStatusKindChatMemberStatusLeft && status != TDChatMemberStatusKindUnknown;
 	}
 }
 
@@ -538,7 +538,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   return;
 						   }
 						   NSDictionary *row = [TGGroupService memberRowForChatMember:member];
-						   NSString *status = TGMembersString(row, @"status");
+						   TDChatMemberStatusKind status = TGMembersInteger(row, @"status");
 						   if (![strongSelf status:status belongsToMode:strongSelf.mode]) {
 							   [strongSelf replaceMemberAtIndex:index withMember:nil];
 							   return;
@@ -580,7 +580,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[actions addObject:@"defaultPermissions"];
 	if ([self isSupergroup] && [self iMay:@"can_change_info"])
 		[actions addObject:@"publicLink"];
-	if (![self isSupergroup] && [self.myStatus isEqualToString:@"creator"])
+	if (![self isSupergroup] && self.myStatus == TDChatMemberStatusKindChatMemberStatusCreator)
 		[actions addObject:@"upgrade"];
 	return actions;
 }
@@ -720,7 +720,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 										   if (member)
 											   last.myRights = TGGroupsAdministratorRightFlags(member.status);
 										   if (member)
-											   last.myStatus = TGGroupsStatusName(member.status);
+											   last.myStatus = member.status.kind;
 										   [last reload];
 										   if (then)
 											   then();
@@ -730,7 +730,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 }
 
 - (BOOL)iMay:(NSString *)right {
-	if ([self.myStatus isEqualToString:@"creator"])
+	if (self.myStatus == TDChatMemberStatusKindChatMemberStatusCreator)
 		return YES;
 	if (![self.myRights isKindOfClass:NSDictionary.class])
 		return NO;
@@ -815,14 +815,14 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 }
 
 - (NSArray *)actionsForMember:(NSDictionary *)member {
-	NSString *status = TGMembersString(member, @"status");
+	TDChatMemberStatusKind status = TGMembersInteger(member, @"status");
 	BOOL canEdit = [[member objectForKey:@"canBeEdited"] boolValue];
 	BOOL isOwner = [[member objectForKey:@"isOwner"] boolValue];
 	int64_t userId = TGMembersUserId(member);
 
 	if ([[member objectForKey:@"isChat"] boolValue])
 		return [NSArray array];
-	if (isOwner || [status isEqualToString:@"creator"])
+	if (isOwner || status == TDChatMemberStatusKindChatMemberStatusCreator)
 		return [NSArray array];
 	if (userId == 0)
 		return [NSArray array];
@@ -832,7 +832,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	BOOL mayPromote = [self iMay:@"can_promote_members"];
 	BOOL mayDelete = [self iMay:@"can_delete_messages"];
 
-	if ([status isEqualToString:@"banned"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusBanned) {
 		if (mayRestrict)
 			[actions addObject:@"unban"];
 		if (mayDelete)
@@ -840,7 +840,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return actions;
 	}
 
-	if ([status isEqualToString:@"restricted"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusRestricted) {
 		if (mayRestrict) {
 			[actions addObject:@"editRestrictions"];
 			[actions addObject:@"unrestrict"];
@@ -849,12 +849,12 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		return actions;
 	}
 
-	if ([status isEqualToString:@"administrator"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusAdministrator) {
 		if (canEdit && mayPromote) {
 			[actions addObject:@"editRights"];
 			[actions addObject:@"dismiss"];
 		}
-		if ([self.myStatus isEqualToString:@"creator"])
+		if (self.myStatus == TDChatMemberStatusKindChatMemberStatusCreator)
 			[actions addObject:@"transferOwnership"];
 		if (mayRestrict && canEdit)
 			[actions addObject:@"remove"];
@@ -893,7 +893,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		[strongSelf refreshRowForUser:userId];
 		[strongSelf loadGroupInfo];
 	};
-	if (!restricting && [self.myStatus isEqualToString:@"creator"]) {
+	if (!restricting && self.myStatus == TDChatMemberStatusKindChatMemberStatusCreator) {
 		editor.canTransferOwnership = YES;
 		editor.onTransferOwnership = ^{
 			TGGroupMembersViewController *strongSelf = weakSelf;
@@ -930,7 +930,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	__weak typeof(self) weakSelf = self;
 
 	if ([self actionNeedsSupergroup:action]) {
-		if (![self.myStatus isEqualToString:@"creator"]) {
+		if (self.myStatus != TDChatMemberStatusKindChatMemberStatusCreator) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_RequiresSupergroupUpgrade()
 									   delegate:nil
@@ -1208,7 +1208,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 								  [alert show];
 								  return;
 							  }
-							  strongSelf.myStatus = @"administrator";
+							  strongSelf.myStatus = TDChatMemberStatusKindChatMemberStatusAdministrator;
 							  [strongSelf loadGroupInfo];
 							  [strongSelf reload];
 						  }];

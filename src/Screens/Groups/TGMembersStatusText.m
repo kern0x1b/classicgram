@@ -1,4 +1,5 @@
 #import "TGMembersStatusText.h"
+#import "TDLib.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -22,22 +23,22 @@ NSString *TGMembersShortDate(NSTimeInterval seconds) {
 }
 
 NSString *TGMembersStatusText(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
+	TDChatMemberStatusKind status = TGMembersInteger(member, @"status");
 
-	if ([status isEqualToString:@"banned"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusBanned) {
 		NSInteger until = TGMembersInteger(member, @"untilDate");
 		if (until > 0)
 			return TGStr_GroupMembers_StatusBannedUntil(TGMembersShortDate(until));
 		return TGStr_GroupMembers_StatusRemoved();
 	}
-	if ([status isEqualToString:@"restricted"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusRestricted) {
 		NSInteger until = TGMembersInteger(member, @"untilDate");
 		if (until > 0)
 			return TGStr_GroupMembers_StatusRestrictedUntil(TGMembersShortDate(until));
 		return TGStr_GroupMembers_StatusRestricted();
 	}
 
-	if ([status isEqualToString:@"member"]) {
+	if (status == TDChatMemberStatusKindChatMemberStatusMember) {
 		NSInteger until = TGMembersInteger(member, @"untilDate");
 		if (until > 0)
 			return TGStr_GroupMembers_StatusMemberUntil(TGMembersShortDate(until));
@@ -47,33 +48,48 @@ NSString *TGMembersStatusText(NSDictionary *member) {
 	if (presence.length)
 		return presence;
 
-	if ([status isEqualToString:@"creator"])
-		return TGStr_GroupInfo_LabelOwner();
-	if ([status isEqualToString:@"administrator"])
-		return TGStr_GroupInfo_LabelAdmin();
-	if ([status isEqualToString:@"left"])
-		return TGStr_GroupMembers_StatusLeft();
+	switch (status) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return TGStr_GroupInfo_LabelOwner();
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return TGStr_GroupInfo_LabelAdmin();
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+		case TDChatMemberStatusKindUnknown:
+			return TGStr_GroupMembers_StatusLeft();
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+			return TGStr_GroupMembers_StatusMember();
+	}
 	return TGStr_GroupMembers_StatusMember();
 }
 
 NSString *TGMembersRoleText(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
-	if ([status isEqualToString:@"banned"] || [status isEqualToString:@"restricted"])
+	TDChatMemberStatusKind status = TGMembersInteger(member, @"status");
+	if (status == TDChatMemberStatusKindChatMemberStatusBanned || status == TDChatMemberStatusKindChatMemberStatusRestricted)
 		return nil;
 
 	NSString *customTitle = TGMembersString(member, @"customTitle");
 	if (customTitle.length)
 		return customTitle;
-	if ([status isEqualToString:@"creator"])
-		return TGStr_GroupInfo_LabelOwner();
-	if ([status isEqualToString:@"administrator"])
-		return TGStr_GroupInfo_LabelAdmin();
+	switch (status) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return TGStr_GroupInfo_LabelOwner();
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return TGStr_GroupInfo_LabelAdmin();
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+		case TDChatMemberStatusKindUnknown:
+			return nil;
+	}
 	return nil;
 }
 
 BOOL TGMembersStatusIsOnline(NSDictionary *member) {
-	NSString *status = TGMembersString(member, @"status");
-	if ([status isEqualToString:@"banned"] || [status isEqualToString:@"restricted"])
+	TDChatMemberStatusKind status = TGMembersInteger(member, @"status");
+	if (status == TDChatMemberStatusKindChatMemberStatusBanned || status == TDChatMemberStatusKindChatMemberStatusRestricted)
 		return NO;
 	if (![TGMembersString(member, @"presenceText") length])
 		return NO;

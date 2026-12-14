@@ -44,7 +44,7 @@ static NSString *TGString(id value) {
 	int64_t userId = [identity[@"userId"] longLongValue];
 	int64_t chatId = [identity[@"chatId"] longLongValue];
 	TDChatMemberStatus *status = member.status;
-	NSString *name = TGGroupsStatusName(status);
+	TDChatMemberStatusKind kind = status.kind;
 
 	NSInteger untilDate = 0;
 	NSDictionary *rights = nil;
@@ -72,11 +72,11 @@ static NSString *TGString(id value) {
 		@"id" : @(isChat ? chatId : userId),
 		@"isChat" : @(isChat),
 		@"name" : displayName,
-		@"status" : name,
+		@"status" : @(kind),
 		@"customTitle" : TGString(member.tag),
-		@"isOwner" : @([name isEqualToString:@"creator"]),
-		@"isAdmin" : @([name isEqualToString:@"creator"] ||
-			[name isEqualToString:@"administrator"]),
+		@"isOwner" : @(kind == TDChatMemberStatusKindChatMemberStatusCreator),
+		@"isAdmin" : @(kind == TDChatMemberStatusKindChatMemberStatusCreator ||
+			kind == TDChatMemberStatusKindChatMemberStatusAdministrator),
 		@"untilDate" : @(untilDate),
 		@"inviterUserId" : @(member.inviterUserId),
 		@"joinedDate" : @(member.joinedChatDate),
