@@ -5,7 +5,7 @@ description: Use when building for a jailbroken iOS 6 device, copying a binary t
 
 # Device deploy
 
-A jailbroken armv7 device on iOS 6, attached to the Mac by USB. Bundle id `com.kern0x1b.telegram`, executable
+The device is a jailbroken armv7 iOS 6 device, attached to the Mac by USB. Bundle id `com.kern0x1b.telegram`, executable
 `Telegram`, URL scheme `telegramdev://`. The device's UDID, tunnel port and root password go in `device.env` in your
 worktree (git-ignored, `chmod 600`); revenant's device module starts the USB tunnel (`iproxy <port> 22 -u <UDID>`,
 Homebrew `libimobiledevice`) by itself. Never print or commit them. A respring locks the screen, so a check that needs
@@ -36,7 +36,7 @@ the unlocked screen cannot follow one.
 1. `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
    `src/Resources/entitlements.plist`. A production `.deb`: `"$REVENANT_PATH/xmakew" device -P . -y install`, which
    refuses another bundle id.
-2. Resign for that device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
+2. Resign for the device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
 3. Replace app files: `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
    Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> "$REVENANT_PATH/xmakew" device -P . claim`, and

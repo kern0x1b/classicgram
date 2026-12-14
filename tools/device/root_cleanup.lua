@@ -1,6 +1,6 @@
 local LIVE = {
     {path = "/Applications/Telegram.app", what = "the app bundle (com.kern0x1b.telegram)"},
-    {path = "/usr/libexec/telegramd", what = "telegramd"},
+    {path = "/private/var/revenant/libexec/telegramd", what = "telegramd (on /var; its folder is revenant's libexec)"},
     {path = "/Library/LaunchDaemons/com.kern0x1b.telegramd.plist", what = "telegramd LaunchDaemons plist"},
     {path = "/etc/telegramd.conf", what = "telegramd config"},
     {path = "/Library/MobileSubstrate/DynamicLibraries/TelegramSystemCall.dylib", what = "system-call tweak"},
