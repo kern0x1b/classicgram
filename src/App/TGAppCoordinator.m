@@ -427,7 +427,7 @@
 }
 
 - (void)confirmResetLocalDataWithMessage:(NSString *)msg {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_ResetLocalDataQuestion() message:msg cancelButtonTitle:TGStr_Common_Cancel()
 										  otherButtonTitles:@[ TGStr_Login_ResetLocalData() ] completionBlock:^(bool okButtonPressed) {
 											  if (okButtonPressed)
 												  [TGSettingsService resetLocalDatabaseAfterRejectedKey];
@@ -437,7 +437,7 @@
 
 - (void)showMessage:(NSString *)msg {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
+	alert = [alert initWithTitle:TGStr_Error_CouldNotCompleteAction()
 						 message:msg
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
