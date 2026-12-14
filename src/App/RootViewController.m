@@ -149,16 +149,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	if (gSplitRoot != nil && gSplitRoot != self)
 		self.isSplitMaster = YES;
 
-	if ([TGDevice isPadIdiom] && !self.isSplitMaster) {
-		UISplitViewController *split = [self splitLayoutController];
-		dispatch_async(dispatch_get_main_queue(), ^{
-			UIWindow *window = [UIApplication sharedApplication].keyWindow;
-			if (window.rootViewController == self)
-				window.rootViewController = split;
-		});
-		return;
-	}
-
 	[self styleTabBar];
 	[self buildTabs];
 }
