@@ -661,9 +661,7 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (ChatActionBar)
 
-- (BOOL)postingBlocked;
 - (BOOL)blockSendForSlowMode;
-- (void)recomputeComposerState;
 - (void)applyPostingRights;
 - (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload;
 - (void)frozenAccountStateChanged;
@@ -1199,7 +1197,6 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Stickers)
 
-- (void)showGifPicker;
 - (void)showQuickReplies;
 - (void)toggleStickerPanel;
 - (void)openStickerSetWithId:(int64_t)setId;
@@ -1271,7 +1268,6 @@ BOOL TGChatIsPad(void);
 - (NSString *)originalTextOf:(TGMessagePresentation *)m;
 - (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m;
 - (BOOL)messageHasQuotableText:(TGMessagePresentation *)m;
-- (void)showActionsForRow:(NSInteger)row;
 - (void)messageDoubleTapped:(UITapGestureRecognizer *)tap;
 - (void)setPressedRow:(NSInteger)row;
 - (void)showActionsSheetForRow:(NSInteger)row;

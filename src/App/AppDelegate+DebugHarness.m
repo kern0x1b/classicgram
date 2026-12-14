@@ -23,7 +23,10 @@
 #import "TGRemoteImageView.h"
 #import "TGLaunchSnapshot.h"
 #import "TGChatViewController.h"
+#import "TGChatLayoutBridge.h"
 #import "TGChatListViewController.h"
+#import "TGCallDetailViewController.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGTopicsViewController.h"
 #import "TGTabBar.h"
 #import "RootViewController.h"
@@ -223,7 +226,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		if ([what isEqualToString:@"icons"] || [what isEqualToString:@"all"])
 			[TGIcons flush];
 		if ([what isEqualToString:@"images"] || [what isEqualToString:@"all"])
-			[TGRemoteImageView performSelector:NSSelectorFromString(@"tgPurgeMemoryCache")];
+			[TGRemoteImageView tgPurgeMemoryCache];
 		if ([what isEqualToString:@"emoji"] || [what isEqualToString:@"all"])
 			TGEmojiPurgeImages();
 		if ([what isEqualToString:@"warning"] || [what isEqualToString:@"all"])
@@ -286,11 +289,11 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"archive"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UIViewController *top = [self topControllerOnScreen];
-			if (![top respondsToSelector:@selector(openArchive)]) {
+			if (![top isKindOfClass:TGChatListViewController.class]) {
 				NSLog(@"PERF archive: the chat list is not on screen");
 				return;
 			}
-			[top performSelector:@selector(openArchive)];
+			[(TGChatListViewController *)top openArchive];
 		});
 		return YES;
 	}
@@ -302,13 +305,13 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				NSLog(@"PERF layoutcache no chat on screen");
 				return;
 			}
-			TGChatLayoutBridge *bridge = [top valueForKey:@"layoutBridge"];
+			TGChatLayoutBridge *bridge = ((TGChatViewController *)top).layoutBridge;
 			if ([arg isEqualToString:@"reset"]) {
 				[bridge resetCacheCounts];
 				NSLog(@"PERF layoutcache reset");
 				return;
 			}
-			UITableView *chatTable = [top valueForKey:@"table"];
+			UITableView *chatTable = ((TGChatViewController *)top).table;
 			NSLog(@"PERF layoutcache %@ table=%.0f view=%.0f",
 				[bridge cacheCountsDescription],
 				chatTable.bounds.size.width, top.view.bounds.size.width);
@@ -441,9 +444,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UIViewController *top = [self topControllerOnScreen];
 			if (![top isKindOfClass:TGChatViewController.class])
 				return;
-			SEL selector = NSSelectorFromString(@"showGifPicker");
-			if ([top respondsToSelector:selector])
-				[top performSelector:selector];
+			[(TGChatViewController *)top showGifPicker];
 		});
 		return YES;
 	}
@@ -455,11 +456,9 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UIViewController *top = [self topControllerOnScreen];
 			if (![top isKindOfClass:TGChatViewController.class])
 				return;
-			SEL selector = NSSelectorFromString(@"recomputeComposerState");
-			if ([top respondsToSelector:selector])
-				[top performSelector:selector];
-			NSLog(@"PERF composerstate blocked=%@",
-				[top valueForKey:@"postingBlocked"]);
+			TGChatViewController *chat = (TGChatViewController *)top;
+			[chat recomputeComposerState];
+			NSLog(@"PERF composerstate blocked=%d", [chat postingBlocked]);
 		});
 		return YES;
 	}
@@ -545,19 +544,18 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"savedscope"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UIViewController *top = [self topControllerOnScreen];
-			SEL selector = @selector(scopeTapped:);
-			if (![top respondsToSelector:selector]) {
+			if (![top isKindOfClass:TGSavedMessagesViewController.class]) {
 				NSLog(@"savedscope: %@ is not the saved messages list", [top class]);
 				return;
 			}
-			NSArray *buttons = [top valueForKey:@"scopeButtons"];
+			id<TGSavedMessagesBridge> bridge = ((TGSavedMessagesViewController *)top).bridge;
+			NSInteger count = (NSInteger)[bridge scopeTitles].count;
 			NSInteger scope = [arg integerValue];
-			if (scope < 0 || scope >= (NSInteger)buttons.count) {
-				NSLog(@"savedscope: %ld out of range (%lu)", (long)scope,
-					(unsigned long)buttons.count);
+			if (scope < 0 || scope >= count) {
+				NSLog(@"savedscope: %ld out of range (%ld)", (long)scope, (long)count);
 				return;
 			}
-			[top performSelector:selector withObject:buttons[scope]];
+			[bridge scopeSelected:scope];
 		});
 		return YES;
 	}
@@ -746,13 +744,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				return;
 			}
 
-			SEL openPlayer = NSSelectorFromString(@"openFullPlayer");
 			for (UIView *view = hit; view; view = view.superview) {
-				if (![view respondsToSelector:openPlayer])
+				if (![view isKindOfClass:TGMusicPlayerBar.class])
 					continue;
-				void (*invoke)(id, SEL) = (void (*)(id, SEL))
-					[view methodForSelector:openPlayer];
-				invoke(view, openPlayer);
+				[(TGMusicPlayerBar *)view openFullPlayer];
 				NSLog(@"touch: opened full player");
 				return;
 			}
@@ -848,19 +843,12 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			if (!tabs)
 				return;
 			UIViewController *top = [self topControllerOnScreen];
-			if (![top respondsToSelector:@selector(showActionsForRow:)]) {
+			if (![top isKindOfClass:TGChatViewController.class]) {
 				NSLog(@"holdrow: %@ has no row menu", [top class]);
 				return;
 			}
 			NSLog(@"holdrow: %ld on %@", (long)[arg integerValue], [top class]);
-			NSInteger row = [arg integerValue];
-			NSMethodSignature *sig = [top methodSignatureForSelector:
-					@selector(showActionsForRow:)];
-			NSInvocation *call = [NSInvocation invocationWithMethodSignature:sig];
-			call.selector = @selector(showActionsForRow:);
-			call.target = top;
-			[call setArgument:&row atIndex:2];
-			[call invoke];
+			[(TGChatViewController *)top showActionsForRow:[arg integerValue]];
 		});
 		return YES;
 	}
@@ -963,8 +951,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"pinnedmenu"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UIViewController *top = [self topControllerOnScreen];
-			if ([top respondsToSelector:@selector(showPinnedBannerMenu)])
-				[top performSelector:@selector(showPinnedBannerMenu)];
+			if ([top isKindOfClass:TGChatViewController.class])
+				[(TGChatViewController *)top showPinnedBannerMenu];
 		});
 		return YES;
 	}
@@ -972,8 +960,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"dayplate"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UIViewController *top = [self topControllerOnScreen];
-			if ([top respondsToSelector:@selector(simulateTapOnDayPlate)])
-				[top performSelector:@selector(simulateTapOnDayPlate)];
+			if ([top isKindOfClass:TGChatViewController.class])
+				[(TGChatViewController *)top simulateTapOnDayPlate];
 			else
 				NSLog(@"dayplate: %@ is not a chat", [top class]);
 		});
@@ -1005,8 +993,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			if (!tabs)
 				return;
 			UIViewController *top = [self topControllerOnScreen];
-			if ([top respondsToSelector:@selector(openProfile)])
-				[top performSelector:@selector(openProfile)];
+			if ([top isKindOfClass:TGChatViewController.class])
+				[(TGChatViewController *)top openProfile];
+			else if ([top isKindOfClass:TGCallDetailViewController.class])
+				[(TGCallDetailViewController *)top openProfile];
 			else
 				NSLog(@"profile: no chat on screen");
 		});
@@ -1076,16 +1066,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UITableView *table = [top isKindOfClass:UITableViewController.class]
 				? [(UITableViewController *)top tableView]
 				: nil;
-			if (!table && [top respondsToSelector:@selector(table)]) {
-				id candidate = [top valueForKey:@"table"];
-				if ([candidate isKindOfClass:[UITableView class]])
-					table = candidate;
-			}
-			if (!table && [top respondsToSelector:@selector(tableView)]) {
-				id candidate = [top valueForKey:@"tableView"];
-				if ([candidate isKindOfClass:[UITableView class]])
-					table = candidate;
-			}
 			if ([top isKindOfClass:[TGChatViewController class]]) {
 				NSMutableArray *chatParts = [NSMutableArray array];
 				for (NSString *component in url.pathComponents)

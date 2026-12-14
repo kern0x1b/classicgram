@@ -12,6 +12,7 @@ extern NSString *const TGChatListFirstLayoutCommittedNotification;
 - (void)addStory;
 - (void)markCurrentListAsRead;
 - (void)openFolderManagement;
+- (void)openArchive;
 
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId;
 

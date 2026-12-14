@@ -164,7 +164,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (NSString *)unreadSuffixForList:(TGChatListId)list;
 - (void)loadMoreIfNeeded;
 - (NSArray *)headerRows;
-- (void)openArchive;
 - (TGChatListId)currentListId;
 - (void)presentSheet:(UIActionSheet *)sheet;
 - (void)presentSheetForItemsWithTitle:(NSString *)title cancelTitle:(NSString *)cancelTitle;
