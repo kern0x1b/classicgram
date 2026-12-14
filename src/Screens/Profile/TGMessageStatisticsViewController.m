@@ -9,10 +9,11 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 
 @implementation TGMessageStatisticsViewController {
 	NSMutableDictionary *_charts;
-	UILabel *_emptyLabel;
+	TGEmptyStateView *_emptyLabel;
 	UIActivityIndicatorView *_spinner;
 }
 
@@ -72,13 +73,8 @@
 }
 
 - (void)showEmpty {
-	_emptyLabel = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 24)];
-	_emptyLabel.text = TGStr_Stats_Graph_LoadFailed();
-	_emptyLabel.textAlignment = NSTextAlignmentCenter;
-	_emptyLabel.numberOfLines = 0;
-	_emptyLabel.backgroundColor = [UIColor clearColor];
-	_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_emptyLabel.font = [UIFont systemFontOfSize:15];
+	_emptyLabel = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+	_emptyLabel.bodyLabel.text = TGStr_Stats_Graph_LoadFailed();
 	_emptyLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	[self.view addSubview:_emptyLabel];
 }

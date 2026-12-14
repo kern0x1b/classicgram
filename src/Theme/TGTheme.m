@@ -497,6 +497,14 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	return TGEmptyStateColour();
 }
 
+- (UIFont *)emptyStateTitleFont {
+	return [UIFont boldSystemFontOfSize:15];
+}
+
+- (UIFont *)emptyStateBodyFont {
+	return [UIFont systemFontOfSize:14];
+}
+
 #pragma mark - service messages
 
 - (UIColor *)serviceTextColour {
