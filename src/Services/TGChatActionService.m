@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
+#import "TGClient+ChatList.h"
 #import "TGChatActionPhraseComposer.h"
 #import "TGChatDerivation.h"
 #import "TGNotificationCatalog.h"
@@ -211,10 +212,10 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDic
 
 	NSString *displayPhrase = phrase;
 	if (acting) {
-		BOOL isGroup = TGChatIsGroup([self chatForId:actingChat]);
+		BOOL isGroup = TGChatIsGroup([[TGClient shared] chatForId:actingChat]);
 		displayPhrase = TGChatActionDisplayPhrase([TGClient shared], isGroup, acting[@"actionsByTopic"][topicKey]);
 		acting[@"action"] = TGChatActionDisplayPhrase([TGClient shared], isGroup, TGChatActionFlattenTopics(acting[@"actionsByTopic"]));
-		[self rebuildChats];
+		[[TGClient shared] rebuildChats];
 	}
 	TGPostChatAction([TGClient shared], actingChat, topicId, displayPhrase.length ? displayPhrase : nil);
 
@@ -270,10 +271,10 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDic
 
 	NSString *displayPhrase = @"";
 	if (acting) {
-		BOOL isGroup = TGChatIsGroup([self chatForId:chatKey.longLongValue]);
+		BOOL isGroup = TGChatIsGroup([[TGClient shared] chatForId:chatKey.longLongValue]);
 		displayPhrase = TGChatActionDisplayPhrase([TGClient shared], isGroup, acting[@"actionsByTopic"][topicKey]);
 		acting[@"action"] = TGChatActionDisplayPhrase([TGClient shared], isGroup, TGChatActionFlattenTopics(acting[@"actionsByTopic"]));
-		[self rebuildChats];
+		[[TGClient shared] rebuildChats];
 	}
 	TGPostChatAction([TGClient shared], [chatKey longLongValue], [topicKey longLongValue], displayPhrase.length ? displayPhrase : nil);
 }
