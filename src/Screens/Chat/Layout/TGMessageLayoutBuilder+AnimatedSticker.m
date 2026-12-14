@@ -75,7 +75,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAnimatedSticker(TGMessageItem *item,
 
 	CGFloat contentBottom = senderH + headerH + side;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, contentBottom, boxW, 0, outgoing, YES);
+		item, context, contentBottom, boxW, 0, outgoing, YES);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;

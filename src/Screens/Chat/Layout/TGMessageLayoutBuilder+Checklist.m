@@ -4,7 +4,6 @@
 #import "TGMessage.h"
 #import "TGChecklistContent.h"
 #import "TGChecklistTask.h"
-#import "TGTheme.h"
 
 static const CGFloat kChecklistBottomPad = 14.0f;
 
@@ -53,7 +52,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildChecklist(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, y, width, kMessageLayoutPadH, NO, NO);
+		item, context, y, width, kMessageLayoutPadH, NO, NO);
 	CGFloat bottomPad = reactions.present ? reactions.height : kChecklistBottomPad;
 	CGFloat bubbleH = y + bottomPad;
 
@@ -69,8 +68,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildChecklist(TGMessageItem *item,
 		computed.bubbleCornerRadius = 0;
 		computed.bubbleBorderWidth = 0;
 	} else {
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 		computed.parts |= TGMessageLayoutPartTail;
 		computed.row.tail = outgoing
 			? CGRectMake(x + width - 1, bubbleH - 10, 6, 10)

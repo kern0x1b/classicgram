@@ -1,6 +1,5 @@
 #import "UIKit.h"
 #import "TGEmoji.h"
-#import "TGEmojiLabel.h"
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -91,6 +90,10 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return TGHostThemeColour(@"cellDetailColour");
 }
 
+- (UIColor *)typingColour {
+	return TGHostThemeColour(@"typingColour");
+}
+
 - (UIColor *)onlineColour {
 	return TGHostThemeColour(@"onlineColour");
 }
@@ -166,14 +169,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	NSString *name = [NSString stringWithFormat:@"TGHostAvatar.%@.%.0f", initials ?: @"", size];
 	TGHostSetNamedImageSize(name, CGSizeMake(size, size));
 	return [UIImage imageNamed:name];
-}
-
-@end
-
-@implementation TGReactionChipsView
-
-+ (CGFloat)rowHeight {
-	return 24.0f;
 }
 
 @end
