@@ -23,12 +23,6 @@ void TGMemMark(NSString *tag);
 
 @property (nonatomic, strong) NSOperationQueue *syncData;
 
-@property (nonatomic, strong) NSString *smallPhotoCache;
-@property (nonatomic, strong) NSString *peerPhotoCache;
-@property (nonatomic, strong) NSString *imagesCache;
-@property (nonatomic, strong) NSString *filesCache;
-@property (nonatomic, strong) NSString *thumbDocCache;
-
 @property (nonatomic, copy) NSString *currentPhoneNumber;
 @property (nonatomic, copy) NSString *pendingBotStartLink;
 @property (nonatomic, strong) NSDate *lastHarnessCommandDate;

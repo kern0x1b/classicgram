@@ -97,7 +97,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) BOOL ageVerificationRequired;
 @property (nonatomic, assign) NSInteger ageVerificationMinAge;
 @property (nonatomic, copy, nullable) NSString *ageVerificationBotUsername;
-@property (nonatomic, copy, nullable) NSString *ageVerificationCountry;
 
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceId;
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceText;
@@ -105,7 +104,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) NSInteger pendingTermsOfServiceMinAge;
 
 @property (nonatomic, assign) BOOL speechRecognitionTrialKnown;
-@property (nonatomic, assign) NSInteger speechRecognitionTrialMaxMediaDuration;
 @property (nonatomic, assign) NSInteger speechRecognitionTrialWeeklyCount;
 @property (nonatomic, assign) NSInteger speechRecognitionTrialLeftCount;
 @property (nonatomic, assign) long long speechRecognitionTrialNextResetDate;
@@ -116,7 +114,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 @property (nonatomic, copy) NSString *pendingEmailAddressPattern;
 @property (nonatomic, copy) NSString *pendingPasswordHint;
-@property (nonatomic, assign) BOOL pendingHasRecoveryEmail;
 @property (nonatomic, copy) NSString *pendingRecoveryEmailPattern;
 
 typedef NS_ENUM(NSInteger, TGConnectionState) {

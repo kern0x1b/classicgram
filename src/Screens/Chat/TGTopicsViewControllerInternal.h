@@ -30,7 +30,6 @@
 @property (nonatomic, assign) BOOL canManageTopics;
 @property (nonatomic, assign) BOOL canPinMessages;
 @property (nonatomic, assign) BOOL canDeleteTopics;
-@property (nonatomic, assign) BOOL rightsLoaded;
 @property (nonatomic, assign) NSInteger pendingColour;
 @property (nonatomic, copy) NSString *pendingName;
 @property (nonatomic, strong) TGPlaceholderView *emptyContainer;

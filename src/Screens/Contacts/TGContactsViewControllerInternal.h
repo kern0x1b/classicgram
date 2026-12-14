@@ -53,8 +53,6 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) NSMutableSet *emojiStatusIconsRequested;
 @property (nonatomic, strong) NSCache *emojiStatusImages;
 @property (nonatomic, strong) NSMutableSet *emojiStatusImagesRequested;
-@property (nonatomic, assign) NSInteger importedCount;
-@property (nonatomic, assign) BOOL importedCountKnown;
 @property (nonatomic, strong) TDUser *actionUser;
 @property (nonatomic, strong) NSString *actionBirthdate;
 @property (nonatomic, assign) BOOL actionSheetShown;

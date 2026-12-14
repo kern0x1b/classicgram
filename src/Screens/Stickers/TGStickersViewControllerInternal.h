@@ -57,7 +57,6 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @property (nonatomic, assign) NSInteger favouriteCount;
 @property (nonatomic, assign) NSInteger archivedCount;
 @property (nonatomic, assign) NSInteger trendingNewCount;
-@property (nonatomic, assign) NSInteger totalRemote;
 @property (nonatomic, assign) NSInteger trendingOffset;
 @property (nonatomic, assign) NSInteger maskCount;
 @property (nonatomic, assign) NSInteger recentCount;

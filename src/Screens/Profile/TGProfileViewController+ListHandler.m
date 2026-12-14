@@ -456,7 +456,6 @@
 		: TGStr_Profile_VerifiedByABot();
 	if (description.length)
 		value = [NSString stringWithFormat:@"%@ - %@", value, description];
-	self.botVerificationDetail = value;
 	[self setDetail:value forLabel:@"verified by"];
 
 	if (badgeId <= 0) {
@@ -1143,7 +1142,6 @@
 	if (self.onSearchTapped && self.chatId)
 		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @"search"}];
 	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @"more"}];
-	self.actionNames = items;
 	return items;
 }
 

@@ -152,7 +152,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	[self.transactions removeAllObjects];
 	[self.gifts removeAllObjects];
 	[self.subscriptions removeAllObjects];
-	self.subscriptionsLoaded = NO;
 	self.subscriptionsLoading = NO;
 	self.transactionsOffset = @"";
 	self.giftsOffset = @"";
@@ -185,7 +184,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		if (!strongSelf || strongSelf.reloadEpoch != epoch)
 			return;
 		strongSelf.subscriptionsLoading = NO;
-		strongSelf.subscriptionsLoaded = YES;
 		[strongSelf.subscriptions removeAllObjects];
 		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.view
