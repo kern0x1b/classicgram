@@ -21,6 +21,7 @@
 #import "TGStoryAlbum.h"
 #import "TGStoryRow.h"
 #import "TGStoryForward.h"
+#import "TGStoryHiddenPoster.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -113,6 +114,8 @@ static TDError *TGStoryListMissingFailure(void) {
 			model = [self storyRowModelForRow:row index:position];
 		else if (self.mode == TGStoryListForwards)
 			model = [self forwardRowModelForForward:row index:position];
+		else if (self.mode == TGStoryListHidden)
+			model = [self hiddenRowModelForPoster:row index:position];
 		else
 			model = [self rowModelForRow:row index:position];
 		[models addObject:model];
@@ -161,6 +164,19 @@ static TDError *TGStoryListMissingFailure(void) {
 		index:index
 		storyId:(NSInteger)forward.storyId
 		chatId:forward.chatId];
+}
+
+- (TGStoryListRowModel *)hiddenRowModelForPoster:(TGStoryHiddenPoster *)poster index:(NSInteger)index {
+	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
+		title:poster.name
+		detail:@""
+		disclosureWithLongPress:NO
+		disclosureOnly:NO
+		plainWithLongPress:NO
+		plainOnly:YES
+		index:index
+		storyId:(NSInteger)poster.senderId
+		chatId:0];
 }
 
 - (TGStoryListRowModel *)rowModelForRow:(NSDictionary *)row index:(NSInteger)index {
@@ -516,12 +532,12 @@ static TDError *TGStoryListMissingFailure(void) {
 		return;
 	}
 
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
-
 	if (self.mode == TGStoryListHidden) {
-		[self unhidePoster:row];
+		[self unhidePoster:[_rows objectAtIndex:(NSUInteger)index]];
 		return;
 	}
+
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListExceptions) {
 		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
@@ -540,12 +556,12 @@ static TDError *TGStoryListMissingFailure(void) {
 	[self.navigationController pushViewController:viewer animated:YES];
 }
 
-- (void)unhidePoster:(NSDictionary *)user {
-	int64_t userId = TGStoryChatId(user, @"id");
+- (void)unhidePoster:(TGStoryHiddenPoster *)user {
+	int64_t userId = user.senderId;
 	if (userId == 0)
 		return;
-	BOOL isChat = [user[@"isChat"] boolValue];
-	NSString *name = TGStoryString(user, @"name");
+	BOOL isChat = user.isChat;
+	NSString *name = user.name;
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
 					  text:TGStr_StoryFeed_TooltipUnarchive(name)

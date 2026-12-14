@@ -2,6 +2,7 @@
 #import "TGHiddenStoriesViewController.h"
 #import "TGHiddenStoriesListBridge.h"
 #import "TGStoryService.h"
+#import "TGStoryHiddenPoster.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 
@@ -35,16 +36,14 @@
 	NSMutableArray *posters = [self.list.models mutableCopy];
 	if (index < 0 || (NSUInteger)index >= posters.count)
 		return;
-	NSDictionary *poster = posters[(NSUInteger)index];
-	id posterId = poster[@"id"];
-	if (![posterId isKindOfClass:[NSNumber class]])
+	TGStoryHiddenPoster *poster = posters[(NSUInteger)index];
+	if (poster.senderId == 0)
 		return;
-	BOOL posterIsChat = [poster[@"isChat"] boolValue];
 	[posters removeObjectAtIndex:(NSUInteger)index];
 	self.list.models = posters;
 	__weak typeof(self) weakSelf = self;
-	[TGStoryService setStorySender:[posterId longLongValue]
-							isChat:posterIsChat
+	[TGStoryService setStorySender:poster.senderId
+							isChat:poster.isChat
 					 storiesHidden:NO
 						completion:^(TDError *error) {
 		if (error == nil)
