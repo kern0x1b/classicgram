@@ -7,6 +7,7 @@
 @class TGStoryAlbum;
 @class TGStoryRow;
 @class TGStoryForward;
+@class TGStoryHiddenPoster;
 @class TDInputStoryArea;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -127,7 +128,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 		 userIds:(nullable NSArray *)userIds
 	  completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)hiddenStoryPostersWithCompletion:(void (^ _Nullable)(NSArray *users, TDError *_Nullable error))completion;
+- (void)hiddenStoryPostersWithCompletion:(void (^ _Nullable)(NSArray<TGStoryHiddenPoster *> *users, TDError *_Nullable error))completion;
 
 - (void)setUser:(int64_t)userId storiesHidden:(BOOL)hidden;
 
