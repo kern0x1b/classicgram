@@ -461,7 +461,7 @@
 		}
 
 		if (unique.name.length) {
-			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name]];
+			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name controller:controller]];
 		}
 
 		if (unique.colors) {
@@ -477,18 +477,18 @@
 	return actions;
 }
 
-- (NSArray *)giftPublicLinkActionsForName:(NSString *)name {
+- (NSArray *)giftPublicLinkActionsForName:(NSString *)name controller:(TGStarsDetailViewController *)controller {
 	NSString *link = [NSString stringWithFormat:@"https://t.me/nft/%@", name];
-	__weak typeof(self) weakSelf = self;
+	__weak TGStarsDetailViewController *weakController = controller;
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:TGStarsAction(TGStr_Gift_View_Context_CopyLink(), nil, NO, ^{
 		[UIPasteboard generalPasteboard].string = link;
 	})];
 	[actions addObject:TGStarsAction(TGStr_Gift_View_Context_Share(), nil, NO, ^{
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
+		TGStarsDetailViewController *detail = weakController;
+		if (!detail)
 			return;
-		TGOutwardShare(strongSelf, @[ link ]);
+		TGOutwardShare(detail, @[ link ]);
 	})];
 	return actions;
 }
