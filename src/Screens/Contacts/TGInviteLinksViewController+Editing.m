@@ -277,7 +277,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
 											 if (error) {
-												 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
+												 [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotUpdateLink() message:TGStr_InviteLink_CouldNotBeChanged()];
 												 return;
 											 }
 											 [strongSelf reload];
@@ -310,7 +310,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 								 __strong typeof(weakSelf) strongSelf = weakSelf;
 								 strongSelf.busy = NO;
 								 if (error) {
-									 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
+									 [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotUpdateLink() message:TGStr_InviteLink_CouldNotBeChanged()];
 									 return;
 								 }
 								 [strongSelf reload];

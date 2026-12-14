@@ -151,8 +151,8 @@
 	[self.currentActionSheet tg_showFromRect:[self rectForLinkRow:link revoked:revoked] inView:self.tableView];
 }
 
-- (void)failedWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotCompleteAction() message:message cancelButtonTitle:TGStr_Common_OK()
+- (void)failedWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -166,7 +166,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotRevokeLink() message:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
@@ -187,7 +187,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotRevokeLink() message:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
@@ -207,7 +207,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeDeleted()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotDeleteLink() message:TGStr_InviteLink_CouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -227,7 +227,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotDeleteRevokedLinks() message:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -299,7 +299,7 @@
 	void (^processed)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (error)
-			[strongSelf failedWithMessage:TGStr_InviteLink_RequestCouldNotBeProcessed()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotProcessRequest() message:TGStr_InviteLink_RequestCouldNotBeProcessed()];
 		[strongSelf reload];
 	};
 	[TGInviteLinkService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];

@@ -85,7 +85,7 @@
 	if (self.busy)
 		return;
 	if (starCount <= 0) {
-		[self failedWithMessage:TGStr_InviteLink_Create_Subscription_InvalidAmount()];
+		[self failedWithTitle:TGStr_Contacts_Error_InvalidAmount() message:TGStr_InviteLink_Create_Subscription_InvalidAmount()];
 		return;
 	}
 	self.busy = YES;
@@ -94,7 +94,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotCreateSubscription() message:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
 			return;
 		}
 		[strongSelf reload];
@@ -119,7 +119,7 @@
 										  __strong typeof(weakSelf) strongSelf = weakSelf;
 										  strongSelf.busy = NO;
 										  if (error) {
-											  [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeCreated()];
+											  [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotCreateLink() message:TGStr_InviteLink_CouldNotBeCreated()];
 											  return;
 										  }
 										  [strongSelf reload];
