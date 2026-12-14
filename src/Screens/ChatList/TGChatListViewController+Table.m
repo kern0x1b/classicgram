@@ -754,16 +754,14 @@
 											onCommit:nil];
 						  }
 					  }];
+				  }
+				  onUndo:^{
+					  TGChatListViewController *strongSelf = weakSelf;
+					  if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
+						  [strongSelf.chatsPendingDeletion removeObject:pendingId];
+						  [strongSelf refreshScreen];
+					  }
 				  }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatListViewController *strongSelf = weakSelf;
-			if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
-				[strongSelf.chatsPendingDeletion removeObject:pendingId];
-				[strongSelf refreshScreen];
-			}
-		});
 }
 
 @end

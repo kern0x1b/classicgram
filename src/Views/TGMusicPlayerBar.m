@@ -128,6 +128,8 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 @interface TGMusicPlayerBar () <UIGestureRecognizerDelegate>
 @end
 
+static const NSTimeInterval kMusicPlayerBarReanchorInterval = 0.8;
+
 @implementation TGMusicPlayerBar {
 	UIButton *_previous;
 	UIButton *_toggle;
@@ -590,7 +592,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	[self setNeedsLayout];
 
 	if (!_anchorTimer) {
-		_anchorTimer = [NSTimer scheduledTimerWithTimeInterval:0.8 target:self selector:@selector(reanchor) userInfo:nil repeats:YES];
+		_anchorTimer = [NSTimer scheduledTimerWithTimeInterval:kMusicPlayerBarReanchorInterval target:self selector:@selector(reanchor) userInfo:nil repeats:YES];
 	}
 }
 

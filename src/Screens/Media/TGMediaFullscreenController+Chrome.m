@@ -7,6 +7,8 @@
 #import "TGClient.h"
 #import "TGNotificationCatalog.h"
 
+static const NSTimeInterval kBurnCountdownTick = 1.0;
+
 @implementation TGMediaFullscreenController (Chrome)
 
 - (void)buildCaptionPanel {
@@ -351,7 +353,7 @@
 
 	_burnCountdownLabel.hidden = NO;
 	[self renderBurnCountdown];
-	_burnCountdownTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 target:self selector:@selector(tickBurnCountdown) userInfo:nil repeats:YES];
+	_burnCountdownTimer = [NSTimer scheduledTimerWithTimeInterval:kBurnCountdownTick target:self selector:@selector(tickBurnCountdown) userInfo:nil repeats:YES];
 }
 
 - (void)tickBurnCountdown {

@@ -66,6 +66,8 @@
 @property (nonatomic, assign) CGFloat keyboardShift;
 @end
 
+static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
+
 @implementation TGCallViewController
 
 + (void)presentForUserId:(int64_t)userId name:(NSString *)name outgoing:(BOOL)outgoing video:(BOOL)video {
@@ -842,7 +844,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		[self presentRating];
 		return;
 	}
-	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:1.0];
+	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:kCallEndedDisplayDuration];
 }
 
 #pragma mark - post-call rating
@@ -1112,8 +1114,8 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	} completion:^(BOOL finished) {
 		[self.ratingPanel removeFromSuperview];
 		self.ratingPanel = nil;
+		[self dismissNow];
 	}];
-	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:0.8];
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {

@@ -8,6 +8,8 @@
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 
+static const NSTimeInterval kStickerPanelServerSearchDebounce = 0.3;
+
 @implementation TGStickerPanelView (Search)
 
 #pragma mark - search
@@ -320,7 +322,7 @@
 											 selector:@selector(runServerSearch)
 											   object:nil];
 	if (query.length > 0)
-		[self performSelector:@selector(runServerSearch) withObject:nil afterDelay:0.3];
+		[self performSelector:@selector(runServerSearch) withObject:nil afterDelay:kStickerPanelServerSearchDebounce];
 }
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {

@@ -31,6 +31,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	return NSNotFound;
 }
 
+static const NSTimeInterval kStickersSearchDebounce = 0.3;
+
 @implementation TGStickersViewController (Actions)
 
 #pragma mark - action sheets
@@ -622,7 +624,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self endSearch];
 		return;
 	}
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:0.3];
+	[self performSelector:@selector(runSearch) withObject:nil afterDelay:kStickersSearchDebounce];
 }
 
 - (void)runSearch {

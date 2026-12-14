@@ -133,6 +133,8 @@ static double TGScalarAt(NSDictionary *prop, double frame, double fallback, NSMa
 @property (nonatomic, weak) TGLottieView *target;
 @end
 
+static const NSTimeInterval kLottieFrameInterval = 1.0 / 20.0;
+
 @implementation TGLottieTimerProxy
 - (void)tick:(NSTimer *)timer {
 	TGLottieView *t = self.target;
@@ -476,7 +478,7 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 		TGLottieTimerProxy *proxy = [[TGLottieTimerProxy alloc] init];
 		proxy.target = self;
 
-		self.timer = [NSTimer timerWithTimeInterval:1.0 / 20.0
+		self.timer = [NSTimer timerWithTimeInterval:kLottieFrameInterval
 											 target:proxy
 										   selector:@selector(tick:)
 										   userInfo:nil

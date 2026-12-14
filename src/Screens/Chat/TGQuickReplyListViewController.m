@@ -26,6 +26,8 @@ static const NSInteger kCreateTextAlertTag = 3;
 static const NSInteger kEditMessageAlertTag = 4;
 static const NSInteger kAddMessageAlertTag = 5;
 
+static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
+
 @implementation TGQuickReplyPreviewViewController {
 	NSArray *_messages;
 	BOOL _loaded;
@@ -107,7 +109,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (error)
 			[weakSelf loadTimedOut];
 	}];
-	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
+	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:kQuickReplyLoadTimeout];
 	[self refreshStatus];
 }
 

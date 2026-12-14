@@ -185,8 +185,6 @@
 									options:[strongSelf sendOptionsDictionary]
 								 completion:sendCompletion];
 		[strongSelf clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 	};
 	picker.onPickFromLibrary = ^{
 		TGChatViewController *strongSelf = weakSelf;
@@ -214,8 +212,6 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 	};
 	[self.navigationController pushViewController:list animated:YES];
 }
