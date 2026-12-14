@@ -107,4 +107,4 @@ expect(names.RootViewController == true, "a listed screen of any name is read fr
 expect(names.TGNotAScreenViewController == nil, "a name after the section is not read")
 expect(screen_spec.hand_made_names("# no section") == nil, "a missing section is reported")
 
-print(string.format("table screen self-test: %d checks, 0 failures", checks))
+print(string.format("screen spec self-test: %d checks, 0 failures", checks))
