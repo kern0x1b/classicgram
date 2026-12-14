@@ -312,7 +312,7 @@
 	if ([key isEqualToString:@"range"]) {
 		self.actionTopic = nil;
 		self.rangeTopicId = topicId;
-		[self showRangeSheet];
+		[self showRangeDayPicker];
 		return;
 	}
 

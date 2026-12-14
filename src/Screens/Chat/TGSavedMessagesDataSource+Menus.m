@@ -17,6 +17,7 @@
 #import "TGSavedModeSheetAction.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGDatePickerSheet.h"
 #import "TGSettingsService.h"
 
 @implementation TGSavedMessagesDataSource (Menus)
@@ -64,74 +65,30 @@
 	[self presentSavedChat:[[TGSavedMessagesTagsViewController alloc] initWithTopicId:0]];
 }
 
-- (void)showRangeSheet {
-	if (!self.rangeTopicId || self.rangeDayPanel)
+- (void)showRangeDayPicker {
+	if (!self.rangeTopicId)
 		return;
 
-	UIView *host = self.controller.view;
-	CGRect b = host.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor whiteColor];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissRangeDayPicker)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-							 target:self
-							 action:@selector(commitRangeDayPicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeDate;
-	picker.maximumDate = [NSDate date];
-	picker.date = [NSDate date];
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.rangeDayPicker = picker;
-	self.rangeDayPanel = panel;
-	[host addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight, b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissRangeDayPicker {
-	UIView *panel = self.rangeDayPanel;
-	self.rangeDayPanel = nil;
-	self.rangeDayPicker = nil;
-	self.rangeTopicId = 0;
-	if (!panel)
-		return;
-	CGRect b = self.controller.view.bounds;
-	[UIView animateWithDuration:0.25
-		animations:^{
-			panel.frame = CGRectMake(0, b.size.height, b.size.width, panel.frame.size.height);
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDate];
+	sheet.maximumDate = [NSDate date];
+	sheet.date = [NSDate date];
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		TGSavedMessagesDataSource *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (action != TGDatePickerSheetActionDone) {
+			strongSelf.rangeTopicId = 0;
+			return;
 		}
-		completion:^(BOOL finished) {
-			[panel removeFromSuperview];
-		}];
+		[strongSelf confirmRangeDay:picked.date];
+	};
+	UIView *host = self.controller.view;
+	[sheet showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
+				 inView:host];
 }
 
-- (void)commitRangeDayPicker {
-	NSDate *chosen = self.rangeDayPicker.date;
-	UIView *panel = self.rangeDayPanel;
-	self.rangeDayPanel = nil;
-	self.rangeDayPicker = nil;
-	[panel removeFromSuperview];
+- (void)confirmRangeDay:(NSDate *)chosen {
 	if (!chosen || !self.rangeTopicId)
 		return;
 

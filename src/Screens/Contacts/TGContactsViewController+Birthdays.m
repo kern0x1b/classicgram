@@ -18,7 +18,7 @@
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
 #import "TGAlertView.h"
-#import "TGActionSheet.h"
+#import "TGDatePickerSheet.h"
 #import "TGFlattenContacts.h"
 #import "TGSnackbar.h"
 
@@ -34,77 +34,19 @@
 }
 
 - (void)showBirthdayPickerForUser:(TDUser *)u {
-	self.birthdayUser = u;
-	[self showBirthdayPickerWithDoneTitle:TGStr_UserInfo_SuggestPhoto_AlertSuggest()
-								   action:@selector(sendBirthdaySuggestion)
-							  initialDate:nil];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDate];
+	sheet.maximumDate = [NSDate date];
+	sheet.doneTitle = TGStr_UserInfo_SuggestPhoto_AlertSuggest();
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		if (action == TGDatePickerSheetActionDone)
+			[weakSelf sendBirthdaySuggestionToUser:u date:picked.date];
+	};
+	[sheet showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
+				 inView:self.view];
 }
 
-- (void)showBirthdayPickerWithDoneTitle:(NSString *)doneTitle
-								 action:(SEL)action
-							initialDate:(NSDate *)initialDate {
-	TGActionSheet *sheet = [[TGActionSheet alloc]
-				 initWithTitle:nil
-					  delegate:self
-			 cancelButtonTitle:nil
-		destructiveButtonTitle:nil
-			 otherButtonTitles:nil];
-	sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
-	sheet.tag = 6;
-
-	CGFloat sheetWidth = self.navigationController.view.bounds.size.width;
-	if (sheetWidth < 1.0f)
-		sheetWidth = self.view.bounds.size.width;
-	if (sheetWidth < 1.0f)
-		sheetWidth = TGContactsScreenWidth();
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, sheetWidth, 44)];
-	bar.barStyle = UIBarStyleBlackTranslucent;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissBirthdaySheet)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithTitle:doneTitle
-				style:UIBarButtonItemStyleDone
-			   target:self
-			   action:action];
-	bar.items = @[ cancel, space, done ];
-	[sheet addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, sheetWidth, 216)];
-	picker.datePickerMode = UIDatePickerModeDate;
-	picker.maximumDate = [NSDate date];
-	if (initialDate)
-		picker.date = initialDate;
-	[sheet addSubview:picker];
-	self.birthdayPicker = picker;
-	self.birthdaySheet = sheet;
-
-	UIView *presentationHost = self.navigationController.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-					 inView:presentationHost];
-	[sheet setBounds:CGRectMake(0, 0, sheetWidth, 320)];
-}
-
-- (void)dismissBirthdaySheet {
-	[self.birthdaySheet dismissWithClickedButtonIndex:-1 animated:YES];
-	self.birthdaySheet = nil;
-	self.birthdayPicker = nil;
-	self.birthdayUser = nil;
-}
-
-- (void)sendBirthdaySuggestion {
-	TDUser *u = self.birthdayUser;
-	NSDate *date = self.birthdayPicker.date;
-	[self.birthdaySheet dismissWithClickedButtonIndex:-1 animated:YES];
-	self.birthdaySheet = nil;
-	self.birthdayPicker = nil;
-	self.birthdayUser = nil;
+- (void)sendBirthdaySuggestionToUser:(TDUser *)u date:(NSDate *)date {
 	if (!u || !date)
 		return;
 	NSDateComponents *parts = [[NSCalendar currentCalendar]

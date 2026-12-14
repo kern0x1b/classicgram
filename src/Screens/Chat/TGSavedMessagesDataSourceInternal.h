@@ -42,8 +42,6 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 @property (nonatomic, assign) int64_t rangeTopicId;
 @property (nonatomic, assign) NSInteger rangeMinDate;
 @property (nonatomic, assign) NSInteger rangeMaxDate;
-@property (nonatomic, strong) UIView *rangeDayPanel;
-@property (nonatomic, strong) UIDatePicker *rangeDayPicker;
 
 - (void)redraw;
 - (UIImage *)specialImageForKey:(NSString *)key;
@@ -94,9 +92,8 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 @interface TGSavedMessagesDataSource (Menus)
 
 - (void)showModeMenu;
-- (void)showRangeSheet;
-- (void)dismissRangeDayPicker;
-- (void)commitRangeDayPicker;
+- (void)showRangeDayPicker;
+- (void)confirmRangeDay:(NSDate *)chosen;
 - (void)clearConfirmedRange;
 - (void)showError:(NSString *)message;
 
