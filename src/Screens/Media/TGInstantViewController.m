@@ -328,7 +328,8 @@
 															  width:textWidth
 														   maxLines:0
 														  alignment:NSTextAlignmentLeft
-													 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
+													 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+															 glyphs:TGEmojiSystemGlyphs()];
 		return ceil(layout.size.height) + 11 + top;
 	}
 	CGSize s = [text sizeWithFont:[self fontForBlock:block]

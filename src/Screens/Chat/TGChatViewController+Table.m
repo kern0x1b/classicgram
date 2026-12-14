@@ -12,6 +12,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGMusicPlayer.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
@@ -314,7 +315,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
 	return [TGRichTextLayout layoutWithText:styled width:width maxLines:1
 								  alignment:alignment
-							 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
+							 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+									 glyphs:TGEmojiSystemGlyphs()];
 }
 
 - (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath {

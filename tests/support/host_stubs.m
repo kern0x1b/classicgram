@@ -17,13 +17,6 @@ BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
 	return NO;
 }
 
-NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source) {
-	return source;
-}
-
-void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
-}
-
 @implementation TGEmojiLabel
 @synthesize richLayout = _richLayout;
 @end

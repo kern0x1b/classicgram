@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGHexColour.h"
 #import "TGPageBlocks.h"
 #import "TDLib.h"
@@ -113,7 +114,8 @@ static const CGFloat kPreviewBar = 2.0f;
 														  width:bodyFrame.size.width
 													   maxLines:0
 													  alignment:NSTextAlignmentLeft
-												 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
+												 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+														 glyphs:TGEmojiSystemGlyphs()];
 		}
 	}
 

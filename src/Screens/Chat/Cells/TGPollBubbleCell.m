@@ -8,6 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 
 @interface TGPollBubbleCell ()
 
@@ -197,7 +198,8 @@
 								 width:row.frame.size.width
 							  maxLines:0
 							 alignment:NSTextAlignmentLeft
-						expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
+						expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+								glyphs:TGEmojiSystemGlyphs()];
 				} else {
 					self.explanationLabel.richLayout = nil;
 				}

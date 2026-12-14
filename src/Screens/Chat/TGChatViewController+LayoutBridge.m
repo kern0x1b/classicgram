@@ -10,6 +10,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGTheme.h"
 #import "TGPreferences.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGCustomEmojiImageSource.h"
 #import "TGPerfLogging.h"
 #import "TGCacheTrim.h"
@@ -681,7 +682,8 @@ static TGMessageBubbleTextFacts TGBubbleTextFactsFor(TGChatViewController *contr
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
+		expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]
+				glyphs:TGEmojiSystemGlyphs()];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];

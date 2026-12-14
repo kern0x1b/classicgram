@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import <CoreText/CoreText.h>
 
+@class TGEmojiGlyphs;
+
 @protocol TGRichTextCustomEmojiSource <NSObject>
 
 - (UIImage *)imageForCustomEmojiId:(long long)customEmojiId;
@@ -46,7 +48,8 @@ CTFontRef TGRichCreateFont(UIFont *font, CTFontSymbolicTraits traits);
 							maxLines:(NSInteger)maxLines
 						   alignment:(NSTextAlignment)alignment
 					  expandedBlocks:(NSSet *)expandedBlocks
-						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource;
+						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource
+							  glyphs:(TGEmojiGlyphs *)glyphs;
 
 @property (nonatomic, readonly) CGSize size;
 @property (nonatomic, readonly) BOOL carriesSpoilers;

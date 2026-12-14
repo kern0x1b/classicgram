@@ -159,7 +159,7 @@
 	NSAttributedString *styled = TGRichTextBuild(text, entities, [self bodyPaletteFor:m],
 		revealed);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
-	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
+	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new] glyphs:TGEmojiSystemGlyphs()];
 }
 
 - (void)beginTextSelectionForMessage:(TGMessagePresentation *)m {

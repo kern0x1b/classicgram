@@ -1,6 +1,6 @@
 #import "TGRichTextLayout.h"
 #import "TGRichText.h"
-#import "TGEmoji.h"
+#import "TGEmojiSubstitution.h"
 #import "TDLib.h"
 
 static const CGFloat kBlockLeftInset = 10.0f;
@@ -66,7 +66,7 @@ CTFontRef TGRichCreateFont(UIFont *font, CTFontSymbolicTraits traits) {
 @synthesize carriesCollapsedBlocks = _carriesCollapsedBlocks;
 @synthesize customEmojiSource = _emojiSource;
 
-static NSAttributedString *TGRichSubstituteEmoji(NSAttributedString *source) {
+static NSAttributedString *TGRichSubstituteEmoji(NSAttributedString *source, TGEmojiGlyphs *glyphs) {
 	if (!source.length)
 		return source;
 
@@ -81,7 +81,7 @@ static NSAttributedString *TGRichSubstituteEmoji(NSAttributedString *source) {
 		if (run.length == 0)
 			run = NSMakeRange(index, 1);
 		NSAttributedString *piece = [source attributedSubstringFromRange:run];
-		NSAttributedString *swapped = spoiler ? nil : TGEmojiSubstituteInString(piece);
+		NSAttributedString *swapped = spoiler ? nil : TGEmojiSubstituteInString(piece, glyphs);
 		if (swapped && !out) {
 			out = [[NSMutableAttributedString alloc] init];
 			if (run.location > 0) {
@@ -329,13 +329,14 @@ static CGFloat TGRichLineAdvance(CTLineRef line, UIFont *base, CGFloat *ascentOu
 							maxLines:(NSInteger)maxLines
 						   alignment:(NSTextAlignment)alignment
 					  expandedBlocks:(NSSet *)expandedBlocks
-						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource {
+						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource
+							  glyphs:(TGEmojiGlyphs *)glyphs {
 	if (!text.length || width < 1)
 		return nil;
 	TGRichTextLayout *layout = [[TGRichTextLayout alloc] init];
 	layout->_emojiSource = emojiSource;
 	[layout buildWithText:text width:width maxLines:maxLines alignment:alignment
-		   expandedBlocks:expandedBlocks];
+		   expandedBlocks:expandedBlocks glyphs:glyphs];
 	return layout;
 }
 
@@ -343,11 +344,12 @@ static CGFloat TGRichLineAdvance(CTLineRef line, UIFont *base, CGFloat *ascentOu
 				width:(CGFloat)width
 			 maxLines:(NSInteger)maxLines
 			alignment:(NSTextAlignment)alignment
-	   expandedBlocks:(NSSet *)expandedBlocks {
+	   expandedBlocks:(NSSet *)expandedBlocks
+			   glyphs:(TGEmojiGlyphs *)glyphs {
 	_alignment = alignment;
 	_lines = [NSMutableArray array];
 	_blocks = [NSMutableArray array];
-	_text = TGRichSubstituteEmoji(text);
+	_text = TGRichSubstituteEmoji(text, glyphs);
 	_defaultInk = [self opaqueInkOf:_text];
 	_carriesSpoilers = [self stringCarries:TGRichSpoilerAttribute in:_text];
 
