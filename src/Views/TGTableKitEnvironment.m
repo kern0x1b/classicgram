@@ -27,6 +27,17 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 @implementation TGTableKitEnvironment
 
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
+	switch (role) {
+		case TGTableColourRoleBackground:
+			return style == TGTableStylePlain ? [self listBackgroundColour] : [self groupedListBackground];
+		case TGTableColourRoleSeparator:
+			return [self separatorColour];
+		case TGTableColourRoleGroupedSeparator:
+			return [self groupedSeparatorColour];
+	}
+}
+
 - (UIColor *)listBackgroundColour {
 	return [[TGTheme shared] listBackgroundColour];
 }
@@ -107,16 +118,16 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	return [[TGTheme shared] groupedCommentViewWithText:text width:width];
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
-	return [[TGTheme shared] groupedCommentViewWithText:text width:width positive:positive];
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {
+	return [[TGTheme shared] groupedCommentViewWithText:text width:width tone:tone];
 }
 
 - (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width {
 	return [[TGTheme shared] groupedCommentHeightForText:text width:width];
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
-	[[TGTheme shared] setGroupedCommentText:text positive:positive inView:view];
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view {
+	[[TGTheme shared] setGroupedCommentText:text tone:tone inView:view];
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {

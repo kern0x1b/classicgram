@@ -29,11 +29,10 @@
     "alert": "{ alert: Record<string, unknown> }",
     "request": "{ request: { call: EventHandler; onSuccess?: Array<'reload' | 'pop' | 'alert'>; onFailure?: Array<'reload' | 'pop' | 'alert'>; alert?: TextValue; resultTitle?: TextValue; confirm?: { title?: TextValue; message?: TextValue; button: TextValue }; prompt?: { title?: TextValue; message: TextValue; placeholder?: TextValue; button: TextValue; keyboard?: 'text' | 'number'; initial?: string } } }"
   },
-  "generated": {"canSave": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
+  "generated": {"canSave": "bool", "isEditing": "bool", "loading": "bool", "loaded": "bool", "failed": "bool"},
   "sections": {
     "load": {
-      "bridge": {"type": "string", "required": true},
-      "failed": {"type": "unknown"}
+      "bridge": {"type": "string", "required": true}
     },
     "save": {
       "bridge": {"type": "string", "required": true},

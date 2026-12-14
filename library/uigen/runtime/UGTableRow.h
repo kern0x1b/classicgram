@@ -83,6 +83,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL secureText;
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
+@property (nonatomic, assign) BOOL multilineText;
+@property (nonatomic, assign) BOOL centeredText;
 @property (nonatomic, assign) BOOL returnsToNext;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
@@ -206,6 +208,10 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)limitedToLength:(NSInteger)length;
 
 - (instancetype)returningToNext;
+
+- (instancetype)multiline;
+
+- (instancetype)centred;
 
 - (instancetype)fillingRow;
 

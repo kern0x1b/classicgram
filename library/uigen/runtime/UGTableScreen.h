@@ -90,6 +90,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
 @property (nonatomic, assign) BOOL editableLeft;
+@property (nonatomic, assign) BOOL editableDisabled;
 @property (nonatomic, copy) NSArray *leftBarItems;
 @property (nonatomic, copy) NSArray *rightBarItems;
 @property (nonatomic, copy) NSString *searchPlaceholder;
@@ -99,10 +100,12 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, strong) UIColor *background;
-@property (nonatomic, copy) NSString *intro;
+@property (nonatomic, assign) BOOL rebuildsOnWidthChange;@property (nonatomic, copy) NSString *intro;
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
 @property (nonatomic, assign) CGFloat tableFooterHeight;
+@property (nonatomic, strong) id<UGTableSlotData> tableFooterSlotData;
+@property (nonatomic, assign) CGFloat tableFooterSlotHeight;
 @property (nonatomic, strong) UGPhotoViewerData *photoViewerData;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) NSArray *segmentedTitles;
@@ -129,6 +132,8 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) NSString *emptyButtonTitle;
 @property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
+@property (nonatomic, copy) dispatch_block_t editingEnded;
+@property (nonatomic, assign) BOOL busy;
 @property (nonatomic, weak) id<UGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(UGTableFidelity)fidelity;

@@ -15,9 +15,9 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, tableFooter = true, bottomButton = true, editable = true, editableLeft = true, editableEnabled = true, closesWithDone = true, footerHeight = true, background = true, rebuildsOnWidthChange = true, onEditingEnd = true, busy = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
-    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
+    hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, footerNegative = true, editingHeaderGap = true}
 local function mark(ctx, flag)
     ctx[flag] = true
     ctx.listed = ctx.listed or {}
@@ -50,8 +50,8 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
+    Cell = {align = true, current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -149,6 +149,9 @@ local function path_expression(node, ctx)
     local field = parts[2]
     if field == "canSave" then
         return "[self canSave]"
+    end
+    if field == "isEditing" then
+        return "self.isEditing"
     end
     if ctx.derived[field] then
         if ctx.scope ~= "build" then
@@ -478,7 +481,7 @@ local function bool_expression(node, ctx, what)
     if node.kind == "bool" then
         return node.value and "YES" or "NO"
     end
-    if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave") then
+    if node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and (ctx.content[node.parts[2]] == "bool" or node.parts[2] == "canSave" or node.parts[2] == "isEditing") then
         return expression(node, ctx)
     end
     if node.kind == "path" and node.parts[1] == "item" and #node.parts == 2 and ctx.item_scope and (ctx.report.item[node.parts[2]] == "bool" or node.parts[2] == "selected") then
@@ -508,6 +511,12 @@ local function text_row(ctx, id, props)
     row = row .. " placeholder:" .. placeholder .. " numeric:" .. numeric .. " secure:" .. secure .. " changed:" .. changed .. "]"
     if props.maxLength then
         row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
+    end
+    if props.multiline then
+        if props.multiline.kind ~= "bool" or props.multiline.value ~= true then
+            fail("multiline is true or not given")
+        end
+        row = chain(row, "multiline")
     end
     if props.email then
         row = chain(row, "emailKeyboardWhen:" .. bool_expression(props.email, ctx, "email"))
@@ -717,6 +726,9 @@ local function base_cell_row(ctx, id, props)
     local avatar = accessory == "avatar"
     local checkmark = accessory == "checkmark"
     local link = accessory == "link"
+    if props.align and not link then
+        fail("align is for a link Cell")
+    end
     local disclosure = accessory == "disclosure"
     local switch = accessory == "switch"
     local choice = accessory == "choice"
@@ -823,6 +835,12 @@ local function base_cell_row(ctx, id, props)
             end
         end
         local row = "[UGTableRow linkRowWithIdentifier:" .. id .. " title:" .. title .. " tone:UGTableRowTone" .. tone .. " action:" .. event_block(required(props, "onPress", "Cell"), ctx) .. "]"
+        if props.align then
+            if props.align.kind ~= "string" or props.align.value ~= "center" then
+                fail("align is center")
+            end
+            row = chain(row, "centred")
+        end
         if props.detail then
             row = chain(row, "withDetail:" .. expression(props.detail, ctx))
         end
@@ -1199,8 +1217,15 @@ local function row_statement(ctx, section, id, child)
         row = map_row(ctx, id, props)
     end
     local statement = "[" .. section .. " addRow:" .. row .. "];"
+    local conditions = {}
     if props.when then
-        statement = "if (" .. expression(props.when, ctx) .. ") " .. statement
+        conditions[#conditions + 1] = expression(props.when, ctx)
+    end
+    if props.hiddenWhen then
+        conditions[#conditions + 1] = "!(" .. bool_expression(props.hiddenWhen, ctx, "Cell hiddenWhen") .. ")"
+    end
+    if #conditions > 0 then
+        statement = "if (" .. table.concat(conditions, " && ") .. ") " .. statement
     end
     return statement
 end
@@ -1756,6 +1781,9 @@ local function section_lines(ctx, node, index, body)
     if props.footerPositive then
         body[#body + 1] = var .. ".footerPositive = " .. expression(props.footerPositive, ctx) .. ";"
     end
+    if props.footerNegative then
+        body[#body + 1] = var .. ".footerNegative = " .. expression(props.footerNegative, ctx) .. ";"
+    end
     if props.untitledHeader then
         body[#body + 1] = "[" .. var .. " overrideUntitledHeaderHeight:" .. number_expression(props.untitledHeader, "untitledHeader", ctx) .. "];"
     end
@@ -2091,6 +2119,12 @@ local function build_method(ctx)
         end
         body[#body + 1] = "screen.background = [UIColor clearColor];"
     end
+    if props.rebuildsOnWidthChange then
+        if props.rebuildsOnWidthChange.kind ~= "bool" or props.rebuildsOnWidthChange.value ~= true then
+            fail("rebuildsOnWidthChange is true or not given")
+        end
+        body[#body + 1] = "screen.rebuildsOnWidthChange = YES;"
+    end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
     local screen_bar, screen_header, screen_viewer = nil, nil, nil
@@ -2136,6 +2170,13 @@ local function build_method(ctx)
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. slot_height(props.tableHeader, "tableHeader", ctx) .. ";"
     end
+    if props.tableFooter then
+        if props.footerHeight then
+            fail("a Screen takes a tableFooter or a footerHeight, not both")
+        end
+        body[#body + 1] = "screen.tableFooterSlotData = " .. slot_call(ctx, props.tableFooter, "tableFooter", "height") .. ";"
+        body[#body + 1] = "screen.tableFooterSlotHeight = " .. slot_height(props.tableFooter, "tableFooter", ctx) .. ";"
+    end
     if props.footerHeight then
         local height = props.footerHeight
         if height.kind == "path" then
@@ -2165,6 +2206,12 @@ local function build_method(ctx)
             body[#body + 1] = "screen." .. flag .. " = YES;"
         end
     end
+    if props.editableEnabled then
+        if not props.editable then
+            fail("editableEnabled needs editable, the Edit button it enables")
+        end
+        body[#body + 1] = "screen.editableDisabled = !(" .. bool_expression(props.editableEnabled, ctx, "editableEnabled") .. ");"
+    end
     if props.bottomButton then
         bottom_button_lines(ctx, props.bottomButton, body)
     end
@@ -2173,6 +2220,12 @@ local function build_method(ctx)
     end
     if props.onRefresh then
         body[#body + 1] = "screen.refreshAction = " .. delegate_block(props.onRefresh, ctx) .. ";"
+    end
+    if props.onEditingEnd then
+        body[#body + 1] = "screen.editingEnded = " .. delegate_block(props.onEditingEnd, ctx) .. ";"
+    end
+    if props.busy then
+        body[#body + 1] = "screen.busy = " .. expression(props.busy, ctx) .. ";"
     end
     if props.indexTitles then
         local titles = props.indexTitles
@@ -2273,15 +2326,10 @@ end
 
 local function load_method(ctx)
     local load = ctx.contract.load or {}
-    local model = {name = ctx.name, load_name = ctx.load.name, has_failed_toast = false, failed_toast = "nil"}
     if load.failed then
-        if not load.failed.toast or not load.failed.toast.key then
-            fail("load failed is {toast: {key}}")
-        end
-        model.has_failed_toast = true
-        model.failed_toast = key_expression(load.failed.toast.key)
+        fail("a load has no failure toast: a failed load shows the screen's failure state")
     end
-    return render.fragment("method_load", model)
+    return render.fragment("method_load", {name = ctx.name, load_name = ctx.load.name})
 end
 
 local function result_message(name, args)

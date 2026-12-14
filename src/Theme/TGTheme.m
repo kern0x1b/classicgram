@@ -404,20 +404,31 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 }
 
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth {
-	return [self groupedCommentViewWithText:text width:rawWidth positive:NO];
+	return [self groupedCommentViewWithText:text width:rawWidth tone:TGTableFooterToneNeutral];
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+static UIColor *TGFooterToneColour(TGTableFooterTone tone) {
+	switch (tone) {
+		case TGTableFooterTonePositive:
+			return TG_FOOTER_POSITIVE;
+		case TGTableFooterToneNegative:
+			return TG_DESTRUCTIVE;
+		case TGTableFooterToneNeutral:
+			return TG_FOOTER_CAPTION;
+	}
+}
+
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view {
 	for (UIView *subview in view.subviews) {
 		if (![subview isKindOfClass:UILabel.class])
 			continue;
 		UILabel *label = (UILabel *)subview;
 		label.text = text;
-		label.textColor = positive ? TG_FOOTER_POSITIVE : TG_FOOTER_CAPTION;
+		label.textColor = TGFooterToneColour(tone);
 	}
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth positive:(BOOL)positive {
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth tone:(TGTableFooterTone)tone {
 	if (!text.length)
 		return nil;
 	CGFloat width = TGGroupedCommentWidth(rawWidth);
@@ -437,7 +448,7 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	label.numberOfLines = 0;
 	label.lineBreakMode = NSLineBreakByWordWrapping;
 	label.text = text;
-	label.textColor = positive ? TG_FOOTER_POSITIVE : TG_FOOTER_CAPTION;
+	label.textColor = TGFooterToneColour(tone);
 	label.shadowColor = rgb(0xDA, 0xE0, 0xE8);
 	label.shadowOffset = CGSizeMake(0, 1);
 	[container addSubview:label];

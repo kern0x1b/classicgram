@@ -10,5 +10,6 @@ extern NSString *const UGTableRowImageSourceDidChangeNotification;
 
 @optional
 - (UIViewContentMode)rowImageContentMode;
+- (void)rowImageDidEndDisplaying;
 
 @end

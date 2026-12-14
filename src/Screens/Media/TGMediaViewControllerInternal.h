@@ -54,7 +54,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @property (nonatomic, copy) NSString *query;
 @property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, strong) NSMutableArray *scopeButtons;
-@property (nonatomic, strong) UILabel *dateIndicator;
 @property (nonatomic, strong) UIDocumentInteractionController *documentController;
 @property (nonatomic, strong) TGViewRecycler *recycler;
 @property (nonatomic, strong) NSMutableArray *items;
@@ -77,7 +76,6 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 - (void)finishPendingLoad;
 - (NSInteger)itemsPerRowForWidth:(CGFloat)width;
 - (void)buildMediaSpinner;
-- (void)buildDateIndicator;
 @end
 
 @interface TGMediaViewController (Search)
