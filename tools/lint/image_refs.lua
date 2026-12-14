@@ -3,6 +3,9 @@ import("tree", {rootdir = os.scriptdir()})
 local IMAGES = path.join(tree.src(), "Resources", "images")
 local INFO_PLIST = path.join(tree.src(), "Resources", "Info.plist")
 
+local REFERENCE_ROOTS = {"src", "library", "tests", "demo", "screens", path.join("tools", "screens"), path.join("tools", "demo")}
+local REFERENCE_EXTENSIONS = {".m", ".mm", ".h", ".c", ".lua", ".tsx"}
+
 local DERIVED_SUFFIXES = {"_Highlighted", "_Pressed", "_Selected", "_High", "_High_Selected", "_LeftHighlighted", "_RightHighlighted"}
 
 local function base_of(name)
@@ -53,14 +56,10 @@ local function reference_index()
         if prefix and prefix ~= "" then prefixes[prefix] = true end
         if base:sub(-1) == "_" then stems[base] = true end
     end
-    for _, file in ipairs(os.files(path.join(tree.src(), "**.m"))) do
-        for _, text in ipairs(quoted_strings(file)) do add(text) end
-    end
-    for _, file in ipairs(os.files(path.join(tree.src(), "**.mm"))) do
-        for _, text in ipairs(quoted_strings(file)) do add(text) end
-    end
-    for _, file in ipairs(os.files(path.join(tree.src(), "**.h"))) do
-        for _, text in ipairs(quoted_strings(file)) do add(text) end
+    for _, root in ipairs(REFERENCE_ROOTS) do
+        for _, file in ipairs(tree.walk(path.join(tree.root(), root), REFERENCE_EXTENSIONS, {"Resources", "build"})) do
+            for _, text in ipairs(quoted_strings(file)) do add(text) end
+        end
     end
     for _, text in ipairs(quoted_strings(INFO_PLIST)) do add(text) end
     return {exact = exact, prefixes = prefixes, stems = stems}
