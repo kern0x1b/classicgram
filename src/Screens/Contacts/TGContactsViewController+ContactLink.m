@@ -162,17 +162,4 @@
 	}
 }
 
-- (void)handleLinkSheetAtIndex:(NSInteger)index {
-	NSString *link = [self shareableLink];
-	if (!link.length)
-		return;
-	if (index == 0) {
-		[UIPasteboard generalPasteboard].string = link;
-		return;
-	}
-	if (index == 1) {
-		TGOutwardShare(self, @[ link ]);
-	}
-}
-
 @end
