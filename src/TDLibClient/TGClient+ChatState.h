@@ -2,6 +2,7 @@
 
 @class TDChat;
 @class TDError;
+@class TDSearchMessagesFilter;
 @class TDUpdateScopeNotificationSettings;
 @class TDUser;
 @class TGPeerBadges;
@@ -24,7 +25,7 @@ typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
 - (nullable TDChat *)chatInfoForId:(int64_t)chatId;
 - (BOOL)cachedPremiumForChatId:(int64_t)chatId;
 - (nullable TGPeerBadges *)cachedCredibilityForChatId:(int64_t)chatId;
-- (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
+- (void)messageCountInChat:(int64_t)chatId filter:(TDSearchMessagesFilter *)filter
 				completion:(void (^_Nullable)(NSInteger))completion;
 - (NSString *)nameForUserId:(int64_t)userId;
 - (NSString *)usernameForUserId:(int64_t)userId;

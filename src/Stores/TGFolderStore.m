@@ -3,7 +3,7 @@
 
 @implementation TGFolderStore
 
-+ (NSArray *)folders {
++ (NSArray<TDChatFolderInfo *> *)folders {
 	return [[TGClient shared] folders];
 }
 

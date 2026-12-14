@@ -91,7 +91,7 @@
 		}
 		weakSelf.unrestrictBoostCount = supergroupFullInfo.unrestrictBoostCount;
 		weakSelf.automaticTranslation = supergroup.hasAutomaticTranslation;
-		weakSelf.channelMainProfileTab = TGGroupsProfileTabName(supergroupFullInfo.mainProfileTab);
+		weakSelf.channelMainProfileTab = supergroupFullInfo.mainProfileTab;
 		weakSelf.videoChatGroupCallId = chat.videoChat.groupCallId;
 		weakSelf.videoChatHasParticipants = chat.videoChat.hasParticipants;
 		weakSelf.activeUsernames = supergroup ? supergroup.usernames.activeUsernames : @[];
@@ -215,7 +215,7 @@
 			(self.automaticTranslation ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (admin && self.channelChat && self.canEditChat && self.managementLoaded)
 		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @"channelprofiletab",
-			([self.channelMainProfileTab isEqualToString:@"gifts"]
+			([self.channelMainProfileTab isKindOfClass:TDProfileTabGifts.class]
 					? TGStr_PeerInfo_PaneGifts()
 					: TGStr_ChatList_Search_FilterGlobalPosts()) ]];
 	if (admin && self.channelChat && self.canEditChat) {
@@ -426,18 +426,14 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray *counts, TDError *error) {
-		if (error || ![counts isKindOfClass:[NSArray class]])
+	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray<TDChatInviteLinkCount *> *counts, TDError *error) {
+		if (error || !counts)
 			return;
+		int64_t myId = [TGClient shared].me.identifier;
 		NSInteger total = 0;
-		for (id entry in counts) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			if (![[entry objectForKey:@"isMe"] boolValue])
-				continue;
-			id count = [entry objectForKey:@"linkCount"];
-			if ([count isKindOfClass:[NSNumber class]])
-				total += [count integerValue];
+		for (TDChatInviteLinkCount *entry in counts) {
+			if (entry.userId == myId)
+				total += entry.inviteLinkCount;
 		}
 		weakSelf.inviteLinkCount = total;
 		[weakSelf rebuildManageRows];
@@ -710,29 +706,24 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray<TGDiscussionCandidate *> *chats, TDError *error) {
 		if (error) {
 			[weakSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
-		NSMutableArray *usable = [NSMutableArray array];
-		if (![chats isKindOfClass:[NSArray class]])
-			chats = @[];
-		for (id chat in chats) {
-			if (![chat isKindOfClass:[NSDictionary class]])
-				continue;
-			if (TGProfileInt64(chat[@"id"]))
+		NSMutableArray<TGDiscussionCandidate *> *usable = [NSMutableArray array];
+		for (TGDiscussionCandidate *chat in chats)
+			if (chat.chatId)
 				[usable addObject:chat];
-		}
 		if (!usable.count) {
 			[weakSelf showToast:TGStr_Toast_NoGroupToLink()];
 			return;
 		}
 		weakSelf.discussionCandidates = usable;
 		NSMutableArray *titles = [NSMutableArray array];
-		for (NSDictionary *chat in usable) {
-			NSString *title = TGProfileText(chat[@"title"]) ?: TGStr_Conversation_InfoGroup();
-			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat[@"ineligibility"]];
+		for (TGDiscussionCandidate *chat in usable) {
+			NSString *title = TGProfileText(chat.title) ?: TGStr_Conversation_InfoGroup();
+			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat.ineligibility];
 			if (suffix.length)
 				title = [NSString stringWithFormat:@"%@ (%@)", title, suffix];
 			[titles addObject:title];
@@ -771,29 +762,33 @@
 	}];
 }
 
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag {
-	if (![tag isKindOfClass:NSString.class])
-		return nil;
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
-	return nil;
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
+		case TGDiscussionIneligibilityNone:
+			return nil;
+	}
 }
 
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag {
-	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGStr_Toast_DiscussionGroupNeedsUpgrade();
-	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
-	return TGStr_Toast_CouldNotChangeDiscussionGroup();
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility {
+	switch (ineligibility) {
+		case TGDiscussionIneligibilityNeedsUpgrade:
+			return TGStr_Toast_DiscussionGroupNeedsUpgrade();
+		case TGDiscussionIneligibilityNeedsHistoryToggle:
+			return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
+		case TGDiscussionIneligibilityNone:
+			return TGStr_Toast_CouldNotChangeDiscussionGroup();
+	}
 }
 
 - (void)showSimilarChannels {
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray *chats, NSInteger total, TDError *error) {
+	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray<TDChat *> *chats, NSInteger total, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -819,7 +814,7 @@
 - (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title {
 	if (!targetId)
 		return;
-	[TGProfileService openSimilarChat:targetId fromChat:self.chatId];
+	[[TGClient shared] send:[[TDOpenChatSimilarChat alloc] initWithChatId:self.chatId openedChatId:targetId]];
 	[self openChatId:targetId title:title];
 }
 

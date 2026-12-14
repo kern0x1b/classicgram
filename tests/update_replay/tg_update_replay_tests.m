@@ -7,6 +7,8 @@
 #import "TGClient+ChatStore.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGDecodeFault.h"
+#import "TGUpdateDecode.h"
+#import "TGUpdateRoutes.h"
 
 static NSArray<NSNumber *> *TGUpdateReplayChatIds(void) {
 	return @[@7000000002, @7000000003, @(-300000001), @(-1001000000011), @(-1001000000012), @4294967313];
@@ -54,6 +56,32 @@ static TGTestOutcome TGUpdateReplayRegressionUserNameLookup(void) {
 		"nameForUserId: finds the name that updateUser stored for Ada");
 	TGTestExpectTrue(&outcome, [[client usernameForUserId:7000000002] isEqualToString:@"ada"],
 		"usernameForUserId: finds the username that updateUser stored for Ada");
+	return outcome;
+}
+
+static TGTestOutcome TGUpdateReplayIgnoredUpdateIsNeverDecoded(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	TGClient *client = TGReplayNewClient();
+	NSMutableArray<NSNumber *> *groups = [NSMutableArray array];
+	TGUpdateSetDispatchProbe(^(TGUpdateGroup group) {
+		[groups addObject:@(group)];
+	});
+	NSDictionary *ignored = @{@"@type" : @"updateChatUnreadPollVoteCount", @"chat_id" : @"not an int",
+		@"unread_poll_vote_count" : @1};
+	[TGDecodeFault clear];
+	TGInboxItem *item = TGPrepareInboxItem(ignored);
+	TGTestExpectTrue(&outcome, item.typed == nil && !item.prepared, "an ignored update is not decoded when it enters the inbox");
+	[client handleUpdate:ignored preparedUpdate:item.typed prepared:item.prepared];
+	TGTestExpectTrue(&outcome, groups.count == 1 && [groups.firstObject unsignedIntegerValue] == TGUpdateGroupIgnored,
+		"an ignored update reaches the Ignored group and no handler");
+	TGTestExpectTrue(&outcome, [TGDecodeFault recentFaults].count == 0,
+		"an ignored update is never decoded, so its malformed field leaves no decode fault");
+	[TGDecodeFault clear];
+	NSDictionary *handled = @{@"@type" : @"updateChatTitle", @"chat_id" : @"not an int", @"title" : @"Control"};
+	(void)TGPrepareInboxItem(handled);
+	TGTestExpectTrue(&outcome, [TGDecodeFault recentFaults].count > 0,
+		"control: a handled update with the same malformed field is decoded and faults");
+	TGUpdateSetDispatchProbe(nil);
 	return outcome;
 }
 
@@ -418,6 +446,7 @@ const TGTestCaseEntry TGUpdateReplayCases[] = {
 	{"update_replay_login_through_handler_stores_chats", TGUpdateReplayRegressionLoginThroughHandler},
 	{"update_replay_user_name_lookup_finds_updated_user", TGUpdateReplayRegressionUserNameLookup},
 	{"update_replay_user_status_moves_stored_record", TGUpdateReplayRegressionUserStatusRecord},
+	{"update_replay_ignored_update_is_never_decoded", TGUpdateReplayIgnoredUpdateIsNeverDecoded},
 	{"update_replay_new_message_posts_its_presentation", TGUpdateReplayNewMessagePostsItsPresentation},
 	{"update_replay_message_sent_posts_the_new_id_for_the_old", TGUpdateReplayMessageSentPostsTheNewIdForTheOld},
 	{"update_replay_permanent_delete_posts_the_id_without_a_presentation", TGUpdateReplayPermanentDeletePostsTheIdWithoutAPresentation},

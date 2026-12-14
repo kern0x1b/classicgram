@@ -26,11 +26,11 @@ static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 }
 
 TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]);
 }
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId]);
 }
 
 @implementation TGClient (MessageContent)
@@ -185,7 +185,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)editMessageWithMarkdown:(int64_t)messageId
 						 inChat:(int64_t)chatId
 						   text:(NSString *)text
-			 linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+			 linkPreviewOptions:(TDLinkPreviewOptions *)linkPreviewOptions
 					 completion:(void (^)(BOOL))completion {
 	__weak TGClient *weakSelf = self;
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
@@ -195,7 +195,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				completion(NO);
 			return;
 		}
-		TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMCDefaultLinkPreviewOptions();
+		TDLinkPreviewOptions *preview = linkPreviewOptions ?: TGMCDefaultLinkPreviewOptions();
 		TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:formatted
 															linkPreviewOptions:preview
 																	clearDraft:NO];
@@ -239,10 +239,10 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					inChat:(int64_t)chatId
 				completion:(void (^)(BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		completion:^(NSDictionary *result) {
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
 				return;
-			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
+			completion(!error && TGMCHasMediaInfo(message));
 		}];
 }
 

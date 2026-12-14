@@ -1,5 +1,6 @@
 #import "TGStoryDerivation.h"
 #import "TDLib.h"
+#import "TGStatisticsGraph.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -128,6 +129,12 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 	return [[TDInputStoryArea alloc] initWithPosition:position type:type];
 }
 
+TGStatisticsGraph *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *graph) {
+	if (!graph || (graph.kind != TDStatisticalGraphKindStatisticalGraphData && graph.kind != TDStatisticalGraphKindStatisticalGraphAsync))
+		return nil;
+	return [TGStatisticsGraph graphWithKey:key title:title graph:graph];
+}
+
 static NSNumber *TGStoryLargestPhotoIdOf(TDPhoto *photo) {
 	TDPhotoSize *biggest = photo.sizes.lastObject;
 	return biggest.photo ? @(biggest.photo.identifier) : nil;
@@ -199,8 +206,9 @@ BOOL TGStoryActiveIsArchived(TDChatActiveStories *active) {
 	return active.list.kind == TDStoryListKindStoryListArchive;
 }
 
-NSString *TGStoryLimitReason(NSString *type) {
-	switch (TDCanPostStoryResultKindForTypeName(type)) {
+NSString *TGStoryLimitReason(TDCanPostStoryResult *result) {
+	TDCanPostStoryResultKind kind = result ? result.kind : TDCanPostStoryResultKindUnknown;
+	switch (kind) {
 		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
 			return TGStr_Story_PostError_PremiumNeeded();
 		case TDCanPostStoryResultKindCanPostStoryResultBoostNeeded:

@@ -38,9 +38,9 @@
 		return nil;
 
 	TDUser *me = [TGSettingsService me];
-	_firstName = [self stringValue:me.firstName];
-	_lastName = [self stringValue:me.lastName];
-	_username = [self stringValue:me.usernames.activeUsernames.firstObject];
+	_firstName = me.firstName;
+	_lastName = me.lastName;
+	_username = me.usernames.activeUsernames.firstObject ?: @"";
 	_bio = @"";
 	_loadedBio = @"";
 	_usernameHintText = @"";
@@ -70,7 +70,7 @@
 	TDUser *me = [TGSettingsService me];
 	if (!me)
 		return @"";
-	return me.usernames.activeUsernames.firstObject;
+	return me.usernames.activeUsernames.firstObject ?: @"";
 }
 
 #pragma mark - bridge

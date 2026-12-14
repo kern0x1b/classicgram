@@ -1,15 +1,16 @@
 #import "tg_chat_positions_tests.h"
 
 #import "../../src/TDLibClient/TGChatPositions.h"
+#import "TDLib.h"
 
 #import <Foundation/Foundation.h>
 
-static NSDictionary *TGTestPosition(NSString *listType, id order, BOOL pinned) {
-	return @{
+static TDChatPosition *TGTestPosition(NSString *listType, id order, BOOL pinned) {
+	return [TDChatPosition objectWithJSON:@{
 		@"list" : @{@"@type" : listType},
 		@"order" : order,
 		@"is_pinned" : @(pinned),
-	};
+	}];
 }
 
 TGTestOutcome TGChatPositionsTestOrderArrivesAsAString(void) {
@@ -40,7 +41,7 @@ TGTestOutcome TGChatPositionsTestEachListHasItsOwnOrder(void) {
 			"the main list takes its own position");
 	TGTestExpectTrue(&outcome, TGArchiveOrder(positions) == 99,
 			"and the archive takes its own");
-	TGTestExpectTrue(&outcome, TGOrderInList(positions, @"chatListFolder") == 0,
+	TGTestExpectTrue(&outcome, TGOrderInList(positions, TDChatListFolder.class) == 0,
 			"a list the chat is not in has no order to give");
 
 	return outcome;

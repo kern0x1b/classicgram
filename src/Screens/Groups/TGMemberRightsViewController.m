@@ -24,8 +24,9 @@
 }
 
 @property (nonatomic, strong) NSString *memberName;
-@property (nonatomic, strong) NSArray *keys;
-@property (nonatomic, strong) NSMutableDictionary *values;
+@property (nonatomic, strong) NSArray<NSNumber *> *flags;
+@property (nonatomic, strong) TDChatPermissions *permissions;
+@property (nonatomic, strong) TDChatAdministratorRights *adminRights;
 @property (nonatomic, assign) NSInteger untilDate;
 @property (nonatomic, assign) BOOL editable;
 @property (nonatomic, assign) BOOL loaded;
@@ -55,8 +56,7 @@
 	_userId = userId;
 	_restricting = restricting;
 	self.memberName = name.length ? name : TGStr_GroupMembers_FallbackName();
-	self.values = [NSMutableDictionary dictionary];
-	self.keys = [NSArray array];
+	self.flags = @[];
 	return self;
 }
 
@@ -81,59 +81,65 @@
 	[self loadCurrentState];
 }
 
-- (NSArray *)defaultAdminKeys {
-	return [NSArray arrayWithObjects:@"can_manage_chat", @"can_change_info",
-		@"can_delete_messages", @"can_invite_users", @"can_restrict_members",
-		@"can_pin_messages", @"can_manage_video_chats", nil];
+- (TDChatAdministratorRights *)defaultAdminRights {
+	return [[TDChatAdministratorRights alloc] initWithCanManageChat:YES canChangeInfo:YES canPostMessages:NO
+		canEditMessages:NO canDeleteMessages:YES canInviteUsers:YES canRestrictMembers:YES canPinMessages:YES
+		canManageTopics:NO canPromoteMembers:NO canManageVideoChats:YES canPostStories:NO canEditStories:NO
+		canDeleteStories:NO canManageDirectMessages:NO canManageTags:NO canSendWelcomeMessages:NO isAnonymous:NO];
+}
+
+- (NSArray<NSNumber *> *)permissionFlags {
+	NSMutableArray *flags = [NSMutableArray array];
+	for (NSInteger flag = 0; flag < TDChatPermissionsFlagCount; flag++)
+		[flags addObject:@(flag)];
+	return flags;
+}
+
+- (NSArray<NSNumber *> *)administratorFlags {
+	NSMutableArray *flags = [NSMutableArray array];
+	for (NSInteger flag = 0; flag < TDChatAdministratorRightsFlagCount; flag++)
+		if (flag != TDChatAdministratorRightsFlagCanSendWelcomeMessages)
+			[flags addObject:@(flag)];
+	return flags;
 }
 
 - (void)loadCurrentState {
 	__weak typeof(self) weakSelf = self;
 	if (_banning) {
-		self.keys = [NSArray array];
+		self.flags = @[];
 		self.untilDate = 0;
 		self.editable = YES;
 		[self finishLoading];
 		return;
 	}
 	if (_defaults) {
-		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		self.flags = [self permissionFlags];
 		[TGGroupService defaultPermissionsInGroup:_chatId completion:^(TDChatPermissions *defaultPermissions, TDError *error) {
-			NSDictionary *permissions = [defaultPermissions flagDictionary];
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (error) {
+			if (error || !defaultPermissions) {
 				[strongSelf showLoadFailure];
 				return;
 			}
-			[strongSelf.values removeAllObjects];
-			for (NSString *key in strongSelf.keys) {
-				BOOL on = [[permissions objectForKey:key] boolValue];
-				[strongSelf.values setObject:[NSNumber numberWithBool:on] forKey:key];
-			}
+			strongSelf.permissions = defaultPermissions;
 			strongSelf.editable = YES;
 			[strongSelf finishLoading];
 		}];
 		return;
 	}
 	if (_restricting) {
-		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		self.flags = [self permissionFlags];
 		void (^apply)(TDChatPermissions *, BOOL, NSInteger, TDError *) = ^(TDChatPermissions *permissionsObject, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (error) {
+			if (error || !permissionsObject) {
 				[strongSelf showLoadFailure];
 				return;
 			}
-			NSDictionary *permissions = [permissionsObject flagDictionary];
 			strongSelf.untilDate = untilDate;
-			[strongSelf.values removeAllObjects];
-			for (NSString *key in strongSelf.keys) {
-				BOOL on = [[permissions objectForKey:key] boolValue];
-				[strongSelf.values setObject:[NSNumber numberWithBool:on] forKey:key];
-			}
+			strongSelf.permissions = permissionsObject;
 			strongSelf.editable = YES;
 			[strongSelf finishLoading];
 		};
@@ -141,7 +147,7 @@
 		return;
 	}
 
-	self.keys = self.basicGroupAdmin ? [NSArray array] : ([TGGroupService administratorRightKeys] ?: [NSArray array]);
+	self.flags = self.basicGroupAdmin ? @[] : [self administratorFlags];
 	void (^apply)(TDChatMember *, TDError *) =
 		^(TDChatMember *member, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
@@ -151,18 +157,11 @@
 				[strongSelf showLoadFailure];
 				return;
 			}
-			NSDictionary *rights = TGGroupsAdministratorRightFlags(member.status);
-			NSString *status = TGGroupsStatusName(member.status);
+			TGGroupMemberStatus status = TGGroupsMemberStatusOf(member.status);
 			BOOL canBeEdited = TGGroupsCanBeEdited(member.status);
 			NSString *customTitle = member.tag;
-			BOOL alreadyAdmin = [status isEqualToString:@"administrator"] || [status isEqualToString:@"creator"];
-			[strongSelf.values removeAllObjects];
-			for (NSString *key in strongSelf.keys) {
-				BOOL on = [[rights objectForKey:key] boolValue];
-				if (!alreadyAdmin)
-					on = [[strongSelf defaultAdminKeys] containsObject:key];
-				[strongSelf.values setObject:[NSNumber numberWithBool:on] forKey:key];
-			}
+			BOOL alreadyAdmin = status == TGGroupMemberStatusAdministrator || status == TGGroupMemberStatusCreator;
+			strongSelf.adminRights = alreadyAdmin ? TGGroupsAdministratorRightsOf(member.status) : [strongSelf defaultAdminRights];
 			strongSelf.rankTitle = customTitle.length ? customTitle : nil;
 			strongSelf.editable = canBeEdited || !alreadyAdmin;
 			[strongSelf finishLoading];
@@ -266,14 +265,24 @@
 	return TGStr_MemberRights_AdminRightsFooter(self.memberName);
 }
 
+- (BOOL)flagIsOn:(NSInteger)flag {
+	if (_defaults || _restricting)
+		return [self.permissions valueOfFlag:(TDChatPermissionsFlag)flag];
+	return [self.adminRights valueOfFlag:(TDChatAdministratorRightsFlag)flag];
+}
+
 - (NSArray *)rightRows {
 	if (!self.loaded)
 		return @[];
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.keys.count];
-	for (NSString *key in self.keys) {
-		BOOL on = [[self.values objectForKey:key] boolValue];
-		NSString *title = _restricting ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.flags.count];
+	for (NSNumber *flagNumber in self.flags) {
+		NSInteger flag = flagNumber.integerValue;
+		BOOL on = [self flagIsOn:flag];
+		NSString *key = _restricting || _defaults ? [TDChatPermissions nameOfFlag:(TDChatPermissionsFlag)flag]
+												  : [TDChatAdministratorRights nameOfFlag:(TDChatAdministratorRightsFlag)flag];
+		NSString *title = _restricting || _defaults ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
 		NSMutableDictionary *row = [NSMutableDictionary dictionary];
+		row[@"flag"] = flagNumber;
 		row[@"key"] = key;
 		if (title.length)
 			row[@"title"] = title;
@@ -349,11 +358,6 @@
 	self.saving = YES;
 	[self refreshScreen];
 
-	NSArray *flagNames = _defaults || _restricting ? [TDChatPermissions flagNames] : [TDChatAdministratorRights flagNames];
-	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-	for (NSString *key in flagNames)
-		payload[key] = @([[self.values objectForKey:key] boolValue]);
-
 	__weak typeof(self) weakSelf = self;
 	void (^done)(TDError *) = ^(TDError *error) {
 		TGMemberRightsViewController *strongSelf = weakSelf;
@@ -375,13 +379,8 @@
 	};
 
 	if (_defaults) {
-		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
-		if (!allowed) {
-			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
-			return;
-		}
 		[TGGroupService setChatPermissionsWithChatId:_chatId
-										 permissions:allowed
+										 permissions:self.permissions
 										  completion:^(TDOk *result, TDError *error) {
 			done(error);
 		}];
@@ -397,14 +396,9 @@
 		return;
 	}
 	if (_restricting) {
-		TDChatPermissions *allowed = TGGroupsChatPermissions(payload);
-		if (!allowed) {
-			done([[TDError alloc] initWithCode:400 message:@"INVALID_CHAT_PERMISSIONS"]);
-			return;
-		}
 		[TGGroupService setMemberStatusWithChatId:_chatId
 										 memberId:[[TDMessageSenderUser alloc] initWithUserId:_userId]
-										   status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:(int32_t)self.untilDate permissions:allowed]
+										   status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:(int32_t)self.untilDate permissions:self.permissions]
 										   completion:^(TDOk *result, TDError *error) {
 			done(error);
 		}];
@@ -412,7 +406,7 @@
 	}
 	[TGGroupService promoteMember:_userId
 							 inGroup:_chatId
-							  rights:payload
+							  rights:self.adminRights
 						 customTitle:_customTitleEdited ? (self.rankTitle ?: @"") : nil
 						  completion:^(TDError *statusError, TDError *tagError) {
 							  TGMemberRightsViewController *strongSelf = weakSelf;
@@ -455,10 +449,13 @@
 }
 
 - (void)setModel:(NSDictionary *)model on:(BOOL)on {
-	NSString *key = model[@"key"];
-	if (![key isKindOfClass:[NSString class]])
+	NSNumber *flag = model[@"flag"];
+	if (![flag isKindOfClass:[NSNumber class]])
 		return;
-	[self.values setObject:[NSNumber numberWithBool:on] forKey:key];
+	if (_defaults || _restricting)
+		self.permissions = [self.permissions objectBySettingFlag:(TDChatPermissionsFlag)flag.integerValue to:on];
+	else
+		self.adminRights = [self.adminRights objectBySettingFlag:(TDChatAdministratorRightsFlag)flag.integerValue to:on];
 }
 
 @end

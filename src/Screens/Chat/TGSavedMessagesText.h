@@ -1,10 +1,11 @@
 #import <Foundation/Foundation.h>
 #import "TDLib.h"
 
+@class TDSearchMessagesFilter;
 @class TDSavedMessagesTag;
 @class TDSavedMessagesTopic;
 
-NSString *TGSavedFilterForScope(NSInteger scope);
+TDSearchMessagesFilter *TGSavedFilterForScope(NSInteger scope);
 NSString *TGSavedEmptyTitleForScope(NSInteger scope);
 NSString *TGSavedEmptyTextForScope(NSInteger scope);
 NSString *TGSavedKindLabel(TDMessageContentKind kind);

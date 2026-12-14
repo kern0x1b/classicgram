@@ -30,6 +30,19 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGContactsService.h"
 
+static NSString *TGPremiumBoostSourceTitle(TDChatBoostSource *source) {
+	switch (source.kind) {
+		case TDChatBoostSourceKindChatBoostSourceGiveaway:
+			return TGStr_Message_Giveaway();
+		case TDChatBoostSourceKindChatBoostSourcePremium:
+			return TGStr_Premium_Title();
+		case TDChatBoostSourceKindChatBoostSourceGiftCode:
+			return TGStr_GiftLink_Title();
+		case TDChatBoostSourceKindUnknown:
+			return @"";
+	}
+}
+
 static int64_t TGPremiumBoostSourceUserId(TDChatBoostSource *source) {
 	if ([source isKindOfClass:TDChatBoostSourcePremium.class])
 		return ((TDChatBoostSourcePremium *)source).userId;
@@ -358,7 +371,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			BOOL unclaimed = [boost.source isKindOfClass:TDChatBoostSourceGiveaway.class] && ((TDChatBoostSourceGiveaway *)boost.source).isUnclaimed;
 			if (!name.length)
 				name = unclaimed ? TGStr_Notification_PremiumPrize_Unclaimed() : TGStr_Premium_Booster();
-			NSString *source = TGPremiumTag(boost.source.typeName, @"chatBoostSource");
+			NSString *source = TGPremiumBoostSourceTitle(boost.source);
 			NSInteger count = boost.countValue;
 			NSMutableString *detail = [NSMutableString string];
 			if (count > 1)
@@ -393,11 +406,8 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			return;
 		[weakSelf.rows removeAllObjects];
 		for (TDBusinessFeature *feature in features) {
-			NSString *tag = TGPremiumBusinessFeatureTag(feature);
-			NSString *title = TGPremiumBusinessTitle(tag);
-			if (!title.length)
-				title = tag;
-			NSString *subtitle = TGPremiumBusinessSubtitle(tag);
+			NSString *title = TGPremiumBusinessTitle(feature);
+			NSString *subtitle = TGPremiumBusinessSubtitle(feature);
 			[weakSelf addRowWithTitle:title
 							   detail:subtitle
 								 kind:subtitle.length ? TGPremiumRowTappable : TGPremiumRowPlain
@@ -445,47 +455,40 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			[self showSlotActions:payload identifier:identifier];
 			break;
 		case TGPremiumListBusiness: {
-			NSString *type = TGPremiumBusinessFeatureTag(payload);
-			if ([type isEqualToString:@"greetingMessage"]) {
-				TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-					initWithKind:TGBusinessMessageGreeting];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
+			UIViewController *editor = nil;
+			switch (((TDBusinessFeature *)payload).kind) {
+				case TDBusinessFeatureKindBusinessFeatureGreetingMessage:
+					editor = [[TGBusinessMessageViewController alloc] initWithKind:TGBusinessMessageGreeting];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureAwayMessage:
+					editor = [[TGBusinessMessageViewController alloc] initWithKind:TGBusinessMessageAway];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureLocation:
+					editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureOpeningHours:
+					editor = [[TGBusinessOpeningHoursViewController alloc] init];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureAccountLinks:
+					editor = [[TGBusinessChatLinksViewController alloc] init];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureStartPage:
+					editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureBots:
+					editor = [[TGBusinessConnectedBotViewController alloc] init];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureQuickReplies:
+					editor = [[TGQuickReplyListViewController alloc] initWithChatId:0];
+					break;
+				case TDBusinessFeatureKindBusinessFeatureEmojiStatus:
+				case TDBusinessFeatureKindBusinessFeatureChatFolderTags:
+				case TDBusinessFeatureKindBusinessFeatureUpgradedStories:
+				case TDBusinessFeatureKindUnknown:
+					break;
 			}
-			if ([type isEqualToString:@"awayMessage"]) {
-				TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-					initWithKind:TGBusinessMessageAway];
+			if (editor) {
 				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"location"]) {
-				TGBusinessLocationController *editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"openingHours"]) {
-				TGBusinessOpeningHoursViewController *editor = [[TGBusinessOpeningHoursViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"accountLinks"]) {
-				TGBusinessChatLinksViewController *editor = [[TGBusinessChatLinksViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"startPage"]) {
-				TGBusinessStartPageController *editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"bots"]) {
-				TGBusinessConnectedBotViewController *editor = [[TGBusinessConnectedBotViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"quickReplies"]) {
-				TGQuickReplyListViewController *list = [[TGQuickReplyListViewController alloc] initWithChatId:0];
-				[self.navigationController pushViewController:list animated:YES];
 				break;
 			}
 			TGAlertView *alert = [TGAlertView alloc];

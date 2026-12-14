@@ -69,7 +69,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	[TGMessageService sharedMessagesInChat:savedId
 									topicId:0
 									  query:@""
-								 filterName:@"searchMessagesFilterAudio"
+									filter:[[TDSearchMessagesFilterAudio alloc] init]
 							  fromMessageId:0
 									  limit:50
 								 completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {

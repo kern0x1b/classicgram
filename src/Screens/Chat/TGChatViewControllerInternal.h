@@ -9,6 +9,7 @@
 #import "TGBubbleReuseIdentifier.h"
 #import "TGNotificationCatalog.h"
 @class TDBackground;
+@class TDLinkPreviewOptions;
 @class TDChatActionBar;
 @class TDError;
 @class TDMessage;
@@ -179,7 +180,7 @@ extern const NSTimeInterval kDeferredActionDelay;
 @property (nonatomic, assign) int64_t editingId;
 @property (nonatomic, assign) BOOL editingIsCaption;
 @property (nonatomic, assign) BOOL editingCaptionAboveMedia;
-@property (nonatomic, strong) NSDictionary *editingLinkPreviewOptions;
+@property (nonatomic, strong) TDLinkPreviewOptions *editingLinkPreviewOptions;
 @property (nonatomic, copy) NSString *preEditDraftText;
 @property (nonatomic, readonly) TGComposeMode composeMode;
 @property (nonatomic, strong) UIView *composeBanner;

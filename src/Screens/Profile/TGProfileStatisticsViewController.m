@@ -1,9 +1,11 @@
 #import "TGProfileStatisticsViewController.h"
 #import "TGProfileStatisticsListBridge.h"
 #import "TGStatisticsRowModel.h"
+#import "TGBoost.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGStatisticsGraph.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
@@ -16,7 +18,6 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGStoryStatisticsViewController.h"
-#import "TGBoost.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGUserDisplayName.h"
@@ -166,12 +167,12 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 					   onlyGiftCodes:NO
 							  offset:@""
 							   limit:20
-						  completion:^(NSArray *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error) {
+						  completion:^(NSArray<TGBoost *> *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error) {
 		if (error) {
 			[weakSelf showLoadError];
 			return;
 		}
-		weakSelf.boosters = [boosts isKindOfClass:[NSArray class]] ? boosts : @[];
+		weakSelf.boosters = boosts ?: @[];
 		[weakSelf refreshListModels];
 	}];
 }
@@ -277,9 +278,9 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 		[self resolveGraph:graphs[(NSUInteger)i] isPrimary:(i == 0)];
 }
 
-- (void)resolveGraph:(NSDictionary *)descriptor isPrimary:(BOOL)isPrimary {
-	NSString *title = TGProfileText(descriptor[@"title"]);
-	TDStatisticalGraph *graph = descriptor[@"graph"];
+- (void)resolveGraph:(TGStatisticsGraph *)descriptor isPrimary:(BOOL)isPrimary {
+	NSString *title = TGProfileText(descriptor.title);
+	TDStatisticalGraph *graph = descriptor.graph;
 	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyGraphPoints:nil error:error title:title isPrimary:isPrimary];

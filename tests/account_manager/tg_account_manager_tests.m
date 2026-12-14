@@ -174,13 +174,13 @@ TGTestOutcome TGAccountManagerTestRememberCurrentAccountCreatesRecordFromClientM
 
 	TGAccountManager *manager = TGTestFreshManager();
 	TGClient *client = TGTestInstallFakeClient();
-	client.me = @{
+	client.me = [TDUser objectWithJSON:@{
 		@"id" : @42,
 		@"first_name" : @"Ann",
 		@"last_name" : @"Lee",
-		@"phone" : @"5550123",
-		@"username" : @"annlee",
-	};
+		@"phone_number" : @"5550123",
+		@"usernames" : @{@"active_usernames" : @[ @"annlee" ]},
+	}];
 	client.chats = @[];
 	client.archivedChats = @[];
 	client.authState = TGAuthStateReady;
@@ -214,7 +214,7 @@ TGTestOutcome TGAccountManagerTestRememberCurrentAccountSumsUnreadExcludingMuted
 
 	TGAccountManager *manager = TGTestFreshManager();
 	TGClient *client = TGTestInstallFakeClient();
-	client.me = @{@"id" : @7};
+	client.me = [TDUser objectWithJSON:@{@"id" : @7}];
 	client.chats = @[
 		[TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
 			@"id" : @1,
@@ -250,7 +250,7 @@ TGTestOutcome TGAccountManagerTestRememberCurrentAccountClearsAddingAccountWhenN
 	manager.switching = NO;
 	manager.slotBeforeAdding = 0;
 	TGClient *client = TGTestInstallFakeClient();
-	client.me = @{@"id" : @7};
+	client.me = [TDUser objectWithJSON:@{@"id" : @7}];
 
 	[manager rememberCurrentAccount];
 
@@ -270,7 +270,7 @@ TGTestOutcome TGAccountManagerTestRememberCurrentAccountKeepsAddingAccountWhileS
 	manager.addingAccount = YES;
 	manager.switching = YES;
 	TGClient *client = TGTestInstallFakeClient();
-	client.me = @{@"id" : @7};
+	client.me = [TDUser objectWithJSON:@{@"id" : @7}];
 
 	[manager rememberCurrentAccount];
 

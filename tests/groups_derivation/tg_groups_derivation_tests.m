@@ -195,7 +195,7 @@ TGTestOutcome TGGroupsDerivationTestPermissionsEncodeFlagsIntoTypedObject(void) 
 		flags[key] = @YES;
 	flags[@"can_send_polls"] = @NO;
 
-	TDChatPermissions *permissions = TGGroupsChatPermissions(flags);
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:flags];
 	TGTestExpectTrue(&outcome, permissions != nil, "the flags must encode into a chatPermissions object");
 	TGTestExpectTrue(&outcome, !permissions.canSendPolls, "a flag set to NO must stay denied");
 	TGTestExpectTrue(&outcome, permissions.canSendBasicMessages, "a flag set to YES must stay allowed");
@@ -212,7 +212,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 		flags[key] = @YES;
 	flags[@"can_restrict_members"] = @NO;
 
-	TDChatAdministratorRights *rights = TGGroupsAdministratorRights(flags);
+	TDChatAdministratorRights *rights = [TDChatAdministratorRights objectWithFlags:flags];
 	TGTestExpectTrue(&outcome, rights != nil, "the flags must encode into a chatAdministratorRights object");
 	TGTestExpectTrue(&outcome, rights.canManageChat, "a flag set to YES must stay granted");
 	TGTestExpectTrue(&outcome, !rights.canRestrictMembers, "a flag set to NO must stay withheld");
@@ -235,7 +235,7 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 		@"is_anonymous" : @YES,
 	})];
 	TGTestExpectTrue(&outcome, anonymous != nil, "a creator status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(anonymous);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(anonymous) flagDictionary];
 	for (NSString *key in TGGroupsAdministratorRightKeys()) {
 		if ([key isEqualToString:@"is_anonymous"])
 			continue;
@@ -247,7 +247,7 @@ TGTestOutcome TGGroupsDerivationTestCreatorGetsEveryAdministratorRightAndKeepsAn
 		@"is_member" : @YES,
 		@"is_anonymous" : @NO,
 	})];
-	TGTestExpectTrue(&outcome, ![TGGroupsAdministratorRightFlags(named)[@"is_anonymous"] boolValue],
+	TGTestExpectTrue(&outcome, !TGGroupsAdministratorRightsOf(named).isAnonymous,
 			"a creator that is not anonymous must not be flagged anonymous");
 
 	return outcome;
@@ -263,7 +263,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightFlagsReadItsRights(void) {
 		@"rights" : rights,
 	})];
 	TGTestExpectTrue(&outcome, status != nil, "an administrator status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(status);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(status) flagDictionary];
 	TGTestExpectTrue(&outcome, [flags[@"can_manage_chat"] boolValue],
 			"a granted administrator right must be reported as granted");
 	TGTestExpectTrue(&outcome, ![flags[@"can_restrict_members"] boolValue],
@@ -277,7 +277,7 @@ TGTestOutcome TGGroupsDerivationTestNonAdministratorsHoldNoRightFlags(void) {
 
 	TDChatMemberStatus *member = [TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})];
 	TGTestExpectTrue(&outcome, member != nil, "a member status must decode");
-	NSDictionary *flags = TGGroupsAdministratorRightFlags(member);
+	NSDictionary *flags = [TGGroupsAdministratorRightsOf(member) flagDictionary];
 	for (NSString *key in TGGroupsAdministratorRightKeys())
 		TGTestExpectTrue(&outcome, ![flags[key] boolValue], "a plain member must hold no administrator right");
 
@@ -309,13 +309,12 @@ TGTestOutcome TGGroupsDerivationTestCanBeEditedOnlyForEditableAdministrators(voi
 	return outcome;
 }
 
-TGTestOutcome TGGroupsDerivationTestMissingFlagsAreRefused(void) {
+TGTestOutcome TGGroupsDerivationTestMissingStatusGrantsNoRights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGGroupsChatPermissions(nil) == nil,
-			"no flags at all must be refused as a decode fault, not encoded as permissions that allow nothing");
-	TGTestExpectTrue(&outcome, TGGroupsAdministratorRights(nil) == nil,
-			"no flags at all must be refused as a decode fault, not encoded as no administrator rights");
+	TDChatAdministratorRights *rights = TGGroupsAdministratorRightsOf(nil);
+	TGTestExpectTrue(&outcome, !rights.canManageChat && !rights.canPromoteMembers && !rights.isAnonymous,
+			"a missing status must grant no administrator rights");
 
 	return outcome;
 }

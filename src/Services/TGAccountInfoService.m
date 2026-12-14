@@ -71,7 +71,7 @@ static TDError *TGAccountInfoFailure(NSString *message) {
 
 + (void)bioForCurrentUserWithCompletion:(void (^)(TDFormattedText *_Nullable bio, TDError *_Nullable error))completion {
 	TDUser *me = [TGClient shared].me;
-	if (!me.identifier) {
+	if (!me) {
 		completion(nil, TGAccountInfoFailure(@"missingAccount"));
 		return;
 	}

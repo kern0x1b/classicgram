@@ -4,15 +4,15 @@
 #import "TGStoryAudience.h"
 
 @class TDError;
+@class TDInputStoryArea;
+@class TGNotificationException;
+@class TGStatisticsGraph;
 @class TGStoryAlbum;
-@class TGStoryRow;
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
+@class TGStoryPostTarget;
+@class TGStoryRow;
 @class TGStoryViewer;
-@class TGNotificationException;
-@class TGStoryGraph;
-@class TGStoryPostChat;
-@class TDInputStoryArea;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -38,7 +38,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 #pragma mark - interactions
 
 - (void)storyReactionsWithLimit:(NSInteger)limit
-					 completion:(void (^ _Nullable)(NSArray *emoji, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<NSString *> *emoji, TDError *_Nullable error))completion;
 
 - (void)viewersOfStory:(NSInteger)storyId
 			  sortMode:(TGStoryViewerSortMode)sortMode
@@ -77,7 +77,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				completion:(void (^ _Nullable)(BOOL canPost, NSString *_Nullable reason,
 					TDError *_Nullable error))completion;
 
-- (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPostChat *> *chats, TDError *_Nullable error))completion;
+- (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPostTarget *> *chats, TDError *_Nullable error))completion;
 
 #pragma mark - area placement helpers
 
@@ -209,7 +209,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 - (void)statisticsForStory:(NSInteger)storyId
 					inChat:(int64_t)chatId
 					isDark:(BOOL)isDark
-				completion:(void (^ _Nullable)(NSArray<TGStoryGraph *> *graphs, TDError *_Nullable error))completion;
+				completion:(void (^ _Nullable)(NSArray<TGStatisticsGraph *> *graphs, TDError *_Nullable error))completion;
 
 #pragma mark - reporting and notifications
 

@@ -523,7 +523,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		[strongSelf rebuildSections];
 	};
 
-	NSString *chatType = [[self class] chatTypeForIndex:_chatTypeIndex];
+	TDSearchMessagesChatTypeFilter *chatType = [[self class] chatTypeForIndex:_chatTypeIndex];
 	NSInteger minDate = 0;
 	if (chatType || minDate || self.archiveOnly) {
 		[TGMessageService searchMessagesWithQuery:query

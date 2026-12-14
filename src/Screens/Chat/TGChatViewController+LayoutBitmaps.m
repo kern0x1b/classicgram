@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatRowText.h"
 #import "TGMessageRowCell.h"
@@ -44,7 +45,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	TGLinkPreviewPresentation *preview = [self previewFor:m];
-	BOOL isRichMessage = [m.message.content.typeName isEqualToString:@"messageRichMessage"];
+	BOOL isRichMessage = [m.message.content isKindOfClass:TDMessageRichMessage.class];
 	if (!preview)
 		return;
 	if (!isRichMessage && !preview.url.length)

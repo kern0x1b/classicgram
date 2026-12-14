@@ -56,10 +56,6 @@
 - (void)saveCachedFolders {
 }
 
-- (void)send:(NSDictionary *)request {
-	[self request:request deadline:0 completion:nil];
-}
-
 - (void)migrateLegacyAutoDownloadMirror {
 }
 
@@ -86,7 +82,7 @@
 - (void)flushPendingPhoneNumber {
 }
 
-- (void)sendUnguarded:(NSDictionary *)request {
+- (void)sendUnguarded:(TDFunction *)function {
 }
 
 @end

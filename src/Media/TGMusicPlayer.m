@@ -39,10 +39,6 @@ static const NSInteger kPlaylistLimit = 100;
 
 static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL voice);
 
-static NSString *TGMusicString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static BOOL TGMusicNeedsOpusDecode(NSString *path, NSString *fileName) {
 	NSString *ext = path.pathExtension.lowercaseString;
 	if (!ext.length)
@@ -147,15 +143,21 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	return name.length ? name : @"";
 }
 
-+ (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
-	if (![message isKindOfClass:NSDictionary.class])
+static NSString *TGMusicMessageSenderName(TDMessage *message, NSString *chatTitle) {
+	if (message.isOutgoing)
+		return TGStr_DialogList_You();
+	if ([message.senderId isKindOfClass:TDMessageSenderChat.class])
+		return chatTitle.length ? chatTitle : @"";
+	return TGMusicSenderName(TGMessageSenderUserId(message), NO);
+}
+
+static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatId, NSString *chatTitle) {
+	TDMessageContent *typed = message.content;
+	BOOL voice = [typed isKindOfClass:TDMessageVoiceNote.class];
+	if (!voice && ![typed isKindOfClass:TDMessageAudio.class])
 		return nil;
-	NSString *kind = TGMusicString(TGMessageModel(message).content.typeName);
-	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
-	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
-		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(message)];
-	if (!media.fileId || !TGMessageModel(message).identifier)
+	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
+	if (!media.fileId || !message.identifier)
 		return nil;
 
 	NSString *fileName = media.fileName;
@@ -170,9 +172,8 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 								? [fileName.lastPathComponent stringByDeletingPathExtension]
 								: TGStr_Attachment_Audio());
 
-	TDMessageContent *typed = TGMessageModel(message).content;
 	return @{
-		TGMusicTrackMessageId : @(TGMessageModel(message).identifier),
+		TGMusicTrackMessageId : @(message.identifier),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
 		TGMusicTrackFileId : media.fileId,
 		TGMusicTrackTitle : title,
@@ -180,67 +181,14 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 		TGMusicTrackFileName : fileName,
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
-		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
-			TGMessageModel(message).isOutgoing),
-		TGMusicTrackDate : @(TGMessageModel(message).date),
+		TGMusicTrackSender : TGMusicMessageSenderName(message, chatTitle),
+		TGMusicTrackDate : @(message.date),
 		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
 	};
 }
 
-static NSString *TGMusicRawMessageSenderName(NSDictionary *sender, BOOL outgoing, NSString *chatTitle) {
-	if (outgoing)
-		return TGStr_DialogList_You();
-	if (TDMessageSenderKindForTypeName(TGTDLibTypeOf(sender)) == TDMessageSenderKindMessageSenderChat)
-		return chatTitle.length ? chatTitle : @"";
-	return TGMusicSenderName([sender[@"user_id"] longLongValue], NO);
-}
-
-static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatTitle) {
-	if (![m isKindOfClass:NSDictionary.class])
-		return nil;
-	NSDictionary *content = m[@"content"];
-	if (![content isKindOfClass:NSDictionary.class])
-		return nil;
-	NSString *kind = TGTDLibTypeOf(content);
-	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
-	NSDictionary *media = voice ? content[@"voice_note"] : content[@"audio"];
-	if (![media isKindOfClass:NSDictionary.class])
-		return nil;
-
-	NSDictionary *file = voice ? media[@"voice"] : media[@"audio"];
-	NSNumber *fileId = [file isKindOfClass:NSDictionary.class] ? file[@"id"] : nil;
-	if (![fileId isKindOfClass:NSNumber.class] || ![m[@"id"] isKindOfClass:NSNumber.class])
-		return nil;
-
-	NSString *fileName = TGMusicString(media[@"file_name"]);
-	NSString *title = TGMusicString(media[@"title"]);
-	if (!title.length)
-		title = voice ? TGStr_Message_Audio()
-					  : (fileName.length
-								? [fileName.lastPathComponent stringByDeletingPathExtension]
-								: TGStr_Attachment_Audio());
-
-	NSDictionary *sender = [m[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? m[@"sender_id"]
-		: nil;
-
-	id cover = media[@"album_cover_thumbnail"][@"file"][@"id"];
-	NSNumber *coverId = (!voice && [cover isKindOfClass:NSNumber.class]) ? cover : @0;
-
-	return @{
-		TGMusicTrackMessageId : m[@"id"],
-		TGMusicTrackChatId : m[@"chat_id"] ?: @0,
-		TGMusicTrackFileId : fileId,
-		TGMusicTrackTitle : title,
-		TGMusicTrackPerformer : TGMusicString(media[@"performer"]),
-		TGMusicTrackFileName : fileName,
-		TGMusicTrackDuration : media[@"duration"] ?: @0,
-		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
-		TGMusicTrackSender : TGMusicRawMessageSenderName(sender,
-			[m[@"is_outgoing"] boolValue], chatTitle),
-		TGMusicTrackDate : m[@"date"] ?: @0,
-		TGMusicTrackAlbumCoverId : coverId,
-	};
++ (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
+	return TGMusicTrackFromTDMessage(TGMessageModel(message), chatId, nil);
 }
 
 #pragma mark - state
@@ -411,7 +359,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	int64_t chatId = [track[TGMusicTrackChatId] longLongValue];
 	int64_t messageId = [track[TGMusicTrackMessageId] longLongValue];
 	BOOL voice = [track[TGMusicTrackIsVoice] boolValue];
-	NSString *filter = voice ? @"searchMessagesFilterVoiceNote" : @"searchMessagesFilterAudio";
+	TDSearchMessagesFilter *filter = voice ? [[TDSearchMessagesFilterVoiceNote alloc] init] : [[TDSearchMessagesFilterAudio alloc] init];
 
 	_playlistLoading = YES;
 	NSString *chatTitle = _chatTitle;
@@ -419,7 +367,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	[TGMessageService sharedMessagesInChat:chatId
 								 topicId:0
 								   query:@""
-							  filterName:filter
+							  filter:filter
 						   fromMessageId:0
 								   limit:kPlaylistLimit
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
@@ -442,10 +390,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 
 								  NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:messages.count];
 								  for (TDMessage *message in [messages reverseObjectEnumerator]) {
-									  NSDictionary *raw = message.rawJSON;
-									  if (!raw)
-										  continue;
-									  NSDictionary *entry = TGMusicTrackFromRawMessage(raw, chatTitle);
+									  NSDictionary *entry = TGMusicTrackFromTDMessage(message, chatId, chatTitle);
 									  if (!entry)
 										  continue;
 									  [tracks addObject:[strongSelf named:entry]];

@@ -2,6 +2,8 @@
 #import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
+#import "TGChatListChoice.h"
 #import "TGClient+ChatManagement.h"
 #import "TDError.h"
 #import "TGChatListViewControllerInternal.h"
@@ -191,15 +193,11 @@
 		}
 		NSMutableArray *items = [NSMutableArray array];
 		NSMutableArray *ids = [NSMutableArray array];
-		for (id entry in (TGReplyArray(reply))) {
-			NSDictionary *list = TGReplyDictionary(entry);
-			if (![list[@"list"] isKindOfClass:[NSNumber class]])
-				continue;
-			NSInteger listId = [list[@"list"] integerValue];
+		for (TGChatListChoice *choice in reply) {
+			TGChatListId listId = choice.listId;
 			if (listId == TGChatListMain || listId == TGChatListArchive)
 				continue;
-			[items addObject:@{@"title" : (TGReplyString(list[@"title"])
-									   ?: TGStr_ChatListFolder_DefaultTitle()),
+			[items addObject:@{@"title" : choice.title,
 				@"icon" : @"folder"}];
 			[ids addObject:@(listId)];
 		}
@@ -242,13 +240,11 @@
 
 	NSMutableArray *items = [NSMutableArray array];
 	NSMutableArray *ids = [NSMutableArray array];
-	for (id entry in folders) {
-		NSDictionary *folder = TGReplyDictionary(entry);
-		NSInteger listId = [folder[@"id"] integerValue];
+	for (TDChatFolderInfo *folder in folders) {
+		NSInteger listId = folder.identifier;
 		if (!listId)
 			continue;
-		[items addObject:@{@"title" : (TGReplyString(folder[@"title"])
-								   ?: TGStr_ChatListFolder_DefaultTitle()),
+		[items addObject:@{@"title" : TGChatFolderTitle(folder),
 			@"icon" : @"folder"}];
 		[ids addObject:@(listId)];
 	}

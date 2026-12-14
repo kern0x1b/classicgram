@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
@@ -6,6 +7,7 @@
 #import "TGSecretChatService.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 #import "TGClient+ChatState.h"
 #import "TGUserStatusDerivation.h"
 #import "TGStrings.h"
@@ -668,30 +670,25 @@ static void TGCMFinishPrimaryInviteLink(TDChatInviteLink *inviteLink, TDError *e
 
 #pragma mark - send as
 
-- (BOOL)parseMessageSender:(NSDictionary *)sender
+- (BOOL)parseMessageSender:(TDMessageSender *)sender
 				  senderId:(int64_t *)outSenderId
 					isChat:(BOOL *)outIsChat {
-	NSDictionary *dict = [sender isKindOfClass:NSDictionary.class] ? sender : @{};
-	NSString *type = [dict[@"@type"] isKindOfClass:NSString.class] ? dict[@"@type"] : @"";
-	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
-		if (outSenderId)
-			*outSenderId = TGTDLibInt64(dict[@"chat_id"]);
-		if (outIsChat)
-			*outIsChat = YES;
-		return YES;
-	}
-	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderUser) {
-		if (outSenderId)
-			*outSenderId = TGTDLibInt64(dict[@"user_id"]);
-		if (outIsChat)
-			*outIsChat = NO;
-		return YES;
+	int64_t senderId = 0;
+	BOOL isChat = NO;
+	BOOL known = NO;
+	if ([sender isKindOfClass:TDMessageSenderChat.class]) {
+		senderId = ((TDMessageSenderChat *)sender).chatId;
+		isChat = YES;
+		known = YES;
+	} else if ([sender isKindOfClass:TDMessageSenderUser.class]) {
+		senderId = ((TDMessageSenderUser *)sender).userId;
+		known = YES;
 	}
 	if (outSenderId)
-		*outSenderId = 0;
+		*outSenderId = senderId;
 	if (outIsChat)
-		*outIsChat = NO;
-	return NO;
+		*outIsChat = isChat;
+	return known;
 }
 
 - (void)availableMessageSendersForChat:(int64_t)chatId
@@ -897,7 +894,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
 									  return;
 								  }
-								  BOOL canSend = [[permissions flagDictionary][@"can_send_basic_messages"] boolValue];
+								  BOOL canSend = permissions.canSendBasicMessages;
 								  int64_t supergroupId = TGCMSupergroupIdOf(chat);
 								  if (!isChannel && supergroupId) {
 									  [innerSelf sendFunction:[[TDGetSupergroupFullInfo alloc]
@@ -1125,7 +1122,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			TGClient *loader = weakLoader;
 			if (!loader)
 				return;
-			if (error.code == 404) {
+			if (error.code == TGTDLibErrorCodeNotFound) {
 				loader.chatListComplete = YES;
 				NSLog(@"TGClient: chat list complete (%lu)",
 					(unsigned long)loader.chatsById.count);

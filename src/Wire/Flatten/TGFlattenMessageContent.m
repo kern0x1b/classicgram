@@ -2,6 +2,7 @@
 #import "TGBase64.h"
 #import "TDMessageContent.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 #import "TGFlattenValues.h"
 
 static NSDictionary *TGFMCDict(id value) {
@@ -10,10 +11,6 @@ static NSDictionary *TGFMCDict(id value) {
 
 static NSArray *TGFMCArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSString *TGFMCString(id value) {
-	return [value isKindOfClass:[NSString class]] ? value : @"";
 }
 
 static NSNumber *TGFMCNumber(id value) {
@@ -30,11 +27,11 @@ TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
 	return [[TDMessageSelfDestructTypeTimer alloc] initWithSelfDestructTime:(int32_t)seconds];
 }
 
-BOOL TGMCHasMediaInfo(NSDictionary *message) {
-	NSDictionary *content = TGFMCDict(TGFlattenDictOf(message)[@"content"]);
-	if (![TGFlattenCollectionOf(content) count])
+BOOL TGMCHasMediaInfo(TDMessage *message) {
+	TDMessageContent *content = message.content;
+	if (!content)
 		return NO;
-	switch (TDMessageContentKindForTypeName(TGFMCString(TGFlattenDictOf(content)[@"@type"]))) {
+	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
 		case TDMessageContentKindMessageVideo:
 		case TDMessageContentKindMessageAnimation:

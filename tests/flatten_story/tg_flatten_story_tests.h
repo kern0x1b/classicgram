@@ -15,9 +15,9 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void);
 
 
 TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void);
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void);
-TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void);
+
+TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 
 #endif

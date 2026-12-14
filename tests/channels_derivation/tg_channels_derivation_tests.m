@@ -78,39 +78,3 @@ TGTestOutcome TGChannelsDerivationTestDecodesBoostLinkAndLinkInfo(void) {
 
 	return outcome;
 }
-
-TGTestOutcome TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
-		@"id" : @(-1001),
-		@"title" : @"Daily News",
-		@"photo" : TDFixtureJSON(@"chatPhotoInfo", @{
-			@"small" : TDFixtureJSON(@"file", @{ @"id" : @812}),
-		}),
-	})];
-	NSDictionary *entry = TGChannelsSimilarChatEntry(chat);
-
-	TGTestExpectEqualLongLong(&outcome, [entry[@"id"] longLongValue], -1001, "the entry must carry the chat identifier");
-	TGTestExpectTrue(&outcome, [entry[@"title"] isEqualToString:@"Daily News"], "the entry must carry the title");
-	TGTestExpectEqualInteger(&outcome, [entry[@"photoFileId"] integerValue], 812,
-			"the entry must carry the small photo file identifier");
-
-	return outcome;
-}
-
-TGTestOutcome TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChat *chat = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
-		@"id" : @(-1002),
-		@"title" : @"No Photo",
-	})];
-	NSDictionary *entry = TGChannelsSimilarChatEntry(chat);
-
-	TGTestExpectEqualInteger(&outcome, [entry[@"photoFileId"] integerValue], 0,
-			"a chat without a photo must report the zero file identifier the consumers check for");
-	TGTestExpectTrue(&outcome, [entry[@"title"] isEqualToString:@"No Photo"], "the title must still be carried");
-
-	return outcome;
-}

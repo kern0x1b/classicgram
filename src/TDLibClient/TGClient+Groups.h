@@ -6,8 +6,13 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDError;
 @class TDUser;
 @class TDCanTransferOwnershipResult;
+@class TDChatAdministratorRights;
+@class TDProfileTab;
 @class TDCheckChatUsernameResult;
 @class TDReportChatResult;
+@class TGGroupMemberRow;
+@class TGPublicChatEntry;
+@class TDChatInviteLinkCount;
 
 @interface TGClient (Groups)
 
@@ -22,24 +27,21 @@ NS_ASSUME_NONNULL_BEGIN
 				filter:(NSString * _Nullable)filter
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *members, NSInteger totalCount, TDError *_Nullable error))completion;
+			completion:(void (^ _Nullable)(NSArray<TGGroupMemberRow *> *members, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)searchMembersInGroup:(int64_t)chatId
 					   query:(NSString *)query
 					  filter:(NSString * _Nullable)filter
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *members, TDError *_Nullable error))completion;
+				  completion:(void (^ _Nullable)(NSArray<TGGroupMemberRow *> *members, TDError *_Nullable error))completion;
 
 - (void)mentionCandidatesInGroup:(int64_t)chatId
 						   query:(NSString *)query
 						   limit:(NSInteger)limit
 					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion;
 
-- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member;
+- (TGGroupMemberRow *)memberRowForChatMember:(TDChatMember *)member;
 
-- (NSArray *)administratorRightKeys;
-
-- (NSArray *)memberPermissionKeys;
 
 - (void)groupMemberCount:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
@@ -61,7 +63,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)promoteMember:(int64_t)userId
 			  inGroup:(int64_t)chatId
-			   rights:(NSDictionary *)rights
+			   rights:(TDChatAdministratorRights *)rights
 		  customTitle:(NSString *)customTitle
 		   completion:(void (^ _Nullable)(TDError *_Nullable statusError, TDError *_Nullable tagError))completion;
 
@@ -81,15 +83,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setGroup:(int64_t)chatId hasAutomaticTranslation:(BOOL)enabled
 			 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setGroup:(int64_t)chatId mainProfileTab:(NSString *)tab
+- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTab *)tab
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
+- (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray<TGPublicChatEntry *> *chats, TDError *_Nullable error))completion;
 
 #pragma mark - invite links
 
 - (void)inviteLinkCountsInGroup:(int64_t)chatId
-					 completion:(void (^ _Nullable)(NSArray *counts, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<TDChatInviteLinkCount *> *counts, TDError *_Nullable error))completion;
 
 #pragma mark - joining
 

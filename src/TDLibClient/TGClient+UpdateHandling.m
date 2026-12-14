@@ -1,5 +1,8 @@
 #import "TGChatDerivation.h"
+#import "TGPendingFunction.h"
 #import "TGStrings.h"
+#import "TDRuntime.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
@@ -211,7 +214,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		return;
 	NSArray *entries = [self.pendingRequests allValues];
 	[self.pendingRequests removeAllObjects];
-	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: @"request abandoned"].jsonRepresentation;
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: TGStr_Request_Abandoned()].jsonRepresentation;
 	for (NSDictionary *entry in entries) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -278,8 +281,8 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
-		NSString *rtype = [obj[@"@type"] isKindOfClass:NSString.class] ? obj[@"@type"] : @"?";
-		BOOL isResponse = [obj[@"@extra"] isKindOfClass:NSString.class];
+		NSString *rtype = TDTypeNameOf(obj) ?: @"?";
+		BOOL isResponse = TDExtraOf(obj) != nil;
 		NSString *key = isResponse ? [rtype stringByAppendingString:@" (response)"] : rtype;
 		[self.bridgeCountsLock lock];
 		NSNumber *n = self.bridgeRecvCounts[key];
@@ -287,8 +290,8 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		[self.bridgeCountsLock unlock];
 	}
 
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class]) {
+	NSString *extra = TDExtraOf(obj);
+	if (extra) {
 		NSDictionary *entry = self.pendingRequests[extra];
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion) {
@@ -298,7 +301,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			return;
 		}
 	}
-	NSString *type = obj[@"@type"];
+	NSString *type = TDTypeNameOf(obj);
 
 	static NSMutableSet *seen = nil;
 	if (!seen)
@@ -310,9 +313,14 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
+		TGUpdateGroup group = TGUpdateGroupForKind(kind);
+		if (group == TGUpdateGroupIgnored) {
+			[self dispatchUpdate:obj typed:nil group:group];
+			return;
+		}
 		TDUpdate *update = prepared ? preparedUpdate : [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 		if (update)
-			[self dispatchUpdate:obj typed:update group:TGUpdateGroupForKind(kind)];
+			[self dispatchUpdate:obj typed:update group:group];
 		return;
 	}
 	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;
@@ -322,9 +330,9 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			[self handleErrorObject:error];
 		return;
 	}
-	if (target == TDUser.class && obj[@"phone_number"]) {
+	if (target == TDUser.class) {
 		TDUser *user = [TDUser decodeJSON:obj source:TGDecodeSourceUpdate];
-		if (user)
+		if (user.phoneNumber.length)
 			[self handleMeUser:user];
 	}
 }
@@ -380,12 +388,12 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 
 - (void)dispatchChatMessageSenderUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
 	[self applyChatUpdate:typed];
-	NSNumber *senderChatId = obj[@"chat_id"];
+	TDUpdateChatMessageSender *update = (TDUpdateChatMessageSender *)typed;
 	int64_t senderId = 0;
 	BOOL isChat = NO;
-	[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
-	if (senderChatId)
-		[TGChatMessageSenderDidChange postObject:senderChatId chatId:senderChatId.longLongValue senderId:senderId isChat:isChat];
+	[self parseMessageSender:update.messageSenderId senderId:&senderId isChat:&isChat];
+	if (update.chatId)
+		[TGChatMessageSenderDidChange postObject:@(update.chatId) chatId:update.chatId senderId:senderId isChat:isChat];
 }
 
 - (void)dispatchRecentStickersUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -401,12 +409,9 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchAvailableMessageEffectsUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	NSArray *reactionIds = obj[@"reaction_effect_ids"];
-	NSArray *stickerIds = obj[@"sticker_effect_ids"];
-	self.availableEffectReactionIds =
-		[reactionIds isKindOfClass:NSArray.class] ? reactionIds : @[];
-	self.availableEffectStickerIds =
-		[stickerIds isKindOfClass:NSArray.class] ? stickerIds : @[];
+	TDUpdateAvailableMessageEffects *update = (TDUpdateAvailableMessageEffects *)typed;
+	self.availableEffectReactionIds = update.reactionEffectIds;
+	self.availableEffectStickerIds = update.stickerEffectIds;
 }
 
 - (void)dispatchTextCompositionStylesUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -555,7 +560,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 
 - (void)handleMeUser:(TDUser *)user {
 	self.me = user;
-	NSLog(@"TGClient: signed in as user %lld", user.identifier);
+	NSLog(@"TGClient: signed in as user %lld", (long long)user.identifier);
 	[[TGAccountManager shared] rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
@@ -1181,22 +1186,17 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDChatFolderInfo *folder in update.chatFolders) {
-		[out addObject:@{@"id" : @(folder.identifier),
-			@"title" : folder.name.text.text ?: @""}];
-	}
-	self.folders = out;
+	self.folders = update.chatFolders;
 	self.folderTagsEnabled = update.areTagsEnabled;
 	self.mainChatListPosition = update.mainChatListPosition;
-	NSLog(@"TGClient: %lu folders", (unsigned long)out.count);
+	NSLog(@"TGClient: %lu folders", (unsigned long)self.folders.count);
 	[self saveCachedFolders];
 	[self refreshFolderTagDefinitions];
 }
 
 - (void)handleErrorObject:(TDError *)error {
 	NSLog(@"TGClient: ERROR code=%d msg=%@", error.code, error.message);
-	if (error.code == 404)
+	if (error.code == TGTDLibErrorCodeNotFound)
 		return;
 	NSLog(@"TGClient: error: %@", error.rawJSON);
 	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError(error.code, error.message);
@@ -1330,8 +1330,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 - (void)flushPreInitRequests {
 	NSArray *held = self.preInitRequests;
 	self.preInitRequests = nil;
-	for (NSDictionary *request in held)
-		[self send:request];
+	for (TGPendingFunction *pending in held)
+		[self dispatchFunction:pending.function extra:pending.extra];
 }
 
 - (void)sendTdlibParameters {
@@ -1367,8 +1367,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		deviceModel:dev.model ?: @"iPhone"
 		systemVersion:dev.systemVersion ?: @"7.1.2"
 		applicationVersion:@"1.16.48"];
-	[self sendUnguarded:[parameters jsonRepresentation]];
-	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
+	[self sendUnguarded:parameters];
+	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]]];
 }
 
 @end

@@ -7,10 +7,12 @@
 #import "TGDatabaseEncryptionKey.h"
 
 @class TDFunction;
+@class TDChatFolderInfo;
 @class TDChat;
 @class TDMessage;
 @class TDUser;
 @class TDTextEntity;
+@class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -61,8 +63,6 @@ NSString *TGSavedMessagesTitle(void);
 extern "C" {
 #endif
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
-NSString *TGTDLibTypeOf(id _Nullable object);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
@@ -133,7 +133,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *archivedChats;
 
-@property (nonatomic, readonly) NSArray *folders;
+@property (nonatomic, readonly) NSArray<TDChatFolderInfo *> *folders;
 
 @property (nonatomic, readonly) BOOL folderTagsEnabled;
 
@@ -154,8 +154,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)saveCachedChats;
 - (void)clearCachedChats;
 
-- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *result))completion;
-- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
 
 #pragma mark - files
 
@@ -170,7 +168,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)sendPhoneNumber:(NSString *)phoneNumber;
 - (void)setTdlibLogVerbosity:(NSInteger)level;
 
-- (void)send:(NSDictionary *)request;
+- (void)send:(TDFunction *)function;
 
 - (void)resetBridgeCounts;
 - (void)logBridgeCounts;

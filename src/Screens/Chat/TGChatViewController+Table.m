@@ -1,4 +1,5 @@
 #import "TGClient+UpdateHandling.h"
+#import "TDLib.h"
 #import "TGBubbleReuseIdentifier.h"
 #import "TGDurationText.h"
 #import "TGChatViewController.h"

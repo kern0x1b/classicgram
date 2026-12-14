@@ -17,7 +17,7 @@ NSArray<TGBoost *> *TGBoostersWithPageAppended(NSArray<TGBoost *> *existing, NSA
 		if (key.length) {
 			if ([known containsObject:key])
 				continue;
-			[known addObject:key];
+			[known addObject:booster.identifier];
 		}
 		[fresh addObject:booster];
 	}

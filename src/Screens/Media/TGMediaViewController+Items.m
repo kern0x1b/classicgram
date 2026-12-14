@@ -415,20 +415,20 @@ NSArray *TGMediaScopeTitles(void) {
 	return titles;
 }
 
-NSString *TGMediaFilterForScope(NSInteger scope) {
+TDSearchMessagesFilter *TGMediaFilterForScope(NSInteger scope) {
 	switch (scope) {
 		case TGMediaScopeFiles:
-			return @"searchMessagesFilterDocument";
+			return [[TDSearchMessagesFilterDocument alloc] init];
 		case TGMediaScopeLinks:
-			return @"searchMessagesFilterUrl";
+			return [[TDSearchMessagesFilterUrl alloc] init];
 		case TGMediaScopeMusic:
-			return @"searchMessagesFilterAudio";
+			return [[TDSearchMessagesFilterAudio alloc] init];
 		case TGMediaScopeGifs:
-			return @"searchMessagesFilterAnimation";
+			return [[TDSearchMessagesFilterAnimation alloc] init];
 		case TGMediaScopeVoice:
-			return @"searchMessagesFilterVoiceAndVideoNote";
+			return [[TDSearchMessagesFilterVoiceAndVideoNote alloc] init];
 		default:
-			return @"searchMessagesFilterPhotoAndVideo";
+			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
 	}
 }
 
