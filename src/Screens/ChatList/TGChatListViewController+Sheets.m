@@ -55,7 +55,8 @@
 #import "TGContactsService.h"
 @implementation TGChatListViewController (Sheets)
 
-- (void)composeTapped {
+- (void)composeTapped:(UIView *)source {
+	[self anchorSheetToView:source];
 	[self closeOpenSwipeCellAnimated:NO];
 	self.sheetItems = @[
 		@{@"kind" : @"newMessage", @"title" : TGStr_Compose_NewMessage()},
@@ -68,12 +69,22 @@
 	UITabBar *tabBar = [self.tabBarController isKindOfClass:UITabBarController.class]
 		? self.tabBarController.tabBar
 		: nil;
-	if (tabBar)
+	if (tabBar && UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad)
 		[sheet showFromTabBar:tabBar];
-	else {
-		UIView *view = self.view;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
-	}
+	else
+		[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+}
+
+- (void)anchorSheetToView:(UIView *)view {
+	self.sheetAnchorRect = [view convertRect:view.bounds toView:self.view];
+}
+
+- (void)anchorSheetToRowAtIndexPath:(NSIndexPath *)path {
+	self.sheetAnchorRect = [self.tableView convertRect:[self.tableView rectForRowAtIndexPath:path] toView:self.view];
+}
+
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier {
+	self.sheetAnchorRect = [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:self.view];
 }
 
 - (void)presentSheetForItemsWithTitle:(NSString *)title cancelTitle:(NSString *)cancelTitle {
@@ -93,7 +104,8 @@
 	[self presentSheet:sheet];
 }
 
-- (void)foldersTapped {
+- (void)foldersTapped:(UIView *)source {
+	[self anchorSheetToView:source];
 	NSArray *folders = [self folderList];
 
 	NSMutableArray *items = [NSMutableArray array];

@@ -47,6 +47,7 @@
 }
 
 - (void)showActionsForChatAtIndexPath:(NSIndexPath *)path {
+	[self anchorSheetToRowAtIndexPath:path];
 	if (self.searchResults || self.tableView.editing || self.multiSelecting)
 		return;
 

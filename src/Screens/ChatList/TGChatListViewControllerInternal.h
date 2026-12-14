@@ -24,6 +24,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate, TGChatListFolderStripDelegate, TGChatListStoryTrayDelegate>
 @property (nonatomic, strong) TGChatListListBridge *list;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
@@ -155,10 +156,13 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController (Sheets)
 
-- (void)composeTapped;
+- (void)composeTapped:(UIView *)source;
 - (void)presentSheet:(UIActionSheet *)sheet;
+- (void)anchorSheetToView:(UIView *)view;
+- (void)anchorSheetToRowAtIndexPath:(NSIndexPath *)path;
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier;
 - (void)presentSheetForItemsWithTitle:(NSString *)title cancelTitle:(NSString *)cancelTitle;
-- (void)foldersTapped;
+- (void)foldersTapped:(UIView *)source;
 - (void)listOptionsTapped;
 - (void)actionsTapped;
 - (void)archiveOptionsTapped;
