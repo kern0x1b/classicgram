@@ -102,8 +102,8 @@ export default (
       <Cell id="faq" title={{key: "Settings.FAQ"}} accessory="disclosure" onPress={delegate.openFAQ} />
       <Cell id="privacy_policy" title={{key: "Permissions.PrivacyPolicy"}} accessory="disclosure" onPress={delegate.openPrivacyPolicy} />
     </Section>
-    <Section id="logout">
-      <Cell id="logout" title={{key: "Settings.Logout"}} destructive={true} hiddenWhen={dto.isEditing} onPress={delegate.confirmLogout} />
+    <Section id="logout" when={dto.isEditing}>
+      <Cell id="logout" title={{key: "Settings.Logout"}} destructive={true} onPress={delegate.confirmLogout} />
     </Section>
   </Screen>
 );
