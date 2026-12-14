@@ -19,6 +19,7 @@
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
+#import "TGNotificationScope.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+Bots.h"
@@ -40,22 +41,6 @@
 =======
 >>>>>>> origin/issue-60-layers
 
-static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
-	if ([scope isEqualToString:@"groups"])
-		return [[TDNotificationSettingsScopeGroupChats alloc] init];
-	if ([scope isEqualToString:@"channels"])
-		return [[TDNotificationSettingsScopeChannelChats alloc] init];
-	return [[TDNotificationSettingsScopePrivateChats alloc] init];
-}
-
-static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
-	if (scope.kind == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats)
-		return @"groups";
-	if (scope.kind == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats)
-		return @"channels";
-	return @"private";
-}
-
 @implementation TGClient (ChatState)
 
 #pragma mark - account settings
@@ -63,22 +48,23 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 #pragma mark - effective mute state
 
 - (BOOL)effectiveMutedForChat:(TDChat *)chat {
-	NSNumber *scopeDefault = self.scopeMuteForByScope[TGChatNotificationScope(chat)];
+	NSNumber *scopeDefault = self.scopeMuteForByScope[@(TGChatNotificationScope(chat))];
 	return TGChatIsMuted(chat, scopeDefault.longLongValue);
 }
 
-- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(NSString *)scope {
-	if ([self.scopeMuteForByScope[scope] isEqual:muteFor])
+- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(TDNotificationSettingsScopeKind)scope {
+	if ([self.scopeMuteForByScope[@(scope)] isEqual:muteFor])
 		return;
-	self.scopeMuteForByScope[scope] = muteFor;
+	self.scopeMuteForByScope[@(scope)] = muteFor;
 	[self rebuildChats];
-	[TGScopeNotificationSettingsDidChange postObject:self scope:scope];
+	[TGScopeNotificationSettingsDidChange postObject:self scope:(int32_t)scope];
 }
 
 - (void)loadNotificationScopeDefaults {
-	for (NSString *scope in @[ @"private", @"groups", @"channels" ]) {
+	for (NSNumber *scopeKind in TGNotificationScopeKinds()) {
+		TDNotificationSettingsScopeKind scope = scopeKind.integerValue;
 		__weak typeof(self) weakSelf = self;
-		[self tdGetScopeNotificationSettingsWithScope:TGScopeObject(scope) completion:^(TDScopeNotificationSettings *settings, TDError *error) {
+		[self tdGetScopeNotificationSettingsWithScope:TGNotificationScopeObject(scope) completion:^(TDScopeNotificationSettings *settings, TDError *error) {
 			TGClient *strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
@@ -88,7 +74,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 }
 
 - (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)typed {
-	[self storeScopeDefaultMuteFor:@(typed.notificationSettings.muteFor) forScope:TGScopeNameOf(typed.scope)];
+	[self storeScopeDefaultMuteFor:@(typed.notificationSettings.muteFor) forScope:typed.scope.kind];
 }
 
 - (void)accountTtlWithCompletion:(void (^)(BOOL ok, NSInteger days))completion {

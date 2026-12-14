@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TDNotificationSettingsScope.h"
 
 @class TDChat;
 @class TDError;
@@ -43,7 +44,7 @@ typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
 - (void)refreshOutgoingReadStateForChat:(int64_t)chatId
 							 completion:(void (^_Nullable)(long long lastReadId))completion;
 - (BOOL)effectiveMutedForChat:(TDChat *)chat;
-- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(NSString *)scope;
+- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(TDNotificationSettingsScopeKind)scope;
 - (void)loadNotificationScopeDefaults;
 - (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)update;
 

@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDNotificationSettingsScope.h"
 
 @class TDChat;
 @class TDChatFolder;
@@ -21,7 +22,7 @@ BOOL TGChatIsPinnedInMain(TDChat *chat);
 BOOL TGChatIsPinnedInArchive(TDChat *chat);
 void TGChatsSplitByList(NSArray<TDChat *> *chats, NSMutableArray<TDChat *> *main, NSMutableArray<TDChat *> *archived);
 
-NSString *TGChatNotificationScope(TDChat *chat);
+TDNotificationSettingsScopeKind TGChatNotificationScope(TDChat *chat);
 BOOL TGChatIsMuted(TDChat *chat, long long scopeDefaultMuteFor);
 
 NSNumber *_Nullable TGChatPhotoFileId(TDChat *chat, int64_t savedChatId);
