@@ -37,6 +37,7 @@ public enum GenerationError: Error, CustomStringConvertible {
     case unsupportedInt64(String)
     case emptyAbstractType(String)
     case ambiguousResultType(String)
+    case unexpectedHeader(String)
 
     public var description: String {
         switch self {
@@ -45,6 +46,7 @@ public enum GenerationError: Error, CustomStringConvertible {
         case .unsupportedInt64(let name): return "int64 inside \(name) is not supported"
         case .emptyAbstractType(let name): return "abstract type \(name) has no constructors"
         case .ambiguousResultType(let name): return "non-abstract type \(name) has more than one constructor"
+        case .unexpectedHeader(let path): return "generated file \(path) does not start with the import header"
         }
     }
 }
@@ -118,10 +120,16 @@ public struct Generator {
             let name = Naming.typeName(function.name)
             files.append(GeneratedFile(
                 path: "Functions/\(name).swift",
-                text: try emitter.structFile(name: name, discriminator: function.name, fields: function.fields)
+                text: try emitter.functionFile(
+                    name: name,
+                    discriminator: function.name,
+                    fields: function.fields,
+                    response: function.resultType
+                )
             ))
         }
         files.append(GeneratedFile(path: "Support/TdCoding.swift", text: Emitter.support))
+        files.append(GeneratedFile(path: "Support/TdFunction.swift", text: Emitter.functionProtocol))
 
         let objectVariants = variants.values.flatMap { $0 }
         let objectFields = (objectVariants + objects).flatMap(\.fields)
@@ -138,6 +146,19 @@ public struct Generator {
             optionalFunctionFields: functionFields.filter(\.isOptional).count
         )
         return Generation(files: files, summary: summary)
+    }
+
+    public func writeSingleFile(to file: URL) throws -> GenerationSummary {
+        let generation = try generate()
+        let header = "import Foundation\n\n"
+        var text = header
+        for generated in generation.files {
+            guard generated.text.hasPrefix(header) else { throw GenerationError.unexpectedHeader(generated.path) }
+            text += String(generated.text.dropFirst(header.count))
+        }
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: file, atomically: false, encoding: .utf8)
+        return generation.summary
     }
 
     public func write(to directory: URL) throws -> GenerationSummary {
@@ -200,6 +221,15 @@ struct Emitter {
             }
             return value
         }
+    }
+
+    """
+
+    static let functionProtocol = """
+    import Foundation
+
+    public protocol TDFunction: Encodable, Sendable {
+        associatedtype Response: Decodable & Sendable
     }
 
     """
@@ -302,6 +332,20 @@ struct Emitter {
         w.line("import Foundation")
         w.line()
         try structBody(&w, name: name, discriminator: discriminator, fields: fields)
+        return w.text
+    }
+
+    func functionFile(name: String, discriminator: String, fields: [Field], response: String) throws -> String {
+        let responseName = Naming.typeName(response)
+        guard declared.contains(responseName) else { throw GenerationError.unknownType(response) }
+        var w = SourceWriter()
+        w.line("import Foundation")
+        w.line()
+        try structBody(&w, name: name, discriminator: discriminator, fields: fields)
+        w.line()
+        w.open("extension \(name): TDFunction {")
+        w.line("public typealias Response = \(responseName)")
+        w.close()
         return w.text
     }
 
