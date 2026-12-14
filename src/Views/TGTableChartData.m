@@ -9,10 +9,15 @@ static BOOL TGTableChartTextsEqual(NSString *first, NSString *second) {
 @implementation TGTableChartData
 
 + (instancetype)dataWithPoints:(NSArray *)points leftDate:(NSString *)leftDate rightDate:(NSString *)rightDate {
+	return [self dataWithPoints:points leftDate:leftDate rightDate:rightDate inset:0];
+}
+
++ (instancetype)dataWithPoints:(NSArray *)points leftDate:(NSString *)leftDate rightDate:(NSString *)rightDate inset:(CGFloat)inset {
 	TGTableChartData *data = [[self alloc] init];
 	data->_points = [points copy];
 	data->_leftDate = [leftDate copy];
 	data->_rightDate = [rightDate copy];
+	data->_inset = inset;
 	return data;
 }
 
@@ -26,7 +31,8 @@ static BOOL TGTableChartTextsEqual(NSString *first, NSString *second) {
 	TGTableChartData *other = (TGTableChartData *)data;
 	return [self.points isEqualToArray:other.points]
 		&& TGTableChartTextsEqual(self.leftDate, other.leftDate)
-		&& TGTableChartTextsEqual(self.rightDate, other.rightDate);
+		&& TGTableChartTextsEqual(self.rightDate, other.rightDate)
+		&& self.inset == other.inset;
 }
 
 @end

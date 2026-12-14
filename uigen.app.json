@@ -148,6 +148,8 @@
     "storage": {"$ref": "screens/storage/storage.tsx"},
     "new_contact": {"$ref": "screens/contacts/new_contact.tsx"},
     "topic_compose": {"$ref": "screens/chat/topic_compose.tsx"},
-    "chat_link_edit": {"$ref": "screens/business/chat_link_edit.tsx"}
+    "chat_link_edit": {"$ref": "screens/business/chat_link_edit.tsx"},
+    "message_statistics": {"$ref": "screens/profile/message_statistics.tsx"},
+    "story_statistics": {"$ref": "screens/stories/story_statistics.tsx"}
   }
 }

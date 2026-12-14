@@ -52,7 +52,7 @@ declare module "uigen" {
     destructive?: boolean;
     detail?: TextValue;
     detailLines?: number;
-    detailStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
+    detailStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     detailTone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     disclosed?: boolean;
     enabled?: boolean;
@@ -72,7 +72,7 @@ declare module "uigen" {
     subtitle?: TextValue;
     title: TextValue;
     titleLines?: number;
-    titleStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
+    titleStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     trailing?: TextValue;
     userId?: number;

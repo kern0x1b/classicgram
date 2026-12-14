@@ -78,6 +78,8 @@ static UIFont *UGTableTextFont(UGTableTextStyle style, UIFont *kindDefault) {
 		return [UIFont systemFontOfSize:28];
 	if (style == UGTableTextStyleBold14)
 		return [UIFont boldSystemFontOfSize:14];
+	if (style == UGTableTextStyleBold15)
+		return [UIFont boldSystemFontOfSize:15];
 	if (style == UGTableTextStyleRegular16)
 		return [UIFont systemFontOfSize:16];
 	return kindDefault;
