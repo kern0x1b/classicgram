@@ -13,6 +13,12 @@
 #import "TGNotificationCatalog.h"
 #import "TGContactsService.h"
 
+typedef NS_ENUM(NSInteger, TGInviteLinksAction) {
+	TGInviteLinksActionNone,
+	TGInviteLinksActionMore,
+	TGInviteLinksActionCreate,
+};
+
 @interface TGInviteLinksViewController () <TGInviteLinksListHandler>
 
 @property (nonatomic, strong) TGInviteLinksListBridge *list;
@@ -172,7 +178,7 @@
 		[rows addObject:[self rowWithKind:@"action"
 								   title:title
 								subtitle:nil
-								   extra:@{@"action": @"more"}]];
+								   extra:@{@"action": @(TGInviteLinksActionMore)}]];
 	}
 	return rows;
 }
@@ -190,7 +196,7 @@
 		[rows addObject:[self rowWithKind:@"action"
 								   title:TGStr_InviteLink_Create()
 								subtitle:nil
-								   extra:@{@"action": @"create"}]];
+								   extra:@{@"action": @(TGInviteLinksActionCreate)}]];
 	return rows;
 }
 
@@ -277,10 +283,13 @@
 - (void)selectRequestsModel:(NSDictionary *)model {
 	if (!self.canManage)
 		return;
-	NSString *action = model[@"action"];
-	if ([action isEqualToString:@"more"]) {
-		[self loadMoreRequests];
-		return;
+	switch ((TGInviteLinksAction)[model[@"action"] integerValue]) {
+		case TGInviteLinksActionMore:
+			[self loadMoreRequests];
+			return;
+		case TGInviteLinksActionNone:
+		case TGInviteLinksActionCreate:
+			break;
 	}
 	TDChatJoinRequest *request = model[@"request"];
 	if (request)
@@ -291,10 +300,13 @@
 }
 
 - (void)selectLinksModel:(NSDictionary *)model {
-	NSString *action = model[@"action"];
-	if ([action isEqualToString:@"create"]) {
-		[self createLink];
-		return;
+	switch ((TGInviteLinksAction)[model[@"action"] integerValue]) {
+		case TGInviteLinksActionCreate:
+			[self createLink];
+			return;
+		case TGInviteLinksActionNone:
+		case TGInviteLinksActionMore:
+			break;
 	}
 	TDChatInviteLink *link = model[@"link"];
 	if (link)
