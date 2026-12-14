@@ -11,6 +11,7 @@
 #import "TGCall.h"
 #import "TGCallService.h"
 #import "TGCallTonePlayer.h"
+#import "TGCallAudioRoute.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -18,7 +19,6 @@
 
 @interface TGCallViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) id videoStateChangedObserverToken;
-@property (nonatomic, strong) id routeChangeObserverToken;
 @property (nonatomic, strong) id interruptionObserverToken;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSString *peerName;
@@ -38,13 +38,11 @@
 @property (nonatomic, strong) UIButton *cameraSwitchButton;
 @property (nonatomic, strong) UIButton *muteButton;
 @property (nonatomic, strong) UIButton *speakerButton;
-@property (nonatomic, assign) BOOL speakerOn;
 @property (nonatomic, strong) TGCallTonePlayer *tones;
 @property (nonatomic, strong) UIButton *endButton;
 @property (nonatomic, strong) UIButton *acceptButton;
 @property (nonatomic, strong) NSTimer *ticker;
 @property (nonatomic, assign) BOOL dismissing;
-@property (nonatomic, assign) BOOL proximityWasEnabled;
 @property (nonatomic, assign) BOOL idleTimerWasDisabled;
 @property (nonatomic, assign) int32_t lastCallId;
 @property (nonatomic, assign) BOOL wasEstablished;
@@ -296,19 +294,21 @@
 	}];
 
 	__weak typeof(self) weakSelfForRoute = self;
-	self.routeChangeObserverToken = [TGAVAudioSessionRouteChange observeObject:nil queue:nil block:^{
-		__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
-		if (!strongSelf)
-			return;
-		[strongSelf audioRouteDidChange];
-	}];
-
 	self.interruptionObserverToken = [TGAVAudioSessionInterruption observeObject:nil queue:nil block:^(TGAVAudioSessionInterruptionPayload *payload) {
 		__strong typeof(weakSelfForRoute) strongSelf = weakSelfForRoute;
 		if (!strongSelf)
 			return;
 		[strongSelf audioSessionInterruptionDidChange:payload];
 	}];
+
+	__weak typeof(self) weakSelfForSpeaker = self;
+	[TGCall shared].audioRoute.onSpeakerChanged = ^(BOOL speaker) {
+		__strong typeof(weakSelfForSpeaker) strongSelf = weakSelfForSpeaker;
+		if (strongSelf == nil || strongSelf.dismissing)
+			return;
+		[strongSelf.speakerButton setTitle:TGStr_Call_Speaker() forState:UIControlStateNormal];
+		strongSelf.speakerButton.selected = speaker;
+	};
 
 	TGCallState current = [TGCall shared].state;
 	if (self.outgoing && current != TGCallStatePending && current != TGCallStateExchangingKeys && current != TGCallStateConnecting && current != TGCallStateEstablished)
@@ -371,13 +371,8 @@
 	[self.ticker invalidate];
 	self.ticker = nil;
 	[self.tones stop];
-	if (self.speakerOn) {
-		self.speakerOn = NO;
-		AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-		[session overrideOutputAudioPort:AVAudioSessionPortOverrideNone
-								   error:nil];
-	}
-	[self setProximityEnabled:NO];
+	[[TGCall shared].audioRoute reset];
+	[TGCall shared].audioRoute.onSpeakerChanged = nil;
 	[UIApplication sharedApplication].idleTimerDisabled = self.idleTimerWasDisabled;
 	if ([TGCall shared].onStateChanged != nil)
 		[TGCall shared].onStateChanged = nil;
@@ -387,8 +382,6 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.peerMediaStateObserver];
 		self.peerMediaStateObserver = nil;
 	}
-	if (self.routeChangeObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.routeChangeObserverToken];
 	if (self.interruptionObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.interruptionObserverToken];
 	[[TGCall shared] detachVideoViews];
@@ -406,19 +399,6 @@
 	if (self.dismissing)
 		return;
 	[[TGCall shared] switchCamera];
-}
-
-- (void)setProximityEnabled:(BOOL)enabled {
-	UIDevice *device = [UIDevice currentDevice];
-	if (![device respondsToSelector:@selector(setProximityMonitoringEnabled:)])
-		return;
-	if (enabled && !self.proximityWasEnabled) {
-		device.proximityMonitoringEnabled = YES;
-		self.proximityWasEnabled = YES;
-	} else if (!enabled && self.proximityWasEnabled) {
-		device.proximityMonitoringEnabled = NO;
-		self.proximityWasEnabled = NO;
-	}
 }
 
 - (void)dealloc {
@@ -543,7 +523,7 @@
 			[self setEndButtonEnding];
 			self.wasEstablished = YES;
 			[self.tones stop];
-			[self setProximityEnabled:!self.speakerOn];
+			[[TGCall shared].audioRoute updateProximity];
 			[self tick];
 			[self videoStateChanged];
 			[self applyVerificationEmojis];
@@ -622,36 +602,8 @@
 - (void)toggleSpeaker {
 	if (self.dismissing)
 		return;
-	self.speakerOn = !self.speakerOn;
-	[self applySpeakerRoute];
-}
-
-- (void)applySpeakerRoute {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	[session overrideOutputAudioPort:(self.speakerOn
-											 ? AVAudioSessionPortOverrideSpeaker
-											 : AVAudioSessionPortOverrideNone)
-							   error:nil];
-	[self.speakerButton setTitle:TGStr_Call_Speaker() forState:UIControlStateNormal];
-	self.speakerButton.selected = self.speakerOn;
-	if ([TGCall shared].state == TGCallStateEstablished)
-		[self setProximityEnabled:!self.speakerOn];
-	else
-		[self setProximityEnabled:NO];
-}
-
-- (void)audioRouteDidChange {
-	if (self.dismissing)
-		return;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	BOOL speaker = NO;
-	for (AVAudioSessionPortDescription *output in session.currentRoute.outputs)
-		if ([output.portType isEqualToString:TGAVString(AVAudioSessionPortBuiltInSpeaker)])
-			speaker = YES;
-	self.speakerOn = speaker;
-	self.speakerButton.selected = speaker;
-	if ([TGCall shared].state == TGCallStateEstablished)
-		[self setProximityEnabled:!speaker];
+	TGCallAudioRoute *route = [TGCall shared].audioRoute;
+	[route setSpeakerOn:!route.speakerOn];
 }
 
 - (void)audioSessionInterruptionDidChange:(TGAVAudioSessionInterruptionPayload *)payload {
@@ -694,7 +646,7 @@
 	self.endButton.enabled = NO;
 	[self.ticker invalidate];
 	self.ticker = nil;
-	[self setProximityEnabled:NO];
+	[[TGCall shared].audioRoute setProximityEnabled:NO];
 	[TGCall shared].onStateChanged = nil;
 
 	if (self.wasEstablished && self.lastDuration > 0 && self.lastCallId != 0) {
