@@ -1,9 +1,9 @@
-#import <UIKit/UIKit.h>
+#import "TGInstantViewPageController.h"
 
 @class TDPageBlock;
 @class TDTextEntity;
 
-@interface TGInstantViewController : UIViewController <UITableViewDataSource, UITableViewDelegate>
+@interface TGInstantViewController : TGInstantViewPageController <TGInstantViewPageBridge>
 @property (nonatomic, copy) NSString *url;
 @property (nonatomic, copy) NSString *fallbackUrl;
 @property (nonatomic, copy) NSArray<TDPageBlock *> *presetBlocks;
