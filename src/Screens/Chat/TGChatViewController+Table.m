@@ -11,6 +11,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGMusicPlayer.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"

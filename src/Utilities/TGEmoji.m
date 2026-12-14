@@ -1,47 +1,11 @@
 #import "TGEmoji.h"
 #import "TGEmojiPlaceholder.h"
+#import "TGEmojiSubstitution.h"
 #import "TGRichText.h"
 
 #import <CoreText/CoreText.h>
 
 static const CGFloat kTGEmojiUnboundedWidth = 100000.0f;
-
-static NSUInteger gTGEmojiImagesDrawn = 0;
-
-static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
-	if (code < 0x2000)
-		return NO;
-	if (code <= 0x3300)
-		return YES;
-	if (code >= 0xFE00 && code <= 0xFE0F)
-		return YES;
-	if (code >= 0x1F000 && code <= 0x1FBFF)
-		return YES;
-	return code >= 0xE0020 && code <= 0xE007F;
-}
-
-static BOOL TGEmojiScalarIsPictographic(UTF32Char code) {
-	return code >= 0x1F000 && code <= 0x1FBFF;
-}
-
-static BOOL TGEmojiScalarIsInvisible(UTF32Char code) {
-	if (code == 0x200D || code == 0xFE0E || code == 0xFE0F)
-		return YES;
-	if (code >= 0x1F3FB && code <= 0x1F3FF)
-		return YES;
-	return code >= 0xE0020 && code <= 0xE007F;
-}
-
-static NSUInteger TGEmojiAppendScalar(UTF32Char code, unichar *units) {
-	if (code <= 0xFFFF) {
-		units[0] = (unichar)code;
-		return 1;
-	}
-	UTF32Char shifted = code - 0x10000;
-	units[0] = (unichar)(0xD800 + (shifted >> 10));
-	units[1] = (unichar)(0xDC00 + (shifted & 0x3FF));
-	return 2;
-}
 
 static CTFontRef TGEmojiSystemFont(void) {
 	static CTFontRef font = NULL;
@@ -135,77 +99,6 @@ static BOOL TGEmojiSystemDrawsPair(UTF32Char first, UTF32Char second) {
 	return drawn;
 }
 
-static BOOL TGEmojiScalarIsRemovable(UTF32Char code) {
-	if (TGEmojiScalarIsInvisible(code))
-		return YES;
-	return TGEmojiSystemFont() && TGEmojiScalarIsPictographic(code);
-}
-
-static NSString *TGEmojiKeyForScalars(const UTF32Char *scalars, NSUInteger count) {
-	if (count == 1)
-		return [NSString stringWithFormat:@"%x", (unsigned)scalars[0]];
-	return [NSString stringWithFormat:@"%x-%x", (unsigned)scalars[0], (unsigned)scalars[1]];
-}
-
-static NSString *TGEmojiDirectory(void) {
-	static NSString *path = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		path = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"emoji"];
-	});
-	return path;
-}
-
-static NSCache *TGEmojiKnownImagesCache(void) {
-	static NSCache *known = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		known = [[NSCache alloc] init];
-	});
-	return known;
-}
-
-static BOOL TGEmojiHasImage(NSString *key) {
-	NSCache *known = TGEmojiKnownImagesCache();
-
-	NSNumber *cached = [known objectForKey:key];
-	if (cached)
-		return [cached boolValue];
-
-	NSString *path = [[TGEmojiDirectory() stringByAppendingPathComponent:key]
-		stringByAppendingPathExtension:@"png"];
-	BOOL exists = [[NSFileManager defaultManager] fileExistsAtPath:path];
-	[known setObject:[NSNumber numberWithBool:exists] forKey:key];
-	return exists;
-}
-
-static NSCache *TGEmojiImageCache(void) {
-	static NSCache *cache = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		cache = [[NSCache alloc] init];
-		[cache setCountLimit:96];
-	});
-	return cache;
-}
-
-void TGEmojiPurgeImages(void) {
-	[TGEmojiImageCache() removeAllObjects];
-}
-
-static UIImage *TGEmojiImage(NSString *key) {
-	NSCache *cache = TGEmojiImageCache();
-	UIImage *image = [cache objectForKey:key];
-	if (image)
-		return image;
-
-	NSString *path = [[TGEmojiDirectory() stringByAppendingPathComponent:key]
-		stringByAppendingPathExtension:@"png"];
-	image = [UIImage imageWithContentsOfFile:path];
-	if (image)
-		[cache setObject:image forKey:key];
-	return image;
-}
 
 static NSDictionary *TGEmojiPlainAttributes(UIFont *font, UIColor *colour) {
 	id ctFont = CFBridgingRelease(CTFontCreateWithName(
@@ -266,48 +159,26 @@ static void TGEmojiAppendPlain(NSMutableAttributedString *target, NSString *text
 	[target appendAttributedString:chunk];
 }
 
-static NSString *TGEmojiMatchAt(const unichar *units, NSInteger length, NSInteger i, NSInteger size, UTF32Char code, NSInteger *consumed, BOOL *replaceable) {
-	if (!TGEmojiScalarIsCandidate(code)) {
-		*consumed = i + size;
-		return nil;
-	}
 
-	UTF32Char scalars[2] = {code, 0};
-	NSInteger scalarCount = 1;
-	NSInteger end = i + size;
-	if (code >= 0x1F1E6 && code <= 0x1F1FF && end + 1 < length &&
-		units[end] >= 0xD800 && units[end] <= 0xDBFF) {
-		UTF32Char next = ((UTF32Char)(units[end] - 0xD800) << 10) +
-			(units[end + 1] - 0xDC00) + 0x10000;
-		if (next >= 0x1F1E6 && next <= 0x1F1FF) {
-			scalars[1] = next;
-			scalarCount = 2;
-			end += 2;
-		}
-	}
-
-	NSInteger stop = end;
-	while (stop < length &&
-		(units[stop] == 0xFE0F || units[stop] == 0xFE0E))
-		stop++;
-	*consumed = stop;
-
-	BOOL drawable = scalarCount == 2
-		? TGEmojiSystemDrawsPair(scalars[0], scalars[1])
-		: TGEmojiSystemDrawsScalar(code);
-	if (drawable)
-		return nil;
-
-	NSString *key = TGEmojiKeyForScalars(scalars, scalarCount);
-	*replaceable = TGEmojiHasImage(key);
-	if (!*replaceable && !TGEmojiScalarIsRemovable(code))
-		return nil;
-
-	return key;
+TGEmojiGlyphs *TGEmojiSystemGlyphs(void) {
+	static TGEmojiGlyphs *glyphs = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		glyphs = [TGEmojiGlyphs glyphsWithFontAvailable:TGEmojiSystemFont() != NULL
+			draws:^BOOL(const UTF32Char *scalars, NSInteger count) {
+				return count == 2
+					? TGEmojiSystemDrawsPair(scalars[0], scalars[1])
+					: TGEmojiSystemDrawsScalar(scalars[0]);
+			}
+			hasImage:^BOOL(NSString *key) {
+				return TGEmojiHasImage(key);
+			}];
+	});
+	return glyphs;
 }
 
 static BOOL TGEmojiWalk(NSString *text, UIFont *font, UIColor *colour,
-	NSAttributedString *styled, NSMutableArray *paragraphs) {
+	NSAttributedString *styled, NSMutableArray *paragraphs, TGEmojiGlyphs *glyphs) {
 	NSInteger length = text.length;
 	if (!length)
 		return NO;
@@ -350,7 +221,7 @@ static BOOL TGEmojiWalk(NSString *text, UIFont *font, UIColor *colour,
 
 		NSInteger consumed = 0;
 		BOOL replaceable = NO;
-		NSString *key = TGEmojiMatchAt(units, length, i, size, code, &consumed, &replaceable);
+		NSString *key = TGEmojiMatchAt(units, length, i, size, code, &consumed, &replaceable, glyphs);
 		if (!key) {
 			i = consumed;
 			continue;
@@ -387,23 +258,13 @@ static BOOL TGEmojiWalk(NSString *text, UIFont *font, UIColor *colour,
 	return changed;
 }
 
-static BOOL TGEmojiTextCarriesSymbols(NSString *text) {
-	CFIndex length = (CFIndex)text.length;
-	CFStringInlineBuffer buffer;
-	CFStringInitInlineBuffer((__bridge CFStringRef)text, &buffer, CFRangeMake(0, length));
-	for (CFIndex i = 0; i < length; i++) {
-		if (CFStringGetCharacterFromInlineBuffer(&buffer, i) >= 0x2000)
-			return YES;
-	}
-	return NO;
-}
 
 BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
 	if (!text.length)
 		return NO;
 	if (!TGEmojiTextCarriesSymbols(text))
 		return NO;
-	return TGEmojiWalk(text, nil, nil, nil, nil);
+	return TGEmojiWalk(text, nil, nil, nil, nil, TGEmojiSystemGlyphs());
 }
 
 static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFloat limit,
@@ -487,7 +348,7 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	BOOL carriesSymbols = text.length && TGEmojiTextCarriesSymbols(text);
 	if (carriesSymbols) {
 		paragraphs = [NSMutableArray array];
-		if (!TGEmojiWalk(text, font, [UIColor blackColor], nil, paragraphs))
+		if (!TGEmojiWalk(text, font, [UIColor blackColor], nil, paragraphs, TGEmojiSystemGlyphs()))
 			paragraphs = nil;
 	}
 	if (!paragraphs.count)
@@ -550,115 +411,6 @@ CGSize TGEmojiTextSizeUncached(NSString *text, UIFont *font, CGSize limit,
 	return TGEmojiMeasure(text, font, limit, mode, maxLines);
 }
 
-void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
-	CGContextRef context = UIGraphicsGetCurrentContext();
-	if (!context || !line)
-		return;
-
-	CFArrayRef runs = CTLineGetGlyphRuns(line);
-	CFIndex runCount = runs ? CFArrayGetCount(runs) : 0;
-	for (CFIndex slot = 0; slot < runCount; slot++) {
-		CTRunRef glyphRun = (CTRunRef)CFArrayGetValueAtIndex(runs, slot);
-		NSDictionary *attributes = (__bridge NSDictionary *)CTRunGetAttributes(glyphRun);
-		NSString *key = [attributes objectForKey:TGEmojiKeyAttribute];
-		if (!key)
-			continue;
-
-		UIImage *image = TGEmojiImage(key);
-		if (!image)
-			continue;
-
-		CGPoint position = CGPointZero;
-		CTRunGetPositions(glyphRun, CFRangeMake(0, 1), &position);
-		CGFloat ascent = 0, descent = 0;
-		CGFloat advance = (CGFloat)CTRunGetTypographicBounds(glyphRun,
-			CFRangeMake(0, 1), &ascent, &descent, NULL);
-		CGRect box = CGRectMake(left + position.x, baseline - descent, advance,
-			ascent + descent);
-		CGContextDrawImage(context, box, image.CGImage);
-		gTGEmojiImagesDrawn++;
-	}
-}
-
-static void TGEmojiMetricsOfAttributes(NSDictionary *attributes, CGFloat *ascent,
-	CGFloat *descent) {
-	*ascent = 14.0f;
-	*descent = 4.0f;
-
-	id ctFont = [attributes objectForKey:(__bridge NSString *)kCTFontAttributeName];
-	if (ctFont) {
-		CTFontRef font = (__bridge CTFontRef)ctFont;
-		*ascent = CTFontGetAscent(font);
-		*descent = CTFontGetDescent(font);
-		return;
-	}
-	id uiFont = [attributes objectForKey:NSFontAttributeName];
-	if ([uiFont isKindOfClass:UIFont.class]) {
-		*ascent = [uiFont ascender];
-		*descent = -[uiFont descender];
-	}
-}
-
-NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source) {
-	NSString *text = source.string;
-	NSInteger length = text.length;
-	if (!length || !TGEmojiTextCarriesSymbols(text))
-		return nil;
-
-	unichar stackUnits[256];
-	unichar *units = length <= 256 ? stackUnits : malloc(length * sizeof(unichar));
-	if (!units)
-		return nil;
-	[text getCharacters:units range:NSMakeRange(0, length)];
-
-	NSMutableAttributedString *out = nil;
-	NSInteger run = 0;
-	NSInteger i = 0;
-	while (i < length) {
-		unichar high = units[i];
-		UTF32Char code = high;
-		NSInteger size = 1;
-		if (high >= 0xD800 && high <= 0xDBFF && i + 1 < length &&
-			units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF) {
-			code = ((UTF32Char)(high - 0xD800) << 10) +
-				(units[i + 1] - 0xDC00) + 0x10000;
-			size = 2;
-		}
-
-		NSInteger consumed = 0;
-		BOOL replaceable = NO;
-		NSString *key = TGEmojiMatchAt(units, length, i, size, code, &consumed, &replaceable);
-		if (!key) {
-			i = consumed;
-			continue;
-		}
-
-		if (!out)
-			out = [[NSMutableAttributedString alloc] init];
-		if (i > run)
-			[out appendAttributedString:[source attributedSubstringFromRange:
-												NSMakeRange(run, i - run)]];
-		if (replaceable) {
-			NSDictionary *base = [source attributesAtIndex:i effectiveRange:NULL];
-			CGFloat ascent = 0, descent = 0;
-			TGEmojiMetricsOfAttributes(base, &ascent, &descent);
-			NSAttributedString *slot = TGEmojiPlaceholderWithMetrics(key, ascent,
-				descent, base);
-			if (slot)
-				[out appendAttributedString:slot];
-		}
-		i = consumed;
-		run = i;
-	}
-
-	if (out && length > run)
-		[out appendAttributedString:[source attributedSubstringFromRange:
-											NSMakeRange(run, length - run)]];
-
-	if (units != stackUnits)
-		free(units);
-	return out;
-}
 
 static void TGEmojiDrawLines(NSArray *lines, UIFont *font, CGRect rect,
 	NSTextAlignment alignment) {
@@ -706,7 +458,7 @@ void TGEmojiTextDraw(NSString *text, UIFont *font, UIColor *colour, CGRect rect,
 		return;
 
 	NSMutableArray *paragraphs = [NSMutableArray array];
-	if (!TGEmojiWalk(text, font, colour, nil, paragraphs) || !paragraphs.count) {
+	if (!TGEmojiWalk(text, font, colour, nil, paragraphs, TGEmojiSystemGlyphs()) || !paragraphs.count) {
 		[colour set];
 		[text drawInRect:rect withFont:font lineBreakMode:NSLineBreakByWordWrapping];
 		return;
@@ -726,7 +478,7 @@ BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *co
 
 	NSAttributedString *coreText = TGEmojiCoreTextString(styled, font, colour);
 	NSMutableArray *paragraphs = [NSMutableArray array];
-	if (!TGEmojiWalk(styled.string, font, colour, coreText, paragraphs) || !paragraphs.count)
+	if (!TGEmojiWalk(styled.string, font, colour, coreText, paragraphs, TGEmojiSystemGlyphs()) || !paragraphs.count)
 		return NO;
 
 	CGFloat widest = 0;
@@ -751,7 +503,7 @@ static UTF32Char TGEmojiFirstScalar(NSString *sample) {
 
 static NSString *TGEmojiProbeVerdict(NSString *sample) {
 	NSAttributedString *source = [[NSAttributedString alloc] initWithString:sample];
-	if (TGEmojiSubstituteInString(source))
+	if (TGEmojiSubstituteInString(source, TGEmojiSystemGlyphs()))
 		return @"atlas";
 	return TGEmojiSystemDrawsScalar(TGEmojiFirstScalar(sample)) ? @"font" : @"MISSING";
 }
@@ -763,7 +515,7 @@ void TGEmojiLogHealthOnce(void) {
 	logged = YES;
 
 	NSInteger substituted = (unsigned)TGEmojiPlaceholdersBuilt();
-	NSInteger drawn = (unsigned)gTGEmojiImagesDrawn;
+	NSInteger drawn = (unsigned)TGEmojiImagesDrawn();
 
 	CTFontRef font = TGEmojiSystemFont();
 	NSString *face = font ? CFBridgingRelease(CTFontCopyFullName(font)) : nil;

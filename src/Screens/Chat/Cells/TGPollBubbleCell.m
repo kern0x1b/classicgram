@@ -8,6 +8,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 
 @interface TGPollBubbleCell ()
 

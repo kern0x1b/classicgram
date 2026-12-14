@@ -2,6 +2,8 @@
 
 #import <CoreText/CoreText.h>
 
+@class TGEmojiGlyphs;
+
 extern NSString *const TGRichLinkAttribute;
 extern NSString *const TGRichSpoilerAttribute;
 extern NSString *const TGRichBlockAttribute;

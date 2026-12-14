@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGHexColour.h"
 #import "TGPageBlocks.h"
 #import "TDLib.h"

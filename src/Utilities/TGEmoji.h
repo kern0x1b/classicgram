@@ -12,9 +12,9 @@ CGSize TGEmojiTextSizeUncached(NSString *text, UIFont *font, CGSize limit,
 void TGEmojiTextDraw(NSString *text, UIFont *font, UIColor *colour, CGRect rect,
 	NSTextAlignment alignment, NSInteger maxLines);
 
-NSAttributedString *TGEmojiSubstituteInString(NSAttributedString *source);
+@class TGEmojiGlyphs;
 
-void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline);
+TGEmojiGlyphs *TGEmojiSystemGlyphs(void);
 
 void TGEmojiLogHealthOnce(void);
 
