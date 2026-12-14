@@ -1,5 +1,12 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatInviteLink;
+@class TDChatJoinRequest;
+
+NSString *TGInviteLinksLinkKey(TDChatInviteLink *link);
+NSString *TGInviteLinksRequestKey(TDChatJoinRequest *request);
+NSString *TGInviteLinksRowKey(NSDictionary *row);
+
 NSString *TGInviteLinksRowTitle(NSDictionary *row);
 NSString *TGInviteLinksRowSubtitle(NSDictionary *row);
 id TGInviteLinksRowImage(NSDictionary *row);

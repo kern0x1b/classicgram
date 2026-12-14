@@ -91,9 +91,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"primary" key:@"action:primary"] inView:self.tableView];
 }
 
 - (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked {
@@ -149,9 +147,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForLinkRow:link revoked:revoked] inView:self.tableView];
 }
 
 - (void)failedWithMessage:(NSString *)message {
@@ -250,9 +246,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"revoked" key:@"action:deleteAllRevoked"] inView:self.tableView];
 }
 
 #pragma mark - join requests
@@ -285,9 +279,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"requests" key:TGInviteLinksRequestKey(request)] inView:self.tableView];
 }
 
 - (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve {

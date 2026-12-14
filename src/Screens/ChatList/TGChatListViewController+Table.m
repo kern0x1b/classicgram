@@ -102,6 +102,7 @@
 										  toView:self.navigationController.view];
 
 	self.menuPoint = where;
+	self.menuRowRect = [self.tableView convertRect:rect toView:self.navigationController.view];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger choice, NSString *title) {
@@ -518,8 +519,7 @@
 		strongSelf.actionChat = nil;
 		[strongSelf setChat:chatId muteForSeconds:value];
 	};
-	[sheet showFromRect:CGRectMake(self.menuPoint.x, self.menuPoint.y, 1.0f, 1.0f)
-				 inView:self.navigationController.view];
+	[sheet showFromRect:self.menuRowRect inView:self.navigationController.view];
 }
 
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {
