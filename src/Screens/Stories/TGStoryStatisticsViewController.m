@@ -48,22 +48,19 @@
 									[strongSelf finishWithFailure:nil empty:YES completion:completion];
 									return;
 								}
-								NSArray *rows = [TGStatisticsGraphBuilder rowsForGraphs:list];
-								[TGStatisticsGraphBuilder resolveRows:rows
-														   withLoader:^(NSString *token, void (^done)(TDStatisticalGraph *, TDError *)) {
-															   [TGStoryService statisticalGraphForChat:strongSelf.chatId
-																								 token:token
-																							   zoomAtX:0
-																							completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
-																								done(loaded, loadError);
-																							}];
-														   }
-														   completion:^{
-															   strongSelf.loaded = YES;
-															   strongSelf.failureText = nil;
-															   strongSelf.empty = NO;
-															   completion(rows, nil);
-														   }];
+								[TGStatisticsGraphBuilder loadRowsForGraphs:list
+																	 loader:^(NSString *token, void (^done)(TDStatisticalGraph *, TDError *)) {
+																		 [TGStoryService statisticalGraphForChat:strongSelf.chatId
+																											token:token
+																										  zoomAtX:0
+																									   completion:done];
+																	 }
+																 completion:^(NSArray *rows) {
+																	 strongSelf.loaded = YES;
+																	 strongSelf.failureText = nil;
+																	 strongSelf.empty = NO;
+																	 completion(rows, nil);
+																 }];
 							}];
 }
 

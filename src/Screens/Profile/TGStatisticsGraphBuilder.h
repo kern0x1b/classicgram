@@ -12,4 +12,8 @@
 		  withLoader:(void (^)(NSString *token, void (^done)(TDStatisticalGraph *graph, TDError *error)))loader
 		  completion:(void (^)(void))completion;
 
++ (void)loadRowsForGraphs:(NSArray *)graphs
+				   loader:(void (^)(NSString *token, void (^done)(TDStatisticalGraph *graph, TDError *error)))loader
+			   completion:(void (^)(NSArray *rows))completion;
+
 @end

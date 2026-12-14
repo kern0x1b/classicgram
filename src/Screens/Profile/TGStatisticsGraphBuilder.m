@@ -111,4 +111,15 @@
 	}
 }
 
++ (void)loadRowsForGraphs:(NSArray *)graphs
+				   loader:(void (^)(NSString *token, void (^done)(TDStatisticalGraph *graph, TDError *error)))loader
+			   completion:(void (^)(NSArray *rows))completion {
+	NSArray *rows = [self rowsForGraphs:graphs];
+	[self resolveRows:rows
+		   withLoader:loader
+		   completion:^{
+			   completion(rows);
+		   }];
+}
+
 @end
