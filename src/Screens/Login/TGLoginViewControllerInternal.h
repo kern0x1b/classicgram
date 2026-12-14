@@ -300,9 +300,9 @@ static inline void tgStylePlaceholder(UITextField *field, UIFont *font, UIColor 
 
 - (void)extraTapped;
 
-- (void)showPasswordResetOptions;
+- (void)showPasswordResetOptionsFromView:(UIView *)anchor;
 
-- (void)confirmAccountDeletion;
+- (void)confirmAccountDeletionFromView:(UIView *)anchor;
 
 - (void)deleteAccountNow;
 
