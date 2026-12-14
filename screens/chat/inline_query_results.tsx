@@ -18,7 +18,7 @@ export const contract: ScreenContract = {
 export default (
   <Screen title={dto.screenTitle} tableStyle="plain" fidelity="settings_grouped" background="clear">
     <Section when={dto.hasButton}>
-      <Cell title={dto.buttonTitle} onPress={delegate.buttonPressed} />
+      <Cell title={dto.buttonTitle} accessory="link" align="center" onPress={delegate.buttonPressed} />
     </Section>
     <Section hasMore={dto.hasMore} onLoadMore={delegate.loadMoreResults}>
       <FlatList data={dto.results} keyExtractor="position">
