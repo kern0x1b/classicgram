@@ -1,6 +1,7 @@
 #import "TGAccountRowCell.h"
 #import "TGAccountsItem.h"
 #import "TGTheme.h"
+#import "TGTableUnreadBadge.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 
@@ -8,24 +9,6 @@ static const CGFloat kAccountRowCellAvatarSide = 38.0f;
 
 static UIColor *TGAccountRowCellSubtitleColour(void) {
 	return [[TGTheme shared] secondaryTextColour];
-}
-
-static UIView *TGAccountRowCellBadgeWithCount(NSInteger count) {
-	if (count <= 0)
-		return nil;
-	NSString *text = count > 999 ? @"999+" : [NSString stringWithFormat:@"%ld", (long)count];
-	UILabel *label = [[UILabel alloc] init];
-	label.text = text;
-	label.font = [UIFont boldSystemFontOfSize:13];
-	label.textColor = [UIColor whiteColor];
-	label.textAlignment = NSTextAlignmentCenter;
-	label.backgroundColor = [UIColor colorWithWhite:0.6f alpha:1.0f];
-	[label sizeToFit];
-	CGFloat width = MAX(22.0f, label.bounds.size.width + 12);
-	label.frame = CGRectMake(0, 0, width, 20);
-	label.layer.cornerRadius = 10.0f;
-	label.clipsToBounds = YES;
-	return label;
 }
 
 @implementation TGAccountRowCell
@@ -62,8 +45,7 @@ static UIView *TGAccountRowCellBadgeWithCount(NSInteger count) {
 		self.accessoryType = UITableViewCellAccessoryCheckmark;
 		self.accessoryView = nil;
 	} else {
-		UIView *badge = TGAccountRowCellBadgeWithCount(item.unreadCount);
-		badge.transform = TGLocalizedIsRTL() ? CGAffineTransformMakeScale(-1, 1) : CGAffineTransformIdentity;
+		UIView *badge = TGTableUnreadBadge(item.unreadCount);
 		self.accessoryType = UITableViewCellAccessoryNone;
 		self.accessoryView = badge;
 	}

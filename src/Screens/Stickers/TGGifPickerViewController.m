@@ -18,6 +18,7 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 
 static const CGFloat kGifCategoryStripHeight = 38.0f;
 static const CGFloat kGifGridSpacing = 3.0f;
@@ -101,7 +102,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 @property (nonatomic, strong) UISegmentedControl *scopeControl;
 @property (nonatomic, strong) UIScrollView *grid;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, strong) UILabel *statusLabel;
+@property (nonatomic, strong) TGEmptyStateView *statusLabel;
 
 @property (nonatomic, strong) NSMutableArray *gifs;
 @property (nonatomic, strong) NSMutableArray *gifQueryIds;
@@ -195,12 +196,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.spinner.hidesWhenStopped = YES;
 	[self.view addSubview:self.spinner];
 
-	self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.statusLabel.backgroundColor = [UIColor clearColor];
-	self.statusLabel.textAlignment = NSTextAlignmentCenter;
-	self.statusLabel.font = [UIFont systemFontOfSize:14];
-	self.statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.statusLabel.numberOfLines = 2;
+	self.statusLabel = [[TGEmptyStateView alloc] initWithFrame:CGRectZero];
 	self.statusLabel.hidden = YES;
 	[self.view addSubview:self.statusLabel];
 
@@ -263,7 +259,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.grid.frame = CGRectMake(0, top, bounds.size.width, bounds.size.height - top);
 	self.spinner.center = CGPointMake(CGRectGetMidX(bounds),
 		top + (bounds.size.height - top) / 2.0f);
-	self.statusLabel.frame = CGRectMake(20, top + 40, bounds.size.width - 40, 40);
+	self.statusLabel.frame = CGRectMake(0, top, bounds.size.width, bounds.size.height - top);
 	if (fabs(self.laidOutWidth - bounds.size.width) > 0.5f) {
 		self.laidOutWidth = bounds.size.width;
 		[self relayout];
@@ -366,7 +362,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.nextOffset = nextOffset;
 	[self appendItems:items queryId:queryId];
 	[self relayout];
-	self.statusLabel.text = emptyText;
+	self.statusLabel.bodyLabel.text = emptyText;
 	self.statusLabel.hidden = (self.gifs.count > 0);
 }
 
