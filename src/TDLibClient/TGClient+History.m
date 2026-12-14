@@ -27,9 +27,6 @@
 }
 
 @end
-=======
-#import "AppDelegate.h"
->>>>>>> origin/issue-61-headers
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
 	return [TGMessagePresentation presentationsOfMessages:messages context:TGCurrentFlattenContext()];

@@ -32,8 +32,6 @@
 #import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
 #import <UIKit/UIKit.h>
-=======
->>>>>>> origin/issue-60-layers
 
 @implementation TGClient (ChatState)
 
