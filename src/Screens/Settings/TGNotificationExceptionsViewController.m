@@ -1,6 +1,7 @@
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGNotificationExceptionsListBridge.h"
+#import "TGNotificationExceptionsModels.h"
 #import "TGNotificationExceptionFields.h"
 #import "TGChatNotificationDraft.h"
 #import "TDError.h"
@@ -86,7 +87,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGNotificationExceptionsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	void (^received)(NSArray *, TDError *) = ^(NSArray *chats, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -96,10 +97,14 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		if (!error)
 			strongSelf.exceptions = chats ?: @[];
 		strongSelf.exceptionsLoaded = YES;
-		if (error)
-			completion(nil, [NSError errorWithDomain:@"TGNotificationExceptions" code:error.code userInfo:nil]);
-		else
-			completion([strongSelf exceptionModels], nil);
+		if (error) {
+			TGNotificationExceptionsModels *container = [[TGNotificationExceptionsModels alloc] init];
+			completion(container, [NSError errorWithDomain:@"TGNotificationExceptions" code:error.code userInfo:nil]);
+		} else {
+			TGNotificationExceptionsModels *container = [[TGNotificationExceptionsModels alloc] init];
+			container.models = [strongSelf exceptionModels];
+			completion(container, nil);
+		}
 	};
 	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
 		[TGSettingsService storyNotificationExceptionsWithCompletion:received];

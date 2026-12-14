@@ -1,5 +1,6 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsListListBridge.h"
+#import "TGStarsListModels.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 
@@ -74,8 +75,10 @@
 	[self refreshIfLoaded];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self.rows copy], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGStarsListModels *container, NSError *error))completion {
+	TGStarsListModels *container = [[TGStarsListModels alloc] init];
+	container.models = [self.rows copy];
+	completion(container, nil);
 }
 
 - (void)selectModel:(NSDictionary *)model {

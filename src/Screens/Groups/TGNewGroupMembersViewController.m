@@ -2,6 +2,7 @@
 #import "TDError.h"
 #import "TGNewGroupMembersViewController.h"
 #import "TGNewGroupMembersListBridge.h"
+#import "TGNewGroupMembersModels.h"
 #import "TGNewGroupMemberFields.h"
 #import "TGContactName.h"
 #import "TGChatViewController.h"
@@ -61,8 +62,10 @@
 	self.nextButton.alpha = self.selected.count ? 1.0f : 0.5f;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.contacts, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGNewGroupMembersModels *container, NSError *error))completion {
+	TGNewGroupMembersModels *container = [[TGNewGroupMembersModels alloc] init];
+	container.models = self.contacts;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(TDUser *)model {

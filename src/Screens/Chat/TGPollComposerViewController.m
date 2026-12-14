@@ -1,5 +1,6 @@
 #import "TGPollComposerViewController.h"
 #import "TGPollComposerListBridge.h"
+#import "TGPollComposerModels.h"
 #import "TGPollOptionRow.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
@@ -269,8 +270,10 @@ static const NSInteger kTGPollOptionCountMin = 2;
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self optionRows], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPollComposerModels *container, NSError *error))completion {
+	TGPollComposerModels *container = [[TGPollComposerModels alloc] init];
+	container.models = [self optionRows];
+	completion(container, nil);
 }
 
 - (void)markModel:(TGPollOptionRow *)model {

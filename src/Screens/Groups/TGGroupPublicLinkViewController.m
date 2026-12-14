@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGGroupPublicLinkListBridge.h"
+#import "TGGroupPublicLinkModels.h"
 #import "TGPublicChatRowModel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -53,8 +54,10 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self publicChatModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGGroupPublicLinkModels *container, NSError *error))completion {
+	TGGroupPublicLinkModels *container = [[TGGroupPublicLinkModels alloc] init];
+	container.models = [self publicChatModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGPublicChatRowModel *)model {

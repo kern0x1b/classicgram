@@ -1,5 +1,6 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGBusinessConnectedBotListBridge.h"
+#import "TGBusinessConnectedBotModels.h"
 #import "TGBusinessBotToggleModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
@@ -24,6 +25,7 @@
 @property (nonatomic, copy) NSArray *recipientExcludedChatIds;
 @property (nonatomic, assign) BOOL recipientExcludeSelected;
 @property (nonatomic, strong) TDBusinessBotRights *rights;
+@property (nonatomic, copy) NSString *formErrorText;
 
 @end
 
@@ -67,8 +69,11 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"recipients": [self recipientModels], @"rights": [self rightModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGBusinessConnectedBotModels *container, NSError *error))completion {
+	TGBusinessConnectedBotModels *container = [[TGBusinessConnectedBotModels alloc] init];
+	container.recipients = [self recipientModels];
+	container.rights = [self rightModels];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
@@ -143,12 +148,11 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
+			strongSelf.formErrorText = TGStr_Toast_CouldNotLoadBusinessSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
+		strongSelf.formErrorText = nil;
 		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
@@ -181,12 +185,32 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 }
 
+- (NSString *)footerText {
+	return self.formErrorText ?: TGStr_ChatbotSetup_Text();
+}
+
+- (BOOL)formFailed {
+	return self.formErrorText != nil;
+}
+
 - (BOOL)hasBot {
 	return self.botUserId != 0;
 }
 
+- (BOOL)hasRecipients {
+	return self.recipientExistingChats || self.recipientNewChats || self.recipientContacts || self.recipientNonContacts;
+}
+
+- (BOOL)recipientsInvalid {
+	return ![self hasRecipients];
+}
+
+- (NSString *)recipientsFooter {
+	return [self recipientsInvalid] ? TGStr_BusinessMessageSetup_Recipients_NoneSelected() : nil;
+}
+
 - (BOOL)canSave {
-	return self.botUserId != 0;
+	return self.botUserId != 0 && [self hasRecipients];
 }
 
 - (void)askForBotUsername {
@@ -206,20 +230,15 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 - (void)save {
 	if (!self.botUserId)
 		return;
-	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
-		return;
-	}
 	__weak typeof(self) weakSelf = self;
+	self.formErrorText = nil;
 	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotSaveBotSettings()
-						   seconds:2
-						  onCommit:nil];
+			strongSelf.formErrorText = TGStr_Business_Error_CouldNotSaveBotSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
@@ -232,15 +251,6 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 										  recipients:[self recipientsForSave]
 											  rights:self.rights
 										  completion:completion];
-}
-
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
 }
 
 - (void)confirmDisconnect {
@@ -269,10 +279,11 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotDisconnectBot()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotDisconnectBot()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view

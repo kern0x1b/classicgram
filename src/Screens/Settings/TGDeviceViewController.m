@@ -1,5 +1,6 @@
 #import "TGDeviceViewController.h"
 #import "TGDeviceListBridge.h"
+#import "TGDeviceModels.h"
 #import "TGDeviceFields.h"
 #import "TGCapabilities.h"
 #import "TGDevice.h"
@@ -25,7 +26,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGDeviceModels *container, NSError *error))completion {
 	NSMutableArray *models = [NSMutableArray array];
 	NSInteger index = 0;
 	for (TGCapability *capability in [TGCapabilities all]) {
@@ -40,7 +41,9 @@
 		}];
 		index++;
 	}
-	completion(models, nil);
+	TGDeviceModels *container = [[TGDeviceModels alloc] init];
+	container.models = models;
+	completion(container, nil);
 }
 
 - (NSString *)modelName {

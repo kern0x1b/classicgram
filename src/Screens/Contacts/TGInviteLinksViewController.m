@@ -1,5 +1,6 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksListBridge.h"
+#import "TGInviteLinksModels.h"
 #import "TGInviteLinksFields.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -168,7 +169,9 @@
 		NSInteger remaining = self.requestTotal - (NSInteger)self.requests.count;
 		NSString *title = self.loadingMoreRequests
 			? TGStr_Channel_NotificationLoading()
-			: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
+			: self.requestsMoreFailed
+				? TGStr_InviteLink_MoreRequestsRetry()
+				: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
 		[rows addObject:[self rowWithKind:@"action"
 								   title:title
 								subtitle:nil
@@ -258,9 +261,13 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"primary": [self primaryRows], @"requests": [self requestRows],
-				 @"links": [self linkRows], @"revoked": [self revokedRows]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGInviteLinksModels *container, NSError *error))completion {
+	TGInviteLinksModels *container = [[TGInviteLinksModels alloc] init];
+	container.primary = [self primaryRows];
+	container.requests = [self requestRows];
+	container.links = [self linkRows];
+	container.revoked = [self revokedRows];
+	completion(container, nil);
 }
 
 - (BOOL)canManageFlag {

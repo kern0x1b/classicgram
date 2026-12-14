@@ -1,5 +1,6 @@
 #import "TGSavedMessagesTagFilterViewController.h"
 #import "TGSavedMessagesTagFilterListBridge.h"
+#import "TGSavedMessagesTagFilterModels.h"
 #import "TGClient+SavedMessages.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -78,13 +79,16 @@ static const NSInteger kTagsMessagePageSize = 50;
 								  }];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSavedMessagesTagFilterModels *container, NSError *error))completion {
 	self.exhausted = NO;
 	self.fromMessageId = 0;
 	__weak typeof(self) weakSelf = self;
 	[self fetchPageWithCompletion:^(NSArray<TDMessage *> *messages) {
-		if (weakSelf)
-			completion(messages, nil);
+		if (weakSelf) {
+			TGSavedMessagesTagFilterModels *container = [[TGSavedMessagesTagFilterModels alloc] init];
+			container.models = messages;
+			completion(container, nil);
+		}
 	}];
 }
 

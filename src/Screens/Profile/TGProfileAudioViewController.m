@@ -1,8 +1,10 @@
 #import "TGProfileAudioViewController.h"
 #import "TGProfileAudioListBridge.h"
+#import "TGProfileAudioModels.h"
 #import "TGProfileAudioFields.h"
 #import "TGProfileAudioPickerController.h"
 #import "TGProfileAudioPickerListBridge.h"
+#import "TGProfileAudioPickerModels.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
 #import "TGFileDownloadService.h"
@@ -63,7 +65,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileAudioPickerModels *container, NSError *error))completion {
 	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:savedId
@@ -84,7 +86,9 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 									 	return;
 									 }
 									 [strongSelf.candidates addObjectsFromArray:messages];
-									 completion([strongSelf pickerModels], nil);
+									 TGProfileAudioPickerModels *container = [[TGProfileAudioPickerModels alloc] init];
+									 container.models = [strongSelf pickerModels];
+									 completion(container, nil);
 								 }];
 }
 
@@ -157,7 +161,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileAudioModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService profileAudiosForCurrentUserWithOffset:0 limit:20 completion:^(TDAudios *audios, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -172,7 +176,9 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 			return;
 		}
 		strongSelf.audios = [NSMutableArray arrayWithArray:audios.audios];
-		completion([NSArray arrayWithArray:strongSelf.audios], nil);
+		TGProfileAudioModels *container = [[TGProfileAudioModels alloc] init];
+		container.models = [NSArray arrayWithArray:strongSelf.audios];
+		completion(container, nil);
 	}];
 }
 

@@ -63,14 +63,6 @@
 	return 44;
 }
 
-- (CGFloat)avatarRowHeight {
-	return 51;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return 4;
-}
-
 - (void)styleCell:(UITableViewCell *)cell {
 }
 
@@ -88,7 +80,7 @@
 	return nil;
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {
 	return nil;
 }
 
@@ -96,7 +88,7 @@
 	return 0;
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view {
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {
@@ -155,10 +147,6 @@
 }
 
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected {
-	return nil;
-}
-
-- (id<TGTableAvatarSource>)newAvatarSource {
 	return nil;
 }
 

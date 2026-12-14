@@ -1,5 +1,6 @@
 #import "TGStarsDetailViewController.h"
 #import "TGStarsDetailListBridge.h"
+#import "TGStarsDetailModels.h"
 #import "TGStarsDetailRowModel.h"
 
 @interface TGStarsDetailViewController () <TGStarsDetailListHandler>
@@ -113,8 +114,11 @@
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"details": [self builtDetailModels], @"actions": [self builtActionModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGStarsDetailModels *container, NSError *error))completion {
+	TGStarsDetailModels *container = [[TGStarsDetailModels alloc] init];
+	container.details = [self builtDetailModels];
+	container.actions = [self builtActionModels];
+	completion(container, nil);
 }
 
 - (void)selectDetailsModel:(TGStarsDetailRowModel *)model {

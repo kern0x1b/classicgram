@@ -9,12 +9,13 @@
 #import "TGActionSheet.h"
 #import "TGDirectMessagesFields.h"
 #import "TGDirectMessagesListBridge.h"
+#import "TGDirectMessagesModels.h"
 
 @interface TGDirectMessagesViewController () <TGDirectMessagesListHandler>
 @property (nonatomic, strong) TGDirectMessagesListBridge *list;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) id topicsChangedObserverToken;
-@property (nonatomic, copy) void (^pendingLoad)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^pendingLoad)(TGDirectMessagesModels *container, NSError *error);
 @end
 
 @implementation TGDirectMessagesViewController
@@ -47,7 +48,7 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGDirectMessagesModels *container, NSError *error))completion {
 	self.pendingLoad = completion;
 	NSArray *cached = [TGChatService cachedDirectMessagesTopicsForChat:self.chatId];
 	if (cached.count)
@@ -59,9 +60,11 @@
 - (void)finishLoadWithTopics:(NSArray *)topics {
 	if (!self.pendingLoad)
 		return;
-	void (^completion)(NSArray *models, NSError *error) = self.pendingLoad;
+	void (^completion)(TGDirectMessagesModels *container, NSError *error) = self.pendingLoad;
 	self.pendingLoad = nil;
-	completion(topics, nil);
+	TGDirectMessagesModels *container = [[TGDirectMessagesModels alloc] init];
+	container.models = topics;
+	completion(container, nil);
 }
 
 - (void)loadTimedOut {

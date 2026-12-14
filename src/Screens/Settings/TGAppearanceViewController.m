@@ -1,5 +1,6 @@
 #import "TGAppearanceViewController.h"
 #import "TGAppearanceListBridge.h"
+#import "TGAppearanceModels.h"
 #import "TGAppearanceRowFields.h"
 #import "TGChatListLayoutController.h"
 #import "TGChatListLayoutScreenBridge.h"
@@ -30,7 +31,7 @@
 	return @{@"identifier": identifier, @"value": @(value)};
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAppearanceModels *container, NSError *error))completion {
 	NSDictionary *models = @{
 		@"backgroundRows": @[
 			[self rowWithIdentifier:@"background.wallpaper" value:NO],
@@ -46,7 +47,11 @@
 			[self rowWithIdentifier:@"chats.calls_tab" value:[TGTabBar callsTabEnabled]],
 		],
 	};
-	completion(models, nil);
+	TGAppearanceModels *container = [[TGAppearanceModels alloc] init];
+	container.backgroundRows = models[@"backgroundRows"];
+	container.messageRows = models[@"messageRows"];
+	container.chatRows = models[@"chatRows"];
+	completion(container, nil);
 }
 
 - (void)selectBackgroundRowsModel:(NSDictionary *)model {

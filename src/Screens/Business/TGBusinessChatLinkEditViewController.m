@@ -162,11 +162,11 @@ static const CGFloat kNameRowHeight = 44;
 				return;
 			if (error != nil) {
 				strongSelf.saveItem.enabled = YES;
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(error.message,
-										TGStr_Toast_CouldNotSaveChatLink())
-							seconds:2
-						   onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotSaveLink()
+											 message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotSaveChatLink())
+										   delegate:nil
+								  cancelButtonTitle:TGStr_Common_OK()
+								  otherButtonTitles:nil] show];
 				return;
 			}
 			void (^onSaved)(void) = strongSelf.onSaved;
@@ -187,11 +187,12 @@ static const CGFloat kNameRowHeight = 44;
 													   return;
 												   if (error != nil) {
 													   strongSelf.saveItem.enabled = YES;
-													   [TGSnackbar showInView:strongSelf.navigationController.view
-																		 text:TGFriendlyErrorText(error.message,
-																				  TGStr_Toast_CouldNotSaveChatLink())
-																	  seconds:2
-																	 onCommit:nil];
+													   [[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotSaveLink()
+																									 message:TGFriendlyErrorText(error.message,
+																											  TGStr_Toast_CouldNotSaveChatLink())
+																									delegate:nil
+																						   cancelButtonTitle:TGStr_Common_OK()
+																						   otherButtonTitles:nil] show];
 													   return;
 												   }
 												   void (^onSaved)(void) = strongSelf.onSaved;

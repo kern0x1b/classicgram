@@ -1,5 +1,6 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountUsernamesListBridge.h"
+#import "TGAccountUsernamesModels.h"
 #import "TGAccountUsernameFields.h"
 #import "TDError.h"
 #import "TGActionSheet.h"
@@ -30,8 +31,11 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"active": self.active, @"disabled": self.disabled}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGAccountUsernamesModels *container, NSError *error))completion {
+	TGAccountUsernamesModels *container = [[TGAccountUsernamesModels alloc] init];
+	container.active = self.active;
+	container.disabled = self.disabled;
+	completion(container, nil);
 }
 
 - (NSString *)activeHeader {

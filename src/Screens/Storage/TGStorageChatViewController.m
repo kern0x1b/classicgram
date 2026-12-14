@@ -1,6 +1,7 @@
 #import "TGStorageChatViewController.h"
 #import "TGStorageChatFields.h"
 #import "TGStorageChatListBridge.h"
+#import "TGStorageChatModels.h"
 #import "TGByteFormat.h"
 #import "TGStorageClearing.h"
 #import "TGStorageKindName.h"
@@ -78,7 +79,7 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 	return rows;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStorageChatModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGStorageService storageStatisticsWithChatLimit:kTGStorageChatAllChatsLimit completion:^(TDStorageStatistics *statistics, TDError *error) {
 		TGStorageChatViewController *strongSelf = weakSelf;
@@ -88,14 +89,18 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 		strongSelf.statsFailed = !statistics;
 		if (!statistics) {
 			strongSelf.typeSizes = @[];
-			completion(@[], [NSError errorWithDomain:@"TGStorageChatViewController" code:0 userInfo:nil]);
+			TGStorageChatModels *container = [[TGStorageChatModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGStorageChatViewController" code:0 userInfo:nil]);
 			return;
 		}
 		TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, strongSelf.chatId);
 		strongSelf.bytes = TGStorageChatUsageBytes(statistics, strongSelf.chatId);
 		strongSelf.files = TGStorageChatUsageFiles(statistics, strongSelf.chatId);
 		strongSelf.typeSizes = [strongSelf sortedTypeSizesFrom:TGStorageSizesByFileTypeAcrossChats(usage ? @[ usage ] : @[])];
-		completion(strongSelf.typeSizes, nil);
+		TGStorageChatModels *container = [[TGStorageChatModels alloc] init];
+		container.models = strongSelf.typeSizes;
+		completion(container, nil);
 	}];
 }
 

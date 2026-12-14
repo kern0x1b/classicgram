@@ -1,5 +1,6 @@
 #import "TGSeenByViewController.h"
 #import "TGSeenByListBridge.h"
+#import "TGSeenByModels.h"
 #import "TGSeenByStatusText.h"
 #import "TGMessageService.h"
 #import "TGNotificationCatalog.h"
@@ -80,9 +81,11 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSeenByModels *container, NSError *error))completion {
 	[self fetchViewers:^(NSArray *viewers) {
-		completion(viewers, nil);
+		TGSeenByModels *container = [[TGSeenByModels alloc] init];
+		container.models = viewers;
+		completion(container, nil);
 	}];
 }
 

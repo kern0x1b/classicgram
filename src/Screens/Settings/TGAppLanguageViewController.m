@@ -1,5 +1,6 @@
 #import "TGAppLanguageViewController.h"
 #import "TGAppLanguageListBridge.h"
+#import "TGAppLanguageModels.h"
 #import "TGLanguagePackRowModel.h"
 #import "TDLib.h"
 #import "TGPreferences.h"
@@ -58,7 +59,7 @@
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAppLanguageModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -68,10 +69,14 @@
 			strongSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
 		strongSelf.currentLanguage = current;
 		if (failed && !strongSelf.languages.count) {
-			completion(@[], [NSError errorWithDomain:@"TGAppLanguage" code:0 userInfo:nil]);
+			TGAppLanguageModels *container = [[TGAppLanguageModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGAppLanguage" code:0 userInfo:nil]);
 			return;
 		}
-		completion([strongSelf rowModels], nil);
+		TGAppLanguageModels *container = [[TGAppLanguageModels alloc] init];
+		container.models = [strongSelf rowModels];
+		completion(container, nil);
 	}];
 }
 
