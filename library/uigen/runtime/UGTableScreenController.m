@@ -578,6 +578,21 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	return CGRectZero;
 }
 
+- (CGRect)windowRectForBottomButton {
+	if (!self.tableBottomButton)
+		return CGRectZero;
+	return [self.tableBottomButton convertRect:self.tableBottomButton.bounds toView:nil];
+}
+
+- (CGRect)windowRectForRightBarItemAtIndex:(NSInteger)index {
+	for (UIBarButtonItem *item in self.navigationItem.rightBarButtonItems) {
+		UIView *view = item.customView;
+		if (view && view.tag == index)
+			return [view convertRect:view.bounds toView:nil];
+	}
+	return CGRectZero;
+}
+
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
 	if (self.tablePhotoViewer.presented)

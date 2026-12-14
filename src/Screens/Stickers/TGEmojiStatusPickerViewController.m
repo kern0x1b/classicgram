@@ -262,9 +262,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 			[strongSelf clearRecentStatuses];
 	}
 												   target:self];
-	UIView *host = self.navigationController.view ?: self.view;
-	[self.clearSheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-							  inView:host];
+	[self.clearSheet tg_showFromRect:[self rectForRowWithIdentifier:@"clear_recent"] inView:self.tableView];
 }
 
 - (void)clearRecentStatuses {

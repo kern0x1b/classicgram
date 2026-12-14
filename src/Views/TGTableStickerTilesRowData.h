@@ -6,7 +6,7 @@
 @property (nonatomic, assign) int64_t itemId;
 @property (nonatomic, strong) UIImage *image;
 @property (nonatomic, copy) NSString *emoji;
-@property (nonatomic, copy) dispatch_block_t action;
+@property (nonatomic, copy) void (^action)(CGRect anchor);
 
 @end
 

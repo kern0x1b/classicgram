@@ -105,7 +105,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
 						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
-- (void)checkAutoArchivedSets;
+- (void)checkAutoArchivedSetsWithAnchor:(CGRect)anchor;
 - (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType;
 - (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
 - (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
@@ -152,7 +152,9 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @end
 
 @interface TGStickersViewController (Actions)
-- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions;
+- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions anchor:(CGRect)anchor;
+- (CGRect)sheetAnchorForRowWithIdentifier:(NSString *)identifier;
+- (CGRect)sheetAnchorForSetRow:(TDStickerSetInfo *)set;
 - (void)performAction:(NSString *)action;
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message;
 - (void)copyLinkForSetWithId:(int64_t)identifier;
@@ -165,16 +167,16 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)largeEmojiChanged:(BOOL)on;
 - (void)archiveSet:(TDStickerSetInfo *)set;
 - (void)uninstallSet:(TDStickerSetInfo *)set;
-- (void)installSet:(TDStickerSetInfo *)set;
+- (void)installSet:(TDStickerSetInfo *)set anchor:(CGRect)anchor;
 - (void)removeArchivedRow:(NSInteger)row;
 - (void)restoreArchivedSet:(TDStickerSetInfo *)set;
 - (void)applyCurrentSetInstalled:(BOOL)installed;
-- (void)toggleCurrentSet;
+- (void)toggleCurrentSetWithAnchor:(CGRect)anchor;
 - (void)shareCurrentSet;
 - (void)editCurrentSet;
 - (void)presentSetSheetAtIndex:(NSInteger)index;
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to;
-- (void)presentTileSheetForFileId:(long long)fileId;
+- (void)presentTileSheetForFileId:(long long)fileId anchor:(CGRect)anchor;
 - (void)clearRecentTapped;
 - (void)clearRecent;
 - (void)clearRecentReactionsTapped;

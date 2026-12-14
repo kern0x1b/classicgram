@@ -97,8 +97,8 @@ export default (
       </FlatList>
     </Section>
     <Section when={dto.showsRecent} id="recent">
-      <Cell title={{key: "Stickers.ClearRecent"}} destructive onPress={delegate.clearRecentRows} />
-      <Cell title={{key: "Stickers.ClearRecentReactions"}} destructive onPress={delegate.clearRecentReactionsRows} />
+      <Cell id="recent.clear_recent" title={{key: "Stickers.ClearRecent"}} destructive onPress={delegate.clearRecentRows} />
+      <Cell id="recent.clear_reactions" title={{key: "Stickers.ClearRecentReactions"}} destructive onPress={delegate.clearRecentReactionsRows} />
     </Section>
     <Section when={dto.showsSubpages} id="subpages">
       <FlatList data={dto.subpageRows} keyExtractor="identifier">
