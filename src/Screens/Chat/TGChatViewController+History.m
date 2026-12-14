@@ -45,6 +45,8 @@
 #import "TGMessageService.h"
 #import "TGChatService.h"
 
+const NSInteger kHistoryPageLimit = 60;
+
 @implementation TGChatViewController (History)
 
 - (void)reloadForChatIdentityChangedTo:(int64_t)newChatId {

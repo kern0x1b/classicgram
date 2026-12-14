@@ -7,7 +7,7 @@
 #import "TGMessage.h"
 #import "TGCallContent.h"
 
-extern UIColor *TGMessageBodyColour(void);
+#import "TGChatStyle.h"
 
 @interface TGCallBubbleCell ()
 

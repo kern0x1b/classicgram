@@ -4,9 +4,8 @@
 #import "TGMessageLayoutBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 
-extern UIColor *TGSystemPlateColour(void);
-extern UIImage *TGUnreadDividerImage(void);
-extern UIImage *TGUnreadArrowImage(void);
+#import "TGChatStyle.h"
+#import "TGIcons.h"
 
 @interface TGMessageRowCell ()
 
@@ -53,7 +52,7 @@ extern UIImage *TGUnreadArrowImage(void);
 }
 
 - (void)buildUnreadViews {
-	UIImage *dividerArt = TGUnreadDividerImage();
+	UIImage *dividerArt = [TGIcons unreadDividerImage];
 	if (dividerArt) {
 		UIImageView *plate = [[UIImageView alloc] initWithImage:dividerArt];
 		plate.userInteractionEnabled = NO;
@@ -103,7 +102,7 @@ extern UIImage *TGUnreadArrowImage(void);
 	self.unreadLabel.hidden = YES;
 	[self addSubview:self.unreadLabel];
 
-	self.unreadArrow = [[UIImageView alloc] initWithImage:TGUnreadArrowImage()];
+	self.unreadArrow = [[UIImageView alloc] initWithImage:[TGIcons unreadArrowImage]];
 	self.unreadArrow.hidden = YES;
 	[self addSubview:self.unreadArrow];
 }
@@ -185,8 +184,8 @@ extern UIImage *TGUnreadArrowImage(void);
 
 	if (!self.unreadStrip.hidden) {
 		CGFloat top = _headerHeight - kMessageLayoutUnreadRowHeight;
-		CGFloat stripH = TGUnreadDividerImage()
-			? TGUnreadDividerImage().size.height
+		CGFloat stripH = [TGIcons unreadDividerImage]
+			? [TGIcons unreadDividerImage].size.height
 			: 27.0f;
 		self.unreadStrip.frame = CGRectMake(0, top + 3, width, stripH);
 		if (self.unreadTopLine) {

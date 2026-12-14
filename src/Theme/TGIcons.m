@@ -442,4 +442,35 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 	return image;
 }
 
++ (UIImage *)unreadDividerImage {
+	static UIImage *image = nil;
+	static BOOL looked = NO;
+	if (!looked) {
+		looked = YES;
+		UIImage *raw = [UIImage imageNamed:@"ConversationNewMessagesDivider"];
+		if (raw)
+			image = [raw stretchableImageWithLeftCapWidth:1 topCapHeight:0];
+	}
+	return image;
+}
+
++ (UIImage *)unreadArrowImage {
+	static UIImage *image = nil;
+	if (image)
+		return image;
+	CGSize size = CGSizeMake(11, 8);
+	image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
+		CGContextMoveToPoint(ctx, 1.5f, 1.5f);
+		CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
+		CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
+		CGContextStrokePath(ctx);
+	});
+	return image;
+}
+
 @end

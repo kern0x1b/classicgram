@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+extern const CGFloat kInputHeight;
+
 typedef struct {
 	CGRect plate;
 	CGRect input;
