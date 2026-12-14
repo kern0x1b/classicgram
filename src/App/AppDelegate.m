@@ -33,7 +33,6 @@
 #import "TGAlertView.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
-#import "TGLoginService.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+Translation.h"
@@ -1257,7 +1256,6 @@ static void TGWatchForIncomingCalls(void) {
 	self.clientErrorObserverToken = [TGClientError observeOnMainQueue:^(TGClientErrorPayload *payload) {
 		AppDelegate *strongSelf = weakSelf;
 		NSString *msg = payload.message;
-		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
 		if (payload.resetsLocalData)
 			[strongSelf confirmResetLocalDataWithMessage:msg];
 		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)
@@ -1300,7 +1298,6 @@ static void TGWatchForIncomingCalls(void) {
 	switch (state) {
 		case TGAuthStateWaitPhoneNumber:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController setBusy:NO];
 			break;
 		case TGAuthStateWaitCode:
 			[self showLoginUI];
@@ -1317,7 +1314,6 @@ static void TGWatchForIncomingCalls(void) {
 			break;
 		case TGAuthStateReady:
 			NSLog(@"TDLIB AUTH: READY");
-			[self.loginCoordinator.loginViewController setBusy:NO];
 			[self showMainUI];
 			[[TGNotificationManager shared] start];
 			[self adoptSystemLanguagePackIfNeeded];
@@ -1339,8 +1335,6 @@ static void TGWatchForIncomingCalls(void) {
 
 	if (state == TGAuthStateWaitPhoneNumber)
 		[self.loginCoordinator showPhoneStep];
-	else if (state != TGAuthStateWaitCode)
-		[self.loginCoordinator leavePhoneStep];
 
 	if (state == TGAuthStateWaitCode)
 		[self.loginCoordinator showCodeStep];
@@ -1580,20 +1574,8 @@ static void TGWatchForIncomingCalls(void) {
 
 	TGLoginCoordinator *coordinator = [[TGLoginCoordinator alloc] initWithWindow:self.window];
 	coordinator.cancellable = [TGAccountManager shared].addingAccount;
-
-	__weak typeof(self) weakSelf = self;
 	coordinator.onCancelled = ^{
 		[[TGAccountManager shared] cancelAddingAccount];
-	};
-	coordinator.onPhoneSubmitted = ^(NSString *phoneNumber) {
-		weakSelf.currentPhoneNumber = phoneNumber;
-		[TGLoginService sendPhoneNumber:phoneNumber];
-	};
-	coordinator.onCodeSubmitted = ^(NSString *code) {
-		[TGLoginService checkAuthenticationCode:code completion:nil];
-	};
-	coordinator.onPasswordSubmitted = ^(NSString *password) {
-		[TGLoginService checkAuthenticationPassword:password completion:nil];
 	};
 
 	self.loginCoordinator = coordinator;
