@@ -41,6 +41,7 @@ BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored);
 BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut);
 BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing);
 BOOL UGTableScreenEditingChanged(BOOL wasEditing, BOOL editing);
+BOOL UGTableScreenHidesTrailingSeparators(UGTableStyle style, CGFloat footerHeight);
 NSArray *UGTableScreenRowsWithImages(NSArray *rows);
 BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source);
 

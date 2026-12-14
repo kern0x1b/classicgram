@@ -3673,6 +3673,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestFooterTone},
 			{"screen_schema_runtime_editing_changed",
 				TGScreenSchemaRuntimeTestEditingChanged},
+			{"screen_schema_runtime_trailing_separators",
+				TGScreenSchemaRuntimeTestTrailingSeparators},
 			{"screen_schema_runtime_section_index_for_identifier",
 				TGScreenSchemaRuntimeTestSectionIndexForIdentifier},
 			{"screen_schema_runtime_editing_ended",

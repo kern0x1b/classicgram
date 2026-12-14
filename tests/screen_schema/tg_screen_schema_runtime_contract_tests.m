@@ -194,6 +194,15 @@ TGTestOutcome TGScreenSchemaRuntimeTestEditingChanged(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestTrailingSeparators(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenHidesTrailingSeparators(TGTableStylePlain, 0), "a plain table without a footer gets an empty footer that hides the separators after its last row");
+	TGTestExpectTrue(&outcome, !TGTableScreenHidesTrailingSeparators(TGTableStyleGrouped, 0), "a grouped table does not need the empty footer");
+	TGTestExpectTrue(&outcome, !TGTableScreenHidesTrailingSeparators(TGTableStylePlain, 20), "a plain table with a footer height keeps its footer");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

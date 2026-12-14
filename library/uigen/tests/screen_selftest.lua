@@ -866,6 +866,12 @@ expect_has(reorder_files["UGVenueBridge.h"], "- (void)moveRow:(NSInteger)from to
 expect_has(reorder_files["UGVenueListBridge.m"], "[self.handler moveRow:from to:to];", "the list bridge forwards the move to the handler")
 local reorder_bad_report, reorder_bad_emit = check_and_emit(replace(reorder_text, 'editable={true}', 'editable={false}'))
 expect(#reorder_bad_report.errors == 0 and refused(reorder_bad_emit), "editable false is refused by the emitter")
+local edit_enabled_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableEnabled={dto.isLoading}>')
+local edit_enabled_report, edit_enabled_emit = check_and_emit(edit_enabled_text)
+expect(#edit_enabled_report.errors == 0, "an Edit button enabled by a bool field passes the checker", table.concat(edit_enabled_report.errors, "; "))
+expect_has(edit_enabled_emit()["UGVenueController.m"], "screen.editableDisabled = !(content.isLoading);", "the Edit button is disabled while the bool field is false")
+local edit_alone_report, edit_alone_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editableEnabled={dto.isLoading}>'))
+expect(#edit_alone_report.errors == 0 and refused(edit_alone_emit), "editableEnabled without editable is refused by the emitter")
 end
 do
 local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
@@ -1489,6 +1495,29 @@ local width_plain_report, width_plain_emit = check_and_emit(list_text)
 expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
 end
 
+local swift_screen = import("generator.screen_swift", {rootdir = path.join(ROOT, "uigen")})
+swift_screen.set_swift_types(swift_screen.swift_types({}))
+local swift_text = [[
+export const contract: ScreenContract = {
+  content: {heading: "text", flag: "bool"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped">
+    <Section>
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
+    </Section>
+  </Screen>
+);
+]]
+local swift_module = reader.parse_module(swift_text, "venue.tsx")
+local swift_report = checker.check_module(swift_module, catalog, "venue.tsx")
+expect(#swift_report.errors == 0, "a Swift screen with a hidden-while-editing Cell passes the checker", table.concat(swift_report.errors, "; "))
+local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", {})["UGVenueController.swift"]
+expect_has(swift_controller, "if !(isEditing) { ", "a Cell is hidden while the table is editing in the Swift target")
+expect_has(swift_controller, "if content.flag && !(isEditing) { ", "a Cell with when and hiddenWhen takes both conditions in the Swift target")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

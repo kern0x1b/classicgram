@@ -139,11 +139,7 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = UGTableScreenBackgroundColour(self.screen, self.tableStyle == UGTableStylePlain ? [[UGTableKit environment] listBackgroundColour] : [[UGTableKit environment] groupedListBackground]);
-	if (self.tableStyle == UGTableStylePlain)
-		self.tableView.separatorColor = [[UGTableKit environment] separatorColour];
-	else if (UGTableScreenUsesGroupedSeparator(self.screen))
-		self.tableView.separatorColor = [[UGTableKit environment] groupedSeparatorColour];
+	[self applyTableColours];
 	if (self.screen.fidelity.separator == UGTableSeparatorNone)
 		self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 	[self updateBarItems];
@@ -188,6 +184,14 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	}
 	CGFloat height = self.screen.tableFooterHeight;
 	UIView *footer = self.tableView.tableFooterView;
+	if (UGTableScreenHidesTrailingSeparators(self.tableStyle, height)) {
+		if (!footer || CGRectGetHeight(footer.frame) > 0) {
+			footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 0)];
+			footer.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+			self.tableView.tableFooterView = footer;
+		}
+		return;
+	}
 	switch (UGTableScreenFooterAction(height, footer != nil, footer ? CGRectGetHeight(footer.frame) : 0)) {
 		case UGTableFooterActionRemove:
 			self.tableView.tableFooterView = nil;
@@ -239,8 +243,10 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (UIBarButtonItem *)editBarItem {
 	BOOL editing = self.isEditing;
-	return [[UGTableKit environment] headerBarButtonItemWithTitle:(editing ? [[UGTableKit environment] localizedDone] : [[UGTableKit environment] localizedEdit])
+	UIBarButtonItem *item = [[UGTableKit environment] headerBarButtonItemWithTitle:(editing ? [[UGTableKit environment] localizedDone] : [[UGTableKit environment] localizedEdit])
 											bold:editing target:self action:@selector(editToggled)];
+	item.enabled = editing || !self.screen.editableDisabled;
+	return item;
 }
 
 - (void)editToggled {
@@ -858,6 +864,15 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 		return;
 	UGTableSection *own = [self sectionAtIndex:section];
 	[[UGTableKit environment] setGroupedCommentText:own.effectiveFooter tone:UGTableScreenFooterTone(own.footerPositive, own.footerNegative) inView:footer];
+}
+
+- (void)applyTableColours {
+	self.tableView.backgroundColor = UGTableScreenBackgroundColour(self.screen,
+		[[UGTableKit environment] tableColourForRole:UGTableColourRoleBackground style:self.tableStyle]);
+	if (self.tableStyle == UGTableStylePlain)
+		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleSeparator style:self.tableStyle];
+	else if (UGTableScreenUsesGroupedSeparator(self.screen))
+		self.tableView.separatorColor = [[UGTableKit environment] tableColourForRole:UGTableColourRoleGroupedSeparator style:self.tableStyle];
 }
 
 - (void)dealloc {

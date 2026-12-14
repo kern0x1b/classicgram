@@ -18,7 +18,7 @@ local SECTION_PROPS = {footer = true, header = true, when = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, when = true},
-    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true},
+    Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true, hiddenWhen = true},
 }
 local COMPLETION = "completion: @escaping (Error?) -> Void"
 
@@ -81,6 +81,9 @@ local function path_expression(node, ctx)
     local field = parts[2]
     if field == "canSave" then
         return "canSave()"
+    end
+    if field == "isEditing" then
+        return "isEditing"
     end
     if ctx.derived[field] then
         if ctx.scope ~= "build" then
@@ -215,8 +218,15 @@ local function row_statement(ctx, section, id, child)
         row = cell_row(ctx, id, props)
     end
     local statement = section .. ".addRow(" .. row .. ")"
+    local conditions = {}
     if props.when then
-        statement = "if " .. expression(props.when, ctx) .. " { " .. statement .. " }"
+        conditions[#conditions + 1] = expression(props.when, ctx)
+    end
+    if props.hiddenWhen then
+        conditions[#conditions + 1] = "!(" .. expression(props.hiddenWhen, ctx) .. ")"
+    end
+    if #conditions > 0 then
+        statement = "if " .. table.concat(conditions, " && ") .. " { " .. statement .. " }"
     end
     return statement
 end
