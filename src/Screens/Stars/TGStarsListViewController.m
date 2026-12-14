@@ -78,6 +78,11 @@
 	completion([self.rows copy], nil);
 }
 
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+	self.tappedRowRect = [tableView rectForRowAtIndexPath:indexPath];
+	[super tableView:tableView didSelectRowAtIndexPath:indexPath];
+}
+
 - (void)selectModel:(NSDictionary *)model {
 	dispatch_block_t block = [model objectForKey:@"block"];
 	if (block)

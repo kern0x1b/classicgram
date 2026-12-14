@@ -108,7 +108,7 @@
 	[alert show];
 }
 
-- (void)promptGiftMessageAndPrivacyWithCompletion:(void (^)(NSString *text, BOOL isPrivate))completion {
+- (void)promptGiftMessageAndPrivacyWithAnchor:(CGRect)anchor completion:(void (^)(NSString *text, BOOL isPrivate))completion {
 	__weak typeof(self) weakSelf = self;
 	__block TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Gift_Send_Customize_MessagePlaceholder()
@@ -130,6 +130,7 @@
 }
 
 - (void)promptGiftPrivacyForText:(NSString *)text
+						  anchor:(CGRect)anchor
 					  completion:(void (^)(NSString *text, BOOL isPrivate))completion {
 	NSArray *actions = @[
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stars_SendWithMyName()
@@ -155,7 +156,7 @@
 								 }
 									  target:self];
 	self.currentActionSheet = actionSheet;
-	[actionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
+	[actionSheet tg_showFromRect:[self.view convertRect:anchor fromView:nil]
 						  inView:self.view];
 }
 

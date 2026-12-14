@@ -100,21 +100,23 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)sendCatalogueGift:(TDAvailableGift *)gift
 				   toUser:(int64_t)userId
-					 name:(NSString *)name;
+					 name:(NSString *)name
+					 anchor:(CGRect)anchor;
 
 - (void)continueSendCatalogueGift:(TDAvailableGift *)gift
 						   toUser:(int64_t)userId
-							 name:(NSString *)name;
+							 name:(NSString *)name
+					 anchor:(CGRect)anchor;
 
-- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
+- (void)sendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId anchor:(CGRect)anchor;
 
-- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId;
+- (void)continueSendCatalogueGift:(TDAvailableGift *)gift toChat:(int64_t)chatId anchor:(CGRect)anchor;
 
 - (NSArray *)pairsForCatalogueGift:(TDAvailableGift *)gift;
 
-- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift;
+- (NSDictionary *)catalogueSendToContactActionForGift:(TDAvailableGift *)gift detail:(TGStarsDetailViewController *)detail;
 
-- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift;
+- (NSDictionary *)catalogueSendToChannelActionForGift:(TDAvailableGift *)gift detail:(TGStarsDetailViewController *)detail;
 
 - (NSDictionary *)catalogueUpgradePreviewActionForGiftId:(long long)giftId
 												   title:(NSString *)title;
@@ -136,7 +138,8 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)showSheetForCollectionGift:(TDReceivedGift *)gift
 					  collectionId:(int32_t)collectionId
-						allGiftIds:(NSArray *)allGiftIds;
+						allGiftIds:(NSArray *)allGiftIds
+							anchor:(CGRect)anchor;
 
 - (void)pushGiftPickerForCollection:(int32_t)collectionId;
 
@@ -283,8 +286,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 				  action:(NSString *)actionTitle
 				   block:(void (^)(void))block;
 
-- (void)promptGiftMessageAndPrivacyWithCompletion:(void (^)(NSString *text, BOOL isPrivate))completion;
+- (void)promptGiftMessageAndPrivacyWithAnchor:(CGRect)anchor completion:(void (^)(NSString *text, BOOL isPrivate))completion;
 - (void)promptGiftPrivacyForText:(NSString *)text
+							  anchor:(CGRect)anchor
 					  completion:(void (^)(NSString *text, BOOL isPrivate))completion;
 
 - (NSDictionary *)giftVisibilityActionForGift:(TDReceivedGift *)gift
