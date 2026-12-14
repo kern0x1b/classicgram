@@ -108,6 +108,7 @@ static TDError *TGBotAddFailure(NSString *code) {
 		return;
 	}
 
+	picker.showsCancel = YES;
 	UINavigationController *wrapper =
 		[[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:wrapper.navigationBar];
