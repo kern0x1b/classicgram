@@ -1,4 +1,5 @@
 #import "UGTableSection.h"
+#import "UGTableScreenLayout.h"
 
 @interface UGTableSection ()
 @property (nonatomic, copy, readwrite) NSString *identifier;
@@ -35,13 +36,7 @@
 }
 
 - (NSString *)statusText {
-	if (self.loading && self.loadingFooter)
-		return self.loadingFooter;
-	if (self.loadFailed && self.loadFailedFooter)
-		return self.loadFailedFooter;
-	if (!self.mutableRows.count && self.emptyFooter)
-		return self.emptyFooter;
-	return nil;
+	return UGTableSectionStatusText(self.loading, self.loadingFooter, self.loadFailed, self.loadFailedFooter, !self.mutableRows.count, self.emptyFooter);
 }
 
 - (NSString *)effectiveFooter {

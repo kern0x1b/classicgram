@@ -124,3 +124,96 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	TGTestExpectTrue(&outcome, !TGTableScreenInsetChanged(-1, 10), "an unmeasured inset is never a change");
 	return outcome;
 }
+
+static TGTableRow *TGScreenSchemaRuntimeTestTextRow(NSString *identifier, BOOL focuses) {
+	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier title:identifier text:nil placeholder:nil numeric:NO secure:NO changed:nil];
+	row.focusesOnShow = focuses;
+	return row;
+}
+
+static TGTableScreen *TGScreenSchemaRuntimeTestTextScreen(void) {
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Pure" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];
+	TGTableSection *first = [TGTableSection sectionWithIdentifier:@"first" header:nil footer:nil];
+	[first addRow:[TGTableRow valueRowWithIdentifier:@"value" title:@"Value" detail:nil copyable:NO]];
+	[first addRow:TGScreenSchemaRuntimeTestTextRow(@"one", NO)];
+	[first addRow:TGScreenSchemaRuntimeTestTextRow(@"two", YES)];
+	TGTableSection *second = [TGTableSection sectionWithIdentifier:@"second" header:nil footer:nil];
+	[second addRow:TGScreenSchemaRuntimeTestTextRow(@"three", NO)];
+	[screen addSection:first];
+	[screen addSection:second];
+	return screen;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexAndFocus(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGScreenSchemaRuntimeTestTextScreen();
+	TGTestExpectTrue(&outcome, TGTableScreenSectionIndexForTitle(screen, @"second") == 1, "a section title selects the section with that identifier");
+	TGTestExpectTrue(&outcome, TGTableScreenSectionIndexForTitle(screen, @"missing") == 0, "an unknown title falls back to the first section");
+	NSIndexPath *focus = TGTableScreenFocusIndexPath(screen);
+	TGTestExpectTrue(&outcome, focus.section == 0 && focus.row == 2, "the focused row is the one marked to focus on show");
+	TGTableScreen *plain = [TGTableScreen screenWithTitle:@"Plain" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];
+	TGTestExpectTrue(&outcome, TGTableScreenFocusIndexPath(plain) == nil, "no row to focus gives no path");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestTextRowsAndLimits(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGScreenSchemaRuntimeTestTextScreen();
+	NSIndexPath *next = TGTableScreenTextRowAfter(screen, [NSIndexPath indexPathForRow:0 inSection:0]);
+	TGTestExpectTrue(&outcome, next.section == 0 && next.row == 1, "the next text row after a value row is the first text row");
+	NSIndexPath *across = TGTableScreenTextRowAfter(screen, [NSIndexPath indexPathForRow:2 inSection:0]);
+	TGTestExpectTrue(&outcome, across.section == 1 && across.row == 0, "the next text row continues into the following section");
+	TGTestExpectTrue(&outcome, TGTableScreenTextRowAfter(screen, [NSIndexPath indexPathForRow:0 inSection:1]) == nil, "no text row after the last one gives none");
+	TGTestExpectTrue(&outcome, TGTableScreenTextRowAfter(screen, nil) == nil, "no starting row gives none");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAccepts(0, @"abc", NSMakeRange(3, 0), @"defgh"), "a row with no limit accepts any text");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAccepts(5, @"abc", NSMakeRange(3, 0), @"de"), "text up to the limit is accepted");
+	TGTestExpectTrue(&outcome, !TGTableScreenTextAccepts(5, @"abc", NSMakeRange(3, 0), @"def"), "text past the limit is refused");
+	TGTestExpectTrue(&outcome, !TGTableScreenTextAccepts(5, @"abc", NSMakeRange(4, 0), @"x"), "a range past the end is refused");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenShouldRequestMore(YES, YES, NO, 7, 10, 3), "a row within the threshold of the end asks for more");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldRequestMore(YES, YES, NO, 6, 10, 3), "a row outside the threshold does not ask");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldRequestMore(YES, YES, YES, 9, 10, 3), "a request already in flight is not repeated");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldRequestMore(NO, YES, NO, 9, 10, 3), "a section with no more rows does not ask");
+	TGTestExpectTrue(&outcome, !TGTableScreenShouldRequestMore(YES, NO, NO, 9, 10, 3), "a section with no load action does not ask");
+	TGTestExpectTrue(&outcome, [TGTableSectionStatusText(YES, @"Loading", YES, @"Failed", YES, @"Empty") isEqualToString:@"Loading"], "loading wins over failure and empty");
+	TGTestExpectTrue(&outcome, [TGTableSectionStatusText(NO, nil, YES, @"Failed", YES, @"Empty") isEqualToString:@"Failed"], "a failed load without a loading footer shows the failure");
+	TGTestExpectTrue(&outcome, [TGTableSectionStatusText(NO, nil, NO, nil, YES, @"Empty") isEqualToString:@"Empty"], "an empty section shows its empty footer");
+	TGTestExpectTrue(&outcome, TGTableSectionStatusText(YES, nil, NO, nil, NO, @"Empty") == nil, "a footer that is not set gives no status");
+	TGTestExpectTrue(&outcome, !TGTableScreenIsSubtitled(TGTableRowKindValue, NO), "a plain value row is not subtitled");
+	TGTestExpectTrue(&outcome, TGTableScreenIsSubtitled(TGTableRowKindValue, YES), "an avatared row is subtitled");
+	TGTestExpectTrue(&outcome, [TGTableScreenReuseIdentifier(NO, NO, 1, 2) isEqualToString:@"row"], "a plain row reuses the plain identifier");
+	TGTestExpectTrue(&outcome, [TGTableScreenReuseIdentifier(YES, YES, 1, 2) isEqualToString:@"source.1.2"], "an avatared row reuses the source identifier");
+	TGTestExpectTrue(&outcome, [TGTableScreenReuseIdentifier(YES, NO, 1, 2) isEqualToString:@"subtitle.1.2"], "a subtitled row reuses the subtitle identifier");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestFooterReturnChoiceAndEdit(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenFooterAction(0, YES, 40) == TGTableFooterActionRemove, "a zero footer height removes an existing footer");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterAction(0, NO, 0) == TGTableFooterActionKeep, "a zero footer height with no footer keeps nothing");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterAction(40, YES, 40) == TGTableFooterActionKeep, "a footer of the same height is kept");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterAction(40, YES, 20) == TGTableFooterActionReplace, "a footer of another height is replaced");
+	TGTestExpectTrue(&outcome, TGTableScreenFooterAction(40, NO, 0) == TGTableFooterActionReplace, "a new footer is added");
+	TGTestExpectTrue(&outcome, TGTableScreenReturnAction(YES, NO, NO) == TGTableReturnActionSubmit, "a submit action wins over moving on");
+	TGTestExpectTrue(&outcome, TGTableScreenReturnAction(NO, YES, YES) == TGTableReturnActionFocusNext, "return moves to the next text row when asked");
+	TGTestExpectTrue(&outcome, TGTableScreenReturnAction(NO, YES, NO) == TGTableReturnActionResign, "return with no next text row resigns");
+	TGTestExpectTrue(&outcome, TGTableScreenReturnAction(NO, NO, YES) == TGTableReturnActionResign, "return that does not move on resigns");
+	NSArray *options = @[[TGTableOption optionWithTitle:@"A" value:1], [TGTableOption optionWithTitle:@"B" value:2]];
+	NSArray *titles = TGTableScreenChoiceTitles(options, 2);
+	TGTestExpectTrue(&outcome, [titles[0] isEqualToString:@"A"] && [titles[1] isEqualToString:@"B ✓"], "the current choice carries a check mark");
+	TGTestExpectTrue(&outcome, [TGTableScreenDetailText(YES, @"x", @"x", @"Copied", @"Detail") isEqualToString:@"Copied"], "a copied row shows the copied text");
+	TGTestExpectTrue(&outcome, [TGTableScreenDetailText(YES, @"y", @"x", @"Copied", @"Detail") isEqualToString:@"Detail"], "another row shows its detail");
+	TGTestExpectTrue(&outcome, [TGTableScreenDetailText(NO, @"x", @"x", @"Copied", @"Detail") isEqualToString:@"Detail"], "a row that is not copyable shows its detail");
+	TGTestExpectTrue(&outcome, !TGTableScreenCanEditRow(YES, YES, NO), "a row that cannot be removed is not editable");
+	TGTestExpectTrue(&outcome, TGTableScreenCanEditRow(NO, NO, YES), "a section remove makes the row editable");
+	TGTestExpectTrue(&outcome, !TGTableScreenCanEditRow(NO, NO, NO), "a row with no remove action is not editable");
+	return outcome;
+}

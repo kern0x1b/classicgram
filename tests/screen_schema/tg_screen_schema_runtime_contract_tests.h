@@ -9,5 +9,9 @@ TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void);
 TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void);
 TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void);
 TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void);
+TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexAndFocus(void);
+TGTestOutcome TGScreenSchemaRuntimeTestTextRowsAndLimits(void);
+TGTestOutcome TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse(void);
+TGTestOutcome TGScreenSchemaRuntimeTestFooterReturnChoiceAndEdit(void);
 
 #endif
