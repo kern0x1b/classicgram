@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGImagePresenter.h"
 #import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
@@ -403,12 +404,12 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		[self showToast:TGStr_Toast_NoPhotoLibrary()];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	picker.delegate = self;
-	self.pickerMode = kPickerModeChatPhoto;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:self.sheetAnchorRect inView:self.view
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedProfilePhotoInfo:info mode:kPickerModeChatPhoto];
+	}];
 }
 
 - (void)pickPersonalPhotoSuggesting:(BOOL)suggest {
@@ -417,12 +418,13 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		[self showToast:TGStr_Toast_NoPhotoLibrary()];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	picker.delegate = self;
-	self.pickerMode = suggest ? kPickerModeSuggestPhoto : kPickerModePersonalPhoto;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	NSInteger mode = suggest ? kPickerModeSuggestPhoto : kPickerModePersonalPhoto;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:self.sheetAnchorRect inView:self.view
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedProfilePhotoInfo:info mode:mode];
+	}];
 }
 
 - (void)removeChatPhoto {
@@ -627,11 +629,6 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	[alert show];
 }
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	self.pickerMode = kPickerModeChatPhoto;
-	[self dismissViewControllerAnimated:YES completion:nil];
-}
-
 - (NSString *)writeJpegOf:(UIImage *)image maxSide:(CGFloat)maxSide named:(NSString *)name {
 	CGFloat side = MAX(image.size.width, image.size.height);
 	UIImage *scaled = image;
@@ -650,11 +647,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	return [data writeToFile:path atomically:YES] ? path : nil;
 }
 
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	NSInteger mode = self.pickerMode;
-	self.pickerMode = kPickerModeChatPhoto;
-	[self dismissViewControllerAnimated:YES completion:nil];
+- (void)handlePickedProfilePhotoInfo:(NSDictionary *)info mode:(NSInteger)mode {
 	UIImage *image = info[UIImagePickerControllerEditedImage]
 		?: info[UIImagePickerControllerOriginalImage];
 	if (![image isKindOfClass:[UIImage class]])
