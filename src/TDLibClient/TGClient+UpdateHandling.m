@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGPendingFunction.h"
 #import "TGStrings.h"
 #import "TDRuntime.h"
 #import "TGTDLibErrorCodes.h"
@@ -1329,8 +1330,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 - (void)flushPreInitRequests {
 	NSArray *held = self.preInitRequests;
 	self.preInitRequests = nil;
-	for (NSDictionary *request in held)
-		[self sendWire:request];
+	for (TGPendingFunction *pending in held)
+		[self dispatchFunction:pending.function extra:pending.extra];
 }
 
 - (void)sendTdlibParameters {
@@ -1366,8 +1367,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		deviceModel:dev.model ?: @"iPhone"
 		systemVersion:dev.systemVersion ?: @"7.1.2"
 		applicationVersion:@"1.16.48"];
-	[self sendUnguarded:[parameters jsonRepresentation]];
-	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
+	[self sendUnguarded:parameters];
+	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]]];
 }
 
 @end

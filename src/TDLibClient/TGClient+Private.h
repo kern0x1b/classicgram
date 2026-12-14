@@ -101,12 +101,12 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSLock *bridgeCountsLock;
 
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
-- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *))completion;
-- (void)request:(NSDictionary *)request
+- (void)request:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *))completion;
+- (void)request:(TDFunction *)function
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^_Nullable)(NSDictionary *))completion;
-- (void)sendWire:(NSDictionary *)request;
-- (void)sendUnguarded:(NSDictionary *)request;
+- (void)dispatchFunction:(TDFunction *)function extra:(nullable NSString *)extra;
+- (void)sendUnguarded:(TDFunction *)function;
 - (void)flushPendingPhoneNumber;
 - (void)saveCachedFolders;
 

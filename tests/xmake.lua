@@ -72,6 +72,7 @@ local host_sources = {
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
     "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGPendingFunction.m",
     "../src/TDLibClient/TGUpdateDecode.m",
     "../src/TDLibClient/TGUpdateInbox.m",
     "../src/TDLibClient/TGFileState.m",
