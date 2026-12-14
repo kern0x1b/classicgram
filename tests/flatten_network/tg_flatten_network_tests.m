@@ -13,33 +13,25 @@
 TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsKnownKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"none").kind == TDNetworkTypeKindNetworkTypeNone,
-			"\"none\" must map to the none network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"mobile").kind == TDNetworkTypeKindNetworkTypeMobile,
-			"\"mobile\" must map to the mobile network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"mobileroaming").kind == TDNetworkTypeKindNetworkTypeMobileRoaming,
-			"\"mobileroaming\" must map to the mobile roaming network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"roaming").kind == TDNetworkTypeKindNetworkTypeMobileRoaming,
-			"\"roaming\" is an alias for mobileroaming and must map to the mobile roaming network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"wifi").kind == TDNetworkTypeKindNetworkTypeWiFi,
-			"\"wifi\" must map to the wifi network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"WiFi").kind == TDNetworkTypeKindNetworkTypeWiFi,
-			"the mapper must be case-insensitive on its input, so \"WiFi\" also maps to the wifi network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"MOBILE").kind == TDNetworkTypeKindNetworkTypeMobile,
-			"the mapper must be case-insensitive on its input, so \"MOBILE\" also maps to the mobile network type");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindNetworkTypeNone).kind == TDNetworkTypeKindNetworkTypeNone,
+			"the none kind must map to the none network type");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindNetworkTypeMobile).kind == TDNetworkTypeKindNetworkTypeMobile,
+			"the mobile kind must map to the mobile network type");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindNetworkTypeMobileRoaming).kind == TDNetworkTypeKindNetworkTypeMobileRoaming,
+			"the mobile roaming kind must map to the mobile roaming network type");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindNetworkTypeWiFi).kind == TDNetworkTypeKindNetworkTypeWiFi,
+			"the wifi kind must map to the wifi network type");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsUnknownOrNilToOther(void) {
+TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsOtherAndUnknownToOther(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"cellular").kind == TDNetworkTypeKindNetworkTypeOther,
-			"an unrecognised network kind must map to the other network type, not crash");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(@"").kind == TDNetworkTypeKindNetworkTypeOther,
-			"an empty network kind must map to the other network type");
-	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(nil).kind == TDNetworkTypeKindNetworkTypeOther,
-			"a nil network kind must map to the other network type, not crash");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindNetworkTypeOther).kind == TDNetworkTypeKindNetworkTypeOther,
+			"the other kind must map to the other network type");
+	TGTestExpectTrue(&outcome, TGNetworkTypeForKind(TDNetworkTypeKindUnknown).kind == TDNetworkTypeKindNetworkTypeOther,
+			"a kind this build cannot name must map to the other network type, not crash");
 
 	return outcome;
 }

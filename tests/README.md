@@ -123,17 +123,16 @@ impure file the same way the flatten code was split out of `TGClient.m` original
   `TGFlattenMessage` and moved out the same way, as `TGFlatten<Area>.h/.m`. The remaining
   `TGClient+*.m` category files almost certainly hold more of this same shape — see a prior
   inventory pass for the specific candidates not yet extracted.
-- `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
-  names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
+- `tests/call_problem/` (3 cases) exercises `TGCallProblemForKind`, which maps the call-feedback problem
+  kind onto typed `TDCallProblem` objects, and `TGCallProblemName`, the wire name written into the debug text;
+  the written-JSON case pins the TDLib `@type` each one carries.
 - `tests/group_call_info/` (5 cases) decodes a TDLib `groupCall` and derives `TGGroupCallInfo` from it with
   stub name resolvers: user and chat speakers keep their own ids, an unknown name stays nil, and a speaker
   with no participant is dropped.
-- `tests/call_end_text/` (7 cases) exercises `TGCallEndText`, extracted from
-  `TGCallViewController.m`'s `endText:`. The call screen's end-of-call status maps five known
-  backend reason strings onto localized statuses; the reason itself can also be a raw TDLib error
-  message (`TGCall.mm` stores `error.message` verbatim for `callStateError`), so the case that
-  matters most is the last one: an unrecognized reason must render as the caller's localized
-  fallback rather than reaching the user as backend English.
+- `tests/call_end_text/` (6 cases) exercises `TGCallEndText`, which maps the typed `TGCallEndReason`
+  that `TGCall` sets from TDLib's discard reason onto the call screen's localized end-of-call status.
+  A call with no reason or a failed call, including a TDLib call error, shows the caller's
+  localized text for its state. The error message is kept apart for the call report only.
 - `tests/topic_mute_text/` (7 cases) exercises `TGTopicMuteText`, extracted from
   `TGTopicInfoController.m` (a view controller, not otherwise host-compilable) into its own small
   pure file next to it.

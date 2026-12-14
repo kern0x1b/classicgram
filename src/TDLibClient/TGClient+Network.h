@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TDNetworkType.h"
 
 @class TDAddedProxies;
 @class TDAddedProxy;
@@ -44,7 +45,7 @@ extern NSString *const TGConnectionStateDidChangeNotification;
 
 #pragma mark - network type
 
-- (void)setNetworkTypeKind:(NSString *)kind;
+- (void)setNetworkTypeKind:(TDNetworkTypeKind)kind;
 
 #pragma mark - data usage
 
