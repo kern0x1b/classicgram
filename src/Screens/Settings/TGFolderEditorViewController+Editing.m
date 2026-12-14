@@ -110,7 +110,7 @@
 
 - (void)loadChosenChatLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderChosenChatCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderChosenChatCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  if (error == nil && value > 0)
 										  weakSelf.chosenChatLimit = value;
@@ -119,7 +119,7 @@
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  if (weakSelf && error == nil && value > 0)
 										  weakSelf.folderLimit = value;
