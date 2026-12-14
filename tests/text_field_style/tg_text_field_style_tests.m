@@ -43,8 +43,11 @@ TGTestOutcome TGTextFieldStyleTestAFieldWithNothingInIt(void) {
 
 	UITextField *field = [[UITextField alloc] init];
 	field.borderStyle = UITextBorderStyleRoundedRect;
-	TGStyleTextField(field);
+	UIColor *ink = [UIColor blackColor];
+	TGStyleTextFieldWithTextColour(field, ink);
 
+	TGTestExpectTrue(&outcome, field.textColor == ink,
+			"the text is the colour the screen gives, so the theme stays with the caller");
 	TGTestExpectTrue(&outcome, field.borderStyle == UITextBorderStyleNone,
 			"no field in this app wears the system's rounded rectangle");
 	TGTestExpectTrue(&outcome, field.attributedPlaceholder == nil,
@@ -53,7 +56,7 @@ TGTestOutcome TGTextFieldStyleTestAFieldWithNothingInIt(void) {
 	UITextField *named = [[UITextField alloc] init];
 	named.placeholder = @"Folder Name";
 	named.font = TGTextFieldFont();
-	TGStyleTextField(named);
+	TGStyleTextFieldWithTextColour(named, ink);
 
 	NSDictionary *attributes = [named.attributedPlaceholder attributesAtIndex:0 effectiveRange:NULL];
 
