@@ -559,7 +559,6 @@ static const double kRecvBackgroundTimeout = 1.0;
 	if (schedule)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });
 
-	// The receive thread waits for the drain to take a batch. The short slices only let it notice a stop.
 	if (depth >= (NSInteger)TGUpdateInboxHighWater) {
 		BOOL below = NO;
 		while (!below && self.running)

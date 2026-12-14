@@ -125,8 +125,6 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	return [self mediaSendFailureCompletionWithText:text afterSend:nil];
 }
 
-// Shows the failure text when TDLib rejects the send, then runs afterSend on the main queue. TDLib answers
-// every send, so afterSend runs once the reply has arrived, on success and on failure alike.
 - (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
 																							 afterSend:(void (^)(void))afterSend {
 	__weak typeof(self) weakSelf = self;

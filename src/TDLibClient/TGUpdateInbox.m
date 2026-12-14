@@ -4,7 +4,6 @@
 const NSUInteger TGUpdateInboxBatchLimit = 48;
 const NSUInteger TGUpdateInboxHighWater = 512;
 
-// The lock is a condition so that a receive thread stalled on a full inbox wakes when a drain makes room.
 @implementation TGUpdateInbox {
 	NSMutableArray<TGInboxItem *> *_items;
 	NSCondition *_lock;

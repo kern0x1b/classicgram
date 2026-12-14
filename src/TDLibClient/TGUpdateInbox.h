@@ -17,8 +17,6 @@ extern const NSUInteger TGUpdateInboxHighWater;
 - (void)discardBatch:(nullable NSMutableArray<TGInboxItem *> *)batch;
 - (void)clear;
 - (void)clearAndResetScheduling;
-// Waits until a drain makes room below the high-water mark, or until the deadline passes.
-// Returns whether the inbox is below the mark when it returns.
 - (BOOL)waitUntilBelowHighWaterBefore:(NSDate *)deadline;
 
 @end
