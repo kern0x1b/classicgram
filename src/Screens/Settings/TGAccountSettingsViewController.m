@@ -114,7 +114,7 @@
 		TGAccountSettingsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t myUserId = [[TGSettingsService me][@"id"] longLongValue];
+		int64_t myUserId = [TGSettingsService me].identifier;
 		if (!myUserId || payload.userId != myUserId)
 			return;
 		[strongSelf reloadEmojiStatus];

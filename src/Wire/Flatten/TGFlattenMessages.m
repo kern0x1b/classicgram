@@ -193,15 +193,9 @@ NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
 
 static NSString *const TGQuickReplyEntryKey = @"quickReply";
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result) {
+NSArray *TGFlattenQuickReplyMessages(NSArray<TDQuickReplyMessage *> *messages) {
 	NSMutableArray *out = [NSMutableArray array];
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		return out;
-	for (NSDictionary *m in messages) {
-		TDQuickReplyMessage *typed = [TDQuickReplyMessage decodeJSON:m source:TGDecodeSourceUpdate];
-		if (!typed)
-			continue;
+	for (TDQuickReplyMessage *typed in messages) {
 		TDMessageContent *content = typed.content;
 		TDMessageSendingStateFailed *failure = typed.sendingState.kind == TDMessageSendingStateKindMessageSendingStateFailed
 			? (TDMessageSendingStateFailed *)typed.sendingState

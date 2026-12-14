@@ -33,7 +33,7 @@
 			return;
 		}
 
-		int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
+		int64_t myId = [TGSettingsService me].identifier;
 		[TGGroupService permissionsOfUser:myId
 									 inGroup:strongSelf.chatId
 								  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {

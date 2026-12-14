@@ -142,15 +142,8 @@
 	NSString *link = [self shareableLink];
 	if (!link.length) {
 		link = nil;
-		NSDictionary *me = [TGContactsService me];
-		NSDictionary *usernameBox = [me isKindOfClass:NSDictionary.class] ? me[@"usernames"] : nil;
-		NSArray *usernames = [usernameBox isKindOfClass:NSDictionary.class]
-			? usernameBox[@"active_usernames"]
-			: nil;
-		NSString *username = ([usernames isKindOfClass:NSArray.class] && usernames.count)
-			? usernames[0]
-			: nil;
-		if ([username isKindOfClass:NSString.class] && username.length)
+		NSString *username = [TGContactsService me].usernames.activeUsernames.firstObject;
+		if (username.length)
 			link = [NSString stringWithFormat:@"https://t.me/%@", username];
 	}
 	if (!link)

@@ -29,7 +29,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context)
 
 @class TDQuickReplyMessage;
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result);
+NSArray *TGFlattenQuickReplyMessages(NSArray<TDQuickReplyMessage *> *messages);
 TDQuickReplyMessage *TGQuickReplyMessageOf(NSDictionary *entry);
 
 BOOL TGPollVoterIsChat(TDPollVoter *voter);

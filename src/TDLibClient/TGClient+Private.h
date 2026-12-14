@@ -84,7 +84,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, assign) NSTimeInterval lastChatSnapshotSave;
 @property (nonatomic, strong) NSMutableSet *chatsConfirmedByServer;
 @property (nonatomic, assign) NSUInteger loadChatsAttempts;
-@property (nonatomic, strong, nullable) NSDictionary *me;
+@property (nonatomic, strong, nullable) TDUser *me;
 @property (nonatomic, assign) TGConnectionState connectionState;
 @property (nonatomic, strong) NSMutableDictionary *pendingRequests;
 @property (nonatomic, assign) NSUInteger requestSeq;

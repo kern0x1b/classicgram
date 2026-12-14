@@ -49,7 +49,7 @@ static BOOL TGStarsTransactionsHaveAmounts(TDStarTransactions *result) {
 }
 
 + (void)giftSettingsWithCompletion:(void (^)(TDGiftSettings *_Nullable settings, TDError *_Nullable error))completion {
-	[self userFullInfoWithUserId:[[TGClient shared].me[@"id"] longLongValue] completion:^(TDUserFullInfo *full, TDError *error) {
+	[self userFullInfoWithUserId:[TGClient shared].me.identifier completion:^(TDUserFullInfo *full, TDError *error) {
 		if (error != nil) {
 			completion(nil, error);
 			return;
@@ -97,7 +97,7 @@ static BOOL TGStarsTransactionsHaveAmounts(TDStarTransactions *result) {
 }
 
 + (void)starTransactionsWithDirection:(TDTransactionDirection *)direction offset:(NSString *)offset limit:(NSInteger)limit completion:(void (^)(TDStarTransactions *_Nullable result, TDError *_Nullable error))completion {
-	TDMessageSender *owner = [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
+	TDMessageSender *owner = [[TDMessageSenderUser alloc] initWithUserId:[TGClient shared].me.identifier];
 	[self starTransactionsWithOwnerId:owner subscriptionId:@"" direction:direction offset:offset limit:(int32_t)limit completion:^(TDStarTransactions *result, TDError *error) {
 		if (error != nil) {
 			completion(nil, error);

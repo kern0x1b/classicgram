@@ -353,8 +353,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 }
 
 - (void)setReminderAtUnixTime:(NSTimeInterval)unixTime title:(NSString *)title {
-	NSDictionary *me = [TGSettingsService me];
-	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
+	int64_t savedMessagesChatId = [TGSettingsService me].identifier;
 	if (!savedMessagesChatId) {
 		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];
 		return;

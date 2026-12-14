@@ -486,7 +486,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!self.set)
 		return;
 	TGStickerSetEditorViewController *editor = [[TGStickerSetEditorViewController alloc] init];
-	editor.userId = [[TGSettingsService me][@"id"] longLongValue];
+	editor.userId = [TGSettingsService me].identifier;
 	editor.set = self.set;
 	[self.navigationController pushViewController:editor animated:YES];
 }

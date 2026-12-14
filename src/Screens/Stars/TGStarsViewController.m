@@ -233,7 +233,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)loadMoreGifts {
 	if (self.giftsLoading)
 		return;
-	int64_t userId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t userId = [TGSettingsService me].identifier;
 	if (!userId) {
 		self.giftsLoaded = YES;
 		[self refreshScreen];

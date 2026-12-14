@@ -22,12 +22,9 @@
 
 @end
 
-// Only an update some handler uses is decoded. A response (it has @extra), an unknown kind and an ignored kind
-// (the Ignored group in tools/tdlib/route_spec.lua, which no handler reads) are not decoded at all.
 TDUpdate *TGUpdateForRouting(NSDictionary *obj, BOOL *isUpdate) {
 	*isUpdate = NO;
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class])
+	if (TDExtraOf(obj))
 		return nil;
 	TDUpdateKind kind = TDUpdateKindForTypeName(TDTypeNameOf(obj));
 	if (kind == TDUpdateKindUnknown || TGUpdateGroupForKind(kind) == TGUpdateGroupIgnored)
