@@ -8,9 +8,7 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-static const NSInteger kLoginPasswordDeleteAlertTag = 93;
-
-@interface TGLoginPasswordViewController () <TGLoginPasswordBridge, UIAlertViewDelegate>
+@interface TGLoginPasswordViewController () <TGLoginPasswordBridge>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *passwordText;
@@ -136,22 +134,17 @@ static const NSInteger kLoginPasswordDeleteAlertTag = 93;
 }
 
 - (void)confirmAccountDeletion {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-						 message:TGStr_DeleteAccount_ConfirmationAlertText()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kLoginPasswordDeleteAlertTag;
-	[alert show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if ([TGLoginSession deletionConfirmedForAlertTag:alertView.tag
-										 buttonIndex:buttonIndex
-										   deleteTag:kLoginPasswordDeleteAlertTag
-									deleteButtonIndex:alertView.firstOtherButtonIndex])
-		[self deleteAccountNow];
+	__weak TGLoginPasswordViewController *weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+							  destructiveTitle:TGStr_Common_Delete()
+									  fromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
+										inView:self.view
+									completion:^{
+										[weakSelf deleteAccountNow];
+									}
+									 cancelled:^{
+										 [weakSelf focusRequestedField];
+									 }];
 }
 
 - (void)deleteAccountNow {

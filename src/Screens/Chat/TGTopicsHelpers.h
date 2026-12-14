@@ -6,7 +6,6 @@ extern const CGFloat kTopicAvatarLeft;
 extern const CGFloat kTopicTextLeft;
 extern NSMutableDictionary *TGTopicAvatarCache;
 extern const NSInteger kTopicNameAlertEdit;
-extern const NSInteger kTopicDeleteAlert;
 extern const NSInteger kTopicUnpinAllAlert;
 
 UIImage *TGTopicBadgeImage(void);

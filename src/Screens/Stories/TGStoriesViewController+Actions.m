@@ -468,7 +468,7 @@
 	}
 
 	if ([action isEqualToString:@"delete"]) {
-		[self confirmDeleteStoryId:storyId];
+		[self confirmDeleteStoryId:storyId fromView:_actionButton];
 		return;
 	}
 
@@ -694,31 +694,30 @@
 	}];
 }
 
-- (void)confirmDeleteStoryId:(NSInteger)storyId {
+- (void)confirmDeleteStoryId:(NSInteger)storyId fromView:(UIView *)source {
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
-	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGStr_StoryList_DeleteConfirmation_Title(1)
-					  cancelButtonTitle:TGStr_Common_Cancel()
-						  okButtonTitle:TGStr_Common_Delete()
-						completionBlock:^(bool okButtonPressed) {
-							if (!okButtonPressed)
-								return;
-							[TGStoryService deleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
-								TGStoriesViewController *strongSelf = weakSelf;
-								if (!strongSelf)
-									return;
-								if (error != nil) {
-									[[[TGAlertView alloc] initWithTitle:nil
-																message:TGStr_Toast_CouldNotDeleteStory()
-													  cancelButtonTitle:TGStr_Common_OK()
-														  okButtonTitle:nil
-														completionBlock:nil] show];
-									return;
-								}
-								[strongSelf.navigationController popViewControllerAnimated:YES];
-							}];
-						}] show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_StoryList_DeleteConfirmation_Title(1)
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:source.bounds
+										inView:source
+									completion:^{
+										[TGStoryService deleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
+											TGStoriesViewController *strongSelf = weakSelf;
+											if (!strongSelf)
+												return;
+											if (error != nil) {
+												[[[TGAlertView alloc] initWithTitle:nil
+																			message:TGStr_Toast_CouldNotDeleteStory()
+																  cancelButtonTitle:TGStr_Common_OK()
+																	  okButtonTitle:nil
+																	completionBlock:nil] show];
+												return;
+											}
+											[strongSelf.navigationController popViewControllerAnimated:YES];
+										}];
+									}
+									 cancelled:nil];
 }
 
 - (void)openHashtagSearch {

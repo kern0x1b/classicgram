@@ -6,8 +6,6 @@ extern const CGFloat kSavedAvatar;
 extern const NSInteger kSavedTopicPage;
 extern const NSInteger kSavedMessagePage;
 extern const NSInteger kSavedScopeChats;
-extern const NSInteger kSavedDeleteAlertTag;
-extern const NSInteger kSavedRangeAlertTag;
 extern const NSInteger kSavedReminderSheetTag;
 extern const NSInteger kSavedModeSheetTag;
 extern const NSInteger kSavedReminderMenuSheetTag;
@@ -16,7 +14,7 @@ NSArray *TGSavedScopeTitles(void);
 NSString *TGSavedDate(NSTimeInterval unix);
 NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 
-@interface TGSavedMessagesDataSource () <UIActionSheetDelegate, UIAlertViewDelegate>
+@interface TGSavedMessagesDataSource () <UIActionSheetDelegate>
 
 @property (nonatomic, strong) NSArray<TDSavedMessagesTopic *> *topics;
 @property (nonatomic, strong) NSArray<TDSavedMessagesTopic *> *topicHits;
@@ -63,7 +61,7 @@ NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 - (UIImage *)avatarForTopic:(TDSavedMessagesTopic *)topic;
 - (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic;
 - (void)showTopicMenuForTopic:(TDSavedMessagesTopic *)topic identifier:(NSString *)identifier;
-- (void)runTopicAction:(NSString *)key;
+- (void)runTopicAction:(NSString *)key fromRect:(CGRect)rect;
 - (void)openTopic:(TDSavedMessagesTopic *)topic;
 
 @end

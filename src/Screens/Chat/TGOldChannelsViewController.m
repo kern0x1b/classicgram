@@ -9,7 +9,7 @@
 #import "TGChatService.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
-#import "TGAlertView.h"
+#import "TGActionSheet.h"
 
 @interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsListHandler>
 @property (nonatomic, strong) NSMutableSet *chosen;
@@ -57,7 +57,7 @@
 	}
 	UIButton *leave = [TGIcons headerButtonWithTitle:[self leaveButtonTitle] bold:YES
 											  target:self
-											  action:@selector(leaveChosen)];
+											  action:@selector(leaveChosen:)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:leave];
 }
@@ -85,25 +85,18 @@
 	[self refreshScreen];
 }
 
-- (void)leaveChosen {
+- (void)leaveChosen:(UIButton *)sender {
 	if (self.leaving || !self.chosen.count)
 		return;
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:[self leaveButtonTitle]
-							 message:nil
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
-	confirm.tag = 501;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != 501)
-		return;
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	[self performLeaveChosen];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:[self leaveButtonTitle]
+							destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+									fromRect:sender.bounds
+										inView:sender
+								  completion:^{
+									  [weakSelf performLeaveChosen];
+								  }
+								   cancelled:nil];
 }
 
 - (void)performLeaveChosen {

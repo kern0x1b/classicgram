@@ -665,9 +665,10 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 		return;
 	}
 	if ([action isEqualToString:@"upgrade"]) {
-		[self confirm:TGStr_Group_UpgradeConfirmation()
-				   ok:TGStr_Gift_Upgrade_Upgrade()
-			destructive:YES run:^{
+		[self confirmDestructive:TGStr_Group_UpgradeConfirmation()
+							  ok:TGStr_Gift_Upgrade_Upgrade()
+			   fromBarButtonItem:self.navigationItem.rightBarButtonItem
+							 run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
@@ -950,9 +951,10 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 							  otherButtonTitles:nil] show];
 			return;
 		}
-		[self confirm:TGStr_Group_UpgradeConfirmation()
-				   ok:TGStr_Gift_Upgrade_Upgrade()
-			destructive:YES run:^{
+		[self confirmDestructive:TGStr_Group_UpgradeConfirmation()
+							  ok:TGStr_Gift_Upgrade_Upgrade()
+						fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
+							 run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
@@ -975,9 +977,9 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 		return;
 	}
 	if ([action isEqualToString:@"dismiss"]) {
-		[self confirm:TGStr_GroupMembers_ConfirmDismissAdmin(name)
-				   ok:TGStr_Channel_Management_DismissAdmin()
-			destructive:NO run:^{
+		[self confirmAlert:TGStr_GroupMembers_ConfirmDismissAdmin(name)
+						ok:TGStr_Channel_Management_DismissAdmin()
+					   run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
@@ -1006,9 +1008,10 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 		return;
 	}
 	if ([action isEqualToString:@"deleteMessages"]) {
-		[self confirm:TGStr_GroupMembers_ConfirmDeleteMessages(name)
-				   ok:TGStr_Common_Delete()
-			destructive:YES run:^{
+		[self confirmDestructive:TGStr_GroupMembers_ConfirmDeleteMessages(name)
+							  ok:TGStr_Common_Delete()
+						fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
+							 run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
@@ -1017,9 +1020,10 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 		return;
 	}
 
-	[self confirm:TGStr_GroupMembers_ConfirmRemove(name)
-			   ok:TGStr_Appearance_RemoveTheme()
-		destructive:YES run:^{
+	[self confirmDestructive:TGStr_GroupMembers_ConfirmRemove(name)
+						  ok:TGStr_Appearance_RemoveTheme()
+					fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
+						 run:^{
 			TGGroupMembersViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -1029,18 +1033,29 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 
 #pragma mark - confirmations
 
-- (void)confirm:(NSString *)message ok:(NSString *)ok destructive:(BOOL)destructive
-			run:(void (^)(void))run {
-	[self confirmWithTitle:nil message:message ok:ok destructive:destructive run:run];
+- (void)confirmDestructive:(NSString *)message ok:(NSString *)ok fromRect:(CGRect)rect
+					   run:(void (^)(void))run {
+	[TGActionSheet confirmDestructiveWithTitle:message
+							  destructiveTitle:ok
+									  fromRect:rect
+										inView:self.tableView
+									completion:run
+									 cancelled:nil];
 }
 
-- (void)confirmWithTitle:(NSString *)title
-				 message:(NSString *)message
-					  ok:(NSString *)ok
-			 destructive:(BOOL)destructive
-					 run:(void (^)(void))run {
+- (void)confirmDestructive:(NSString *)message ok:(NSString *)ok fromBarButtonItem:(UIBarButtonItem *)barButtonItem
+					   run:(void (^)(void))run {
+	[TGActionSheet confirmDestructiveWithTitle:message
+							  destructiveTitle:ok
+							 fromBarButtonItem:barButtonItem
+										inView:self.navigationController.view
+									completion:run
+									 cancelled:nil];
+}
+
+- (void)confirmAlert:(NSString *)message ok:(NSString *)ok run:(void (^)(void))run {
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:title
+			initWithTitle:nil
 				  message:message
 		cancelButtonTitle:TGStr_Common_Cancel()
 			okButtonTitle:ok
@@ -1169,11 +1184,10 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 		}
 		NSString *group = strongSelf.groupChat.title;
 		NSString *description = TGStr_Group_OwnershipTransfer_DescriptionInfo(group, name);
-		[strongSelf confirmWithTitle:TGStr_Group_OwnershipTransfer_Title()
-					 message:description
-						  ok:TGStr_Channel_OwnershipTransfer_ChangeOwner()
-				 destructive:YES
-						 run:^{
+		[strongSelf confirmDestructive:description
+									ok:TGStr_Channel_OwnershipTransfer_ChangeOwner()
+							  fromRect:[strongSelf rectForRowWithIdentifier:[strongSelf rowIdentifierForUserId:userId]]
+								   run:^{
 							 TGGroupMembersViewController *innerSelf = weakSelf;
 							 if (!innerSelf)
 								 return;

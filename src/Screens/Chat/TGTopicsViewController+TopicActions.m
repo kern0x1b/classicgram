@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGForumTopicService.h"
 #import "TGClient+Notifications.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 
 @implementation TGTopicsViewController (TopicActions)
@@ -163,7 +164,7 @@
 		[self beginReordering];
 		return;
 	} else if ([key isEqualToString:@"delete"]) {
-		[self confirmDeleteTopic:t];
+		[self confirmDeleteTopic:t fromRect:[self rectForRowWithIdentifier:[TGTopicRowModel identifierForTopic:t]]];
 		return;
 	} else if ([key isEqualToString:@"hide"]) {
 		[self setGeneralTopicHidden:!t.info.isHidden];
@@ -281,20 +282,20 @@
 	}];
 }
 
-- (void)confirmDeleteTopic:(TDForumTopic *)topic {
-	self.actionTopic = topic;
+- (void)confirmDeleteTopic:(TDForumTopic *)topic fromRect:(CGRect)rect {
 	NSString *name = topic.info.name;
 	if (!name.length)
 		name = TGStr_Topics_FallbackName();
 	NSString *question = TGStr_ChatList_DeleteTopicConfirmationText(name);
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
-						 message:question
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kTopicDeleteAlert;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:question
+							  destructiveTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
+									  fromRect:rect
+										inView:self.tableView
+									completion:^{
+										[weakSelf deleteTopic:[weakSelf topicIdOf:topic]];
+									}
+									 cancelled:nil];
 }
 
 - (void)deleteTopic:(int32_t)topicId {

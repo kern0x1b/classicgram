@@ -1,4 +1,5 @@
 #import "TGFolderListViewController.h"
+#import "TGActionSheet.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -346,23 +347,19 @@ static const CGFloat kCaptionInset = 20.0f;
 		return;
 	TDChatFolderInfo *folder = self.folders[(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle(TGChatFolderTitle(folder))
-				  message:TGStr_ChatList_RemoveFolderConfirmation()
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:@[ TGStr_Common_Delete() ]
-		  completionBlock:^(bool okPressed) {
-			  TGFolderListViewController *strongSelf = weakSelf;
-			  if (!okPressed || !strongSelf)
-				  return;
-			  [strongSelf deleteFolderWithIdentifier:identifier];
-		  }];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle(TGChatFolderTitle(folder))
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]]
+										inView:self.tableView
+									completion:^{
+										[weakSelf deleteFolderWithIdentifier:identifier];
+									}
+									 cancelled:nil];
 }
 
 - (void)deleteFolderWithIdentifier:(NSNumber *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue completion:^(NSArray *leaveChatIds, TDError *offerError) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *offerError) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

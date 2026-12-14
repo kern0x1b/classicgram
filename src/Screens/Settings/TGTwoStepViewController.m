@@ -1,4 +1,5 @@
 #import "TGPasswordCheckOutcome.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
 #import "TGPrivacyViewController.h"
@@ -734,26 +735,26 @@
 
 - (void)confirmStartingPasswordReset {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
-													message:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
-											  cancelButtonTitle:TGStr_Common_Cancel()
-													okButtonTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction()
-												completionBlock:^(bool okButtonPressed) {
-													if (okButtonPressed)
-														[weakSelf startPasswordReset];
-												}];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
+							  destructiveTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction()
+									fromRect:[self rectForRowWithIdentifier:@"section5_row3"]
+										inView:self.tableView
+									completion:^{
+										[weakSelf startPasswordReset];
+									}
+									 cancelled:nil];
 }
 
 - (void)confirmDisablingPassword {
 	__weak typeof(self) weakSelf = self;
-	[self confirmWithTitle:nil
-				   message:TGStr_TwoStepAuth_RemovePasswordConfirmText()
-			   cancelTitle:TGStr_Common_Cancel()
-				   okTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff()
-				   perform:^{
-					   [weakSelf startDisablePassword];
-				   }];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_TwoStepAuth_RemovePasswordConfirmText()
+							  destructiveTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff()
+									fromRect:[self rectForRowWithIdentifier:@"section5_row1"]
+										inView:self.tableView
+									completion:^{
+										[weakSelf startDisablePassword];
+									}
+									 cancelled:nil];
 }
 
 - (void)confirmCancellingReset {

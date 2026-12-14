@@ -54,11 +54,11 @@
 }
 
 - (void)removePinnedModel:(TGTopicRowModel *)model {
-	[self confirmDeleteTopic:model.topic];
+	[self confirmDeleteTopic:model.topic fromRect:[self rectForRowWithIdentifier:model.identifier]];
 }
 
 - (void)removeTopicsModel:(TGTopicRowModel *)model {
-	[self confirmDeleteTopic:model.topic];
+	[self confirmDeleteTopic:model.topic fromRect:[self rectForRowWithIdentifier:model.identifier]];
 }
 
 - (void)longPressPinnedModel:(TGTopicRowModel *)model {

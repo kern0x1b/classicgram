@@ -247,7 +247,7 @@
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)
 		return;
-	[self confirmDeleteStoryId:storyId];
+	[self confirmDeleteStoryId:storyId fromView:_deleteButton];
 }
 
 - (UIButton *)footerButtonWithTitle:(NSString *)title action:(SEL)action {

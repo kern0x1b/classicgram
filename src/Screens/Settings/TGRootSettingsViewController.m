@@ -489,13 +489,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	}
 }
 
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 401)
-		[self confirmedLogOut];
-}
-
 - (void)confirmedLogOut {
 	[TGAccountInfoService logOutWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		if (error) {
@@ -586,14 +579,14 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmLogout {
-	TGAlertView *confirm = [[TGAlertView alloc]
-		initWithTitle:TGStr_LogoutOptions_Title()
-		message:TGStr_Settings_LogoutConfirmationTitle()
-		delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_LogoutOptions_Title(), nil];
-	confirm.tag = 401;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Settings_LogoutConfirmationTitle()
+							  destructiveTitle:TGStr_LogoutOptions_Title()
+										fromRect:[self rectForRowWithIdentifier:@"logout"] inView:self.tableView
+									completion:^{
+										[weakSelf confirmedLogOut];
+									}
+									 cancelled:nil];
 }
 
 - (BOOL)showsStories {
