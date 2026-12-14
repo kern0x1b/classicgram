@@ -268,7 +268,7 @@
 	if (!typed.length || [typed isEqualToString:[self savedUsername]] || [self problemWithUsername:typed])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {
+	[TGAccountInfoService checkUsernameAvailable:typed completion:^(TDCheckChatUsernameResult *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -279,41 +279,39 @@
 			[strongSelf showUsernameHint:TGStr_EditProfile_UsernameHintCheckFailed() available:NO];
 			return;
 		}
-		[strongSelf applyUsernameStatus:status forUsername:typed];
+		[strongSelf applyUsernameResult:result forUsername:typed];
 	}];
 }
 
-- (void)applyUsernameStatus:(NSString *)status forUsername:(NSString *)username {
+- (void)applyUsernameResult:(TDCheckChatUsernameResult *)result forUsername:(NSString *)username {
 	self.checkingUsername = NO;
-	if ([status isEqualToString:@"ok"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintAvailableFormat(username)
-					 available:YES];
-		return;
+	switch (result.kind) {
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultOk:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintAvailableFormat(username)
+						 available:YES];
+			return;
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameOccupied:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintTakenFormat(username)
+						 available:NO];
+			return;
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernamePurchasable:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintPurchasable()
+						 available:NO];
+			return;
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultPublicChatsTooMany:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintTooManyLinks()
+						 available:NO];
+			return;
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameInvalid:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintInvalid() available:NO];
+			return;
+		case TDCheckChatUsernameResultKindCheckChatUsernameResultPublicGroupsUnavailable:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintUnavailable() available:NO];
+			return;
+		case TDCheckChatUsernameResultKindUnknown:
+			[self showUsernameHint:TGStr_EditProfile_UsernameHintCheckFailed() available:NO];
+			return;
 	}
-	if ([status isEqualToString:@"occupied"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintTakenFormat(username)
-					 available:NO];
-		return;
-	}
-	if ([status isEqualToString:@"purchasable"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintPurchasable()
-					 available:NO];
-		return;
-	}
-	if ([status isEqualToString:@"too_many"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintTooManyLinks()
-					 available:NO];
-		return;
-	}
-	if ([status isEqualToString:@"invalid"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintInvalid() available:NO];
-		return;
-	}
-	if ([status isEqualToString:@"unavailable"]) {
-		[self showUsernameHint:TGStr_EditProfile_UsernameHintUnavailable() available:NO];
-		return;
-	}
-	[self showUsernameHint:TGStr_EditProfile_UsernameHintCheckFailed() available:NO];
 }
 
 - (NSString *)shortProblemWithUsername:(NSString *)username {

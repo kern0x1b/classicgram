@@ -13,6 +13,7 @@
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "TGMessagePreview.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -70,7 +71,7 @@ static const NSInteger kItemSheetTag = 71;
 	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text;
 	if (text.length)
 		return text;
-	return TGMessageModel(message).content.typeName ?: TGStr_Call_Message();
+	return TGMessageKindLabel(TGMessageModel(message).content.kind) ?: TGStr_Message_Generic();
 }
 
 - (NSArray *)enrichedModelsForMessages:(NSArray *)messages {
@@ -197,13 +198,12 @@ static const NSInteger kItemSheetTag = 71;
 }
 
 - (BOOL)messageSupportsTextEdit:(NSDictionary *)m {
-	NSString *kind = TGMessageModel(m).content.typeName;
-	if (!kind.length)
-		return NO;
-	if ([kind isEqualToString:@"messageText"])
+	TDMessageContentKind kind = TGMessageModel(m).content.kind;
+	if (kind == TDMessageContentKindMessageText)
 		return YES;
-	return [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:kind];
+	return kind == TDMessageContentKindMessagePhoto || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation || kind == TDMessageContentKindMessageDocument ||
+		kind == TDMessageContentKindMessageAudio || kind == TDMessageContentKindMessageVoiceNote;
 }
 
 - (void)presentActionsForMessage:(NSDictionary *)m {
