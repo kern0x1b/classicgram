@@ -1,5 +1,6 @@
 #import "TGColourViewController.h"
 #import "TGColourListBridge.h"
+#import "TGColourModels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
@@ -104,7 +105,7 @@ static void TGColourComplain(NSString *message) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGColourModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	void (^apply)(BOOL, NSInteger, NSInteger) = ^(BOOL known, NSInteger colorId, NSInteger profileColorId) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -115,7 +116,10 @@ static void TGColourComplain(NSString *message) {
 			strongSelf.accentColorId = colorId;
 			strongSelf.profileColorId = profileColorId;
 		}
-		completion(@{@"accentRows": [strongSelf accentModels], @"profileRows": [strongSelf profileModels]}, nil);
+		TGColourModels *container = [[TGColourModels alloc] init];
+		container.accentRows = [strongSelf accentModels];
+		container.profileRows = [strongSelf profileModels];
+		completion(container, nil);
 	};
 	if (self.chatId)
 		[TGSettingsService accentColorsForChat:self.chatId completion:^(TDChat *chat) {

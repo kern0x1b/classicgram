@@ -2,7 +2,6 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
 local registry = import("spec.registry", {rootdir = path.join(ROOT, "uigen")})
 local dts = import("spec.dts", {rootdir = path.join(ROOT, "uigen")})
-local copy = import("generator.copy", {rootdir = path.join(ROOT, "uigen")})
 
 local checks, failures = 0, 0
 
@@ -61,17 +60,39 @@ local function plugin_errors(plugin)
     return errors
 end
 
+local function bubble(overrides)
+    local entry = {kind = "Bubble", class = "AcmeBubbleView", factory = "bubbleWithOutgoing:", args = {"outgoing"}, props = {outgoing = "bool", tailPath = "path", tailStyle = "style", text = "text", onLongPress = "event:none"}, children = "none"}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
+
 local plugins = registry.load_plugins(path.join(ROOT, "uigen", "tests", "fixtures", "plugin_bubble.json"))
 local kinds, errors = registry.check_plugins(plugins, checker.load_catalog(CATALOG_PATH), "plugin_bubble.json")
 expect(#errors == 0, "the bubble plugin is valid", table.concat(errors, "; "))
 expect(kinds.Bubble and kinds.Bubble.class == "AcmeBubbleView", "Bubble maps to AcmeBubbleView")
-expect(kinds.Bubble.props.onLongPress == "event:none", "an event becomes an event:none prop")
+expect(kinds.Bubble.factory == "bubbleWithOutgoing:" and kinds.Bubble.args[1] == "outgoing", "the factory and its args are kept")
+expect(kinds.Bubble.props.onLongPress == "event:none", "an event prop keeps its type")
 expect(kinds.Bubble.props.tailPath == "path", "a path prop keeps its type")
 
-local catalog = checker.load_catalog(CATALOG_PATH)
-for kind, entry in pairs(kinds) do
-    catalog.kinds[kind] = entry
-end
+local typed = {kind = "Seekbar", class = "AcmeSeekView", factory = "seekbarWithTitle:", args = {"title"}, props = {title = "text", onSeek = "event:interval", onOpen = "event:url"}, events = {onSeek = {property = "seekAction"}, onOpen = {property = "openAction"}}, eventOrder = {"onSeek", "onOpen"}, children = "none"}
+expect(#plugin_errors(typed) == 0, "an event with an interval and a url payload is valid", table.concat(plugin_errors(typed), "; "))
+local unknown = bubble({kind = "Seekbar", props = {outgoing = "bool", onSeek = "event:nosuch"}, events = {onSeek = {property = "seekAction"}}, eventOrder = {"onSeek"}})
+expect(#plugin_errors(unknown) > 0, "an event with an unknown payload is refused")
+
+local row = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(row) == 0, "a row event is a trailing factory label", table.concat(plugin_errors(row), "; "))
+local labelled = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(labelled) > 0, "a row event needs its own factory label")
+local notEvent = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "text"}, rowEvents = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(notEvent) > 0, "a row event names an event prop")
+local both = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, events = {onLink = {property = "linkAction"}}, eventOrder = {"onLink"}, placement = "row", children = "none"}
+expect(#plugin_errors(both) > 0, "a row event is not also an events entry")
+local header = {kind = "Block", class = "AcmeBlockData", factory = "dataWithItem:linkAction:", args = {"item"}, props = {item = "object:AcmeItem", onLink = "event:url"}, rowEvents = {"onLink"}, placement = "tableHeader", children = "none"}
+expect(#plugin_errors(header) > 0, "row events need a row placement")
+
+local catalog = registry.merged_catalog(checker.load_catalog(CATALOG_PATH), kinds)
 
 local ts = dts.emit_uigen(catalog)
 expect(has(ts, "tailPath?: string;"), "a path prop is a string in the .d.ts", "no tailPath line")
@@ -96,51 +117,62 @@ for _, case in ipairs(refusals) do
 end
 
 local plugin_refusals = {
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}}, "has no 'children'"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none", colour = "red"}, "has the unknown key 'colour'"},
-    {{kind = "bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none"}, "kind must be an upper camel name"},
-    {{kind = "Text", class = "AcmeText", props = {}, events = {}, slots = {}, children = "none"}, "kind Text is a catalog kind"},
-    {{kind = "Bubble", class = "tg bubble", props = {}, events = {}, slots = {}, children = "none"}, "class must be a class name"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "many"}, "children must be none, elements, text or template"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {onLongPress = "text"}, events = {"onLongPress"}, slots = {}, children = "none"}, "event onLongPress is also a prop"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {"longPress"}, slots = {}, children = "none"}, "event names are on"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {"tail"}, children = "none"}, "slot tail needs prop tailStyle of type style"},
-    {{kind = "Bubble", class = "AcmeBubbleView", props = {x = "colour"}, events = {}, slots = {}, children = "none"}, "Bubble.x has type 'colour'"},
+    {(function () local entry = bubble() entry.children = nil return entry end)(), "has no 'children'"},
+    {bubble({colour = "red"}), "has the unknown key 'colour'"},
+    {bubble({kind = "bubble"}), "kind must be an upper camel name"},
+    {bubble({kind = "Text"}), "kind Text is a catalog kind"},
+    {bubble({class = "tg bubble"}), "class must be a class name"},
+    {bubble({children = "many"}), "children must be none, elements, text or template"},
+    {bubble({factory = "bubbleWithOutgoing"}), "factory is a selector whose labels are the args"},
+    {bubble({factory = "bubbleWithOutgoing:text:"}), "factory is a selector whose labels are the args"},
+    {bubble({args = {"missing"}}), "arg missing is not a prop"},
+    {bubble({props = {outgoing = "bool", colour = "colour"}}), "Bubble.colour has type 'colour'"},
 }
 for _, case in ipairs(plugin_refusals) do
     local messages = plugin_errors(case[1])
     expect(contains(messages, case[2]), "refuses " .. case[2], table.concat(messages, "; "))
 end
 
-local twice = plugin_errors({kind = "Bubble", class = "AcmeBubbleView", props = {}, events = {}, slots = {}, children = "none"})
 local _, duplicate_errors = registry.check_plugins({plugins[1], plugins[1]}, checker.load_catalog(CATALOG_PATH), "test.json")
-expect(#twice == 0 and contains(duplicate_errors, "kind Bubble is registered twice"), "a kind registered twice is refused", table.concat(duplicate_errors, "; "))
+expect(contains(duplicate_errors, "kind Bubble is registered twice"), "a kind registered twice is refused", table.concat(duplicate_errors, "; "))
 
-local COMPLETE = [[
-@implementation AcmeBubbleView
-+ (instancetype)newWithProps:(AcmeProps *)props {
-    return nil;
-}
-- (void)applyStyles:(AcmeStyleSet *)styles {
-}
-- (CGSize)sizeThatFits:(CGSize)size {
-    return size;
-}
-- (void)setEvent:(NSString *)name handler:(void (^)(id payload))handler {
-}
-@end
-]]
-expect(#registry.missing_selectors(COMPLETE, "Acme") == 0, "a class implementing the four selectors has none missing")
-local declared = registry.missing_selectors("- (void)applyStyles:(AcmeStyleSet *)styles;\n", "Acme")
-expect(#declared == 4 and declared[2] == "- (void)applyStyles:(AcmeStyleSet *)styles", "a declaration is not an implementation", table.concat(declared, "; "))
+local function picker(overrides)
+    local entry = {kind = "Picker", class = "AcmePicker", factory = "picker", args = {}, props = {sources = "keyed:camera|library", onPick = "event:image", title = "text"}, children = "elements", childKind = "PickerField", placement = "tableHeader", keyed = {sources = {values = {camera = "AcmeSourceCamera", library = "AcmeSourceLibrary"}, titles = "sourceTitles", types = "sourceTypes"}}, events = {onPick = {property = "pickAction"}}, eventOrder = {"onPick"}}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
 
-local header = registry.emit_registry_header()
-expect(has(header, "Class UGPluginClassForKind(NSString *kind);"), "the registry header declares UGPluginClassForKind")
-local source = registry.emit_registry_source(plugins)
-expect(has(source, '#import "AcmeBubbleView.h"'), "the registry imports the plugin class header")
-expect(has(source, 'if ([kind isEqualToString:@"Bubble"]) {'), "the registry matches the kind")
-expect(has(source, "return [AcmeBubbleView class];"), "the registry returns the class")
-expect(has(copy.rewrite_text(source, "Acme"), "Class AcmePluginClassForKind(NSString *kind) {"), "the registry symbol is renamed at copy time")
+local function picker_field(overrides)
+    local entry = {kind = "PickerField", class = "AcmeField", factory = "fieldWithIdentifier:", args = {"title"}, props = {title = "text"}, children = "none", placement = "child", element = "TextInput", into = "fields"}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
+
+local CATALOG = checker.load_catalog(CATALOG_PATH)
+local function plugin_errors_of(list)
+    local _, errors = registry.check_plugins(list, CATALOG, "test.json")
+    return errors
+end
+local good_kinds, good_errors = registry.check_plugins({picker(), picker_field()}, CATALOG, "test.json")
+expect(#good_errors == 0, "a keyed prop and a child kind are valid", table.concat(good_errors, "; "))
+expect(good_kinds.PickerField and good_kinds.PickerField.into == "fields", "a child kind keeps the array it fills")
+local merged = registry.merged_catalog(CATALOG, good_kinds)
+expect(merged.kinds.Picker and merged.kinds.Picker.childElement == "TextInput", "a parent names the catalog element of its children")
+expect(merged.kinds.PickerField == nil, "a child kind is not a catalog kind")
+local extra_key = picker({keyed = {sources = {values = {camera = "AcmeSourceCamera", library = "AcmeSourceLibrary", video = "AcmeSourceVideo"}, titles = "sourceTitles", types = "sourceTypes"}}})
+expect(#plugin_errors_of({extra_key, picker_field()}) > 0, "a keyed value for an option that is not listed is refused")
+local missing_key = picker({keyed = {sources = {values = {camera = "AcmeSourceCamera"}, titles = "sourceTitles", types = "sourceTypes"}}})
+expect(#plugin_errors_of({missing_key, picker_field()}) > 0, "a keyed option without a value is refused")
+local no_child = picker({childKind = "Missing"})
+expect(#plugin_errors_of({no_child, picker_field()}) > 0, "a child kind that is not registered is refused")
+local bad_element = picker_field({element = "NoSuchElement"})
+expect(#plugin_errors_of({picker(), bad_element}) > 0, "a child element that is not a catalog kind is refused")
+local bad_into = picker_field({into = "not a name"})
+expect(#plugin_errors_of({picker(), bad_into}) > 0, "a child into names a property")
 
 io.write(string.format("registry self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then

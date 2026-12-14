@@ -1,5 +1,6 @@
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchCalendarListBridge.h"
+#import "TGSearchCalendarModels.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGClient+Search.h"
@@ -56,7 +57,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSearchCalendarModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageCalendarService messageCalendarForChat:_chatId
 										   topic:nil
@@ -78,7 +79,9 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 										   [clean addObject:day];
 									   }
 									   strongSelf->_days = clean;
-									   completion([strongSelf dayModels], nil);
+									   TGSearchCalendarModels *container = [[TGSearchCalendarModels alloc] init];
+									   container.models = [strongSelf dayModels];
+									   completion(container, nil);
 								   }];
 
 	[TGMessageService sparseMessagePositionsInChat:_chatId

@@ -1,16 +1,10 @@
 #import <UIKit/UIKit.h>
-#import "UGTableAvatarSource.h"
 #import "UGTableScreen.h"
 
 typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 	UGTableButtonKindNeutral = 0,
 	UGTableButtonKindDestructive,
 	UGTableButtonKindPositive
-};
-
-typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
-	UGAvatarImageSourceCamera = 0,
-	UGAvatarImageSourceLibrary
 };
 
 @protocol UGTableEnvironment <NSObject>
@@ -30,8 +24,6 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (UIColor *)groupedListBackground;
 - (NSTextAlignment)leadingTextAlignment;
 - (CGFloat)actionRowHeight;
-- (CGFloat)avatarRowHeight;
-- (CGFloat)avatarCornerRadius;
 
 - (void)styleCell:(UITableViewCell *)cell;
 - (void)styleNavigationBar:(UINavigationBar *)bar;
@@ -60,13 +52,10 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (void)presentAlertText:(NSString *)text;
 - (void)presentAlertTitle:(NSString *)title text:(NSString *)text;
 - (void)presentToastText:(NSString *)text inView:(UIView *)view;
-- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
+- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button fromRect:(CGRect)rect inView:(UIView *)view perform:(void (^)(void))perform;
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected;
 
-- (id<UGTableAvatarSource>)newAvatarSource;
-- (BOOL)isImageSourceAvailable:(UGAvatarImageSource)source;
-- (void)presentImagePickerForSource:(UGAvatarImageSource)source completion:(void (^)(UIImage *image))completion;
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame;
 - (UILabel *)headerStatusLabelWithFrame:(CGRect)frame;
 - (void)applyStatusDate:(long long)date toLabel:(UILabel *)label;

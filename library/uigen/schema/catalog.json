@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number", "background": "enum:clear"}
     },
     "Section": {
       "children": "elements",
@@ -76,42 +76,6 @@
         "sheet": "sheet"
       }
     },
-    "AvatarPicker": {
-      "children": "elements",
-      "required": ["image", "onPick", "sources"],
-      "props": {
-        "image": "binding",
-        "onPick": "event:image",
-        "sources": "object",
-        "placeholder": "enum:profile|generic",
-        "addCaption": "text",
-        "photoCaption": "text",
-        "height": "number"
-      }
-    },
-    "ProfileHeader": {
-      "children": "none",
-      "required": ["variant", "title"],
-      "props": {
-        "variant": "headerVariant",
-        "userId": "number",
-        "chatId": "number",
-        "chat": "bool",
-        "title": "text",
-        "badge": "text",
-        "badgeTone": "badgeTone",
-        "badgeImage": "binding",
-        "badgeAnimation": "binding",
-        "detail": "text",
-        "status": "text",
-        "statusDate": "number",
-        "height": "number",
-        "ring": "bool",
-        "onAvatarPress": "event:none",
-        "onPhotoOpen": "event:none",
-        "onStatusPress": "event:none"
-      }
-    },
     "PhotoViewer": {
       "children": "none",
       "required": ["photos"],
@@ -149,8 +113,6 @@
         "titleLines": "number",
         "subtitle": "text",
         "detail": "text",
-        "userId": "number",
-        "chatId": "number",
         "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
         "current": "number",
         "options": "objects",

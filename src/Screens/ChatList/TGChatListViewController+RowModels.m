@@ -2,6 +2,7 @@
 #import "TGChatListRowModel.h"
 #import "TGChatListRowData.h"
 #import "TGChatListListBridge.h"
+#import "TGChatListModels.h"
 #import "TGChatListHelpers.h"
 #import "TGChatPreviewKind.h"
 #import "TGChatListOutgoingState.h"
@@ -204,8 +205,10 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self rowModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatListModels *container, NSError *error))completion {
+	TGChatListModels *container = [[TGChatListModels alloc] init];
+	container.models = [self rowModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGChatListRowModel *)model {

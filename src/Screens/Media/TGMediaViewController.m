@@ -12,7 +12,7 @@
 @interface TGMediaViewController () <TGMediaListHandler>
 
 @property (nonatomic, strong) TGMediaListBridge *list;
-@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^pendingLoadCompletion)(TGMediaModels *container, NSError *error);
 
 @end
 
@@ -178,7 +178,7 @@
 	return [[TGMediaContent alloc] init];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGMediaModels *container, NSError *error))completion {
 	self.pendingLoadCompletion = completion;
 	if (!self.chatId) {
 		[self finishPendingLoad];
@@ -190,9 +190,11 @@
 - (void)finishPendingLoad {
 	if (!self.pendingLoadCompletion)
 		return;
-	void (^completion)(NSArray *, NSError *) = self.pendingLoadCompletion;
+	void (^completion)(TGMediaModels *, NSError *) = self.pendingLoadCompletion;
 	self.pendingLoadCompletion = nil;
-	completion(self.list.models ?: @[], nil);
+	TGMediaModels *container = [[TGMediaModels alloc] init];
+	container.models = self.list.models ?: @[];
+	completion(container, nil);
 }
 
 #pragma mark - derived content

@@ -2,6 +2,7 @@
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
 #import "TGBlockedUsersListBridge.h"
+#import "TGBlockedUsersModels.h"
 #import "TGPrivacyService.h"
 #import "TDError.h"
 #import "TGBlockedSender.h"
@@ -96,7 +97,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGBlockedUsersModels *container, NSError *error))completion {
 	self.loadingMore = NO;
 	self.exhausted = NO;
 	self.loadedOffset = 0;
@@ -111,10 +112,14 @@ static const NSInteger kBlockedUsersPageSize = 100;
 											 return;
 										 if (error) {
 											 if (existing.count) {
-												 completion(existing, nil);
+												 TGBlockedUsersModels *container = [[TGBlockedUsersModels alloc] init];
+												 container.models = existing;
+												 completion(container, nil);
 												 return;
 											 }
-											 completion(@[], [NSError errorWithDomain:@"TGBlockedUsers" code:error.code userInfo:nil]);
+											 TGBlockedUsersModels *container = [[TGBlockedUsersModels alloc] init];
+											 container.models = @[];
+											 completion(container, [NSError errorWithDomain:@"TGBlockedUsers" code:error.code userInfo:nil]);
 											 return;
 										 }
 										 NSInteger fetchedCount = (NSInteger)senders.count;
@@ -122,7 +127,9 @@ static const NSInteger kBlockedUsersPageSize = 100;
 										 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
 											 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
 										 strongSelf.moreAvailable = !strongSelf.exhausted && senders.count > 0;
-										 completion(senders, nil);
+										 TGBlockedUsersModels *container = [[TGBlockedUsersModels alloc] init];
+										 container.models = senders;
+										 completion(container, nil);
 									 }];
 }
 

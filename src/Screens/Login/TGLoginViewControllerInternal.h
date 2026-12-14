@@ -24,7 +24,6 @@ typedef NS_ENUM(NSInteger, TGLoginStep) {
 };
 
 static const NSInteger kLoginAlertTerms = 101;
-static const NSInteger kLoginAlertDeleteAccount = 102;
 static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 @interface TGLoginViewController () <UIAlertViewDelegate> {

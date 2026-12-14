@@ -240,7 +240,7 @@
 
 - (void)toggleOnProfileForStoryId:(NSInteger)storyId;
 
-- (void)confirmDeleteStoryId:(NSInteger)storyId;
+- (void)confirmDeleteStoryId:(NSInteger)storyId fromView:(UIView *)view;
 
 - (void)openHashtagSearch;
 

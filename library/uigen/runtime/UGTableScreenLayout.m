@@ -1,5 +1,6 @@
 #import "UGTableScreenLayout.h"
 #import "UGGroupedMetrics.h"
+#import "UGTableOption.h"
 
 static const NSTimeInterval kUGTableScreenCopiedInterval = 1.2;
 
@@ -31,9 +32,7 @@ static BOOL UGTableRowContentEqual(UGTableRow *first, UGTableRow *second) {
 		&& first.checked == second.checked
 			&& first.marked == second.marked
 			&& (first.markerAction != nil) == (second.markerAction != nil)
-		&& first.avatarUserId == second.avatarUserId
-		&& first.avatarChatId == second.avatarChatId
-		&& first.avatarIsChat == second.avatarIsChat
+		&& (first.imageSource == second.imageSource)
 		&& (first.image == second.image)
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
@@ -246,6 +245,141 @@ NSTimeInterval UGTableScreenCopiedIndicatorInterval(void) {
 
 BOOL UGTableScreenUsesGroupedSeparator(UGTableScreen *screen) {
 	return screen.fidelity.separator == UGTableSeparatorGrouped;
+}
+
+UIColor *UGTableScreenBackgroundColour(UGTableScreen *screen, UIColor *fallback) {
+	return screen.background ?: fallback;
+}
+
+BOOL UGTableScreenIsEmbedded(UIViewController *controller) {
+	UIViewController *parent = controller.parentViewController;
+	return parent && parent != controller.navigationController;
+}
+
+UIViewContentMode UGTableRowImageContentModeFor(id<UGTableRowImageSource> source) {
+	if ([source respondsToSelector:@selector(rowImageContentMode)])
+		return [source rowImageContentMode];
+	return UIViewContentModeScaleAspectFill;
+}
+
+BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloat measuredWidth) {
+	return style == UGTableStyleGrouped && width >= 1 && fabs(width - measuredWidth) >= 0.5f;
+}
+
+BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored) {
+	return measured >= 0 && fabs(measured - stored) >= 0.5f;
+}
+
+NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *title) {
+	NSArray *sections = screen.sections;
+	for (NSUInteger section = 0; section < sections.count; section++) {
+		if ([((UGTableSection *)sections[section]).identifier isEqualToString:title])
+			return (NSInteger)section;
+	}
+	return 0;
+}
+
+NSIndexPath *UGTableScreenFocusIndexPath(UGTableScreen *screen) {
+	for (NSUInteger section = 0; section < screen.sections.count; section++) {
+		NSArray *rows = ((UGTableSection *)screen.sections[section]).rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			if (((UGTableRow *)rows[index]).focusesOnShow)
+				return [NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section];
+		}
+	}
+	return nil;
+}
+
+NSIndexPath *UGTableScreenTextRowAfter(UGTableScreen *screen, NSIndexPath *from) {
+	if (!from)
+		return nil;
+	for (NSUInteger section = (NSUInteger)from.section; section < screen.sections.count; section++) {
+		NSArray *rows = ((UGTableSection *)screen.sections[section]).rows;
+		NSUInteger start = section == (NSUInteger)from.section ? (NSUInteger)from.row + 1 : 0;
+		for (NSUInteger index = start; index < rows.count; index++) {
+			if (((UGTableRow *)rows[index]).kind == UGTableRowKindText)
+				return [NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section];
+		}
+	}
+	return nil;
+}
+
+BOOL UGTableScreenTextAccepts(NSInteger limit, NSString *current, NSRange range, NSString *replacement) {
+	if (limit <= 0)
+		return YES;
+	if (range.location > current.length)
+		return NO;
+	NSString *next = [current stringByReplacingCharactersInRange:range withString:replacement];
+	return next.length <= (NSUInteger)limit;
+}
+
+BOOL UGTableScreenShouldRequestMore(BOOL hasMore, BOOL hasAction, BOOL requesting, NSInteger row, NSInteger count, NSInteger threshold) {
+	return hasMore && hasAction && !requesting && row >= count - threshold;
+}
+
+NSString *UGTableSectionStatusText(BOOL loading, NSString *loadingFooter, BOOL failed, NSString *failedFooter, BOOL empty, NSString *emptyFooter) {
+	if (loading && loadingFooter)
+		return loadingFooter;
+	if (failed && failedFooter)
+		return failedFooter;
+	if (empty && emptyFooter)
+		return emptyFooter;
+	return nil;
+}
+
+BOOL UGTableScreenIsSubtitled(UGTableRowKind kind, BOOL avatared) {
+	return kind == UGTableRowKindSubtitle || kind == UGTableRowKindImage || avatared;
+}
+
+NSString *UGTableScreenReuseIdentifier(BOOL subtitled, BOOL avatared, NSInteger titleStyle, NSInteger detailStyle) {
+	if (!subtitled)
+		return @"row";
+	return [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"source" : @"subtitle", (long)titleStyle, (long)detailStyle];
+}
+
+UGTableFooterAction UGTableScreenFooterAction(CGFloat height, BOOL hasFooter, CGFloat currentHeight) {
+	if (height <= 0)
+		return hasFooter ? UGTableFooterActionRemove : UGTableFooterActionKeep;
+	if (hasFooter && fabs(currentHeight - height) < 0.5f)
+		return UGTableFooterActionKeep;
+	return UGTableFooterActionReplace;
+}
+
+UGTableReturnAction UGTableScreenReturnAction(BOOL hasSubmit, BOOL returnsToNext, BOOL hasNext) {
+	if (hasSubmit)
+		return UGTableReturnActionSubmit;
+	if (returnsToNext && hasNext)
+		return UGTableReturnActionFocusNext;
+	return UGTableReturnActionResign;
+}
+
+NSArray *UGTableScreenChoiceTitles(NSArray *options, NSInteger current) {
+	NSMutableArray *titles = [NSMutableArray array];
+	for (NSUInteger index = 0; index < options.count; index++) {
+		UGTableOption *option = options[index];
+		[titles addObject:option.value == current ? [option.title stringByAppendingString:@" ✓"] : option.title];
+	}
+	return titles;
+}
+
+NSString *UGTableScreenDetailText(BOOL copyable, NSString *identifier, NSString *copiedIdentifier, NSString *copiedText, NSString *detail) {
+	if (copyable && [identifier isEqualToString:copiedIdentifier])
+		return copiedText;
+	return detail;
+}
+
+BOOL UGTableScreenCanEditRow(BOOL removeControl, BOOL hasRowRemove, BOOL hasSectionRemove) {
+	return !removeControl && (hasRowRemove || hasSectionRemove);
+}
+
+CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth) {
+	if (tableWidth < 1)
+		return -1;
+	if (cellOriginX >= 1)
+		return cellOriginX;
+	if (contentWidth < 1)
+		return -1;
+	return MAX(0, floor((tableWidth - contentWidth) / 2) - 1);
 }
 
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind) {

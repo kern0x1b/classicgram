@@ -2,6 +2,7 @@
 #import "TDLib.h"
 #import "TGMemberRightsViewController.h"
 #import "TGMemberRightsListBridge.h"
+#import "TGMemberRightsModels.h"
 #import "TGMemberRightsFields.h"
 #import "TGTableSection.h"
 #import "TGLocalization.h"
@@ -450,8 +451,10 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self rightRows], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGMemberRightsModels *container, NSError *error))completion {
+	TGMemberRightsModels *container = [[TGMemberRightsModels alloc] init];
+	container.models = [self rightRows];
+	completion(container, nil);
 }
 
 - (void)setModel:(NSDictionary *)model on:(BOOL)on {

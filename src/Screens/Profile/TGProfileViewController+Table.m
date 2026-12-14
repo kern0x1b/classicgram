@@ -48,34 +48,6 @@
 
 @implementation TGProfileViewController (Table)
 
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
-	TGTableSection *section = self.screen.sections[indexPath.section];
-	if ([section.identifier isEqualToString:@"details"] || [section.identifier isEqualToString:@"manage"])
-		[self adoptGroupedInsetFromCell:cell inTable:tableView];
-}
-
-- (void)adoptGroupedInsetFromCell:(UITableViewCell *)cell inTable:(UITableView *)tableView {
-	CGFloat width = tableView.bounds.size.width;
-	if (width < 1)
-		return;
-	CGFloat inset = cell.frame.origin.x;
-	if (inset < 1) {
-		CGFloat content = cell.contentView.bounds.size.width;
-		if (content < 1)
-			return;
-		inset = MAX(0, floor((width - content) / 2) - 1);
-	}
-	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
-		return;
-	self.groupedInset = inset;
-	__weak typeof(self) weakSelf = self;
-	dispatch_async(dispatch_get_main_queue(), ^{
-		[weakSelf refreshScreen];
-	});
-}
-
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex {
 	TDReceivedGift *received = giftIndex < (NSInteger)self.gifts.count ? self.gifts[giftIndex] : nil;
 	if (!received)

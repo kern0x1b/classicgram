@@ -27,7 +27,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSMutableSet *thumbnailsRequested;
 @property (nonatomic, assign) BOOL refreshPending;
-@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^loadCompletion)(TGOwnedSetsModels *container, NSError *error);
 
 @end
 
@@ -80,11 +80,13 @@ static const NSInteger kOwnedSetsPageSize = 100;
 }
 
 - (void)finishLoad {
-	void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+	void (^completion)(TGOwnedSetsModels *, NSError *) = self.loadCompletion;
 	if (!completion)
 		return;
 	self.loadCompletion = nil;
-	completion([self buildModels], nil);
+	TGOwnedSetsModels *container = [[TGOwnedSetsModels alloc] init];
+	container.models = [self buildModels];
+	completion(container, nil);
 }
 
 - (void)createTapped {
@@ -208,7 +210,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 					   }];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGOwnedSetsModels *container, NSError *error))completion {
 	self.loadCompletion = completion;
 	[self reload];
 }

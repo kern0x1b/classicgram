@@ -1,5 +1,6 @@
 #import "TGStoryMessagePickerViewController.h"
 #import "TGStoryMessagePickerListBridge.h"
+#import "TGStoryMessagePickerModels.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageService.h"
 #import "TGStoryService.h"
@@ -44,7 +45,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryMessagePickerModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
 						   completion:^(NSArray *found) {
@@ -54,7 +55,9 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 							   NSArray *messages = [found isKindOfClass:NSArray.class]
 								   ? [found reverseObjectEnumerator].allObjects
 								   : @[];
-							   completion(messages, nil);
+							   TGStoryMessagePickerModels *container = [[TGStoryMessagePickerModels alloc] init];
+							   container.models = messages;
+							   completion(container, nil);
 						   }];
 }
 

@@ -453,14 +453,20 @@
 }
 
 - (void)confirmAccountDeletion {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-						 message:TGStr_DeleteAccount_ConfirmationAlertText()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kLoginAlertDeleteAccount;
-	[alert show];
+	__weak TGLoginViewController *weakSelf = self;
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:@"delete" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			TGLoginViewController *strongSelf = weakSelf;
+			if (strongSelf == nil)
+				return;
+			if ([action isEqualToString:@"delete"])
+				[strongSelf deleteAccountNow];
+			else
+				[strongSelf.inputField becomeFirstResponder];
+		}
+		target:self];
+	[sheet tg_showFromRect:[self.extraButton convertRect:self.extraButton.bounds toView:self.view] inView:self.view];
 }
 
 - (void)deleteAccountNow {
@@ -492,12 +498,6 @@
 		return;
 	}
 
-	if (alertView.tag == kLoginAlertDeleteAccount) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self deleteAccountNow];
-		else
-			[self.inputField becomeFirstResponder];
-	}
 }
 
 @end

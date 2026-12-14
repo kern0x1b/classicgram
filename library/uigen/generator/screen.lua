@@ -3,6 +3,7 @@ local plain = reader.plain
 local sorted_keys = reader.sorted_keys
 local render = import("template_render", {rootdir = os.scriptdir()})
 local swift_screen = import("screen_swift", {rootdir = os.scriptdir()})
+local registry = import("spec.registry", {rootdir = path.join(os.scriptdir(), "..")})
 render.configure(path.join(os.scriptdir(), "..", "templates", "objc", "screen"), nil)
 
 local DEFAULT_TYPES = {text = "NSString *", bool = "BOOL", int = "NSInteger", int64 = "long long", double = "double", object = "id", texts = "NSArray *"}
@@ -14,7 +15,7 @@ local FIDELITY_WORDS = {
     link_highlight = {system = true, white = true},
     appear = {keep = true, reload = true},
 }
-local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true}
+local SCREEN_PROPS = {copied = true, title = true, fidelity = true, tableStyle = true, plainWhen = true, emptyState = true, leftItem = true, leftItems = true, rightItem = true, rightItems = true, revealsChecked = true, indexTitles = true, onRefresh = true, tableHeader = true, bottomButton = true, editable = true, editableLeft = true, closesWithDone = true, footerHeight = true, background = true}
 local SECTION_PROPS = {id = true, headerSlot = true, header = true, footer = true, status = true, when = true, untitledHeader = true, untitledFooter = true,
     hasMore = true, onLoadMore = true, removeTitle = true, onRemove = true, onReorder = true, richFooter = true, onFooterLink = true, footerPositive = true, editingHeaderGap = true}
 local function mark(ctx, flag)
@@ -43,14 +44,6 @@ local BAR_PROPS = {title = true, onPress = true, enabled = true, busy = true, vi
 local SLOT_BAR_PROPS = {height = true}
 local CHIPS_PROPS = {items = true, selected = true, onChange = true, when = true}
 local BUTTON_PROPS = {title = true, selected = true, onPress = true, sheet = true, when = true}
-local AVATAR_PICKER_PROPS = {image = true, onPick = true, sources = true, placeholder = true, addCaption = true, photoCaption = true, height = true, when = true}
-local AVATAR_PICKER_FIELD_PROPS = {id = true, value = true, placeholder = true, onChangeText = true, returns = true, maxLength = true}
-local AVATAR_PICKER_PLACEHOLDERS = {profile = "UGAvatarPickerPlaceholderProfile", generic = "UGAvatarPickerPlaceholderGeneric"}
-local AVATAR_PICKER_SOURCES = {camera = "UGAvatarImageSourceCamera", library = "UGAvatarImageSourceLibrary"}
-local AVATAR_PICKER_RETURNS = {next = "UGAvatarPickerReturnKeyNext", done = "UGAvatarPickerReturnKeyDone"}
-local PROFILE_HEADER_PROPS = {variant = true, userId = true, chatId = true, chat = true, title = true, badge = true, badgeTone = true, badgeImage = true, badgeAnimation = true, detail = true, status = true, statusDate = true, height = true, ring = true, onAvatarPress = true, onPhotoOpen = true, onStatusPress = true, when = true}
-local PROFILE_HEADER_VARIANTS = {user = "UGProfileHeaderVariantUser", group = "UGProfileHeaderVariantGroup"}
-local PROFILE_HEADER_TONES = {normal = "UGProfileBadgeToneNormal", accent = "UGProfileBadgeToneAccent", danger = "UGProfileBadgeToneDanger"}
 local PHOTO_VIEWER_PROPS = {photos = true, index = true, onPageChange = true, onLongPress = true, onPhotoRequest = true, when = true}
 local SHEET_COMPLETION = {label = "completion", type = "void (^)(NSArray *titles)", name = "completion"}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
@@ -58,7 +51,7 @@ local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = 
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
     TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
-    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, userId = true, chatId = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
+    Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
 }
@@ -233,6 +226,33 @@ local function text_value(node, ctx, what)
         return expression(node, ctx)
     end
     return localized(node, what, ctx)
+end
+
+local PAYLOAD_PARTS = {
+    string = {{type = "NSString *", name = "value"}},
+    bool = {{type = "BOOL", name = "value"}},
+    number = {{type = "NSInteger", name = "value"}},
+    image = {{type = "UIImage *", name = "image"}},
+    link = {{type = "NSDictionary *", name = "value"}},
+    interval = {{type = "NSTimeInterval", name = "value"}},
+    url = {{type = "NSURL *", name = "url"}},
+    point = {{type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}},
+    move = {{type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}},
+}
+
+local function payload_parts(name, payload)
+    if payload == "none" then
+        return {}
+    end
+    local shape = PAYLOAD_PARTS[payload]
+    if not shape then
+        return nil
+    end
+    local parts = {}
+    for index, part in ipairs(shape) do
+        parts[index] = {label = index == 1 and name or part.label, type = part.type, name = part.name}
+    end
+    return parts
 end
 
 local function delegate_info(node, ctx)
@@ -648,6 +668,50 @@ local function wrapped_row(row, props)
     return chain(row, "wrappingTitleToLines:" .. lines)
 end
 
+local function with_source_props(ctx, allowed)
+    local result = {}
+    for name in pairs(allowed) do
+        result[name] = true
+    end
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" then
+            for name in pairs(plugin.props) do
+                result[name] = true
+            end
+        end
+    end
+    return result
+end
+
+local function image_source_for(ctx, props)
+    local found = nil
+    for _, plugin in pairs(ctx.options.plugins or {}) do
+        if plugin.role == "rowImage" and props[plugin.when] then
+            if found then
+                fail("a Cell takes exactly one of " .. found.when .. " and " .. plugin.when)
+            end
+            found = plugin
+        end
+    end
+    return found
+end
+
+local function image_source_expression(plugin, props, ctx)
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class
+    for index, name in ipairs(plugin.args) do
+        local node = required(props, name, plugin.kind)
+        local value = node.kind == "path" and expression(node, ctx) or number_expression(node, plugin.kind .. " " .. name)
+        call = call .. " " .. labels[index] .. ":" .. value
+    end
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    return call .. "]"
+end
+
 local function base_cell_row(ctx, id, props)
     local accessory = props.accessory and props.accessory.value
     local avatar = accessory == "avatar"
@@ -657,8 +721,9 @@ local function base_cell_row(ctx, id, props)
     local switch = accessory == "switch"
     local choice = accessory == "choice"
     local plain = accessory == nil or accessory == "none"
-    if not avatar and (props.userId or props.chatId) then
-        fail("userId and chatId are for an avatar Cell")
+    local source = image_source_for(ctx, props)
+    if source and not avatar then
+        fail("a row image is for an avatar Cell")
     end
     if props.subtitle and not avatar and not (plain or disclosure or checkmark) then
         fail("a subtitle Cell is plain, an accessory disclosure or a checkmark")
@@ -801,16 +866,13 @@ local function base_cell_row(ctx, id, props)
     end
     if avatar then
         reject_props(props, {"busy", "detail"}, "an avatar Cell")
+        if not source then
+            fail("an avatar Cell takes a row image source that the app registers")
+        end
         local subtitle = props.subtitle and text_value(props.subtitle, ctx, "Cell subtitle") or "nil"
         local action = props.onPress and event_block(props.onPress, ctx) or "nil"
-        local row
-        if props.userId and not props.chatId then
-            row = styled_row("[UGTableRow avatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " userId:" .. expression(props.userId, ctx) .. " action:" .. action .. "]", props, ctx)
-        elseif props.chatId and not props.userId then
-            row = styled_row("[UGTableRow chatAvatarRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " chatId:" .. expression(props.chatId, ctx) .. " action:" .. action .. "]", props, ctx)
-        else
-            fail("an avatar Cell takes exactly one of userId and chatId")
-        end
+        local row = styled_row("[UGTableRow subtitleRowWithIdentifier:" .. id .. " title:" .. title .. " subtitle:" .. subtitle .. " action:" .. action .. "]", props, ctx)
+        row = chain(row, "withImageSource:" .. image_source_expression(source, props, ctx))
         if props.value then
             row = chain(row, "checkedWhen:" .. expression(props.value, ctx))
         end
@@ -1047,10 +1109,70 @@ local function component_row(ctx, id, props)
     return long_pressed(ctx, row, props)
 end
 
+local function row_event_block(ctx, plugin, name)
+    local payload = plugin.props[name]:sub(7)
+    local parts = payload_parts("value", payload)
+    if not parts then
+        fail(plugin.kind .. " " .. name .. " names a payload the bridge does not carry")
+    end
+    ctx.row_events = ctx.row_events or {}
+    if ctx.row_events[name] and ctx.row_events[name] ~= payload then
+        fail(plugin.kind .. " " .. name .. " is used with payloads " .. ctx.row_events[name] .. " and " .. payload)
+    end
+    ctx.row_events[name] = payload
+    local params, sends = {}, {}
+    for index, part in ipairs(parts) do
+        local separator = part.type:sub(-1) == "*" and "" or " "
+        params[index] = part.type .. separator .. part.name
+        sends[index] = " " .. part.label .. ":" .. part.name
+    end
+    local head = #parts == 0 and "^" or "^(" .. table.concat(params, ", ") .. ")"
+    return head .. " { [weakSelf.bridge " .. name .. ":item" .. table.concat(sends) .. "]; }"
+end
+
+local function plugin_row(ctx, id, props, plugin)
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class
+    if #labels == 0 then
+        call = call .. " " .. plugin.factory
+    else
+        for index, arg in ipairs(plugin.args) do
+            local node = required(props, arg, plugin.kind)
+            if node.kind ~= "path" and node.kind ~= "bool" and node.kind ~= "number" then
+                fail(plugin.kind .. " " .. arg .. " is an item or dto binding, true, false or a number")
+            end
+            call = call .. " " .. labels[index] .. ":" .. expression(node, ctx)
+        end
+        for index, name in ipairs(plugin.rowEvents) do
+            call = call .. " " .. labels[#plugin.args + index] .. ":" .. row_event_block(ctx, plugin, name)
+        end
+    end
+    call = call .. "]"
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    local height = required(props, "height", plugin.kind)
+    local height_text = height.kind == "path" and ("(NSInteger)" .. expression(height, ctx)) or number_expression(height, plugin.kind .. " height")
+    return "[UGTableRow componentRowWithIdentifier:" .. id .. " height:" .. height_text .. " data:" .. call .. "]"
+end
+
 local function row_statement(ctx, section, id, child)
+    local plugin = ctx.options.plugins and ctx.options.plugins[child.name]
+    if plugin and plugin.placement ~= "row" then
+        fail("<" .. child.name .. "> is a table header element, not a row")
+    end
     local allowed = ROW_PROPS[child.name]
-    if not allowed then
+    if plugin then
+        allowed = {id = true, height = true, when = true}
+        for _, prop in ipairs(plugin.args) do
+            allowed[prop] = true
+        end
+    elseif not allowed then
         fail("<" .. child.name .. "> is not in this slice of the emitter")
+    elseif child.name == "Cell" then
+        allowed = with_source_props(ctx, allowed)
     end
     local props = props_of(child, allowed)
     if props.id then
@@ -1065,7 +1187,9 @@ local function row_statement(ctx, section, id, child)
         id = '@"' .. props.id.value .. '"'
     end
     local row
-    if child.name == "TextInput" then
+    if plugin then
+        row = plugin_row(ctx, id, props, plugin)
+    elseif child.name == "TextInput" then
         row = text_row(ctx, id, props)
     elseif child.name == "Cell" then
         row = cell_row(ctx, id, props)
@@ -1342,242 +1466,208 @@ local function bar_lines(ctx, node, slot, body)
     body[#body + 1] = slot .. "Height = " .. bar .. ".height;"
 end
 
-local function picker_text(node, ctx, what)
-    if node.kind == "path" then
-        local field = node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "text" then
-            fail(what .. " is a text field of the contract, dto.<field>")
+local function header_plugin(ctx, child)
+    local plugin = ctx.options.plugins and ctx.options.plugins[child.name]
+    if plugin and plugin.placement == "tableHeader" then
+        return plugin
+    end
+    return nil
+end
+
+local function plugin_allowed(plugin, extra)
+    local allowed = {}
+    for name in pairs(plugin.props) do
+        allowed[name] = true
+    end
+    for name, value in pairs(extra) do
+        allowed[name] = value
+    end
+    return allowed
+end
+
+local function enum_expression(plugin, name, node, ctx)
+    local rule = plugin.enums[name]
+    if node.kind == "string" then
+        local value = rule.values[node.value]
+        if not value then
+            fail(plugin.kind .. " " .. name .. " is one of " .. table.concat(sorted_keys(rule.values), ", "))
+        end
+        return value
+    end
+    local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+    local kind = field and ctx.content[field]
+    if kind == "bool" and rule.fromBool then
+        return "(" .. expression(node, ctx) .. " ? " .. rule.fromBool["true"] .. " : " .. rule.fromBool["false"] .. ")"
+    end
+    if kind == "text" and rule.fromText then
+        return rule.fromText .. "(" .. expression(node, ctx) .. ")"
+    end
+    fail(plugin.kind .. " " .. name .. " is one of its values, or a binding the registration maps")
+end
+
+local function plugin_value(plugin, name, ptype, node, ctx)
+    local what = plugin.kind .. " " .. name
+    if ptype:sub(1, 7) == "choice:" then
+        return enum_expression(plugin, name, node, ctx)
+    elseif ptype == "text" then
+        return text_value(node, ctx, what)
+    elseif ptype == "string" then
+        if node.kind ~= "string" or not node.value:match("^[%w_%.]+$") then
+            fail(what .. " is a plain name of letters, digits, dots and underscores")
+        end
+        return "@\"" .. node.value .. "\""
+    elseif ptype == "bool" then
+        return bool_expression(node, ctx, what)
+    elseif ptype == "number" or ptype == "float" then
+        if node.kind ~= "path" then
+            return number_expression(node, what)
+        end
+        local expression_text = expression(node, ctx)
+        return ptype == "float" and ("(CGFloat)" .. expression_text) or expression_text
+    elseif ptype:sub(1, 7) == "object:" then
+        return "(" .. ptype:sub(8) .. " *)" .. expression(node, ctx)
+    elseif ptype == "int64" then
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail(what .. " is an int64 field of the contract, dto.<field>")
         end
         return expression(node, ctx)
     end
-    return text_value(node, ctx, what)
+    return expression(node, ctx)
 end
 
-local function avatar_picker_lines(ctx, node, body)
-    local props = props_of(node, AVATAR_PICKER_PROPS)
-    local variable = "avatarPicker"
-    local placeholder = AVATAR_PICKER_PLACEHOLDERS.profile
-    if props.placeholder then
-        placeholder = props.placeholder.kind == "string" and AVATAR_PICKER_PLACEHOLDERS[props.placeholder.value]
-        if not placeholder then
-            fail("an AvatarPicker placeholder is profile or generic")
-        end
+local function plugin_event_line(plugin, name, node, variable, props, ctx, body)
+    local rule = plugin.events[name] or {property = name}
+    local event, payload = delegate_info(node, ctx)
+    local parts = payload_parts(event, payload)
+    if not parts then
+        fail(plugin.kind .. " " .. name .. " names a delegate whose payload the bridge does not carry")
     end
-    body[#body + 1] = "UGAvatarPickerData *" .. variable .. " = [UGAvatarPickerData avatarPickerWithPlaceholder:" .. placeholder .. "];"
-    ctx.uses_avatar_picker = true
-    local image = required(props, "image", "AvatarPicker")
-    local field = image.kind == "path" and image.parts[1] == "dto" and #image.parts == 2 and image.parts[2]
-    if not field or ctx.content[field] ~= "object" then
-        fail("AvatarPicker image is an object field of the contract that holds the picked image, dto.<field>")
+    local params, sends = {}, {}
+    for index, part in ipairs(parts) do
+        local separator = part.type:sub(-1) == "*" and "" or " "
+        params[index] = part.type .. separator .. part.name
+        sends[index] = part.label .. ":" .. part.name
     end
-    body[#body + 1] = variable .. ".image = " .. expression(image, ctx) .. ";"
-    local pick = required(props, "onPick", "AvatarPicker")
-    local _, payload = delegate_info(pick, ctx)
-    if payload ~= "image" then
-        fail("AvatarPicker onPick names a delegate that takes a picked image")
+    local invoke = #parts == 0 and event or table.concat(sends, " ")
+    local head = #parts == 0 and "^{" or "^(" .. table.concat(params, ", ") .. ") {"
+    local call = head .. " [weakSelf.bridge " .. invoke .. "]; [weakSelf refreshScreen];"
+    local presents = rule.presents == "photoViewer" and ctx.uses_photo_viewer and not (rule.unless and props[rule.unless])
+    if presents then
+        call = call .. " [weakSelf presentPhotoViewer];"
     end
-    body[#body + 1] = variable .. ".pickAction = " .. delegate_block(pick, ctx) .. ";"
-    local sources = required(props, "sources", "AvatarPicker")
-    if sources.kind ~= "object" or #sources.entries == 0 then
-        fail("AvatarPicker sources takes camera and/or library titles")
+    body[#body + 1] = variable .. "." .. rule.property .. " = " .. call .. " };"
+end
+
+local function keyed_lines(ctx, plugin, name, node, variable, body)
+    local rule = plugin.keyed[name]
+    if node.kind ~= "object" then
+        fail(plugin.kind .. " " .. name .. " is a list of option titles, {key: {key: \"...\"}}")
     end
     local titles, types = {}, {}
-    for _, item in ipairs(sources.entries) do
-        local source = AVATAR_PICKER_SOURCES[item.key]
+    for _, item in ipairs(node.entries) do
+        local source = rule.values[item.key]
         if not source then
-            fail("AvatarPicker sources has no source '" .. item.key .. "'; use camera or library")
+            fail(plugin.kind .. " " .. name .. " has no option '" .. tostring(item.key) .. "'")
         end
-        titles[#titles + 1] = picker_text(item.value, ctx, "AvatarPicker source " .. item.key)
+        titles[#titles + 1] = text_value(item.value, ctx, plugin.kind .. " " .. name .. " " .. item.key)
         types[#types + 1] = "@(" .. source .. ")"
     end
-    body[#body + 1] = variable .. ".sourceTitles = @[" .. table.concat(titles, ", ") .. "];"
-    body[#body + 1] = variable .. ".sourceTypes = @[" .. table.concat(types, ", ") .. "];"
-    if props.addCaption then
-        body[#body + 1] = variable .. ".addCaption = " .. picker_text(props.addCaption, ctx, "AvatarPicker addCaption") .. ";"
-    end
-    if props.photoCaption then
-        body[#body + 1] = variable .. ".photoCaption = " .. picker_text(props.photoCaption, ctx, "AvatarPicker photoCaption") .. ";"
-    end
-    if props.height then
-        body[#body + 1] = variable .. ".height = " .. number_expression(props.height, "AvatarPicker height", ctx) .. ";"
-    end
-    local fields = {}
-    for index, child in ipairs(node.children) do
-        if child.name ~= "TextInput" then
-            fail("an AvatarPicker takes TextInput children, not <" .. child.name .. ">")
-        end
-        local fprops = props_of(child, AVATAR_PICKER_FIELD_PROPS)
-        local id = required(fprops, "id", "AvatarPicker TextInput")
-        if id.kind ~= "string" or not id.value:match("^[%w_%.]+$") then
-            fail("an AvatarPicker TextInput id is a plain name of letters, digits, dots and underscores")
-        end
-        local fname = variable .. "Field" .. index
-        local placeholder_text = fprops.placeholder and text_value(fprops.placeholder, ctx, "AvatarPicker TextInput placeholder") or "nil"
-        body[#body + 1] = "UGAvatarPickerField *" .. fname .. " = [UGAvatarPickerField fieldWithIdentifier:@\"" .. id.value .. "\" value:"
-            .. expression(required(fprops, "value", "AvatarPicker TextInput"), ctx) .. " placeholder:" .. placeholder_text .. "];"
-        if fprops.onChangeText then
-            local _, fpayload = delegate_info(fprops.onChangeText, ctx)
-            if fpayload ~= "string" then
-                fail("an AvatarPicker TextInput onChangeText names a delegate that takes the edited text")
-            end
-            body[#body + 1] = fname .. ".valueChanged = " .. delegate_block(fprops.onChangeText, ctx) .. ";"
-        end
-        if fprops.returns then
-            local key = fprops.returns.kind == "string" and AVATAR_PICKER_RETURNS[fprops.returns.value]
-            if not key then
-                fail("an AvatarPicker TextInput returns is next or done")
-            end
-            body[#body + 1] = fname .. ".returnKey = " .. key .. ";"
-        end
-        if fprops.maxLength then
-            body[#body + 1] = fname .. ".maxLength = " .. number_expression(fprops.maxLength, "AvatarPicker TextInput maxLength") .. ";"
-        end
-        fields[#fields + 1] = fname
-    end
-    if #fields > 0 then
-        body[#body + 1] = variable .. ".fields = @[" .. table.concat(fields, ", ") .. "];"
-    end
-    if props.when then
-        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "AvatarPicker when") .. ");"
-    end
-    body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
-    if props.when then
-        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".hidden ? 0 : " .. variable .. ".height;"
-    else
-        body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".height;"
-    end
+    body[#body + 1] = variable .. "." .. rule.titles .. " = @[" .. table.concat(titles, ", ") .. "];"
+    body[#body + 1] = variable .. "." .. rule.types .. " = @[" .. table.concat(types, ", ") .. "];"
 end
 
-local function profile_header_lines(ctx, node, body)
-    local props = props_of(node, PROFILE_HEADER_PROPS)
-    local variant = required(props, "variant", "ProfileHeader")
-    local variant_value = nil
-    if variant.kind == "string" then
-        if not PROFILE_HEADER_VARIANTS[variant.value] then
-            fail("a ProfileHeader variant is user or group")
-        end
-        variant_value = PROFILE_HEADER_VARIANTS[variant.value]
-    else
-        local field = variant.kind == "path" and variant.parts[1] == "dto" and #variant.parts == 2 and variant.parts[2]
-        if not field or ctx.content[field] ~= "bool" then
-            fail("a ProfileHeader variant is user, group, or a bool binding to dto.<field>")
-        end
-        variant_value = "(" .. expression(variant, ctx) .. " ? " .. PROFILE_HEADER_VARIANTS.group .. " : " .. PROFILE_HEADER_VARIANTS.user .. ")"
+local function plugin_object_lines(ctx, node, plugin, variable, body)
+    local props = props_of(node, plugin_allowed(plugin, {when = true}))
+    for _, name in ipairs(plugin.required) do
+        required(props, name, plugin.kind)
     end
-    local variable = "profileHeader"
-    body[#body + 1] = "UGProfileHeaderData *" .. variable .. " = [UGProfileHeaderData profileHeaderWithVariant:" .. variant_value .. "];"
-    ctx.uses_profile_header = true
-    local user, chat = props.userId, props.chatId
-    local chat_flag = props.chat
-    if chat_flag then
-        if not user or not chat then
-            fail("a ProfileHeader with a chat binding takes both userId and chatId")
-        end
-        if chat_flag.kind == "path" then
-            local field = chat_flag.parts[1] == "dto" and #chat_flag.parts == 2 and chat_flag.parts[2]
-            if not field or ctx.content[field] ~= "bool" then
-                fail("a ProfileHeader chat binding is a bool field of the contract, dto.<field>")
+    for _, group in ipairs(plugin.exactlyOne) do
+        if not (group.unless and props[group.unless]) then
+            local present = 0
+            for _, name in ipairs(group.props) do
+                if props[name] then
+                    present = present + 1
+                end
             end
-        elseif chat_flag.kind ~= "bool" then
-            fail("a ProfileHeader chat binding is true, false or a bool binding")
-        end
-        if chat_flag.kind == "bool" and not chat_flag.value then
-            fail("a ProfileHeader chat binding is true, false or a bool binding")
-        end
-    elseif user and chat then
-        fail("a ProfileHeader takes exactly one of userId and chatId")
-    elseif not user and not chat then
-        fail("a ProfileHeader takes a userId or a chatId")
-    end
-    local function identity_field(node, prop)
-        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "int64" then
-            fail(prop .. " is an int64 field of the contract, dto.<field>")
-        end
-        return expression(node, ctx)
-    end
-    if user then
-        body[#body + 1] = variable .. ".userId = " .. identity_field(user, "userId") .. ";"
-    end
-    if chat then
-        body[#body + 1] = variable .. ".chatId = " .. identity_field(chat, "chatId") .. ";"
-    end
-    if chat_flag then
-        body[#body + 1] = variable .. ".chat = " .. expression(chat_flag, ctx) .. ";"
-    elseif chat then
-        body[#body + 1] = variable .. ".chat = YES;"
-    end
-    body[#body + 1] = variable .. ".title = " .. text_value(required(props, "title", "ProfileHeader"), ctx, "ProfileHeader title") .. ";"
-    if props.badge then
-        body[#body + 1] = variable .. ".badge = " .. text_value(props.badge, ctx, "ProfileHeader badge") .. ";"
-    end
-    if props.badgeTone then
-        local tone = props.badgeTone
-        if tone.kind == "string" then
-            if not PROFILE_HEADER_TONES[tone.value] then
-                fail("a ProfileHeader badgeTone is normal, accent or danger")
+            if present == 0 then
+                fail(plugin.kind .. " needs one of " .. table.concat(group.props, " or "))
+            elseif present > 1 then
+                fail(plugin.kind .. " takes exactly one of " .. table.concat(group.props, " and "))
             end
-            body[#body + 1] = variable .. ".badgeTone = " .. PROFILE_HEADER_TONES[tone.value] .. ";"
-        else
-            local field = tone.kind == "path" and tone.parts[1] == "dto" and #tone.parts == 2 and tone.parts[2]
-            if not field or ctx.content[field] ~= "text" then
-                fail("a ProfileHeader badgeTone is normal, accent, danger, or a text binding to dto.<field>")
+        end
+    end
+    for name, others in pairs(plugin.requires) do
+        if props[name] then
+            for _, other in ipairs(others) do
+                if not props[other] then
+                    fail(plugin.kind .. " " .. name .. " needs " .. other)
+                end
             end
-            body[#body + 1] = variable .. ".badgeTone = UGProfileBadgeToneFromText(" .. expression(tone, ctx) .. ");"
         end
     end
-    local function badge_view(prop, cast, what)
-        local node = props[prop]
-        if not node then
-            return
+    local arguments = {}
+    local labels = {}
+    for label in plugin.factory:gmatch("([%a_][%w_]*):") do
+        labels[#labels + 1] = label
+    end
+    local call = "[" .. plugin.class .. " " .. plugin.factory .. "]"
+    if #plugin.args > 0 then
+        call = "[" .. plugin.class
+        for index, name in ipairs(plugin.args) do
+            arguments[name] = true
+            call = call .. " " .. labels[index] .. ":" .. plugin_value(plugin, name, plugin.props[name], required(props, name, plugin.kind), ctx)
         end
-        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "object" then
-            fail(what .. " is an object field of the contract, dto.<field>")
-        end
-        body[#body + 1] = variable .. "." .. prop .. " = (" .. cast .. ")" .. expression(node, ctx) .. ";"
+        call = call .. "]"
     end
-    badge_view("badgeImage", "UIImage *", "ProfileHeader badgeImage")
-    badge_view("badgeAnimation", "UIView *", "ProfileHeader badgeAnimation")
-    if props.detail then
-        body[#body + 1] = variable .. ".detail = " .. text_value(props.detail, ctx, "ProfileHeader detail") .. ";"
-    end
-    if props.status then
-        body[#body + 1] = variable .. ".status = " .. text_value(props.status, ctx, "ProfileHeader status") .. ";"
-    end
-    if props.statusDate then
-        local node = props.statusDate
-        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
-        if not field or ctx.content[field] ~= "int64" then
-            fail("ProfileHeader statusDate is an int64 field of the contract, dto.<field>")
-        end
-        body[#body + 1] = variable .. ".statusDate = " .. expression(node, ctx) .. ";"
-    end
-    if props.height then
-        body[#body + 1] = variable .. ".height = " .. (props.height.kind == "path" and ("(CGFloat)" .. expression(props.height, ctx)) or number_expression(props.height, "ProfileHeader height")) .. ";"
-    end
-    if props.ring then
-        body[#body + 1] = variable .. ".ring = " .. expression(props.ring, ctx) .. ";"
-    end
-    local function tap(prop, member, presenter)
-        if props[prop] then
-            local name, payload = delegate_info(props[prop], ctx)
-            if payload ~= "none" then
-                fail("ProfileHeader " .. prop .. " names a delegate that takes no argument")
+    ctx.component_classes = ctx.component_classes or {}
+    ctx.component_classes[plugin.class] = true
+    body[#body + 1] = plugin.class .. " *" .. variable .. " = " .. call .. ";"
+    for _, attribute in ipairs(node.attributes) do
+        local name = attribute.name
+        if name ~= "when" and not arguments[name] and plugin.props[name]:sub(1, 6) ~= "event:" then
+            if (plugin.keyed or {})[name] then
+                keyed_lines(ctx, plugin, name, attribute.value, variable, body)
+            else
+                body[#body + 1] = variable .. "." .. (plugin.properties[name] or name) .. " = " .. plugin_value(plugin, name, plugin.props[name], attribute.value, ctx) .. ";"
             end
-            local call = "^{ [weakSelf.bridge " .. name .. "]; [weakSelf refreshScreen];"
-            if presenter then
-                call = call .. " [weakSelf presentPhotoViewer];"
-            end
-            body[#body + 1] = variable .. "." .. member .. " = " .. call .. " };"
         end
     end
-    tap("onAvatarPress", "avatarAction", ctx.uses_photo_viewer and not props.onPhotoOpen)
-    tap("onPhotoOpen", "photoAction", ctx.uses_photo_viewer)
-    tap("onStatusPress", "statusAction", false)
+    for _, attribute in ipairs(node.attributes) do
+        local name = attribute.name
+        if plugin.props[name] and plugin.props[name]:sub(1, 6) == "event:" and not table.contains(plugin.eventOrder, name) then
+            fail(plugin.kind .. " " .. name .. " is not in the eventOrder of its registration")
+        end
+    end
+    for _, name in ipairs(plugin.eventOrder) do
+        if props[name] then
+            plugin_event_line(plugin, name, props[name], variable, props, ctx, body)
+        end
+    end
+    if plugin.childKind then
+        local child_plugin = ctx.options.plugins and ctx.options.plugins[plugin.childKind]
+        if not child_plugin then
+            fail(plugin.kind .. " has no child registration " .. plugin.childKind)
+        end
+        local names = {}
+        for index, child in ipairs(node.children) do
+            local child_variable = variable .. "Child" .. index
+            plugin_object_lines(ctx, child, child_plugin, child_variable, body)
+            names[#names + 1] = child_variable
+        end
+        if #names > 0 then
+            body[#body + 1] = variable .. "." .. child_plugin.into .. " = @[" .. table.concat(names, ", ") .. "];"
+        end
+    end
     if props.when then
-        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, "ProfileHeader when") .. ");"
+        body[#body + 1] = variable .. ".hidden = !(" .. bool_expression(props.when, ctx, plugin.kind .. " when") .. ");"
     end
+    return props
+end
+
+local function plugin_header_lines(ctx, node, plugin, body)
+    local variable = plugin.kind:sub(1, 1):lower() .. plugin.kind:sub(2)
+    local props = plugin_object_lines(ctx, node, plugin, variable, body)
     body[#body + 1] = "screen.tableHeaderSlotData = " .. variable .. ";"
     if props.when then
         body[#body + 1] = "screen.tableHeaderSlotHeight = " .. variable .. ".hidden ? 0 : " .. variable .. ".height;"
@@ -1733,6 +1823,9 @@ local function section_lines(ctx, node, index, body)
 end
 
 local function bar_action_block(node, ctx)
+    if node.kind == "object" and entry(node, "request") and entry(request_of(node), "confirm") then
+        fail("confirm supports row actions only; a bar or bottom button needs an anchor button, add it when a confirm from a button is needed")
+    end
     if node.kind == "object" and entry(node, "dismiss") then
         return "^{ [weakSelf.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:nil]; }"
     end
@@ -1995,23 +2088,24 @@ local function build_method(ctx)
         end
         body[#body + 1] = "screen.revealsChecked = YES;"
     end
+    if props.background then
+        if props.background.kind ~= "string" or props.background.value ~= "clear" then
+            fail("background is clear")
+        end
+        body[#body + 1] = "screen.background = [UIColor clearColor];"
+    end
     bar_side_lines(ctx, props, BAR_SIDES.left, body)
     bar_side_lines(ctx, props, BAR_SIDES.right, body)
-    local screen_bar, screen_picker, screen_header, screen_viewer = nil, nil, nil, nil
+    local screen_bar, screen_header, screen_viewer = nil, nil, nil
     for _, child in ipairs(root.children) do
         if child.name == "Bar" then
             if screen_bar then
                 fail("a Screen takes one Bar")
             end
             screen_bar = child
-        elseif child.name == "AvatarPicker" then
-            if screen_picker then
-                fail("a Screen takes one AvatarPicker")
-            end
-            screen_picker = child
-        elseif child.name == "ProfileHeader" then
+        elseif header_plugin(ctx, child) then
             if screen_header then
-                fail("a Screen takes one ProfileHeader")
+                fail("a Screen takes one table header element")
             end
             screen_header = child
         elseif child.name == "PhotoViewer" then
@@ -2025,20 +2119,21 @@ local function build_method(ctx)
     if screen_viewer then
         local opened = false
         if screen_header then
+            local plugin = header_plugin(ctx, screen_header)
             for _, attribute in ipairs(screen_header.attributes) do
-                if attribute.name == "onPhotoOpen" or attribute.name == "onAvatarPress" then
+                local rule = plugin.events[attribute.name]
+                if rule and rule.presents == "photoViewer" then
                     opened = true
                 end
             end
         end
         if not opened then
-            fail("a PhotoViewer needs a ProfileHeader with onPhotoOpen or onAvatarPress to open it")
+            fail("a PhotoViewer needs a table header element with an event that presents it")
         end
     end
     local header_forms = (props.tableHeader and 1 or 0) + (screen_bar and 1 or 0) + (screen_picker and 1 or 0) + (screen_header and 1 or 0)
     if header_forms > 1 then
-        fail("a Screen takes one tableHeader, Bar, AvatarPicker or ProfileHeader, not several")
-
+        fail("a Screen takes one tableHeader, Bar or table header element, not several")
     end
     if props.tableHeader then
         body[#body + 1] = "screen.tableHeaderSlotData = " .. slot_call(ctx, props.tableHeader, "tableHeader", "height") .. ";"
@@ -2059,11 +2154,8 @@ local function build_method(ctx)
     if screen_bar then
         bar_lines(ctx, screen_bar, "screen.tableHeaderSlot", body)
     end
-    if screen_picker then
-        avatar_picker_lines(ctx, screen_picker, body)
-    end
     if screen_header then
-        profile_header_lines(ctx, screen_header, body)
+        plugin_header_lines(ctx, screen_header, header_plugin(ctx, screen_header), body)
     end
     if screen_viewer then
         photo_viewer_lines(ctx, screen_viewer, body)
@@ -2098,7 +2190,7 @@ local function build_method(ctx)
             search_lines(ctx, child, body)
         elseif child.name == "Segmented" then
             segmented_lines(ctx, child, body)
-        elseif child.name ~= "Bar" and child.name ~= "AvatarPicker" and child.name ~= "ProfileHeader" and child.name ~= "PhotoViewer" then
+        elseif child.name ~= "Bar" and not header_plugin(ctx, child) and child.name ~= "PhotoViewer" then
             sections[#sections + 1] = child
         end
     end
@@ -2363,20 +2455,8 @@ local function bridge_members(ctx)
             members[#members + 1] = "- (void)" .. selector(request_parts(name, payload, delegate.request == "result")) .. ";"
         elseif payload == "none" then
             members[#members + 1] = "- (void)" .. name .. ";"
-        elseif payload == "string" or payload == "bool" then
-            local ptype = payload == "string" and "NSString *" or "BOOL"
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = ptype, name = "value"}}) .. ";"
-        elseif payload == "number" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "value"}}) .. ";"
-        elseif payload == "image" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "UIImage *", name = "image"}}) .. ";"
-        elseif payload == "point" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "index"}, {label = "point", type = "CGPoint", name = "point"}}) .. ";"
-
-        elseif payload == "link" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSDictionary *", name = "value"}}) .. ";"
-        elseif payload == "move" then
-            members[#members + 1] = "- (void)" .. selector({{label = name, type = "NSInteger", name = "from"}, {label = "to", type = "NSInteger", name = "to"}}) .. ";"
+        elseif payload_parts(name, payload) then
+            members[#members + 1] = "- (void)" .. selector(payload_parts(name, payload)) .. ";"
         elseif payload == "result" then
             members[#members + 1] = "- (void)" .. selector(result_parts(ctx, name, delegate.args)) .. ";"
         else
@@ -2391,6 +2471,15 @@ local function bridge_members(ctx)
     end
     if ctx.changes then
         members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item value:(NSInteger)value;"
+    end
+    if ctx.row_events then
+        for _, name in ipairs(sorted_keys(ctx.row_events)) do
+            local parts = {{label = name, type = "id<" .. ctx.name .. "Item>", name = "item"}}
+            for _, part in ipairs(payload_parts("value", ctx.row_events[name])) do
+                parts[#parts + 1] = part
+            end
+            members[#members + 1] = "- (void)" .. selector(parts) .. ";"
+        end
     end
     if ctx.text_changes then
         members[#members + 1] = "- (void)changeItem:(id<" .. ctx.name .. "Item>)item text:(NSString *)text;"
@@ -2479,8 +2568,6 @@ local function controller_source(ctx)
         has_format = ctx.uses_format == true,
         has_option = ctx.uses_option == true,
         has_bar = ctx.uses_bar == true,
-        has_avatar_picker = ctx.uses_avatar_picker == true,
-        has_profile_header = ctx.uses_profile_header == true,
         has_photo_viewer = ctx.uses_photo_viewer == true,
         navigation_classes = classes,
         has_save = ctx.save ~= nil,
@@ -2501,6 +2588,11 @@ local function member_call(member)
     local head = member:sub(1, -2)
     local body = (returns == "(void)" and "" or "return ") .. "[self.handler " .. call .. "];"
     return head .. " {\n\t" .. body .. "\n}"
+end
+
+local function models_files(ctx, properties, model_classes, imports)
+    local data = {name = ctx.name, properties = properties, model_classes = model_classes, imports = imports}
+    return render.file("models.h", data), render.file("models.m", data)
 end
 
 local function list_files(ctx)
@@ -2533,7 +2625,7 @@ local function list_files(ctx)
             assignments[#assignments + 1] = "item." .. field .. " = " .. expression .. ";"
         end
     end
-    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;"}
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(" .. ctx.name .. "Models *container, NSError *error))completion;"}
     if ctx.selects then
         handler_members[#handler_members + 1] = "- (void)selectModel:(" .. list.model .. " *)model;"
     end
@@ -2605,7 +2697,8 @@ local function list_files(ctx)
         row_removals = ctx.row_removals == true,
         forwards = forwards,
     }
-    return render.file("list_bridge.h", data), render.file("list_bridge.m", data)
+    local models_h, models_m = models_files(ctx, {{name = "models", Name = "Models", model = list.model}}, {list.model}, list.imports or {})
+    return render.file("list_bridge.h", data), render.file("list_bridge.m", data), models_h, models_m
 end
 
 local function lists_files(ctx)
@@ -2619,9 +2712,10 @@ local function lists_files(ctx)
         local ctype = ctx.report.item[field]
         item_properties[#item_properties + 1] = {attribute = attribute_of(ctype), declaration = declaration(ctype, field)}
     end
-    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;"}
+    local handler_members = {"- (void)loadModelsWithCompletion:(void (^)(" .. ctx.name .. "Models *container, NSError *error))completion;"}
     local model_classes, seen_classes = {}, {}
     local model_properties, model_assignments, content_blocks = {}, {}, {}
+    local container_properties = {}
     local select_dispatch, toggle_dispatch, accessory_dispatch, long_press_dispatch, remove_dispatch = {}, {}, {}, {}, {}
     local display_dispatch, end_display_dispatch, change_dispatch, text_change_dispatch, mark_dispatch, focus_dispatch, dismiss_dispatch = {}, {}, {}, {}, {}, {}, {}
     local imports, seen_imports = {}, {}
@@ -2642,7 +2736,8 @@ local function lists_files(ctx)
         loading = list.loading or loading
         failed = list.failed or failed
         model_properties[#model_properties + 1] = "@property (nonatomic, copy) NSArray *" .. name .. "Models;"
-        model_assignments[#model_assignments + 1] = "strongSelf." .. name .. "Models = error ? nil : modelsByList[@\"" .. name .. "\"];"
+        model_assignments[#model_assignments + 1] = "strongSelf." .. name .. "Models = error ? nil : container." .. name .. ";"
+        container_properties[#container_properties + 1] = {name = name, Name = label, model = list.model}
         local has_position = false
         local assignments = {}
         if ctx.item_selected then
@@ -2784,7 +2879,8 @@ local function lists_files(ctx)
         remove_dispatch = remove_dispatch,
         forwards = forwards,
     }
-    return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data)
+    local models_h, models_m = models_files(ctx, container_properties, model_classes, imports)
+    return render.file("list_multi_bridge.h", data), render.file("list_multi_bridge.m", data), models_h, models_m
 end
 
 function emit_screen(module, report, name, options)
@@ -2860,9 +2956,9 @@ function emit_screen(module, report, name, options)
     files[ctx.name .. "Controller.h"] = controller_header(ctx)
     files[ctx.name .. "Controller.m"] = controller_source(ctx)
     if ctx.contract.list then
-        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = list_files(ctx)
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"], files[ctx.name .. "Models.h"], files[ctx.name .. "Models.m"] = list_files(ctx)
     elseif ctx.contract.lists then
-        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"] = lists_files(ctx)
+        files[ctx.name .. "ListBridge.h"], files[ctx.name .. "ListBridge.m"], files[ctx.name .. "Models.h"], files[ctx.name .. "Models.m"] = lists_files(ctx)
     end
     return files
 end
@@ -2906,8 +3002,8 @@ function screen_name(stem, mappings)
 end
 
 function generate_specs(settings)
-    local catalog = checker.load_catalog(catalog_path)
-    local options = {fidelity = settings.fidelity}
+    local catalog, plugins = registry.catalog_with(checker.load_catalog(catalog_path), settings.plugins_file)
+    local options = {fidelity = settings.fidelity, plugins = plugins}
     local emit = emit_screen
     if settings.generator == "swift" then
         swift_screen.set_swift_types(swift_screen.swift_types(settings.typeMappings))

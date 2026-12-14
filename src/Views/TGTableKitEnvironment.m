@@ -10,7 +10,6 @@
 #import "TGLocalization.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableAvatarLoader.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
 #import "TGProfileStyle.h"
@@ -18,34 +17,8 @@
 #import "TGTableUnreadBadge.h"
 #import "TGTheme.h"
 #import "UIButton+TGScopeButtonStyle.h"
-#import <objc/runtime.h>
 
 #pragma clang diagnostic error "-Wprotocol"
-
-static char TGTableImagePickerDelegateKey;
-
-@interface TGTableImagePickerDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
-
-@property (nonatomic, copy) void (^completion)(UIImage *image);
-
-@end
-
-@implementation TGTableImagePickerDelegate
-
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(image);
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(nil);
-}
-
-@end
 
 static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	return kind == TGTableButtonKindDestructive ? TGActionButtonKindDestructive
@@ -112,14 +85,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (CGFloat)actionRowHeight {
 	return TGActionRowHeight();
-}
-
-- (CGFloat)avatarRowHeight {
-	return kContactRowHeight;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return kContactAvatarCorner;
 }
 
 - (void)styleCell:(UITableViewCell *)cell {
@@ -220,12 +185,15 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	[TGSnackbar showInView:view text:text seconds:2 onCommit:nil];
 }
 
-- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
-		if (okButtonPressed)
-			perform();
-	}];
-	[alert show];
+- (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button fromRect:(CGRect)rect inView:(UIView *)view perform:(void (^)(void))perform {
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message.length ? message : title
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:button action:@"perform" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"perform"])
+				perform();
+		}
+		target:self];
+	[sheet tg_showFromRect:rect inView:view];
 }
 
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {
@@ -259,31 +227,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 														 target:target];
 	[sheet tg_showFromRect:rect inView:view];
 	return sheet;
-}
-
-- (id<TGTableAvatarSource>)newAvatarSource {
-	return [[TGTableAvatarLoader alloc] init];
-}
-
-- (BOOL)isImageSourceAvailable:(TGAvatarImageSource)source {
-	UIImagePickerControllerSourceType type = source == TGAvatarImageSourceCamera
-		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
-	return [UIImagePickerController isSourceTypeAvailable:type];
-}
-
-- (void)presentImagePickerForSource:(TGAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source == TGAvatarImageSourceCamera
-		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	TGTableImagePickerDelegate *delegate = [[TGTableImagePickerDelegate alloc] init];
-	delegate.completion = completion;
-	picker.delegate = delegate;
-	objc_setAssociatedObject(picker, &TGTableImagePickerDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
-	while (presenter.presentedViewController)
-		presenter = presenter.presentedViewController;
-	[presenter presentViewController:picker animated:YES completion:nil];
 }
 
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {

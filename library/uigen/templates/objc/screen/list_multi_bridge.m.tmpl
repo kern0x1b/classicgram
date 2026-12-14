@@ -25,7 +25,7 @@
 
 - (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self.handler loadModelsWithCompletion:^(NSDictionary *modelsByList, NSError *error) {
+	[self.handler loadModelsWithCompletion:^({{name}}Models *container, NSError *error) {
 		{{name}}ListBridge *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
