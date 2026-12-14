@@ -124,7 +124,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 																					 offset:0
 																					  limit:(int32_t)(limit > 0 ? limit : 50)]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
-			TGHistoryReply(answer, error, @"getSavedMessagesTopicHistory", completion);
+			TGHistoryReply(answer, error, [TDGetSavedMessagesTopicHistory tdTypeName], completion);
 		}];
 }
 
@@ -143,7 +143,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 																			offset:0
 																			 limit:(int32_t)(limit > 0 ? limit : 50)]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
-			TGHistoryReply(answer, error, @"getDirectMessagesChatTopicHistory", completion);
+			TGHistoryReply(answer, error, [TDGetDirectMessagesChatTopicHistory tdTypeName], completion);
 		}];
 }
 
@@ -162,7 +162,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 																					 offset:-(int32_t)newer
 																					  limit:(int32_t)limit]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
-			TGHistoryReply(answer, error, @"getSavedMessagesTopicHistory", completion);
+			TGHistoryReply(answer, error, [TDGetSavedMessagesTopicHistory tdTypeName], completion);
 		}];
 }
 
@@ -183,7 +183,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 																			offset:-(int32_t)newer
 																			 limit:(int32_t)limit]
 		typedCompletion:^(TDMessages *answer, TDError *error) {
-			TGHistoryReply(answer, error, @"getDirectMessagesChatTopicHistory", completion);
+			TGHistoryReply(answer, error, [TDGetDirectMessagesChatTopicHistory tdTypeName], completion);
 		}];
 }
 
