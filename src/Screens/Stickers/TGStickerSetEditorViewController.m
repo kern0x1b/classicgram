@@ -13,6 +13,7 @@
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGImagePresenter.h"
 
 static const NSInteger kAlertEmoji = 1;
 static const NSInteger kAlertKeywords = 2;
@@ -25,8 +26,7 @@ static const NSInteger kSheetNavActions = 10;
 static const NSInteger kSheetStickerActions = 20;
 
 @interface TGStickerSetEditorViewController () <TGStickerSetEditorListHandler,
-	UIAlertViewDelegate, UIActionSheetDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+	UIAlertViewDelegate, UIActionSheetDelegate>
 
 @property (nonatomic, strong) TGStickerSetEditorListBridge *list;
 @property (nonatomic, strong) NSMutableArray *stickers;
@@ -386,11 +386,12 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	self.pickingThumbnail = NO;
 	[self.view endEditing:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:[self rectForRowWithIdentifier:@"stickers_add"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedStickerInfo:info];
+	}];
 }
 
 - (void)pickThumbnailTapped {
@@ -398,16 +399,16 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	self.pickingThumbnail = YES;
 	[self.view endEditing:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+						  barButtonItem:self.navigationItem.rightBarButtonItem
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedStickerInfo:info];
+	}];
 }
 
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
+- (void)handlePickedStickerInfo:(NSDictionary *)info {
 	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
-	[picker dismissViewControllerAnimated:YES completion:nil];
 	if (!image) {
 		self.pickingThumbnail = NO;
 		return;
@@ -455,10 +456,6 @@ static long long TGStickerSetEditorFileId(id item) {
 									NSString *failed = TGStr_Stickers_CouldNotSetThumbnail();
 									[strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								}];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)promptEmojiForNewStickerAtPath:(NSString *)path {
