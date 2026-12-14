@@ -1442,6 +1442,20 @@ local no_opener_report = viewer_check(no_opener)
 expect(#no_opener_report.errors == 0 and refused(function () return no_opener_report[2]() end), "a photo viewer with neither an avatar nor a photo button opener is refused by the emitter")
 end
 
+do
+local clear_report, clear_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" background="clear">'))
+expect(#clear_report.errors == 0, "a clear background passes the checker", table.concat(clear_report.errors, "; "))
+local clear_controller = clear_emit()["UGVenueController.m"]
+expect_has(clear_controller, "screen.background = [UIColor clearColor];", "a clear background is set on the screen")
+local created = clear_controller:find("UGTableScreen *screen = [UGTableScreen screenWithTitle:", 1, true)
+local painted = clear_controller:find("screen.background = [UIColor clearColor];", 1, true)
+expect(created ~= nil and painted ~= nil and painted > created, "the background is set after the fidelity preset built the screen, so the preset does not reset it")
+local other_report = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" background="red">'))
+expect(#other_report.errors > 0, "a background other than clear is refused by the checker")
+local plain_report, plain_emit = check_and_emit(list_text)
+expect(#plain_report.errors == 0 and not has(plain_emit()["UGVenueController.m"], "screen.background"), "a screen without a background sets none")
+end
+
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

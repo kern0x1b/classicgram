@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_RUNTIME_CONTRACT_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_RUNTIME_CONTRACT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaRuntimeTestBackgroundDefaultsToNil(void);
+TGTestOutcome TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void);
+TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void);
+TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void);
+
+#endif
