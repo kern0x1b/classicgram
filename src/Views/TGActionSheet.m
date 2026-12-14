@@ -1,4 +1,5 @@
 #import "TGActionSheet.h"
+#import "TGVisiblePanels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -20,7 +21,7 @@
 
 @end
 
-@interface TGActionSheet () <UIActionSheetDelegate>
+@interface TGActionSheet () <UIActionSheetDelegate, TGVisiblePanel>
 
 @property (nonatomic, weak) id target;
 @property (nonatomic, copy) void (^actionBlock)(id target, NSString *action);
@@ -121,10 +122,21 @@ static NSString *TGActionSheetCancelTitle() {
 		[self actionSheet:self clickedButtonAtIndex:self.cancelButtonIndex];
 }
 
+- (void)actionSheet:(UIActionSheet *)__unused actionSheet willPresentActionSheet:(UIActionSheet *)__unused sheet {
+	TGVisiblePanelRegister(self);
+}
+
 - (void)actionSheet:(UIActionSheet *)__unused actionSheet didDismissWithButtonIndex:(NSInteger)__unused buttonIndex {
+	TGVisiblePanelUnregister(self);
 	self.delegate = nil;
 	self.actionBlock = nil;
 	self.target = nil;
+}
+
+- (void)closeWithoutAction {
+	TGVisiblePanelUnregister(self);
+	self.delegate = nil;
+	[self dismissWithClickedButtonIndex:self.cancelButtonIndex animated:NO];
 }
 
 - (BOOL)canBecomeFirstResponder {
