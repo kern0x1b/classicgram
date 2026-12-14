@@ -125,7 +125,7 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 			completion(YES);
 			return;
 		}
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Setting_Change()
 					message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotChangeStoryPreload())
 					cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil

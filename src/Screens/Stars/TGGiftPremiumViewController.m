@@ -168,7 +168,7 @@
 			[strongSelf refreshScreen];
 			NSString *failText = TGFriendlyErrorText(error.message, TGStr_Premium_GiftCouldNotBeSent());
 			TGAlertView *fail = [TGAlertView alloc];
-			fail = [fail initWithTitle:nil
+			fail = [fail initWithTitle:TGStr_Error_Gift_Send()
 							   message:failText
 					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil

@@ -157,7 +157,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error) {
-									   [[[TGAlertView alloc] initWithTitle:nil
+									   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_Upgrade()
 																	message:TGStr_Login_UnknownError()
 																   delegate:nil
 														  cancelButtonTitle:TGStr_Common_OK()
@@ -230,7 +230,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil
 				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
@@ -249,7 +249,7 @@
 			return;
 		}
 		if (!strongSelf.groupChat) {
-			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil
 				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}

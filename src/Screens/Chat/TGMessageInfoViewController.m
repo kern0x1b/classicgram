@@ -38,6 +38,7 @@
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kInfoCaptionAlertTag = 71;
 static const NSInteger kInfoQuoteOutdatedAlertTag = 126;
@@ -611,7 +612,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			loader:^(NSString *token, void (^done)(TDStatisticalGraph *, TDError *)) {
 				[TGMessageService statisticalGraphWithChatId:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 					if (loadError)
-						[strongSelf showLoadFailureAlert];
+						[strongSelf showLoadFailureView];
 					done(loaded, loadError);
 				}];
 			}
@@ -623,15 +624,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
 	[self applyGraphRows:nil completion:completion];
-	[self showLoadFailureAlert];
+	[self showLoadFailureView];
 }
 
-- (void)showLoadFailureAlert {
-	[[[TGAlertView alloc] initWithTitle:@""
-								message:TGStr_Login_UnknownError()
-							   delegate:nil
-					  cancelButtonTitle:TGStr_Common_OK()
-					  otherButtonTitles:nil] show];
+- (void)showLoadFailureView {
+	[TGLoadFailureView showInView:self.view text:TGStr_Stats_Graph_LoadFailed()];
 }
 
 - (void)applyGraphRows:(NSArray *)rows completion:(void (^)(NSError *error))completion {

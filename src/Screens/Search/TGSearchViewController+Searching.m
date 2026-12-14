@@ -8,6 +8,7 @@
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchAuthorLine.h"
+#import "TGLoadFailureView.h"
 #import "TGSearchChatHits.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
@@ -156,7 +157,7 @@
 }
 
 - (void)showSearchFailure:(TDError *)error {
-	[[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 }
 
 #pragma mark - searching
