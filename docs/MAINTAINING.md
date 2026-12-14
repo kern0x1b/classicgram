@@ -71,6 +71,12 @@ How to add a screen:
    `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
+## Hand-made screens
+
+`tools/screens/screen_spec_gate.lua` refuses a view controller that is not a subclass of a generated controller, a
+direct subclass of a UIKit view controller or one that owns a `UITableView` (creates it, or conforms to its data source or delegate; a weak reference is not ownership), unless it is listed here with the reason it
+stays hand-made. A list, a form or a settings page is a spec; what is listed here is not one.
+
 ### Hand-made screens, on purpose
 
 A table or form screen has a spec. These screens keep a hand-written controller because what they show is custom, not
