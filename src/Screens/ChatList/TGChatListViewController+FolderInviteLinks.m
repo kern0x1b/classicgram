@@ -863,7 +863,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)addStory {
 	__weak typeof(self) weakSelf = self;
-	[TGStoryComposer presentFrom:self completion:^(BOOL posted) {
+	[TGStoryComposer presentFrom:self anchor:[self.view convertRect:self.sheetAnchorRect toView:nil] completion:^(BOOL posted) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !posted)
 			return;
