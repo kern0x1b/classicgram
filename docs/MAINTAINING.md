@@ -199,6 +199,28 @@ Two scanners are run by hand. No check gates on them.
 - `"$REVENANT_PATH/xmakew" l -P . tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
   `symbols` prints the symbol sites it scans. `selftest` checks its rules.
 
+## Source layout
+
+Nothing generated is committed to `src`. Build-time output is in `build/generated`, from the specs in the table
+above and `tdlib/td_api.tl`. The folders in `src` and what they may import (`tools/lint/layer_imports.lua`, rank in
+brackets; a file may import only the same or a lower rank):
+
+| Folder | Holds | Rank |
+|---|---|---|
+| `src/Model`, `src/Wire/Types` | immutable `TG*` models | 0 |
+| `src/Stores`, `src/Layout`, `src/Theme`, `src/Utilities` | state caches, geometry helpers, theme, helpers | 1 |
+| `src/Wire` (`TD`, `Flatten`, `Message`, `Background`) | TDLib runtime, TD to view-model text, message presentation | 2 |
+| `src/Views` | UIKit views and the table kit | 2 |
+| `src/Media`, `src/Storage`, `src/Calls`, `src/Services`, `src/Companions` | media, storage, call state, TDLib service facades | 2 |
+| `src/TDLibClient` | `TGClient`, category senders, TD to app derivations | not ranked |
+| `src/CallsEngine` | WebRTC session (`.mm`) | not ranked |
+| `src/Screens/<area>` | one folder per `screens/<area>`: controllers, cells, items | 5 |
+| `src/App` | entry point, coordinators, debug harness | 5 |
+| `src/Resources` | config, images, localisation | none |
+
+Where new code goes: a UIKit view in `Views`; a screen controller in its `Screens/<area>`; a TD mapping in
+`TDLibClient` or `Wire`; a pure value in `Wire/Types` or `Model`; a geometry rule in `Screens/Chat/Layout`.
+
 ## Limits
 
 - Usage is a name match, not a call graph: a name that appears in `src` counts as used.
