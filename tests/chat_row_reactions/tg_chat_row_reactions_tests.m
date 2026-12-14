@@ -148,7 +148,6 @@ TGTestOutcome TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader(void) 
 	return outcome;
 }
 
-// The disk load is applied on the main queue, so the run loop is spun until it lands (bounded wait).
 static BOOL TGChatRowReactionsWaitUntilLoaded(TGChatHistoryCache *cache) {
 	for (int i = 0; i < 400 && !cache.loaded; i++)
 		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];

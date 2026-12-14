@@ -145,7 +145,7 @@ NSString *TGForumsMessagePreview(TDMessage *message) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			break;
 	}
