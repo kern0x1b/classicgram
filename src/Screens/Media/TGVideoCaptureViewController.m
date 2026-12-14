@@ -12,15 +12,12 @@
 #import "TGImageRender.h"
 #import "TGVideoCaptureArt.h"
 #import "TGVideoCaptureLayout.h"
+#import "TGVideoNoteLayout.h"
 #import "TGVideoCaptureSession.h"
 #import "TGVideoCaptureGesture.h"
 
 static const NSTimeInterval kVideoCaptureMinimum = 0.6;
 
-static const CGFloat kNoteCircleSide = 216.0f;
-static const CGFloat kNoteShadowInset = 19.0f;
-static const CGFloat kNoteRingSide = 234.0f;
-static const CGFloat kNoteRingWidth = 4.0f;
 
 typedef NS_ENUM(NSInteger, TGNoteStage) {
 	TGNoteStageIdle = 0,
@@ -160,33 +157,45 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 }
 
 - (void)buildNoteOverlay {
-	CGRect bounds =
-		CGRectIsEmpty(self.overlayBounds) ? self.view.bounds : self.overlayBounds;
-	CGRect row = self.controlsFrame;
-	if (CGRectIsEmpty(row))
-		row = CGRectMake(0, bounds.size.height - 43.0f, bounds.size.width, 43.0f);
+	CGRect bounds = CGRectIsEmpty(self.overlayBounds) ? self.view.bounds : self.overlayBounds;
 
-	self.curtain = [[UIView alloc] initWithFrame:
-			CGRectMake(0, 0, bounds.size.width, CGRectGetMinY(row))];
+	self.noteSlide = [[UILabel alloc] initWithFrame:CGRectZero];
+	self.noteSlide.backgroundColor = [UIColor clearColor];
+	self.noteSlide.font = [UIFont systemFontOfSize:15];
+	self.noteSlide.textColor = [TGVideoCaptureArt hintColour];
+	self.noteSlide.text = TGStr_Conversation_SlideToCancel();
+	[self.noteSlide sizeToFit];
+
+	self.noteCancel = [UIButton buttonWithType:UIButtonTypeCustom];
+	self.noteCancel.titleLabel.font = [UIFont systemFontOfSize:17];
+	[self.noteCancel setTitle:TGStr_Common_Cancel() forState:UIControlStateNormal];
+	[self.noteCancel setTitleColor:[[TGTheme shared] accentColour]
+						  forState:UIControlStateNormal];
+	[self.noteCancel setTitleColor:[[[TGTheme shared] accentColour]
+									   colorWithAlphaComponent:0.5f]
+						  forState:UIControlStateHighlighted];
+	[self.noteCancel sizeToFit];
+
+	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
+	TGVideoNoteLayout *layout = [TGVideoNoteLayout layoutForBounds:bounds
+													 controlsFrame:self.controlsFrame
+														 slideSize:self.noteSlide.frame.size
+														cancelSize:self.noteCancel.frame.size
+													  shadowHeight:shadow ? shadow.size.height : 0.0f];
+	self.slideFree = layout.slideFree;
+
+	self.curtain = [[UIView alloc] initWithFrame:layout.curtainFrame];
 	self.curtain.backgroundColor = [UIColor colorWithWhite:1 alpha:0.6f];
 	self.curtain.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[self.view addSubview:self.curtain];
 
-	CGFloat wrapperSide = kNoteCircleSide + kNoteShadowInset * 2;
-	CGFloat wrapperY = floor((CGRectGetMinY(row) - wrapperSide) / 2);
-	if (wrapperY < 4.0f)
-		wrapperY = 4.0f;
-	CGRect wrapperFrame = CGRectMake(floor((bounds.size.width - wrapperSide) / 2), wrapperY,
-		wrapperSide, wrapperSide);
-	self.circleWrapper = [[UIView alloc] initWithFrame:wrapperFrame];
+	self.circleWrapper = [[UIView alloc] initWithFrame:layout.wrapperFrame];
 	self.circleWrapper.backgroundColor = [UIColor clearColor];
 	[self.view addSubview:self.circleWrapper];
 
-	CGRect rimFrame = CGRectInset(self.circleWrapper.bounds,
-		kNoteShadowInset - 2.0f, kNoteShadowInset - 2.0f);
-	self.circleRim = [[UIView alloc] initWithFrame:rimFrame];
+	self.circleRim = [[UIView alloc] initWithFrame:layout.rimFrame];
 	self.circleRim.backgroundColor = [UIColor whiteColor];
-	self.circleRim.layer.cornerRadius = rimFrame.size.width / 2;
+	self.circleRim.layer.cornerRadius = layout.rimFrame.size.width / 2;
 	self.circleRim.layer.shadowColor = [UIColor blackColor].CGColor;
 	self.circleRim.layer.shadowOpacity = 0.32f;
 	self.circleRim.layer.shadowRadius = 10.0f;
@@ -196,25 +205,19 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 										  .CGPath;
 	[self.circleWrapper addSubview:self.circleRim];
 
-	CGRect circleFrame = CGRectMake(kNoteShadowInset, kNoteShadowInset, kNoteCircleSide, kNoteCircleSide);
-	self.circle = [[UIView alloc] initWithFrame:circleFrame];
+	self.circle = [[UIView alloc] initWithFrame:layout.circleFrame];
 	self.circle.backgroundColor = [UIColor blackColor];
-	self.circle.layer.cornerRadius = kNoteCircleSide / 2;
+	self.circle.layer.cornerRadius = layout.circleFrame.size.width / 2;
 	self.circle.layer.masksToBounds = YES;
 	[self.circleWrapper addSubview:self.circle];
 	self.stage = self.circle;
 
 	self.noteRing = [CAShapeLayer layer];
-	self.noteRing.frame = CGRectMake(
-		floor((wrapperSide - kNoteRingSide) / 2),
-		floor((wrapperSide - kNoteRingSide) / 2),
-		kNoteRingSide, kNoteRingSide);
-	CGRect ringRect = CGRectInset(CGRectMake(0, 0, kNoteRingSide, kNoteRingSide),
-		kNoteRingWidth / 2, kNoteRingWidth / 2);
-	self.noteRing.path = [UIBezierPath bezierPathWithOvalInRect:ringRect].CGPath;
+	self.noteRing.frame = layout.ringFrame;
+	self.noteRing.path = [UIBezierPath bezierPathWithOvalInRect:layout.ringPathFrame].CGPath;
 	self.noteRing.fillColor = [UIColor clearColor].CGColor;
 	self.noteRing.strokeColor = [[TGTheme shared] accentColour].CGColor;
-	self.noteRing.lineWidth = kNoteRingWidth;
+	self.noteRing.lineWidth = layout.ringLineWidth;
 	self.noteRing.lineCap = kCALineCapRound;
 	self.noteRing.strokeStart = 0.0f;
 	self.noteRing.strokeEnd = 0.0f;
@@ -222,10 +225,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self.circleWrapper.layer addSublayer:self.noteRing];
 
 	self.muteBadge = [[UIImageView alloc] initWithImage:[TGVideoCaptureArt muteBadge]];
-	self.muteBadge.frame = CGRectMake(
-		floor(CGRectGetMidX(self.circle.bounds) - [TGVideoCaptureArt muteSide] / 2),
-		CGRectGetMaxY(self.circle.bounds) - [TGVideoCaptureArt muteSide] - 8.0f,
-		[TGVideoCaptureArt muteSide], [TGVideoCaptureArt muteSide]);
+	self.muteBadge.frame = layout.muteFrame;
 	self.muteBadge.hidden = YES;
 	[self.circle addSubview:self.muteBadge];
 
@@ -235,19 +235,16 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self.circle addGestureRecognizer:unmute];
 	self.circle.userInteractionEnabled = YES;
 
-	[self buildNoteControlsRow:row];
+	[self buildNoteControlsRow:layout];
 
 	self.lockPlate = [[UIImageView alloc] initWithImage:[TGVideoCaptureArt lockPlateEngaged:NO]];
-	self.lockPlate.frame = CGRectMake(
-		bounds.size.width - [TGVideoCaptureArt lockWidth] - 14.0f,
-		CGRectGetMinY(row) - [TGVideoCaptureArt lockHeight] - 12.0f,
-		[TGVideoCaptureArt lockWidth], [TGVideoCaptureArt lockHeight]);
+	self.lockPlate.frame = layout.lockPlateFrame;
 	self.lockPlate.alpha = 0.0f;
 	[self.view addSubview:self.lockPlate];
 }
 
-- (void)buildNoteControlsRow:(CGRect)row {
-	self.controlsRow = [[UIView alloc] initWithFrame:row];
+- (void)buildNoteControlsRow:(TGVideoNoteLayout *)layout {
+	self.controlsRow = [[UIView alloc] initWithFrame:layout.controlsRowFrame];
 	self.controlsRow.backgroundColor = [[TGTheme shared] inputBarColour];
 	self.controlsRow.clipsToBounds = YES;
 	[self.view addSubview:self.controlsRow];
@@ -265,60 +262,32 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
 	if (shadow != nil) {
-		CGRect shadowFrame = CGRectMake(0, 0, row.size.width, shadow.size.height);
-		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:shadowFrame];
+		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:layout.shadowFrame];
 		shadowView.image = [shadow stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		shadowView.userInteractionEnabled = NO;
 		[self.controlsRow addSubview:shadowView];
 	} else {
-		UIView *hair = [[UIView alloc] initWithFrame:CGRectMake(0, 0, row.size.width, 1)];
+		UIView *hair = [[UIView alloc] initWithFrame:layout.hairFrame];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		[self.controlsRow addSubview:hair];
 	}
 
-	CGFloat height = row.size.height;
-
-	CGRect dotFrame = CGRectMake(11.0f, floor((height - 9.0f) / 2), 9.0f, 9.0f);
-	self.noteDot = [[UIView alloc] initWithFrame:dotFrame];
+	self.noteDot = [[UIView alloc] initWithFrame:layout.dotFrame];
 	self.noteDot.backgroundColor = [TGVideoCaptureArt recordColour];
 	self.noteDot.layer.cornerRadius = 4.5f;
 	[self.controlsRow addSubview:self.noteDot];
 
-	CGRect clockFrame = CGRectMake(26.0f, floor((height - 20.0f) / 2), 76.0f, 20.0f);
-	self.noteClock = [[UILabel alloc] initWithFrame:clockFrame];
+	self.noteClock = [[UILabel alloc] initWithFrame:layout.clockFrame];
 	self.noteClock.backgroundColor = [UIColor clearColor];
 	self.noteClock.font = [UIFont systemFontOfSize:15];
 	self.noteClock.textColor = [[TGTheme shared] primaryTextColour];
 	self.noteClock.text = @"0:00,0";
 	[self.controlsRow addSubview:self.noteClock];
 
-	self.noteSlide = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.noteSlide.backgroundColor = [UIColor clearColor];
-	self.noteSlide.font = [UIFont systemFontOfSize:15];
-	self.noteSlide.textColor = [TGVideoCaptureArt hintColour];
-	self.noteSlide.text = TGStr_Conversation_SlideToCancel();
-	[self.noteSlide sizeToFit];
-	self.noteSlide.frame = CGRectMake(
-		floor((row.size.width - self.noteSlide.frame.size.width) / 2),
-		floor((height - self.noteSlide.frame.size.height) / 2),
-		self.noteSlide.frame.size.width, self.noteSlide.frame.size.height);
+	self.noteSlide.frame = layout.slideFrame;
 	[self.controlsRow addSubview:self.noteSlide];
 
-	self.slideFree = MAX(0.0f, CGRectGetMinX(self.noteSlide.frame) - 6.0f - CGRectGetMaxX(self.noteClock.frame));
-
-	self.noteCancel = [UIButton buttonWithType:UIButtonTypeCustom];
-	self.noteCancel.titleLabel.font = [UIFont systemFontOfSize:17];
-	[self.noteCancel setTitle:TGStr_Common_Cancel() forState:UIControlStateNormal];
-	[self.noteCancel setTitleColor:[[TGTheme shared] accentColour]
-						  forState:UIControlStateNormal];
-	[self.noteCancel setTitleColor:[[[TGTheme shared] accentColour]
-									   colorWithAlphaComponent:0.5f]
-						  forState:UIControlStateHighlighted];
-	[self.noteCancel sizeToFit];
-	self.noteCancel.frame = CGRectMake(
-		floor((row.size.width - self.noteCancel.frame.size.width) / 2),
-		floor((height - self.noteCancel.frame.size.height) / 2),
-		self.noteCancel.frame.size.width, self.noteCancel.frame.size.height);
+	self.noteCancel.frame = layout.cancelFrame;
 	self.noteCancel.alpha = 0.0f;
 	[self.noteCancel addTarget:self action:@selector(cancelPressed)
 			  forControlEvents:UIControlEventTouchUpInside];
@@ -326,9 +295,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 	self.noteStop = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.noteStop.exclusiveTouch = YES;
-	self.noteStop.frame = CGRectMake(row.size.width - [TGVideoCaptureArt controlSide] - 4.0f,
-		floor((height - [TGVideoCaptureArt controlSide]) / 2),
-		[TGVideoCaptureArt controlSide], [TGVideoCaptureArt controlSide]);
+	self.noteStop.frame = layout.stopFrame;
 	[self.noteStop setImage:[TGVideoCaptureArt stopPressed:NO] forState:UIControlStateNormal];
 	[self.noteStop setImage:[TGVideoCaptureArt stopPressed:YES] forState:UIControlStateHighlighted];
 	self.noteStop.alpha = 0.0f;
@@ -341,13 +308,12 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	self.noteDiscard = [self plateButtonWithTitle:TGStr_Common_Cancel()
 											 tint:[TGVideoCaptureArt discardColour]
 										   action:@selector(cancelPressed)];
-	self.noteDiscard.frame = CGRectMake(5.0f, floor((height - 29.0f) / 2), 62.0f, 29.0f);
+	self.noteDiscard.frame = layout.discardFrame;
 	[self.controlsRow addSubview:self.noteDiscard];
 
 	self.noteSend = [self plateButtonWithTitle:TGStr_MediaPicker_Send() tint:nil
 										action:@selector(sendPressed)];
-	self.noteSend.frame = CGRectMake(row.size.width - 67.0f,
-		floor((height - 29.0f) / 2), 62.0f, 29.0f);
+	self.noteSend.frame = layout.sendFrame;
 	[self.controlsRow addSubview:self.noteSend];
 }
 
