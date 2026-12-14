@@ -257,7 +257,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			return TGStr_Message_VoiceMessageExpired();
 		case TDMessageContentKindMessageExpiredVideoNote:
 			return TGStr_Message_VideoMessageExpired();
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 			return TGStr_Conversation_UnsupportedMediaPlaceholder();
 		case TDMessageContentKindMessageText:
 		case TDMessageContentKindMessageRichMessage:

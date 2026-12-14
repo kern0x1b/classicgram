@@ -1,19 +1,6 @@
--- Checks that xmake-requires.lock holds every revenant@ requirement of xmake.lua on the pinned commit, under the exact key
--- xmake computes for it.
---
--- xmake looks a requirement up in the lock by its whole key: the require string, '#', and a hash of the requirement.
--- A requirement without configs has the hash NO_CONFIG_HASH. A requirement with configs in add_requires has a hash
--- of them (revenant@libcxx#5a7b3a05 for packaged=true), which the lock does not hold; xmake then reads that package's
--- recipe from the tip of the unlocked repository and rewrites the lock. So: no configs in add_requires for revenant,
--- and the lock must hold the exact key of every requirement. A failing check stops the build before that happens.
---
--- usage: xmake lua scripts/check-revenant-pin.lua [xmake.lua] [xmake-requires.lock]
---        xmake lua scripts/check-revenant-pin.lua --self-test
-
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
--- The revenant commit this repository is pinned to. Every revenant@ entry of the lock must name it.
-local PIN = "9a0727c45c4553f2ca7370135506f83d8a189593"
+local PIN = "110b0707353e0fb05cd61cc5093ed8bf1ad73ecd"
 
 local function read(file)
     local handle = io.open(file, "rb")
@@ -26,7 +13,6 @@ local function read(file)
     return text
 end
 
--- Every revenant@ key of the lock, with the commit of its repository.
 local function locked_keys(text)
     local keys, current = {}, nil
     for line in text:gmatch("[^\n]+") do
@@ -42,32 +28,36 @@ local function locked_keys(text)
     return keys
 end
 
--- The revenant requirements of xmake.lua: the dependency table, add_requires and add_deps. Each carries whether it has
--- configs in add_requires, which change its key. A requirement that appears more than once keeps the configs of any
--- of its lines.
 local function requirements(text)
     local found, index = {}, {}
-    local function add(requirement, has_configs)
+    local function add(requirement, configs)
         local item = index[requirement]
         if item then
-            item.configs = item.configs or has_configs
+            if configs then
+                item.configs = configs
+            end
             return
         end
-        item = {requirement = requirement, configs = has_configs}
+        item = {requirement = requirement, configs = configs}
         found[#found + 1] = item
         index[requirement] = item
     end
     for line in text:gmatch("[^\n]+") do
         local name, version, rest = line:match('{%s*"([^"]+)"%s*,%s*"([^"]*)"%s*,%s*"revenant@"(.*)$')
         if name then
-            -- A fourth element of a revenant row is the configs add_requires receives (dependency[4]); the row ends at
-            -- '}', so a comma right after the third element means there is one.
-            local configs = rest:match("^%s*,") ~= nil
+            local configs = false
+            if rest:match("^%s*,") then
+                configs = rest:match("^%s*,%s*(%b{})") or true
+            end
             add(REVENANT .. name .. (version == "" and "" or (" " .. version)), configs)
         end
         local spec, after = line:match('add_requires%("(revenant@[^"]*)"(.*)$')
         if spec then
-            add(spec, after:find("configs", 1, true) ~= nil)
+            local configs = false
+            if after:find("configs", 1, true) then
+                configs = after:match("configs%s*=%s*(%b{})") or true
+            end
+            add(spec, configs)
         end
     end
     for requirement in text:gmatch('add_deps%("(revenant@[^"]+)"') do
@@ -76,7 +66,16 @@ local function requirements(text)
     return found
 end
 
--- Problems of one xmake.lua and one lock, and what the lock holds. Pure: the self-test calls it on fixtures.
+local function key_hash(configs)
+    import("private.action.require.impl.utils.requirekey")
+    return requirekey({configs = configs}, {hash = true})
+end
+
+local function read_configs(literal)
+    local value = try { function () return string.deserialize(literal) end }
+    return type(value) == "table" and value or nil
+end
+
 local function evaluate(xmake_text, lock_text)
     local problems = {}
     local keys = locked_keys(lock_text)
@@ -100,10 +99,11 @@ local function evaluate(xmake_text, lock_text)
 
     local wanted = requirements(xmake_text)
     for _, item in ipairs(wanted) do
-        if item.configs then
-            problems[#problems + 1] = string.format("'%s' has configs in add_requires; its lock key carries a hash of them, which the lock does not hold: move them to add_requireconfs", item.requirement)
+        local configs = type(item.configs) == "string" and read_configs(item.configs) or nil
+        if item.configs and not configs then
+            problems[#problems + 1] = string.format("'%s' has configs the check cannot read; write them as a literal table in add_requires, so its lock key can be computed", item.requirement)
         else
-            local expected = item.requirement .. "#" .. NO_CONFIG_HASH
+            local expected = item.requirement .. "#" .. (configs and key_hash(configs) or NO_CONFIG_HASH)
             local found = false
             for _, entry in ipairs(keys) do
                 if entry.key == expected then
@@ -119,8 +119,6 @@ local function evaluate(xmake_text, lock_text)
     return problems, {entries = #keys, commit = PIN, requirements = #wanted}
 end
 
--- Fixtures for --self-test. expect lists a substring that one problem of the pair must contain, one per problem;
--- an empty list is a clean pair.
 local SELF_TESTS = {
     {name = "clean pair", expect = {},
      xmake = [[
@@ -130,12 +128,12 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -147,11 +145,11 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
-    {name = "the e6a62f48 pair: versions and packaged configs", expect = {"has no lock key", "has configs in add_requires"},
+    {name = "the e6a62f48 pair: versions and packaged configs", expect = {"has no lock key 'revenant@openssl 4.0.2#f56260b5'", "has no lock key 'revenant@libcxx 23.1.1#5a7b3a05'"},
      xmake = [[
     {"openssl", "4.0.2", "revenant@"},
     {"libcxx", "23.1.1", "revenant@", {packaged = true}},
@@ -159,16 +157,16 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
-    {name = "the 76082259 pair: packaged configs on libcxx", expect = {"has configs in add_requires"},
+    {name = "the 76082259 pair: packaged configs on libcxx", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
      xmake = [[
     {"openssl", "", "revenant@"},
     {"libcxx", "", "revenant@", {packaged = true}},
@@ -176,27 +174,27 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
-    {name = "configs in a fourth element of a revenant row", expect = {"has configs in add_requires"},
+    {name = "configs in a fourth element of a revenant row", expect = {"has configs the check cannot read"},
      xmake = [[
     {"libcxx", "", "revenant@", libcxx_configs},
 ]],
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
-    {name = "configs of a repeated requirement", expect = {"has configs in add_requires"},
+    {name = "configs of a repeated requirement", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
      xmake = [[
     {"libcxx", "", "revenant@"},
     add_requires("revenant@libcxx", {configs = {packaged = true}})
@@ -204,18 +202,40 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@libcxx#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
 ]]},
-    {name = "configs hashed into the key", expect = {"has configs in add_requires"},
+    {name = "configs hashed into the key", expect = {},
      xmake = [[
     {"libcxx", "", "revenant@", {packaged = true}},
 ]],
      lock = [[
         ["revenant@libcxx#5a7b3a05"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
+            },
+        },
+]]},
+    {name = "configs in add_requires hashed into the key", expect = {},
+     xmake = [[
+add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
+]],
+     lock = [[
+        ["revenant@backports#0208c818"] = {
+            repo = {
+                commit = "@PIN@",
+            },
+        },
+]]},
+    {name = "configs in add_requires whose key the lock lacks", expect = {"has no lock key 'revenant@backports#0208c818'"},
+     xmake = [[
+add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
+]],
+     lock = [[
+        ["revenant@backports#f56260b5"] = {
+            repo = {
+                commit = "@PIN@",
             },
         },
 ]]},
@@ -226,7 +246,7 @@ local SELF_TESTS = {
      lock = [[
         ["revenant@openssl#f56260b5"] = {
             repo = {
-                commit = "9a0727c45c4553f2ca7370135506f83d8a189593",
+                commit = "@PIN@",
             },
         },
         ["revenant@apple-compat#f56260b5"] = {
@@ -257,7 +277,7 @@ local SELF_TESTS = {
 local function self_test()
     local failures = 0
     for _, case in ipairs(SELF_TESTS) do
-        local problems = evaluate(case.xmake, case.lock)
+        local problems = evaluate(case.xmake, (case.lock:gsub("@PIN@", PIN)))
         local ok = #problems == #case.expect
         if not ok then
             print(string.format("revenant-pin: self-test '%s' gave %d problem(s), expected %d", case.name, #problems, #case.expect))

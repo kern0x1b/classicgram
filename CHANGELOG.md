@@ -11,53 +11,36 @@ version set in `xmake.lua` and is dated when it is released. The
 
 ### Changed for users
 
-- Settings, profile, chat list, stickers, stars and premium screens are built from shared table and
-  screen specs; layout is checked against golden images so screens keep their look.
-- Failed reads and writes are shown instead of being replaced by empty or zero values: a failed resend,
-  a failed chat, contact, story or profile read, a failed setting write, a missing Stars amount, and a
-  Business Start Page that cannot load (its Save stays blocked).
-- Stars: paid media unlocks pay only the confirmed price, and payment provider links must use https.
-- Web Apps: buttons open a Web App session; pages load web addresses only, and the payment web view
-  refuses other schemes.
-- Chat list and chats: opening a chat with unread messages lands on the first unread message; failed
-  name lookups are retried at most three times per session; an unresolved sender is shown as Unknown.
-- Stickers: sticker covers are decoded off the main thread and cancelled when the screen closes; the
-  Stickers screen redraws once per burst of updates; only the sticker lists on the visible page are built.
-- Photos and wallpapers are encoded and resized off the main thread, so sending a photo or picking a
-  chat wallpaper no longer stalls the interface.
-- Launch: the localization index is loaded from a generated file, and chat history, chat avatars, chat
-  cell icons and emoji titles are prepared in the background.
-- Profile: live status date, photo prefetching, and a cached verification badge that is kept when the
-  same badge is applied again.
-- Preferences with a fixed set of values (message font size, account slot, suggest mode, notification
-  tone, chat list layout, voice rate) reset or refuse a stored value outside that set.
+- Adding an account no longer leaves the app stuck on the loading screen. The sign-in screen appears
+  only after you log out, and the app restarts its connection if it drops on its own.
+- Opening a chat with unread messages lands on the first unread message. An open chat shows incoming
+  and sent messages again.
+- Failed actions now say so instead of showing empty or zero values: a message that fails to send
+  again, a chat, contact, story or profile that fails to load, a setting that fails to save, a missing
+  Stars amount, and a Business start page that cannot load (its Save button stays off).
+- Failed name lookups are retried at most three times per session; an unknown sender is shown as Unknown.
+- Stars: paid media unlocks charge only the price shown, and payment links must use secure web addresses.
+- Web Apps: buttons open a Web App; pages load only web addresses, and the payment page refuses other links.
+- Stickers: sticker covers load in the background and stop when you leave the Stickers screen.
+- Sending a photo or picking a chat wallpaper no longer freezes the screen: photos are processed in the
+  background. A profile or story photo that fails to process no longer marks the next pick as public.
+- A chat folder that includes a chat you can no longer reach opens without that chat, instead of failing
+  to load at launch.
+- Launch is quicker: chat history, chat avatars, chat list icons and emoji titles are prepared in the
+  background.
+- Profiles: the "last seen" date updates live, photos load ahead of time, and the verified badge stays
+  put when it is applied again.
+- Settings with a fixed set of choices (message font size, account slot, suggest mode, notification
+  tone, chat list layout, voice rate) fall back to a valid choice when a stored value is out of range.
 - Translation and language: no English default for the language pack, the translation target or the
-  TDLib system language; a missing locale is reported as an error. The language list stays hidden when
-  its remote request fails.
-- Smaller fixes: recent hashtag suggestions can be removed from search; topic chats open the day
-  calendar and jump to dated messages; channel profiles show the similar channels count; forum groups
-  have a View as Topics switch; Ask a Question opens the support account; the recovery code screen can
-  cancel the recovery e-mail verification; the Stars balance follows account updates; VoiceOver skips
-  absent message text.
-- Passkey functions are a deliberate gap on iOS 6.
-- Launch no longer waits on the main thread for the chat history cache, and picking a profile or story
-  photo encodes it in the background; chat list swipe actions are built when a row is swiped.
-- A profile photo that fails to encode no longer leaves the next pick marked as a public photo.
-- An open chat shows incoming and sent messages again.
-
-### Developers
-
-- TDLib data is read through the generated typed models. Update routing, switches over TDLib kinds and
-  request decoding name every case; there is no `default` over a kind, and a missing field is a decode
-  fault rather than a guessed value.
-- Screens reach TDLib through per-area service facades (chat, messages, settings, stars, premium,
-  stories, groups, media and others); the older `TGClient` wrapper methods without callers were removed.
-- Message presentation (text, sender, reply, reactions, polls, media and similar) is derived in one
-  place from the typed message; the flat dictionary keys it replaced are gone.
-- Build and tooling: source checks run through one lint package; the device swap tool replaces app
-  files with verified backups and rollback; the screen gate runs the host tests, harness and checks.
-- Demo mode has its own `TelegramDemo` target with fake data.
-- Maintenance docs and skills were brought in line with the current tooling.
+  system language. A missing locale is reported as an error, and the language list stays hidden when it
+  cannot be loaded.
+- Smaller changes: recent hashtag suggestions can be removed from search; topic chats open the day
+  calendar and jump to dated messages; channel profiles show the number of similar channels; forum
+  groups have a View as Topics switch; Ask a Question opens the support account; the recovery code
+  screen can cancel the recovery e-mail check; the Stars balance follows account updates; VoiceOver
+  skips empty message text.
+- Passkeys are not available on iOS 6.
 
 ## [1.0.2]
 
