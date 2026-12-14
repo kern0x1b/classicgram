@@ -4,6 +4,9 @@
 #import "TGChatListId.h"
 #import "TGEmptyStateView.h"
 #import "TGNotificationCatalog.h"
+#import "TGChatListAvatarCache.h"
+#import "TGChatListFolderStrip.h"
+#import "TGChatListStoryTray.h"
 
 @class TDUpdate;
 @class TGChatListListBridge;
@@ -16,19 +19,15 @@
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
-NSString *TGAvatarKeyForChat(TDChat *chat);
 UIColor *TGSecretChatColour(void);
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
-@interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate>
+@interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate, TGChatListFolderStripDelegate, TGChatListStoryTrayDelegate>
 @property (nonatomic, strong) TGChatListListBridge *list;
 @property (nonatomic, strong) NSArray<TDChat *> *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
-@property (nonatomic, strong) NSMutableDictionary *avatars;
-@property (nonatomic, strong) NSMutableSet *avatarsRequested;
-@property (nonatomic, strong) NSMutableSet *avatarsInFlight;
-@property (nonatomic, strong) NSMutableSet *avatarsFailedOnce;
+@property (nonatomic, strong) TGChatListAvatarCache *avatarCache;
 @property (nonatomic, strong) TGAvatarArrivalCoalescer *avatarArrivals;
 @property (nonatomic, assign) NSTimeInterval lastAvatarSweep;
 @property (nonatomic, strong) UISearchBar *searchBar;
@@ -128,32 +127,34 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @end
 
-@interface TGChatListViewController (FolderInviteLinks)
+@interface TGChatListViewController (Folders)
 
-- (void)askFolderInviteLink;
-- (void)checkFolderInviteLink:(NSString *)link;
 - (UIView *)folderStripWithWidth:(CGFloat)width top:(CGFloat)top;
 - (NSArray *)folderStripEntries;
+- (NSDictionary *)folderStripEntryWithTitle:(NSString *)title folder:(NSNumber *)folder;
+- (void)folderStrip:(TGChatListFolderStrip *)strip didSelectListId:(NSInteger)listId;
+- (void)folderStrip:(TGChatListFolderStrip *)strip didHoldListId:(NSInteger)listId anchor:(CGRect)anchor;
 - (NSString *)folderStripCaptions;
-- (UIButton *)folderStripButtonForEntry:(NSDictionary *)entry
-								   font:(UIFont *)font
-								   left:(CGFloat)left
-							normalPlate:(UIImage *)normalPlate
-						  selectedPlate:(UIImage *)selectedPlate;
-- (void)styleFolderStripLabel:(UILabel *)label selected:(BOOL)selected;
-- (void)folderButtonHeld:(UILongPressGestureRecognizer *)hold;
-- (void)folderButtonTapped:(UIButton *)button;
+- (void)askFolderInviteLink;
+- (void)checkFolderInviteLink:(NSString *)link;
+- (void)showFolderFromSheetItem:(NSDictionary *)item;
+
+@end
+
+@interface TGChatListViewController (Stories)
+
 - (UIView *)storyTrayWithWidth:(CGFloat)width top:(CGFloat)top;
-- (UIView *)storyTrayCellForPoster:(NSDictionary *)poster index:(NSUInteger)index left:(CGFloat)x;
-- (void)storyCellTapped:(UITapGestureRecognizer *)tap;
-- (void)refreshStoryPosters;
+- (void)storyTray:(TGChatListStoryTray *)tray didSelectPosterAtIndex:(NSInteger)index;
 - (void)loadActiveStoriesForPosters;
+- (void)refreshStoryPosters;
 - (void)commitStoryPosters;
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar;
-- (void)styleSearchBar;
-- (BOOL)splitLayoutActive;
-- (void)presentChatController:(UIViewController *)controller;
-- (void)openSavedMessages;
+- (void)addStory;
+- (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey;
+
+@end
+
+@interface TGChatListViewController (Sheets)
+
 - (void)composeTapped;
 - (void)startNewMessage;
 - (void)reload;
@@ -170,38 +171,77 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)foldersTapped;
 - (void)listOptionsTapped;
 - (void)actionsTapped;
-- (void)addStory;
-- (void)openFolderManagement;
-- (void)markCurrentListAsRead;
 - (void)archiveOptionsTapped;
 - (void)showArchiveSettings;
 - (void)actionSheet:(UIActionSheet *)sheet didDismissWithButtonIndex:(NSInteger)index;
-- (void)showFolderFromSheetItem:(NSDictionary *)item;
 - (void)toggleArchiveSettingWithKey:(NSString *)key;
+
+@end
+
+@interface TGChatListViewController (Unread)
+
+- (void)refreshUnreadCounters;
+- (void)handleUnreadMessageCountUpdate:(TGUnreadMessageCountDidChangePayload *)payload;
+- (void)handleUnreadChatCountUpdate:(TGUnreadChatCountDidChangePayload *)payload;
+- (NSString *)unreadSuffixForList:(TGChatListId)list;
+- (void)markCurrentListAsRead;
+
+@end
+
+@interface TGChatListViewController (Loading)
+
+- (void)reload;
+- (void)pumpFolderIfEmpty:(NSInteger)folderId;
+- (void)loadMoreIfNeeded;
+- (void)reportFirstRows;
+
+@end
+
+@interface TGChatListViewController (Navigation)
+
+- (BOOL)splitLayoutActive;
+- (void)presentChatController:(UIViewController *)controller;
+- (void)openSavedMessages;
+- (void)startNewMessage;
+- (NSArray *)headerRows;
+- (void)openArchive;
+- (TGChatListId)currentListId;
+- (void)openFolderManagement;
+
+@end
+
+@interface TGChatListViewController (Avatars)
+
 - (void)dropAvatarForKey:(NSString *)avatarKey;
 - (void)evictAvatarsOutsideRows:(NSInteger)margin;
 - (void)didReceiveMemoryWarning;
 - (NSSet *)avatarKeysWithinRows:(NSInteger)margin;
 - (NSSet *)minithumbnailKeysWithinRows:(NSInteger)margin;
 - (NSSet *)avatarKeysWanted;
-- (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey;
 - (TDChat *)chatShownByCell:(TGChatCell *)cell;
+- (void)applyArrivedAvatars:(NSSet *)avatarKeys;
 - (void)applyArrivedAvatarForKey:(NSString *)avatarKey;
-- (void)reportFirstRows;
 - (UIImage *)blurredAvatarPlaceholderForChat:(TDChat *)chat;
-- (void)warmAvatarPlaceholders;
+- (void)refreshScreenAfterFrame;
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey;
+- (void)avatarFailed:(NSString *)avatarKey;
+- (void)fetchMissingAvatars;
+- (void)fetchMissingAvatarsThrottled;
+- (void)warmAvatarPlaceholders;
 - (void)startAvatarLoadForKey:(NSString *)avatarKey;
 - (void)loadCachedAvatarsForFirstFrame;
 - (void)applyPrefetchedAvatars:(NSSet *)avatarKeys;
 - (void)downloadAvatarForKey:(NSString *)avatarKey;
-- (void)avatarFailed:(NSString *)avatarKey;
-- (void)fetchMissingAvatars;
-- (void)fetchMissingAvatarsThrottled;
+
+@end
+
+@interface TGChatListViewController (Secret)
+
 - (NSString *)secretHandshakeTextForChat:(TDChat *)chat;
 - (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
 
 @end
+
 
 @interface TGChatListViewController (Table)
 
@@ -247,6 +287,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @end
 
 @interface TGChatListViewController (Search)
+- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar;
+- (void)styleSearchBar;
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar;
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar;

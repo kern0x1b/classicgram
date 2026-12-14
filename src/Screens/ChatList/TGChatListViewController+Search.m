@@ -221,21 +221,21 @@
 	if (!c)
 		return;
 	NSString *avatarKey = TGAvatarKeyForChat(c);
-	if (avatarKey.length && !self.avatars[avatarKey] &&
-		![self.avatarsRequested containsObject:avatarKey])
+	if (avatarKey.length && !self.avatarCache.images[avatarKey] &&
+		![self.avatarCache.requested containsObject:avatarKey])
 		[self startAvatarLoadForKey:avatarKey];
 }
 
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
 	   forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (!self.avatarsInFlight.count)
+	if (!self.avatarCache.inFlight.count)
 		return;
 	NSSet *wanted = [self avatarKeysWanted];
-	for (NSString *avatarKey in [self.avatarsInFlight allObjects]) {
+	for (NSString *avatarKey in [self.avatarCache.inFlight allObjects]) {
 		if ([wanted containsObject:avatarKey])
 			continue;
-		[self.avatarsInFlight removeObject:avatarKey];
-		[self.avatarsRequested removeObject:avatarKey];
+		[self.avatarCache.inFlight removeObject:avatarKey];
+		[self.avatarCache.requested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
 			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
@@ -375,6 +375,27 @@ extern NSString *const TGChatScrollPositionsKey;
 	[TGMessageService prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
 								  newer:newerWanted
 								  limit:kTGOpenHistoryPageLimit];
+}
+
+- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
+	TGSearchViewController *search = [[TGSearchViewController alloc] init];
+	search.archiveOnly = self.showsArchive;
+	[self.navigationController pushViewController:search animated:YES];
+	return NO;
+}
+
+- (void)styleSearchBar {
+	TGTheme *theme = [TGTheme shared];
+	self.searchBar.barStyle = UIBarStyleDefault;
+	if ([self.searchBar respondsToSelector:@selector(setBackgroundImage:)]) {
+		[self.searchBar setBackgroundImage:[UIImage imageNamed:@"SearchBarBackground.png"]];
+	}
+	if ([self.searchBar respondsToSelector:@selector(setBarTintColor:)]) {
+		self.searchBar.barTintColor = [theme listBackgroundColour];
+		[self.searchBar tg_setTintColor:[theme accentColour]];
+	} else {
+		[self.searchBar tg_setTintColor:[UIColor colorWithWhite:0.68f alpha:1.0f]];
+	}
 }
 
 @end
