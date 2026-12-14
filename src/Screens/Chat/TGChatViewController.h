@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
 
 @interface TGChatViewController : UIViewController <UITextFieldDelegate,
-									  UIImagePickerControllerDelegate, UINavigationControllerDelegate,
+									  UINavigationControllerDelegate,
 									  UIActionSheetDelegate>
 
 @property (nonatomic, assign) int64_t chatId;
