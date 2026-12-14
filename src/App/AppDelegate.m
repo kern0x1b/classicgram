@@ -173,8 +173,10 @@
 								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
 
-	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
-		[self installHarnessCommandWatcher];
+#if TG_INTERNAL_BUILD
+	self.debugHarness = [[TGDebugHarness alloc] initWithCoordinator:self.appCoordinator];
+	[self.debugHarness installHarnessCommandWatcher];
+#endif
 
 	NSURL *launchURL = launchOptions[UIApplicationLaunchOptionsURLKey];
 	if ([launchURL isKindOfClass:[NSURL class]]) {
@@ -196,7 +198,7 @@
 - (BOOL)handleURL:(NSURL *)url {
 #if TG_INTERNAL_BUILD
 	if ([url.scheme isEqualToString:TG_DEBUG_SCHEME])
-		return [self handleDebugHarnessURL:url];
+		return [self.debugHarness handleDebugHarnessURL:url];
 #endif
 	return [self.appCoordinator handleAppURL:url];
 }
