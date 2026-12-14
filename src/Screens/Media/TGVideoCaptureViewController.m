@@ -10,6 +10,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import "TGImageRender.h"
 #import "TGVideoCaptureArt.h"
+#import "TGVideoCaptureLayout.h"
 
 static const NSTimeInterval kVideoCaptureMinimum = 0.6;
 
@@ -672,14 +673,6 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 #pragma mark - full screen camera
 
-- (CGFloat)topPanelHeight {
-	return self.view.bounds.size.height > 440.0f ? 112.0f : 68.0f;
-}
-
-- (CGFloat)bottomPanelHeight {
-	return self.view.bounds.size.height > 440.0f ? 136.0f : 92.0f;
-}
-
 - (void)buildStage {
 	self.stage = [[UIView alloc] initWithFrame:self.view.bounds];
 	self.stage.backgroundColor = [UIColor blackColor];
@@ -734,11 +727,16 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	return button;
 }
 
-- (void)buildTopPanel {
-	CGRect bounds = self.view.bounds;
-	CGFloat height = [self topPanelHeight];
+- (TGVideoCaptureLayout *)panelLayout {
+	UIImage *reverseArt = [UIImage imageNamed:@"Camera_Reverse.png"];
+	CGSize flipSize = reverseArt ? reverseArt.size : CGSizeMake(80, 26);
+	return [TGVideoCaptureLayout layoutForBounds:self.view.bounds flipSize:flipSize];
+}
 
-	self.topPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, height)];
+- (void)buildTopPanel {
+	TGVideoCaptureLayout *layout = [self panelLayout];
+
+	self.topPanel = [[UIView alloc] initWithFrame:layout.topPanelFrame];
 	self.topPanel.backgroundColor = [UIColor clearColor];
 	UIImageView *background = [[UIImageView alloc] initWithFrame:self.topPanel.bounds];
 	background.image = [[UIImage imageNamed:@"CameraStripeTop.png"]
@@ -748,19 +746,17 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self.topPanel addSubview:background];
 	[self.view addSubview:self.topPanel];
 
-	CGFloat row = height - 40.0f;
-
-	self.timeBadge = [[UIView alloc] initWithFrame:CGRectMake(12, row, 92, 26)];
+	self.timeBadge = [[UIView alloc] initWithFrame:layout.timeBadgeFrame];
 	self.timeBadge.backgroundColor = [UIColor clearColor];
 	self.timeBadge.hidden = YES;
 	[self.topPanel addSubview:self.timeBadge];
 
-	self.timeDot = [[UIView alloc] initWithFrame:CGRectMake(0, 9, 8, 8)];
+	self.timeDot = [[UIView alloc] initWithFrame:layout.timeDotFrame];
 	self.timeDot.backgroundColor = [TGVideoCaptureArt recordColour];
 	self.timeDot.layer.cornerRadius = 4.0f;
 	[self.timeBadge addSubview:self.timeDot];
 
-	self.timeLabel = [[UILabel alloc] initWithFrame:CGRectMake(14, 3, 78, 20)];
+	self.timeLabel = [[UILabel alloc] initWithFrame:layout.timeLabelFrame];
 	self.timeLabel.backgroundColor = [UIColor clearColor];
 	self.timeLabel.textColor = [UIColor whiteColor];
 	self.timeLabel.font = [UIFont boldSystemFontOfSize:15];
@@ -779,27 +775,22 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 		self.flip = [self panelTextButtonWithTitle:TGStr_Paint_Flip()];
 	}
 	self.flip.accessibilityLabel = TGStr_VoiceOver_Camera_Flip();
-	CGSize flipSize = reverseArt ? reverseArt.size : CGSizeMake(80, 26);
-	self.flip.frame = CGRectMake((int)((bounds.size.width - flipSize.width) / 2),
-		(int)(row + 13 - flipSize.height / 2),
-		flipSize.width, flipSize.height);
+	self.flip.frame = layout.flipFrame;
 	[self.flip addTarget:self action:@selector(flipPressed)
 		forControlEvents:UIControlEventTouchUpInside];
 	[self.topPanel addSubview:self.flip];
 
 	self.cancel = [self panelTextButtonWithTitle:TGStr_Common_Cancel()];
-	self.cancel.frame = CGRectMake(bounds.size.width - 88, row, 76, 26);
+	self.cancel.frame = layout.cancelFrame;
 	[self.cancel addTarget:self action:@selector(cancelPressed)
 		  forControlEvents:UIControlEventTouchUpInside];
 	[self.topPanel addSubview:self.cancel];
 }
 
 - (void)buildBottomPanel {
-	CGRect bounds = self.view.bounds;
-	CGFloat height = [self bottomPanelHeight];
+	TGVideoCaptureLayout *layout = [self panelLayout];
 
-	CGRect bottomFrame = CGRectMake(0, bounds.size.height - height, bounds.size.width, height);
-	self.bottomPanel = [[UIView alloc] initWithFrame:bottomFrame];
+	self.bottomPanel = [[UIView alloc] initWithFrame:layout.bottomPanelFrame];
 	self.bottomPanel.backgroundColor = [UIColor clearColor];
 	UIImageView *background = [[UIImageView alloc] initWithFrame:self.bottomPanel.bounds];
 	background.image = [[UIImage imageNamed:@"CameraStripeBottom.png"]
@@ -809,11 +800,9 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self.bottomPanel addSubview:background];
 	[self.view addSubview:self.bottomPanel];
 
-	CGFloat side = [TGVideoCaptureArt shutterSide];
 	self.shutter = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.shutter.exclusiveTouch = YES;
-	self.shutter.frame = CGRectMake((int)((bounds.size.width - side) / 2),
-		(int)(height - side - 14), side, side);
+	self.shutter.frame = layout.shutterFrame;
 	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:NO]
 							forState:UIControlStateNormal];
 	[self.shutter setBackgroundImage:[TGVideoCaptureArt shutterRecording:NO pressed:YES]
@@ -824,14 +813,14 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 	[self.bottomPanel addSubview:self.shutter];
 
 	self.retake = [self plateButtonWithTitle:TGStr_Camera_Retake() green:NO];
-	self.retake.frame = CGRectMake(12, (int)(height - 43 - 20), 130, 43);
+	self.retake.frame = layout.retakeFrame;
 	self.retake.hidden = YES;
 	[self.retake addTarget:self action:@selector(retakePressed)
 		  forControlEvents:UIControlEventTouchUpInside];
 	[self.bottomPanel addSubview:self.retake];
 
 	self.send = [self plateButtonWithTitle:TGStr_MediaPicker_Send() green:YES];
-	self.send.frame = CGRectMake(bounds.size.width - 142, (int)(height - 43 - 20), 130, 43);
+	self.send.frame = layout.sendFrame;
 	self.send.hidden = YES;
 	[self.send addTarget:self action:@selector(sendPressed)
 		forControlEvents:UIControlEventTouchUpInside];
