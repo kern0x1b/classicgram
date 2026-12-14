@@ -103,7 +103,9 @@ expect_has(controller_m, 'destructiveRowWithIdentifier:@"section3_row1" title:UG
 expect_has(controller_m, "- (BOOL)canSave {\n\treturn !self.saving && self.loaded && !self.loadFailed;\n}", "canSave reads the load state and the saving flag")
 
 expect_has(controller_m, "- (void)loadContent {", "the controller loads the content")
-expect_has(controller_m, "[[UGTableKit environment] presentToastText:UGStr_Toast_CouldNotLoadVenueSettings() inView:strongSelf.navigationController.view];", "a failed load shows its toast")
+expect(not has(controller_m, "presentToastText"), "a failed load shows no toast, it shows the failure state")
+local failed_load_report, failed_load_emit = check_and_emit(replace(mapped_text, 'load: {bridge: "loadWithCompletion"}', 'load: {bridge: "loadWithCompletion", failed: {toast: {key: "Venue.Title"}}}'))
+expect(#failed_load_report.errors > 0 or refused(failed_load_emit), "a load with a failure toast is refused")
 expect_has(controller_m, "NSString *trimmedAddressText = [content.addressText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];", "the save trims the guarded text")
 expect_has(controller_m, "if (!trimmedAddressText.length && content.hasPoint) {", "the guard checks the trimmed text and the flag")
 expect_has(controller_m, "[[UGTableKit environment] presentAlertText:UGStr_VenueSetup_ErrorAddressEmpty_Text()];", "the guard alert is the alert text")
@@ -191,7 +193,7 @@ import { Screen, Section, Cell, FlatList } from "uigen";
 export const contract: ScreenContract = {
   content: {rows: {list: "item"}},
   item: {key: "text", title: "text", userId: "int64", flag: "bool"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadVenueSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveRows", args: [], success: {pop: true}, failure: {toast: {key: "Toast.CouldNotSaveVenue"}}},
 };
 

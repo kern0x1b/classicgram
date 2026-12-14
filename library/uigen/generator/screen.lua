@@ -2311,15 +2311,10 @@ end
 
 local function load_method(ctx)
     local load = ctx.contract.load or {}
-    local model = {name = ctx.name, load_name = ctx.load.name, has_failed_toast = false, failed_toast = "nil"}
     if load.failed then
-        if not load.failed.toast or not load.failed.toast.key then
-            fail("load failed is {toast: {key}}")
-        end
-        model.has_failed_toast = true
-        model.failed_toast = key_expression(load.failed.toast.key)
+        fail("a load has no failure toast: a failed load shows the screen's failure state")
     end
-    return render.fragment("method_load", model)
+    return render.fragment("method_load", {name = ctx.name, load_name = ctx.load.name})
 end
 
 local function result_message(name, args)
