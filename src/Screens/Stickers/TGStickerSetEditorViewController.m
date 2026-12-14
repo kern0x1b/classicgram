@@ -8,7 +8,6 @@
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
@@ -343,16 +342,6 @@ static long long TGStickerSetEditorFileId(id item) {
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = kSheetNavActions;
 	[self showSheet:sheet];
-}
-
-- (void)beginReordering {
-	self.tableView.editing = YES;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-		target:self action:@selector(finishReordering)];
-}
-
-- (void)finishReordering {
-	self.tableView.editing = NO;
 }
 
 - (void)promptRename {
@@ -744,7 +733,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 	if (actionSheet.tag == kSheetNavActions) {
 		if (buttonIndex == self.navReorderIndex)
-			[self beginReordering];
+			[self setEditing:YES animated:YES];
 		else if (buttonIndex == self.navThumbnailIndex)
 			[self pickThumbnailTapped];
 		else if (buttonIndex == self.navDeleteIndex)
