@@ -2,7 +2,7 @@
 
 @interface TGMusicPlayerBar : UIView
 
-+ (void)activate;
++ (void)startObservingPlayback;
 
 + (void)setHostProvider:(UIView * (^)(void))provider;
 + (void)setFullPlayerPresenter:(void (^)(void))presenter;

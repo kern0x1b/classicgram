@@ -450,6 +450,7 @@ void TGMarkOpenSettledFrame(NSString *stage) {
 - (void)databaseKeyRetryTapped;
 - (void)databaseKeyBackTapped;
 @property (nonatomic, strong) id passcodeUnlockObserverToken;
+@property (nonatomic, strong) id musicPlayerAlertObserverToken;
 @property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
 @property (nonatomic, strong) id accountWillSwitchObserverToken;
 @property (nonatomic, strong) id accountDidSwitchObserverToken;
@@ -896,6 +897,20 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)installMusicPlayerBarHooks {
+	[TGMusicPlayerBar startObservingPlayback];
+	__weak typeof(self) weakSelf = self;
+	self.musicPlayerAlertObserverToken = [TGMusicPlayerPresentAlert observeOnMainQueue:
+		^(TGMusicPlayerPresentAlertPayload *payload) {
+			if (!weakSelf)
+				return;
+			TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+															message:payload.message
+														   delegate:nil
+												  cancelButtonTitle:TGStr_Common_OK()
+												  otherButtonTitles:nil];
+			[alert show];
+		}];
+
 	[TGMusicPlayerBar setHostProvider:^UIView * {
 		UINavigationController *detail = [RootViewController detailNavigationController];
 		if (detail && detail.isViewLoaded && detail.view.window)

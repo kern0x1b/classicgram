@@ -18,6 +18,7 @@ static const CGFloat kRateWidth = 38.0f;
 
 static TGMusicPlayerBar *sBar = nil;
 static UIView * (^sHostProvider)(void) = nil;
+static id sStartObserverToken = nil;
 static void (^sFullPlayerPresenter)(void) = nil;
 
 #pragma mark - glyphs
@@ -168,11 +169,15 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	sFullPlayerPresenter = [presenter copy];
 }
 
-+ (void)activate {
-	if (sBar)
++ (void)startObservingPlayback {
+	if (sStartObserverToken)
 		return;
-	sBar = [[TGMusicPlayerBar alloc] initWithFrame:CGRectMake(0, 0, 0, kBarHeight)];
-	[sBar sync];
+	sStartObserverToken = [TGMusicPlayerDidStart observeOnMainQueue:^{
+		if (sBar)
+			return;
+		sBar = [[TGMusicPlayerBar alloc] initWithFrame:CGRectMake(0, 0, 0, kBarHeight)];
+		[sBar sync];
+	}];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
