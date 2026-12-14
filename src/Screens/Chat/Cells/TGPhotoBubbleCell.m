@@ -4,8 +4,7 @@
 #import "TGTheme.h"
 #import "TGMessage.h"
 
-extern UIColor *TGMessageBodyColour(void);
-extern CGFloat TGMessageBaseFontSize(void);
+#import "TGChatStyle.h"
 
 @interface TGPhotoBubbleCell ()
 

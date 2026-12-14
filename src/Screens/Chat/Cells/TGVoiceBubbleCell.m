@@ -5,7 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-extern UIColor *TGMessageBodyColour(void);
+#import "TGChatStyle.h"
 
 @interface TGVoiceBubbleCell ()
 

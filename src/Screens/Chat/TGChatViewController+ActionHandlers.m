@@ -50,6 +50,8 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 
+static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
+
 @implementation TGChatViewController (ActionHandlers)
 
 - (void)anchorSheetToView:(UIView *)view {
