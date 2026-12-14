@@ -47,23 +47,14 @@
 
 - (void)runUnrestrict:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService defaultPermissionsInGroup:self.chatId
-						   completion:^(TDChatPermissions *permissions, TDError *error) {
-							   TGGroupMembersViewController *strongSelf = weakSelf;
-							   if (!strongSelf)
-								   return;
-							   if (error) {
-								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
-								   return;
-							   }
-							   [TGGroupService setMemberRestricted:userId inGroup:strongSelf.chatId permissions:permissions completion:^(TDError *error) {
-										   TGGroupMembersViewController *innerSelf = weakSelf;
-										   if (!innerSelf)
-											   return;
-										   NSString *failure = TGStr_GroupMembers_CouldNotLiftRestrictions();
-										   [innerSelf finishWithSuccess:error == nil failureText:failure userId:userId];
-									   }];
-						   }];
+	[TGGroupService liftRestrictionsOfUser:userId inGroup:self.chatId completion:^(TDError *error) {
+		TGGroupMembersViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf finishWithSuccess:error == nil
+				  failureText:TGStr_GroupMembers_CouldNotLiftRestrictions()
+					   userId:userId];
+	}];
 }
 
 - (void)runUnban:(int64_t)userId {
