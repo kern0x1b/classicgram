@@ -19,10 +19,10 @@ static BOOL TGProfileButtonsTextIsEqual(NSString *first, NSString *second) {
 	if (![data isKindOfClass:[TGProfileButtonsRowData class]])
 		return NO;
 	TGProfileButtonsRowData *other = (TGProfileButtonsRowData *)data;
-	return TGProfileButtonsTextIsEqual(self.leftKey, other.leftKey)
+	return self.leftAction == other.leftAction
 		&& TGProfileButtonsTextIsEqual(self.leftTitle, other.leftTitle)
 		&& self.leftEnabled == other.leftEnabled
-		&& TGProfileButtonsTextIsEqual(self.rightKey, other.rightKey)
+		&& self.rightAction == other.rightAction
 		&& TGProfileButtonsTextIsEqual(self.rightTitle, other.rightTitle)
 		&& self.rightEnabled == other.rightEnabled;
 }

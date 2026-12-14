@@ -63,70 +63,71 @@
 - (NSArray *)actionItems {
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
-		[items addObject:@{@"title" : TGStr_UserInfo_SendMessage(), @"action" : @"message"}];
+		[items addObject:@{@"title" : TGStr_UserInfo_SendMessage(), @"action" : @(TGProfileActionMessage)}];
 		if (self.contact)
-			[items addObject:@{@"title" : TGStr_UserInfo_ShareContact(), @"action" : @"share"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_ShareContact(), @"action" : @(TGProfileActionShare)}];
 		else
-			[items addObject:@{@"title" : TGStr_UserInfo_AddContact(), @"action" : @"add"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_AddContact(), @"action" : @(TGProfileActionAdd)}];
 		if (!self.isBot && self.canCall) {
-			[items addObject:@{@"title" : TGStr_PeerInfo_ButtonCall(), @"action" : @"call", @"disabled" : @(self.blocked)}];
+			[items addObject:@{@"title" : TGStr_PeerInfo_ButtonCall(), @"action" : @(TGProfileActionCall), @"disabled" : @(self.blocked)}];
 			if (self.canVideoCall)
-				[items addObject:@{@"title" : TGStr_ContactList_Context_VideoCall(), @"action" : @"video", @"disabled" : @(self.blocked)}];
+				[items addObject:@{@"title" : TGStr_ContactList_Context_VideoCall(), @"action" : @(TGProfileActionVideo), @"disabled" : @(self.blocked)}];
 		}
 	} else if (self.chatId) {
 		if (self.canListMembers)
-			[items addObject:@{@"title" : TGStr_GroupInfo_AddParticipant(), @"action" : @"addmember"}];
-		[items addObject:@{@"title" : TGStr_Group_LeaveGroup(), @"action" : @"leave"}];
+			[items addObject:@{@"title" : TGStr_GroupInfo_AddParticipant(), @"action" : @(TGProfileActionAddMember)}];
+		[items addObject:@{@"title" : TGStr_Group_LeaveGroup(), @"action" : @(TGProfileActionLeave)}];
 	}
 	if (self.onSearchTapped && self.chatId)
-		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @"search"}];
-	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @"more"}];
+		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @(TGProfileActionSearch)}];
+	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @(TGProfileActionMore)}];
 	self.actionNames = items;
 	return items;
 }
 
-- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor {
-	if ([action isEqualToString:@"story"]) {
-		[self postStoryTapped];
-		return;
-	}
-	if ([action isEqualToString:@"message"]) {
-		[self openConversation];
-		return;
-	}
-	if ([action isEqualToString:@"add"]) {
-		[self runMoreAction:@"Add to contacts"];
-		return;
-	}
-	if ([action isEqualToString:@"share"]) {
-		[self runMoreAction:@"Share contact"];
-		return;
-	}
-	if ([action isEqualToString:@"addmember"]) {
-		if (self.navigationController)
-			[self pushGroupMembersInto:self.navigationController adminsFirst:NO];
-		return;
-	}
-	if ([action isEqualToString:@"leave"]) {
-		[self confirmLeaveGroup];
-		return;
-	}
-	if ([action isEqualToString:@"call"] || [action isEqualToString:@"video"]) {
-		if (!self.userId)
+- (void)performAction:(TGProfileAction)action anchor:(UIView *)anchor {
+	switch (action) {
+		case TGProfileActionNone:
 			return;
-		if (self.blocked) {
-			[self showToast:TGStr_Toast_CannotCallBlockedUser()];
+		case TGProfileActionStory:
+			[self postStoryTapped];
 			return;
-		}
-		[TGCallViewController presentForUserId:self.userId
-										  name:self.name
-										  outgoing:YES
-										 video:[action isEqualToString:@"video"]];
-	} else if ([action isEqualToString:@"search"]) {
-		if (self.onSearchTapped)
-			self.onSearchTapped();
-	} else {
-		[self showMoreMenuFrom:anchor];
+		case TGProfileActionMessage:
+			[self openConversation];
+			return;
+		case TGProfileActionAdd:
+			[self runMoreAction:@"Add to contacts"];
+			return;
+		case TGProfileActionShare:
+			[self runMoreAction:@"Share contact"];
+			return;
+		case TGProfileActionAddMember:
+			if (self.navigationController)
+				[self pushGroupMembersInto:self.navigationController adminsFirst:NO];
+			return;
+		case TGProfileActionLeave:
+			[self confirmLeaveGroup];
+			return;
+		case TGProfileActionCall:
+		case TGProfileActionVideo:
+			if (!self.userId)
+				return;
+			if (self.blocked) {
+				[self showToast:TGStr_Toast_CannotCallBlockedUser()];
+				return;
+			}
+			[TGCallViewController presentForUserId:self.userId
+											  name:self.name
+											  outgoing:YES
+											 video:action == TGProfileActionVideo];
+			return;
+		case TGProfileActionSearch:
+			if (self.onSearchTapped)
+				self.onSearchTapped();
+			return;
+		case TGProfileActionMore:
+			[self showMoreMenuFrom:anchor];
+			return;
 	}
 }
 
