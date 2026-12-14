@@ -5,6 +5,7 @@
 #import "TGClient+Notifications.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
+#import "TGStoryPostChat.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
 #import "TGClient+TDSenders.h"
@@ -273,7 +274,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray<TGStoryPostChat *> *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatsToPostStories alloc] init]
 		typedCompletion:^(TDChats *result, TDError *error) {
@@ -283,10 +284,10 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGStoryPostChat *> *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
 				NSString *title = TGStorySenderName(weakSelf, chatId.longLongValue);
-				[out addObject:@{@"id" : chatId, @"title" : title}];
+				[out addObject:[[TGStoryPostChat alloc] initWithChatId:chatId.longLongValue title:title]];
 			}
 			completion(out, nil);
 		}];

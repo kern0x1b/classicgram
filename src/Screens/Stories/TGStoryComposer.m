@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
+#import "TGStoryPostChat.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
 #import "TGAccountInfoService.h"
@@ -20,7 +21,7 @@
 
 @interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
 	UIViewController *_host;
-	NSArray *_chats;
+	NSArray<TGStoryPostChat *> *_chats;
 	int64_t _asChatId;
 	NSString *_path;
 	BOOL _isVideo;
@@ -85,7 +86,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)chooseChat {
 	__weak TGStoryComposer *weakSelf = self;
-	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray<TGStoryPostChat *> *chats, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -103,12 +104,8 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		strongSelf->_chats = chats;
 
 		if (chats.count == 1) {
-			id chat = [chats objectAtIndex:0];
-			if (![chat isKindOfClass:[NSDictionary class]]) {
-				[strongSelf finishPosted:NO];
-				return;
-			}
-			[strongSelf checkChat:TGStoryChatId(chat, @"id")];
+			TGStoryPostChat *chat = [chats objectAtIndex:0];
+			[strongSelf checkChat:chat.chatId];
 			return;
 		}
 
@@ -117,11 +114,9 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 }
 
 - (NSString *)titleForChat:(int64_t)chatId {
-	for (NSDictionary *chat in _chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		if (TGStoryChatId(chat, @"id") == chatId)
-			return TGStoryString(chat, @"title");
+	for (TGStoryPostChat *chat in _chats) {
+		if (chat.chatId == chatId)
+			return chat.title;
 	}
 	return @"";
 }
@@ -129,13 +124,11 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 - (void)presentChatChooser {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
-	for (NSDictionary *chat in _chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *title = TGStoryString(chat, @"title");
+	for (TGStoryPostChat *chat in _chats) {
+		NSString *title = chat.title;
 		if (title.length == 0)
 			continue;
-		[byTitle setObject:[chat objectForKey:@"id"] forKey:title];
+		[byTitle setObject:chat forKey:title];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
 	}
 	NSString *cancelTitle = TGStr_Common_Cancel();
@@ -153,13 +146,13 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 						  TGStoryComposer *strongSelf = weakSelf;
 						  if (strongSelf == nil)
 							  return;
-						  NSNumber *identifier = [byTitle objectForKey:action];
-						  if (identifier == nil) {
+						  TGStoryPostChat *chat = [byTitle objectForKey:action];
+						  if (chat == nil) {
 							  if (!reopened)
 								  [strongSelf finishPosted:NO];
 							  return;
 						  }
-						  [strongSelf checkChat:(int64_t)[identifier longLongValue]];
+						  [strongSelf checkChat:chat.chatId];
 					  }
 						   target:self];
 	UIView *chooserAnchorView = (_options != nil ? _options.view : _host.view);
