@@ -151,7 +151,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, @(TGMessageDisappears(m)));
 			break;
 		case 11:
-			TGEquivAppend(out, @(TGMCHasMediaInfo(m)));
+			TGEquivAppend(out, @(TGMCHasMediaInfo([TDMessage objectWithJSON:m])));
 			break;
 		case 12:
 			TGEquivAppend(out, TGMsgBrief(m));

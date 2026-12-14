@@ -139,9 +139,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 
 	TDDeleteLanguagePack *request = [[TDDeleteLanguagePack alloc] initWithLanguagePackId:packId];
 	[self sendFunction:request
-			completion:^(NSDictionary *result) {
+			typedCompletion:^(TDOk *ok, TDError *error) {
 				if (completion)
-					completion(!TGResultIsError(result));
+					completion(error == nil);
 			}];
 }
 
@@ -172,9 +172,9 @@ static NSArray<TDLanguagePackInfo *> *TGTrPacks(TDLocalizationTargetInfo *target
 
 	TDAddCustomServerLanguagePack *request = [[TDAddCustomServerLanguagePack alloc] initWithLanguagePackId:packId];
 	[self sendFunction:request
-			completion:^(NSDictionary *result) {
+			typedCompletion:^(TDOk *ok, TDError *error) {
 				if (completion)
-					completion(!TGResultIsError(result));
+					completion(error == nil);
 			}];
 }
 
