@@ -63,7 +63,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 			return;
 		[TGPreferences setUseLessDataForCalls:previous];
 		[strongSelf refreshScreen];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), TGStr_Settings_Error_AutoDownloadMessage());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), nil);
 	}];
 }
 

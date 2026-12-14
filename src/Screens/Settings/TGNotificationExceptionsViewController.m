@@ -193,7 +193,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 }
 
 - (void)reportExceptionSettingCouldNotBeChanged {
-	TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), TGStr_Settings_Error_NotificationsMessage());
+	TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 }
 
 - (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted {
@@ -288,7 +288,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		strongSelf.exceptions = restored;
 		strongSelf.list.models = [strongSelf exceptionModels];
 		[strongSelf refreshScreen];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationExceptionTitle(), TGStr_Settings_Error_NotificationExceptionMessage());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationExceptionTitle(), nil);
 	}];
 }
 

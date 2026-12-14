@@ -479,7 +479,7 @@
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
 		if (error != nil) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_PersonalChatsTitle(), TGStr_Settings_Error_PersonalChatsMessage());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_PersonalChatsTitle(), nil);
 			return;
 		}
 		NSMutableArray *picks = [NSMutableArray array];

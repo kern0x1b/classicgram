@@ -30,7 +30,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		NSString *notice = TGFolderLinksNoticeText(error != nil, strongSelf.inviteLinks.count);
 		if (notice.length) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_LinksTitle(), notice);
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_LinksTitle(), nil);
 			[strongSelf refreshScreen];
 			return;
 		}

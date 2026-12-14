@@ -164,7 +164,7 @@
 							   return;
 						   }
 						   [strongSelf refreshScreen];
-						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), TGStr_Settings_Error_SessionMessage());
+						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), nil);
 					   }];
 }
 
@@ -177,7 +177,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), TGStr_Settings_Error_SessionConfirmMessage());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), nil);
 			return;
 		}
 		[strongSelf.detailDelegate sessionDetailDidChangeSessions:strongSelf];
@@ -193,7 +193,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok) {
 			if (strongSelf)
-				TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), TGStr_AuthSessions_TerminateSessionFailed());
+				TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), nil);
 			return;
 		}
 		[delegate sessionDetail:strongSelf didTerminateSession:session];

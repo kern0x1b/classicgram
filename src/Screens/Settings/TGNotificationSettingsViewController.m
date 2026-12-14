@@ -332,7 +332,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		strongSelf.scopeSettings[scope] = previousSettings;
 		[strongSelf refreshForm];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), TGStr_Settings_Error_NotificationsMessage());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }
@@ -392,7 +392,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		strongSelf.reactionDraft = previous;
 		[strongSelf refreshForm];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_ReactionNotificationsTitle(), TGStr_Settings_Error_ReactionNotificationsMessage());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_ReactionNotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }

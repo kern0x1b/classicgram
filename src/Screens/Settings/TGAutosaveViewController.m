@@ -227,7 +227,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 			return;
 		[strongSelf setSettings:previous forScope:scope];
 		[strongSelf refreshListModels];
-		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutosaveTitle(), TGStr_Settings_Error_AutosaveMessage());
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutosaveTitle(), nil);
 	}];
 }
 

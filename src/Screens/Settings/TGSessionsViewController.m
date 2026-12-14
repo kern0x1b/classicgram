@@ -213,7 +213,7 @@
 			if (!ok) {
 				[strongSelf refresh];
 				if (strongSelf)
-					TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), TGStr_AuthSessions_TerminateSessionFailed());
+					TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), nil);
 			}
 		}];
 	}
@@ -245,7 +245,7 @@
 		TGSessionsViewController *strongSelf = weakSelf;
 		[strongSelf refresh];
 		if (!ok && strongSelf)
-			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionsTerminateTitle(), TGStr_AuthSessions_TerminateAllSessionsFailed());
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionsTerminateTitle(), nil);
 	}];
 }
 
@@ -305,7 +305,7 @@
 					  return;
 				  innerSelf.ttlDays = previous;
 				  [innerSelf refreshScreen];
-				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), TGStr_Settings_Error_SessionTimeoutMessage());
+				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), nil);
 			  }];
 		  }
 			   target:self];
