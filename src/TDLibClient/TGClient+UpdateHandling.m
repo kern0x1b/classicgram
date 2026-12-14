@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGReactionService.h"
 #import "TGPendingFunction.h"
 #import "TGStrings.h"
 #import "TDRuntime.h"
@@ -648,12 +649,12 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleUpdateMessageInteractionInfo:(TDUpdateMessageInteractionInfo *)update {
-	NSArray *chips = [TGClient reactionChipsFromTypedInfo:update.interactionInfo chatId:update.chatId];
+	NSArray *chips = [TGReactionService reactionChipsFromTypedInfo:update.interactionInfo chatId:update.chatId];
 	[TGMessageInteractionInfoDidChange postObject:nil
 		chatId:update.chatId
 		messageId:update.messageId
 		chips:chips
-		reactions:[TGClient reactionSummaryFromChips:chips]
+		reactions:[TGReactionService reactionSummaryFromChips:chips]
 		views:update.interactionInfo.viewCount];
 }
 

@@ -1,4 +1,5 @@
 #import "tg_chat_row_reactions_tests.h"
+#import "TGReactionService.h"
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenContext.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
@@ -49,10 +50,10 @@ static NSDictionary *TGChatRowReactionsMessage(void) {
 static TGFlattenContext *TGChatRowReactionsContext(void) {
 	TGFlattenContext *context = TGFlattenMessageFixtureContext();
 	context.reactionChips = ^NSArray *(TDMessageInteractionInfo *interactionInfo, int64_t chatId) {
-		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
+		return [TGReactionService reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionService reactionSummaryFromChips:chips];
 	};
 	return context;
 }
