@@ -94,8 +94,6 @@ UIColor *TGSenderColour(int64_t userId);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-
-
 extern const NSInteger kVideoNoteOverlayTag;
 extern const NSInteger kRoundNoteRimTag;
 extern const NSInteger kRoundNoteBadgeTag;
@@ -712,7 +710,6 @@ extern const NSInteger kHistoryPageLimit;
 @class TGKeyboardWillHidePayload;
 @class TGKeyboardWillShowPayload;
 
-@interface TGChatViewController (Keyboard)
 
 - (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload;
 - (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload;
