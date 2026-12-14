@@ -10,11 +10,11 @@ static TGChatStackInputs TGChatStackLayoutTestInputs(void) {
 	inputs.hasStickerPanel = NO;
 	inputs.stickerDockHeight = 0;
 	inputs.stickerPanelOverKeyboard = NO;
-	inputs.actionBar = (TGChatStackStrip){NO, NO, CGRectZero};
-	inputs.composeBanner = (TGChatStackStrip){NO, NO, CGRectZero};
-	inputs.stickerSuggestions = (TGChatStackStrip){NO, NO, CGRectZero};
-	inputs.mentionSuggestions = (TGChatStackStrip){NO, NO, CGRectZero};
-	inputs.inlineQueryStrip = (TGChatStackStrip){NO, NO, CGRectZero};
+	inputs.actionBar = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectZero};
+	inputs.composeBanner = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectZero};
+	inputs.stickerSuggestions = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectZero};
+	inputs.mentionSuggestions = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectZero};
+	inputs.inlineQueryStrip = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectZero};
 	inputs.selectionPanel = CGRectZero;
 	inputs.recordPanel = CGRectZero;
 	return inputs;
@@ -37,9 +37,9 @@ TGTestOutcome TGChatStackLayoutTestShownStripsStackAboveTheBarAndHiddenOnesTakeN
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGChatStackInputs inputs = TGChatStackLayoutTestInputs();
-	inputs.actionBar = (TGChatStackStrip){YES, NO, CGRectMake(0, 0, 320, 30)};
-	inputs.composeBanner = (TGChatStackStrip){YES, NO, CGRectMake(0, 0, 320, 40)};
-	inputs.mentionSuggestions = (TGChatStackStrip){NO, NO, CGRectMake(0, 99, 320, 50)};
+	inputs.actionBar = (TGChatStackStrip){.shown = YES, .fullWidth = NO, .frame = CGRectMake(0, 0, 320, 30)};
+	inputs.composeBanner = (TGChatStackStrip){.shown = YES, .fullWidth = NO, .frame = CGRectMake(0, 0, 320, 40)};
+	inputs.mentionSuggestions = (TGChatStackStrip){.shown = NO, .fullWidth = NO, .frame = CGRectMake(0, 99, 320, 50)};
 	TGChatStackFrames frames = TGChatStackFramesMake(inputs);
 
 	TGTestExpectTrue(&outcome, frames.actionBar.origin.y == 190,
@@ -56,7 +56,7 @@ TGTestOutcome TGChatStackLayoutTestAFullWidthStripStretchesKeepingItsX(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGChatStackInputs inputs = TGChatStackLayoutTestInputs();
-	inputs.composeBanner = (TGChatStackStrip){YES, YES, CGRectMake(10, 0, 100, 40)};
+	inputs.composeBanner = (TGChatStackStrip){.shown = YES, .fullWidth = YES, .frame = CGRectMake(10, 0, 100, 40)};
 	TGChatStackFrames frames = TGChatStackFramesMake(inputs);
 
 	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.composeBanner, CGRectMake(10, 180, 320, 40)),

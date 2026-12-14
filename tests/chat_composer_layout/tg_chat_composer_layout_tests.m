@@ -22,7 +22,7 @@ TGTestOutcome TGChatComposerLayoutTestThePlaceholderStaysInsideTheInput(void) {
 TGTestOutcome TGChatComposerLayoutTestTheBarSitsAtTheBottomWithItsShadowAbove(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatComposerBarInputs inputs = {480, 320, 44, 4, 0.5};
+	TGChatComposerBarInputs inputs = {.boundsHeight = 480, .barWidth = 320, .barHeight = 44, .shadowHeight = 4, .retinaPixel = 0.5};
 	TGChatComposerBarFrames frames = TGChatComposerBarFramesMake(inputs);
 
 	TGTestExpectTrue(&outcome, CGRectEqualToRect(frames.container, CGRectMake(0, 436, 320, 44)),
@@ -38,7 +38,7 @@ TGTestOutcome TGChatComposerLayoutTestTheBarSitsAtTheBottomWithItsShadowAbove(vo
 TGTestOutcome TGChatComposerLayoutTestSendAndStickerButtonsStayClearOfEachOther(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatComposerBarInputs inputs = {480, 320, 44, 4, 0.5};
+	TGChatComposerBarInputs inputs = {.boundsHeight = 480, .barWidth = 320, .barHeight = 44, .shadowHeight = 4, .retinaPixel = 0.5};
 	TGChatComposerBarFrames frames = TGChatComposerBarFramesMake(inputs);
 
 	TGTestExpectTrue(&outcome, CGRectGetMaxX(frames.send) == 315,
