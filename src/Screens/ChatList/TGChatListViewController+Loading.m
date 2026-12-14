@@ -37,7 +37,6 @@
 #import "TGSearchViewController.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"

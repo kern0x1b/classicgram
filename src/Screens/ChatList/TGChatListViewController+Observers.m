@@ -33,7 +33,6 @@
 #import "TGSnackbar.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
