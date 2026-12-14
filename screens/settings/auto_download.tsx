@@ -6,9 +6,8 @@ export const contract: ScreenContract = {
   item: {network: "text", title: "text", detail: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {useLessDataForCalls: {bridge: "useLessDataForCalls", args: []}},
-  list: {items: "networks", model: "NSNumber", access: "object", imports: ["TGAutoDownloadFields.h"],
-    fields: {network: {from: "self", via: "TGAutoDownloadNetworkKind"}, title: {from: "self", via: "TGAutoDownloadNetworkTitle"},
-      detail: {from: "self", via: "TGAutoDownloadNetworkDetail"}}},
+  list: {items: "networks", model: "TGAutoDownloadRow", access: "object", imports: ["TGAutoDownloadRow.h"],
+    fields: {network: {from: "network"}, title: {from: "title"}, detail: {from: "detail"}}},
 };
 
 export default (
