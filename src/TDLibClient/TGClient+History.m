@@ -12,6 +12,7 @@
 
 @property (nonatomic, strong) NSArray *messages;
 @property (nonatomic, assign) BOOL done;
+@property (nonatomic, copy) NSString *key;
 @property (nonatomic, strong, readonly) NSMutableArray *waiters;
 
 @end
@@ -490,7 +491,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 		progress(soFar);
 }
 
-static NSMutableDictionary<NSString *, TGHistoryPrefetchSlot *> *TGChatOpenPrefetchSlots(void) {
+static NSMutableDictionary<NSNumber *, TGHistoryPrefetchSlot *> *TGChatOpenPrefetchSlots(void) {
 	static NSMutableDictionary *slots = nil;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{ slots = [NSMutableDictionary dictionary]; });
@@ -509,11 +510,13 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 							  limit:(NSInteger)limit {
 	NSString *key = TGChatOpenPrefetchKey(chatId, anchorMessageId, newerWanted, limit);
 	NSMutableDictionary *slots = TGChatOpenPrefetchSlots();
-	if (slots[key])
+	NSNumber *chatKey = @(chatId);
+	if ([slots[chatKey].key isEqualToString:key])
 		return;
 
 	TGHistoryPrefetchSlot *slot = [[TGHistoryPrefetchSlot alloc] init];
-	slots[key] = slot;
+	slot.key = key;
+	slots[chatKey] = slot;
 
 	[self historyForChat:chatId thread:0 aroundMessage:anchorMessageId newer:newerWanted
 				   limit:limit
@@ -536,11 +539,12 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 							  completion:(void (^)(NSArray *))completion {
 	NSString *key = TGChatOpenPrefetchKey(chatId, anchorMessageId, newerWanted, limit);
 	NSMutableDictionary *slots = TGChatOpenPrefetchSlots();
-	TGHistoryPrefetchSlot *slot = slots[key];
-	if (!slot)
+	NSNumber *chatKey = @(chatId);
+	TGHistoryPrefetchSlot *slot = slots[chatKey];
+	if (!slot || ![slot.key isEqualToString:key])
 		return NO;
 
-	[slots removeObjectForKey:key];
+	[slots removeObjectForKey:chatKey];
 	if (slot.done) {
 		if (completion)
 			completion(slot.messages);
@@ -548,11 +552,11 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 	}
 	if (completion)
 		[slot.waiters addObject:[completion copy]];
-	slots[key] = slot;
+	slots[chatKey] = slot;
 	return YES;
 }
 
-- (void)resetHistoryPrefetchCachesForAccountSwitch {
+- (void)resetHistoryPrefetchCaches {
 	[TGChatOpenPrefetchSlots() removeAllObjects];
 }
 

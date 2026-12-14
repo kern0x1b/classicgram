@@ -356,7 +356,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self resetQuickReplyCachesForAccountSwitch];
 	[self resetChatListCachesForAccountSwitch];
 	[self resetDirectMessagesCachesForAccountSwitch];
-	[self resetHistoryPrefetchCachesForAccountSwitch];
+	[self resetHistoryPrefetchCaches];
 	[self resetSavedMessagesCachesForAccountSwitch];
 	[self resetSecretChatCachesForAccountSwitch];
 	[self resetStoryPostCachesForAccountSwitch];
@@ -477,6 +477,9 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
+	[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+		[weakSelf resetHistoryPrefetchCaches];
+	}];
 	[TGApplicationDidEnterBackground observeOnMainQueue:^{
 		weakSelf.idlePolling = YES;
 		[weakSelf setSelfOnline:NO];
