@@ -240,11 +240,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 						  otherButtonTitles:nil] show];
 		return;
 	}
-	[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()];
+	[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle() anchorIdentifier:@"ttl"];
 }
 
 - (void)chooseDefaultTTL {
-	[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats()];
+	[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats() anchorIdentifier:@"default_ttl"];
 }
 
 - (void)confirmTerminate {
@@ -260,7 +260,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:terminatePath] inView:self.tableView];
 }
 
-- (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title {
+- (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title anchorIdentifier:(NSString *)identifier {
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title
 						delegate:self
@@ -274,8 +274,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	}
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = tag;
-	UIView *view = self.navigationController.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 }
 
 - (void)openChat {

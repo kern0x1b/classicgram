@@ -196,10 +196,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 									 destructiveButtonTitle:nil
 										  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
 		TGStr_Wallpaper_ApplyForBoth(), nil];
-	CGRect rect = [self rectForRowWithIdentifier:[NSString stringWithFormat:@"backgrounds_%@", identifier]];
-	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
-		rect = CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:rect inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"backgrounds_%@", identifier]] inView:self.tableView];
 }
 
 #pragma mark - actions
@@ -330,7 +327,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 								 destructiveButtonTitle:nil
 								  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
 		TGStr_Wallpaper_ApplyForBoth(), nil];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.navigationController.view.bounds), CGRectGetMidY(self.navigationController.view.bounds), 1, 1) inView:self.navigationController.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"set_custom"] inView:self.tableView];
 }
 
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
