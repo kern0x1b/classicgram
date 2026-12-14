@@ -15,7 +15,7 @@
 #import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
 #import "TGStrings.h"
-#import "AppDelegate.h"
+#import "TGPerfLogging.h"
 #import "TGMusicPlayer.h"
 #import "UIImage+WebP.h"
 #import "TGAutoDownloadDecision.h"

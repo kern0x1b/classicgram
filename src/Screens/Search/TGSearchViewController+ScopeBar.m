@@ -7,7 +7,6 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "AppDelegate.h"
 #import "TGClient+Search.h"
 #import "TGClient+SavedMessages.h"
 #import "TGGroupMemberRow.h"
