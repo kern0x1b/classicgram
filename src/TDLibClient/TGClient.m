@@ -294,6 +294,7 @@ static const NSTimeInterval TGClientUnexpectedCloseRestartBackoff = 1.0;
 		[strongSelf resetForAccountSwitch];
 		[strongSelf.accountStorage discardDatabaseForScope:scope];
 		[TGDatabaseEncryptionKey deleteKeyForScope:scope];
+		[TGDatabaseDidReset postObject:nil];
 		[strongSelf resumeFromBackground];
 	}];
 }
