@@ -129,18 +129,6 @@ static TDError *TGWebLinksFailure(void) {
 
 #pragma mark - link previews
 
-+ (TDLinkPreviewOptions *)linkPreviewOptionsDisabled:(BOOL)disabled
-												 url:(NSString *)url
-									 forceSmallMedia:(BOOL)forceSmall
-									 forceLargeMedia:(BOOL)forceLarge
-									   showAboveText:(BOOL)showAboveText {
-	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:disabled
-														url:url
-											forceSmallMedia:forceSmall && !forceLarge
-											forceLargeMedia:forceLarge
-											  showAboveText:showAboveText];
-}
-
 #pragma mark - instant view
 
 - (void)instantViewForUrl:(NSString *)url

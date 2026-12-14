@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGAutoDelete.h"
 #import "TGChatManagementService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
@@ -427,7 +428,7 @@
 }
 
 - (void)presentSecretAutoDeleteLadder {
-	NSArray *ladder = [TGClient autoDeleteLadder];
+	NSArray *ladder = [TGAutoDelete autoDeleteLadder];
 	NSMutableArray *titles = [NSMutableArray arrayWithCapacity:ladder.count];
 	for (NSDictionary *entry in ladder) {
 		NSString *title = [entry isKindOfClass:NSDictionary.class] ? entry[@"title"] : nil;
@@ -766,7 +767,7 @@
 }
 
 - (void)applySecretAutoDeletePresetAtIndex:(NSInteger)index {
-	NSArray *ladder = [TGClient autoDeleteLadder];
+	NSArray *ladder = [TGAutoDelete autoDeleteLadder];
 	if (index < 0 || index >= (NSInteger)ladder.count)
 		return;
 	NSDictionary *entry = ladder[(NSUInteger)index];
@@ -792,7 +793,7 @@
 			[strongSelf showToast:TGStr_Notification_MessageLifetimeRemovedOutgoing()];
 			return;
 		}
-		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGClient autoDeleteTitleForSeconds:seconds])];
+		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGAutoDelete autoDeleteTitleForSeconds:seconds])];
 	}];
 }
 
