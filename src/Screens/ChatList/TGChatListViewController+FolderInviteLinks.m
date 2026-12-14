@@ -278,10 +278,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 						  	if (!innerSelf)
 						  		return;
 						  	if (error) {
-						  		[TGSnackbar showInView:innerSelf.navigationController.view
-						  					  text:TGStr_ChatList_Context_MarkAsReadFailed()
-						  					   seconds:2
-						  					  onCommit:nil];
+						  		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  		return;
 						  	}
 						  	[innerSelf reload];
@@ -573,10 +570,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 									return;
 								strongSelf.loadingMore = NO;
 								if (error) {
-									[TGSnackbar showInView:strongSelf.navigationController.view
-													  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-													   seconds:2
-													  onCommit:nil];
+									[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LoadChats() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									return;
 								}
 								strongSelf.chats = reply;
@@ -873,10 +867,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			if (!innerSelf || error == nil)
 				return;
 			innerSelf.lastStorySweep = 0;
-			[TGSnackbar showInView:innerSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LoadStories() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		[strongSelf refreshStoryPosters];
 	}];
@@ -894,10 +885,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGStr_ChatList_Context_MarkAsReadFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
