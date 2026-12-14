@@ -49,20 +49,6 @@
 	[self.view addSubview:self.spinner];
 }
 
-- (void)buildDateIndicator {
-	self.dateIndicator = [[UILabel alloc] initWithFrame:
-			CGRectMake(self.view.bounds.size.width - 140, 8, 128, 22)];
-	self.dateIndicator.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	self.dateIndicator.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.6f];
-	self.dateIndicator.textColor = [UIColor whiteColor];
-	self.dateIndicator.font = [UIFont boldSystemFontOfSize:12];
-	self.dateIndicator.textAlignment = NSTextAlignmentCenter;
-	self.dateIndicator.layer.cornerRadius = 4.0f;
-	self.dateIndicator.clipsToBounds = YES;
-	self.dateIndicator.alpha = 0.0f;
-	[self.view addSubview:self.dateIndicator];
-}
-
 - (void)viewDidLoad {
 	self.scope = self.initialScope;
 	self.itemsPerRow = [self itemsPerRowForWidth:self.view.bounds.size.width];
@@ -74,7 +60,6 @@
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	[self buildMediaSpinner];
-	[self buildDateIndicator];
 	[self installMessageObserver];
 	[self refreshDownloadsBanner];
 }
@@ -89,9 +74,6 @@
 	[super viewDidLayoutSubviews];
 
 	CGRect bounds = self.view.bounds;
-	self.dateIndicator.frame = CGRectMake(bounds.size.width - 140,
-		CGRectGetMinY(self.tableView.frame) + 8, 128, 22);
-
 	NSInteger perRow = [self itemsPerRowForWidth:bounds.size.width];
 	if (perRow != self.itemsPerRow) {
 		self.itemsPerRow = perRow;
@@ -139,7 +121,7 @@
 			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
 			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 			model.messageId = messageId;
-			model.sectionTitle = @"";
+			model.sectionTitle = TGMediaMonthForDate(((TDMessage *)self.items[base][@"message"]).date);
 			model.isGrid = YES;
 			model.rowData = data;
 			[models addObject:model];
@@ -160,7 +142,7 @@
 		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 		model.messageId = messageId;
-		model.sectionTitle = @"";
+		model.sectionTitle = TGMediaMonthForDate(((TDMessage *)item[@"message"]).date);
 		model.title = item[@"title"];
 		model.detail = detail;
 		model.isList = YES;
@@ -258,7 +240,6 @@
 	self.typedQuery = @"";
 	[self setSearchText:@""];
 	[self.view endEditing:YES];
-	self.dateIndicator.alpha = 0.0f;
 	[self reloadFromStart];
 	[self.tableView setContentOffset:CGPointZero animated:NO];
 }
