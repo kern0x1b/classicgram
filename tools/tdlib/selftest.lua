@@ -204,6 +204,8 @@ function main()
     local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
     expect(contains(flag_text, "\t\t\tjson[name] = flags[name];") and contains(flag_text, "return [self decodeJSON:json source:TGDecodeSourceLocal];"), "objectWithFlags must decode its dictionary strictly, so a missing flag is a fault")
+    expect(contains(flag_header, "typedef NS_ENUM(NSInteger, TDFlagRecordFlag) {") and contains(flag_header, "- (BOOL)valueOfFlag:(TDFlagRecordFlag)flag;") and contains(flag_header, "- (instancetype)objectBySettingFlag:(TDFlagRecordFlag)flag to:(BOOL)value;"), "a record of only booleans must declare a typed flag enum and typed accessors")
+    expect(contains(flag_text, "\t\tcase TDFlagRecordFlagCanB:") and contains(flag_text, "\t\t\treturn _canB;") and contains(flag_text, "\tcopy->_canA = _canA;"), "the typed accessors must switch over the enum and copy every flag")
     expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
 
     expect(contains(header_text, "- (instancetype)withRadius:(double)radius;"), "every property must declare a copy method that replaces it")

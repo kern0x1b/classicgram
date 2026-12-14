@@ -304,6 +304,14 @@ local function is_flag_record(fields)
     return true
 end
 
+local function flag_enum(objc)
+    return objc .. "Flag"
+end
+
+local function flag_member(objc, field)
+    return objc .. "Flag" .. model.capitalize(field.name)
+end
+
 function header(m, item, is_function)
     local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
     local fields = object_fields(m, item)
@@ -326,6 +334,15 @@ function header(m, item, is_function)
     end
     table.insert(lines, "NS_ASSUME_NONNULL_BEGIN")
     table.insert(lines, "")
+    if not is_function and is_flag_record(fields) then
+        table.insert(lines, string.format("typedef NS_ENUM(NSInteger, %s) {", flag_enum(objc)))
+        for _, field in ipairs(fields) do
+            table.insert(lines, "\t" .. flag_member(objc, field) .. ",")
+        end
+        table.insert(lines, "\t" .. flag_enum(objc) .. "Count")
+        table.insert(lines, "};")
+        table.insert(lines, "")
+    end
     table.insert(lines, string.format("@interface %s : %s", objc, super))
     table.insert(lines, "+ (NSString *)tdTypeName;")
     if not is_function and m.decode[item.name] then
@@ -355,6 +372,9 @@ function header(m, item, is_function)
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
         table.insert(lines, "+ (instancetype)objectWithFlags:(NSDictionary *)flags;")
         table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
+        table.insert(lines, string.format("+ (NSString *)nameOfFlag:(%s)flag;", flag_enum(objc)))
+        table.insert(lines, string.format("- (BOOL)valueOfFlag:(%s)flag;", flag_enum(objc)))
+        table.insert(lines, string.format("- (instancetype)objectBySettingFlag:(%s)flag to:(BOOL)value;", flag_enum(objc)))
         table.insert(lines, "")
     end
     table.insert(lines, "@end")
@@ -463,6 +483,47 @@ function implementation(m, item, is_function)
             table.insert(lines, string.format('\t\t@"%s" : @(_%s),', field.json, field.name))
         end
         table.insert(lines, "\t};")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "+ (NSString *)nameOfFlag:(" .. flag_enum(objc) .. ")flag {")
+        table.insert(lines, "\tswitch (flag) {")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format("\t\tcase %s:", flag_member(objc, field)))
+            table.insert(lines, string.format('\t\t\treturn @"%s";', field.json))
+        end
+        table.insert(lines, "\t\tcase " .. flag_enum(objc) .. "Count:")
+        table.insert(lines, "\t\t\tbreak;")
+        table.insert(lines, "\t}")
+        table.insert(lines, "\treturn nil;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "- (BOOL)valueOfFlag:(" .. flag_enum(objc) .. ")flag {")
+        table.insert(lines, "\tswitch (flag) {")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format("\t\tcase %s:", flag_member(objc, field)))
+            table.insert(lines, string.format("\t\t\treturn _%s;", field.name))
+        end
+        table.insert(lines, "\t\tcase " .. flag_enum(objc) .. "Count:")
+        table.insert(lines, "\t\t\tbreak;")
+        table.insert(lines, "\t}")
+        table.insert(lines, "\treturn NO;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "- (instancetype)objectBySettingFlag:(" .. flag_enum(objc) .. ")flag to:(BOOL)value {")
+        table.insert(lines, string.format("\t%s *copy = [[%s alloc] init];", objc, objc))
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format("\tcopy->_%s = _%s;", field.name, field.name))
+        end
+        table.insert(lines, "\tswitch (flag) {")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format("\t\tcase %s:", flag_member(objc, field)))
+            table.insert(lines, string.format("\t\t\tcopy->_%s = value;", field.name))
+            table.insert(lines, "\t\t\tbreak;")
+        end
+        table.insert(lines, "\t\tcase " .. flag_enum(objc) .. "Count:")
+        table.insert(lines, "\t\t\tbreak;")
+        table.insert(lines, "\t}")
+        table.insert(lines, "\treturn copy;")
         table.insert(lines, "}")
         table.insert(lines, "")
     end
