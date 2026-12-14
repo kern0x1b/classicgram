@@ -274,10 +274,34 @@
 }
 
 - (NSString *)entityKindNameOf:(TDTextEntity *)entity {
-	NSString *name = entity.type.typeName;
-	if ([name hasPrefix:@"textEntityType"])
-		name = [name substringFromIndex:14];
-	return name.length ? name : @"text";
+	switch (entity.type.kind) {
+		case TDTextEntityTypeKindTextEntityTypeBankCardNumber: return @"BankCardNumber";
+		case TDTextEntityTypeKindTextEntityTypeBlockQuote: return @"BlockQuote";
+		case TDTextEntityTypeKindTextEntityTypeBold: return @"Bold";
+		case TDTextEntityTypeKindTextEntityTypeBotCommand: return @"BotCommand";
+		case TDTextEntityTypeKindTextEntityTypeCashtag: return @"Cashtag";
+		case TDTextEntityTypeKindTextEntityTypeCode: return @"Code";
+		case TDTextEntityTypeKindTextEntityTypeCustomEmoji: return @"CustomEmoji";
+		case TDTextEntityTypeKindTextEntityTypeDateTime: return @"DateTime";
+		case TDTextEntityTypeKindTextEntityTypeEmailAddress: return @"EmailAddress";
+		case TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote: return @"ExpandableBlockQuote";
+		case TDTextEntityTypeKindTextEntityTypeHashtag: return @"Hashtag";
+		case TDTextEntityTypeKindTextEntityTypeItalic: return @"Italic";
+		case TDTextEntityTypeKindTextEntityTypeMediaTimestamp: return @"MediaTimestamp";
+		case TDTextEntityTypeKindTextEntityTypeMention: return @"Mention";
+		case TDTextEntityTypeKindTextEntityTypeMentionName: return @"MentionName";
+		case TDTextEntityTypeKindTextEntityTypePhoneNumber: return @"PhoneNumber";
+		case TDTextEntityTypeKindTextEntityTypePre: return @"Pre";
+		case TDTextEntityTypeKindTextEntityTypePreCode: return @"PreCode";
+		case TDTextEntityTypeKindTextEntityTypeSpoiler: return @"Spoiler";
+		case TDTextEntityTypeKindTextEntityTypeStrikethrough: return @"Strikethrough";
+		case TDTextEntityTypeKindTextEntityTypeTextUrl: return @"TextUrl";
+		case TDTextEntityTypeKindTextEntityTypeTonAddress: return @"TonAddress";
+		case TDTextEntityTypeKindTextEntityTypeUnderline: return @"Underline";
+		case TDTextEntityTypeKindTextEntityTypeUrl: return @"Url";
+		case TDTextEntityTypeKindUnknown: return @"text";
+	}
+	return @"text";
 }
 
 - (NSString *)fragmentOf:(NSString *)text entity:(TDTextEntity *)entity {
