@@ -103,10 +103,6 @@
 	<string>6.0</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSUserActivityTypes</key>
-	<array>
-		<string>org.telegram.conversation</string>
-	</array>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Telegram needs access to your music library so you can pick a song to send in a chat.</string>
 	<key>NSCalendarsUsageDescription</key>
