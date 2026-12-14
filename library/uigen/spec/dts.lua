@@ -34,6 +34,13 @@ function ts_prop(ptype)
     if ptype:sub(1, 7) == "object:" then
         return "unknown"
     end
+    if ptype:sub(1, 6) == "keyed:" then
+        local fields = {}
+        for option in ptype:sub(7):gmatch("[^|]+") do
+            table.insert(fields, option .. "?: TextValue")
+        end
+        return "{ " .. table.concat(fields, "; ") .. " }"
+    end
     if ptype == "float" or ptype == "int64" then
         return "number"
     end

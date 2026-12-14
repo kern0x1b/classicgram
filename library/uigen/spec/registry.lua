@@ -1,9 +1,9 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
 local checker = import("checker", {rootdir = os.scriptdir()})
 
-local KIND_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
-local EXTENSION_KEYS = {"extends", "when", "role", "class", "factory", "args", "props", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
-local PLACEMENTS = {row = true, tableHeader = true}
+local KIND_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties", "keyed", "childKind", "element", "into"}
+local EXTENSION_KEYS = {"extends", "when", "role", "class", "factory", "args", "props", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties", "keyed"}
+local PLACEMENTS = {row = true, tableHeader = true, child = true}
 local PRESENTS = {photoViewer = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
 
@@ -136,6 +136,43 @@ local function parse_body(entry, where, fail, props)
     return {args = args, events = events, eventOrder = order, enums = enums, exactlyOne = entry.exactlyOne or {}, requires = entry.requires or {}, rowEvents = row_events, properties = entry.properties or {}, required = entry.required or {}}
 end
 
+local function is_keyed(ptype)
+    return type(ptype) == "string" and ptype:sub(1, 6) == "keyed:"
+end
+
+local function is_identifier(name)
+    return type(name) == "string" and name:match("^[%a_][%w_]*$") ~= nil
+end
+
+local function check_keyed(keyed, props, where, fail)
+    local rules = {}
+    for prop, rule in pairs(keyed or {}) do
+        local ptype = props[prop]
+        if not is_keyed(ptype) then
+            fail(where .. " keyed " .. tostring(prop) .. " is not a keyed prop")
+        elseif type(rule) ~= "table" or type(rule.values) ~= "table" or not is_identifier(rule.titles) or not is_identifier(rule.types) then
+            fail(where .. " keyed " .. tostring(prop) .. " needs values, and the names of its titles and types properties")
+        else
+            local options = {}
+            for option in ptype:sub(7):gmatch("[^|]+") do
+                options[option] = true
+            end
+            for key, value in pairs(rule.values) do
+                if not options[key] or type(value) ~= "string" then
+                    fail(where .. " keyed " .. tostring(prop) .. " has no option '" .. tostring(key) .. "' or no value for it")
+                end
+            end
+            for option in pairs(options) do
+                if rule.values[option] == nil then
+                    fail(where .. " keyed " .. tostring(prop) .. " option " .. option .. " has no value")
+                end
+            end
+            rules[prop] = rule
+        end
+    end
+    return rules
+end
+
 function check_plugins(plugins, catalog, file)
     local errors = {}
     local kinds = {}
@@ -200,9 +237,22 @@ function check_plugins(plugins, catalog, file)
             end
             local placement = entry.placement or "row"
             if not PLACEMENTS[placement] then
-                fail(where .. " placement is row or tableHeader")
+                fail(where .. " placement is row, tableHeader or child")
+            elseif placement == "child" then
+                if not is_identifier(entry.into) then
+                    fail(where .. " child needs into, the array property of its parent that holds it")
+                elseif type(entry.element) ~= "string" or not catalog.kinds[entry.element] then
+                    fail(where .. " child element is a catalog kind")
+                elseif entry.children ~= "none" or entry.childKind ~= nil then
+                    fail(where .. " child takes no children")
+                end
+            elseif entry.element ~= nil or entry.into ~= nil then
+                fail(where .. " element and into are for a child placement")
             elseif placement ~= "row" and #(entry.rowEvents or {}) > 0 then
                 fail(where .. " rowEvents need a row placement")
+            end
+            if entry.childKind ~= nil and (type(entry.childKind) ~= "string" or entry.children ~= "elements") then
+                fail(where .. " childKind is the kind of its children, and children is elements")
             end
             local props = {}
             for name, ptype in pairs(entry.props or {}) do
@@ -213,7 +263,15 @@ function check_plugins(plugins, catalog, file)
             end
             local body = parse_body(entry, where, fail, props)
             if type(kind) == "string" then
-                kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = body.args, props = props, children = entry.children, placement = placement, required = body.required, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties}
+                kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = body.args, props = props, children = entry.children, placement = placement, required = body.required, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties, keyed = check_keyed(entry.keyed, props, where, fail), childKind = entry.childKind, element = entry.element, into = entry.into}
+            end
+        end
+    end
+    for _, kind in pairs(kinds) do
+        if kind.childKind then
+            local child = kinds[kind.childKind]
+            if not child or child.placement ~= "child" then
+                fail(kind.kind .. " childKind " .. tostring(kind.childKind) .. " is a child registration")
             end
         end
     end
@@ -252,8 +310,9 @@ function merged_catalog(catalog, kinds)
                 props[prop] = ptype
             end
             merged.kinds[kind.extends] = {props = props, children = base.children, required = base.required, placement = base.placement}
-        else
-            merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required, placement = kind.placement}
+        elseif kind.placement ~= "child" then
+            local child = kind.childKind and kinds[kind.childKind]
+            merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required, placement = kind.placement, childElement = child and child.element}
         end
     end
     return merged

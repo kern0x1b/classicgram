@@ -136,6 +136,44 @@ end
 local _, duplicate_errors = registry.check_plugins({plugins[1], plugins[1]}, checker.load_catalog(CATALOG_PATH), "test.json")
 expect(contains(duplicate_errors, "kind Bubble is registered twice"), "a kind registered twice is refused", table.concat(duplicate_errors, "; "))
 
+local function picker(overrides)
+    local entry = {kind = "Picker", class = "AcmePicker", factory = "picker", args = {}, props = {sources = "keyed:camera|library", onPick = "event:image", title = "text"}, children = "elements", childKind = "PickerField", placement = "tableHeader", keyed = {sources = {values = {camera = "AcmeSourceCamera", library = "AcmeSourceLibrary"}, titles = "sourceTitles", types = "sourceTypes"}}, events = {onPick = {property = "pickAction"}}, eventOrder = {"onPick"}}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
+
+local function picker_field(overrides)
+    local entry = {kind = "PickerField", class = "AcmeField", factory = "fieldWithIdentifier:", args = {"title"}, props = {title = "text"}, children = "none", placement = "child", element = "TextInput", into = "fields"}
+    for key, value in pairs(overrides or {}) do
+        entry[key] = value
+    end
+    return entry
+end
+
+local CATALOG = checker.load_catalog(CATALOG_PATH)
+local function plugin_errors_of(list)
+    local _, errors = registry.check_plugins(list, CATALOG, "test.json")
+    return errors
+end
+local good_kinds, good_errors = registry.check_plugins({picker(), picker_field()}, CATALOG, "test.json")
+expect(#good_errors == 0, "a keyed prop and a child kind are valid", table.concat(good_errors, "; "))
+expect(good_kinds.PickerField and good_kinds.PickerField.into == "fields", "a child kind keeps the array it fills")
+local merged = registry.merged_catalog(CATALOG, good_kinds)
+expect(merged.kinds.Picker and merged.kinds.Picker.childElement == "TextInput", "a parent names the catalog element of its children")
+expect(merged.kinds.PickerField == nil, "a child kind is not a catalog kind")
+local extra_key = picker({keyed = {sources = {values = {camera = "AcmeSourceCamera", library = "AcmeSourceLibrary", video = "AcmeSourceVideo"}, titles = "sourceTitles", types = "sourceTypes"}}})
+expect(#plugin_errors_of({extra_key, picker_field()}) > 0, "a keyed value for an option that is not listed is refused")
+local missing_key = picker({keyed = {sources = {values = {camera = "AcmeSourceCamera"}, titles = "sourceTitles", types = "sourceTypes"}}})
+expect(#plugin_errors_of({missing_key, picker_field()}) > 0, "a keyed option without a value is refused")
+local no_child = picker({childKind = "Missing"})
+expect(#plugin_errors_of({no_child, picker_field()}) > 0, "a child kind that is not registered is refused")
+local bad_element = picker_field({element = "NoSuchElement"})
+expect(#plugin_errors_of({picker(), bad_element}) > 0, "a child element that is not a catalog kind is refused")
+local bad_into = picker_field({into = "not a name"})
+expect(#plugin_errors_of({picker(), bad_into}) > 0, "a child into names a property")
+
 io.write(string.format("registry self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("registry self-test failed")
