@@ -14,6 +14,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TDLib.h"
+#import "TGStorageModels.h"
 
 enum {
 	TGStorageSheetConfirm = 3301,
@@ -178,11 +179,17 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStorageModels *container, NSError *error))completion {
 	[self refresh];
 	[self refreshDetail];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		NSDictionary *modelsByList = [self modelsByList];
+		TGStorageModels *container = [[TGStorageModels alloc] init];
+		container.typeRows = modelsByList[@"typeRows"];
+		container.chatRows = modelsByList[@"chatRows"];
+		container.clearRows = modelsByList[@"clearRows"];
+		completion(container, nil);
+	}
 }
 
 #pragma mark - screen getters

@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGProfileBoostsViewController.h"
 #import "TGProfileBoostsListBridge.h"
+#import "TGProfileBoostsModels.h"
 #import "TGProfileBoostsFields.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Channels.h"
@@ -90,10 +91,17 @@ static const NSInteger kBoostersPageLimit = 50;
 	[self loadMoreBoosters];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileBoostsModels *container, NSError *error))completion {
 	[self reload];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGProfileBoostsModels *container = [[TGProfileBoostsModels alloc] init];
+		NSDictionary *modelsByList = [self modelsByList];
+		container.summaryRows = modelsByList[@"summaryRows"];
+		container.actionRows = modelsByList[@"actionRows"];
+		container.boosterRows = modelsByList[@"boosterRows"];
+		container.featureRows = modelsByList[@"featureRows"];
+		completion(container, nil);
+	}
 }
 
 - (void)loadMoreBoosters {

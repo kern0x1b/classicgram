@@ -2,6 +2,7 @@
 #import "TDChatInviteLinkMember.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLinkJoinsListBridge.h"
+#import "TGLinkJoinsModels.h"
 #import "TGContactsService.h"
 #import "TGInviteLinkService.h"
 #import "TGProfileViewController.h"
@@ -44,7 +45,7 @@ static const NSInteger kJoinsPageLimit = 50;
 										}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGLinkJoinsModels *container, NSError *error))completion {
 	if (!self.chatId || !self.link.length) {
 		completion(nil, [NSError errorWithDomain:@"TGProfileLinkJoins" code:0 userInfo:nil]);
 		return;
@@ -56,7 +57,9 @@ static const NSInteger kJoinsPageLimit = 50;
 		}
 		NSArray *merged = TGJoinedMembersWithPageAppended(@[], page);
 		self.exhausted = merged == nil;
-		completion(merged ?: @[], nil);
+		TGLinkJoinsModels *container = [[TGLinkJoinsModels alloc] init];
+		container.models = merged ?: @[];
+		completion(container, nil);
 	}];
 }
 

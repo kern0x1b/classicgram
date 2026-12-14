@@ -1,5 +1,6 @@
 #import "TGForwardPicker.h"
 #import "TGForwardPickerListBridge.h"
+#import "TGForwardPickerModels.h"
 #import "TGForwardPickerRow.h"
 #import "TGForwardPickerController.h"
 
@@ -155,7 +156,7 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGForwardPickerModels *container, NSError *error))completion {
 	self.mode = [self.requiredKind isEqualToString:@"user"] ? 1 : 0;
 	__weak typeof(self) weakSelf = self;
 	[TGChatService topChatsWithCompletion:^(NSArray *chats, TDError *error) {
@@ -182,7 +183,9 @@ static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
 	}];
 	if ([TGSettingsService chats].count == 0)
 		[TGChatService loadChats];
-	completion([self buildModels], nil);
+	TGForwardPickerModels *container = [[TGForwardPickerModels alloc] init];
+	container.models = [self buildModels];
+	completion(container, nil);
 }
 
 #pragma mark - derived getters

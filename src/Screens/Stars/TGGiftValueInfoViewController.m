@@ -1,5 +1,6 @@
 #import "TGGiftValueInfoViewController.h"
 #import "TGGiftValueInfoListBridge.h"
+#import "TGGiftValueInfoModels.h"
 #import "TGWebViewController.h"
 
 @interface TGGiftValueInfoViewController () <TGGiftValueInfoListHandler>
@@ -22,8 +23,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.rows, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGGiftValueInfoModels *container, NSError *error))completion {
+	TGGiftValueInfoModels *container = [[TGGiftValueInfoModels alloc] init];
+	container.models = self.rows;
+	completion(container, nil);
 }
 
 - (void)selectModel:(NSArray *)model {

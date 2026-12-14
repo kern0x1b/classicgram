@@ -1,5 +1,6 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksListBridge.h"
+#import "TGInviteLinksModels.h"
 #import "TGInviteLinksFields.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -258,9 +259,13 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"primary": [self primaryRows], @"requests": [self requestRows],
-				 @"links": [self linkRows], @"revoked": [self revokedRows]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGInviteLinksModels *container, NSError *error))completion {
+	TGInviteLinksModels *container = [[TGInviteLinksModels alloc] init];
+	container.primary = [self primaryRows];
+	container.requests = [self requestRows];
+	container.links = [self linkRows];
+	container.revoked = [self revokedRows];
+	completion(container, nil);
 }
 
 - (BOOL)canManageFlag {

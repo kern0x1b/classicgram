@@ -1,5 +1,6 @@
 #import "TGChatIdPickerViewController.h"
 #import "TGChatIdPickerListBridge.h"
+#import "TGChatIdPickerModels.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -45,8 +46,10 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self pickerModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatIdPickerModels *container, NSError *error))completion {
+	TGChatIdPickerModels *container = [[TGChatIdPickerModels alloc] init];
+	container.models = [self pickerModels];
+	completion(container, nil);
 	if (!self.titles.count && self.chatIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[TGStorageService titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {

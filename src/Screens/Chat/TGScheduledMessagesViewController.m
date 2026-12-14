@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesListBridge.h"
+#import "TGScheduledMessagesModels.h"
 #import "TGScheduledMessageFields.h"
 #import "TGScheduledFooterText.h"
 #import "TGLocalization.h"
@@ -83,21 +84,23 @@ static const NSInteger kItemSheetTag = 71;
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGScheduledMessagesModels *container, NSError *error))completion {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService scheduledMessagesInChat:chatId completion:^(NSArray *found, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf) {
-			completion(nil, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
+			TGScheduledMessagesModels *container = [[TGScheduledMessagesModels alloc] init];
+			completion(container, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
 			return;
 		}
 		NSArray *messages = found ?: @[];
 		strongSelf.messages = messages;
 		strongSelf.messagesLoaded = YES;
 		strongSelf.messagesLoadFailed = failed;
-		completion(failed ? nil : [strongSelf enrichedModelsForMessages:messages],
-			failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
+		TGScheduledMessagesModels *container = [[TGScheduledMessagesModels alloc] init];
+		container.models = failed ? nil : [strongSelf enrichedModelsForMessages:messages];
+		completion(container, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
 	}];
 }
 

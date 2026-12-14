@@ -3,6 +3,7 @@
 #endif
 #import "TGRootSettingsViewController.h"
 #import "TGRootListBridge.h"
+#import "TGRootModels.h"
 #import "TGRootFields.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageStaging.h"
@@ -229,8 +230,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"suggestionRows": [self suggestionModels], @"accountRows": [self accountModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGRootModels *container, NSError *error))completion {
+	TGRootModels *container = [[TGRootModels alloc] init];
+	container.suggestionRows = [self suggestionModels];
+	container.accountRows = [self accountModels];
+	completion(container, nil);
 }
 
 - (NSInteger)rowOfSuggestionWithName:(NSString *)name {

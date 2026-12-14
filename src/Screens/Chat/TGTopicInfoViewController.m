@@ -1,5 +1,6 @@
 #import "TGTopicInfoViewController.h"
 #import "TGTopicInfoListBridge.h"
+#import "TGTopicInfoModels.h"
 #import "TGTopicInfoFields.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
@@ -61,8 +62,12 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.forumTopicObserverToken];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGTopicInfoModels *container, NSError *error))completion {
+	TGTopicInfoModels *container = [[TGTopicInfoModels alloc] init];
+	NSDictionary *modelsByList = [self modelsByList];
+	container.detailRows = modelsByList[@"detailRows"];
+	container.recentRows = modelsByList[@"recentRows"];
+	completion(container, nil);
 }
 
 - (NSDictionary *)modelsByList {

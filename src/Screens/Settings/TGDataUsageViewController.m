@@ -1,5 +1,6 @@
 #import "TGDataUsageViewController.h"
 #import "TGDataUsageListBridge.h"
+#import "TGDataUsageModels.h"
 #import "TGNetworkUsage.h"
 #import "TGSettingsService.h"
 #import "TGDateUtils.h"
@@ -95,8 +96,13 @@
 	return @{ @"totalRows": total, @"mediaRows": media, @"callRows": calls };
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGDataUsageModels *container, NSError *error))completion {
+	TGDataUsageModels *container = [[TGDataUsageModels alloc] init];
+	NSDictionary *models = [self modelsByList];
+	container.totalRows = models[@"totalRows"];
+	container.mediaRows = models[@"mediaRows"];
+	container.callRows = models[@"callRows"];
+	completion(container, nil);
 }
 
 - (NSString *)resetResultText {
