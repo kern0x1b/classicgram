@@ -83,7 +83,8 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	if (![m isKindOfClass:NSDictionary.class])
 		return nil;
 
-	TDMessageContent *typedContent = [TDMessageContent decodeJSON:TGFlattenDictOf(m)[@"content"] source:TGDecodeSourceUpdate];
+	TDMessage *typedMessage = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
+	TDMessageContent *typedContent = typedMessage.content;
 
 	NSString *text = @"";
 	if (TGMessageDisappears(m))
@@ -91,35 +92,24 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	else
 		text = TGMessageContentText(typedContent).text ?: TGMessageContentCaption(typedContent).text ?: @"";
 
-	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sending_state"]
+	TDMessageSendingState *sendingState = typedMessage.sendingState;
+	TDMessageSendingStateFailed *failed = [sendingState isKindOfClass:TDMessageSendingStateFailed.class]
+		? (TDMessageSendingStateFailed *)sendingState
 		: nil;
-	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(TDTypeNameOf(sendingState));
 	NSString *sendingStatus = @"sent";
-	if (sendingKind == TDMessageSendingStateKindMessageSendingStatePending)
+	if (sendingState.kind == TDMessageSendingStateKindMessageSendingStatePending)
 		sendingStatus = @"pending";
-	else if (sendingKind == TDMessageSendingStateKindMessageSendingStateFailed)
+	else if (failed)
 		sendingStatus = @"failed";
-	BOOL canRetry = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"can_retry"]);
-	BOOL needAnotherReplyQuote = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_another_reply_quote"]);
-	BOOL needDropReply = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_drop_reply"]);
-	int64_t requiredPaidMessageStarCount = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed
-		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
-		: 0;
-
-	TDMessage *typedMessage = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
 	return @{
 		@"text" : text,
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
-		@"canRetry" : @(canRetry),
-		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
-		@"needDropReply" : @(needDropReply),
-		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
-		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState decodeJSON:sendingState source:TGDecodeSourceUpdate], NO) ?: @"",
+		@"canRetry" : @(failed.canRetry),
+		@"needAnotherReplyQuote" : @(failed.needAnotherReplyQuote),
+		@"needDropReply" : @(failed.needDropReply),
+		@"requiredPaidMessageStarCount" : @(failed.requiredPaidMessageStarCount),
+		@"sendErrorMessage" : TGSendFailureMessage(sendingState, NO) ?: @"",
 	};
 }
 
