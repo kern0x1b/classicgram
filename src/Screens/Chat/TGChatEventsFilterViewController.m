@@ -9,6 +9,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGChatEventsFilterViewController () <TGChatEventsFilterListHandler>
 
@@ -123,7 +124,7 @@
 }
 
 - (void)cancelPressed {
-	[self dismissModalViewControllerAnimated:YES];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (void)donePressed {
@@ -139,7 +140,7 @@
 		users = [NSArray arrayWithArray:self.userSelection];
 	if (self.completion)
 		self.completion(result, users);
-	[self dismissModalViewControllerAnimated:YES];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (NSArray *)allRows {
