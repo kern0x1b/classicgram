@@ -47,6 +47,7 @@ static BOOL UGTableRowContentEqual(UGTableRow *first, UGTableRow *second) {
 	&& first.fillsRow == second.fillsRow
 	&& first.focusesOnShow == second.focusesOnShow
 	&& (first.submitAction != nil) == (second.submitAction != nil)
+	&& (first.blurAction != nil) == (second.blurAction != nil)
 		&& first.titleColumn == second.titleColumn
 		&& first.removeControl == second.removeControl
 		&& (first.removeAction != nil) == (second.removeAction != nil)

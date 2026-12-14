@@ -1343,6 +1343,11 @@ static void TGWatchForIncomingCalls(void) {
 		case TGAuthStateUnknown:
 			break;
 	}
+
+	if (state == TGAuthStateWaitPhoneNumber)
+		[self.loginCoordinator showPhoneStep];
+	else
+		[self.loginCoordinator leavePhoneStep];
 }
 
 - (void)adoptSystemLanguagePackIfNeeded {

@@ -80,6 +80,8 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 
 - (TGLoginSession *)loginSession;
 
+- (void)adoptLoginSession:(TGLoginSession *)session;
+
 @end
 
 static inline UIColor *tgRGBA(int rgb, CGFloat alpha) {

@@ -1,9 +1,13 @@
 #import "TGLoginCoordinator.h"
+#import "TGLoginPhoneViewController.h"
+#import "TGLoginViewControllerInternal.h"
 
 @interface TGLoginCoordinator ()
 
 @property (nonatomic, weak) UIWindow *window;
 @property (nonatomic, strong, readwrite, nullable) TGLoginViewController *loginViewController;
+@property (nonatomic, strong, nullable) TGLoginSession *loginSession;
+@property (nonatomic, strong, nullable) TGLoginPhoneViewController *phoneViewController;
 
 @end
 
@@ -20,7 +24,11 @@
 	if (self.loginViewController)
 		return;
 
+	TGLoginSession *session = [[TGLoginSession alloc] init];
+	self.loginSession = session;
+
 	TGLoginViewController *loginVC = [[TGLoginViewController alloc] init];
+	[loginVC adoptLoginSession:session];
 	loginVC.cancellable = self.cancellable;
 	self.loginViewController = loginVC;
 
@@ -49,9 +57,46 @@
 	UINavigationController *nav =
 		[[UINavigationController alloc] initWithRootViewController:loginVC];
 	[self.window setRootViewController:nav];
+	[self showPhoneStep];
+}
+
+- (void)showPhoneStep {
+	if (self.phoneViewController != nil || self.loginSession == nil)
+		return;
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+
+	TGLoginPhoneViewController *phone = [[TGLoginPhoneViewController alloc] initWithSession:self.loginSession];
+	phone.cancellable = self.cancellable;
+	__weak typeof(self) weakSelf = self;
+	phone.onCancelled = ^{
+		typeof(weakSelf) strongSelf = weakSelf;
+		if (strongSelf.onCancelled)
+			strongSelf.onCancelled();
+	};
+	self.phoneViewController = phone;
+	[nav pushViewController:phone animated:NO];
+}
+
+- (void)leavePhoneStep {
+	TGLoginPhoneViewController *phone = self.phoneViewController;
+	if (phone == nil)
+		return;
+	self.phoneViewController = nil;
+	UINavigationController *nav = phone.navigationController;
+	if (nav.topViewController == phone) {
+		[nav popViewControllerAnimated:YES];
+		return;
+	}
+	NSMutableArray *stack = [nav.viewControllers mutableCopy];
+	[stack removeObject:phone];
+	[nav setViewControllers:stack animated:NO];
 }
 
 - (void)finish {
+	self.phoneViewController = nil;
+	self.loginSession = nil;
 	self.loginViewController = nil;
 }
 
