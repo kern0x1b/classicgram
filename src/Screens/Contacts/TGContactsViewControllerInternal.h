@@ -72,9 +72,6 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) NSArray *actionKeys;
 @property (nonatomic, strong) NSArray *serverUsers;
 @property (nonatomic, copy) NSString *serverQuery;
-@property (nonatomic, strong) UIDatePicker *birthdayPicker;
-@property (nonatomic, strong) UIActionSheet *birthdaySheet;
-@property (nonatomic, strong) TDUser *birthdayUser;
 @property (nonatomic, strong) TDUser *phoneShareUser;
 @property (nonatomic, strong) TDUser *pendingDeleteUser;
 @property (nonatomic, assign) BOOL creatingChannel;
@@ -129,6 +126,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @interface TGContactsViewController (TableView)
 
 - (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath;
+- (CGRect)rectForUserRow:(TDUser *)user;
 
 @end
 
@@ -207,6 +205,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 - (NSString *)birthdayTextFrom:(TDBirthdate *)birthdate;
 - (void)showBirthdayPickerForUser:(TDUser *)u;
+- (void)sendBirthdaySuggestionToUser:(TDUser *)u date:(NSDate *)date;
 
 @end
 

@@ -322,7 +322,7 @@
 		TGStr_SuggestPost_SetTime_Label(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSuggestPostTimingSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self.view convertRect:self.sendButton.bounds fromView:self.sendButton] inView:self.view];
 }
 
 - (void)runSuggestPostTimingOption:(NSString *)title {

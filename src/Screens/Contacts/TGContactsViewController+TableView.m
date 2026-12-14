@@ -17,4 +17,17 @@
 	return [data isKindOfClass:TGContactRowData.class] ? ((TGContactRowData *)data).user : nil;
 }
 
+- (CGRect)rectForUserRow:(TDUser *)user {
+	NSArray *sections = self.screen.sections;
+	for (NSInteger section = 0; section < (NSInteger)sections.count; section++) {
+		NSArray *rows = ((TGTableSection *)sections[section]).rows;
+		for (NSInteger row = 0; row < (NSInteger)rows.count; row++) {
+			id data = ((TGTableRow *)rows[row]).componentData;
+			if ([data isKindOfClass:TGContactRowData.class] && ((TGContactRowData *)data).user.identifier == user.identifier)
+				return [self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section]];
+		}
+	}
+	return CGRectNull;
+}
+
 @end
