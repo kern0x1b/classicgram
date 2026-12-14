@@ -332,7 +332,7 @@
 		if (error) {
 			strongSelf.chats = previousChats;
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:TGStr_ChatList_Context_PinFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}
 	}];
 }

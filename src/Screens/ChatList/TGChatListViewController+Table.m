@@ -219,7 +219,7 @@
 								  return;
 							  tail.actionChat = nil;
 							  if (error) {
-								  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:TGStr_ChatList_Context_AddToFolderFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+								  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								  return;
 							  }
 							  [tail reload];
@@ -302,7 +302,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:TGStr_ChatList_Context_PinFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -314,7 +314,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:TGStr_ChatList_Context_MarkAsReadFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -612,7 +612,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Archive() message:TGStr_ChatList_Context_ArchiveFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Archive() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -657,7 +657,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:TGStr_ChatList_Context_PinFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
