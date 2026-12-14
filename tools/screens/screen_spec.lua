@@ -10,14 +10,23 @@ UIKIT_CONTROLLERS = {
     UICollectionViewController = true,
 }
 
-function owns_table(line)
+function owns_table_line(line)
     if string.find(line, "UITableView alloc", 1, true) then
         return true
     end
-    if string.match(line, "^@property.*UITableView") then
-        return true
+    if string.match(line, "^@property") and string.match(line, "UITableView%s*%*") then
+        return not string.find(line, "weak", 1, true)
     end
     return string.find(line, "UITableView%s*%*_") ~= nil
+end
+
+local function entry_for(found, class, rel)
+    local entry = found[class]
+    if not entry then
+        entry = {super = "NSObject", file = rel, uses = false, uikit = false}
+        found[class] = entry
+    end
+    return entry
 end
 
 function scan_text(found, rel, text)
@@ -27,14 +36,20 @@ function scan_text(found, rel, text)
         if class then
             current = class
             local super = string.match(line, "^@interface%s+[%w_]+%s*:%s*([%w_]+)")
-            if super and (UIKIT_CONTROLLERS[super] or string.sub(class, -14) == "ViewController") then
-                found[class] = found[class] or {super = super, file = rel, uses = super == "UITableViewController",
-                    uikit = UIKIT_CONTROLLERS[super] == true}
+            if super then
+                local entry = entry_for(found, class, rel)
+                entry.super = super
+                entry.uikit = entry.uikit or UIKIT_CONTROLLERS[super] == true or string.sub(class, -14) == "ViewController"
+                entry.uses = entry.uses or super == "UITableViewController"
+            end
+            if string.match(line, "^@interface") and (string.find(line, "UITableViewDataSource", 1, true)
+                or string.find(line, "UITableViewDelegate", 1, true)) then
+                entry_for(found, class, rel).uses = true
             end
         elseif string.match(line, "^@end") then
             current = nil
-        elseif current and found[current] and owns_table(line) then
-            found[current].uses = true
+        elseif current and owns_table_line(line) then
+            entry_for(found, current, rel).uses = true
         end
     end
     return found

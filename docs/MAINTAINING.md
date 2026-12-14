@@ -91,11 +91,11 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
   has no rows.
 - `TGVideoCaptureViewController`, `TGQRViewController`: the camera preview, for a round video and for a QR code.
 - `TGMediaFullscreenController`: the full-screen photo and video pager with its own zoom and paging.
-- `TGMediaSendPreviewViewController`: the media about to be sent, full screen, with its caption field.
+- `TGMediaSendPreviewViewController`: the media about to be sent, full screen (a picture or a video frame) with its caption field over it.
 - `TGStoriesViewController`, `TGStoryAreaEditorViewController`: the full-screen story player and the editor that
   places areas on a story picture.
 - `TGQuotePickerViewController`: selects a range of a message's text in a `UITextView` to quote.
-- `TGPasscodeLockViewController`: the passcode lock over the whole app.
+- `TGPasscodeLockViewController`: the passcode lock over the whole app: a custom numeric keypad with a row of dots and a lockout timer.
 - `TGWebViewController`, `TGWebAppViewController`, `TGPaymentWebViewController`: a `UIWebView` with its toolbar.
 
 - `TGQuickReplyPreviewViewController`: a preview of the chat's own message bubbles, which are drawn by the chat
