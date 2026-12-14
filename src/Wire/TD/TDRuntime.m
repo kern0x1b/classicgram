@@ -24,15 +24,20 @@ static id TDDecodeElement(id element, TDValueKind kind, Class base) {
 
 static id TDEncodeElement(id element, TDValueKind kind) {
 	switch (kind) {
+		case TDValueKindInt32:
+		case TDValueKindInt53:
+		case TDValueKindDouble:
+		case TDValueKindBool:
+		case TDValueKindString:
+			return element;
 		case TDValueKindInt64:
 			return [element isKindOfClass:NSNumber.class] ? [element stringValue] : nil;
 		case TDValueKindBytes:
 			return [element isKindOfClass:NSData.class] ? TGBase64Encode(element) : nil;
 		case TDValueKindObject:
 			return [element isKindOfClass:TDObject.class] ? [element jsonRepresentation] : nil;
-		default:
-			return element;
 	}
+	return element;
 }
 
 static NSArray *TDDecodeArray(id raw, TDValueKind kind, Class base) {

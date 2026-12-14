@@ -820,7 +820,7 @@
 		case TGStarsGiftToolSettings:
 			[self pushGiftSettings];
 			break;
-		default:
+		case TGStarsGiftToolChannelGifts:
 			[self pushChannelGifts];
 			break;
 	}
@@ -843,7 +843,7 @@
 		case TGStarsMoreAffiliatePrograms:
 			[self pushAffiliatePrograms];
 			break;
-		default:
+		case TGStarsMoreClearPaymentInfo:
 			[self clearSavedPaymentInfo];
 			break;
 	}

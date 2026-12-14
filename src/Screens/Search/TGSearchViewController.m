@@ -53,6 +53,8 @@ const NSInteger kSheetRowActions = 0;
 
 + (TDSearchMessagesChatTypeFilter *)chatTypeForIndex:(NSInteger)index {
 	switch (index) {
+		case 0:
+			return nil;
 		case 1:
 			return [[TDSearchMessagesChatTypeFilterPrivate alloc] init];
 		case 2:
@@ -62,6 +64,7 @@ const NSInteger kSheetRowActions = 0;
 		default:
 			return nil;
 	}
+	return nil;
 }
 
 + (NSArray *)scopeTitles {
@@ -75,6 +78,8 @@ const NSInteger kSheetRowActions = 0;
 
 + (TDSearchMessagesFilter *)filterForScope:(NSInteger)scope {
 	switch (scope) {
+		case 0:
+			return nil;
 		case 1:
 			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
 		case 2:
@@ -88,6 +93,7 @@ const NSInteger kSheetRowActions = 0;
 		default:
 			return nil;
 	}
+	return nil;
 }
 
 + (BOOL)isTagQuery:(NSString *)query {

@@ -185,7 +185,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 		case TGPremiumListBoosters:
 			[self loadBoosters];
 			break;
-		default:
+		case TGPremiumListBusiness:
 			[self loadBusinessFeatures];
 			break;
 	}
@@ -497,7 +497,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			[alert show];
 			break;
 		}
-		default:
+		case TGPremiumListBoosters:
 			break;
 	}
 }

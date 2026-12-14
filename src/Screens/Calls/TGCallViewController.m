@@ -556,8 +556,6 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 			[self.tones playEnd];
 			[self finish];
 			break;
-		default:
-			break;
 	}
 
 	if (state != TGCallStateEnded && state != TGCallStateFailed) {

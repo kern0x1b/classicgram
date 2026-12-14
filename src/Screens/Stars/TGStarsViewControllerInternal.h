@@ -26,7 +26,8 @@
 enum {
 	TGStarsGiftToolCatalogue = 0,
 	TGStarsGiftToolCollections,
-	TGStarsGiftToolSettings
+	TGStarsGiftToolSettings,
+	TGStarsGiftToolChannelGifts
 };
 
 enum {
