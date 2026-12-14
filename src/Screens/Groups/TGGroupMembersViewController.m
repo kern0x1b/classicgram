@@ -688,11 +688,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 								   if (!strongSelf)
 									   return;
 								   if (error) {
-									   [[[TGAlertView alloc] initWithTitle:nil
-																	message:TGStr_Login_UnknownError()
-																   delegate:nil
-														  cancelButtonTitle:TGStr_Common_OK()
-														  otherButtonTitles:nil] show];
+									   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_Upgrade() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									   return;
 								   }
 								   strongSelf.chatId = newChatId;
@@ -1132,8 +1128,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
-				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (result.kind == TDCanTransferOwnershipResultKindCanTransferOwnershipResultPasswordNeeded) {
@@ -1151,8 +1146,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 			return;
 		}
 		if (!strongSelf.groupChat) {
-			[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
-				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSString *group = strongSelf.groupChat.title;

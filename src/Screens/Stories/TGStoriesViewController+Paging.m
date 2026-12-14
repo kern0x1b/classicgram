@@ -1,5 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGLazyFramework.h"
 
@@ -16,7 +17,6 @@
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
 #import "TGActionSheet.h"
-#import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
 #import "TGImageDecode.h"
@@ -39,11 +39,7 @@
 static void TGStoryShowViewError(TDError *error) {
 	if (error == nil)
 		return;
-	[[[TGAlertView alloc] initWithTitle:nil
-		message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-		cancelButtonTitle:TGStr_Common_OK()
-		okButtonTitle:nil
-		completionBlock:nil] show];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 @implementation TGStoriesViewController (Paging)
@@ -136,7 +132,7 @@ static void TGStoryShowViewError(TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			if (strongSelf == nil || !strongSelf.isViewLoaded || strongSelf.view.window == nil)
 				return;
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		_openStoryId = 0;
 	}

@@ -12,7 +12,7 @@ void TGPremiumPresentGiftCode(NSString *code, void (^applied)(void)) {
 	[TGPremiumService checkGiftCodeWithCode:code completion:^(TDPremiumGiftCodeInfo *info, TDError *error) {
 		if (error != nil) {
 			TGAlertView *fail = [TGAlertView alloc];
-			fail = [fail initWithTitle:TGStr_GiftLink_Title()
+			fail = [fail initWithTitle:TGStr_Error_Premium_Code()
 							   message:TGFriendlyErrorText(error.message, TGStr_Login_InvalidCodeError())
 					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil

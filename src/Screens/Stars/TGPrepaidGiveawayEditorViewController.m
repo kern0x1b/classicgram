@@ -168,13 +168,7 @@
 						   if (!strongSelf)
 							   return;
 						   if (error != nil) {
-							   TGAlertView *failure = [TGAlertView alloc];
-							   failure = [failure initWithTitle:TGStr_BoostGift_StartGiveaway()
-													   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-											 cancelButtonTitle:TGStr_Common_OK()
-												 okButtonTitle:nil
-											 completionBlock:nil];
-							   [failure show];
+							   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Giveaway_Create() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 							   return;
 						   }
 						   if (strongSelf.onLaunched)

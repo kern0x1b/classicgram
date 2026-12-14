@@ -396,7 +396,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (error) {
-									 [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+									 [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									 return;
 								 }
 								 NSString *name = resolvedTitle.length ? resolvedTitle : title;
@@ -444,7 +444,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 					return;
 				}
 				BOOL group = chat.isGroup || chat.isChannel;

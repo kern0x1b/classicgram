@@ -18,6 +18,7 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGChatService.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kBoostersPageLimit = 50;
 
@@ -51,7 +52,7 @@ static const NSInteger kBoostersPageLimit = 50;
 }
 
 - (void)showLoadError {
-	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGStr_Login_UnknownError()];
 }
 
 - (void)reload {

@@ -19,7 +19,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGUserDisplayName.h"
-#import "TGAlertView.h"
+#import "TGLoadFailureView.h"
 
 static NSString *TGStatsValueText(double value) {
 	return (value == floor(value))
@@ -133,7 +133,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 #pragma mark - loading
 
 - (void)showLoadError {
-	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGStr_Stats_LoadFailed()];
 }
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {

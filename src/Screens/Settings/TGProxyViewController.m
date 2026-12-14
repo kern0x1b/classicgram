@@ -59,13 +59,7 @@ static NSString *TGProxyServerLine(TDAddedProxy *added) {
 }
 
 static void TGProxyShowError(TDError *error) {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
-						 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Proxy() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 #pragma mark - the add / edit form

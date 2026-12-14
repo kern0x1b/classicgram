@@ -35,6 +35,7 @@
 #import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kInfoCaptionAlertTag = 71;
 static const NSInteger kInfoQuoteOutdatedAlertTag = 126;
@@ -620,11 +621,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)showLoadFailureWithCompletion:(void (^)(NSError *error))completion {
 	[self applyGraph:nil completion:completion];
-	[[[TGAlertView alloc] initWithTitle:@""
-								message:TGStr_Login_UnknownError()
-							   delegate:nil
-					  cancelButtonTitle:TGStr_Common_OK()
-					  otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGStr_Stats_Graph_LoadFailed()];
 }
 
 - (void)applyGraph:(TDStatisticalGraph *)graph completion:(void (^)(NSError *error))completion {
