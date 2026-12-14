@@ -36,22 +36,22 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 
 @implementation TGMediaViewController (Table)
 
-- (NSDictionary *)itemWithMessageId:(int64_t)messageId {
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+- (id)itemWithMessageId:(int64_t)messageId {
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return item;
 	}
 	return nil;
 }
 
 - (void)openItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaListItem *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self openItem:item];
 }
 
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaListItem *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self showDetailsForItem:item];
 }
