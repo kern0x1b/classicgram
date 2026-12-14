@@ -1039,13 +1039,9 @@
 	if (!image)
 		return;
 
-	// The flag is read and cleared here, before the work starts, so a pick that fails to encode
-	// cannot leave it set and turn the next ordinary pick into a public photo. The completion
-	// below uses the local copy, never the property.
 	BOOL asPublic = self.pickingPublicPhoto;
 	self.pickingPublicPhoto = NO;
 
-	// Resize and encode off the main thread; the upload starts on main once the file is written.
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
 		[NSString stringWithFormat:@"tg-profile-photo-%@.jpg", [[NSUUID UUID] UUIDString]]];
 	TGStageEncodedFile(^NSData * {

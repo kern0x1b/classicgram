@@ -1,12 +1,6 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
--- Every TDLib object in the app is a generated TD class. A raw "@type" key, read or written or
--- spelled in a dictionary literal, is a request or a read that bypasses the typed layer, so it
--- may only appear in the runtime that the generated classes are built on (src/Wire/TD). Outside
--- it the count per file may only go down: scripts/baselines/tdlib-raw-access.txt holds today's
--- counts, and a file with more raw keys than its baseline, or fewer (the baseline is stale), fails.
-
 local RAW_KEY = [==[@"@type"]==]
 local BASELINE = path.join("scripts", "baselines", "tdlib-raw-access.txt")
 local RUNTIME = {"Wire/TD/"}
@@ -18,7 +12,6 @@ local function is_runtime(relative)
     return false
 end
 
--- Lines carrying a raw key, one entry per occurrence, so the report can point at each.
 local function raw_sites(text)
     local sites = {}
     for _, m in ipairs(regex.finditer(RAW_KEY, text, "")) do
@@ -41,7 +34,6 @@ local function read_baseline(file)
     return counts
 end
 
--- Returns the files whose raw-key count differs from the baseline, with the sites to show.
 local function compare(counts, baseline)
     local grew, shrank = {}, {}
     local names = {}

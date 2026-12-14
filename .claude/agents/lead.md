@@ -10,7 +10,7 @@ The rules are `AGENTS.md`. Work goes through issues and pull requests, checked f
 
 ## Direction
 
-1. The client works on the iPhone 4S and iPad on iOS 6 as the product decisions in `AGENTS.md` say; changing one of them is the owner's call.
+1. The client works on armv7 iPhones and iPads on iOS 6 as the product decisions in `AGENTS.md` say; changing one of them is the owner's call.
 2. A5 speed and memory are part of correctness: main-thread stalls are bugs, and a change on a hot path carries a before and after measurement.
 
 ## Start
