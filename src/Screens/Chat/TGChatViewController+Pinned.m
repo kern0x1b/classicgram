@@ -392,7 +392,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 									 return;
 								 }
 								 if (error != nil || fetched == nil) {
-									 [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotJumpToMessage() message:nil];
+									 [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotJumpToMessage() message:TGStr_Alert_Message_TryAgain()];
 									 return;
 								 }
 								 if ([strongSelf scrollToMessageId:messageId])
