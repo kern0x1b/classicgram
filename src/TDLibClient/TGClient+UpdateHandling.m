@@ -291,7 +291,6 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		[styles addObject:@{@"name" : name, @"title" : title}];
 	}
 	self.textCompositionStyles = styles;
-	[TGAiWritingStylesDidChange postObject:nil];
 }
 
 - (void)dispatchChatMemberUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
