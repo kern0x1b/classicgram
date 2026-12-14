@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChatBoostSlot;
 @class TDError;
 @class TDStatisticalGraph;
+@class TGDiscussionCandidate;
 @class TGStatisticsGraph;
 
 @interface TGClient (Channels)
@@ -24,7 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)discussionGroupForChannel:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))completion;
 
-- (void)suitableDiscussionChatsWithCompletion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
+- (void)suitableDiscussionChatsWithCompletion:(void (^ _Nullable)(NSArray<TGDiscussionCandidate *> *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
