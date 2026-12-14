@@ -150,7 +150,7 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeWiFi),
 		TGAutoDownloadNetworkType(TDNetworkTypeKindNetworkTypeOther)
 	];
-	[self applyAutoDownloadPresetNamed:enabled ? @"low" : @"high" toNetworks:networks completion:completion];
+	[self applyAutoDownloadPreset:enabled ? TGAutoDownloadPresetLow : TGAutoDownloadPresetHigh toNetworks:networks completion:completion];
 }
 
 #pragma mark - diagnostics

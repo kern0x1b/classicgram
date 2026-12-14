@@ -3,6 +3,7 @@
 #import "TGStoryService.h"
 #import "TGPreferences.h"
 #import "TDError.h"
+#import "TDNetworkType.h"
 #import "TGStorySettingsViewController.h"
 #import "TGStoryListViewController.h"
 #import "TGAccountManager.h"
@@ -25,13 +26,13 @@
 @property (nonatomic, assign) NSInteger exceptionCount;
 - (void)loadCounts;
 - (NSString *)reactionSource;
-- (BOOL)preloadOnNetwork:(NSString *)type;
-- (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion;
+- (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind;
+- (void)setPreloadOnNetwork:(TDNetworkTypeKind)kind on:(BOOL)on completion:(void (^)(BOOL success))completion;
 - (void)showMessage:(NSString *)message;
 @end
 
-static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
-	if ([type isEqualToString:@"mobile"])
+static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
+	if (kind == TDNetworkTypeKindNetworkTypeMobile)
 		[TGPreferences setStoryPreloadOnMobile:on];
 	else
 		[TGPreferences setStoryPreloadOnWifi:on];
@@ -57,8 +58,8 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 	content.closeFriendsText = [NSString stringWithFormat:@"%d", (int)self.closeFriendsCount];
 	content.exceptionCountText = [NSString stringWithFormat:@"%d", (int)self.exceptionCount];
 	content.hiddenCountText = [NSString stringWithFormat:@"%d", (int)self.hiddenCount];
-	content.preloadOnMobile = [self preloadOnNetwork:@"mobile"];
-	content.preloadOnWifi = [self preloadOnNetwork:@"wifi"];
+	content.preloadOnMobile = [self preloadOnNetwork:TDNetworkTypeKindNetworkTypeMobile];
+	content.preloadOnWifi = [self preloadOnNetwork:TDNetworkTypeKindNetworkTypeWiFi];
 	content.reactionSourceTitle = [self reactionSourceTitle];
 	return content;
 }
@@ -111,16 +112,16 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 	return TGStr_PrivacySettings_LastSeenEverybody();
 }
 
-- (BOOL)preloadOnNetwork:(NSString *)type {
-	if ([type isEqualToString:@"mobile"])
+- (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind {
+	if (kind == TDNetworkTypeKindNetworkTypeMobile)
 		return [TGPreferences storyPreloadOnMobile];
 	return [TGPreferences storyPreloadOnWifi];
 }
 
-- (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[TGStoryService setStoryPreloading:on onNetwork:type completion:^(TDError *error) {
+- (void)setPreloadOnNetwork:(TDNetworkTypeKind)kind on:(BOOL)on completion:(void (^)(BOOL success))completion {
+	[TGStoryService setStoryPreloading:on onNetwork:kind completion:^(TDError *error) {
 		if (error == nil) {
-			TGStorePreloadOnNetwork(on, type);
+			TGStorePreloadOnNetwork(on, kind);
 			completion(YES);
 			return;
 		}
@@ -134,11 +135,11 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 }
 
 - (void)setPreloadOnMobile:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[self setPreloadOnNetwork:@"mobile" on:on completion:completion];
+	[self setPreloadOnNetwork:TDNetworkTypeKindNetworkTypeMobile on:on completion:completion];
 }
 
 - (void)setPreloadOnWifi:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[self setPreloadOnNetwork:@"wifi" on:on completion:completion];
+	[self setPreloadOnNetwork:TDNetworkTypeKindNetworkTypeWiFi on:on completion:completion];
 }
 
 - (void)askReactionSource {

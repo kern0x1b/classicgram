@@ -37,12 +37,10 @@ typedef NS_ENUM(NSInteger, TGDataSaverRestore) {
 	TGDataSaverRestoreUnsavedPreset,
 };
 
-static NSString *const TGDataSaverUnsavedPresetName = @"high";
-
-static TGDataSaverRestore TGDataSaverRestoreFor(TDAutoDownloadSettings *customSettings, NSString *presetName) {
+static TGDataSaverRestore TGDataSaverRestoreFor(TDAutoDownloadSettings *customSettings, TGAutoDownloadPreset preset) {
 	if (customSettings)
 		return TGDataSaverRestoreCustomSettings;
-	if (presetName)
+	if (preset != TGAutoDownloadPresetNone)
 		return TGDataSaverRestorePreset;
 	return TGDataSaverRestoreUnsavedPreset;
 }
@@ -167,21 +165,19 @@ static NSArray *TGDataArchiveTitles(void) {
 		[defaults setObject:([current isKindOfClass:[NSDictionary class]] ? current : @{})
 					 forKey:TGSettingsSavedPresetsKey];
 		NSMutableDictionary *customSettings = [NSMutableDictionary dictionary];
-		for (NSString *kind in [TGAutoDownloadPresets networkKinds]) {
-			NSString *name = ([current isKindOfClass:[NSDictionary class]] && [current[kind] isKindOfClass:[NSString class]])
-				? current[kind]
-				: nil;
-			if (name)
+		for (NSNumber *kindValue in [TGAutoDownloadPresets networkKinds]) {
+			TDNetworkTypeKind kind = (TDNetworkTypeKind)kindValue.integerValue;
+			if ([TGAutoDownloadPresets presetForNetwork:kind] != TGAutoDownloadPresetNone)
 				continue;
-			TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(kind)];
+			TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(kind)];
 			if (settings)
-				customSettings[kind] = [settings jsonRepresentation];
+				customSettings[TGAutoDownloadNetworkNameForKind(kind)] = [settings jsonRepresentation];
 		}
 		[defaults setObject:customSettings forKey:TGSettingsSavedCustomSettingsKey];
 		[defaults synchronize];
-		for (NSString *kind in [TGAutoDownloadPresets networkKinds])
-			[TGAutoDownloadPresets rememberPreset:@"low" forNetwork:kind];
-		[TGSettingsService applyAutoDownloadPresetNamed:@"low"
+		for (NSNumber *kindValue in [TGAutoDownloadPresets networkKinds])
+			[TGAutoDownloadPresets rememberPreset:TGAutoDownloadPresetLow forNetwork:(TDNetworkTypeKind)kindValue.integerValue];
+		[TGSettingsService applyAutoDownloadPreset:TGAutoDownloadPresetLow
 										 toNetworks:[TGAutoDownloadPresets networkTypes]
 										 completion:^(TDError *error) {
 			if (error)
@@ -210,26 +206,28 @@ static NSArray *TGDataArchiveTitles(void) {
 			reportFailure();
 	};
 
-	for (NSString *kind in kinds) {
-		TDAutoDownloadSettings *customSettings = TGAutoDownloadSettingsFromStored(savedCustom[kind]);
-		NSString *presetName = saved[kind];
-		TDNetworkType *type = TGAutoDownloadNetworkTypeNamed(kind);
-		switch (TGDataSaverRestoreFor(customSettings, presetName)) {
+	for (NSNumber *kindValue in kinds) {
+		TDNetworkTypeKind kind = (TDNetworkTypeKind)kindValue.integerValue;
+		NSString *key = TGAutoDownloadNetworkNameForKind(kind);
+		TDAutoDownloadSettings *customSettings = TGAutoDownloadSettingsFromStored(savedCustom[key]);
+		TGAutoDownloadPreset preset = TGAutoDownloadPresetNamed(saved[key]);
+		TDNetworkType *type = TGAutoDownloadNetworkType(kind);
+		switch (TGDataSaverRestoreFor(customSettings, preset)) {
 			case TGDataSaverRestoreCustomSettings:
-				[TGAutoDownloadPresets rememberPreset:nil forNetwork:kind];
+				[TGAutoDownloadPresets rememberPreset:TGAutoDownloadPresetNone forNetwork:kind];
 				[TGSettingsService setAutoDownloadSettings:customSettings
 												forNetwork:type
 												completion:finishOne];
 				break;
 			case TGDataSaverRestorePreset:
-				[TGAutoDownloadPresets rememberPreset:presetName forNetwork:kind];
-				[TGSettingsService applyAutoDownloadPresetNamed:presetName
+				[TGAutoDownloadPresets rememberPreset:preset forNetwork:kind];
+				[TGSettingsService applyAutoDownloadPreset:preset
 													toNetworks:@[ type ]
 													completion:finishOne];
 				break;
 			case TGDataSaverRestoreUnsavedPreset:
-				[TGAutoDownloadPresets rememberPreset:TGDataSaverUnsavedPresetName forNetwork:kind];
-				[TGSettingsService applyAutoDownloadPresetNamed:TGDataSaverUnsavedPresetName
+				[TGAutoDownloadPresets rememberPreset:TGAutoDownloadPresetHigh forNetwork:kind];
+				[TGSettingsService applyAutoDownloadPreset:TGAutoDownloadPresetHigh
 													toNetworks:@[ type ]
 													completion:finishOne];
 				break;
