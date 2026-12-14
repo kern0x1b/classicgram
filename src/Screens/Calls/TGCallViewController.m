@@ -140,6 +140,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	}
 
 	TGCallLayout *layout = [TGCallLayout layoutForBounds:self.view.bounds retinaPixel:retinaPixel];
+	self.callLayout = layout;
 
 	self.remoteVideoContainer = [[UIView alloc] initWithFrame:self.view.bounds];
 	self.remoteVideoContainer.backgroundColor = [UIColor blackColor];
@@ -628,13 +629,11 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	statusFrame.origin.y = CGRectGetMaxY(nameFrame) + 2;
 	[UIView animateWithDuration:0.2 animations:^{
 		self.avatarView.alpha = 0.0f;
-		self.nameLabel.frame = nameFrame;
-		self.statusLabel.frame = statusFrame;
+		self.nameLabel.frame = layout.ratingNameFrame;
+		self.statusLabel.frame = layout.ratingStatusFrame;
 	}];
 
-	CGFloat top = CGRectGetMaxY(statusFrame) + 12;
-	self.ratingView = [[TGCallRatingView alloc] initWithFrame:
-			CGRectMake(0, top, b.size.width, b.size.height - top)];
+	self.ratingView = [[TGCallRatingView alloc] initWithFrame:layout.ratingPanelFrame];
 	self.ratingView.delegate = self;
 	self.ratingView.alpha = 0.0f;
 	[self.view addSubview:self.ratingView];
@@ -764,7 +763,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	if (editing) {
 		if (self.keyboardShift > 0)
 			return;
-		CGFloat needed = CGRectGetMaxY(self.view.bounds) - 216 - (ratingView.commentBottom + 8);
+		CGFloat needed = CGRectGetMaxY(self.view.bounds) - self.callLayout.keyboardHeight - (ratingView.commentBottom + 8);
 		if (needed >= 0)
 			return;
 		self.keyboardShift = -needed;
