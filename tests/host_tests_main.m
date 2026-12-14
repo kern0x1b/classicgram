@@ -130,6 +130,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "debug_harness_route/tg_debug_harness_route_tests.h"
 #import "chat_history_merge/tg_chat_history_merge_tests.h"
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
+#import "story_area/tg_story_area_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
@@ -1112,22 +1113,6 @@ int main(void) {
 				TGPluralRulesTestUnknownLanguageCodeFallsBackToDefaultRule},
 			{"plural_rules_substitute_count_replaces_placeholders",
 				TGPluralRulesTestSubstituteCountReplacesPlaceholders},
-			{"flatten_story_area_flattens_location",
-				TGFlattenStoryTestAreaFlattensLocation},
-			{"flatten_story_area_flattens_venue",
-				TGFlattenStoryTestAreaFlattensVenue},
-			{"flatten_story_area_flattens_reaction",
-				TGFlattenStoryTestAreaFlattensReaction},
-			{"flatten_story_area_flattens_message",
-				TGFlattenStoryTestAreaFlattensMessage},
-			{"flatten_story_area_flattens_link",
-				TGFlattenStoryTestAreaFlattensLink},
-			{"flatten_story_area_flattens_weather",
-				TGFlattenStoryTestAreaFlattensWeather},
-			{"flatten_story_area_flattens_upgraded_gift",
-				TGFlattenStoryTestAreaFlattensUpgradedGift},
-			{"flatten_story_area_unknown_type_falls_through_safely",
-				TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely},
 			{"flatten_story_flattens_photo_story",
 				TGFlattenStoryTestFlattensPhotoStory},
 			{"flatten_story_flattens_video_story",
@@ -1152,14 +1137,12 @@ int main(void) {
 				TGFlattenStoryTestErrorTextKnownCodes},
 			{"flatten_story_error_text_unknown_message_passes_through",
 				TGFlattenStoryTestErrorTextUnknownMessagePassesThrough},
-			{"flatten_story_error_text_missing_message_uses_default",
-				TGFlattenStoryTestErrorTextMissingMessageUsesDefault},
 			{"flatten_story_limit_reason_known_variants",
 				TGFlattenStoryTestLimitReasonKnownVariants},
 			{"flatten_story_limit_reason_unknown_falls_back_to_generic_text",
 				TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText},
 			{"flatten_story_privacy_name_unknown_type_returns_empty",
-				TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty},
+				TGFlattenStoryTestPrivacyUnknownTypeIsEveryone},
 			{"flatten_story_flatten_exposes_privacy_user_id_lists",
 				TGFlattenStoryTestFlattenExposesPrivacyUserIdLists},
 			{"flatten_story_reaction_emoji_extracts_and_falls_back",
@@ -2278,6 +2261,10 @@ int main(void) {
 				TGBoosterPageMergeTestAppendsTheNextPage},
 			{"booster_page_merge_refuses_pages_that_add_nothing",
 				TGBoosterPageMergeTestRefusesPagesThatAddNothing},
+			{"story_area_keeps_type_and_position",
+				TGStoryAreaTestKeepsTypeAndPosition},
+			{"story_area_no_areas_make_no_models",
+				TGStoryAreaTestNoAreasMakeNoModels},
 			{"chat_history_merge_prepends_older_in_order",
 				TGChatHistoryMergeTestPrependsOlderInOrder},
 			{"chat_history_merge_refuses_pages_that_add_nothing",

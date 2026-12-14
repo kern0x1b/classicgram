@@ -12,6 +12,7 @@
 #import "TGClient+Stories.h"
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryArea.h"
 #import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -255,7 +256,7 @@
 
 - (BOOL)handleAreaTapOnPage:(TGStoryPage *)page atPoint:(CGPoint)point {
 	CGPoint local = [self.view convertPoint:point toView:page];
-	TDStoryArea *area = [page areaAtPoint:local];
+	TGStoryArea *area = [page areaAtPoint:local];
 	if (area == nil)
 		return NO;
 
@@ -290,7 +291,8 @@
 		if (venueProvider.length > 0 && venueId.length > 0) {
 			[self presentVenueAreaOptionsWithLatitude:latitude longitude:longitude title:title
 											 provider:venueProvider
-											  venueId:venueId];
+											  venueId:venueId
+											   anchor:[page convertRect:CGRectMake(point.x, point.y, 1, 1) toView:self.view]];
 		} else {
 			[self openAreaMapAtLatitude:latitude longitude:longitude title:title];
 		}
@@ -335,7 +337,8 @@
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude
 									  title:(NSString *)title
 								   provider:(NSString *)provider
-									venueId:(NSString *)venueId {
+									venueId:(NSString *)venueId
+									 anchor:(CGRect)anchor {
 	NSArray *actions = [NSArray arrayWithObjects:
 			[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:@"maps"],
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:@"search"],
@@ -354,7 +357,7 @@
 	};
 	NSString *sheetTitle = title.length > 0 ? title : nil;
 	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:sheetTitle actions:actions actionBlock:chosen target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:anchor inView:self.view];
 }
 
 - (void)openAreaMessageInChat:(int64_t)chatId messageId:(int64_t)messageId {

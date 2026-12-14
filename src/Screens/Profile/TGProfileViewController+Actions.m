@@ -705,8 +705,8 @@
 }
 
 - (void)handleStoryPrivacySheetIndex:(NSInteger)index {
-	NSArray *values = @[ @"everyone", @"contacts", @"closeFriends" ];
-	if (index < 0 || index >= (NSInteger)values.count)
+	const TGStoryPrivacy values[] = { TGStoryPrivacyEveryone, TGStoryPrivacyContacts, TGStoryPrivacyCloseFriends };
+	if (index < 0 || index >= (NSInteger)(sizeof(values) / sizeof(values[0])))
 		return;
 	self.storyPrivacy = values[index];
 	[self askStoryCaption];

@@ -24,10 +24,6 @@ static NSArray *TGStoryTestStories(NSArray *list) {
 	return TGStoriesPresentation(stories);
 }
 
-static NSDictionary *TGStoryTestArea(NSDictionary *raw) {
-	return TGStoryAreaPresentation([TDStoryArea objectWithJSON:raw]);
-}
-
 static NSDictionary *TGStoryTestAlbum(NSDictionary *raw) {
 	return TGStoryAlbumPresentation([TDStoryAlbum objectWithJSON:raw]);
 }
@@ -40,7 +36,7 @@ static NSString *TGStoryTestReactionEmoji(NSDictionary *raw) {
 	return TGStoryReactionEmojiOf([TDReactionType objectWithJSON:raw]);
 }
 
-static NSString *TGStoryTestPrivacy(NSDictionary *settings) {
+static NSNumber *TGStoryTestPrivacy(NSDictionary *settings) {
 	NSMutableDictionary *raw = [NSMutableDictionary dictionaryWithObject:@1 forKey:@"id"];
 	if (settings)
 		raw[@"privacy_settings"] = settings;
@@ -50,194 +46,6 @@ static NSString *TGStoryTestPrivacy(NSDictionary *settings) {
 static NSNumber *TGStoryTestPhotoId(NSDictionary *photo) {
 	NSDictionary *content = TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : photo ?: @{}});
 	return TGStoryTestStory(@{@"id" : @1, @"content" : content})[@"photoId"];
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{
-			@"x_percentage" : @10.0,
-			@"y_percentage" : @20.0,
-			@"width_percentage" : @30.0,
-			@"height_percentage" : @40.0,
-			@"rotation_angle" : @5.0,
-			@"corner_radius_percentage" : @2.0,
-		}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeLocation", @{
-			@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @37.5, @"longitude" : @-122.4}),
-			@"address" : TDFixtureJSON(@"locationAddress", @{ @"city" : @"Springfield"}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"location"],
-			"a storyAreaTypeLocation must flatten with kind \"location\"");
-	TGTestExpectEqualDouble(&outcome, [flat[@"latitude"] doubleValue], 37.5, 0.0001,
-			"a location area's latitude must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"longitude"] doubleValue], -122.4, 0.0001,
-			"a location area's longitude must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Springfield"],
-			"a location area's title must come from address.city");
-	TGTestExpectEqualDouble(&outcome, [flat[@"x"] doubleValue], 10.0, 0.0001,
-			"a location area's x position must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"width"] doubleValue], 30.0, 0.0001,
-			"a location area's width must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeVenue", @{
-			@"venue" : TDFixtureJSON(@"venue", @{
-				@"title" : @"Coffee Shop",
-				@"provider" : @"foursquare",
-				@"id" : @"venue123",
-				@"location" : TDFixtureJSON(@"location", @{ @"latitude" : @1.0, @"longitude" : @2.0}),
-			}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"venue"],
-			"a storyAreaTypeVenue must flatten with kind \"venue\"");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Coffee Shop"],
-			"a venue area's title must come from venue.title");
-	TGTestExpectTrue(&outcome, [flat[@"venueProvider"] isEqualToString:@"foursquare"],
-			"a venue area's provider must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"venueId"] isEqualToString:@"venue123"],
-			"a venue area's id must round-trip");
-	TGTestExpectEqualDouble(&outcome, [flat[@"latitude"] doubleValue], 1.0, 0.0001,
-			"a venue area's latitude must come from its nested location");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeSuggestedReaction", @{
-			@"reaction_type" : TDFixtureJSON(@"reactionTypeEmoji", @{ @"emoji" : @"\U0001F525"}),
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"reaction"],
-			"a storyAreaTypeSuggestedReaction must flatten with kind \"reaction\"");
-	TGTestExpectTrue(&outcome, [flat[@"emoji"] isEqualToString:@"\U0001F525"],
-			"a reaction area's emoji must round-trip from reaction_type.emoji");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeMessage", @{
-			@"chat_id" : @9001,
-			@"message_id" : @123456,
-		}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"message"],
-			"a storyAreaTypeMessage must flatten with kind \"message\"");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"chatId"] longLongValue], 9001,
-			"a message area's chat id must round-trip");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"messageId"] longLongValue], 123456,
-			"a message area's message id must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://example.com"}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"link"],
-			"a storyAreaTypeLink must flatten with kind \"link\"");
-	TGTestExpectTrue(&outcome, [flat[@"url"] isEqualToString:@"https://example.com"],
-			"a link area's url must round-trip");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeWeather", @{ @"emoji" : @"\U00002600", @"temperature" : @21.6}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"weather"],
-			"a storyAreaTypeWeather must flatten with kind \"weather\"");
-	TGTestExpectTrue(&outcome, [flat[@"emoji"] isEqualToString:@"\U00002600"],
-			"a weather area's emoji must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"22°"],
-			"a weather area's title must be its temperature rounded to a whole degree");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : TDFixtureJSON(@"storyAreaTypeUpgradedGift", @{ @"gift_name" : @"Golden Star"}),
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"gift"],
-			"a storyAreaTypeUpgradedGift must flatten with kind \"gift\"");
-	TGTestExpectTrue(&outcome, [flat[@"title"] isEqualToString:@"Golden Star"],
-			"an upgraded gift area's title must come from gift_name");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"storyArea", @{
-		@"position" : TDFixtureJSON(@"areaPosition", @{}),
-		@"type" : @{@"@type" : @"storyAreaTypeSomethingFuture"},
-	});
-
-	NSDictionary *flat = TGStoryTestArea(raw);
-
-	TGTestExpectTrue(&outcome, flat != nil,
-			"an unrecognised area type must still flatten to a dictionary, not nil");
-	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"unsupported"],
-			"an unrecognised area type must flatten with kind \"unsupported\"");
-	TGTestExpectTrue(&outcome, [flat[@"url"] isEqualToString:@""],
-			"an unsupported area must default its url to an empty string, not crash");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"latitude"] longLongValue], 0,
-			"an unsupported area must default its latitude to zero");
-
-	return outcome;
 }
 
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
@@ -274,8 +82,8 @@ TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void) {
 			"a story posted by a user sender must expose that user id as senderId");
 	TGTestExpectTrue(&outcome, [flat[@"caption"] isEqualToString:@"hi there"],
 			"a story's caption text must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"privacy"] isEqualToString:@"everyone"],
-			"a storyPrivacySettingsEveryone story must flatten with privacy \"everyone\"");
+	TGTestExpectTrue(&outcome, [flat[@"privacy"] integerValue] == TGStoryPrivacyEveryone,
+			"a storyPrivacySettingsEveryone story must flatten with the everyone privacy");
 	TGTestExpectTrue(&outcome, flat[@"videoId"] == nil,
 			"a photo story must not carry a videoId key at all");
 
@@ -363,39 +171,6 @@ TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void) {
 	NSDictionary *plainFlat = TGStoryTestStory(notReposted);
 	TGTestExpectTrue(&outcome, [plainFlat[@"repostFrom"] isEqualToString:@""],
 			"a story with no repost_info must default repostFrom to an empty string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = TDFixtureJSON(@"story", @{
-		@"id" : @782,
-		@"poster_chat_id" : @2001,
-		@"content" : TDFixtureJSON(@"storyContentPhoto", @{ @"photo" : TDFixtureJSON(@"photo", @{ @"sizes" : @[]})}),
-		@"areas" : @[
-			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"areaPosition", @{}),
-				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://a.example"}),
-			}),
-			@"not a dictionary",
-			TDFixtureJSON(@"storyArea", @{
-				@"position" : TDFixtureJSON(@"areaPosition", @{}),
-				@"type" : TDFixtureJSON(@"storyAreaTypeLink", @{ @"url" : @"https://b.example"}),
-			}),
-		],
-	});
-
-	NSDictionary *flat = TGStoryTestStory(raw);
-	NSArray *areas = flat[@"areas"];
-
-	TGTestExpectEqualInteger(&outcome, areas.count, 2,
-			"a malformed area entry inside the areas array must be dropped, not crash the whole story");
-	TGTestExpectTrue(&outcome, [areas[0][@"url"] isEqualToString:@"https://a.example"],
-			"the first valid area must survive in order");
-	TGTestExpectTrue(&outcome, [areas[1][@"url"] isEqualToString:@"https://b.example"],
-			"the second valid area must survive in order after the malformed one is skipped");
 
 	return outcome;
 }
@@ -616,15 +391,15 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void) {
+TGTestOutcome TGFlattenStoryTestPrivacyUnknownTypeIsEveryone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(@{@"@type" : @"storyPrivacySettingsSomethingFuture"}) isEqualToString:@""],
-			"an unrecognised TDLib privacy variant must name back to an empty string, not crash");
+			[TGStoryTestPrivacy(@{@"@type" : @"storyPrivacySettingsSomethingFuture"}) integerValue] == TGStoryPrivacyEveryone,
+			"an unrecognised TDLib privacy variant must fall back to everyone, not crash");
 	TGTestExpectTrue(&outcome,
-			[TGStoryTestPrivacy(nil) isEqualToString:@""],
-			"a nil privacy settings dictionary must name back to an empty string, not crash");
+			[TGStoryTestPrivacy(nil) integerValue] == TGStoryPrivacyEveryone,
+			"a nil privacy settings dictionary must fall back to everyone, not crash");
 
 	return outcome;
 }

@@ -1,4 +1,5 @@
 #import "TGStoryPostOptionsController.h"
+#import "TGStoryAudience.h"
 
 @class UIImage;
 
@@ -10,7 +11,7 @@
 @property (nonatomic, assign) BOOL premium;
 
 @property (nonatomic, copy) NSString *caption;
-@property (nonatomic, copy) NSString *privacy;
+@property (nonatomic, assign) TGStoryPrivacy privacy;
 @property (nonatomic, copy) NSArray *userIds;
 @property (nonatomic, assign) NSInteger period;
 @property (nonatomic, assign) BOOL toProfile;

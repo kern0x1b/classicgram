@@ -20,23 +20,23 @@
 TGTestOutcome TGStoriesTestPrivacySettingsKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStoryPrivacySettings *closeFriends = TGStoryPrivacySettingsFor(@"closeFriends", nil);
+	TDStoryPrivacySettings *closeFriends = TGStoryPrivacySettingsFor(TGStoryPrivacyCloseFriends, nil);
 	TGTestExpectTrue(&outcome, closeFriends.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends,
 			"the close friends choice builds the close friends settings");
 
-	TDStoryPrivacySettings *selected = TGStoryPrivacySettingsFor(@"selected", @[@1001, @1002]);
+	TDStoryPrivacySettings *selected = TGStoryPrivacySettingsFor(TGStoryPrivacySelected, @[@1001, @1002]);
 	TGTestExpectTrue(&outcome, selected.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers,
 			"the selected choice builds the selected users settings");
 	TGTestExpectEqualInteger(&outcome, ((TDStoryPrivacySettingsSelectedUsers *)selected).userIds.count, 2,
 			"the selected choice carries the given user ids");
 
-	TDStoryPrivacySettings *contacts = TGStoryPrivacySettingsFor(@"contacts", @[@1003]);
+	TDStoryPrivacySettings *contacts = TGStoryPrivacySettingsFor(TGStoryPrivacyContacts, @[@1003]);
 	TGTestExpectTrue(&outcome, contacts.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsContacts,
 			"the contacts choice builds the contacts settings");
 	TGTestExpectEqualInteger(&outcome, ((TDStoryPrivacySettingsContacts *)contacts).exceptUserIds.count, 1,
 			"the contacts choice carries the given user ids as exceptions");
 
-	TDStoryPrivacySettings *everyone = TGStoryPrivacySettingsFor(@"everyone", nil);
+	TDStoryPrivacySettings *everyone = TGStoryPrivacySettingsFor(TGStoryPrivacyEveryone, nil);
 	TGTestExpectTrue(&outcome, everyone.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone,
 			"the everyone choice builds the everyone settings");
 
