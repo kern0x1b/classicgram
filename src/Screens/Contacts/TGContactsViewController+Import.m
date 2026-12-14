@@ -5,7 +5,7 @@
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGContactsProgressWindow.h"
+#import "TGProgressHUD.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
 #import "TGInviteFriendsViewController.h"
@@ -240,8 +240,8 @@
 		return;
 	}
 	self.buildingInviteList = YES;
-	self.progress = [[TGContactsProgressWindow alloc] init];
-	[self.progress show];
+	self.progress = [TGProgressHUD showInView:self.tabBarController.view ?: self.navigationController.view
+									 blocking:YES];
 
 	__weak typeof(self) weakSelf = self;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {

@@ -11,6 +11,7 @@
 @class TDLinkPreviewOptions;
 @class TDChatActionBar;
 @class TDError;
+@class TGProgressHUD;
 @class TDMessage;
 @class TDQuickReplyShortcut;
 @class TDUser;
@@ -389,9 +390,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *senderAvatarsRequested;
 @property (nonatomic, strong) NSMutableDictionary *senderChatAvatars;
 @property (nonatomic, strong) NSMutableSet *senderChatAvatarsRequested;
-@property (nonatomic, strong) UIView *downloadHUD;
-@property (nonatomic, strong) UIActivityIndicatorView *downloadSpinner;
-@property (nonatomic, strong) UILabel *downloadPercent;
+@property (nonatomic, strong) TGProgressHUD *downloadHUD;
 @property (nonatomic, assign) long long downloadingFileId;
 @property (nonatomic, strong) CLLocationManager *locationManager;
 @property (nonatomic, strong) EKEventStore *eventStore;

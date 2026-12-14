@@ -18,6 +18,7 @@
 #import "TGReachabilityMonitor.h"
 #import "TGSettingsService.h"
 #import "TGAutoDownloadSettings.h"
+#import "TGProgressHUD.h"
 
 static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	NSString *liveKind = [TGReachabilityMonitor shared].currentNetworkTypeKind;
@@ -39,41 +40,8 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	[self endDownloadHUD];
 	self.downloadingFileId = fileId;
 
-	if (!self.downloadHUD) {
-		const CGFloat side = 100.0f;
-		self.downloadHUD = [[UIView alloc] initWithFrame:CGRectMake(0, 0, side, side)];
-		self.downloadHUD.backgroundColor = [UIColor colorWithWhite:0 alpha:0.7f];
-		self.downloadHUD.layer.cornerRadius = 12;
-		self.downloadHUD.userInteractionEnabled = NO;
-		self.downloadHUD.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
-			UIViewAutoresizingFlexibleRightMargin |
-			UIViewAutoresizingFlexibleTopMargin |
-			UIViewAutoresizingFlexibleBottomMargin;
-
-		self.downloadSpinner = [[UIActivityIndicatorView alloc]
-			initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
-		self.downloadSpinner.center = CGPointMake(side / 2, side / 2 - 8);
-		[self.downloadHUD addSubview:self.downloadSpinner];
-
-		self.downloadPercent = [[UILabel alloc] initWithFrame:
-				CGRectMake(0, side - 30, side, 20)];
-		self.downloadPercent.textAlignment = NSTextAlignmentCenter;
-		self.downloadPercent.font = [UIFont boldSystemFontOfSize:15];
-		self.downloadPercent.textColor = [UIColor whiteColor];
-		self.downloadPercent.backgroundColor = [UIColor clearColor];
-		[self.downloadHUD addSubview:self.downloadPercent];
-	}
-	self.downloadPercent.text = @"0%";
-	self.downloadHUD.center = CGPointMake(floor(self.view.bounds.size.width / 2),
-		floor(self.view.bounds.size.height / 2));
-	self.downloadHUD.alpha = 0.0f;
-	self.downloadHUD.hidden = NO;
-	[self.downloadSpinner startAnimating];
-	[self.view addSubview:self.downloadHUD];
-	[UIView animateWithDuration:0.3 delay:0.0
-						options:UIViewAnimationOptionBeginFromCurrentState
-					 animations:^{ self.downloadHUD.alpha = 1.0f; }
-					 completion:nil];
+	self.downloadHUD = [TGProgressHUD showInView:self.view blocking:NO];
+	self.downloadHUD.text = @"0%";
 
 	__weak typeof(self) weakSelf = self;
 	self.fileProgressObserverToken = [TGFileProgressDidChange
@@ -81,7 +49,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || payload.fileId != strongSelf.downloadingFileId)
 				return;
-			strongSelf.downloadPercent.text = [NSString stringWithFormat:@"%d%%",
+			strongSelf.downloadHUD.text = [NSString stringWithFormat:@"%d%%",
 				(int)(payload.progress * 100)];
 		}];
 }
@@ -98,20 +66,8 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self.fileProgressObserverToken];
 		self.fileProgressObserverToken = nil;
 	}
-	if (!self.downloadHUD || self.downloadHUD.hidden)
-		return;
-	UIView *hud = self.downloadHUD;
-	UIActivityIndicatorView *spinner = self.downloadSpinner;
-	[UIView animateWithDuration:0.3 delay:0.0
-		options:UIViewAnimationOptionBeginFromCurrentState
-		animations:^{ hud.alpha = 0.0f; }
-		completion:^(BOOL finished) {
-			if (!finished || hud.alpha > 0.01f)
-				return;
-			[spinner stopAnimating];
-			hud.hidden = YES;
-			[hud removeFromSuperview];
-		}];
+	[self.downloadHUD dismiss];
+	self.downloadHUD = nil;
 }
 
 - (NSRange)visiblePictureWindow {
