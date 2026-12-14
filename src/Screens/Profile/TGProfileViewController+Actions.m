@@ -57,45 +57,46 @@
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
 		if (!self.chatId || ![TGContactsService isSecretChat:self.chatId])
-			[items addObject:@{@"title" : TGStr_UserInfo_StartSecretChat(), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_StartSecretChat(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionStartSecretChat)}];
 		else
-			[items addObject:@{@"title" : TGStr_Profile_EncryptionKey(), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_Profile_EncryptionKey(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionEncryptionKey)}];
 	}
 	if (self.userId && self.contact) {
-		[items addObject:@{@"title" : TGStr_Profile_EditContact(), @"icon" : @"privacy"}];
-		[items addObject:@{@"title" : [self setCustomPhotoTitle], @"icon" : @"privacy"}];
-		[items addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Profile_EditContact(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionEditContact)}];
+		[items addObject:@{@"title" : [self setCustomPhotoTitle], @"icon" : @"privacy", @"action" : @(TGProfileMoreActionSetCustomPhoto)}];
+		[items addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionShareMyPhoneNumber)}];
 	}
 	if (!self.userId && self.chatId)
-		[items addObject:@{@"title" : TGStr_Report_Title_Group(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Report_Title_Group(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionReportGroup)}];
 	if (!self.userId && self.chatId && self.channelChat)
-		[items addObject:@{@"title" : TGStr_Premium_Limit_SimilarChatCount_Title(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Premium_Limit_SimilarChatCount_Title(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionSimilarChannels)}];
 	if (self.userId && [TGPreferenceFlags storiesEnabled])
-		[items addObject:@{@"title" : TGStr_PeerInfo_PaneStories(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_PaneStories(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionStories)}];
 	if (self.userId && self.recipientAcceptsGifts)
-		[items addObject:@{@"title" : TGStr_PeerInfo_Gifts_SendGift(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_Gifts_SendGift(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionSendGift)}];
 	if (self.userId && self.recipientAcceptsPremiumGift)
-		[items addObject:@{@"title" : TGStr_PeerInfo_GiftPremium(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_GiftPremium(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionGiftPremium)}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGStr_Profile_ExportVCard(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Profile_ExportVCard(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionExportVCard)}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGStr_ReportPeer_Report(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_ReportPeer_Report(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionReportUser)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGStr_UserInfo_ChangeWallpaper(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_UserInfo_ChangeWallpaper(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionChangeWallpaper)}];
 	if (self.userId && self.chatId)
-		[items addObject:@{@"title" : TGStr_Conversation_Theme(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Conversation_Theme(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionTheme)}];
 	if (self.chatId && (self.userId || self.canEditChat))
 		[items addObject:@{@"title" : [NSString stringWithFormat:@"%@ (%@)",
 			TGStr_PeerInfo_AutoremoveMessages(),
-			[self autoDeleteMenuSubtitle]], @"icon" : @"delete"}];
+			[self autoDeleteMenuSubtitle]], @"icon" : @"delete", @"action" : @(TGProfileMoreActionAutoRemove)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : (self.translatable ? TGStr_PeerInfo_DisableAutoTranslate() : TGStr_PeerInfo_EnableAutoTranslate()), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : (self.translatable ? TGStr_PeerInfo_DisableAutoTranslate() : TGStr_PeerInfo_EnableAutoTranslate()), @"icon" : @"chat", @"action" : @(TGProfileMoreActionAutoTranslate)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGStr_DialogList_ClearHistoryConfirmation(), @"icon" : @"delete"}];
+		[items addObject:@{@"title" : TGStr_DialogList_ClearHistoryConfirmation(), @"icon" : @"delete", @"action" : @(TGProfileMoreActionClearHistory)}];
 	if (self.userId)
 		[items addObject:@{@"title" : (self.blocked ? TGStr_Conversation_UnblockUser() : TGStr_Conversation_BlockUser()),
 			@"icon" : @"privacy",
-			@"destructive" : @YES}];
+			@"destructive" : @YES,
+			@"action" : @(TGProfileMoreActionBlockToggle)}];
 	if (!items.count)
 		return;
 
@@ -113,58 +114,76 @@
 	if ([title isEqualToString:@"Add to contacts"]) {
 		if (!self.userId)
 			return;
-		[self promptToAddContact];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Profile_EditContact()]) {
-		if (!self.userId)
+		case TGProfileMoreActionEditContact:
+			if (!self.userId)
+				return;
+			[self pushContactFormEditing:YES];
 			return;
-		[self pushContactFormEditing:YES];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Conversation_ShareMyPhoneNumber()]) {
-		if (!self.userId)
+		case TGProfileMoreActionShareMyPhoneNumber:
+			if (!self.userId)
+				return;
+			[self confirmShareMyPhoneNumber];
 			return;
-		[self confirmShareMyPhoneNumber];
-		return;
-	}
-
-	if ([title isEqualToString:[self setCustomPhotoTitle]]) {
-		[self showContactPhotoActions];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Report_Title_Group()]) {
-		self.reportChatId = self.chatId;
-		[self reportGroupWithOption:nil text:nil];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Premium_Limit_SimilarChatCount_Title()]) {
-		[self showSimilarChannels];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_ReportPeer_Report()]) {
-		[self reportUser];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_Gifts_SendGift()]) {
-		[self openGiftsPageOpeningCatalogue:YES];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_GiftPremium()]) {
-		if (!self.userId)
+		case TGProfileMoreActionSetCustomPhoto:
+			[self showContactPhotoActions];
 			return;
-		TGGiftPremiumViewController *gift = [[TGGiftPremiumViewController alloc]
-			initWithUserId:self.userId
-					  name:self.name];
-		[self.navigationController pushViewController:gift animated:YES];
-		return;
+		case TGProfileMoreActionReportGroup:
+			self.reportChatId = self.chatId;
+			[self reportGroupWithOption:nil text:nil];
+			return;
+		case TGProfileMoreActionSimilarChannels:
+			[self showSimilarChannels];
+			return;
+		case TGProfileMoreActionReportUser:
+			[self reportUser];
+			return;
+		case TGProfileMoreActionSendGift:
+			[self openGiftsPageOpeningCatalogue:YES];
+			return;
+		case TGProfileMoreActionGiftPremium: {
+			if (!self.userId)
+				return;
+			TGGiftPremiumViewController *gift = [[TGGiftPremiumViewController alloc]
+				initWithUserId:self.userId
+						  name:self.name];
+			[self.navigationController pushViewController:gift animated:YES];
+			return;
+		}
+		case TGProfileMoreActionStartSecretChat:
+			[self startSecretChat];
+			return;
+		case TGProfileMoreActionEncryptionKey:
+			[self openSecretChatInfo];
+			return;
+		case TGProfileMoreActionStories:
+			[self openStoriesList];
+			return;
+		case TGProfileMoreActionShareContact:
+			[self pushContactForwardPicker];
+			return;
+		case TGProfileMoreActionExportVCard:
+			[self exportContactVCard];
+			return;
+		case TGProfileMoreActionChangeWallpaper:
+			[self openChatBackground];
+			return;
+		case TGProfileMoreActionTheme:
+			[self openChatTheme];
+			return;
+		case TGProfileMoreActionAutoRemove:
+			[self showAutoDeleteActions];
+			return;
+		case TGProfileMoreActionAutoTranslate:
+			[self toggleChatTranslatable];
+			return;
+		case TGProfileMoreActionClearHistory:
+			[self confirmClearHistory];
+			return;
+		case TGProfileMoreActionBlockToggle:
+			if (!self.userId)
+				return;
+			[self toggleBlockedState];
+			return;
 	}
 
 	if ([title isEqualToString:TGStr_UserInfo_StartSecretChat()]) {
