@@ -7,7 +7,6 @@ local revenant = os.getenv("REVENANT_PATH") or ""
 if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
     printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
 end
--- The pin of revenant is the commit xmake-requires.lock records for this repository; REVENANT_PATH is a checkout of it.
 add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
 add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
@@ -32,17 +31,11 @@ local dependencies = {
     {"libyuv", "1971+2dd4257"},
     {"tdlib", "1.8.71"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
-    -- revenant's version is the one its pinned recipes list (xmake-requires.lock); "" leaves it out of the require string.
-    -- No configs here: a configs table in add_requires is part of the lock key (revenant@libcxx#5a7b3a05), which the
-    -- lock does not hold. libcxx's packaged=true comes from add_requireconfs below, which also reaches the top level.
     {"openssl", "", "revenant@"},
     {"libcxx", "", "revenant@"},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
--- The Backports come from the package, which carries every architecture of a universal app; the libraries named are
--- the ones the app links, and the package brings what they use. The configs sit in add_requires, as revenant's
--- out-of-tree guide has them: an add_requireconfs("backports") would replace the one the apple-ios include sets the SDK with.
 add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
 
 local packages = {}
@@ -217,16 +210,22 @@ target("TelegramSystemCall")
     end)
 target_end()
 
+local DAEMON_DIR = "/private/var/revenant/libexec"
+
 target("telegramd")
     add_rules("@addon/revenant/daemon")
     add_files("daemon/relaunch/src/telegramd.c")
     add_frameworks("CoreFoundation")
     add_cflags("-Os", "-Wall", "-Wextra")
     set_values("revenant.entitlements", "daemon/relaunch/entitlements.plist")
-    add_installfiles("daemon/relaunch/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
+    set_values("revenant.install", DAEMON_DIR)
+    set_configdir("$(builddir)/generated/telegramd")
+    add_configfiles("daemon/relaunch/com.kern0x1b.telegramd.plist.in", {filename = "com.kern0x1b.telegramd.plist",
+        pattern = "@(.-)@", variables = {DAEMON_BINARY = path.join(DAEMON_DIR, "telegramd")}})
+    add_installfiles("$(builddir)/generated/telegramd/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
     add_installfiles("daemon/relaunch/telegramd.conf", {prefixdir = "etc"})
     set_values("revenant.control", "daemon/relaunch/packaging/control")
-    set_values("revenant.version", "1.0")
+    set_values("revenant.version", "1.1")
     set_values("revenant.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
 target_end()
 
@@ -281,6 +280,7 @@ check("dead-declarations", {"xmake", "lua", "tools/lint/lint.lua","dead-declarat
 check("tdlib-type-names", {"xmake", "lua", "tools/lint/lint.lua","tdlib-type-names", "src"}, implementation)
 check("tdlib-request-fields", {"xmake", "lua", "tools/lint/lint.lua","tdlib-request-fields"}, wire)
 check("tdlib-int64-reads", {"xmake", "lua", "tools/lint/lint.lua","tdlib-int64-reads"}, wire)
+check("tdlib-raw-access", {"xmake", "lua", "tools/lint/lint.lua","tdlib-raw-access", "src"}, headers_and_implementation)
 check("topic-threading", {"xmake", "lua", "tools/lint/lint.lua","topic-threading", "src"}, wire)
 check("text-truncation", {"xmake", "lua", "tools/lint/lint.lua","text-truncation", "src"}, implementation)
 check("navbar-buttons", {"xmake", "lua", "tools/lint/lint.lua","navbar-buttons", "src"}, implementation)

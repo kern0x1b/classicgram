@@ -220,7 +220,6 @@ function main()
     expect(not contains(emit.header(m, parsed.by_name.holder, false), "copyForChange"), "the shallow copy must not appear in the public header")
     expect(emit.umbrella({"TDHolder.h", "TDShape.h"}) == '#import "TDHolder.h"\n#import "TDShape.h"\n', "the umbrella must import each header in the order given")
 
-    -- The tdlib package may live in a file xmake.lua includes: the pin reads the project through its includes.
     local commit = string.rep("a", 40)
     local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..", "..")})
     local files = {["xmake.lua"] = 'includes("xmake/packages.lua")\n', ["xmake/packages.lua"] = 'package("tdlib")\n    add_versions("1.8.71", "' .. commit .. '")\npackage_end()\n'}

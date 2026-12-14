@@ -24,8 +24,6 @@ static NSString *TGTestChatHistoryCachePath(NSString *directory) {
 	return [directory stringByAppendingPathComponent:@"chat-history.plist"];
 }
 
-// Spins the main run loop rather than sleeping: the disk load is applied on the main queue, so a blocked
-// main thread would never let it land.
 static BOOL TGTestWaitForCondition(BOOL (^condition)(void)) {
 	for (int i = 0; i < 400; i++) {
 		if (condition())
@@ -419,7 +417,6 @@ TGTestOutcome TGChatHistoryCacheTestChatOpenHistoryDecodeCost(void) {
 	TGTestWriteCacheFile(directory, TGTestOpenHistoryPayload(messagesPerChat));
 
 	TGChatHistoryCache *cold = [[TGChatHistoryCache alloc] initWithDirectory:directory];
-	// The first open pays for the disk load (read, decode, merge) before the first read can answer.
 	CFAbsoluteTime firstStart = CFAbsoluteTimeGetCurrent();
 	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cold), "the cold instance's disk load must be applied");
 	[cold messagesForChat:100 thread:0];
@@ -492,7 +489,6 @@ TGTestOutcome TGChatHistoryCacheTestPersistSnapshotsMutableInput(void) {
 	return outcome;
 }
 
-// The payload dictionary of the cache file on disk, or nil when there is no file.
 static NSDictionary *TGTestPayloadOnDisk(NSString *directory) {
 	NSDictionary *envelope = [NSDictionary dictionaryWithContentsOfFile:TGTestChatHistoryCachePath(directory)];
 	NSDictionary *payload = envelope[@"payload"];
@@ -556,7 +552,6 @@ TGTestOutcome TGChatHistoryCacheTestPersistBeforeLoadIsDeferred(void) {
 	TGTestWriteCacheFile(directory, @{@"format" : @(TGChatHistoryCacheFormat),
 		@"payload" : @{@"100:0" : @[ @{@"id" : @1, @"text" : @"stored"} ]}});
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
-	// With nothing in memory yet, a persist that ran now would remove the file that still holds the stored chat.
 	[cache persist];
 
 	TGTestExpectTrue(&outcome, TGTestWaitUntilLoaded(cache), "the disk load must be applied");

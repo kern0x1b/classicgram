@@ -1,15 +1,9 @@
--- The generated sources the app, demo, mock and host targets share. xmake loads each target's on_load in the
--- same process, so every generator runs once per build, whichever target asks first. A target only adds the
--- files and include directories these functions return. The one input a second target reads differently
--- (uigen: the app manifest or the host's uigen.json) keeps its own key.
-
 local done = {}
 
 local function generated(name)
     return path.join(os.projectdir(), "build", "generated", name)
 end
 
--- Runs `run` the first time `key` is asked for in this process, then returns `dirs` every time.
 local function run_once(key, dirs, run)
     if not done[key] then
         run()
@@ -18,7 +12,6 @@ local function run_once(key, dirs, run)
     return dirs
 end
 
--- The TDLib classes, their senders and the host's fixtures, from tdlib/td_api.tl, in one run.
 function tdlib()
     local dirs = {headers = generated("tdlib"), senders = generated("tdlib-senders"), fixtures = generated("tdlib-fixtures")}
     return run_once("tdlib", dirs, function ()
@@ -88,7 +81,6 @@ function variants()
     end)
 end
 
--- The uigen runtime is copied the same way for every target.
 function uigen_runtime()
     local dir = generated("uigen")
     return run_once("uigen_runtime", dir, function ()
@@ -96,7 +88,6 @@ function uigen_runtime()
     end)
 end
 
--- The screens of the app, from uigen.app.json.
 function uigen_app()
     local dir = generated("uigen_screens")
     return run_once("uigen_app", dir, function ()
@@ -104,7 +95,6 @@ function uigen_app()
     end)
 end
 
--- The screens the host tests compile, from uigen.json.
 function uigen_host()
     local dir = generated("uigen_screens")
     return run_once("uigen_host", dir, function ()

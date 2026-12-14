@@ -10,8 +10,6 @@ local function read_pin(schema_path)
     return {commit = commit, digest = digest}
 end
 
--- The commit the tdlib package of a project text builds. The text is xmake.lua with the files it includes, so the
--- package may live in any of them.
 function built_commit(text)
     local start = text:find('package("tdlib")', 1, true)
     if not start then
