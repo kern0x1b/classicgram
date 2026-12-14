@@ -289,7 +289,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (NSString *)forumRowValue;
 - (void)loadForumTopicCount;
 - (void)setForumMode:(BOOL)isForum;
-- (void)applyForumMode:(BOOL)isForum toSupergroup:(int64_t)supergroupId;
 - (void)openLinkJoins;
 - (void)openDiscussionGroup;
 - (void)linkDiscussionChat:(int64_t)discussionChatId;
