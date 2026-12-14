@@ -13,12 +13,14 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../TDLibSwift"),
+        .package(path: "../ClassicgramCore"),
     ],
     targets: [
         .target(
             name: "ClassicgramSettings",
             dependencies: [
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
+                .product(name: "ClassicgramCore", package: "ClassicgramCore"),
             ],
             resources: [
                 .process("Resources"),
@@ -26,7 +28,12 @@ let package = Package(
         ),
         .testTarget(
             name: "ClassicgramSettingsTests",
-            dependencies: ["ClassicgramSettings"]
+            dependencies: [
+                "ClassicgramSettings",
+                .product(name: "TDLibSwift", package: "TDLibSwift"),
+                .product(name: "ClassicgramCore", package: "ClassicgramCore"),
+                .product(name: "ClassicgramCoreTesting", package: "ClassicgramCore"),
+            ]
         ),
     ]
 )

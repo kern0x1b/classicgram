@@ -1,7 +1,13 @@
+import ClassicgramCore
 import Foundation
 import Observation
 import TDLibSwift
 import os
+
+public struct SettingsPhoto: Equatable, Sendable {
+    public let uniqueId: String
+    public let path: String
+}
 
 @Observable
 @MainActor
@@ -21,23 +27,30 @@ public final class SettingsModel {
     }
 
     public private(set) var state: LoadState = .loading
-    public private(set) var profile: SettingsProfile?
-    public private(set) var photoURL: URL?
-    public private(set) var connection: ConnectionState?
     public private(set) var signOutFailed = false
     public let showsStories: Bool
 
-    private let client: any SettingsClient
-    private var photoFileId: Int32?
+    private let session: AccountSession
     private let logger = Logger(subsystem: "ClassicgramSettings", category: "SettingsModel")
 
-    public init(client: any SettingsClient, showsStories: Bool = true) {
-        self.client = client
+    public init(session: AccountSession, showsStories: Bool = true) {
+        self.session = session
         self.showsStories = showsStories
     }
 
+    public var profile: SettingsProfile? {
+        session.me.map(SettingsProfile.init)
+    }
+
+    public var photo: SettingsPhoto? {
+        guard let uniqueId = profile?.photoUniqueId, let path = session.files.localPath(uniqueId: uniqueId) else {
+            return nil
+        }
+        return SettingsPhoto(uniqueId: uniqueId, path: path)
+    }
+
     public var connectionStatus: ConnectionStatus {
-        switch connection {
+        switch session.connectionState {
         case .connectionStateWaitingForNetwork: .waitingForNetwork
         case .connectionStateConnectingToProxy: .connectingToProxy
         case .connectionStateConnecting: .connecting
@@ -46,89 +59,54 @@ public final class SettingsModel {
         }
     }
 
-    public func start() async {
-        await load()
-        await observeUpdates()
+    public var content: SettingsContent {
+        SettingsContent(
+            state: state,
+            profile: profile,
+            photo: photo,
+            connection: connectionStatus,
+            showsStories: showsStories
+        )
     }
 
-    public func observeUpdates() async {
-        for await update in client.updates {
-            await handle(update)
-        }
+    public var actions: SettingsActions {
+        SettingsActions(
+            load: { await self.load() },
+            refreshPhoto: { await self.refreshPhoto() },
+            logOut: {
+                await self.logOut()
+                return self.signOutFailed
+            }
+        )
     }
 
     public func load() async {
         state = .loading
         do {
-            let user = try await client.currentUser()
-            profile = SettingsProfile(user)
+            _ = try await session.refreshMe()
             state = .loaded
-            await refreshPhoto(user.profilePhoto?.small)
         } catch {
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    public func refreshPhoto() async {
+        guard let small = session.me?.profilePhoto?.small else { return }
+        do {
+            _ = try await session.files.download(small)
+        } catch {
+            logger.error("profile photo failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     public func logOut() async {
         signOutFailed = false
         do {
-            try await client.logOut()
+            try await session.account.logOut()
         } catch {
             logger.error("log out failed: \(error.localizedDescription, privacy: .public)")
             signOutFailed = true
         }
-    }
-
-    private func refreshPhoto(_ file: File?) async {
-        do {
-            try await updatePhoto(file)
-        } catch {
-            photoURL = nil
-            logger.error("profile photo failed: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    private func handle(_ update: Update) async {
-        if case .updateConnectionState(let change) = update {
-            connection = change.state
-            return
-        }
-        if case .updateUser(let change) = update, profile?.id == change.user.id {
-            let previousPhoto = profile?.photoUniqueId
-            let updated = SettingsProfile(change.user)
-            profile = updated
-            if updated.photoUniqueId != previousPhoto {
-                await refreshPhoto(change.user.profilePhoto?.small)
-            }
-            return
-        }
-        if case .updateFile(let change) = update,
-           change.file.id == photoFileId,
-           let path = Self.downloadedPath(change.file) {
-            photoURL = URL(filePath: path)
-        }
-    }
-
-    private func updatePhoto(_ file: File?) async throws {
-        guard let file else {
-            photoFileId = nil
-            photoURL = nil
-            return
-        }
-        photoFileId = file.id
-        if let path = Self.downloadedPath(file) {
-            photoURL = URL(filePath: path)
-            return
-        }
-        photoURL = nil
-        let started = try await client.downloadFile(file.id)
-        if let path = Self.downloadedPath(started) {
-            photoURL = URL(filePath: path)
-        }
-    }
-
-    private static func downloadedPath(_ file: File) -> String? {
-        file.local.isDownloadingCompleted && !file.local.path.isEmpty ? file.local.path : nil
     }
 
     private static func message(for error: any Error) -> String {
