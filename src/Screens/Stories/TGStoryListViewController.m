@@ -138,6 +138,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 			model = [self albumRowModelForAlbum:row index:position];
 		else if ([self isStoryList])
 			model = [self storyRowModelForRow:row index:position];
+		else if (self.mode == TGStoryListForwards)
+			model = [self forwardRowModelForForward:row index:position];
 		else
 			model = [self rowModelForRow:row index:position];
 		[models addObject:model];
@@ -173,8 +175,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		title = [self storySummary:story];
 	}
 	return [TGStoryListRowModel modelWithIdentifier:[NSString stringWithFormat:@"row.%ld", (long)index]
-		title:title
-		detail:detail
+		title:[self forwardTitleForForward:forward]
+		detail:TGStoryAgeText((int)forward.date)
 		disclosureWithLongPress:NO
 		disclosureOnly:disclosure
 		plainWithLongPress:NO
@@ -526,6 +528,16 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		[self openStory:(NSInteger)story.storyId
 				 inChat:(story.chatId != 0 ? story.chatId : self.chatId)
 				   name:self.title];
+		return;
+	}
+
+	if (self.mode == TGStoryListForwards) {
+		TGStoryForward *forward = [_rows objectAtIndex:(NSUInteger)index];
+		if (!forward.isStory)
+			return;
+		[self openStory:(NSInteger)forward.storyId
+				 inChat:forward.chatId
+				   name:[self forwardTitleForForward:forward]];
 		return;
 	}
 

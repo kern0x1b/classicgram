@@ -6,6 +6,7 @@
 @class TDError;
 @class TGStoryAlbum;
 @class TGStoryRow;
+@class TGStoryForward;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;
 @class TGStoryAlbumItem;

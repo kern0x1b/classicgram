@@ -235,7 +235,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *, NSString *, TDError *))completion {
+				   completion:(void (^)(NSArray<TGStoryForward *> *, NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetStoryPublicForwards alloc] initWithStoryPosterChatId:chatId
 																		   storyId:(int32_t)storyId
 																			offset:TGStoryText(offset)
