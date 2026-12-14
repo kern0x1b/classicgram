@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGSupergroupUsernamesViewController.h"
 #import "TGSupergroupUsernamesListBridge.h"
+#import "TGSupergroupUsernamesModels.h"
 #import "TGSupergroupUsernameFields.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -44,9 +45,11 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"active": [self modelsForUsernames:self.active active:YES],
-				 @"disabled": [self modelsForUsernames:self.disabled active:NO]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGSupergroupUsernamesModels *container, NSError *error))completion {
+	TGSupergroupUsernamesModels *container = [[TGSupergroupUsernamesModels alloc] init];
+	container.active = [self modelsForUsernames:self.active active:YES];
+	container.disabled = [self modelsForUsernames:self.disabled active:NO];
+	completion(container, nil);
 }
 
 - (NSString *)activeHeader {

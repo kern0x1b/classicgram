@@ -1,5 +1,6 @@
 #import "TGChatEventsOtherViewController.h"
 #import "TGChatEventsOtherListBridge.h"
+#import "TGChatEventsOtherModels.h"
 #import "TGChatEventsCategories.h"
 
 @interface TGChatEventsOtherViewController () <TGChatEventsOtherListHandler>
@@ -22,8 +23,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.categories, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsOtherModels *container, NSError *error))completion {
+	TGChatEventsOtherModels *container = [[TGChatEventsOtherModels alloc] init];
+	container.models = self.categories;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

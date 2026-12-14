@@ -1,5 +1,6 @@
 #import "TGPublicPostSearchViewController.h"
 #import "TGPublicPostSearchListBridge.h"
+#import "TGPublicPostSearchModels.h"
 #import "TGPublicPostRowModel.h"
 #import "TGStrings.h"
 
@@ -49,8 +50,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(@[], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPublicPostSearchModels *container, NSError *error))completion {
+	TGPublicPostSearchModels *container = [[TGPublicPostSearchModels alloc] init];
+	container.models = @[];
+	completion(container, nil);
 }
 
 - (NSArray *)builtModels {

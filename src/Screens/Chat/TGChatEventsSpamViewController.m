@@ -1,5 +1,6 @@
 #import "TGChatEventsSpamViewController.h"
 #import "TGChatEventsSpamListBridge.h"
+#import "TGChatEventsSpamModels.h"
 #import "TGChatEventsFields.h"
 #import "TGAlertView.h"
 #import "TGGroupService.h"
@@ -36,8 +37,10 @@
 	return [messageId longLongValue] != 0 ? messageId : nil;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.entries, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsSpamModels *container, NSError *error))completion {
+	TGChatEventsSpamModels *container = [[TGChatEventsSpamModels alloc] init];
+	container.models = self.entries;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

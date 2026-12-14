@@ -3,9 +3,9 @@
     {
       "kind": "Bubble",
       "class": "AcmeBubbleView",
-      "props": {"outgoing": "bool", "tailPath": "path", "tailStyle": "style", "text": "text"},
-      "events": ["onLongPress"],
-      "slots": ["tail"],
+      "factory": "bubbleWithOutgoing:",
+      "args": ["outgoing"],
+      "props": {"outgoing": "bool", "tailPath": "path", "tailStyle": "style", "text": "text", "onLongPress": "event:none"},
       "children": "none"
     }
   ]

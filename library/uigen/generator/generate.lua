@@ -76,6 +76,7 @@ local function finish(values)
     values.template_override = values.templateDir ~= "" and path.join(root, values.templateDir) or nil
     values.output_dir = path.is_absolute(values.output) and values.output or path.join(root, values.output)
     values.screens_dir = path.join(root, values.screens)
+    values.plugins_file = values.plugins ~= "" and path.join(root, values.plugins) or nil
     if values.fidelity == nil and values.fidelityModule ~= "" then
         values.fidelity = import(values.fidelityModule, {rootdir = root}).tokens()
     end

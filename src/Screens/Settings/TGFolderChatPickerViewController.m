@@ -27,7 +27,7 @@
 @property (nonatomic, assign) BOOL mainExhausted;
 @property (nonatomic, assign) BOOL archiveExhausted;
 @property (nonatomic, strong) TGFolderChatPickerListBridge *list;
-@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^loadCompletion)(TGFolderChatPickerModels *container, NSError *error);
 @end
 
 @implementation TGFolderChatPickerViewController
@@ -52,7 +52,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFolderChatPickerModels *container, NSError *error))completion {
 	self.loadCompletion = completion;
 	if (self.fixedChats) {
 		self.mainExhausted = YES;
@@ -116,9 +116,11 @@
 	self.loadingMore = NO;
 	self.list.models = [self.pickerChats copy];
 	if (self.loadCompletion) {
-		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		void (^completion)(TGFolderChatPickerModels *, NSError *) = self.loadCompletion;
 		self.loadCompletion = nil;
-		completion(self.pickerChats, nil);
+		TGFolderChatPickerModels *container = [[TGFolderChatPickerModels alloc] init];
+		container.models = self.pickerChats;
+		completion(container, nil);
 		return;
 	}
 	[self refreshScreen];

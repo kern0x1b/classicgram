@@ -5,6 +5,7 @@
 #import "TGFriendlyError.h"
 #import "TGForumTopicService.h"
 #import "TGTopicsListBridge.h"
+#import "TGTopicsModels.h"
 #import "TGTopicRowModel.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -34,8 +35,11 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"pinned": self.pinnedRowList ?: @[], @"topics": self.topicRowList ?: @[]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGTopicsModels *container, NSError *error))completion {
+	TGTopicsModels *container = [[TGTopicsModels alloc] init];
+	container.pinned = self.pinnedRowList ?: @[];
+	container.topics = self.topicRowList ?: @[];
+	completion(container, nil);
 }
 
 - (void)refreshModels {

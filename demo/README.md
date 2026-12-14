@@ -5,7 +5,7 @@ on one device next to the real app. Commit 4 (`2ab0510f`) made the scenario, the
 first README. Commit 5 renames the executable and the scheme, adds four chat-list actions, rewrites the phone runbook
 for revenant's device tool (section 4.2), and commits the phase 5 design as `demo/phase5-design.md`. The coordinator
 merges and deploys. No worker touches a device. Phase 5 is designed, not built, and waits for the owner's go. Its design
-rested on the binding layer, which was removed (`uigen/docs/design.md` section 16), so it needs rework before any go.
+rested on the binding layer, which was removed (`docs/uigen-design.md` section 16), so it needs rework before any go.
 
 Goal: show every screen with fictional data, and take screenshots, without the real account.
 A second app target, `Telegram-demo`, runs the unchanged app code against a mock library that
@@ -477,5 +477,5 @@ Owner-approved (earlier commits and the coordinator's decisions):
 Open, for the owner:
 
 1. Phase 5 (the mock generated from the schema and the screen specs). The design is in `demo/phase5-design.md`. It is
-   not built, and it has no go yet: it rested on the binding layer, which was removed (`uigen/docs/design.md` section 16). It is not
+   not built, and it has no go yet: it rested on the binding layer, which was removed (`docs/uigen-design.md` section 16). It is not
    record-and-replay of real traffic.

@@ -1,5 +1,6 @@
 #import "TGNewContactViewController.h"
 #import "TGNewContactListBridge.h"
+#import "TGNewContactModels.h"
 #import "TGNewContactPhoneRow.h"
 #import "TGPhoneLabelController.h"
 #import "TGPhoneLabelScreenBridge.h"
@@ -506,7 +507,7 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGNewContactModels *container, NSError *error))completion {
 	self.phoneEntries = [NSMutableArray array];
 	self.firstNameText = self.prefillFirstName ?: @"";
 	self.lastNameText = self.prefillLastName ?: @"";
@@ -523,7 +524,9 @@
 				: [@"+" stringByAppendingString:self.prefillPhone];
 		}
 	}
-	completion([self phoneRows], nil);
+	TGNewContactModels *container = [[TGNewContactModels alloc] init];
+	container.models = [self phoneRows];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGNewContactPhoneRow *)model {

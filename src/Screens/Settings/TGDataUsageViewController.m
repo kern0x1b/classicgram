@@ -1,5 +1,6 @@
 #import "TGDataUsageViewController.h"
 #import "TGDataUsageListBridge.h"
+#import "TGDataUsageModels.h"
 #import "TGNetworkUsage.h"
 #import "TGSettingsService.h"
 #import "TGDateUtils.h"
@@ -16,7 +17,7 @@
 
 - (void)loadUsage;
 - (void)reloadScreen;
-- (NSDictionary *)modelsByList;
+- (TGDataUsageModels *)modelsContainer;
 
 @end
 
@@ -79,7 +80,7 @@
 	}];
 }
 
-- (NSDictionary *)modelsByList {
+- (TGDataUsageModels *)modelsContainer {
 	TGNetworkUsage *usage = self.networkUsage;
 	NSMutableArray *total = [NSMutableArray array];
 	NSMutableArray *media = [NSMutableArray array];
@@ -92,11 +93,16 @@
 		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesSent() bytes:usage.callsSent]];
 		[calls addObject:[[TGNetworkUsageBucket alloc] initWithTitle:TGStr_NetworkUsageSettings_BytesReceived() bytes:usage.callsReceived]];
 	}
-	return @{ @"totalRows": total, @"mediaRows": media, @"callRows": calls };
+	TGDataUsageModels *container = [[TGDataUsageModels alloc] init];
+	container.totalRows = total;
+	container.mediaRows = media;
+	container.callRows = calls;
+	return container;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGDataUsageModels *container, NSError *error))completion {
+	TGDataUsageModels *container = [self modelsContainer];
+	completion(container, nil);
 }
 
 - (NSString *)resetResultText {

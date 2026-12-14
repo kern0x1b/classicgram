@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGStoryMenuListBridge.h"
+#import "TGStoryMenuModels.h"
 #import "TGStoryMenuRowModel.h"
 
 #import <CoreLocation/CoreLocation.h>
@@ -116,9 +117,12 @@
 	];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryMenuModels *container, NSError *error))completion {
 	[self loadCounts];
-	completion(@{@"library": [self builtLibraryModels], @"settings": [self builtSettingsModels]}, nil);
+	TGStoryMenuModels *container = [[TGStoryMenuModels alloc] init];
+	container.library = [self builtLibraryModels];
+	container.settings = [self builtSettingsModels];
+	completion(container, nil);
 }
 
 - (void)refreshModels {

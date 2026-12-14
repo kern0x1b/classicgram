@@ -4,6 +4,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGPrivacyListBridge.h"
+#import "TGPrivacyModels.h"
 #import "TGPrivacyRowModel.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Privacy.h"
@@ -65,9 +66,11 @@
 	[self reload];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPrivacyModels *container, NSError *error))completion {
 	[self reload];
-	completion([self buildRowModels], nil);
+	TGPrivacyModels *container = [[TGPrivacyModels alloc] init];
+	container.models = [self buildRowModels];
+	completion(container, nil);
 }
 
 - (void)reload {

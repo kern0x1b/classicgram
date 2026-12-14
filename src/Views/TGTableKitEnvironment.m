@@ -10,7 +10,6 @@
 #import "TGLocalization.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
-#import "TGTableAvatarLoader.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
 #import "TGProfileStyle.h"
@@ -18,34 +17,8 @@
 #import "TGTableUnreadBadge.h"
 #import "TGTheme.h"
 #import "UIButton+TGScopeButtonStyle.h"
-#import <objc/runtime.h>
 
 #pragma clang diagnostic error "-Wprotocol"
-
-static char TGTableImagePickerDelegateKey;
-
-@interface TGTableImagePickerDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
-
-@property (nonatomic, copy) void (^completion)(UIImage *image);
-
-@end
-
-@implementation TGTableImagePickerDelegate
-
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(image);
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(nil);
-}
-
-@end
 
 static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 	return kind == TGTableButtonKindDestructive ? TGActionButtonKindDestructive
@@ -112,14 +85,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 - (CGFloat)actionRowHeight {
 	return TGActionRowHeight();
-}
-
-- (CGFloat)avatarRowHeight {
-	return kContactRowHeight;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return kContactAvatarCorner;
 }
 
 - (void)styleCell:(UITableViewCell *)cell {
@@ -259,31 +224,6 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 														 target:target];
 	[sheet tg_showFromRect:rect inView:view];
 	return sheet;
-}
-
-- (id<TGTableAvatarSource>)newAvatarSource {
-	return [[TGTableAvatarLoader alloc] init];
-}
-
-- (BOOL)isImageSourceAvailable:(TGAvatarImageSource)source {
-	UIImagePickerControllerSourceType type = source == TGAvatarImageSourceCamera
-		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
-	return [UIImagePickerController isSourceTypeAvailable:type];
-}
-
-- (void)presentImagePickerForSource:(TGAvatarImageSource)source completion:(void (^)(UIImage *image))completion {
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source == TGAvatarImageSourceCamera
-		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	TGTableImagePickerDelegate *delegate = [[TGTableImagePickerDelegate alloc] init];
-	delegate.completion = completion;
-	picker.delegate = delegate;
-	objc_setAssociatedObject(picker, &TGTableImagePickerDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	UIViewController *presenter = [[[UIApplication sharedApplication] keyWindow] rootViewController];
-	while (presenter.presentedViewController)
-		presenter = presenter.presentedViewController;
-	[presenter presentViewController:picker animated:YES completion:nil];
 }
 
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
