@@ -13,6 +13,7 @@
 #import "TGClient+Search.h"
 #import "TGMessageService.h"
 
+static const NSInteger kDayJumpContextRows = 12;
 static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 
 @implementation TGChatViewController (Albums)

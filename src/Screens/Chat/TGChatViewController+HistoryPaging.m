@@ -43,6 +43,8 @@
 #import "TGMessageService.h"
 #import "TGChatService.h"
 
+static const CGFloat kOlderHistoryTriggerOffset = 400.0f;
+
 @implementation TGChatViewController (HistoryPaging)
 
 - (BOOL)historyIsAtBottom {

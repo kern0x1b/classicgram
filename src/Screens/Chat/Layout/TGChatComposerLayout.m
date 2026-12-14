@@ -1,5 +1,7 @@
 #import "TGChatComposerLayout.h"
 
+const CGFloat kInputHeight = 43.0f;
+
 static const CGFloat kTGComposerTop = 4.0f;
 static const CGFloat kTGComposerPlateX = 40.0f;
 static const CGFloat kTGComposerPlateRightInset = 106.0f;

@@ -43,6 +43,9 @@
 #import "TGMessageService.h"
 #import "TGChatService.h"
 
+static const NSInteger kUnreadContextRows = 12;
+static const NSInteger kRestoreContextRows = 25;
+static const NSInteger kUnreadSlack = 4;
 static const NSTimeInterval kHistorySpinnerGrace = 0.4;
 
 @implementation TGChatViewController (ScrollPosition)

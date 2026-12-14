@@ -43,19 +43,13 @@
 #import "TGChatPresenter.h"
 #import "TGChatInputTextView.h"
 #import "TGReplySwipeRecognizer.h"
+#import "TGChatStyle.h"
+#import "TGMessageTextFormat.h"
+#import "TGImageRender.h"
+#import "TGChatComposerLayout.h"
 
-extern const NSTimeInterval kTranscriptFallbackDelay;
-extern const CGFloat kInputHeight;
-extern const NSInteger kUnreadContextRows;
-extern const NSInteger kRestoreContextRows;
-extern const NSInteger kUnreadSlack;
-extern const NSInteger kRichMessageCardTag;
 UIImage *TGViewsEyeImage(UIColor *tint);
-UIColor *TGMessageBodyColour(void);
 UIColor *TGSenderColour(int64_t userId);
-BOOL TGTextIsRightToLeft(NSString *text);
-NSString *TGFoldLineBreaks(NSString *text);
-UIColor *TGMessageLinkColour(void);
 
 @interface NSObject (TGReadingList)
 + (id)defaultReadingList;
@@ -76,13 +70,7 @@ UIColor *TGMessageLinkColour(void);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-extern const NSUInteger kPictureMemoryBudget;
-extern const NSUInteger kMaxLivePictures;
 
-CGFloat TGMessageBaseFontSize(void);
-UIColor *TGSystemPlateColour(void);
-UIImage *TGUnreadDividerImage(void);
-UIImage *TGUnreadArrowImage(void);
 
 extern const NSInteger kVideoNoteOverlayTag;
 extern const NSInteger kRoundNoteRimTag;
@@ -97,7 +85,6 @@ CGFloat TGRoundNoteRimWidth(void);
 UIColor *TGRoundNoteRimColour(void);
 UIImage *TGRoundNoteMuteBadge(void);
 
-UIColor *TGMessageBodyColour(void);
 extern const NSInteger kAttachSheetTag;
 extern const NSInteger kForwardSheetTag;
 extern const NSInteger kReportSheetTag;
@@ -171,13 +158,6 @@ typedef NS_ENUM(NSInteger, TGChatSendOption) {
 };
 
 extern const NSInteger kHistoryPageLimit;
-extern const CGFloat kOlderHistoryTriggerOffset;
-extern const NSInteger kDayJumpContextRows;
-extern const NSInteger kPinnedBannerHighlightTag;
-extern const NSInteger kPinnedBannerCaptionTag;
-extern const NSInteger kPinnedBannerBodyTag;
-UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points);
-BOOL TGChatIsPad(void);
 
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
