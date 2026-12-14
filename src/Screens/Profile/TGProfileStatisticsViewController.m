@@ -200,7 +200,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 				completion([weakSelf statisticsModels], nil);
 				return;
 			}
-			names[userId] = TGUserDisplayName(user.rawJSON);
+			names[userId] = TGUserDisplayName(user);
 			pending--;
 			if (pending)
 				return;
