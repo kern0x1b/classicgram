@@ -384,7 +384,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 - (void)rebuildVideoNotePlaylistAround:(int64_t)messageId {
 	NSMutableArray *ids = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.kind isEqualToString:@"messageVideoNote"])
+		if (m.kind != TDMessageContentKindMessageVideoNote)
 			continue;
 		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;

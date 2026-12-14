@@ -426,7 +426,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	NSString *placeholder = TGBotForceReplyPlaceholder(m.message.replyMarkup);
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;

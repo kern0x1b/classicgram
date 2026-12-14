@@ -402,8 +402,7 @@
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
-	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
+	self.editingIsCaption = TGMessageKindTakesCaption(presented.kind);
 	self.editingCaptionAboveMedia = presented.captionAboveMedia;
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;

@@ -24,10 +24,7 @@ NSString *TGUnsupportedMessageTextValue(void) {
 	return TGStr_Conversation_UnsupportedMediaPlaceholder();
 }
 
-BOOL TGDrawableMessageKind(NSString *ctype) {
-	if (!TGFlattenLength(ctype))
-		return NO;
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+BOOL TGDrawableMessageKind(TDMessageContentKind contentKind) {
 	switch (contentKind) {
 		case TDMessageContentKindMessageText:
 		case TDMessageContentKindMessagePhoto:
@@ -394,8 +391,7 @@ static NSString *TGServiceGiftLine(TGFlattenContext *context, TDMessageContent *
 	return nil;
 }
 
-NSString *TGPinnedDescriptorForContentKind(NSString *kind) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
+NSString *TGPinnedDescriptorForContentKind(TDMessageContentKind contentKind) {
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Chat_PinnedDescriptor_Photo();
@@ -467,16 +463,16 @@ NSString *TGComposePinnedNotice(NSString *actor, NSString *descriptor) {
 	return TGStr_Chat_PinnedNoticeFormat(actor, descriptor);
 }
 
-NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString *ctype,
+NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message,
 	NSString *actor, BOOL named, BOOL mine,
 	BOOL isChannel, BOOL isSecretChat) {
-	if (!TGFlattenLength(ctype) || TGDrawableMessageKind(ctype))
+	TDMessageContent *typed = message.content;
+	TDMessageContentKind contentKind = typed.kind;
+	if (contentKind == TDMessageContentKindUnknown || TGDrawableMessageKind(contentKind))
 		return nil;
 
 	NSString *line = nil;
 
-	TDMessageContent *typed = message.content;
-	TDMessageContentKind contentKind = typed.kind;
 	switch (contentKind) {
 		case TDMessageContentKindMessageBasicGroupChatCreate:
 		case TDMessageContentKindMessageSupergroupChatCreate: {
