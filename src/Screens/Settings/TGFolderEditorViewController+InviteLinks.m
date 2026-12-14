@@ -1,8 +1,8 @@
 #import "TGActionSheet.h"
+#import "TGSettingsErrorAlert.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGFolderSupport.h"
-#import "TGSnackbar.h"
 #import "TGFolderLinksNotice.h"
 #import "TGFriendlyError.h"
 #import "TGFolderEditorInternal.h"
@@ -30,7 +30,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		NSString *notice = TGFolderLinksNoticeText(error != nil, strongSelf.inviteLinks.count);
 		if (notice.length) {
-			[TGSnackbar showInView:strongSelf.view text:notice seconds:3 onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_LinksTitle(), nil);
 			[strongSelf refreshScreen];
 			return;
 		}
