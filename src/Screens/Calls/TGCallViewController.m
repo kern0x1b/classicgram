@@ -872,7 +872,9 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	[info appendFormat:@"call_id=%d\n", (int)self.lastCallId];
 	[info appendFormat:@"direction=%@\n", [TGCall shared].outgoing ? @"outgoing" : @"incoming"];
 	[info appendFormat:@"duration_seconds=%ld\n", (long)self.lastDuration];
-	[info appendFormat:@"end_reason=%@\n", [TGCall shared].endReason ?: @"unknown"];
+	[info appendFormat:@"end_reason=%ld\n", (long)[TGCall shared].endReason];
+	if ([TGCall shared].endErrorMessage.length)
+		[info appendFormat:@"end_error=%@\n", [TGCall shared].endErrorMessage];
 	[info appendFormat:@"rating=%ld\n", (long)self.stars];
 	NSArray *problems = [self selectedProblems];
 	[info appendFormat:@"problems=%@\n",
