@@ -27,6 +27,17 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 
 @implementation TGTableKitEnvironment
 
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
+	switch (role) {
+		case TGTableColourRoleBackground:
+			return style == TGTableStylePlain ? [self listBackgroundColour] : [self groupedListBackground];
+		case TGTableColourRoleSeparator:
+			return [self separatorColour];
+		case TGTableColourRoleGroupedSeparator:
+			return [self groupedSeparatorColour];
+	}
+}
+
 - (UIColor *)listBackgroundColour {
 	return [[TGTheme shared] listBackgroundColour];
 }

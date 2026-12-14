@@ -3,7 +3,7 @@ import { Screen, Section, Map } from "uigen";
 
 export const contract: ScreenContract = {
   content: {latitude: "number", longitude: "number"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadVenue"}}},
+  load: {bridge: "loadWithCompletion"},
 };
 
 export default (

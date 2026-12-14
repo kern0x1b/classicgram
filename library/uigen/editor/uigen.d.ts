@@ -12,7 +12,7 @@ declare module "uigen" {
   export interface ScreenContract {
     content?: Record<string, ContentType | { list: "item" }>;
     item?: Record<string, ContentType>;
-    load?: { bridge: string; failed?: unknown };
+    load?: { bridge: string };
     save?: { args?: string[]; bridge: string; failure?: unknown; guard?: unknown; success?: unknown };
     derived?: Record<string, { args?: string[]; bridge: string }>;
     sheets?: Record<string, { args?: string[]; bridge: string }>;
@@ -35,8 +35,10 @@ declare module "uigen" {
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
+    align?: "center";
     badge?: number;
     busy?: boolean;
+    hiddenWhen?: boolean;
     copy?: boolean;
     current?: number;
     destructive?: boolean;
@@ -122,6 +124,7 @@ declare module "uigen" {
     copied?: TextValue;
     editable?: boolean;
     editableLeft?: boolean;
+    editableEnabled?: boolean;
     emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
     footerHeight?: number;

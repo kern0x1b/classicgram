@@ -285,6 +285,14 @@ BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing) {
 	return wasEditing && !editing;
 }
 
+BOOL UGTableScreenEditingChanged(BOOL wasEditing, BOOL editing) {
+	return wasEditing != editing;
+}
+
+BOOL UGTableScreenHidesTrailingSeparators(UGTableStyle style, CGFloat footerHeight) {
+	return style == UGTableStylePlain && footerHeight <= 0;
+}
+
 BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source) {
 	return source && [source respondsToSelector:@selector(rowImageDidEndDisplaying)];
 }
@@ -348,6 +356,10 @@ BOOL UGTableScreenTextAccepts(NSInteger limit, NSString *current, NSRange range,
 		return NO;
 	NSString *next = [current stringByReplacingCharactersInRange:range withString:replacement];
 	return next.length <= (NSUInteger)limit;
+}
+
+CGFloat UGTableScreenTextAreaHeight(CGFloat contentHeight, CGFloat minimum, CGFloat maximum) {
+	return MIN(MAX(contentHeight, minimum), maximum);
 }
 
 BOOL UGTableScreenShouldRequestMore(BOOL hasMore, BOOL hasAction, BOOL requesting, NSInteger row, NSInteger count, NSInteger threshold) {

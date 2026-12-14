@@ -3,7 +3,7 @@ import { Screen, Section, Cell, TextInput } from "uigen";
 
 export const contract: ScreenContract = {
   content: {titleText: "text", pinned: "bool", deleteShown: "bool"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadNote"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveNote", args: ["titleText", "pinned"],
     guard: {blankWhen: {text: "titleText", flag: "pinned"}, alert: {key: "NoteEditor.ErrorTitleEmpty"}},
     success: {pop: true, toast: {key: "Toast.NoteSaved"}}, failure: {toast: {key: "Toast.CouldNotSaveNote"}}},

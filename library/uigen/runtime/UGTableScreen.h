@@ -90,6 +90,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
 @property (nonatomic, assign) BOOL editableLeft;
+@property (nonatomic, assign) BOOL editableDisabled;
 @property (nonatomic, copy) NSArray *leftBarItems;
 @property (nonatomic, copy) NSArray *rightBarItems;
 @property (nonatomic, copy) NSString *searchPlaceholder;
@@ -99,8 +100,7 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, strong) UIColor *background;
-@property (nonatomic, assign) BOOL rebuildsOnWidthChange;
-@property (nonatomic, copy) NSString *intro;
+@property (nonatomic, assign) BOOL rebuildsOnWidthChange;@property (nonatomic, copy) NSString *intro;
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
 @property (nonatomic, assign) CGFloat tableFooterHeight;

@@ -80,6 +80,10 @@
 	return nil;
 }
 
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
+	return [UIColor whiteColor];
+}
+
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {
 	return nil;
 }

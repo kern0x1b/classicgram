@@ -48,6 +48,10 @@ static const NSInteger TYToyActionButtonTag = 0x7460;
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }
 
+- (UIColor *)tableColourForRole:(TYTableColourRole)role style:(TYTableStyle)style {
+    return [UIColor whiteColor];
+}
+
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TYTableFooterTone)tone {
     return [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 0)];
 }

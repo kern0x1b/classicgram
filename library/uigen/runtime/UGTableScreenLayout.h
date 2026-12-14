@@ -40,6 +40,8 @@ BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloa
 BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored);
 BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut);
 BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing);
+BOOL UGTableScreenEditingChanged(BOOL wasEditing, BOOL editing);
+BOOL UGTableScreenHidesTrailingSeparators(UGTableStyle style, CGFloat footerHeight);
 NSArray *UGTableScreenRowsWithImages(NSArray *rows);
 BOOL UGTableScreenShouldCancelImage(id<UGTableRowImageSource> source);
 
@@ -60,6 +62,7 @@ NSInteger UGTableScreenSectionIndexForIdentifier(UGTableScreen *screen, NSString
 NSIndexPath *UGTableScreenFocusIndexPath(UGTableScreen *screen);
 NSIndexPath *UGTableScreenTextRowAfter(UGTableScreen *screen, NSIndexPath *from);
 BOOL UGTableScreenTextAccepts(NSInteger limit, NSString *current, NSRange range, NSString *replacement);
+CGFloat UGTableScreenTextAreaHeight(CGFloat contentHeight, CGFloat minimum, CGFloat maximum);
 BOOL UGTableScreenShouldRequestMore(BOOL hasMore, BOOL hasAction, BOOL requesting, NSInteger row, NSInteger count, NSInteger threshold);
 NSString *UGTableSectionStatusText(BOOL loading, NSString *loadingFooter, BOOL failed, NSString *failedFooter, BOOL empty, NSString *emptyFooter);
 BOOL UGTableScreenIsSubtitled(UGTableRowKind kind, BOOL avatared);
