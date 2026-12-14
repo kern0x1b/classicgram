@@ -24,7 +24,6 @@ public enum SettingsDestination: Hashable, Sendable {
     case support
     case faq
     case privacyPolicy
-    case logOut
 
     public var titleKey: LocalizedStringKey {
         switch self {
@@ -51,7 +50,6 @@ public enum SettingsDestination: Hashable, Sendable {
         case .support: "Settings.Support"
         case .faq: "Settings.FAQ"
         case .privacyPolicy: "Permissions.PrivacyPolicy"
-        case .logOut: "Settings.Logout"
         }
     }
 }

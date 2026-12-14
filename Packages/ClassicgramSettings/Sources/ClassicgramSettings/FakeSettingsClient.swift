@@ -11,13 +11,20 @@ public actor FakeSettingsClient: SettingsClient {
     private nonisolated let sink: AsyncStream<Update>.Continuation
     private let me: FakeResponse<User>
     private let download: FakeResponse<File>
+    private let logOutResult: FakeResponse<Void>
+    public private(set) var logOutCount = 0
 
-    public init(me: FakeResponse<User>, download: FakeResponse<File> = .pending) {
+    public init(
+        me: FakeResponse<User>,
+        download: FakeResponse<File> = .pending,
+        logOut: FakeResponse<Void> = .value(())
+    ) {
         let (updates, sink) = AsyncStream.makeStream(of: Update.self)
         self.updates = updates
         self.sink = sink
         self.me = me
         self.download = download
+        self.logOutResult = logOut
     }
 
     public func currentUser() async throws -> User {
@@ -26,6 +33,11 @@ public actor FakeSettingsClient: SettingsClient {
 
     public func downloadFile(_ fileId: Int32) async throws -> File {
         try await resolve(download)
+    }
+
+    public func logOut() async throws {
+        logOutCount += 1
+        try await resolve(logOutResult)
     }
 
     public func push(_ update: Update) {

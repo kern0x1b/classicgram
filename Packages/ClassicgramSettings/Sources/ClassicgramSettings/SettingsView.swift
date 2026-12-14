@@ -4,6 +4,8 @@ import TDLibSwift
 public struct SettingsView: View {
     @State private var model: SettingsModel
     @State private var path: [SettingsDestination] = []
+    @State private var isConfirmingLogOut = false
+    @State private var showsSignOutFailure = false
 #if os(iOS)
     @Environment(\.editMode) private var editMode
 #endif
@@ -14,30 +16,72 @@ public struct SettingsView: View {
 
     public var body: some View {
         NavigationStack(path: $path) {
-            List {
-                profileSection
-                photoSection
-                accountsSection
-                profileLinksSection
-                proxySection
-                shortcutsSection
-                advancedSection
-                paymentSection
-                extraSection
-                helpSection
-                if isEditing {
-                    logOutSection
+            content
+                .navigationTitle("Settings.Title")
+                .settingsEditButton()
+                .navigationDestination(for: SettingsDestination.self) { destination in
+                    SettingsPlaceholderView(destination: destination)
+                }
+                .task {
+                    await model.start()
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if case .failed(let message) = model.state {
+            ContentUnavailableView {
+                Text("Settings.CouldNotLoadAccount")
+            } description: {
+                Text(verbatim: message)
+            } actions: {
+                Button("Common.Retry") {
+                    Task { await model.load() }
                 }
             }
-            .settingsListStyle()
-            .navigationTitle("Settings.Title")
-            .settingsEditButton()
-            .navigationDestination(for: SettingsDestination.self) { destination in
-                SettingsPlaceholderView(destination: destination)
+        } else {
+            settingsList
+        }
+    }
+
+    private var settingsList: some View {
+        List {
+            profileHeader
+            photoSection
+            accountsSection
+            profileLinksSection
+            proxySection
+            shortcutsSection
+            advancedSection
+            paymentSection
+            extraSection
+            helpSection
+            if isEditing {
+                logOutSection
             }
-            .task {
-                await model.start()
+        }
+        .settingsListStyle()
+        .settingsBackground()
+        .confirmationDialog(
+            "Settings.LogoutConfirmationTitle",
+            isPresented: $isConfirmingLogOut,
+            titleVisibility: .visible
+        ) {
+            Button("Settings.Logout", role: .destructive) {
+                Task {
+                    await model.logOut()
+                    showsSignOutFailure = model.signOutFailed
+                }
             }
+            Button("Common.Cancel", role: .cancel) {}
+        } message: {
+            Text("Settings.LogoutConfirmationText")
+        }
+        .alert("Settings.Logout", isPresented: $showsSignOutFailure) {
+            Button("Common.OK") {}
+        } message: {
+            Text("Settings.SignOutFailedMessage")
         }
     }
 
@@ -49,19 +93,34 @@ public struct SettingsView: View {
 #endif
     }
 
-    private var profileSection: some View {
+    private var profileHeader: some View {
         Section {
-            HStack(spacing: 14) {
-                avatar
+            HStack(alignment: .top, spacing: 15) {
+                SettingsAvatar(
+                    userId: model.profile?.id ?? 0,
+                    name: displayName,
+                    side: 70,
+                    cornerRadius: 10,
+                    photoURL: model.photoURL
+                )
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: displayName)
-                        .font(.title3.weight(.semibold))
+                        .font(SettingsPalette.profileName)
+                        .foregroundStyle(SettingsPalette.profileNameColour)
                         .lineLimit(1)
-                    Text(verbatim: subtitle)
-                        .foregroundStyle(.secondary)
+                        .shadow(color: SettingsPalette.profileShadow, radius: 0, x: 0, y: 1)
+                    Text(verbatim: statusText)
+                        .font(SettingsPalette.profileStatus)
+                        .foregroundStyle(SettingsPalette.profileStatusColour)
+                        .shadow(color: SettingsPalette.profileShadow, radius: 0, x: 0, y: 1)
                 }
+                .padding(.top, 10)
             }
-            .padding(.vertical, 4)
+            .padding(.leading, 9)
+            .frame(height: 86, alignment: .topLeading)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
     }
 
@@ -75,17 +134,28 @@ public struct SettingsView: View {
         Section {
             if let profile = model.profile {
                 HStack(spacing: 12) {
-                    Text(verbatim: profile.fullName)
+                    SettingsAvatar(
+                        userId: profile.id,
+                        name: profile.fullName,
+                        side: 40,
+                        cornerRadius: 4
+                    )
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: profile.fullName)
+                            .font(SettingsPalette.rowTitle)
+                        Text(verbatim: "+" + profile.phoneNumber)
+                            .font(SettingsPalette.rowValue)
+                            .foregroundStyle(SettingsPalette.value)
+                    }
                     Spacer()
-                    Text(verbatim: "+" + profile.phoneNumber)
-                        .foregroundStyle(.secondary)
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
+                        .foregroundStyle(SettingsPalette.accent)
                 }
             }
             NavigationLink(value: SettingsDestination.addAccount) {
                 Text(SettingsDestination.addAccount.titleKey)
-                    .foregroundStyle(.tint)
+                    .font(SettingsPalette.rowTitle)
+                    .foregroundStyle(SettingsPalette.accent)
             }
         }
     }
@@ -147,15 +217,19 @@ public struct SettingsView: View {
             row(.privacyPolicy)
         } footer: {
             Text(verbatim: versionFooter)
+                .font(SettingsPalette.footerFont)
+                .foregroundStyle(SettingsPalette.footer)
         }
     }
 
     private var logOutSection: some View {
         Section {
-            Button(role: .destructive) {
-                path.append(.logOut)
+            Button {
+                isConfirmingLogOut = true
             } label: {
-                Text(SettingsDestination.logOut.titleKey)
+                Text("Settings.Logout")
+                    .font(SettingsPalette.rowTitle)
+                    .foregroundStyle(SettingsPalette.destructive)
             }
         }
     }
@@ -163,6 +237,7 @@ public struct SettingsView: View {
     private func row(_ destination: SettingsDestination) -> some View {
         NavigationLink(value: destination) {
             Text(destination.titleKey)
+                .font(SettingsPalette.rowTitle)
         }
     }
 
@@ -177,13 +252,6 @@ public struct SettingsView: View {
             return username
         }
         return String(localized: "Tour.Title1")
-    }
-
-    private var subtitle: String {
-        if case .failed(let message) = model.state {
-            return message
-        }
-        return statusText
     }
 
     private var statusText: String {
@@ -205,42 +273,6 @@ public struct SettingsView: View {
         let version = String(format: String(localized: "Settings.TelegramArmv7"), short, build)
         return version + "\n" + String(localized: "Settings.UnofficialNotice")
     }
-
-    private var avatar: some View {
-        Group {
-            if let url = model.photoURL {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    initialsAvatar
-                }
-            } else {
-                initialsAvatar
-            }
-        }
-        .frame(width: 70, height: 70)
-        .clipShape(Circle())
-    }
-
-    private var initialsAvatar: some View {
-        ZStack {
-            Circle()
-                .fill(avatarColor)
-            Text(verbatim: initials)
-                .font(.title)
-                .foregroundStyle(.white)
-        }
-    }
-
-    private var initials: String {
-        String(displayName.prefix(1)).uppercased()
-    }
-
-    private var avatarColor: Color {
-        let palette: [Color] = [.red, .orange, .purple, .green, .teal, .blue, .pink]
-        let index = Int((model.profile?.id ?? 0) % Int64(palette.count))
-        return palette[index]
-    }
 }
 
 struct SettingsPlaceholderView: View {
@@ -249,6 +281,7 @@ struct SettingsPlaceholderView: View {
     var body: some View {
         List {}
             .settingsListStyle()
+            .settingsBackground()
             .navigationTitle(destination.titleKey)
     }
 }
@@ -272,5 +305,14 @@ private extension View {
 #else
         self
 #endif
+    }
+
+    func settingsBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background {
+                Image("SettingsBackground", bundle: .module)
+                    .resizable(resizingMode: .tile)
+                    .ignoresSafeArea()
+            }
     }
 }

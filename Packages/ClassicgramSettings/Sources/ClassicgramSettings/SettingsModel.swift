@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import TDLibSwift
+import os
 
 @Observable
 @MainActor
@@ -23,10 +24,12 @@ public final class SettingsModel {
     public private(set) var profile: SettingsProfile?
     public private(set) var photoURL: URL?
     public private(set) var connection: ConnectionState?
+    public private(set) var signOutFailed = false
     public let showsStories: Bool
 
     private let client: any SettingsClient
     private var photoFileId: Int32?
+    private let logger = Logger(subsystem: "ClassicgramSettings", category: "SettingsModel")
 
     public init(client: any SettingsClient, showsStories: Bool = true) {
         self.client = client
@@ -60,9 +63,28 @@ public final class SettingsModel {
             let user = try await client.currentUser()
             profile = SettingsProfile(user)
             state = .loaded
-            try await updatePhoto(user.profilePhoto?.small)
+            await refreshPhoto(user.profilePhoto?.small)
         } catch {
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    public func logOut() async {
+        signOutFailed = false
+        do {
+            try await client.logOut()
+        } catch {
+            logger.error("log out failed: \(error.localizedDescription, privacy: .public)")
+            signOutFailed = true
+        }
+    }
+
+    private func refreshPhoto(_ file: File?) async {
+        do {
+            try await updatePhoto(file)
+        } catch {
+            photoURL = nil
+            logger.error("profile photo failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -76,11 +98,7 @@ public final class SettingsModel {
             let updated = SettingsProfile(change.user)
             profile = updated
             if updated.photoUniqueId != previousPhoto {
-                do {
-                    try await updatePhoto(change.user.profilePhoto?.small)
-                } catch {
-                    state = .failed(Self.message(for: error))
-                }
+                await refreshPhoto(change.user.profilePhoto?.small)
             }
             return
         }

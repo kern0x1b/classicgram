@@ -109,7 +109,7 @@ struct SettingsModelTests {
         #expect(model.photoURL == URL(filePath: "/tmp/photo.jpg"))
     }
 
-    @Test func photoDownloadErrorFailsTheScreen() async {
+    @Test func photoDownloadErrorKeepsTheScreenLoaded() async {
         let photo = SettingsFixtures.profilePhoto(fileId: 7, uniqueId: "photo-1")
         let client = FakeSettingsClient(
             me: .value(SettingsFixtures.user(profilePhoto: photo)),
@@ -119,6 +119,47 @@ struct SettingsModelTests {
 
         await model.load()
 
-        #expect(model.state == .failed("File is not available"))
+        #expect(model.state == .loaded)
+        #expect(model.profile?.fullName == "Alexander Havrysh")
+        #expect(model.photoURL == nil)
+    }
+
+    @Test func logOutCallsTheClientOnce() async {
+        let client = FakeSettingsClient(me: .value(SettingsFixtures.user()))
+        let model = SettingsModel(client: client)
+        await model.load()
+
+        await model.logOut()
+
+        #expect(await client.logOutCount == 1)
+        #expect(model.signOutFailed == false)
+    }
+
+    @Test func logOutFailureIsReported() async {
+        let client = FakeSettingsClient(
+            me: .value(SettingsFixtures.user()),
+            logOut: .failure(TDLibError(code: 500, message: "Network error"))
+        )
+        let model = SettingsModel(client: client)
+        await model.load()
+
+        await model.logOut()
+
+        #expect(await client.logOutCount == 1)
+        #expect(model.signOutFailed)
+        #expect(model.state == .loaded)
+    }
+}
+
+struct AvatarPaletteTests {
+    @Test func slotFollowsMagnitudeModuloEight() {
+        #expect(AvatarPalette.slot(for: 42) == 2)
+        #expect(AvatarPalette.slot(for: -3) == 3)
+        #expect(AvatarPalette.slot(for: 0) == 0)
+    }
+
+    @Test func initialsAreTheFirstCharacterUppercased() {
+        #expect(AvatarPalette.initials(for: "alexander") == "A")
+        #expect(AvatarPalette.initials(for: "") == "#")
     }
 }

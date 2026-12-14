@@ -19,6 +19,9 @@ let package = Package(
             name: "ClassicgramSettings",
             dependencies: [
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
+            ],
+            resources: [
+                .process("Resources"),
             ]
         ),
         .testTarget(
