@@ -1,7 +1,7 @@
-iOS 6.1.3 (10B329, iPhone4,1) - what the incoming-call path is actually made of.
+iOS 6.1.3 (10B329) - what the incoming-call path is actually made of.
 
-Read out of the stock firmware, not off the device: the root filesystem of
-iPhone4,1_6.1.3_10B329 mounted read-only, SpringBoard.app/SpringBoard parsed
+Read out of the stock firmware, not off a device: the root filesystem of an
+iOS 6.1.3 (10B329) image mounted read-only, SpringBoard.app/SpringBoard parsed
 directly and the frameworks parsed out of
 System/Library/Caches/com.apple.dyld/dyld_shared_cache_armv7.
 

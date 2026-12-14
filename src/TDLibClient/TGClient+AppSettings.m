@@ -256,7 +256,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 				TDWebBrowserSettings *cache = TGASWebBrowserSettingsCache();
 				NSArray *inApp = TGASWebExceptionsWithoutDomain(cache.inAppExceptions, domain);
 				NSArray *external = TGASWebExceptionsWithoutDomain(cache.externalExceptions, domain);
-				TDWebDomainException *entry = [TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException", @"url" : url, @"domain" : domain, @"title" : @""}];
+				TDWebDomainException *entry = [[TDWebDomainException alloc] initWithUrl:url domain:domain title:@"" faviconCustomEmojiId:0];
 				TGASSetWebBrowserSettingsCache([[cache withInAppExceptions:openExternal ? inApp : [inApp arrayByAddingObject:entry]] withExternalExceptions:openExternal ? [external arrayByAddingObject:entry] : external]);
 				TGASWebBrowserSettingsChanged();
 			}

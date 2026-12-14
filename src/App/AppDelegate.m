@@ -1383,9 +1383,6 @@ static void TGWatchForIncomingCalls(void) {
 	[self.window setRootViewController:vc];
 }
 
-// The database key could not be obtained (revenant#231: the keychain answers -25308 on iOS 6), so TDLib has not
-// received its parameters and the loading screen would wait forever. The failure is shown with a retry and, when
-// an account is being added, a way back to the previous one.
 - (void)showDatabaseKeyFailureWithMessage:(NSString *)message {
 	UIViewController *vc = [[UIViewController alloc] init];
 	vc.view.backgroundColor = [UIColor colorWithRed:0.87f green:0.89f blue:0.92f alpha:1.0f];
