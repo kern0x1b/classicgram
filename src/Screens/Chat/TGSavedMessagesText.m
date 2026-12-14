@@ -7,16 +7,16 @@
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
 
-NSString *TGSavedFilterForScope(NSInteger scope) {
+TDSearchMessagesFilter *TGSavedFilterForScope(NSInteger scope) {
 	switch (scope) {
 		case 1:
-			return @"searchMessagesFilterPhotoAndVideo";
+			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
 		case 2:
-			return @"searchMessagesFilterDocument";
+			return [[TDSearchMessagesFilterDocument alloc] init];
 		case 3:
-			return @"searchMessagesFilterAudio";
+			return [[TDSearchMessagesFilterAudio alloc] init];
 		case 4:
-			return @"searchMessagesFilterUrl";
+			return [[TDSearchMessagesFilterUrl alloc] init];
 		default:
 			return nil;
 	}

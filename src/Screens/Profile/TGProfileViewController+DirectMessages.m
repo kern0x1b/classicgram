@@ -1031,14 +1031,14 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	}
 
 	[TGProfileService messageCountInChat:self.chatId
-								  filter:@"searchMessagesFilterPhotoAndVideo"
+								  filter:[[TDSearchMessagesFilterPhotoAndVideo alloc] init]
 							  completion:^(NSInteger count) {
 								  weakSelf.photoCount = MAX((NSInteger)0, count);
 								  weakSelf.photosLoaded = YES;
 								  [weakSelf refreshScreen];
 							  }];
 	[TGProfileService messageCountInChat:self.chatId
-								  filter:@"searchMessagesFilterDocument"
+								  filter:[[TDSearchMessagesFilterDocument alloc] init]
 							  completion:^(NSInteger count) {
 								  weakSelf.fileCount = MAX((NSInteger)0, count);
 								  weakSelf.filesLoaded = YES;

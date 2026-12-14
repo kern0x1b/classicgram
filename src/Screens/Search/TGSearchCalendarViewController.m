@@ -60,7 +60,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageCalendarService messageCalendarForChat:_chatId
 										   topic:nil
-									   filter:_calendarFilterName
+									   filter:_calendarFilter
 								fromMessageId:0
 								   completion:^(TDMessageCalendar *calendar, TDError *error) {
 									   TGSearchCalendarViewController *strongSelf = weakSelf;
@@ -82,7 +82,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 								   }];
 
 	[TGMessageService sparseMessagePositionsInChat:_chatId
-								  filter:_positionsFilterName
+								  filter:_positionsFilter
 						   fromMessageId:0
 									limit:100
 							  completion:^(TDMessagePositions *positions, TDError *error) {

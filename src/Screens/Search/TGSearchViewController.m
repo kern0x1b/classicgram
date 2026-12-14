@@ -51,14 +51,14 @@ const NSInteger kSheetRowActions = 0;
 		TGStr_AutoDownloadSettings_Channels() ];
 }
 
-+ (NSString *)chatTypeForIndex:(NSInteger)index {
++ (TDSearchMessagesChatTypeFilter *)chatTypeForIndex:(NSInteger)index {
 	switch (index) {
 		case 1:
-			return @"private";
+			return [[TDSearchMessagesChatTypeFilterPrivate alloc] init];
 		case 2:
-			return @"group";
+			return [[TDSearchMessagesChatTypeFilterGroup alloc] init];
 		case 3:
-			return @"channel";
+			return [[TDSearchMessagesChatTypeFilterChannel alloc] init];
 		default:
 			return nil;
 	}
@@ -73,18 +73,18 @@ const NSInteger kSheetRowActions = 0;
 		TGStr_PeerInfo_PaneVoiceAndVideo() ];
 }
 
-+ (NSString *)filterForScope:(NSInteger)scope {
++ (TDSearchMessagesFilter *)filterForScope:(NSInteger)scope {
 	switch (scope) {
 		case 1:
-			return @"searchMessagesFilterPhotoAndVideo";
+			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
 		case 2:
-			return @"searchMessagesFilterUrl";
+			return [[TDSearchMessagesFilterUrl alloc] init];
 		case 3:
-			return @"searchMessagesFilterDocument";
+			return [[TDSearchMessagesFilterDocument alloc] init];
 		case 4:
-			return @"searchMessagesFilterAudio";
+			return [[TDSearchMessagesFilterAudio alloc] init];
 		case 5:
-			return @"searchMessagesFilterVoiceAndVideoNote";
+			return [[TDSearchMessagesFilterVoiceAndVideoNote alloc] init];
 		default:
 			return nil;
 	}

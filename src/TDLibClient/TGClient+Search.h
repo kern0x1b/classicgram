@@ -4,6 +4,8 @@
 @class TDMessageCalendar;
 @class TDMessageTopic;
 @class TDMessagePositions;
+@class TDSearchMessagesChatTypeFilter;
+@class TDSearchMessagesFilter;
 @class TGChatSummary;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -13,8 +15,8 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - global message search
 
 - (void)searchMessagesWithQuery:(NSString *)query
-						 filter:(NSString *)filter
-					   chatType:(NSString * _Nullable)chatType
+						 filter:(TDSearchMessagesFilter *)filter
+					   chatType:(TDSearchMessagesChatTypeFilter * _Nullable)chatType
 						minDate:(NSInteger)minDate
 						maxDate:(NSInteger)maxDate
 					archiveOnly:(BOOL)archiveOnly
@@ -23,7 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 					 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset))completion;
 
 - (void)searchMessagesWithQuery:(NSString *)query
-						 filter:(NSString *)filter
+						 filter:(TDSearchMessagesFilter *)filter
 						 offset:(NSString *)offset
 					 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset))completion;
 
@@ -32,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)searchMessagesInChat:(int64_t)chatId
 					   query:(NSString *)query
 				senderUserId:(int64_t)senderUserId
-					  filter:(NSString *)filter
+					  filter:(TDSearchMessagesFilter *)filter
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
 				  completion:(void (^ _Nullable)(NSArray *messages, int64_t nextFromMessageId, NSInteger totalCount))completion;
@@ -40,7 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)searchMessagesInChat:(int64_t)chatId
 					   query:(NSString *)query
 				senderUserId:(int64_t)senderUserId
-					  filter:(NSString *)filter
+					  filter:(TDSearchMessagesFilter *)filter
 					threadId:(int64_t)threadId
 		 directMessagesTopic:(int64_t)directMessagesTopicId
 				  savedTopic:(int64_t)savedTopicId
@@ -50,7 +52,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)searchSecretMessagesInChat:(int64_t)chatId
 							  query:(NSString *)query
-							 filter:(NSString *)filter
+							 filter:(TDSearchMessagesFilter *)filter
 							 offset:(NSString *)offset
 							  limit:(NSInteger)limit
 						 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset, NSInteger totalCount))completion;
@@ -123,12 +125,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)messageCalendarForChat:(int64_t)chatId
 						 topic:(TDMessageTopic *)topic
-						filter:(NSString *)filter
+						filter:(TDSearchMessagesFilter *)filter
 				 fromMessageId:(int64_t)fromMessageId
 					completion:(void (^ _Nullable)(TDMessageCalendar *calendar, TDError *error))completion;
 
 - (void)sparseMessagePositionsInChat:(int64_t)chatId
-							  filter:(NSString *)filter
+							  filter:(TDSearchMessagesFilter *)filter
 					   fromMessageId:(int64_t)fromMessageId
 							   limit:(NSInteger)limit
 						  completion:(void (^ _Nullable)(TDMessagePositions *positions, TDError *error))completion;
@@ -147,7 +149,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sharedMessagesInChat:(int64_t)chatId
 					 topicId:(int64_t)topicId
 					   query:(NSString *)query
-				  filterName:(NSString *)filterName
+					  filter:(TDSearchMessagesFilter *)filter
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
 				  completion:(void (^ _Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *_Nullable error))completion;
