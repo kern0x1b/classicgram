@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDLib.h"
 #import "TGReactionModels.h"
 #import "TGClient+UserStatus.h"
 #import "TGSenderNameColour.h"
@@ -207,7 +208,7 @@
 		resolved.bodyRichLayout = caption ? [self bodyLayoutFor:caption] : nil;
 	}
 
-	if ([m.message.content.typeName isEqualToString:@"messageCall"] || [m.message.content.typeName isEqualToString:@"messageGroupCall"]) {
+	if ([m.message.content isKindOfClass:TDMessageCall.class] || [m.message.content isKindOfClass:TDMessageGroupCall.class]) {
 		NSString *title = m.callTitle.length ? m.callTitle : [self textOf:m];
 		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
@@ -218,12 +219,12 @@
 			: stamp;
 	}
 
-	if ([m.message.content.typeName isEqualToString:@"messagePoll"]) {
+	if ([m.message.content isKindOfClass:TDMessagePoll.class]) {
 		resolved.pollQuestionText = TGMessagePoll(m).question.text ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 
-	if ([m.message.content.typeName isEqualToString:@"messageChecklist"])
+	if ([m.message.content isKindOfClass:TDMessageChecklist.class])
 		resolved.checklistTitleText = m.checklistTitle;
 
 	NSString *sendState = [self sendStateForMessage:m];
