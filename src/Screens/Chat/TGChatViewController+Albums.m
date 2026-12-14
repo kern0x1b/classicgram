@@ -65,8 +65,8 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
 	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH;
-	if (budget < kMosaicMinTileSide)
-		budget = kMosaicMinTileSide;
+	if (budget < kMessageLayoutMosaicMinTileSide)
+		budget = kMessageLayoutMosaicMinTileSide;
 	CGFloat scale = MIN(1.0f, budget / MAX(1.0f, maxDimensions.width));
 	return CGSizeMake(floor(maxDimensions.width * scale),
 		floor(maxDimensions.height * scale));
