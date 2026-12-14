@@ -13,11 +13,10 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-NSString *const TGSettingsStoriesExceptionsScope = @"stories";
-
 @interface TGNotificationExceptionsViewController () <TGNotificationExceptionsListHandler>
 
-@property (nonatomic, strong) NSString *exceptionsScope;
+@property (nonatomic, assign) TDNotificationSettingsScopeKind exceptionsScope;
+@property (nonatomic, assign) BOOL stories;
 @property (nonatomic, strong) NSArray *exceptions;
 @property (nonatomic, assign) BOOL exceptionsLoaded;
 @property (nonatomic, assign) BOOL exceptionsFailed;
@@ -28,7 +27,15 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 @implementation TGNotificationExceptionsViewController
 
-- (instancetype)initWithScope:(NSString *)scope {
+- (instancetype)initWithScope:(TDNotificationSettingsScopeKind)scope {
+	return [self initWithScope:scope stories:NO];
+}
+
+- (instancetype)initWithStories {
+	return [self initWithScope:TDNotificationSettingsScopeKindUnknown stories:YES];
+}
+
+- (instancetype)initWithScope:(TDNotificationSettingsScopeKind)scope stories:(BOOL)stories {
 	TGNotificationExceptionsListBridge *list = [[TGNotificationExceptionsListBridge alloc] init];
 	self = [super initWithBridge:list];
 	if (!self)
@@ -36,6 +43,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	self.list = list;
 	list.handler = self;
 	_exceptionsScope = scope;
+	_stories = stories;
 	_exceptions = @[];
 	return self;
 }
@@ -72,7 +80,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 }
 
 - (NSArray *)exceptionModels {
-	BOOL stories = [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope];
+	BOOL stories = self.stories;
 	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.exceptions.count];
 	for (NSDictionary *chat in self.exceptions) {
 		if (![chat isKindOfClass:[NSDictionary class]])
@@ -101,7 +109,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		else
 			completion([strongSelf exceptionModels], nil);
 	};
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+	if (self.stories) {
 		[TGSettingsService storyNotificationExceptionsWithCompletion:received];
 		return;
 	}
@@ -109,13 +117,13 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 }
 
 - (NSString *)screenTitle {
-	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
+	return self.stories
 		? TGStr_Settings_StoryExceptionsTitle()
 		: TGStr_Notifications_MessageNotificationsExceptions();
 }
 
 - (NSString *)exceptionsFooter {
-	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
+	return self.stories
 		? TGStr_NotificationExceptions_StoryOverrideFooter()
 		: TGStr_NotificationExceptions_ChatOverrideFooter();
 }
@@ -132,7 +140,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	int64_t chatId = [model[@"id"] longLongValue];
 	if (!chatId)
 		return;
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+	if (self.stories) {
 		[self removeExceptionForChatId:chatId];
 		return;
 	}
@@ -272,7 +280,7 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 - (void)resetExceptionChat:(NSDictionary *)removed atIndex:(NSUInteger)row {
 	int64_t chatId = [removed[@"id"] longLongValue];
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+	if (self.stories) {
 		[TGSettingsService setChat:chatId storiesMuted:NO];
 		return;
 	}

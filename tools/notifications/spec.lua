@@ -182,7 +182,7 @@ function entries()
             {name = "topicId", key = "TGSavedMessagesTagsTopicIdKey", type = "int64"},
         }},
         {name = "TGScopeNotificationSettingsDidChangeNotification", fields = {
-            {name = "scope", type = "string"},
+            {name = "scope", type = "int32"},
         }},
         {name = "TGSecretChatStateDidChangeNotification", fields = {
             {name = "secretChatId", type = "int64"},

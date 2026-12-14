@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
+#import "TDNotificationSettingsScope.h"
 
 @class TDError;
 @class TDText;

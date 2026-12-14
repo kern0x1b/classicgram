@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TGArchiveChatListSettings.h"
+#import "TDNotificationSettingsScope.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -24,11 +25,11 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 #pragma mark - scope settings
 
-- (void)notificationSettingsForScope:(NSString *)scope
+- (void)notificationSettingsForScope:(TDNotificationSettingsScopeKind)scope
 						  completion:(void (^ _Nullable)(TDScopeNotificationSettings * _Nullable settings,
 							  TDError * _Nullable error))completion;
 
-- (void)updateScope:(NSString *)scope
+- (void)updateScope:(TDNotificationSettingsScopeKind)scope
 			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(nullable void (^)(TDError * _Nullable error))completion;
 
@@ -53,7 +54,7 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 #pragma mark - exceptions
 
-- (void)notificationExceptionsForScope:(NSString *)scope
+- (void)notificationExceptionsForScope:(TDNotificationSettingsScopeKind)scope
 						  compareSound:(BOOL)compareSound
 							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion;
 
