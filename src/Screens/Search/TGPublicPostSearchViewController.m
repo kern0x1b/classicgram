@@ -16,7 +16,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
 #import "TGChatService.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @interface TGPublicPostSearchViewController () <TGPublicPostSearchListHandler>
 @property (nonatomic, strong) TGPublicPostSearchListBridge *list;
@@ -253,7 +253,7 @@
 		if (strongSelf == nil)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGChatViewController *controller = [[TGChatViewController alloc] init];

@@ -7,7 +7,7 @@
 #import "TGLanguagePackDerivation.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @interface TGAppLanguageViewController () <TGAppLanguageListHandler>
 @property (nonatomic, strong) TGAppLanguageListBridge *list;
@@ -145,7 +145,7 @@
 }
 
 - (void)showLanguageUnavailable {
-	[TGSnackbar showInView:self.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Language() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 @end

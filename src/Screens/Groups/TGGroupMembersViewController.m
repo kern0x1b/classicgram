@@ -29,7 +29,6 @@
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGPrivacyViewController.h"
-#import "TGSnackbar.h"
 
 const NSInteger kMemberPageSize = 50;
 const NSInteger kMemberDurationDay = 86400;
@@ -689,7 +688,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 								   if (!strongSelf)
 									   return;
 								   if (error) {
-									   [TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+									   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_Upgrade() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									   return;
 								   }
 								   strongSelf.chatId = newChatId;
@@ -1129,7 +1128,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (result.kind == TDCanTransferOwnershipResultKindCanTransferOwnershipResultPasswordNeeded) {
@@ -1147,7 +1146,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 			return;
 		}
 		if (!strongSelf.groupChat) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Group_OwnershipTransfer_Title() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSString *group = strongSelf.groupChat.title;

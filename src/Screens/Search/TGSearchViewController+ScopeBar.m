@@ -25,7 +25,7 @@
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
 #import "TGGroupService.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -82,7 +82,7 @@
 						   if (!strongSelf)
 							   return;
 						   if (error) {
-							   [TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+							   [TGLoadFailureView showInView:strongSelf.view text:TGStr_Login_UnknownError()];
 							   completion(@[]);
 							   return;
 						   }

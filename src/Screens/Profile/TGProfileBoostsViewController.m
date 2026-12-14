@@ -18,7 +18,7 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGChatService.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kBoostersPageLimit = 50;
 
@@ -52,7 +52,7 @@ static const NSInteger kBoostersPageLimit = 50;
 }
 
 - (void)showLoadError {
-	[TGSnackbar showInView:self.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+	[TGLoadFailureView showInView:self.view text:TGStr_Login_UnknownError()];
 }
 
 - (void)reload {

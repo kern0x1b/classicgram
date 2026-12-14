@@ -6,7 +6,7 @@
 #import "TDLib.h"
 #import "TGMessageCalendarService.h"
 #import "TGMessageService.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarListHandler>
 @property (nonatomic, strong) TGSearchCalendarListBridge *list;
@@ -37,7 +37,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 }
 
 - (void)showCalendarLoadFailure {
-	[TGSnackbar showInView:self.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+	[TGLoadFailureView showInView:self.view text:TGStr_Login_UnknownError()];
 }
 
 - (NSArray *)dayModels {

@@ -8,7 +8,7 @@
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Contacts.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGGroupInviteLinkOffer.h"
 #import "TGContactsService.h"
@@ -139,7 +139,7 @@
 
 		if (error) {
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_AddMembers() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSArray *failed = [failedUserIds isKindOfClass:NSArray.class]

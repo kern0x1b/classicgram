@@ -1,5 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGLazyFramework.h"
 
@@ -35,10 +36,10 @@
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 
-static void TGStoryShowViewError(UIView *host, TDError *error) {
+static void TGStoryShowViewError(TDError *error) {
 	if (error == nil)
 		return;
-	[TGSnackbar showInView:host text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 @implementation TGStoriesViewController (Paging)
@@ -57,7 +58,7 @@ static void TGStoryShowViewError(UIView *host, TDError *error) {
 			[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
 				if (error != nil && self->_openStoryId == openingId)
 					self->_openStoryId = 0;
-				TGStoryShowViewError(self.view, error);
+				TGStoryShowViewError(error);
 			}];
 		}
 	}
@@ -258,7 +259,7 @@ static void TGStoryShowViewError(UIView *host, TDError *error) {
 	[TGStoryService openStoryWithStoryPosterChatId:_chatId storyId:(int32_t)openingId completion:^(__unused TDOk *ok, TDError *error) {
 		if (error != nil && self->_openStoryId == openingId)
 			self->_openStoryId = 0;
-		TGStoryShowViewError(self.view, error);
+		TGStoryShowViewError(error);
 	}];
 
 	[self resetTimeline];

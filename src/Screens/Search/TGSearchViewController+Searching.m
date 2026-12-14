@@ -10,7 +10,7 @@
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchAuthorLine.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGSearchChatHits.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
@@ -159,7 +159,7 @@
 }
 
 - (void)showSearchFailure:(TDError *)error {
-	[TGSnackbar showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+	[TGLoadFailureView showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 }
 
 #pragma mark - searching

@@ -27,7 +27,6 @@
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "TGAlertView.h"
@@ -445,7 +444,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 					return;
 				}
 				BOOL group = chat.isGroup || chat.isChannel;

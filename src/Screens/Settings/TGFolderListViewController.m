@@ -373,7 +373,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (!strongSelf)
 			return;
 		if (offerError) {
-			[TGFolderSupport showFolderError:offerError inView:strongSelf.view];
+			[TGFolderSupport showFolderError:offerError title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[TGFolderService deleteFolder:identifier.integerValue leavingChats:leaveChatIds completion:^(TDError *error) {
@@ -381,7 +381,7 @@ static const CGFloat kCaptionInset = 20.0f;
 			if (!innerSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:innerSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_Folder_Delete() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			NSInteger currentIndex = [innerSelf indexOfFolderWithIdentifier:identifier];

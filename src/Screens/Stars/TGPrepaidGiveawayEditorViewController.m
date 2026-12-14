@@ -168,7 +168,7 @@
 						   if (!strongSelf)
 							   return;
 						   if (error != nil) {
-							   [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+							   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Giveaway_Create() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 							   return;
 						   }
 						   if (strongSelf.onLaunched)

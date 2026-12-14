@@ -13,7 +13,6 @@
 #import "TGStrings.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
-#import "TGSnackbar.h"
 
 @implementation TGFolderSupport
 
@@ -55,8 +54,8 @@
 	}];
 }
 
-+ (void)showFolderError:(TDError *)error inView:(UIView *)host {
-	[TGSnackbar showInView:host text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
++ (void)showFolderError:(TDError *)error title:(NSString *)title {
+	[[[TGAlertView alloc] initWithTitle:title message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 + (void)showFolderLimitAlertForLimit:(NSInteger)limit {
