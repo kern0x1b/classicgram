@@ -1,4 +1,5 @@
 #import "TGProfileViewController+ListHandler.h"
+#import "TGImagePresenter.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGStoryPostTarget.h"
 #import "TGProfileListBridge.h"
@@ -609,12 +610,12 @@
 						   : TGStr_Toast_NoPhotoLibrary())];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.allowsEditing = NO;
-	picker.delegate = self;
-	self.pickerMode = kPickerModeStory;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:source mediaTypes:nil allowsEditing:NO
+							 anchorRect:self.sheetAnchorRect inView:self.view
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedProfilePhotoInfo:info mode:kPickerModeStory];
+	}];
 }
 
 - (void)askStoryPrivacy {
