@@ -1,6 +1,6 @@
 #import "TDLib.h"
-#import "AppDelegate+Private.h"
-#import "TGDebugScheme.h"
+#import "TGAppCoordinator.h"
+#import "TGAppCoordinator+URLRouting.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -39,14 +39,7 @@ const NSInteger kAppLanguagePackAlertTag = 124;
 const NSInteger kAppJoinLinkAlertTag = 125;
 const NSInteger kAppBotStartAlertTag = 123;
 
-@implementation AppDelegate (URLHandling)
-
-- (BOOL)application:(UIApplication *)application
-			openURL:(NSURL *)url
-  sourceApplication:(NSString *)sourceApplication
-		 annotation:(id)annotation {
-	return [self handleAppURL:url];
-}
+@implementation TGAppCoordinator (URLRouting)
 
 - (BOOL)handleAppURL:(NSURL *)url {
 	NSString *scheme = url.scheme;
@@ -55,10 +48,6 @@ const NSInteger kAppBotStartAlertTag = 123;
 
 	if ([scheme isEqualToString:@"tg"] || [scheme isEqualToString:@"telegram"])
 		return [self handleTelegramLinkURL:url host:host];
-
-	if ([scheme isEqualToString:TG_DEBUG_SCHEME] &&
-		[self respondsToSelector:@selector(handleDebugHarnessURL:)])
-		return [self handleDebugHarnessURL:url];
 
 	return NO;
 }
@@ -102,7 +91,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (info.kind == TDInternalLinkTypeKindInternalLinkTypeBotStart || info.kind == TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup) {
@@ -149,7 +138,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
 	[TGChatService previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!info) {
@@ -158,7 +147,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		}
 		int64_t known = info.chatId;
 		if (known) {
-			[strongSelf.appCoordinator openChatFromNotification:known focusMessageId:0];
+			[strongSelf openChatFromNotification:known focusMessageId:0];
 			return;
 		}
 		[strongSelf confirmJoinChatByInviteLinkURL:link info:info];
@@ -217,11 +206,11 @@ const NSInteger kAppBotStartAlertTag = 123;
 - (void)joinChatByInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
 	[TGChatService joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (joinedChatId) {
-			[strongSelf.appCoordinator openChatFromNotification:joinedChatId focusMessageId:0];
+			[strongSelf openChatFromNotification:joinedChatId focusMessageId:0];
 			return;
 		}
 		if (requestSent) {
@@ -245,7 +234,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 - (void)openUserTokenLinkURL:(NSString *)token {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService userForToken:token completion:^(TDUser *user, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		int64_t userId = user.identifier;
@@ -254,7 +243,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			return;
 		}
 		[TGContactsService ensureUserName:userId completion:^{
-			AppDelegate *nameSelf = weakSelf;
+			TGAppCoordinator *nameSelf = weakSelf;
 			if (!nameSelf)
 				return;
 			NSString *name = [TGContactsService nameForUserId:userId];
@@ -263,7 +252,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 				return;
 			}
 			[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
-				AppDelegate *innerSelf = weakSelf;
+				TGAppCoordinator *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
 				if (!chatId) {
@@ -282,7 +271,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 - (void)openChatBoostLinkURL:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
 	[TGWebLinkService resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error || !chatId) {
@@ -291,7 +280,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		}
 		int64_t resolvedChatId = [chatId longLongValue];
 		[TGChatService isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
-			AppDelegate *innerSelf = weakSelf;
+			TGAppCoordinator *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			if (channelError) {
@@ -315,7 +304,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	BOOL openProfile = info.openProfile;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
@@ -330,14 +319,14 @@ const NSInteger kAppBotStartAlertTag = 123;
 											inNavigation:[strongSelf navigationControllerForPush]];
 			return;
 		}
-		[strongSelf.appCoordinator openChatFromNotification:chat.chatId focusMessageId:0];
+		[strongSelf openChatFromNotification:chat.chatId focusMessageId:0];
 	}];
 }
 
 - (void)openMessageLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService messageLinkInfoWithUrl:link completion:^(TDMessageLinkInfo *info, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error || !info.chatId) {
@@ -345,7 +334,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			return;
 		}
 		int64_t messageId = info.message ? info.message.identifier : 0;
-		[strongSelf.appCoordinator openChatFromNotification:info.chatId focusMessageId:messageId];
+		[strongSelf openChatFromNotification:info.chatId focusMessageId:messageId];
 	}];
 }
 
@@ -353,7 +342,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSString *name = info.kind == TDInternalLinkTypeKindInternalLinkTypeStickerSet ? ((TDInternalLinkTypeStickerSet *)info).stickerSetName : nil;
@@ -368,7 +357,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 - (void)openStickerSetLinkWithName:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
 	[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!set) {
@@ -386,7 +375,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGProxyService proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error || !proxy) {
@@ -401,7 +390,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGWebLinkService resolveLink:link completion:^(TDInternalLinkType *info, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSString *packId = info.kind == TDInternalLinkTypeKindInternalLinkTypeLanguagePack ? ((TDInternalLinkTypeLanguagePack *)info).languagePackId : nil;
@@ -410,7 +399,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			return;
 		}
 		[TGSettingsService languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
-			AppDelegate *innerSelf = weakSelf;
+			TGAppCoordinator *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			if (!pack) {
@@ -442,7 +431,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!success) {
@@ -482,7 +471,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService internalLinkTypeWithLink:link completion:^(TDInternalLinkType *type, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
@@ -530,11 +519,11 @@ const NSInteger kAppBotStartAlertTag = 123;
 	[TGBotAddToChat presentForLink:link
 					fromController:self.window.rootViewController
 						completion:^(int64_t addedChatId, TDError *addError) {
-							AppDelegate *strongSelf = weakSelf;
+							TGAppCoordinator *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
 							if (addedChatId) {
-								[strongSelf.appCoordinator openChatFromNotification:addedChatId];
+								[strongSelf openChatFromNotification:addedChatId];
 								return;
 							}
 							if (!addError)
@@ -557,11 +546,11 @@ const NSInteger kAppBotStartAlertTag = 123;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (chatId) {
-			[strongSelf.appCoordinator openChatFromNotification:chatId];
+			[strongSelf openChatFromNotification:chatId];
 			return;
 		}
 		if ([error.message isEqualToString:@"pickChat"]) {
@@ -585,7 +574,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	NSString *urlString = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
 	[TGWebLinkService chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
-		AppDelegate *strongSelf = weakSelf;
+		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf || error || !inviteLink.length)
 			return;
 		dispatch_async(dispatch_get_main_queue(), ^{
@@ -603,7 +592,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	if (detail)
 		return detail;
 
-	UIViewController *top = self.appCoordinator.rootViewController;
+	UIViewController *top = self.rootViewController;
 	if ([top isKindOfClass:UITabBarController.class])
 		top = [(UITabBarController *)top selectedViewController];
 	if ([top isKindOfClass:UISplitViewController.class])
@@ -611,6 +600,26 @@ const NSInteger kAppBotStartAlertTag = 123;
 	if ([top isKindOfClass:UINavigationController.class])
 		return (UINavigationController *)top;
 	return top.navigationController;
+}
+
+- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
+	if (alertView.tag == kAppLanguagePackAlertTag) {
+		[self handleLanguagePackAlert:alertView buttonIndex:buttonIndex];
+		return;
+	}
+
+	if (alertView.tag == kAppJoinLinkAlertTag) {
+		[self handleJoinLinkAlert:alertView buttonIndex:buttonIndex];
+		return;
+	}
+
+	if (alertView.tag != kAppBotStartAlertTag)
+		return;
+	NSString *link = self.pendingBotStartLink;
+	self.pendingBotStartLink = nil;
+	if (buttonIndex == alertView.cancelButtonIndex || !link.length)
+		return;
+	[self startPendingAppBotLink:link];
 }
 
 @end
