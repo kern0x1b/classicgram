@@ -45,7 +45,7 @@
 	[sheet addButtonWithTitle:TGStr_Chat_SaveAsQuickReply()];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kTextToolsSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showAiRewriteStylePicker {
@@ -76,7 +76,7 @@
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	self.pendingAiRewriteStyleNames = names;
 	sheet.tag = kAiRewriteStyleSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runAiRewriteStyleAtIndex:(NSInteger)index {

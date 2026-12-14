@@ -253,10 +253,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf || ok)
 			return;
 		[strongSelf setChatActionBarInfo:dismissed];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotOpenLink()
-					   seconds:2
-					  onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
 	}];
 }
 
@@ -332,10 +329,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotBlockUser()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotBlockUser() message:nil];
 		}];
 	}
 	[self recomputeComposerState];
@@ -367,10 +361,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 				[innerSelf setChatActionBarInfo:nil];
 				return;
 			}
-			[TGSnackbar showInView:innerSelf.view
-							   text:TGStr_Toast_CouldNotSaveContact()
-							seconds:2
-						   onCommit:nil];
+			[innerSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
 		};
 		[strongSelf.navigationController pushViewController:form animated:YES];
 	}];
@@ -396,10 +387,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Login_UnknownError()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			return;
 		}
 		[strongSelf setChatActionBarInfo:nil];
@@ -416,10 +404,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (!self.composerState.slowModeBlocked)
 		return NO;
 	NSInteger seconds = MAX(self.composerState.slowModeSecondsRemaining, (NSInteger)1);
-	[TGSnackbar showInView:self.view
-					   text:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))
-					seconds:3
-				   onCommit:nil];
+	[self showAlertTitle:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds)) message:nil];
 	return YES;
 }
 
@@ -628,10 +613,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Login_UnknownError()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 	}];
 	[self recomputeComposerState];
 }
@@ -649,10 +631,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotUnblockUser()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Toast_CouldNotUnblockUser() message:nil];
 	}];
 	[self recomputeComposerState];
 }

@@ -53,7 +53,7 @@
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
@@ -69,10 +69,10 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGStr_Notification_BotWriteAllowedRequest()];
+		[strongSelf showAlertTitle:TGStr_Notification_BotWriteAllowedRequest() message:nil];
 	}];
 }
 
@@ -113,7 +113,7 @@
 							NSString *message = [addError.message isEqualToString:@"noChats"]
 								? TGStr_Bot_AddToChatNoChats()
 								: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
-							[TGSnackbar showInView:strongSelf.view text:message seconds:3 onCommit:nil];
+							[strongSelf showAlertTitle:message message:nil];
 						}];
 }
 
@@ -134,14 +134,14 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotOpenLink() seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotOpenLink() message:nil];
 			return;
 		}
 		if ([error.message isEqualToString:@"notFound"]) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+			[strongSelf showAlertTitle:TGStr_Resolve_ErrorNotFound() message:nil];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 	}];
 }
 
@@ -202,9 +202,9 @@
 			return;
 		if (!success) {
 			if (packNotFound) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+				[strongSelf showAlertTitle:TGStr_ApplyLanguage_LanguageNotSupportedError() message:nil];
 			} else {
-				[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
+				[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			}
 			return;
 		}
@@ -224,12 +224,12 @@
 				[strongSelf offerToLeaveAnInactiveChannel];
 				return;
 			}
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 			return;
 		}
 		switch (result.kind) {
 			case TDChatJoinResultKindChatJoinResultRequestSent:
-				[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
+				[strongSelf showAlertTitle:TGStr_Group_RequestToJoinSent() message:nil];
 				return;
 			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
 				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
@@ -242,14 +242,14 @@
 			case TDChatJoinResultKindChatJoinResultSuccess: {
 				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
 				if (!joinedChatId) {
-					[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+					[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 					return;
 				}
 				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
 				return;
 			}
 			case TDChatJoinResultKindUnknown:
-				[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+				[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 				return;
 		}
 	}];
@@ -263,14 +263,12 @@
 			return;
 		if (error) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:@""
-							   message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			return;
 		}
 		if (!chats.count) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:@""
-					   message:TGStr_Join_ChannelsTooMuch()];
+			[strongSelf showAlertTitle:TGStr_Join_ChannelsTooMuch() message:nil];
 			return;
 		}
 		strongSelf.inactiveChannelsList = chats;
@@ -300,7 +298,7 @@
 	}
 	self.venueTitle = [self textInAlert:alertView];
 	if (!self.venueTitle.length) {
-		[self showAlertTitle:@"" message:TGStr_Chat_APlaceNeedsAName()];
+		[self showAlertTitle:TGStr_Chat_APlaceNeedsAName() message:nil];
 		return;
 	}
 	UIAlertView *ask = [[TGAlertView alloc]
@@ -393,7 +391,7 @@
 								if (!strongSelf)
 									return;
 								if (error)
-									[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+									[strongSelf showAlertTitle:TGStr_Toast_CouldNotSendMessage() message:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {

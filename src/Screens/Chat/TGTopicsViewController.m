@@ -62,10 +62,12 @@
 }
 
 - (void)longPressPinnedModel:(TGTopicRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"section1_" stringByAppendingString:model.identifier]];
 	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 
 - (void)longPressTopicsModel:(TGTopicRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"section2_" stringByAppendingString:model.identifier]];
 	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 

@@ -33,7 +33,7 @@
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kLocationSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runLocationOption:(NSString *)chosen {
@@ -77,10 +77,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Map_StopLiveLocationFailed()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Map_StopLiveLocationFailed() message:nil];
 			return;
 		}
 		if (strongSelf.liveLocationMessageId == messageId) {

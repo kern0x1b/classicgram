@@ -72,7 +72,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
@@ -123,10 +123,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 			return;
 		}
 		NSMutableArray *targets = [NSMutableArray array];
@@ -183,7 +180,7 @@
 			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kTextLinksSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		[sheet tg_showFromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
@@ -201,6 +198,7 @@
 }
 
 - (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row {
+	[self anchorSheetToRow:row];
 	NSString *kind = link[TGRichLinkKindKey];
 	NSString *value = link[TGRichLinkValueKey];
 	if (![kind isKindOfClass:NSString.class] || ![value isKindOfClass:NSString.class])
@@ -334,8 +332,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-					   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound()) message:nil];
 			return;
 		}
 		[strongSelf openLink:link];
@@ -349,7 +346,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
@@ -358,7 +355,7 @@
 				if (!innerSelf)
 					return;
 				if (error) {
-					[TGSnackbar showInView:innerSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+					[innerSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 					return;
 				}
 				int64_t messageId = info.message ? info.message.identifier : 0;
@@ -393,7 +390,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
@@ -411,8 +408,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !user.identifier) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound()) message:nil];
 				return;
 			}
 			[strongSelf openProfileForUserId:user.identifier];
@@ -432,8 +428,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !info) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired()) message:nil];
 				return;
 			}
 			int64_t known = info.chatId;
@@ -458,13 +453,12 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError()) message:nil];
 				return;
 			}
 			NSString *name = pack.nativeName;
 			if (!pack.identifier.length || !name.length) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+				[strongSelf showAlertTitle:TGStr_ApplyLanguage_LanguageNotSupportedError() message:nil];
 				return;
 			}
 			strongSelf.pendingLanguagePackId = packId;
@@ -491,7 +485,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
@@ -509,7 +503,7 @@
 			if (!strongSelf)
 				return;
 			if (!set) {
-				[strongSelf showAlertTitle:@"" message:TGStr_StickerPack_ErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_StickerPack_ErrorNotFound() message:nil];
 				return;
 			}
 			TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
@@ -550,13 +544,12 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound()) message:nil];
 				return;
 			}
 			int64_t resolvedChatId = info.chatId;
 			if (!resolvedChatId) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[TGChatService chatWithChatId:resolvedChatId completion:^(TDChat *chat, TDError *chatError) {
@@ -564,8 +557,7 @@
 				if (!innerSelf)
 					return;
 				if (chatError) {
-					[innerSelf showAlertTitle:@""
-									  message:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound())];
+					[innerSelf showAlertTitle:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound()) message:nil];
 					return;
 				}
 				TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
@@ -697,8 +689,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe()) message:nil];
 				return;
 			}
 			[strongSelf openChatId:chatId title:title isGroup:NO];
@@ -713,8 +704,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !url.length) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 				return;
 			}
 			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
@@ -790,7 +780,7 @@
 			  }];
 		  }
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)declineOauthRequestForUrl:(NSString *)url {
@@ -869,8 +859,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		NSString *text = TGWebLinkDeepLinkText(info);
@@ -878,7 +867,7 @@
 			[strongSelf openExternalLink:url];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:text];
+		[strongSelf showAlertTitle:text message:nil];
 	}];
 }
 
@@ -936,8 +925,7 @@
 		if (!strongSelf)
 			return;
 		if (error || !info) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		NSString *target = url;
@@ -969,7 +957,7 @@
 			TGStr_GroupInfo_InviteLink_CopyLink(), nil];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kLinkSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		[sheet tg_showFromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
@@ -981,8 +969,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error || !opened.url.length) {
-									   [strongSelf showAlertTitle:@""
-														  message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+									   [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 									   return;
 								   }
 								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];
@@ -1026,7 +1013,7 @@
 										  if (!strongSelf)
 											  return;
 										  if (error)
-											  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+											  [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }
