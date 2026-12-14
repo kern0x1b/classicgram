@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TGChatNotificationDraft;
 @class TGScopeNotificationDraft;
 @class TGReactionNotificationDraft;
+@class TGNotificationException;
 @class TDUpdateReactionNotificationSettings;
 @class TDNotificationSound;
 
@@ -55,7 +56,7 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion;
+							completion:(void (^ _Nullable)(NSArray<TGNotificationException *> *chats, TDError * _Nullable error))completion;
 
 - (void)resetAllNotificationSettingsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
