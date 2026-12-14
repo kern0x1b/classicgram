@@ -3,18 +3,13 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAudioSession.h"
-#import "TGClient.h"
-#import "TGMessageService.h"
 #import "TGFileDownloadService.h"
 #import "TGMusicRemoteControl.h"
 #import "TGMusicNowPlaying.h"
-#import "TGUserDisplayNameStore.h"
-#import "TGVoiceDecoder.h"
-#import "TGCall.h"
+#import "TGMusicDecoder.h"
+#import "TGMusicQueue.h"
+#import "TGMusicPlaylistLoader.h"
 #import "TGPreferenceFlags.h"
-#import "TGMessageModel.h"
-#import "TGMessageMedia.h"
-#import "TGMessageMedia.h"
 #import <AVFoundation/AVFoundation.h>
 #import "TDLib.h"
 #import "TGFriendlyError.h"
@@ -34,37 +29,11 @@ NSString *const TGMusicTrackSender = @"sender";
 NSString *const TGMusicTrackDate = @"date";
 NSString *const TGMusicTrackAlbumCoverId = @"albumCoverId";
 
-static const NSInteger kPlaylistLimit = 100;
-
-static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL voice);
-
-static BOOL TGMusicNeedsOpusDecode(NSString *path, NSString *fileName) {
-	NSString *ext = path.pathExtension.lowercaseString;
-	if (!ext.length)
-		ext = fileName.pathExtension.lowercaseString;
-	return [ext isEqualToString:@"ogg"] || [ext isEqualToString:@"oga"] || [ext isEqualToString:@"opus"];
-}
-
-static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
-	if (path.pathExtension.length)
-		return path;
-	NSString *ext = fileName.pathExtension.lowercaseString;
-	if (!ext.length)
-		ext = @"mp3";
-	NSString *linked = [NSTemporaryDirectory() stringByAppendingPathComponent:
-			[NSString stringWithFormat:@"tgmusic-%@.%@", path.lastPathComponent, ext]];
-	NSFileManager *files = [NSFileManager defaultManager];
-	if (![files fileExistsAtPath:linked])
-		[files createSymbolicLinkAtPath:linked withDestinationPath:path error:nil];
-	return [files fileExistsAtPath:linked] ? linked : path;
-}
-
 @interface TGMusicPlayer () <AVAudioPlayerDelegate>
 @end
 
 @implementation TGMusicPlayer {
-	NSMutableArray *_playlist;
-	NSInteger _index;
+	TGMusicQueue *_queue;
 	AVAudioPlayer *_player;
 	NSTimer *_tick;
 	BOOL _loading;
@@ -104,8 +73,7 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 - (instancetype)init {
 	if (!(self = [super init]))
 		return nil;
-	_playlist = [NSMutableArray array];
-	_index = NSNotFound;
+	_queue = [[TGMusicQueue alloc] init];
 	_voiceRate = [TGPreferenceFlags voicePlaybackRate];
 	__weak typeof(self) weakSelf = self;
 	_applicationBackgroundedObserverToken = [TGApplicationDidEnterBackground observe:^{
@@ -132,65 +100,22 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 
 #pragma mark - tracks
 
-static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
-	if (outgoing)
-		return TGStr_DialogList_You();
-	NSString *name = senderId ? [TGUserDisplayNameStore nameForUserId:senderId] : nil;
-	return name.length ? name : @"";
-}
-
-static NSString *TGMusicMessageSenderName(TDMessage *message, NSString *chatTitle) {
-	if (message.isOutgoing)
-		return TGStr_DialogList_You();
-	if ([message.senderId isKindOfClass:TDMessageSenderChat.class])
-		return chatTitle.length ? chatTitle : @"";
-	return TGMusicSenderName(TGMessageSenderUserId(message), NO);
-}
-
-static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatId, NSString *chatTitle) {
-	TDMessageContent *typed = message.content;
-	BOOL voice = [typed isKindOfClass:TDMessageVoiceNote.class];
-	if (!voice && ![typed isKindOfClass:TDMessageAudio.class])
-		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
-	if (!media.fileId || !message.identifier)
-		return nil;
-
-	NSString *fileName = media.fileName;
-	NSString *title = media.title;
-	if (title.length && fileName.length &&
-		([title isEqualToString:fileName] ||
-			[title isEqualToString:fileName.lastPathComponent]))
-		title = [fileName.lastPathComponent stringByDeletingPathExtension];
-	if (!title.length)
-		title = voice ? TGStr_Message_Audio()
-					  : (fileName.length
-								? [fileName.lastPathComponent stringByDeletingPathExtension]
-								: TGStr_Attachment_Audio());
-
-	return @{
-		TGMusicTrackMessageId : @(message.identifier),
-		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
-		TGMusicTrackFileId : media.fileId,
-		TGMusicTrackTitle : title,
-		TGMusicTrackPerformer : media.performer,
-		TGMusicTrackFileName : fileName,
-		TGMusicTrackDuration : @(media.duration),
-		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
-		TGMusicTrackSender : TGMusicMessageSenderName(message, chatTitle),
-		TGMusicTrackDate : @(message.date),
-		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
-	};
-}
-
 + (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
-	return TGMusicTrackFromTDMessage(TGMessageModel(message), chatId, nil);
+	return [TGMusicPlaylistLoader trackFromMessage:message chatId:chatId];
 }
 
 #pragma mark - state
 
 - (NSArray *)playlist {
-	return _playlist;
+	return _queue.tracks;
+}
+
+- (BOOL)shuffleEnabled {
+	return _queue.shuffleEnabled;
+}
+
+- (TGMusicRepeatMode)repeatMode {
+	return _queue.repeatMode;
 }
 
 - (BOOL)external {
@@ -200,9 +125,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 - (NSDictionary *)currentTrack {
 	if (self.external)
 		return _externalTrack;
-	if (_index == NSNotFound || _index >= (NSInteger)_playlist.count)
-		return nil;
-	return _playlist[_index];
+	return _queue.currentTrack;
 }
 
 - (int64_t)currentMessageId {
@@ -294,9 +217,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 	}
 
 	_chatTitle = [chatTitle copy];
-	[_playlist removeAllObjects];
-	[_playlist addObject:[self named:track]];
-	_index = 0;
+	[_queue setTracks:@[ [self named:track] ] index:0];
 	[self startCurrentFromSeconds:seconds];
 	[self loadPlaylistAround:track];
 }
@@ -335,93 +256,62 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 		track[TGMusicTrackSender] = sender;
 
 	_chatTitle = nil;
-	[_playlist removeAllObjects];
-	[_playlist addObject:[self named:track]];
-	_index = 0;
+	[_queue setTracks:@[ [self named:track] ] index:0];
 	[self startCurrentFromSeconds:0];
 }
 
 - (NSDictionary *)named:(NSDictionary *)track {
-	if (![track[TGMusicTrackIsVoice] boolValue] || !_chatTitle.length)
-		return track;
-	if ([track[TGMusicTrackSender] length])
-		return track;
-	NSMutableDictionary *named = [track mutableCopy];
-	named[TGMusicTrackSender] = _chatTitle;
-	return named;
+	return [TGMusicPlaylistLoader track:track namedInChat:_chatTitle];
 }
 
 - (void)loadPlaylistAround:(NSDictionary *)track {
 	int64_t chatId = [track[TGMusicTrackChatId] longLongValue];
 	int64_t messageId = [track[TGMusicTrackMessageId] longLongValue];
 	BOOL voice = [track[TGMusicTrackIsVoice] boolValue];
-	TDSearchMessagesFilter *filter = voice ? [[TDSearchMessagesFilterVoiceNote alloc] init] : [[TDSearchMessagesFilterAudio alloc] init];
 
 	_playlistLoading = YES;
-	NSString *chatTitle = _chatTitle;
 	__weak TGMusicPlayer *weakSelf = self;
-	[TGMessageService sharedMessagesInChat:chatId
-								 topicId:0
-								   query:@""
-							  filter:filter
-						   fromMessageId:0
-								   limit:kPlaylistLimit
-							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
-								  (void)nextFromMessageId;
-								  TGMusicPlayer *strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  strongSelf->_playlistLoading = NO;
-								  if (error != nil) {
-									  [strongSelf presentAlertWithMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-									  [strongSelf resumeAfterPlaylistArrived];
-									  return;
-								  }
-								  if (![strongSelf isCurrentMessage:messageId inChat:chatId]) {
-									  [strongSelf resumeAfterPlaylistArrived];
-									  return;
-								  }
-								  if (!messages.count)
-									  return;
-
-								  NSMutableArray *tracks = [NSMutableArray arrayWithCapacity:messages.count];
-								  for (TDMessage *message in [messages reverseObjectEnumerator]) {
-									  NSDictionary *entry = TGMusicTrackFromTDMessage(message, chatId, chatTitle);
-									  if (!entry)
-										  continue;
-									  [tracks addObject:[strongSelf named:entry]];
-								  }
-
-								  NSInteger found = NSNotFound;
-								  for (NSInteger i = 0; i < tracks.count; i++)
-									  if ([tracks[i][TGMusicTrackMessageId] longLongValue] == messageId)
-										  found = (NSInteger)i;
-								  if (found == NSNotFound) {
-									  [tracks addObject:strongSelf.currentTrack];
-									  found = (NSInteger)tracks.count - 1;
-								  }
-
-								  [strongSelf adoptPlaylist:tracks index:found];
-								  [strongSelf resumeAfterPlaylistArrived];
-							  }];
+	[TGMusicPlaylistLoader loadTracksAroundMessageId:messageId
+											  inChat:chatId
+											   voice:voice
+										   chatTitle:_chatTitle
+									   fallbackTrack:self.currentTrack
+										  completion:^(NSArray *tracks, NSInteger index, TDError *error) {
+											  TGMusicPlayer *strongSelf = weakSelf;
+											  if (!strongSelf)
+												  return;
+											  strongSelf->_playlistLoading = NO;
+											  if (error != nil) {
+												  [strongSelf presentAlertWithMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+												  [strongSelf resumeAfterPlaylistArrived];
+												  return;
+											  }
+											  if (![strongSelf isCurrentMessage:messageId inChat:chatId]) {
+												  [strongSelf resumeAfterPlaylistArrived];
+												  return;
+											  }
+											  if (!tracks.count)
+												  return;
+											  [strongSelf adoptPlaylist:tracks index:index];
+											  [strongSelf resumeAfterPlaylistArrived];
+										  }];
 }
 
 - (void)resumeAfterPlaylistArrived {
 	if (!_endedAwaitingPlaylist)
 		return;
 	_endedAwaitingPlaylist = NO;
-	NSInteger next = [self indexAfterCurrentWrapping:(_repeatMode == TGMusicRepeatAll)];
+	NSInteger next = [_queue indexAfterCurrentWrapping:(_queue.repeatMode == TGMusicRepeatAll)];
 	if (next == NSNotFound) {
 		[self stop];
 		return;
 	}
-	_index = next;
+	[_queue selectIndex:next];
 	[self startCurrentFromSeconds:0];
 }
 
 - (void)adoptPlaylist:(NSArray *)tracks index:(NSInteger)index {
-	[_playlist setArray:tracks];
-	_index = index;
+	[_queue setTracks:tracks index:index];
 	[self postStateChanged];
 }
 
@@ -453,36 +343,17 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 			[strongSelf failedWithMessage:TGStr_Music_DownloadFailed()];
 			return;
 		}
-		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-			AVAudioPlayer *ready = TGMusicOpenPlayer(path, fileName, voice);
-			dispatch_async(dispatch_get_main_queue(), ^{
-				TGMusicPlayer *innerSelf = weakSelf;
-				if (!innerSelf || token != innerSelf->_token)
-					return;
-				if (!ready) {
-					[innerSelf failedWithMessage:TGStr_Music_PlaybackFailed()];
-					return;
-				}
-				[innerSelf beginPlaybackWith:ready];
-			});
-		});
+		[TGMusicDecoder openPlayerAtPath:path fileName:fileName voice:voice completion:^(AVAudioPlayer *ready) {
+			TGMusicPlayer *innerSelf = weakSelf;
+			if (!innerSelf || token != innerSelf->_token)
+				return;
+			if (!ready) {
+				[innerSelf failedWithMessage:TGStr_Music_PlaybackFailed()];
+				return;
+			}
+			[innerSelf beginPlaybackWith:ready];
+		}];
 	}];
-}
-
-static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL voice) {
-	AVAudioPlayer *player = nil;
-	if (!voice && !TGMusicNeedsOpusDecode(path, fileName)) {
-		NSString *usable = TGMusicPathWithExtension(path, fileName);
-		NSURL *url = [NSURL fileURLWithPath:usable];
-		player = [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:url error:nil];
-		if (player)
-			return player;
-	}
-	NSString *wav = [TGVoiceDecoder wavFromOpusFile:path];
-	if (!wav.length)
-		return nil;
-	NSURL *wavUrl = [NSURL fileURLWithPath:wav];
-	return [[TGAVClass(AVAudioPlayer) alloc] initWithContentsOfURL:wavUrl error:nil];
 }
 
 - (void)beginPlaybackWith:(AVAudioPlayer *)player {
@@ -543,22 +414,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 }
 
 - (NSInteger)currentIndex {
-	return self.external ? _externalIndex : _index;
-}
-
-- (NSInteger)indexAfterCurrentWrapping:(BOOL)wrapping {
-	NSInteger count = (NSInteger)_playlist.count;
-	if (_index == NSNotFound || count == 0)
-		return NSNotFound;
-	if (_shuffleEnabled && count > 1) {
-		NSInteger pick = _index;
-		while (pick == _index)
-			pick = (NSInteger)arc4random_uniform((u_int32_t)count);
-		return pick;
-	}
-	if (_index + 1 < count)
-		return _index + 1;
-	return wrapping ? 0 : NSNotFound;
+	return self.external ? _externalIndex : _queue.index;
 }
 
 - (void)playNext {
@@ -566,10 +422,10 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		[_external externalPlaybackNext];
 		return;
 	}
-	NSInteger next = [self indexAfterCurrentWrapping:YES];
+	NSInteger next = [_queue indexAfterCurrentWrapping:YES];
 	if (next == NSNotFound)
 		return;
-	_index = next;
+	[_queue selectIndex:next];
 	[self startCurrentFromSeconds:0];
 }
 
@@ -582,30 +438,30 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		[_external externalPlaybackPrevious];
 		return;
 	}
-	if (_index == NSNotFound)
+	if (!_queue.hasPrevious)
 		return;
 	if (_player && _player.currentTime > 3.0) {
 		[self seekToSeconds:0];
 		return;
 	}
-	if (_index == 0) {
+	if (_queue.index == 0) {
 		[self seekToSeconds:0];
 		return;
 	}
-	_index -= 1;
+	[_queue selectIndex:_queue.index - 1];
 	[self startCurrentFromSeconds:0];
 }
 
 - (void)playTrackAtIndex:(NSInteger)index {
 	if (self.external)
 		return;
-	if (index < 0 || index >= (NSInteger)_playlist.count)
+	if (index < 0 || index >= (NSInteger)_queue.tracks.count)
 		return;
-	if (index == _index && _player) {
+	if (index == _queue.index && _player) {
 		[self toggle];
 		return;
 	}
-	_index = index;
+	[_queue selectIndex:index];
 	[self startCurrentFromSeconds:0];
 }
 
@@ -667,8 +523,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (previous && previous != delegate)
 		[previous externalPlaybackStop];
 	[self teardownPlayer];
-	[_playlist removeAllObjects];
-	_index = NSNotFound;
+	[_queue clear];
 	_loading = NO;
 	_token++;
 
@@ -745,17 +600,13 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (BOOL)hasNext {
 	if (self.external)
 		return _externalIndex + 1 < _externalCount;
-	if (_index == NSNotFound)
-		return NO;
-	if (_repeatMode != TGMusicRepeatOff || _shuffleEnabled)
-		return _playlist.count > 1;
-	return _index + 1 < (NSInteger)_playlist.count;
+	return _queue.hasNext;
 }
 
 - (BOOL)hasPrevious {
 	if (self.external)
 		return YES;
-	return _index != NSNotFound;
+	return _queue.hasPrevious;
 }
 
 - (void)stop {
@@ -765,8 +616,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 		return;
 	}
 	[self teardownPlayer];
-	[_playlist removeAllObjects];
-	_index = NSNotFound;
+	[_queue clear];
 	_loading = NO;
 	_endedAwaitingPlaylist = NO;
 	_token++;
@@ -804,13 +654,13 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
 	if (player != _player)
 		return;
-	if (_repeatMode == TGMusicRepeatOne) {
+	if (_queue.repeatMode == TGMusicRepeatOne) {
 		[self startCurrentFromSeconds:0];
 		return;
 	}
-	NSInteger next = [self indexAfterCurrentWrapping:(_repeatMode == TGMusicRepeatAll)];
+	NSInteger next = [_queue indexAfterCurrentWrapping:(_queue.repeatMode == TGMusicRepeatAll)];
 	if (next != NSNotFound) {
-		_index = next;
+		[_queue selectIndex:next];
 		[self startCurrentFromSeconds:0];
 		return;
 	}
@@ -885,16 +735,16 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 }
 
 - (void)setShuffleEnabled:(BOOL)shuffleEnabled {
-	if (_shuffleEnabled == shuffleEnabled)
+	if (_queue.shuffleEnabled == shuffleEnabled)
 		return;
-	_shuffleEnabled = shuffleEnabled;
+	_queue.shuffleEnabled = shuffleEnabled;
 	[self postStateChanged];
 }
 
 - (void)setRepeatMode:(TGMusicRepeatMode)repeatMode {
-	if (_repeatMode == repeatMode)
+	if (_queue.repeatMode == repeatMode)
 		return;
-	_repeatMode = repeatMode;
+	_queue.repeatMode = repeatMode;
 	[self postStateChanged];
 }
 
