@@ -144,6 +144,14 @@ function entries()
         {name = "TGInstalledStickerSetsDidChangeNotification", fields = {
             {name = "stickerType", type = "object", class = "TDStickerType", header = "TDStickerType.h", optional = true},
         }},
+        {name = "TGLiveLocationActiveDidChangeNotification", fields = {
+            {name = "active", type = "bool"},
+        }},
+        {name = "TGLiveLocationDidChangeNotification"},
+        {name = "TGLiveLocationShareFailedNotification", fields = {
+            {name = "chatId", type = "int64"},
+            {name = "reason", type = "string"},
+        }},
         {name = "TGLocalizationDidChangeNotification"},
         {name = "TGMessageDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},

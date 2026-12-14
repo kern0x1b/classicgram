@@ -7,13 +7,14 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGMessageService.h"
+#import "TGLiveLocationService.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 
 @implementation TGChatViewController (Location)
 
 - (void)showLocationOptions {
-	BOOL liveActive = self.liveLocationMessageId != 0;
+	BOOL liveActive = [[TGLiveLocationService shared] activeMessageIdInChat:self.chatId] != 0;
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (!liveActive)
 		[otherTitles addObject:TGStr_Map_SendMyCurrentLocation()];
@@ -67,12 +68,11 @@
 }
 
 - (void)stopSharingLiveLocation {
-	if (!self.liveLocationMessageId)
-		return;
-	int64_t messageId = self.liveLocationMessageId;
 	int64_t chatId = self.chatId;
+	if (![[TGLiveLocationService shared] activeMessageIdInChat:chatId])
+		return;
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService stopLiveLocationWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
+	[[TGLiveLocationService shared] stopSharingInChat:chatId completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -82,12 +82,6 @@
 							seconds:3
 						   onCommit:nil];
 			return;
-		}
-		if (strongSelf.liveLocationMessageId == messageId) {
-			strongSelf.liveLocationMessageId = 0;
-			strongSelf.locationMode = nil;
-			[strongSelf stopLiveLocationTrackingCleanup];
-			[strongSelf refreshLiveLocationTimerState];
 		}
 		[strongSelf reload];
 	}];
