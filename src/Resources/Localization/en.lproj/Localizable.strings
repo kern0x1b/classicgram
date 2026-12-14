@@ -4027,8 +4027,6 @@ Tap on a sticker to view and add the whole set.";
 "Error.Story.ShareMessage" = "Could Not Share Message";
 "Error.Story.CloseFriends.Load" = "Could Not Read Close Friends";
 "Error.Story.CloseFriends.Save" = "Could Not Save Close Friends";
-"Error.Story.CloseFriends.LoadMessage" = "Could not read your Close Friends list.";
-"Error.Story.CloseFriends.SaveMessage" = "Could not save your Close Friends list.";
 "Error.Story.Reactions" = "Could Not Load Reactions";
 "Error.Stars.Balance" = "Could Not Load Balance";
 "Error.Premium.Feature" = "Could Not Open Feature";

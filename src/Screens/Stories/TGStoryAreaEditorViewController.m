@@ -324,7 +324,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 	Class managerClass = TGCLClass(CLLocationManager);
 	if (!managerClass) {
-		[self showRefusalWithTitle:TGStr_Error_Story_Location() message:TGStr_Chat_LocationIsNotAvailable()];
+		[self showRefusalWithTitle:TGStr_Error_Story_Location() message:nil];
 		return;
 	}
 	if (_locationManager == nil) {
@@ -346,7 +346,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
 	(void)error;
 	[manager stopUpdatingLocation];
-	[self showRefusalWithTitle:TGStr_Error_Story_Location() message:TGStr_Chat_LocationIsNotAvailable()];
+	[self showRefusalWithTitle:TGStr_Error_Story_Location() message:nil];
 }
 
 - (void)placeLocationChipWithLatitude:(double)latitude longitude:(double)longitude {
