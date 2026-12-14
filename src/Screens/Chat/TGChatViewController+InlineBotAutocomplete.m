@@ -66,7 +66,7 @@
 	self.inlineQueryActiveUsername = username;
 	self.inlineQueryActiveQuery = query;
 	self.inlineQueryBotId = botId;
-	[self scheduleInlineQueryForBot:botId query:query];
+	[self scheduleInlineQueryForBot];
 	return YES;
 }
 
@@ -116,16 +116,13 @@
 	}];
 }
 
-- (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query {
-	NSInteger generation = ++self.inlineQueryGeneration;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || generation != strongSelf.inlineQueryGeneration)
-				return;
-			[strongSelf runInlineQueryForBot:botId query:query offset:@""];
-		});
+- (void)scheduleInlineQueryForBot {
+	self.inlineQueryGeneration++;
+	[self tg_scheduleSearch:@selector(runScheduledInlineQuery)];
+}
+
+- (void)runScheduledInlineQuery {
+	[self runInlineQueryForBot:self.inlineQueryBotId query:self.inlineQueryActiveQuery offset:@""];
 }
 
 - (void)showInlineQueryResults:(NSArray *)results buttonText:(NSString *)buttonText {
@@ -236,13 +233,11 @@
 	self.input.text = @"";
 	[self inputChanged];
 	[self clearInlineBotQuery];
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 }
 
 - (void)clearInlineBotQuery {
 	self.inlineQueryGeneration++;
+	[self tg_cancelSearch:@selector(runScheduledInlineQuery)];
 	self.inlineQueryActiveUsername = nil;
 	self.inlineQueryActiveQuery = nil;
 	self.inlineQueryBotId = 0;

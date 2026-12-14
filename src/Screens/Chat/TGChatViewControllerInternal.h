@@ -1332,7 +1332,8 @@ BOOL TGChatIsPad(void);
 - (void)loadMoreInlineQueryResults;
 - (int64_t)cachedInlineBotIdForUsername:(NSString *)username;
 - (void)resolveInlineBotUsername:(NSString *)username;
-- (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query;
+- (void)scheduleInlineQueryForBot;
+- (void)runScheduledInlineQuery;
 - (void)buildInlineQueryStrip;
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result;
 

@@ -208,7 +208,7 @@ static const NSInteger kChatSearchPageSize = 50;
 	self.chatSearchExhausted = NO;
 	self.chatSearchPendingOlderNav = NO;
 	self.chatSearchGeneration += 1;
-	NSInteger generation = self.chatSearchGeneration;
+	[self tg_cancelSearch:@selector(runDebouncedChatSearch)];
 
 	if (!query.length) {
 		self.chatSearchTotalCount = 0;
@@ -221,14 +221,11 @@ static const NSInteger kChatSearchPageSize = 50;
 	}
 
 	self.chatSearchLoadingMore = YES;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.chatSearchGeneration != generation)
-				return;
-			[strongSelf runChatSearchQuery:query append:NO];
-		});
+	[self tg_scheduleSearch:@selector(runDebouncedChatSearch)];
+}
+
+- (void)runDebouncedChatSearch {
+	[self runChatSearchQuery:self.chatSearchBar.text append:NO];
 }
 
 - (void)chatSearchMoveToIndex:(NSInteger)index {
