@@ -1,3 +1,4 @@
+#import "TGAlertView.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGGroupInfo.h"
@@ -414,7 +415,7 @@
 										if (!strongSelf)
 											return;
 										if (error)
-											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+											[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 										[strongSelf endSelection];
 										[strongSelf reload];
 									}];

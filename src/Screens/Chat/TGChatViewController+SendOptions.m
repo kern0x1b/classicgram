@@ -1,3 +1,4 @@
+#import "TGAlertView.h"
 #import "TGChatViewController.h"
 #import "TGClient+Private.h"
 #import "TGMessageModel.h"
@@ -13,7 +14,6 @@
 #import "TGLocalization.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGSnackbar.h"
 #import "TGClient+Channels.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Reactions.h"
@@ -37,9 +37,7 @@
 		if (!strongSelf)
 			return;
 		if (!effects.count) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Chat_NoMessageEffectsAvailable()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Chat_NoMessageEffectsAvailable() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		strongSelf.effectChoices = effects;
@@ -269,10 +267,7 @@
 		return;
 	NSTimeInterval stamp = [when timeIntervalSince1970];
 	if (stamp <= [[NSDate date] timeIntervalSince1970]) {
-		[TGSnackbar showInView:self.view
-						  text:TGStr_ScheduledMessages_TimeHasPassed()
-					   seconds:3
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_ScheduledMessages_TimeHasPassed() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	if (suggestingPost) {

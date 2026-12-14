@@ -1,4 +1,4 @@
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -17,7 +17,6 @@
 #import "TGStickersViewController.h"
 #import "TGGifPickerViewController.h"
 #import "TGQuickReplyListViewController.h"
-#import "TGSnackbar.h"
 #import "TGSettingsService.h"
 
 @implementation TGChatViewController (Stickers)
@@ -50,8 +49,8 @@
 			return;
 		if (TGStickerCustomEmojiId(sticker) != 0) {
 			if (![TGSettingsService isPremiumAccount]) {
-				[strongSelf showAlertTitle:@""
-									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
+				[strongSelf showAlertTitle:TGStr_EmojiInput_PremiumEmojiToast_Text()
+									message:nil];
 				return;
 			}
 			NSString *glyph = sticker.emoji;
@@ -92,7 +91,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		[strongSelf clearComposeState];
 		[strongSelf toggleStickerPanel];
@@ -160,12 +159,12 @@
 		[TGStickerCatalogService saveGifWithFileId:animation.animation.identifier completion:^(TDError *error) {
 			TGChatViewController *savedSelf = weakSelf;
 			if (savedSelf && error != nil)
-				[savedSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+				[savedSelf showAlertTitle:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram() message:nil];
 		}];
 		void (^sendCompletion)(TDMessage *, TDError *) = ^(TDMessage *message, TDError *error) {
 			TGChatViewController *sentSelf = weakSelf;
 			if (sentSelf && error != nil)
-				[sentSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[sentSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 		};
 		if (inlineResult != nil)
 			[TGMessageService sendInlineResult:inlineResult

@@ -80,10 +80,7 @@
 										 return;
 									 }
 									 if (error) {
-										 [TGSnackbar showInView:strongSelf.view
-															text:TGStr_Toast_CouldNotSendPoll()
-														 seconds:3
-														onCommit:nil];
+										 [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotSendPoll() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 										 if (completion)
 											 completion(NO);
 										 return;
@@ -234,10 +231,7 @@
 						  [strongSelf.pollVotesInFlight removeObject:messageKey];
 						  [strongSelf.pollPendingSelections removeObjectForKey:messageKey];
 						  if (error) {
-							  [TGSnackbar showInView:strongSelf.view
-												 text:TGStr_Toast_CouldNotVotePoll()
-											  seconds:3
-											 onCommit:nil];
+							  [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotVotePoll() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  }
 						  [strongSelf tg_invalidateLayoutForMessageId:messageId];
 						  [strongSelf.table reloadData];
@@ -283,10 +277,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error) {
-									   [TGSnackbar showInView:strongSelf.view
-														  text:TGStr_Toast_CouldNotAddPollOption()
-													   seconds:3
-													  onCommit:nil];
+									   [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotAddPollOption() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									   return;
 								   }
 								   [strongSelf reload];

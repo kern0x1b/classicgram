@@ -7,7 +7,6 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGChatService.h"
-#import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGAlertView.h"
 
@@ -124,10 +123,7 @@
 											  return;
 										  strongSelf.leaving = NO;
 										  if (anyFailed) {
-											  [TGSnackbar showInView:strongSelf.navigationController.view
-																 text:TGStr_Toast_CouldNotLeaveChats()
-															  seconds:2
-															 onCommit:nil];
+											  [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotLeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  return;
 										  }
 										  if (strongSelf.onLeft)

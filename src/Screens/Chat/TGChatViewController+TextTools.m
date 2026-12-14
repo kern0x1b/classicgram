@@ -54,8 +54,7 @@
 		return;
 	NSArray *styles = [TGTextService cachedTextCompositionStyles];
 	if (!styles.count) {
-		[self showAlertTitle:@""
-					 message:TGStr_Chat_NoAiRewriteStyles()];
+		[self showAlertTitle:TGStr_Chat_NoAiRewriteStyles() message:nil];
 		return;
 	}
 
@@ -108,7 +107,7 @@
 											  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 														 message:TGStr_TextProcessing_LimitToast_Text()];
 										  else
-											  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRewriteText()];
+											  [strongSelf showAlertTitle:TGStr_Toast_CouldNotRewriteText() message:nil];
 										  return;
 									  }
 									  [strongSelf presentAiSuggestion:result.text original:text title:TGStr_TextProcessing_TitleEdit()];
@@ -156,7 +155,7 @@
 									   if (!strongSelf)
 										   return;
 									   if (error != nil) {
-									       [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									       [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 									       return;
 									   }
 									   TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
@@ -184,13 +183,13 @@
 
 	if (index == 3) {
 		if ([TGContactsService isSecretChat:self.chatId]) {
-			[self showAlertTitle:@"" message:TGStr_Chat_TranslateUnavailableSecretChat()];
+			[self showAlertTitle:TGStr_Chat_TranslateUnavailableSecretChat() message:nil];
 			return;
 		}
 		NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 		NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 		if (!language.length) {
-			[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+			[self showAlertTitle:TGStr_Login_UnknownError() message:nil];
 			return;
 		}
 		void (^performTranslate)(NSString *, NSArray *) = ^(NSString *sourceText, NSArray *sourceEntities) {
@@ -230,7 +229,7 @@
 					[strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 							   message:TGStr_TextProcessing_LimitToast_Text()];
 				else
-					[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotFixText()];
+					[strongSelf showAlertTitle:TGStr_Toast_CouldNotFixText() message:nil];
 				return;
 			}
 			[strongSelf presentAiSuggestion:fixed original:text title:TGStr_TextProcessing_TitleEdit()];
