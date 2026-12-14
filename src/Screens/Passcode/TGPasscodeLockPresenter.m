@@ -9,6 +9,7 @@ static const NSTimeInterval kPasscodeScreenFadeDuration = 0.25;
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) TGPasscodeLockViewController *screen;
 @property (nonatomic, weak) UIWindow *previousKeyWindow;
+@property (nonatomic, weak) UIWindow *mainWindow;
 @property (nonatomic, strong) id presentationObserverToken;
 - (void)presentationChanged:(TGPasscodeLockPresentationChangedPayload *)payload;
 @end
@@ -24,10 +25,11 @@ static const NSTimeInterval kPasscodeScreenFadeDuration = 0.25;
 	return shared;
 }
 
-+ (void)start {
++ (void)startWithMainWindow:(UIWindow *)mainWindow {
 	TGPasscodeLockPresenter *presenter = [self shared];
 	if (presenter.presentationObserverToken)
 		return;
+	presenter.mainWindow = mainWindow;
 	presenter.presentationObserverToken = [TGPasscodeLockPresentationChanged observeOnMainQueue:
 		^(TGPasscodeLockPresentationChangedPayload *payload) {
 			[presenter presentationChanged:payload];
@@ -91,7 +93,7 @@ static const NSTimeInterval kPasscodeScreenFadeDuration = 0.25;
 	[self.window endEditing:YES];
 	self.window.hidden = YES;
 	UIWindow *previous = self.previousKeyWindow
-		?: [UIApplication sharedApplication].delegate.window;
+		?: self.mainWindow;
 	[previous makeKeyAndVisible];
 }
 

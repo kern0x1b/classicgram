@@ -76,7 +76,7 @@
 }
 
 - (void)observeAppEvents {
-	[TGPasscodeLockPresenter start];
+	[TGPasscodeLockPresenter startWithMainWindow:self.window];
 	[self watchAccountSwitching];
 	__weak typeof(self) weakSelf = self;
 	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
