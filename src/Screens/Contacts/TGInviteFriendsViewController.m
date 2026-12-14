@@ -94,18 +94,18 @@
 		return;
 	}
 	MFMessageComposeViewController *composer = [[MFMessageComposeViewController alloc] init];
-	[composer setRecipients:recipients];
+	composer.recipients = recipients;
 	if (self.inviteText.length)
-		[composer setBody:self.inviteText];
+		composer.body = self.inviteText;
 	composer.messageComposeDelegate = self;
-	[self presentModalViewController:composer animated:YES];
+	[self presentViewController:composer animated:YES completion:nil];
 #endif
 }
 
-- (void)messageComposeViewController:(MFMessageComposeViewController *)controller
-		didFinishWithResult:(MessageComposeResult)result {
-	[self dismissModalViewControllerAnimated:YES];
-	[self.navigationController popViewControllerAnimated:YES];
+- (void)messageComposeViewController:(MFMessageComposeViewController *)controller didFinishWithResult:(MessageComposeResult)result {
+	[self dismissViewControllerAnimated:YES completion:nil];
+	if (result == MessageComposeResultSent)
+		[self.navigationController popViewControllerAnimated:YES];
 }
 
 @end
