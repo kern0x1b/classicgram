@@ -223,6 +223,15 @@ TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaRuntimeTestTextAreaHeight(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(20, 44, 150) == 44, "a short text area keeps the minimum height");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(90, 44, 150) == 90, "a text area grows with its text");
+	TGTestExpectTrue(&outcome, TGTableScreenTextAreaHeight(400, 44, 150) == 150, "a long text area stops growing at the maximum and scrolls");
+	return outcome;
+}
+
 static TGTableRow *TGScreenSchemaRuntimeTestTextRow(NSString *identifier, BOOL focuses) {
 	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier title:identifier text:nil placeholder:nil numeric:NO secure:NO changed:nil];
 	row.focusesOnShow = focuses;

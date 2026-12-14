@@ -50,7 +50,7 @@ local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local SECTIONLIST_PROPS = {data = true, keyExtractor = true, sectionExtractor = true, headerSlot = true, hasMore = true, onLoadMore = true}
 local KEY_FORMATS = {text = "%@", int = "%lld", int64 = "%lld"}
 local ROW_PROPS = {
-    TextInput = {id = true, value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
+    TextInput = {id = true, value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, returns = true, when = true, secure = true, numeric = true, email = true, exact = true, disabled = true, focus = true, onSubmit = true, sanitize = true, prefix = true, debounce = true, onDebounce = true, removeTitle = true, removable = true, onRemove = true, marked = true, onMark = true, title = true, titleColumn = true, prefill = true, onFocus = true, onPress = true, tone = true, removeControl = true},
     Cell = {current = true, options = true, onChoose = true, id = true, image = true, title = true, subtitle = true, accessory = true, value = true, detail = true, titleStyle = true, detailStyle = true, detailLines = true, titleLines = true, disclosed = true, enabled = true, busy = true, hiddenWhen = true, onValueChange = true, destructive = true, onPress = true, onAccessoryPress = true, onLongPress = true, tone = true, detailTone = true, trailing = true, removeTitle = true, removable = true, onRemove = true, when = true, badge = true, onDismiss = true, copy = true, sheetTitle = true},
     Map = {id = true, height = true, latitude = true, longitude = true, onPress = true, when = true},
     Component = {id = true, data = true, height = true, enabled = true, onPress = true, onLongPress = true, onDisplay = true, onEndDisplay = true, onChange = true, removeTitle = true, removable = true, onRemove = true, when = true},
@@ -511,6 +511,12 @@ local function text_row(ctx, id, props)
     row = row .. " placeholder:" .. placeholder .. " numeric:" .. numeric .. " secure:" .. secure .. " changed:" .. changed .. "]"
     if props.maxLength then
         row = chain(row, "limitedToLength:" .. expression(props.maxLength, ctx))
+    end
+    if props.multiline then
+        if props.multiline.kind ~= "bool" or props.multiline.value ~= true then
+            fail("multiline is true or not given")
+        end
+        row = chain(row, "multiline")
     end
     if props.email then
         row = chain(row, "emailKeyboardWhen:" .. bool_expression(props.email, ctx, "email"))

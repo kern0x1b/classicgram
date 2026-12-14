@@ -47,6 +47,11 @@ The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `T
 `Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
 a plugin, described in section 3.6. `parity.md` lists the features each element takes.
 
+A `TextInput` with `multiline={true}` is a multi-line text area: its row grows with the text between a minimum and a
+maximum height and scrolls past the maximum, the table is updated without a reload so the field keeps focus. The same
+attributes as a single-line field apply (`maxLength`, `sanitize`, `placeholder`, `debounce`). `multiline` takes only
+`true`; a `false` or a non-literal value is refused.
+
 ### 3.2 Contract
 
 The contract declares what the bridge provides and what the generator owns:

@@ -769,7 +769,7 @@ export default (
     <Section footerPositive={dto.on} footerNegative={dto.flag} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
       <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} titleStyle="bold17" id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
       <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} hiddenWhen={dto.isEditing} onPress={delegate.open} />
-      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
+      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
     </Section>
   </Screen>
 );
@@ -785,6 +785,9 @@ expect_has(pack_controller, "withDetail:content.pairs] tappedWith:^{ [weakSelf.b
 expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGStr_Venue_Title() tone:UGTableRowToneNormal", "a link Cell takes a tone")
 expect_has(pack_controller, "if (!(self.isEditing)) [section1 addRow:", "a Cell is hidden while the table is editing, from the generated edit state")
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
+expect_has(pack_controller, "] multiline", "a text input can take several lines")
+local multiline_bad_report, multiline_bad_emit = check_and_emit(replace(pack_text, 'multiline={true}', 'multiline={false}'))
+expect(#multiline_bad_report.errors == 0 and refused(multiline_bad_emit), "a multiline text input that is not true is refused by the emitter")
 expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
 expect_has(pack_controller, "section1.footerNegative = content.flag;", "a section footer can be negative, as a form error")
 expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
@@ -1510,6 +1513,7 @@ export default (
     <Section>
       <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
       <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
+      <TextInput value={dto.heading} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} />
     </Section>
   </Screen>
 );
@@ -1531,6 +1535,10 @@ expect_has(swift_edit_controller, "screen.editableDisabled = !(content.flag)", "
 local swift_alone_module = reader.parse_module(replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editableEnabled={dto.flag}>'), "venue.tsx")
 local swift_alone_report = checker.check_module(swift_alone_module, catalog, "venue.tsx")
 expect(refused(function () return swift_screen.emit_swift_screen(swift_alone_module, swift_alone_report, "Venue", options) end), "editableEnabled without editable is refused by the Swift emitter")
+expect_has(swift_controller, ".multiline()", "a multiline text input is a multiline row in the Swift target")
+local swift_multiline_module = reader.parse_module(replace(swift_text, 'multiline={true}', 'multiline={false}'), "venue.tsx")
+local swift_multiline_report = checker.check_module(swift_multiline_module, catalog, "venue.tsx")
+expect(#swift_multiline_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_multiline_module, swift_multiline_report, "Venue", options) end), "a multiline text input that is not true is refused by the Swift emitter")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

@@ -17,7 +17,7 @@ local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightIte
 local SECTION_PROPS = {footer = true, header = true, when = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
-    TextInput = {value = true, placeholder = true, maxLength = true, onChangeText = true, fill = true, when = true},
+    TextInput = {value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, when = true},
     Cell = {title = true, accessory = true, value = true, destructive = true, onPress = true, onValueChange = true, when = true, hiddenWhen = true},
 }
 local COMPLETION = "completion: @escaping (Error?) -> Void"
@@ -175,6 +175,12 @@ local function text_row(ctx, id, props)
         .. ", placeholder: " .. placeholder .. ", numeric: false, secure: false, changed: " .. delegate_block(required(props, "onChangeText", "TextInput"), ctx) .. ")"
     if props.maxLength then
         row = row .. ".limitedToLength(" .. expression(props.maxLength, ctx) .. ")"
+    end
+    if props.multiline then
+        if props.multiline.kind ~= "bool" or props.multiline.value ~= true then
+            fail("multiline is true or not given")
+        end
+        row = row .. ".multiline()"
     end
     if props.fill then
         if props.fill.kind ~= "bool" or props.fill.value ~= true then

@@ -3667,6 +3667,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestGroupedInsetMeasurement},
 			{"screen_schema_runtime_width_changed",
 				TGScreenSchemaRuntimeTestWidthChanged},
+			{"screen_schema_runtime_text_area_height",
+				TGScreenSchemaRuntimeTestTextAreaHeight},
 			{"screen_schema_runtime_footer_follows_its_text",
 				TGScreenSchemaRuntimeTestFooterFollowsItsText},
 			{"screen_schema_runtime_footer_tone",
