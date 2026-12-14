@@ -17,6 +17,7 @@
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGChatUpgradeMarkerFilter.h"
+#import "TGChatPinnedBannerLayout.h"
 
 @implementation TGChatViewController (Pinned)
 
@@ -238,9 +239,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (void)showPinnedBanner:(NSString *)text caption:(NSString *)captionText {
 	[self hidePinnedBanner];
 	CGRect b = self.view.bounds;
-	const CGFloat height = 39;
 	UIControl *banner = [[UIControl alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, height)];
+			TGChatPinnedBannerFrame(b.size.width)];
 	[self paintBannerGround:banner];
 	banner.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[banner addTarget:self action:@selector(pinnedBannerTapped)
@@ -254,11 +254,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 									 initWithTarget:self
 											 action:@selector(pinnedBannerHeld:)]];
 
-	const CGFloat textLeft = 12;
-	const CGFloat closeWidth = 32;
-	const CGFloat textRight = closeWidth + 4;
 	UILabel *caption = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(textLeft, 3, b.size.width - textLeft - textRight, 16)];
+			TGChatPinnedBannerCaptionFrame(b.size.width)];
 	caption.text = captionText.length ? captionText : TGStr_Conversation_PinnedMessage();
 	caption.font = [UIFont boldSystemFontOfSize:13];
 	caption.textColor = [UIColor colorWithRed:0.302f green:0.408f blue:0.549f alpha:1.0f];
@@ -268,7 +265,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[banner addSubview:caption];
 
 	UILabel *body = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(textLeft, 19, b.size.width - textLeft - textRight, 17)];
+			TGChatPinnedBannerBodyFrame(b.size.width)];
 	body.text = text;
 	body.font = [UIFont systemFontOfSize:13];
 	body.textColor = [UIColor colorWithWhite:0.533f alpha:1.0f];
@@ -279,7 +276,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[banner addSubview:body];
 
 	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
-	close.frame = CGRectMake(b.size.width - closeWidth, 0, closeWidth, height - 1);
+	close.frame = TGChatPinnedBannerCloseFrame(b.size.width);
 	close.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
 	[close setTitle:TGStr_Chat_ComposeBannerClose() forState:UIControlStateNormal];
 	[close setTitleColor:[UIColor colorWithWhite:0.533f alpha:1.0f]
@@ -292,13 +289,13 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[banner addSubview:close];
 
 	UIView *hair = [[UIView alloc] initWithFrame:
-			CGRectMake(0, height - 1, b.size.width, 1)];
+			TGChatPinnedBannerHairlineFrame(b.size.width)];
 	hair.backgroundColor = [UIColor colorWithRed:0.835f green:0.871f blue:0.898f alpha:1.0f];
 	hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[banner addSubview:hair];
 
 	UIView *litPlate = [[UIView alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, height - 1)];
+			TGChatPinnedBannerHighlightFrame(b.size.width)];
 	litPlate.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.08f];
 	litPlate.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	litPlate.userInteractionEnabled = NO;
@@ -308,10 +305,10 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	[self.view addSubview:banner];
 	self.pinnedBanner = banner;
-	self.pinnedBannerInset = height;
+	self.pinnedBannerInset = TGChatPinnedBannerHeight;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.top += height;
+	insets.top += TGChatPinnedBannerHeight;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 	[self centreEmptyPlate];
