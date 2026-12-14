@@ -141,17 +141,16 @@ static NSString *TGMediaItemMonth(NSDictionary *item) {
 		return models;
 	}
 
-	for (NSDictionary *item in self.items) {
-		NSString *detail = item[@"detail"];
-		NSString *mime = item[@"mime"];
-		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
+	for (TGMediaListItem *item in self.items) {
+		NSString *detail = item.detail;
+		NSString *mime = item.mime;
+		if (self.scope == TGMediaScopeFiles && mime.length) {
 			NSString *known = self.extensionCache[mime];
 			if (known.length)
 				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
 			else if (!known)
 				[self loadExtensionForMime:mime];
 		}
-		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 		model.messageId = messageId;
 		model.sectionTitle = TGMediaItemMonth(item);

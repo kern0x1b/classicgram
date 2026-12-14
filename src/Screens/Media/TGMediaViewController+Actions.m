@@ -11,10 +11,10 @@
 
 @implementation TGMediaViewController (Actions)
 
-- (void)openItem:(NSDictionary *)item {
+- (void)openItem:(TGMediaListItem *)item {
 	if (self.scope == TGMediaScopeLinks) {
-		NSString *url = item[@"url"];
-		if (![url isKindOfClass:NSString.class] || url.length == 0)
+		NSString *url = item.url;
+		if (url.length == 0)
 			return;
 		NSURL *target = [NSURL URLWithString:url];
 		if (!target.scheme.length) {
@@ -26,19 +26,19 @@
 		return;
 	}
 
-	long long fileId = [item[@"fileId"] longLongValue];
+	long long fileId = item.fileId;
 	if (fileId <= 0)
 		return;
 
-	if (self.scope == TGMediaScopeVoice && ![item[@"isVideoNote"] boolValue]) {
-		BOOL outgoing = [item[@"outgoing"] boolValue];
-		NSString *sender = outgoing ? nil : item[@"senderName"];
-		[[TGMusicPlayer shared] playVoiceMessageId:((TDMessage *)item[@"message"]).identifier
-											chatId:[item[@"chatId"] longLongValue]
+	if (self.scope == TGMediaScopeVoice && !item.isVideoNote) {
+		BOOL outgoing = item.message.isOutgoing;
+		NSString *sender = outgoing ? nil : TGMediaSenderName(item.message);
+		[[TGMusicPlayer shared] playVoiceMessageId:item.message.identifier
+											chatId:item.message.chatId
 											fileId:fileId
-										  duration:[item[@"duration"] integerValue]
+										  duration:item.duration
 											sender:sender
-											  date:((TDMessage *)item[@"message"]).date];
+											  date:item.message.date];
 		return;
 	}
 
@@ -50,7 +50,7 @@
 	[TGFileDownloadService startDownloadingFile:fileId priority:32 completion:nil];
 
 	BOOL isMusic = (self.scope == TGMediaScopeMusic) ||
-		(self.scope == TGMediaScopeVoice && [item[@"isVideoNote"] boolValue]);
+		(self.scope == TGMediaScopeVoice && item.isVideoNote);
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
@@ -93,18 +93,18 @@
 	}];
 }
 
-- (void)showDetailsForItem:(NSDictionary *)item {
-	long long fileId = [item[@"fileId"] longLongValue];
+- (void)showDetailsForItem:(TGMediaListItem *)item {
+	long long fileId = item.fileId;
 	if (fileId <= 0)
 		return;
 
 	TGFileDetailsViewController *details = [[TGFileDetailsViewController alloc] init];
 	details.fileId = fileId;
-	details.fileName = item[@"title"];
-	details.mimeType = item[@"mime"];
-	details.fileType = item[@"fileType"];
+	details.fileName = item.title;
+	details.mimeType = item.mime;
+	details.fileType = item.fileType;
 	details.chatId = self.chatId;
-	details.messageId = ((TDMessage *)item[@"message"]).identifier;
+	details.messageId = item.message.identifier;
 	if (self.navigationController)
 		[self.navigationController pushViewController:details animated:YES];
 }
