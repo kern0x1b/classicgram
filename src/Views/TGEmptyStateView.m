@@ -62,7 +62,8 @@ static const CGFloat kEmptyStateButtonPadding = 32.0f;
 	[super layoutSubviews];
 	CGFloat width = self.bounds.size.width;
 	CGFloat height = [self layoutForWidth:width top:0 apply:NO];
-	[self layoutForWidth:width top:floor((self.bounds.size.height - height) / 2) apply:YES];
+	CGFloat top = MAX(0.0f, floor((self.bounds.size.height - height) / 2));
+	[self layoutForWidth:width top:top apply:YES];
 }
 
 - (CGFloat)layoutForWidth:(CGFloat)width top:(CGFloat)top apply:(BOOL)apply {
