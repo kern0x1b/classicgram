@@ -9,6 +9,7 @@
 #import "TGClient+ChatState.h"
 #import "TGChatTitleCredibility.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+Search.h"
 #import "TGChatListRowData.h"
 #import "TGChatDerivation.h"
 #import "TGLocalization.h"
