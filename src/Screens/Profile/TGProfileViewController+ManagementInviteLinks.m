@@ -55,24 +55,36 @@
 		title = [NSString stringWithFormat:@"%@\n%@",
 			self.primaryInviteLink,
 			TGStr_InviteLink_PeopleJoined(self.primaryLinkJoinCount)];
-	NSMutableArray *titles = [NSMutableArray arrayWithObject:TGStr_GroupInfo_InviteLink_CopyLink()];
-	if (self.chatAdmin && self.primaryLinkJoinCount > 0)
-		[titles addObject:TGStr_Profile_WhoJoined()];
-	NSInteger revokeIndex = -1;
-	if (self.chatAdmin) {
-		[titles addObject:TGStr_GroupInfo_InviteLink_RevokeLink()];
-		revokeIndex = (NSInteger)titles.count - 1;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+
+	TGActionSheetAction *copy = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() action:nil type:TGActionSheetActionTypeGeneric];
+	copy.handler = ^{
+		TGProfileViewController *strongSelf = weakSelf;
+		[UIPasteboard generalPasteboard].string = strongSelf.primaryInviteLink;
+		[strongSelf showToast:TGStr_InviteLink_InviteLinkCopiedText()];
+	};
+	[actions addObject:copy];
+
+	if (self.chatAdmin && self.primaryLinkJoinCount > 0) {
+		TGActionSheetAction *joins = [[TGActionSheetAction alloc] initWithTitle:TGStr_Profile_WhoJoined() action:nil type:TGActionSheetActionTypeGeneric];
+		joins.handler = ^{
+			[weakSelf openLinkJoins];
+		};
+		[actions addObject:joins];
 	}
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title
-					  delegate:self
-				   otherTitles:titles
-			  destructiveIndex:revokeIndex
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 92;
+
+	if (self.chatAdmin) {
+		TGActionSheetAction *revoke = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_RevokeLink() action:nil type:TGActionSheetActionTypeDestructive];
+		revoke.handler = ^{
+			[weakSelf replacePrimaryInviteLink];
+		};
+		[actions addObject:revoke];
+	}
+
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel]];
+
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 

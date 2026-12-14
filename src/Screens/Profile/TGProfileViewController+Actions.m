@@ -638,11 +638,6 @@
 		return;
 	}
 
-	if (sheet.tag == 92) {
-		[self runInviteLinkAction:[sheet buttonTitleAtIndex:index]];
-		return;
-	}
-
 	if (sheet.tag == 77) {
 		[self pickStoryPhotoFromCamera:(index == 0)];
 		return;
@@ -819,20 +814,6 @@
 		}
 		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGClient autoDeleteTitleForSeconds:seconds])];
 	}];
-}
-
-- (void)runInviteLinkAction:(NSString *)pressed {
-	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
-		[UIPasteboard generalPasteboard].string = self.primaryInviteLink;
-		[self showToast:TGStr_InviteLink_InviteLinkCopiedText()];
-		return;
-	}
-	if ([pressed isEqualToString:TGStr_Profile_WhoJoined()]) {
-		[self openLinkJoins];
-		return;
-	}
-	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_RevokeLink()] && self.chatAdmin)
-		[self replacePrimaryInviteLink];
 }
 
 - (void)applySlowModePresetAtIndex:(NSInteger)index {
