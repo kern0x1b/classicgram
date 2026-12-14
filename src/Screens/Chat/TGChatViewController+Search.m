@@ -25,6 +25,7 @@
 #import "TGImageRender.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
+#import "TGChatSearchBarLayout.h"
 
 static const NSInteger kChatSearchPageSize = 50;
 @implementation TGChatViewController (Search)
@@ -36,7 +37,7 @@ static const NSInteger kChatSearchPageSize = 50;
 	}
 
 	CGRect b = self.view.bounds;
-	self.chatSearchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
+	self.chatSearchBar = [[UISearchBar alloc] initWithFrame:TGChatSearchBarFrame(b.size.width)];
 	self.chatSearchBar.delegate = self;
 	self.chatSearchBar.placeholder = TGStr_Conversation_SearchPlaceholder();
 	self.chatSearchBar.showsCancelButton = YES;
@@ -273,17 +274,15 @@ static const NSInteger kChatSearchPageSize = 50;
 		return;
 
 	CGRect b = self.view.bounds;
-	const CGFloat height = 32;
 	const CGFloat top = self.chatSearchBar.frame.size.height;
-	const CGFloat buttonWidth = 40;
 
 	UIView *bar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, top, b.size.width, height)];
+			TGChatSearchNavFrame(b.size.width, top)];
 	bar.backgroundColor = [[TGTheme shared] inputBarColour];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
 	UIButton *older = [UIButton buttonWithType:UIButtonTypeCustom];
-	older.frame = CGRectMake(4, 0, buttonWidth, height);
+	older.frame = TGChatSearchOlderFrame();
 	[older setTitle:@"▲" forState:UIControlStateNormal];
 	[older setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[older setTitleColor:[UIColor colorWithWhite:0.667f alpha:1.0f] forState:UIControlStateDisabled];
@@ -294,7 +293,7 @@ static const NSInteger kChatSearchPageSize = 50;
 	self.chatSearchOlderButton = older;
 
 	UIButton *newer = [UIButton buttonWithType:UIButtonTypeCustom];
-	newer.frame = CGRectMake(4 + buttonWidth, 0, buttonWidth, height);
+	newer.frame = TGChatSearchNewerFrame();
 	[newer setTitle:@"▼" forState:UIControlStateNormal];
 	[newer setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[newer setTitleColor:[UIColor colorWithWhite:0.667f alpha:1.0f] forState:UIControlStateDisabled];
@@ -304,9 +303,8 @@ static const NSInteger kChatSearchPageSize = 50;
 	[bar addSubview:newer];
 	self.chatSearchNewerButton = newer;
 
-	CGFloat labelLeft = 4 + buttonWidth * 2 + 8;
 	UILabel *count = [[UILabel alloc] initWithFrame:
-			CGRectMake(labelLeft, 0, b.size.width - labelLeft - 12, height)];
+			TGChatSearchCountFrame(b.size.width)];
 	count.textAlignment = NSTextAlignmentRight;
 	count.font = [UIFont systemFontOfSize:14];
 	count.textColor = [UIColor colorWithWhite:0.333f alpha:1.0f];
@@ -316,7 +314,7 @@ static const NSInteger kChatSearchPageSize = 50;
 	self.chatSearchCountLabel = count;
 
 	UIView *hair = [[UIView alloc] initWithFrame:
-			CGRectMake(0, height - 1, b.size.width, 1)];
+			TGChatSearchNavHairlineFrame(b.size.width)];
 	hair.backgroundColor = [[TGTheme shared] separatorColour];
 	hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[bar addSubview:hair];
@@ -325,7 +323,7 @@ static const NSInteger kChatSearchPageSize = 50;
 	self.chatSearchNavBar = bar;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.top += height;
+	insets.top += TGChatSearchNavHeight;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 }
