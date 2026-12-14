@@ -97,7 +97,7 @@ NSString *TGPremiumDateText(id value) {
 #pragma mark - header
 
 - (void)buildHeader {
-	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
+	CGFloat width = self.view.bounds.size.width;
 	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, kPremiumHeaderHeight)];
 	header.backgroundColor = [UIColor clearColor];
 	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
