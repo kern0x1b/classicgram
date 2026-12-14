@@ -22,6 +22,8 @@
 
 - (void)rebuildDetailRows;
 
+- (void)loadContactFlags;
+
 - (void)loadMedia;
 
 @end
