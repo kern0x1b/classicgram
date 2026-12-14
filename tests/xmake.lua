@@ -875,6 +875,7 @@ target("host-tests")
         target:add("links", table.unpack(webp.links))
         target:add("includedirs", table.unpack(webp.includedirs))
         target:add("defines", 'TG_WEBP_FIXTURE_DIR="' .. path.join(os.projectdir(), "tests", "webp_cover_decode", "fixtures") .. '"')
+        target:add("defines", 'TG_DEBUG_SCHEME=@"telegramdev"')
     end)
 target_end()
 

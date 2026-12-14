@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TDError.h"
+#import "TGFlavorHooks.h"
 #import "TDLib.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
@@ -184,13 +182,8 @@
 	if (![application canOpenURL:[NSURL URLWithString:@"tel://"]])
 		scheme = @"facetime:";
 	NSURL *url = [NSURL URLWithString:[scheme stringByAppendingString:digits]];
-#ifdef TG_DEMO
 	if (url)
-		TGDemoRefuseOutwardAction();
-#else
-	if (url)
-		[application openURL:url];
-#endif
+		TGOutwardOpenURL(url);
 }
 
 - (void)showCollectibleInfoForUsername:(NSString *)username {

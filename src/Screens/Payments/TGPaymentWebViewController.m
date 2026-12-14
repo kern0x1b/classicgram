@@ -1,4 +1,5 @@
 #import "TGPaymentWebViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -46,13 +47,14 @@
 		UIViewAutoresizingFlexibleBottomMargin;
 	[self.view addSubview:self.spinner];
 
-#ifdef TG_DEMO
-	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
-#else
+	NSError *blocked = TGOutwardWebLoadError();
+	if (blocked) {
+		[self webView:self.webView didFailLoadWithError:blocked];
+		return;
+	}
 	NSURL *url = [NSURL URLWithString:self.urlString];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
-#endif
 }
 
 - (BOOL)webView:(UIWebView *)webView shouldStartLoadWithRequest:(NSURLRequest *)request navigationType:(UIWebViewNavigationType)navigationType {

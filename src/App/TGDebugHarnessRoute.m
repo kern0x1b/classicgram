@@ -1,5 +1,4 @@
 #import "TGDebugHarnessRoute.h"
-#import "TGDebugScheme.h"
 
 static NSString *const TGDebugHarnessCommandHosts[] = {
 	@"alert", @"archive", @"back", @"badgetest", @"bgstatus", @"bridgecounts",
