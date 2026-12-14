@@ -1,4 +1,5 @@
 #import "TGGroupMembersViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGGroupMembersListBridge.h"
 #import "TGGroupMemberFields.h"
 #import "TGGroupMemberRow.h"
@@ -68,8 +69,6 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 @property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
 
 @end
-
-static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 
 @implementation TGGroupMembersViewController
 
@@ -278,14 +277,12 @@ static const NSTimeInterval kGroupMembersSearchDebounce = 0.3;
 
 - (void)searchChanged:(NSString *)text {
 	self.query = text;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	if (![self hasSearchQuery]) {
 		[self restoreListAfterSearch];
 		return;
 	}
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:kGroupMembersSearchDebounce];
+	[self tg_scheduleSearch:@selector(runSearch)];
 }
 
 - (void)runSearch {

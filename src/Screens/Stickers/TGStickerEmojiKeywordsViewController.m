@@ -1,4 +1,5 @@
 #import "TGStickerEmojiKeywordsViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGEmojiKeywordsListBridge.h"
 #import "TGEmojiKeywordsRow.h"
 #import "TGStickerCatalogService.h"
@@ -7,8 +8,6 @@
 #import "TGSnackbar.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
-
-static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
 @interface TGStickerEmojiKeywordsViewController () <TGEmojiKeywordsListHandler>
 @property (nonatomic, strong) NSArray *categories;
@@ -46,9 +45,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runEmojiSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runEmojiSearch)];
 }
 
 - (void)loadCategories {
@@ -172,9 +169,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 }
 
 - (void)searchChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runEmojiSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runEmojiSearch)];
 	self.query = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (self.query.length == 0) {
 		self.searching = NO;
@@ -184,7 +179,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 		[self refreshScreen];
 		return;
 	}
-	[self performSelector:@selector(runEmojiSearch) withObject:nil afterDelay:kEmojiSearchDelay];
+	[self tg_scheduleSearch:@selector(runEmojiSearch)];
 }
 
 - (void)runEmojiSearch {

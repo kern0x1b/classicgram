@@ -1,4 +1,5 @@
 #import "TGChatEventsViewController.h"
+#import "TGSearchDebounce.h"
 
 #import "TGChatEventsListBridge.h"
 #import "TGChatEventRowModel.h"
@@ -33,8 +34,6 @@ static const CGFloat kTGChatEventsEmptyInset = 88.0f;
 static const CGFloat kTGChatEventsEmptyMinimumHeight = 160.0f;
 static const CGFloat kTGChatEventsRetryRowHeight = 44.0f;
 static const NSInteger kTGChatEventsPageSize = 50;
-static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
-
 static NSString *TGChatEventsInitials(NSString *name) {
 	if (![name isKindOfClass:[NSString class]] || !name.length)
 		return @"?";
@@ -573,9 +572,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)searchQueryChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 
 	NSString *query = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -586,7 +583,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	}
 
 	self.searchQuery = query;
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:kTGChatEventsSearchDelay];
+	[self tg_scheduleSearch:@selector(runSearch)];
 }
 
 - (void)runSearch {
@@ -596,9 +593,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)runSearchNow {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	[self runSearch];
 }
 

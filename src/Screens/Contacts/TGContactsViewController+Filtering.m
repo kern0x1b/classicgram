@@ -1,9 +1,8 @@
 #import "TGContactsViewControllerInternal.h"
+#import "TGSearchDebounce.h"
 #import "TGContactsService.h"
 #import "TDUser.h"
 #import "TDUsernames.h"
-
-static const NSTimeInterval kServerContactSearchDebounce = 0.35;
 
 @implementation TGContactsViewController (Filtering)
 
@@ -54,10 +53,7 @@ static const NSTimeInterval kServerContactSearchDebounce = 0.35;
 	[self rebuildContactGroups];
 	[self refreshScreen];
 	[self updateEmptyState];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runServerContactSearch)
-											   object:nil];
-	[self performSelector:@selector(runServerContactSearch) withObject:nil afterDelay:kServerContactSearchDebounce];
+	[self tg_scheduleSearch:@selector(runServerContactSearch)];
 }
 
 - (void)runServerContactSearch {

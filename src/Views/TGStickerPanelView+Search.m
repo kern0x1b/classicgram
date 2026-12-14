@@ -1,4 +1,5 @@
 #import "TGStickerPanelView.h"
+#import "TGSearchDebounce.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -7,8 +8,6 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
-
-static const NSTimeInterval kStickerPanelServerSearchDebounce = 0.3;
 
 @implementation TGStickerPanelView (Search)
 
@@ -318,11 +317,9 @@ static const NSTimeInterval kStickerPanelServerSearchDebounce = 0.3;
 	[self applyFilter];
 	[self updateStatus];
 
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runServerSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runServerSearch)];
 	if (query.length > 0)
-		[self performSelector:@selector(runServerSearch) withObject:nil afterDelay:kStickerPanelServerSearchDebounce];
+		[self tg_scheduleSearch:@selector(runServerSearch)];
 }
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
