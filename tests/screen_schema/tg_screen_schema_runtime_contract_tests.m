@@ -48,3 +48,13 @@ TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void) {
 	TGTestExpectTrue(&outcome, TGTableScreenIsEmbedded(inside), "a child of a pushed controller is embedded");
 	return outcome;
 }
+
+TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGTableScreenGroupedInset(10, 300, 320) == 10, "a cell placed past the table edge gives its origin as the inset");
+	TGTestExpectTrue(&outcome, TGTableScreenGroupedInset(0, 300, 320) == 9, "a cell at the edge gives the centred inset less one point");
+	TGTestExpectTrue(&outcome, TGTableScreenGroupedInset(0, 0, 320) < 0, "a cell with no content width gives no inset yet");
+	TGTestExpectTrue(&outcome, TGTableScreenGroupedInset(10, 300, 0) < 0, "a table with no width gives no inset yet");
+	return outcome;
+}

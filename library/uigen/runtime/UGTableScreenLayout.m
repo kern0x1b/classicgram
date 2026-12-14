@@ -255,6 +255,16 @@ BOOL UGTableScreenIsEmbedded(UIViewController *controller) {
 	return parent && parent != controller.navigationController;
 }
 
+CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth) {
+	if (tableWidth < 1)
+		return -1;
+	if (cellOriginX >= 1)
+		return cellOriginX;
+	if (contentWidth < 1)
+		return -1;
+	return MAX(0, floor((tableWidth - contentWidth) / 2) - 1);
+}
+
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind) {
 	return screen.fidelity.alignment == UGTableAlignmentLeading && !UGTableRowIsPlate(kind);
 }

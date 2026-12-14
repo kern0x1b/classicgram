@@ -8,6 +8,7 @@ typedef UGTableScreen *(^UGTableScreenBuilder)(void);
 @property (nonatomic, strong, readonly) UGTableScreen *screen;
 @property (nonatomic, assign) CGFloat bottomOverlayHeight;
 @property (nonatomic, assign, readonly) CGRect selectedRowRect;
+@property (nonatomic, assign, readonly) CGFloat groupedInset;
 
 - (instancetype)initWithBuilder:(UGTableScreenBuilder)builder style:(UGTableStyle)style;
 - (void)refreshScreen;

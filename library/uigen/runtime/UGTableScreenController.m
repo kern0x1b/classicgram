@@ -12,6 +12,7 @@
 @interface UGTableScreenController () <UGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) UGTableScreen *screen;
 @property (nonatomic, assign, readwrite) CGRect selectedRowRect;
+@property (nonatomic, assign, readwrite) CGFloat groupedInset;
 @property (nonatomic, copy) UGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) UGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *rowCopiedIdentifier;
@@ -459,6 +460,20 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 	[self layoutTableEmptyState];
 	[self layoutSegmentedBar];
 	[self layoutBottomBar];
+	[self measureGroupedInset];
+}
+
+- (void)measureGroupedInset {
+	if (self.tableStyle != UGTableStyleGrouped)
+		return;
+	for (UITableViewCell *cell in self.tableView.visibleCells) {
+		CGFloat inset = UGTableScreenGroupedInset(cell.frame.origin.x, cell.contentView.bounds.size.width, self.tableView.bounds.size.width);
+		if (inset < 0)
+			continue;
+		if (fabs(inset - self.groupedInset) >= 0.5f)
+			self.groupedInset = inset;
+		return;
+	}
 }
 
 - (void)bottomButtonTapped {
