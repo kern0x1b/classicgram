@@ -171,9 +171,6 @@
 								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
 
-	[self installMusicPlayerBarHooks];
-	[self installCrossLayerProviders];
-
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
 		[self installHarnessCommandWatcher];
 
