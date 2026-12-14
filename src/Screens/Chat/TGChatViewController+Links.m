@@ -332,8 +332,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-					   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound()) message:nil];
 			return;
 		}
 		[strongSelf openLink:link];
@@ -391,7 +390,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
@@ -409,8 +408,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !user.identifier) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound()) message:nil];
 				return;
 			}
 			[strongSelf openProfileForUserId:user.identifier];
@@ -430,8 +428,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !info) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired()) message:nil];
 				return;
 			}
 			int64_t known = info.chatId;
@@ -456,13 +453,12 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError()) message:nil];
 				return;
 			}
 			NSString *name = pack.nativeName;
 			if (!pack.identifier.length || !name.length) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
+				[strongSelf showAlertTitle:TGStr_ApplyLanguage_LanguageNotSupportedError() message:nil];
 				return;
 			}
 			strongSelf.pendingLanguagePackId = packId;
@@ -489,7 +485,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
@@ -507,7 +503,7 @@
 			if (!strongSelf)
 				return;
 			if (!set) {
-				[strongSelf showAlertTitle:@"" message:TGStr_StickerPack_ErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_StickerPack_ErrorNotFound() message:nil];
 				return;
 			}
 			TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
@@ -548,13 +544,12 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound()) message:nil];
 				return;
 			}
 			int64_t resolvedChatId = info.chatId;
 			if (!resolvedChatId) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
+				[strongSelf showAlertTitle:TGStr_Resolve_ChannelErrorNotFound() message:nil];
 				return;
 			}
 			[TGChatService chatWithChatId:resolvedChatId completion:^(TDChat *chat, TDError *chatError) {
@@ -562,8 +557,7 @@
 				if (!innerSelf)
 					return;
 				if (chatError) {
-					[innerSelf showAlertTitle:@""
-									  message:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound())];
+					[innerSelf showAlertTitle:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound()) message:nil];
 					return;
 				}
 				TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
@@ -695,8 +689,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe()) message:nil];
 				return;
 			}
 			[strongSelf openChatId:chatId title:title isGroup:NO];
@@ -711,8 +704,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !url.length) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil];
 				return;
 			}
 			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
@@ -867,8 +859,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		NSString *text = TGWebLinkDeepLinkText(info);
@@ -876,7 +867,7 @@
 			[strongSelf openExternalLink:url];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:text];
+		[strongSelf showAlertTitle:text message:nil];
 	}];
 }
 
@@ -934,8 +925,7 @@
 		if (!strongSelf)
 			return;
 		if (error || !info) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			[strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 			return;
 		}
 		NSString *target = url;
@@ -979,8 +969,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (error || !opened.url.length) {
-									   [strongSelf showAlertTitle:@""
-														  message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+									   [strongSelf showAlertTitle:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) message:nil];
 									   return;
 								   }
 								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];

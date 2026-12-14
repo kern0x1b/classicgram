@@ -151,7 +151,7 @@
 								   if (!strongSelf)
 									   return;
 								   if (!link.length) {
-									   [strongSelf showAlertTitle:@"" message:TGStr_Conversation_CouldNotGetLink()];
+									   [strongSelf showAlertTitle:TGStr_Conversation_CouldNotGetLink() message:nil];
 									   return;
 								   }
 								   [UIPasteboard generalPasteboard].string = link;
@@ -175,7 +175,7 @@
 				if (!strongSelf)
 					return;
 				if (error != nil) {
-					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+					[strongSelf showAlertTitle:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram() message:nil];
 					return;
 				}
 				[TGSnackbar showInView:strongSelf.view text:TGStr_Gallery_GifSaved() seconds:2 onCommit:nil];
@@ -225,7 +225,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (error) {
-									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUnpinMessage()];
+									 [strongSelf showAlertTitle:TGStr_Toast_CouldNotUnpinMessage() message:nil];
 									 return;
 								 }
 								 [strongSelf loadPinnedMessage];
@@ -287,7 +287,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotApproveSuggestedPost()];
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotApproveSuggestedPost() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -365,7 +365,7 @@
 						if (!strongSelf)
 							return;
 						if (error) {
-							[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSuggestPost()];
+							[strongSelf showAlertTitle:TGStr_Toast_CouldNotSuggestPost() message:nil];
 							return;
 						}
 						[strongSelf reload];
@@ -383,7 +383,7 @@
 									 if (!strongSelf)
 										 return;
 									 if (error) {
-										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeclineSuggestedPost()];
+										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotDeclineSuggestedPost() message:nil];
 										 return;
 									 }
 									 [strongSelf reload];
@@ -432,7 +432,7 @@
 							 if (!strongSelf)
 								 return;
 							 if (!ok) {
-								 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveFactCheck()];
+								 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveFactCheck() message:nil];
 								 return;
 							 }
 							 [strongSelf reload];
@@ -499,7 +499,7 @@
 												 if (!strongSelf)
 													 return;
 												 if (error) {
-													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
+													 [strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteMessages() message:nil];
 													 [strongSelf reload];
 												 }
 											 }];
@@ -610,7 +610,7 @@
 								if (!strongSelf)
 									return;
 								if (error) {
-									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
+									[strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteMessages() message:nil];
 									return;
 								}
 								[strongSelf reload];
@@ -628,7 +628,7 @@
 					if (!strongSelf)
 						return;
 					if (error)
-						[strongSelf showAlertTitle:@"" message:TGStr_Chat_CouldNotBanMember()];
+						[strongSelf showAlertTitle:TGStr_Chat_CouldNotBanMember() message:nil];
 				}];
 		return;
 	}
@@ -639,9 +639,7 @@
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										[strongSelf showAlertTitle:@"" message:(error == nil
-												? TGStr_Report_Succeed()
-												: TGStr_Report_Failed())];
+										[strongSelf showAlertTitle:(error == nil ? TGStr_Report_Succeed() : TGStr_Report_Failed()) message:nil];
 									}];
 	}
 }
@@ -678,7 +676,7 @@
 							if (!strongSelf)
 								return;
 							if (error) {
-								[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotPinMessage()];
+								[strongSelf showAlertTitle:TGStr_Toast_CouldNotPinMessage() message:nil];
 								return;
 							}
 							[strongSelf loadPinnedMessage];
@@ -806,7 +804,7 @@
 			NSString *message = name.length
 				? TGStr_Toast_CouldNotForwardToChatFormat(name)
 				: TGStr_Toast_CouldNotForwardMessages();
-			[self showAlertTitle:@"" message:message];
+			[self showAlertTitle:message message:nil];
 			return;
 		}
 		NSString *message = name.length
@@ -995,7 +993,7 @@
 		return;
 	}
 	NSString *fallback = TGStr_Message_AudioTranscription_ErrorEmpty();
-	[self showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, fallback)];
+	[self showAlertTitle:TGFriendlyErrorText(errorMessage, fallback) message:nil];
 }
 
 - (void)translateMessage:(int64_t)messageId {
@@ -1013,7 +1011,7 @@
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 	if (!language.length) {
-		[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+		[self showAlertTitle:TGStr_Login_UnknownError() message:nil];
 		return;
 	}
 	NSNumber *generation = @(++self.translationRequestGeneration);
@@ -1033,7 +1031,7 @@
 										 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 													message:TGStr_TextProcessing_LimitToast_Text()];
 									 else
-										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotTranslateMessage()];
+										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotTranslateMessage() message:nil];
 									 return;
 								 }
 								 strongSelf.translations[key] = text;
@@ -1106,7 +1104,7 @@
 								 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 											message:TGStr_TextProcessing_LimitToast_Text()];
 							 else
-								 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSummarizeMessage()];
+								 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSummarizeMessage() message:nil];
 							 return;
 						 }
 						 strongSelf.aiSummaries[@(messageId)] = text;
@@ -1134,13 +1132,13 @@
 			if (!strongSelf)
 				return;
 			if (error != nil || result == nil) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+				[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
 				return;
 			}
 			if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
 				TDReportChatResultOptionRequired *required = (TDReportChatResultOptionRequired *)result;
 				if (!required.options.count) {
-					[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+					[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
 					return;
 				}
 				strongSelf.reportMessageIds = messageIds;
@@ -1193,10 +1191,10 @@
 				return;
 			}
 			if ([result isKindOfClass:TDReportChatResultOk.class]) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Report_Succeed()];
+				[strongSelf showAlertTitle:TGStr_Report_Succeed() message:nil];
 				return;
 			}
-			[strongSelf showAlertTitle:@"" message:TGStr_Report_Failed()];
+			[strongSelf showAlertTitle:TGStr_Report_Failed() message:nil];
 		}];
 }
 

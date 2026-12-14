@@ -353,8 +353,7 @@
 	if (senderId == self.currentSenderId && isChat == self.currentSenderIsChat)
 		return;
 	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [TGSettingsService isPremiumAccount])) {
-		[self showAlertTitle:@""
-					  message:TGStr_Chat_SendAsNeedsPremium()];
+		[self showAlertTitle:TGStr_Chat_SendAsNeedsPremium() message:nil];
 		return;
 	}
 	int64_t chatId = self.chatId;
