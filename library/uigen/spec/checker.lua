@@ -86,6 +86,9 @@ function prop_type_valid(ptype)
     if ptype:match("^object:%u[%w]*$") then
         return true
     end
+    if ptype:match("^keyed:[%w%-]+[|%w%-]*$") then
+        return true
+    end
     local payload = ptype:match("^event:(%a+)$")
     return payload ~= nil and PAYLOADS[payload] == true
 end
@@ -932,7 +935,7 @@ end
 
 function check_prop(value, ptype, ctx, at)
     local report = ctx.report
-    local base = ptype:match("^enum") and "enum" or ptype:match("^choice") and "choice" or ptype:match("^event") and "event" or ptype:match("^object:") and "view" or ptype
+    local base = ptype:match("^enum") and "enum" or ptype:match("^choice") and "choice" or ptype:match("^keyed:") and "keyed" or ptype:match("^event") and "event" or ptype:match("^object:") and "view" or ptype
     if base == "float" then
         base = "number"
     end
@@ -1002,6 +1005,19 @@ function check_prop(value, ptype, ctx, at)
             end
         elseif value.kind ~= "path" then
             complain(report, value, "expects one of " .. options:gsub("|", ", ") .. ", or a binding")
+        end
+    elseif base == "keyed" then
+        if value.kind ~= "object" then
+            complain(report, value, "expects a list of " .. ptype:sub(7):gsub("|", " and ") .. " titles, as {key: {key: \"...\"}}")
+            return
+        end
+        local options = ptype:sub(7)
+        for _, item in ipairs(value.entries) do
+            if not ("|" .. options .. "|"):find("|" .. item.key .. "|", 1, true) then
+                complain(report, value, "has no option " .. tostring(item.key) .. "; use " .. options:gsub("|", ", "))
+            else
+                check_prop(item.value, "text", ctx, at)
+            end
         end
     elseif base == "view" then
         if value.kind ~= "path" then
@@ -1141,8 +1157,8 @@ function check_children(element, kind, ctx)
     elseif rule == "elements" then
         for _, child in ipairs(element.children) do
             if child.kind == "element" then
-                if element.name == "AvatarPicker" and child.name ~= "TextInput" then
-                    complain(report, child, "an AvatarPicker takes TextInput children, not <" .. child.name .. ">")
+                if kind.childElement and child.name ~= kind.childElement then
+                    complain(report, child, "<" .. element.name .. "> takes <" .. kind.childElement .. "> children, not <" .. child.name .. ">")
                 end
                 check_element(child, {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = ctx.in_item, parent = element.name})
             else
@@ -1227,9 +1243,6 @@ function check_element(element, ctx)
         if not seen[name] then
             complain(report, element, "<" .. element.name .. "> requires prop '" .. name .. "'")
         end
-    end
-    if element.name == "AvatarPicker" and ctx.parent ~= "Screen" then
-        complain(report, element, "an AvatarPicker fills a Screen's table header slot; it is a direct child of Screen")
     end
     if kind.placement == "tableHeader" and ctx.parent ~= "Screen" then
         complain(report, element, "<" .. element.name .. "> fills a Screen's table header slot; it is a direct child of Screen")
