@@ -83,14 +83,10 @@
 - (NSArray *)exceptionModels {
 	BOOL stories = self.stories;
 	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.exceptions.count];
-	for (NSDictionary *chat in self.exceptions) {
-		if (![chat isKindOfClass:[NSDictionary class]])
+	for (TGNotificationException *exception in self.exceptions) {
+		if (!exception.chatId)
 			continue;
-		if (![chat[@"id"] longLongValue])
-			continue;
-		NSMutableDictionary *model = [chat mutableCopy];
-		model[@"stories"] = @(stories);
-		[models addObject:model];
+		[models addObject:exception];
 	}
 	return models;
 }
@@ -141,28 +137,25 @@
 	return TGListShowsLoadFailureNotice(self.exceptionsFailed, self.exceptions.count);
 }
 
-- (void)selectModel:(NSDictionary *)model {
-	int64_t chatId = [model[@"id"] longLongValue];
-	if (!chatId)
+- (void)selectModel:(TGNotificationException *)model {
+	if (!model.chatId)
 		return;
 	if (self.stories) {
 		[self removeExceptionForChatId:chatId];
 		return;
 	}
-	[self showNotificationOptionsForExceptionChat:chatId];
+	[self showNotificationOptionsForExceptionChat:model.chatId];
 }
 
 - (void)removeExceptionAt:(NSInteger)index {
 	if (index < 0 || (NSUInteger)index >= self.exceptions.count)
 		return;
-	NSDictionary *chat = self.exceptions[(NSUInteger)index];
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return;
+	TGNotificationException *exception = self.exceptions[(NSUInteger)index];
 	NSMutableArray *rest = [self.exceptions mutableCopy];
 	[rest removeObjectAtIndex:(NSUInteger)index];
 	self.exceptions = rest;
 	self.list.models = [self exceptionModels];
-	[self resetExceptionChat:chat atIndex:(NSUInteger)index];
+	[self resetExceptionChat:exception atIndex:(NSUInteger)index];
 }
 
 - (void)showNotificationOptionsForExceptionChat:(int64_t)chatId {
@@ -263,15 +256,15 @@
 
 - (void)removeExceptionForChatId:(int64_t)chatId {
 	NSUInteger row = [self.exceptions indexOfObjectPassingTest:
-			^BOOL(NSDictionary *chat, NSUInteger idx, BOOL *stop) {
+			^BOOL(TGNotificationException *exception, NSUInteger idx, BOOL *stop) {
 				(void)idx;
 				(void)stop;
-				return [chat[@"id"] longLongValue] == chatId;
+				return exception.chatId == chatId;
 			}];
 	if (row == NSNotFound)
 		return;
 
-	NSDictionary *removed = self.exceptions[row];
+	TGNotificationException *removed = self.exceptions[row];
 	NSMutableArray *rest = [self.exceptions mutableCopy];
 	[rest removeObjectAtIndex:row];
 	self.exceptions = rest;
@@ -288,7 +281,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetNotificationSettingsForChat:chatId
+	[TGSettingsService resetNotificationSettingsForChat:removed.chatId
 											  completion:^(TDError *error) {
 		if (!error)
 			return;

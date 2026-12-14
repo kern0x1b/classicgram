@@ -9,6 +9,7 @@
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
 @class TGStoryViewer;
+@class TGNotificationException;
 @class TGStoryGraph;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;

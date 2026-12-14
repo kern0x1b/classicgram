@@ -22,6 +22,7 @@
 #import "TGStoryHiddenPoster.h"
 #import "TGStoryViewer.h"
 #import "TGStoryGraph.h"
+#import "TGNotificationException.h"
 #import "TGStoryService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -723,7 +724,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGNotificationException *> *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
 				[out addObject:[TGStoryPeer peerWithIdentifier:chatId.longLongValue
 														isChat:YES
