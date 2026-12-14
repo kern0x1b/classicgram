@@ -19,4 +19,10 @@
 @property (nonatomic, readonly) CGRect videoToggleFrame;
 @property (nonatomic, readonly) CGRect cameraSwitchFrame;
 
+@property (nonatomic, readonly) CGRect ratingNameFrame;
+@property (nonatomic, readonly) CGRect ratingStatusFrame;
+@property (nonatomic, readonly) CGRect ratingPanelFrame;
+
+@property (nonatomic, readonly) CGFloat keyboardHeight;
+
 @end
