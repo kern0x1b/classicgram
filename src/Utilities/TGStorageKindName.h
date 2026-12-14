@@ -3,4 +3,3 @@
 
 NSString *TGStorageFileTypeName(TDFileTypeKind kind);
 NSString *TGStorageFileTypeTitle(TDFileTypeKind kind);
-NSString *TGStorageKindName(NSString *kind);
