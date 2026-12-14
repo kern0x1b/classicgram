@@ -31,6 +31,7 @@
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGPrivacyViewController.h"
+#import "TGGroupMembersViewControllerCategories.h"
 
 const NSInteger kMemberPageSize = 50;
 const NSInteger kMemberDurationDay = 86400;

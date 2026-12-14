@@ -174,6 +174,18 @@ static TDError *TGGroupsFailure(NSString *message) {
 	}];
 }
 
++ (void)liftRestrictionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDError *error))completion {
+	[self defaultPermissionsInGroup:chatId completion:^(TDChatPermissions *permissions, TDError *error) {
+		if (error) {
+			completion(error);
+			return;
+		}
+		[self setMemberRestricted:userId inGroup:chatId permissions:permissions completion:^(TDError *error) {
+			completion(error);
+		}];
+	}];
+}
+
 + (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error))completion {
 	[self memberOfUser:userId inGroup:chatId completion:^(TDChatMember *member, TDError *error) {
 		if (error) {
