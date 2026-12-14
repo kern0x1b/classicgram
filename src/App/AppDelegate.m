@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGDetailPlaceholderView.h"
 #import "TGDecodeFault.h"
 #import "TGMainThreadWatchdog.h"
 #import "TGTableKit.h"
@@ -1467,7 +1468,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController.view isKindOfClass:[TGDetailPlaceholderView class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)
