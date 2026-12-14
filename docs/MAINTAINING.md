@@ -71,6 +71,20 @@ How to add a screen:
    `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
+### Hand-made screens, on purpose
+
+A table or form screen has a spec. These screens keep a hand-written controller because what they show is custom, not
+table structure:
+
+- `TGQuotePickerViewController`: selects a text range in a `UITextView` to quote; no table.
+- `TGQuickReplyPreviewViewController`: renders a chat bubble through a layout host, not a table row.
+- `TGLoginViewController` and the QR screens (`TGQRCodeViewController`, `TGQRViewController`): the login flow is a
+  sequence of forms, each a spec in a later batch; the QR display and scanner stay custom.
+- `TGMessageStatisticsViewController`, `TGStoryStatisticsViewController`: the charts are custom; the screen around them
+  is a spec with the chart as a registered component (planned in a later batch).
+- Camera, video capture, web view, call, fullscreen media, music player, story canvas and chat transcript: custom, and
+  moved to system components where a component covers the function (owner decision; see #41).
+
 ## Chat event text
 
 `TGCMEventText` is generated from `tools/chat_events/spec.lua`. Every `chatEventAction` class of the schema

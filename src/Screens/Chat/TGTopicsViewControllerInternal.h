@@ -15,7 +15,7 @@
 #import "TGTopicCell.h"
 #import "TGTopicRowData.h"
 #import "TGTopicInfoViewController.h"
-#import "TGTopicComposeController.h"
+#import "TGTopicComposeViewController.h"
 
 @class TDForumTopic;
 @class TDForumTopics;
