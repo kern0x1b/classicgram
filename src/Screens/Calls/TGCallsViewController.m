@@ -7,6 +7,7 @@
 #import "TGCallsRowText.h"
 #import "TGCallsReloadPolicy.h"
 #import "TGCallListCell.h"
+#import "TGCallListRowLayout.h"
 #import "TGCallDetailController.h"
 #import "TGCallDetailListBridge.h"
 #import "TGTableScreenController.h"

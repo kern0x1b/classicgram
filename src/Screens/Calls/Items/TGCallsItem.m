@@ -1,5 +1,4 @@
 #import "TGCallsItem.h"
-#import "TGCallListCell.h"
 #import "TGCallsItemBuilder.h"
 #import "TGCallHistoryGroup.h"
 
@@ -33,10 +32,6 @@ static BOOL TGCallsItemValuesEqual(id first, id second) {
 	_avatarImage = avatarImage;
 
 	return self;
-}
-
-- (Class)slotCellClass {
-	return [TGCallListCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {

@@ -347,7 +347,7 @@ local host_sources = {
     "../src/Companions/TGStoryPoster.m",
     "../src/TDLibClient/TGAuthErrorMessage.m",
     "../src/Screens/Calls/TGCallsRowText.m",
-    "../src/Screens/Calls/TGCallListCell.m",
+    "../src/Layout/TGCallListRowLayout.m",
     "../src/Screens/Calls/TGCallsRowModel.m",
     "../src/Screens/Calls/Items/TGCallsItem.m",
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",

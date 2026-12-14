@@ -1,7 +1,7 @@
 #import "TGCallsItemBuilder.h"
 #import "TGCallHistoryGroup.h"
 #import "TGCallHistoryItem.h"
-#import "TGCallListCell.h"
+#import "TGCallListRowLayout.h"
 #import "TGCallsRowText.h"
 #import "TGDateUtils.h"
 #import "TGIcons.h"
