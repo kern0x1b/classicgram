@@ -9,10 +9,6 @@ static NSString *TGStoryDerivationText(NSString *value) {
 	return @"";
 }
 
-static NSString *TGStoryDerivationString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 static NSNumber *TGStoryDerivationNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : nil;
 }
@@ -126,26 +122,6 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 		return nil;
 
 	return [[TDInputStoryArea alloc] initWithPosition:position type:type];
-}
-
-NSDictionary *TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	if (!graph)
-		return nil;
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphData) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"json" : TGStoryDerivationString(((TDStatisticalGraphData *)graph).jsonData),
-		};
-	}
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphAsync) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"token" : TGStoryDerivationString(((TDStatisticalGraphAsync *)graph).token),
-		};
-	}
-	return nil;
 }
 
 static NSString *TGStoryPrivacyNameOf(TDStoryPrivacySettings *settings) {

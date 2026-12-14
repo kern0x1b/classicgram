@@ -13,6 +13,7 @@
 #import "TDLib.h"
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
+#import "TGChannelsDerivation.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -692,14 +693,8 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				return;
 			}
 			NSMutableArray *graphs = [NSMutableArray array];
-			NSDictionary *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
-				result.storyInteractionGraph);
-			if (interaction)
-				[graphs addObject:interaction];
-			NSDictionary *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
-				result.storyReactionGraph);
-			if (reaction)
-				[graphs addObject:reaction];
+			TGChannelsAddGraph(graphs, @"story_interaction_graph", TGStr_Stats_ViewsAndShares(), result.storyInteractionGraph);
+			TGChannelsAddGraph(graphs, @"story_reaction_graph", TGStr_Stats_Reactions(), result.storyReactionGraph);
 			completion(graphs, nil);
 		}];
 }
