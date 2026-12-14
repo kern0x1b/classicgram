@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGFloodWaitText.h"
+#import "TGLaunchSafety.h"
 #import "TGLaunchTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGSettingsService.h"
@@ -9,9 +10,18 @@
 
 @implementation AppDelegate (TDLibStart)
 
+- (void)finishAccountSlotRecovery {
+	[self.appCoordinator applyKnownAuthState];
+	if (TGLaunchSafeMode()) {
+		self.tdlibStartDeferred = YES;
+	} else {
+		[self scheduleTDLibStart];
+	}
+}
+
 - (void)scheduleTDLibStart {
 	self.tdlibStartPending = YES;
-	if (!self.chatListWillLayOut) {
+	if (!self.appCoordinator.chatListWillLayOut) {
 		[self startTDLibAfterFirstLayout];
 		return;
 	}
@@ -31,28 +41,7 @@
 }
 
 - (void)startTDLib {
-	TGClient *tg = [TGClient shared];
 	__weak typeof(self) weakSelf = self;
-
-	self.authStateObserverToken = [TGAuthStateDidChange
-		observeOnMainQueue:^(TGAuthStateDidChangePayload *payload) {
-			AppDelegate *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf applyAuthState:(TGAuthState)payload.authState];
-		}];
-
-	self.clientErrorObserverToken = [TGClientError observeOnMainQueue:^(TGClientErrorPayload *payload) {
-		AppDelegate *strongSelf = weakSelf;
-		NSString *msg = payload.message;
-		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
-		if (payload.resetsLocalData)
-			[strongSelf confirmResetLocalDataWithMessage:msg];
-		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)
-			[strongSelf showDatabaseKeyFailureWithMessage:msg];
-		else
-			[strongSelf showMessage:msg];
-	}];
 
 	self.floodWaitObserverToken = [TGClientFloodWait
 		observeObject:nil

@@ -37,20 +37,10 @@
 @implementation AppDelegate
 
 - (void)dealloc {
-	if (self.authStateObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.authStateObserverToken];
-	if (self.clientErrorObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.clientErrorObserverToken];
 	if (self.floodWaitObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.floodWaitObserverToken];
-	if (self.passcodeUnlockObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.passcodeUnlockObserverToken];
-	if (self.notificationManagerOpenChatObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.notificationManagerOpenChatObserverToken];
-	if (self.accountWillSwitchObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.accountWillSwitchObserverToken];
-	if (self.accountDidSwitchObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.accountDidSwitchObserverToken];
+	if (self.slotRecoveredObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.slotRecoveredObserverToken];
 }
 
 - (void)buildWindowAndInitialUI {
@@ -58,37 +48,16 @@
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
-	if ([TGAccountManager shared].slotError) {
-		[self showAccountSlotErrorUI];
+	self.appCoordinator.window = self.window;
+	[self.appCoordinator start];
+	if ([TGAccountManager shared].slotError)
 		return;
-	}
-	[TGLocalization shared];
-	TGAuthState knownState = [TGSettingsService authState];
-	BOOL wasSignedIn = [TGPreferences wasSignedIn];
-	TGLaunchScreen launchScreen = TGLaunchScreenForAuthState(knownState, wasSignedIn);
-	self.chatListWillLayOut = launchScreen == TGLaunchScreenMain;	switch (launchScreen) {
-		case TGLaunchScreenMain:
-			[TGChatService loadCachedChats];
-			TGMarkLaunchStage(@"snapshot loaded");
-			TGChatListPrefetchFirstAvatars([TGSettingsService chats]);
-			TGChatCellWidthsLoad();
-			[self showMainUI];
-			break;
-		case TGLaunchScreenLogin:
-			[self showLoginUI];
-			break;
-		case TGLaunchScreenLoading:
-			[self showLoadingUI];
-			break;
-	}
 	[self.window makeKeyAndVisible];
 	TGMarkFirstFrame(@"FIRST FRAME");
 	self.deferredUIBuild = NO;
-	if (!self.chatListWillLayOut)
+	if (!self.appCoordinator.chatListWillLayOut)
 		[self startTDLibAfterFirstLayout];
-	if (knownState != TGAuthStateUnknown) {
-		[self applyAuthState:knownState];
-	}
+	[self.appCoordinator applyKnownAuthState];
 }
 
 - (BOOL)application:(UIApplication *)application
@@ -106,8 +75,8 @@
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
-	self.safeMode = TGShouldEnterSafeMode();
-	if (self.safeMode)
+	TGRecordLaunchSafeMode(TGShouldEnterSafeMode());
+	if (TGLaunchSafeMode())
 		NSLog(@"SAFE MODE: %lu unclean launches inside %.0fs - TDLib will not open "
 			   "until the app is on screen and background delivery stays off",
 			(unsigned long)kUncleanLaunchLimit, kUncleanLaunchWindow);
@@ -160,7 +129,8 @@
 	[accounts prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:accounts.currentSlot]];
-	[self watchAccountSwitching];
+	self.appCoordinator = [[TGAppCoordinator alloc] initWithWindow:nil];
+	[self.appCoordinator observeAppEvents];
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
@@ -169,11 +139,11 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	self.passcodeUnlockObserverToken = [TGPasscodeLockDidUnlock observe:^{
+	self.slotRecoveredObserverToken = [TGAccountSlotRecovered observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf openPendingNotificationChat];
+		[strongSelf finishAccountSlotRecovery];
 	}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
@@ -198,7 +168,7 @@
 
 	if (accounts.slotError) {
 		NSLog(@"TDLib not started: no account is opened");
-	} else if (self.safeMode) {
+	} else if (TGLaunchSafeMode()) {
 		self.tdlibStartDeferred = YES;
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
@@ -211,19 +181,10 @@
 	UILocalNotification *launchNotification =
 		launchOptions[UIApplicationLaunchOptionsLocalNotificationKey];
 	if ([launchNotification isKindOfClass:[UILocalNotification class]]) {
-		self.pendingNotificationChatId =
-			[[TGNotificationManager shared] chatIdForLocalNotification:launchNotification];
-		self.pendingNotificationThreadId =
-			[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification];
+		[self.appCoordinator
+			notePendingNotificationChatId:[[TGNotificationManager shared] chatIdForLocalNotification:launchNotification]
+								 threadId:[[TGNotificationManager shared] threadIdForLocalNotification:launchNotification]];
 	}
-
-	self.notificationManagerOpenChatObserverToken = [TGNotificationManagerDidRequestOpenChat
-		observe:^(TGNotificationManagerDidRequestOpenChatPayload *payload) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf notificationManagerDidRequestOpenChat:payload];
-		}];
 
 	[self installMusicPlayerBarHooks];
 	[self installCrossLayerProviders];
@@ -271,7 +232,7 @@
 		[TGSettingsService suspendForBackgroundWithCompletion:nil];
 		return;
 	}
-	TGEnterBackgroundSuspension(application, self.safeMode);
+	TGEnterBackgroundSuspension(application, TGLaunchSafeMode());
 }
 
 - (void)applicationWillEnterForeground:(UIApplication *)application {
@@ -296,7 +257,7 @@
 - (void)applicationDidBecomeActive:(UIApplication *)application {
 	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
-	[self openPendingNotificationChat];
+	[self.appCoordinator openPendingNotificationChat];
 	[TGPreferenceFaultNotice presentPending];
 
 	if (self.tdlibStartDeferred) {
@@ -323,8 +284,7 @@
 		[[TGNotificationManager shared] clearNotificationsForChat:chatId];
 		return;
 	}
-	self.pendingNotificationChatId = chatId;
-	self.pendingNotificationThreadId = threadId;
+	[self.appCoordinator notePendingNotificationChatId:chatId threadId:threadId];
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {

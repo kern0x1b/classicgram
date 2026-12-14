@@ -158,7 +158,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		}
 		int64_t known = info.chatId;
 		if (known) {
-			[strongSelf openChatFromNotification:known focusMessageId:0];
+			[strongSelf.appCoordinator openChatFromNotification:known focusMessageId:0];
 			return;
 		}
 		[strongSelf confirmJoinChatByInviteLinkURL:link info:info];
@@ -221,7 +221,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		if (!strongSelf)
 			return;
 		if (joinedChatId) {
-			[strongSelf openChatFromNotification:joinedChatId focusMessageId:0];
+			[strongSelf.appCoordinator openChatFromNotification:joinedChatId focusMessageId:0];
 			return;
 		}
 		if (requestSent) {
@@ -330,7 +330,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 											inNavigation:[strongSelf navigationControllerForPush]];
 			return;
 		}
-		[strongSelf openChatFromNotification:chat.chatId focusMessageId:0];
+		[strongSelf.appCoordinator openChatFromNotification:chat.chatId focusMessageId:0];
 	}];
 }
 
@@ -345,7 +345,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 			return;
 		}
 		int64_t messageId = info.message ? info.message.identifier : 0;
-		[strongSelf openChatFromNotification:info.chatId focusMessageId:messageId];
+		[strongSelf.appCoordinator openChatFromNotification:info.chatId focusMessageId:messageId];
 	}];
 }
 
@@ -534,7 +534,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 							if (!strongSelf)
 								return;
 							if (addedChatId) {
-								[strongSelf openChatFromNotification:addedChatId];
+								[strongSelf.appCoordinator openChatFromNotification:addedChatId];
 								return;
 							}
 							if (!addError)
@@ -561,7 +561,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 		if (!strongSelf)
 			return;
 		if (chatId) {
-			[strongSelf openChatFromNotification:chatId];
+			[strongSelf.appCoordinator openChatFromNotification:chatId];
 			return;
 		}
 		if ([error.message isEqualToString:@"pickChat"]) {
@@ -603,7 +603,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 	if (detail)
 		return detail;
 
-	UIViewController *top = self.rootViewController;
+	UIViewController *top = self.appCoordinator.rootViewController;
 	if ([top isKindOfClass:UITabBarController.class])
 		top = [(UITabBarController *)top selectedViewController];
 	if ([top isKindOfClass:UISplitViewController.class])

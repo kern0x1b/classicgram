@@ -1,10 +1,10 @@
 #import "AppDelegate.h"
+#import "TGAppCoordinator.h"
 #import "TGAuthState.h"
 #import "TGLaunchTiming.h"
 #import "TGMemorySampler.h"
 @class TDError;
 @class TDInternalLinkTypePublicChat;
-@class TGNotificationManagerDidRequestOpenChatPayload;
 
 extern const NSInteger kAppLanguagePackAlertTag;
 extern const NSInteger kAppJoinLinkAlertTag;
@@ -19,41 +19,21 @@ extern void TGEmojiPurgeImages(void);
 
 @interface AppDelegate ()
 
-@property (nonatomic, strong) id passcodeUnlockObserverToken;
-@property (nonatomic, strong) id notificationManagerOpenChatObserverToken;
-@property (nonatomic, strong) id accountWillSwitchObserverToken;
-@property (nonatomic, strong) id accountDidSwitchObserverToken;
-@property (nonatomic, strong) id authStateObserverToken;
-@property (nonatomic, strong) id clientErrorObserverToken;
 @property (nonatomic, strong) id floodWaitObserverToken;
+@property (nonatomic, strong) id slotRecoveredObserverToken;
 
-@property (nonatomic, assign) BOOL safeMode;
 @property (nonatomic, assign) BOOL tdlibStartPending;
 @property (nonatomic, assign) BOOL tdlibStartDeferred;
-@property (nonatomic, assign) BOOL chatListWillLayOut;
-@property (nonatomic, assign) int64_t pendingNotificationChatId;
-@property (nonatomic, assign) int64_t pendingNotificationThreadId;
 
 @end
 
 @interface AppDelegate (Private)
 
 - (void)buildWindowAndInitialUI;
-- (void)showLoadingUI;
-- (void)showAccountSlotErrorUI;
-- (void)resetAccountSlotSelection;
-- (void)continueLaunchAfterSlotRecovery;
-- (void)showDatabaseKeyFailureWithMessage:(NSString *)message;
-- (void)databaseKeyRetryTapped;
-- (void)databaseKeyBackTapped;
-- (void)confirmResetLocalDataWithMessage:(NSString *)msg;
-- (void)watchAccountSwitching;
-- (void)tearDownUIForAccountSwitch;
+- (void)finishAccountSlotRecovery;
 - (void)scheduleTDLibStart;
 - (void)startTDLibAfterFirstLayout;
 - (void)startTDLib;
-- (void)openPendingNotificationChat;
-- (void)notificationManagerDidRequestOpenChat:(TGNotificationManagerDidRequestOpenChatPayload *)payload;
 - (void)installCrossLayerProviders;
 - (void)installMusicPlayerBarHooks;
 - (void)handleBotStartLinkURL:(NSURL *)url;
@@ -87,10 +67,5 @@ extern void TGEmojiPurgeImages(void);
 - (UISearchBar *)searchBarUnder:(UIView *)view;
 - (void)fireGestureRecognizer:(UIGestureRecognizer *)recognizer;
 - (UINavigationController *)navigationControllerForPush;
-- (void)openChatFromNotification:(int64_t)chatId
-					focusMessageId:(int64_t)messageId
-						  threadId:(int64_t)threadId;
-- (void)applyAuthState:(TGAuthState)state;
-- (void)adoptSystemLanguagePackIfNeeded;
 
 @end
