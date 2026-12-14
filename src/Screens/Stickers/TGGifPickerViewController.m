@@ -824,15 +824,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 }
 
 - (void)scheduleDelayedSearch {
-	NSInteger generation = ++self.generation;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGSearchInputDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGGifPickerViewController *strongSelf = weakSelf;
-			if (!strongSelf || generation != strongSelf.generation)
-				return;
-			[strongSelf runSearch:strongSelf.searchBar.text];
-		});
+	self.generation++;
+	[self tg_scheduleSearch:@selector(runScheduledSearch)];
+}
+
+- (void)runScheduledSearch {
+	[self runSearch:self.searchBar.text];
 }
 
 - (void)searchBarTextDidBeginEditing:(UISearchBar *)searchBar {
