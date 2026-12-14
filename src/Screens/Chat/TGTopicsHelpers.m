@@ -44,13 +44,6 @@ NSString *TGTopicInitial(NSString *name) {
 	return [TGSafeFirstCharacter(name) uppercaseString];
 }
 
-UIImage *TGTopicPlateImage(void) {
-	static UIImage *plate = nil;
-	if (!plate)
-		plate = [[UIImage imageNamed:@"DialogListCell.png"] stretchableImageWithLeftCapWidth:1 topCapHeight:0];
-	return plate;
-}
-
 CGFloat TGTopicAvatarCornerRadius(CGFloat side) {
 	if (fabs(side - 70) < 0.5f)
 		return 9;

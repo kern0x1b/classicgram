@@ -4,10 +4,6 @@
 @implementation TGFlattenContext
 @end
 
-NSData *TGCliBase64(id value) {
-	return TGBase64Decode(value);
-}
-
 NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, NSTimeInterval now) {
 	return remainingSeconds > 0 ? now + remainingSeconds : 0;
 }

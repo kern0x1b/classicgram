@@ -77,16 +77,6 @@ NSString *TGTDLibTypeOf(id object) {
 	return [type isKindOfClass:NSString.class] ? type : @"";
 }
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message) {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @"";
-	NSDictionary *content = message[@"content"];
-	if (![content isKindOfClass:NSDictionary.class])
-		return @"";
-	NSString *kind = content[@"@type"];
-	return [kind isKindOfClass:NSString.class] ? kind : @"";
-}
-
 NSInteger TGResultErrorCode(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return 0;

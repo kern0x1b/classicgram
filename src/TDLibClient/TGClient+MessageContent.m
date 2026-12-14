@@ -17,10 +17,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 
-static NSArray *TGMCArray(id value) {
-	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
 static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }

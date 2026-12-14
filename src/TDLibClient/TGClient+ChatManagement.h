@@ -159,11 +159,6 @@ NS_ASSUME_NONNULL_BEGIN
 						   approve:(BOOL)approve
 						completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)processAllJoinRequestsInChat:(int64_t)chatId
-						  inviteLink:(NSString *)inviteLink
-							 approve:(BOOL)approve
-						  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)pendingJoinRequestCountForChat:(int64_t)chatId
 							completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
