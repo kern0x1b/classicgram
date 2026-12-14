@@ -1272,7 +1272,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 			s = TGAuthStateWaitPassword;
 			TDAuthorizationStateWaitPassword *password = (TDAuthorizationStateWaitPassword *)state;
 			self.pendingPasswordHint = password.passwordHint;
-			self.pendingHasRecoveryEmail = password.hasRecoveryEmailAddress;
 			self.pendingRecoveryEmailPattern = password.recoveryEmailAddressPattern;
 			break;
 		}

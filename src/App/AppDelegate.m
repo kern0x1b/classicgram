@@ -783,16 +783,6 @@ static void TGWatchForIncomingCalls(void) {
 								withIntermediateDirectories:YES
 												 attributes:nil
 													  error:NULL];
-		if ([name isEqualToString:@"s"])
-			self.smallPhotoCache = path;
-		else if ([name isEqualToString:@"peer"])
-			self.peerPhotoCache = path;
-		else if ([name isEqualToString:@"images"])
-			self.imagesCache = path;
-		else if ([name isEqualToString:@"files"])
-			self.filesCache = path;
-		else
-			self.thumbDocCache = path;
 	}
 	self.showNotifications = [TGPreferences showNotifications];
 

@@ -78,7 +78,6 @@
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.pollMessageId = 0;
 	self.body.richLayout = nil;
 	self.explanationLabel.richLayout = nil;
 	self.explanationLabel.hidden = YES;
@@ -107,7 +106,6 @@
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
 	[super applyItem:item layout:layout];
 
-	self.pollMessageId = item.messageId;
 
 	self.body.hidden = !(layout.parts & TGMessageLayoutPartBody);
 	if (layout.parts & TGMessageLayoutPartBody) {

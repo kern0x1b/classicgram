@@ -46,8 +46,6 @@
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.checklistMessageId = 0;
-	self.checklistTaskIds = nil;
 	self.body.richLayout = nil;
 }
 
@@ -74,7 +72,6 @@
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
 	[super applyItem:item layout:layout];
 
-	self.checklistMessageId = item.messageId;
 
 	self.body.hidden = !(layout.parts & TGMessageLayoutPartBody);
 	if (layout.parts & TGMessageLayoutPartBody) {

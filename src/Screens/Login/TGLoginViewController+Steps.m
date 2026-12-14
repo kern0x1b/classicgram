@@ -56,7 +56,6 @@
 
 	[self setLoginButton:self.resendButton title:TGStr_Login_SendCodeViaSms()];
 	[self setLoginButton:self.extraButton title:TGStr_Login_HaveNotReceivedCodeInternal()];
-	self.nextCodeTypeTitle = nil;
 	self.nextCodeType = nil;
 
 	[self installBackButton];
@@ -113,7 +112,6 @@
 
 	NSString *nextDescription = TGAccountNextTitle(info.nextType);
 	if (nextDescription.length > 0) {
-		self.nextCodeTypeTitle = nextDescription;
 		[self setLoginButton:self.resendButton title:nextDescription];
 	}
 
@@ -160,7 +158,6 @@
 
 - (void)applyRegistrationTerms:(TDTermsOfService *)terms {
 	NSString *text = terms.text.text;
-	self.termsText = text;
 
 	self.termsMinUserAge = terms.minUserAge;
 

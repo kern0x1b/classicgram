@@ -42,7 +42,6 @@
 		screen.inviteLink = link;
 		NSString *title = info.chatFolderInfo.name.text.text;
 		screen.folderTitle = [title isKindOfClass:NSString.class] && title.length ? title : @"Folder";
-		screen.folderIconName = info.chatFolderInfo.icon.name;
 		screen.folderId = info.chatFolderInfo.identifier;
 		screen.missingChatIds = info.missingChatIds;
 		screen.addedChatIds = info.addedChatIds;

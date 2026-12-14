@@ -9,7 +9,6 @@
 @property (nonatomic, strong, readonly) UIButton *addButton;
 @property (nonatomic, strong, readonly) TGEmojiLabel *explanationLabel;
 
-@property (nonatomic, assign) int64_t pollMessageId;
 
 @property (nonatomic, readonly) NSUInteger optionCount;
 - (TGPollOptionRowView *)optionAtIndex:(NSUInteger)index;
