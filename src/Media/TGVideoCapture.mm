@@ -1,5 +1,4 @@
 #import "TGVideoCapture.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMedia/CoreMedia.h>
 
@@ -22,7 +21,7 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 @implementation TGVideoCapture
 
 + (BOOL)isCameraAvailable {
-	return [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeVideo)] != nil;
+	return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil;
 }
 
 - (instancetype)init {
@@ -42,30 +41,30 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 }
 
 - (AVCaptureDevice *)cameraAtPosition:(AVCaptureDevicePosition)position {
-	NSArray *devices = [TGAVClass(AVCaptureDevice) devicesWithMediaType:TGAVString(AVMediaTypeVideo)];
+	NSArray *devices = [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo];
 	for (AVCaptureDevice *device in devices){
 		if (device.position == position)
 			return device;
 	}
-	return [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeVideo)];
+	return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
 }
 
 - (BOOL)canSwitchCamera {
-	return [TGAVClass(AVCaptureDevice) devicesWithMediaType:TGAVString(AVMediaTypeVideo)].count > 1;
+	return [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo].count > 1;
 }
 
 - (NSString *)preferredPresetForSession:(AVCaptureSession *)session {
-	NSArray *candidates = @[TGAVString(AVCaptureSessionPreset640x480),
-			TGAVString(AVCaptureSessionPresetMedium), TGAVString(AVCaptureSessionPresetLow)];
+	NSArray *candidates = @[AVCaptureSessionPreset640x480,
+			AVCaptureSessionPresetMedium, AVCaptureSessionPresetLow];
 	for (NSString *preset in candidates){
 		if ([session canSetSessionPreset:preset])
 			return preset;
 	}
-	return TGAVString(AVCaptureSessionPresetLow);
+	return AVCaptureSessionPresetLow;
 }
 
 - (void)applyConnectionSettings {
-	AVCaptureConnection *connection = [self.dataOutput connectionWithMediaType:TGAVString(AVMediaTypeVideo)];
+	AVCaptureConnection *connection = [self.dataOutput connectionWithMediaType:AVMediaTypeVideo];
 	if (!connection)
 		return;
 	if (connection.isVideoOrientationSupported)
@@ -88,13 +87,13 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 	self.cameraPosition = camera.position;
 
 	NSError *error = nil;
-	AVCaptureDeviceInput *input = [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:&error];
+	AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error];
 	if (!input){
 		NSLog(@"TGVideoCapture: device input failed: %@", error);
 		return NO;
 	}
 
-	AVCaptureSession *session = [[TGAVClass(AVCaptureSession) alloc] init];
+	AVCaptureSession *session = [[AVCaptureSession alloc] init];
 	[session beginConfiguration];
 
 	if ([session canAddInput:input])
@@ -104,7 +103,7 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 		return NO;
 	}
 
-	AVCaptureVideoDataOutput *output = [[TGAVClass(AVCaptureVideoDataOutput) alloc] init];
+	AVCaptureVideoDataOutput *output = [[AVCaptureVideoDataOutput alloc] init];
 	output.alwaysDiscardsLateVideoFrames = YES;
 	output.videoSettings = @{
 		(NSString *)kCVPixelBufferPixelFormatTypeKey : @(kCVPixelFormatType_420YpCbCr8BiPlanarFullRange),
@@ -127,8 +126,8 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 	self.dataOutput = output;
 	[self applyConnectionSettings];
 
-	AVCaptureVideoPreviewLayer *preview = [TGAVClass(AVCaptureVideoPreviewLayer) layerWithSession:session];
-	preview.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	AVCaptureVideoPreviewLayer *preview = [AVCaptureVideoPreviewLayer layerWithSession:session];
+	preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.previewLayer = preview;
 
 	self.running = YES;
@@ -161,7 +160,7 @@ static const NSTimeInterval kVideoCaptureMinFrameInterval = 1.0 / 15.0;
 	if (!camera || camera.position == self.cameraPosition)
 		return;
 
-	AVCaptureDeviceInput *input = [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:nil];
+	AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:nil];
 	if (!input)
 		return;
 

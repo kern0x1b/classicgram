@@ -3,7 +3,6 @@
 #import "TGStrings.h"
 
 #import <AssetsLibrary/AssetsLibrary.h>
-#import "TGLazyFramework.h"
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGTheme.h"
@@ -247,10 +246,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 }
 
 + (BOOL)readAvailability {
-	Class library = TGALClass(ALAssetsLibrary);
-	if (![library respondsToSelector:@selector(authorizationStatus)])
-		return YES;
-	ALAuthorizationStatus status = [library authorizationStatus];
+	ALAuthorizationStatus status = [ALAssetsLibrary authorizationStatus];
 	return status != ALAuthorizationStatusDenied && status != ALAuthorizationStatusRestricted;
 }
 
@@ -264,17 +260,6 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 		TGAssetPickerAvailability = ok ? 1 : 0;
 	}
 	return ok;
-}
-
-+ (void)warmAvailability {
-	@synchronized(self) {
-		if (TGAssetPickerAvailability >= 0)
-			return;
-	}
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-		TGALClass(ALAssetsLibrary);
-		dispatch_async(dispatch_get_main_queue(), ^{ [self available]; });
-	});
 }
 
 - (id)init {
@@ -499,7 +484,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 		return;
 	}
 
-	self.library = [[TGALClass(ALAssetsLibrary) alloc] init];
+	self.library = [[ALAssetsLibrary alloc] init];
 	__weak TGAssetPicker *weakSelf = self;
 	[self.library enumerateGroupsWithTypes:ALAssetsGroupSavedPhotos
 		usingBlock:^(ALAssetsGroup *group, BOOL *stop) {
@@ -510,13 +495,13 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 				[strongSelf readGroupContents];
 				return;
 			}
-			[group setAssetsFilter:[TGALClass(ALAssetsFilter) allPhotos]];
+			[group setAssetsFilter:[ALAssetsFilter allPhotos]];
 			if ([group numberOfAssets] == 0)
 				return;
 			if (strongSelf.group)
 				return;
 			strongSelf.group = group;
-			NSString *name = [group valueForProperty:TGALString(ALAssetsGroupPropertyName)];
+			NSString *name = [group valueForProperty:ALAssetsGroupPropertyName];
 			if (name.length)
 				strongSelf.groupLabel.text = name;
 		} failureBlock:^(NSError *error) {
@@ -736,7 +721,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 			TGAssetPicker *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *name = [strongSelf.group valueForProperty:TGALString(ALAssetsGroupPropertyName)];
+			NSString *name = [strongSelf.group valueForProperty:ALAssetsGroupPropertyName];
 			strongSelf.groupLabel.text = name.length ? name : TGStr_MediaPicker_CameraRoll();
 		});
 }

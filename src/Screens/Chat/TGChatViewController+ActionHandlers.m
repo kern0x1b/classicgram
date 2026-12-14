@@ -38,7 +38,6 @@
 #import "TGActionSheetIndexBuilder.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TGClient+Translation.h"
 #import "TGClient+AiWriting.h"
 #import "TGAssetPicker.h"

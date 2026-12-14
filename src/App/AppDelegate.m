@@ -23,7 +23,6 @@
 #import <signal.h>
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
 #import "RootViewController.h"

@@ -136,8 +136,7 @@ local function entry_model(entry, problems, declared)
         system = entry.system == true,
         fields = fields,
         framework = framework,
-        resolver = framework and (class .. "Name") or nil,
-        constant = framework and (class .. "Name()") or (entry.system and name or (class .. "Name")),
+        constant = entry.system and name or (class .. "Name"),
     }
 end
 
@@ -229,9 +228,9 @@ local function header(models)
 end
 
 local function implementation_imports(models)
-    local headers, lazy = {}, false
+    local headers, frameworks = {}, {}
     for _, model in ipairs(models) do
-        lazy = lazy or model.framework ~= nil
+        if model.framework then frameworks[model.framework] = true end
         for _, field in ipairs(model.fields or {}) do
             if field.object and not FOUNDATION_CLASSES[field.class] and not field.class:match("^NS") then
                 headers[field.header] = true
@@ -239,7 +238,7 @@ local function implementation_imports(models)
         end
     end
     local out = {'#import "TGNotificationCatalog.h"'}
-    if lazy then out[#out + 1] = '#import "TGLazyFramework.h"' end
+    for _, name in ipairs(sorted_keys(frameworks)) do out[#out + 1] = '#import <' .. name .. '/' .. name .. '.h>' end
     for _, name in ipairs(sorted_keys(headers)) do out[#out + 1] = '#import "' .. name .. '"' end
     return out
 end
@@ -345,20 +344,6 @@ local function post_implementation(model)
     return out
 end
 
-local function resolver_implementation(model)
-    return {
-        "static NSString *" .. model.resolver .. "(void) {",
-        "\tstatic NSString *name;",
-        "\tstatic dispatch_once_t once;",
-        "\tdispatch_once(&once, ^{",
-        '\t\tname = TGFrameworkString(@"' .. model.framework .. '", "' .. model.name .. '");',
-        "\t});",
-        "\treturn name;",
-        "}",
-        "",
-    }
-end
-
 local function observer_implementation(model)
     local block = block_type(model)
     local target = model.constant
@@ -381,12 +366,6 @@ local function observer_implementation(model)
         {kw = "queue", type = "NSOperationQueue *", name = "queue"},
         {kw = "block", type = block, name = "block"},
     }) .. " {"
-    if model.resolver then
-        out[#out + 1] = "\tNSString *name = " .. model.constant .. ";"
-        out[#out + 1] = "\tif (!name)"
-        out[#out + 1] = "\t\treturn nil;"
-        target = "name"
-    end
     out[#out + 1] = "\treturn [[NSNotificationCenter defaultCenter] addObserverForName:" .. target .. " object:object queue:queue usingBlock:^(NSNotification *note) {"
     for _, line in ipairs(call) do out[#out + 1] = line end
     out[#out + 1] = "\t}];"
@@ -415,9 +394,6 @@ local function implementation(models)
     out[#out + 1] = ""
     for _, model in ipairs(models) do
         if not model.unsupported then
-            if model.resolver then
-                for _, line in ipairs(resolver_implementation(model)) do out[#out + 1] = line end
-            end
             if model.payload then
                 for _, line in ipairs(payload_implementation(model)) do out[#out + 1] = line end
             end
