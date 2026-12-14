@@ -31,5 +31,6 @@ typedef void (^TGDatePickerSheetCompletion)(TGDatePickerSheet *sheet, TGDatePick
 @property (nonatomic, copy) TGDatePickerSheetCompletion completion;
 
 - (void)showFromRect:(CGRect)rect inView:(UIView *)view;
+- (void)showFromBarButtonItem:(UIBarButtonItem *)item inView:(UIView *)view;
 
 @end
