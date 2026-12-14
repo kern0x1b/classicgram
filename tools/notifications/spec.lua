@@ -110,6 +110,7 @@ function entries()
         }},
         {name = "TGChatsDidChangeNotification"},
         {name = "TGClientErrorNotification", fields = {
+            {name = "title", type = "string"},
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},
         }},
