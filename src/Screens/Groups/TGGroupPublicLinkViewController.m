@@ -8,6 +8,7 @@
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGChatService.h"
 
@@ -233,11 +234,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[strongSelf showFormError:error];
 			return;
 		}
 		NSMutableArray *chats = [strongSelf.publicChats mutableCopy];
@@ -252,6 +249,13 @@
 			[strongSelf refreshModels];
 		}
 	}];
+}
+
+- (void)showFormError:(TDError *)error {
+	self.checkOk = NO;
+	self.checkedUsername = nil;
+	self.statusText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+	[self refreshScreen];
 }
 
 - (void)save {
@@ -273,12 +277,7 @@
 			return;
 		strongSelf.saving = NO;
 		if (error) {
-			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[strongSelf showFormError:error];
 			return;
 		}
 		if (strongSelf.onChanged)
