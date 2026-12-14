@@ -25,6 +25,10 @@
 	_itemsByRow[@(row)] = item;
 }
 
+- (TGMessageItem *)itemForRow:(NSInteger)row {
+	return _itemsByRow[@(row)];
+}
+
 - (void)removeAllItems {
 	[_itemsByRow removeAllObjects];
 }

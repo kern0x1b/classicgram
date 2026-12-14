@@ -55,12 +55,12 @@ TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
 
 + (TGMessageItem *)itemFromFlatMessage:(NSDictionary *)flat
 								chatId:(int64_t)chatId
-					   reuseIdentifier:(NSString *)reuseIdentifier
+					   cellKind:(TGBubbleCellKind)cellKind
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
 	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()] chatId:chatId
-					  reuseIdentifier:reuseIdentifier
-						   cellClass:[NSObject class]
+						   cellKind:cellKind
+						  cellClass:[NSObject class]
 						 albumMembers:albumMembers
 							 resolved:resolved];
 }

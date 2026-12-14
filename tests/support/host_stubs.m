@@ -1,6 +1,5 @@
 #import "UIKit.h"
 #import "TGEmoji.h"
-#import "TGEmojiLabel.h"
 #import <CoreText/CoreText.h>
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -89,6 +88,10 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 - (UIColor *)cellDetailColour {
 	return TGHostThemeColour(@"cellDetailColour");
+}
+
+- (UIColor *)typingColour {
+	return TGHostThemeColour(@"typingColour");
 }
 
 - (UIColor *)onlineColour {

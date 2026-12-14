@@ -1,4 +1,5 @@
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGMessage.h"
 
 @class TGMessageItem;
@@ -28,33 +29,56 @@ typedef struct {
 
 TGMessageLayoutComputed TGMessageLayoutComputedZero(void);
 
-extern const CGFloat kBubbleBudgetReferenceWidth;
-extern const CGFloat kMessageLayoutPadH;
-extern const CGFloat kMessageLayoutPadV;
-extern const CGFloat kMessageLayoutAvatarSide;
-extern const CGFloat kMessageLayoutBubbleMinW;
-extern const CGFloat kMessageLayoutBubbleMinH;
-extern const CGFloat kMessageLayoutBubbleMaxW;
-extern const CGFloat kMessageLayoutBubbleTailOverhang;
-extern const CGFloat kMessageLayoutForwardJumpSide;
-extern const CGFloat kMessageLayoutForwardJumpGap;
-extern const CGFloat kMessageLayoutDayRowHeight;
-extern const CGFloat kMessageLayoutUnreadRowHeight;
-extern const CGFloat kMessageLayoutSignatureHeight;
-extern const CGFloat kMessageLayoutSignatureTopGap;
-extern const CGFloat kMessageLayoutRetinaPixel;
-extern const CGFloat kMessageLayoutCaptionMinWrapWidth;
-
 CGFloat TGGapUnderMedia(CGSize body);
 CGFloat TGMessageLayoutHeaderHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutBubbleWidthBudget(TGChatLayoutContext *context);
+
+typedef struct {
+	BOOL mapCard;
+	BOOL burnsOnOpening;
+	BOOL sticker;
+	BOOL videoNote;
+	BOOL carriesPicture;
+	CGSize tile;
+	CGSize declared;
+	CGSize loaded;
+} TGMessagePictureInputs;
+
+CGSize TGMessageLayoutPictureDrawnSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context);
+CGSize TGMessageLayoutPictureSize(TGMessagePictureInputs inputs, TGChatLayoutContext *context);
+
+typedef struct {
+	BOOL outgoing;
+	BOOL avatarIndented;
+	BOOL forwardOriginIsReachable;
+	NSString *viewCountText;
+	NSString *stampText;
+} TGMessageBubbleWidthInputs;
+
+CGFloat TGMessageLayoutMaxBubbleWidthFor(TGMessageBubbleWidthInputs inputs, TGChatLayoutContext *context);
 CGFloat TGMessageLayoutStampGutterWidth(NSString *viewCountText,
 	NSString *stampText,
 	BOOL outgoing);
 BOOL TGMessageLayoutRowIsAvatarIndented(TGMessageItem *item, TGChatLayoutContext *context);
 CGRect TGMessageLayoutAvatarFrame(CGRect bubble, BOOL outgoing);
 CGFloat TGMessageLayoutMaxBubbleWidth(TGMessageItem *item, TGChatLayoutContext *context);
-CGFloat TGMessageLayoutCaptionWidthCap(TGMessageItem *item);
+NSInteger TGMessageLayoutOnlyEmojiCount(NSString *text);
+
+typedef struct {
+	BOOL enabled;
+	BOOL plainText;
+	BOOL service;
+	BOOL quoted;
+	BOOL forwarded;
+	BOOL previewed;
+} TGMessageLargeEmojiInputs;
+
+NSInteger TGMessageLayoutLargeEmojiCount(NSString *text, TGMessageLargeEmojiInputs inputs);
+CGFloat TGMessageLayoutLargeEmojiFontSize(NSInteger count);
+UIFont *TGMessageLayoutBareEmojiFont(NSString *text);
+CGFloat TGMessageLayoutCaptionWidthCapFor(TGMessageContentKind kind, CGSize mosaic, CGSize picture);
+CGFloat TGMessageLayoutBodyMaxWidth(CGFloat bubbleWidth, TGMessageContentKind kind, CGSize mosaic, CGSize picture);
+CGFloat TGMessageLayoutBodyMaxWidthForItem(TGMessageItem *item, TGChatLayoutContext *context);
 CGFloat TGMessageLayoutForwardLineWidth(TGMessageItem *item);
 CGFloat TGMessageLayoutHeadDecorationHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutFootDecorationHeight(TGMessageItem *item,

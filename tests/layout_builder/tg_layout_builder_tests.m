@@ -33,7 +33,7 @@ static TGMessageItem *TGTestPhotoItem(TGMessageItemResolvedInputs *resolved) {
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:@"TGBubbleCell.Photo"
+									 cellKind:TGBubbleCellKindPhoto
 										albumMembers:nil
 											resolved:resolved];
 }
@@ -69,7 +69,7 @@ static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 	resolved.stampText = @"19:38";
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:9
-									 reuseIdentifier:@"TGBubbleCell.Text"
+									 cellKind:TGBubbleCellKindText
 										albumMembers:nil
 											resolved:resolved];
 }
@@ -161,7 +161,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumCaptionWrapsAtTheMosaicWidth(void) {
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
-													reuseIdentifier:@"TGBubbleCell.Album"
+													cellKind:TGBubbleCellKindAlbum
 													   albumMembers:nil
 														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildAlbum(item, TGTestContext(448, YES));
@@ -174,7 +174,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumCaptionWrapsAtTheMosaicWidth(void) {
 	return outcome;
 }
 
-static TGMessageItem *TGTestIndentedItem(NSString *kind, NSString *reuse,
+static TGMessageItem *TGTestIndentedItem(NSString *kind, TGBubbleCellKind cellKind,
 	void (^fill)(TGMessageItemResolvedInputs *)) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.stampText = @"11:31";
@@ -191,7 +191,7 @@ static TGMessageItem *TGTestIndentedItem(NSString *kind, NSString *reuse,
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:reuse
+									 cellKind:cellKind
 										albumMembers:nil
 											resolved:resolved];
 }
@@ -210,7 +210,7 @@ TGTestOutcome TGLayoutBuilderTestAnAvatarNeverPushesABubbleOffTheTable(void) {
 		@"outgoing" : @YES, @"date" : @1700000000 };
 	TGMessageItem *outgoing = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(outgoingFlat)
 																 chatId:7
-														reuseIdentifier:@"TGBubbleCell.Text"
+														cellKind:TGBubbleCellKindText
 														   albumMembers:nil
 															   resolved:mine];
 	TGMessageLayoutComputed sent = TGMessageLayoutBuildText(outgoing, context);
@@ -235,7 +235,7 @@ TGTestOutcome TGLayoutBuilderTestAnAvatarNeverPushesABubbleOffTheTable(void) {
 		@"outgoing" : @NO, @"date" : @1700000000 };
 	TGMessageItem *incoming = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(incomingFlat)
 																 chatId:7
-														reuseIdentifier:@"TGBubbleCell.Text"
+														cellKind:TGBubbleCellKindText
 														   albumMembers:nil
 															   resolved:theirs];
 	TGMessageLayoutComputed received = TGMessageLayoutBuildText(incoming, context);
@@ -258,16 +258,16 @@ TGTestOutcome TGLayoutBuilderTestEveryKindLeavesItsStampRoomWhenIndented(void) {
 	NSString *longBody = @"a body long enough that the bubble grows to whatever width the layout "
 		"is willing to give it, which is the case this test is about";
 
-	TGMessageItem *text = TGTestIndentedItem(@"messageText", @"TGBubbleCell.Text",
+	TGMessageItem *text = TGTestIndentedItem(@"messageText", TGBubbleCellKindText,
 			^(TGMessageItemResolvedInputs *r) { r.bodyText = longBody; });
-	TGMessageItem *photo = TGTestIndentedItem(@"messagePhoto", @"TGBubbleCell.Photo",
+	TGMessageItem *photo = TGTestIndentedItem(@"messagePhoto", TGBubbleCellKindPhoto,
 			^(TGMessageItemResolvedInputs *r) {
 				r.pictureSize = CGSizeMake(2000, 1200);
 				r.bodyText = longBody;
 			});
-	TGMessageItem *file = TGTestIndentedItem(@"messageDocument", @"TGBubbleCell.File",
+	TGMessageItem *file = TGTestIndentedItem(@"messageDocument", TGBubbleCellKindFile,
 			^(TGMessageItemResolvedInputs *r) { r.bodyText = longBody; });
-	TGMessageItem *poll = TGTestIndentedItem(@"messagePoll", @"TGBubbleCell.Poll",
+	TGMessageItem *poll = TGTestIndentedItem(@"messagePoll", TGBubbleCellKindPoll,
 			^(TGMessageItemResolvedInputs *r) { r.pollQuestionText = longBody; });
 
 	struct {
@@ -322,7 +322,7 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 	{
 		TGMessageItem *probe = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 																  chatId:7
-														 reuseIdentifier:@"TGBubbleCell.Album"
+														 cellKind:TGBubbleCellKindAlbum
 															albumMembers:nil
 																resolved:resolved];
 		budget = TGMessageLayoutMaxBubbleWidth(probe, context) - 2 * kPad;
@@ -331,7 +331,7 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
-													reuseIdentifier:@"TGBubbleCell.Album"
+													cellKind:TGBubbleCellKindAlbum
 													   albumMembers:nil
 														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildAlbum(item, context);
@@ -352,7 +352,7 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 	plain.pictureSize = CGSizeMake(160, 120);
 	TGMessageItem *unindented = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 																   chatId:7
-														  reuseIdentifier:@"TGBubbleCell.Album"
+														  cellKind:TGBubbleCellKindAlbum
 															 albumMembers:nil
 																 resolved:plain];
 	TGTestExpectTrue(&outcome, !TGMessageLayoutRowIsAvatarIndented(unindented, context),
@@ -438,7 +438,7 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 	resolved.pictureSize = CGSizeMake(150, 200);
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:11
-													reuseIdentifier:@"TGBubbleCell.Photo"
+													cellKind:TGBubbleCellKindPhoto
 													   albumMembers:nil
 														   resolved:resolved];
 
@@ -475,7 +475,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
-													reuseIdentifier:@"TGBubbleCell.Album"
+													cellKind:TGBubbleCellKindAlbum
 													   albumMembers:nil
 														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildAlbum(item, TGTestContext(448, YES));
@@ -504,7 +504,7 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 	resolved.stampText = @"19:38";
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:9
-													reuseIdentifier:@"TGBubbleCell.Text"
+													cellKind:TGBubbleCellKindText
 													   albumMembers:nil
 														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildText(item, TGTestContext(320, NO));
@@ -563,7 +563,7 @@ static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoti
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:@"TGBubbleCell.Poll"
+									 cellKind:TGBubbleCellKindPoll
 										albumMembers:nil
 											resolved:[[TGMessageItemResolvedInputs alloc] init]];
 }
@@ -601,7 +601,7 @@ TGTestOutcome TGLayoutBuilderTestPollRetractRowRespectsAllowsRevoting(void) {
 	return outcome;
 }
 
-static TGMessageItem *TGTestWallpaperItem(NSString *kind, NSString *reuse,
+static TGMessageItem *TGTestWallpaperItem(NSString *kind, TGBubbleCellKind cellKind,
 		NSString *forwardName, NSString *quoteBody) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(128, 128);
@@ -617,7 +617,7 @@ static TGMessageItem *TGTestWallpaperItem(NSString *kind, NSString *reuse,
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:reuse
+									 cellKind:cellKind
 										albumMembers:nil
 											resolved:resolved];
 }
@@ -625,7 +625,7 @@ static TGMessageItem *TGTestWallpaperItem(NSString *kind, NSString *reuse,
 TGTestOutcome TGLayoutBuilderTestStickerSitsOnTheWallpaperWithNoBubbleChrome(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGMessageItem *item = TGTestWallpaperItem(@"messageSticker", @"TGBubbleCell.Sticker", nil, nil);
+	TGMessageItem *item = TGTestWallpaperItem(@"messageSticker", TGBubbleCellKindSticker, nil, nil);
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildSticker(item, TGTestContext(320, NO));
 
 	TGTestExpectTrue(&outcome, computed.sitsOnWallpaper,
@@ -645,18 +645,18 @@ TGTestOutcome TGLayoutBuilderTestForwardedWallpaperContentReservesAHeader(void) 
 
 	struct {
 		NSString *kind;
-		NSString *reuse;
+		TGBubbleCellKind cellKind;
 		TGMessageLayoutComputed (*build)(TGMessageItem *, TGChatLayoutContext *);
 	} cases[] = {
-		{@"messageSticker", @"TGBubbleCell.Sticker", TGMessageLayoutBuildSticker},
-		{@"messageVideoNote", @"TGBubbleCell.VideoNote", TGMessageLayoutBuildVideoNote},
-		{@"messageAnimatedSticker", @"TGBubbleCell.AnimatedSticker", TGMessageLayoutBuildAnimatedSticker},
+		{@"messageSticker", TGBubbleCellKindSticker, TGMessageLayoutBuildSticker},
+		{@"messageVideoNote", TGBubbleCellKindVideoNote, TGMessageLayoutBuildVideoNote},
+		{@"messageAnimatedSticker", TGBubbleCellKindAnimatedSticker, TGMessageLayoutBuildAnimatedSticker},
 	};
 
 	for (int i = 0; i < 3; i++) {
 		TGChatLayoutContext *context = TGTestContext(320, NO);
-		TGMessageItem *plain = TGTestWallpaperItem(cases[i].kind, cases[i].reuse, nil, nil);
-		TGMessageItem *forwarded = TGTestWallpaperItem(cases[i].kind, cases[i].reuse, @"Alex", nil);
+		TGMessageItem *plain = TGTestWallpaperItem(cases[i].kind, cases[i].cellKind, nil, nil);
+		TGMessageItem *forwarded = TGTestWallpaperItem(cases[i].kind, cases[i].cellKind, @"Alex", nil);
 		TGMessageLayoutComputed plainLayout = cases[i].build(plain, context);
 		TGMessageLayoutComputed forwardedLayout = cases[i].build(forwarded, context);
 
@@ -677,7 +677,7 @@ TGTestOutcome TGLayoutBuilderTestQuotedWallpaperContentSitsBelowTheQuote(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGChatLayoutContext *context = TGTestContext(320, NO);
-	TGMessageItem *quotedNote = TGTestWallpaperItem(@"messageVideoNote", @"TGBubbleCell.VideoNote",
+	TGMessageItem *quotedNote = TGTestWallpaperItem(@"messageVideoNote", TGBubbleCellKindVideoNote,
 			nil, @"the message being answered");
 	TGMessageLayoutComputed note = TGMessageLayoutBuildVideoNote(quotedNote, context);
 
@@ -691,7 +691,7 @@ TGTestOutcome TGLayoutBuilderTestQuotedWallpaperContentSitsBelowTheQuote(void) {
 			"the video frame stays inside its rim after the shift");
 
 	TGMessageItem *quotedSticker = TGTestWallpaperItem(@"messageAnimatedSticker",
-			@"TGBubbleCell.AnimatedSticker", @"Alex", @"the message being answered");
+			TGBubbleCellKindAnimatedSticker, @"Alex", @"the message being answered");
 	TGMessageLayoutComputed sticker = TGMessageLayoutBuildAnimatedSticker(quotedSticker, context);
 
 	TGTestExpectTrue(&outcome,
@@ -708,7 +708,7 @@ TGTestOutcome TGLayoutBuilderTestQuotedWallpaperContentSitsBelowTheQuote(void) {
 	return outcome;
 }
 
-static TGMessageItem *TGTestKindItem(NSString *kind, NSString *reuse) {
+static TGMessageItem *TGTestKindItem(NSString *kind, TGBubbleCellKind cellKind) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(120, 90);
 	resolved.stampText = @"19:38";
@@ -726,7 +726,7 @@ static TGMessageItem *TGTestKindItem(NSString *kind, NSString *reuse) {
 	};
 	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
-									 reuseIdentifier:reuse
+									 cellKind:cellKind
 										albumMembers:nil
 											resolved:resolved];
 }
@@ -736,28 +736,28 @@ TGTestOutcome TGLayoutBuilderTestEveryBuilderKeepsThePlateBesideTheBubble(void) 
 
 	struct {
 		NSString *kind;
-		NSString *reuse;
+		TGBubbleCellKind cellKind;
 		TGMessageLayoutComputed (*build)(TGMessageItem *, TGChatLayoutContext *);
 		BOOL wallpaper;
 	} cases[] = {
-		{@"messageText", @"TGBubbleCell.Text", TGMessageLayoutBuildText, NO},
-		{@"messagePhoto", @"TGBubbleCell.Photo", TGMessageLayoutBuildPhoto, NO},
-		{@"messageVoiceNote", @"TGBubbleCell.Voice", TGMessageLayoutBuildVoice, NO},
-		{@"messageDocument", @"TGBubbleCell.File", TGMessageLayoutBuildFile, NO},
-		{@"messageCall", @"TGBubbleCell.Call", TGMessageLayoutBuildCall, NO},
-		{@"messagePoll", @"TGBubbleCell.Poll", TGMessageLayoutBuildPoll, NO},
-		{@"messageChecklist", @"TGBubbleCell.Checklist", TGMessageLayoutBuildChecklist, NO},
-		{@"messageRichMessage", @"TGBubbleCell.RichMessage", TGMessageLayoutBuildRichMessage, NO},
-		{@"messageLocation", @"TGBubbleCell.Location", TGMessageLayoutBuildLocation, NO},
-		{@"messageSticker", @"TGBubbleCell.Sticker", TGMessageLayoutBuildSticker, YES},
-		{@"messageAnimatedEmoji", @"TGBubbleCell.BareEmoji", TGMessageLayoutBuildBareEmoji, YES},
-		{@"messageVideoNote", @"TGBubbleCell.VideoNote", TGMessageLayoutBuildVideoNote, YES},
-		{@"messageAnimatedSticker", @"TGBubbleCell.AnimatedSticker", TGMessageLayoutBuildAnimatedSticker, YES},
+		{@"messageText", TGBubbleCellKindText, TGMessageLayoutBuildText, NO},
+		{@"messagePhoto", TGBubbleCellKindPhoto, TGMessageLayoutBuildPhoto, NO},
+		{@"messageVoiceNote", TGBubbleCellKindVoice, TGMessageLayoutBuildVoice, NO},
+		{@"messageDocument", TGBubbleCellKindFile, TGMessageLayoutBuildFile, NO},
+		{@"messageCall", TGBubbleCellKindCall, TGMessageLayoutBuildCall, NO},
+		{@"messagePoll", TGBubbleCellKindPoll, TGMessageLayoutBuildPoll, NO},
+		{@"messageChecklist", TGBubbleCellKindChecklist, TGMessageLayoutBuildChecklist, NO},
+		{@"messageRichMessage", TGBubbleCellKindRichMessage, TGMessageLayoutBuildRichMessage, NO},
+		{@"messageLocation", TGBubbleCellKindLocation, TGMessageLayoutBuildLocation, NO},
+		{@"messageSticker", TGBubbleCellKindSticker, TGMessageLayoutBuildSticker, YES},
+		{@"messageAnimatedEmoji", TGBubbleCellKindBareEmoji, TGMessageLayoutBuildBareEmoji, YES},
+		{@"messageVideoNote", TGBubbleCellKindVideoNote, TGMessageLayoutBuildVideoNote, YES},
+		{@"messageAnimatedSticker", TGBubbleCellKindAnimatedSticker, TGMessageLayoutBuildAnimatedSticker, YES},
 	};
 
 	TGChatLayoutContext *context = TGTestContext(320, NO);
 	for (int i = 0; i < 13; i++) {
-		TGMessageItem *item = TGTestKindItem(cases[i].kind, cases[i].reuse);
+		TGMessageItem *item = TGTestKindItem(cases[i].kind, cases[i].cellKind);
 		TGMessageLayoutComputed computed = cases[i].build(item, context);
 
 		TGTestExpectTrue(&outcome, computed.messageHeight > 0,
@@ -785,7 +785,7 @@ TGTestOutcome TGLayoutBuilderTestEveryBuilderKeepsThePlateBesideTheBubble(void) 
 TGTestOutcome TGLayoutBuilderTestServiceLineHasNoStampAndARoundedPlate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGMessageItem *item = TGTestKindItem(@"messagePinMessage", @"TGBubbleCell.Service");
+	TGMessageItem *item = TGTestKindItem(@"messagePinMessage", TGBubbleCellKindService);
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildService(item, TGTestContext(320, NO));
 
 	TGTestExpectTrue(&outcome, (computed.parts & TGMessageLayoutPartPlateBeside) == 0,
@@ -814,7 +814,7 @@ TGTestOutcome TGLayoutBuilderTestVideoNoteWithoutASizeIsStillARoundNote(void) {
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
-													reuseIdentifier:@"TGBubbleCell.VideoNote"
+													cellKind:TGBubbleCellKindVideoNote
 													   albumMembers:nil
 														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildVideoNote(item, TGTestContext(320, NO));

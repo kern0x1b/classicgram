@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatHistoryCache.h"
@@ -7,6 +8,9 @@
 #import "TGChatOpenAnchor.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
+#import "TGChatMessageText.h"
+#import "TGMessageStamp.h"
+#import "TGClient+Private.h"
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -35,6 +39,8 @@
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGImageRender.h"
+#import "TGChatOverlayLayout.h"
+#import "TGChatMapArtwork.h"
 #import "TGContactsService.h"
 #import "TGMessageService.h"
 #import "TGChatService.h"
@@ -581,155 +587,6 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 	}
 }
 
-static void TGDrawMapPin(CGContextRef ctx, CGPoint tip, CGFloat side) {
-	CGFloat headRadius = side * 0.30f;
-	CGPoint head = CGPointMake(tip.x, tip.y - side * 0.66f);
-
-	CGContextSaveGState(ctx);
-	CGContextSetRGBFillColor(ctx, 0.0f, 0.0f, 0.0f, 0.18f);
-	CGContextFillEllipseInRect(ctx, CGRectMake(tip.x - side * 0.26f, tip.y - side * 0.06f, side * 0.52f, side * 0.16f));
-
-	CGContextSetRGBFillColor(ctx, 0.90f, 0.22f, 0.20f, 1.0f);
-	CGContextMoveToPoint(ctx, tip.x, tip.y);
-	CGContextAddQuadCurveToPoint(ctx, head.x - headRadius * 0.9f, head.y + headRadius * 0.8f,
-		head.x - headRadius, head.y);
-	CGContextAddArc(ctx, head.x, head.y, headRadius, (CGFloat)M_PI, (CGFloat)(2 * M_PI), 0);
-	CGContextAddQuadCurveToPoint(ctx, head.x + headRadius * 0.9f, head.y + headRadius * 0.8f,
-		tip.x, tip.y);
-	CGContextClosePath(ctx);
-	CGContextFillPath(ctx);
-
-	CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-	CGContextFillEllipseInRect(ctx, CGRectMake(head.x - headRadius * 0.38f, head.y - headRadius * 0.38f, headRadius * 0.76f, headRadius * 0.76f));
-	CGContextRestoreGState(ctx);
-}
-
-static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
-	if (!tile || points.width < 1 || points.height < 1)
-		return tile;
-	UIImage *card = TGRenderImage(points, YES, 0, ^{
-		[tile drawInRect:CGRectMake(0, 0, points.width, points.height)];
-		TGDrawMapPin(UIGraphicsGetCurrentContext(),
-			CGPointMake(points.width / 2, points.height / 2 + 8), 26.0f);
-	});
-	return card ?: tile;
-}
-
-- (UIImage *)mapCardForLatitude:(double)lat longitude:(double)lon {
-	CGSize size = CGSizeMake(kMapCardW, kMapCardH);
-	UIImage *card = TGRenderImage(size, YES, 0, ^{
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-
-		CGContextSetRGBFillColor(ctx, 0.90f, 0.91f, 0.87f, 1.0f);
-		CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
-
-		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextSetLineWidth(ctx, 6);
-		double seed = fabs(lat * 1000 + lon * 1000);
-		for (NSInteger i = 0; i < 3; i++) {
-			double y = 20 + fmod(seed * (i + 3), 90);
-			CGContextMoveToPoint(ctx, 0, y);
-			CGContextAddLineToPoint(ctx, size.width, y - 12 + fmod(seed * (i + 1), 24));
-			CGContextStrokePath(ctx);
-
-			double x = 20 + fmod(seed * (i + 5), 180);
-			CGContextMoveToPoint(ctx, x, 0);
-			CGContextAddLineToPoint(ctx, x - 10 + fmod(seed * (i + 2), 20), size.height);
-			CGContextStrokePath(ctx);
-		}
-
-		CGContextSetRGBFillColor(ctx, 0.78f, 0.86f, 0.74f, 1.0f);
-		CGContextFillEllipseInRect(ctx, CGRectMake(fmod(seed, 120), fmod(seed, 60), 70, 44));
-
-		TGDrawMapPin(ctx, CGPointMake(size.width / 2, size.height / 2 + 8), 26.0f);
-
-		NSString *coords = [NSString stringWithFormat:@"%.4f, %.4f", lat, lon];
-		CGContextSetRGBFillColor(ctx, 0.25f, 0.27f, 0.24f, 1.0f);
-		[coords drawAtPoint:CGPointMake(8, size.height - 18)
-				   withFont:[UIFont systemFontOfSize:12]];
-	});
-	return card;
-}
-
-- (BOOL)messageCarriesMapCard:(TGMessagePresentation *)m {
-	return m.location != nil;
-}
-
-- (UIImage *)mapCardFor:(TGMessagePresentation *)m {
-	if (![self messageCarriesMapCard:m])
-		return nil;
-	NSNumber *key = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-	UIImage *card = key ? self.maps[key] : nil;
-	if (card)
-		return card;
-	card = [self mapCardForLatitude:m.location.latitude
-						  longitude:m.location.longitude];
-	if (key && card)
-		self.maps[key] = card;
-	if (key)
-		[self fetchMapTileFor:m key:key];
-	return card;
-}
-
-- (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message {
-	if (![message.message.content.typeName isEqualToString:@"messageLiveLocation"])
-		return;
-	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
-	if (!key)
-		return;
-	[self.maps removeObjectForKey:key];
-	[self.mapTilesRequested removeObject:key];
-}
-
-- (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message {
-	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
-	if (!key)
-		return;
-	[self.linkPreviews removeObjectForKey:key];
-	[self.linkPreviewsRequested removeObject:key];
-}
-
-- (void)fetchMapTileFor:(TGMessagePresentation *)m key:(NSNumber *)key {
-	if (!self.mapTilesRequested)
-		self.mapTilesRequested = [NSMutableSet set];
-	if ([self.mapTilesRequested containsObject:key])
-		return;
-	[self.mapTilesRequested addObject:key];
-
-	__weak typeof(self) weakSelf = self;
-	[TGMessageService mapThumbnailForLatitude:m.location.latitude
-						  longitude:m.location.longitude
-							   zoom:16
-							  width:(NSInteger)kMapCardW
-							 height:(NSInteger)kMapCardH
-							  scale:1
-							 inChat:self.chatId
-						 completion:^(TDFile *file, TDError *error) {
-							 TGChatViewController *strongSelf = weakSelf;
-							 if (!strongSelf || error)
-								 return;
-							 [TGFileDownloadService downloadFile:file.identifier completion:^(NSString *path) {
-								 if (!path.length)
-									 return;
-								 CGFloat cardPixels = MAX(kMapCardW, kMapCardH) * [UIScreen mainScreen].scale;
-								 dispatch_async(TGImageDecodeQueue(), ^{
-									 UIImage *tile = TGDecodeThumbnail(path, cardPixels);
-									 if (!tile)
-										 return;
-									 UIImage *pinned = TGImageDrawnAtPointSize(tile, CGSizeMake(kMapCardW, kMapCardH));
-									 UIImage *card = TGMapCardWithPin(pinned, CGSizeMake(kMapCardW, kMapCardH));
-									 dispatch_async(dispatch_get_main_queue(), ^{
-										 TGChatViewController *innerSelf = weakSelf;
-										 if (!innerSelf)
-											 return;
-										 innerSelf.maps[key] = card;
-										 [innerSelf setNeedsTableReload];
-									 });
-								 });
-							 }];
-						 }];
-}
-
 - (void)setNeedsTableReload {
 	if (self.tableReloadPending)
 		return;
@@ -781,139 +638,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		strongSelf.fetchImagesPending = NO;
 		[strongSelf fetchMissingImages];
 	});
-}
-
-- (void)resolveUnknownSenders {
-	__weak typeof(self) weakSelf = self;
-	NSMutableSet *wanted = [NSMutableSet set];
-	for (TGMessagePresentation *m in self.messages) {
-		int64_t sender = TGMessageSenderUserId(m);
-		if (sender != 0 && ![TGContactsService nameForUserId:sender])
-			[wanted addObject:@(sender)];
-
-		int64_t viaBotId = m.message.viaBotUserId;
-		if (viaBotId != 0 && ![TGContactsService usernameForUserId:viaBotId])
-			[wanted addObject:@(viaBotId)];
-	}
-
-	for (NSNumber *uid in wanted) {
-		[TGContactsService ensureUserName:uid.longLongValue completion:^{
-			[weakSelf tg_invalidateLayoutForSenderNameArrived:uid.longLongValue];
-			[weakSelf setNeedsTableReload];
-		}];
-	}
-}
-
-- (void)resolveUnknownForwardOrigins {
-	__weak typeof(self) weakSelf = self;
-	NSMutableSet *wanted = [NSMutableSet set];
-	for (TGMessagePresentation *m in self.messages) {
-		int64_t forwardChatId = m.forwardChatId;
-		if (forwardChatId != 0 && ![TGChatService cachedTitleForChatId:forwardChatId].length)
-			[wanted addObject:@(forwardChatId)];
-	}
-
-	for (NSNumber *originChatId in wanted) {
-		[TGChatService titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || !title.length)
-				return;
-			for (TGMessagePresentation *m in strongSelf.messages) {
-				if (m.forwardChatId != originChatId.longLongValue)
-					continue;
-				NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-				if (messageId)
-					[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
-			}
-			[strongSelf setNeedsTableReload];
-		}];
-	}
-}
-
-- (void)fetchMissingQuotes {
-	__weak typeof(self) weakSelf = self;
-	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *replyId = m.replyId;
-		if (replyId && !(m.replyText.length || self.quotes[replyId] ||
-				[self.quotesRequested containsObject:replyId])) {
-			[self.quotesRequested addObject:replyId];
-
-			int64_t replyChatId = m.replyChatId;
-			if (!replyChatId)
-				replyChatId = self.chatId;
-
-			[TGMessageService messageWithId:replyId.longLongValue
-									  inChat:replyChatId
-								  completion:^(TGMessagePresentation *presented) {
-									  NSDictionary *original = presented.flat;
-									  TGChatViewController *strongSelf = weakSelf;
-									  if (!strongSelf)
-										  return;
-									  if (!original) {
-										  [strongSelf.quotesMissing addObject:replyId];
-										  [strongSelf tg_invalidateLayoutForRepliesToMessageId:replyId.longLongValue];
-										  [strongSelf.table reloadData];
-										  return;
-									  }
-									  strongSelf.quotes[replyId] = original;
-									  [strongSelf tg_invalidateLayoutForRepliesToMessageId:replyId.longLongValue];
-									  [strongSelf setNeedsTableReload];
-									  [strongSelf setNeedsFetchMissingImages];
-								  }];
-		}
-
-		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
-		if (!pinnedId || ![pinnedId longLongValue] || self.quotes[pinnedId] ||
-				[self.quotesRequested containsObject:pinnedId])
-			continue;
-		[self.quotesRequested addObject:pinnedId];
-
-		[TGMessageService messageWithId:pinnedId.longLongValue
-								  inChat:self.chatId
-							  completion:^(TGMessagePresentation *presented) {
-								  NSDictionary *original = presented.flat;
-								  TGChatViewController *strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  if (!original) {
-									  [strongSelf.quotesMissing addObject:pinnedId];
-									  [strongSelf tg_invalidateLayoutForRepliesToMessageId:pinnedId.longLongValue];
-									  [strongSelf.table reloadData];
-									  return;
-								  }
-								  strongSelf.quotes[pinnedId] = original;
-								  [strongSelf tg_invalidateLayoutForRepliesToMessageId:pinnedId.longLongValue];
-								  [strongSelf setNeedsTableReload];
-							  }];
-	}
-}
-
-- (void)fetchMissingVoiceFiles {
-	__weak typeof(self) weakSelf = self;
-	for (TGMessagePresentation *m in self.messages) {
-		if (![m.kind isEqualToString:@"messageVoiceNote"])
-			continue;
-		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
-		if (!docId)
-			continue;
-		NSDictionary *state = [self fileStateFor:m];
-		if ([state[@"local"] boolValue] || [state[@"active"] boolValue])
-			continue;
-		if ([self.voiceFilesRequested containsObject:docId])
-			continue;
-		[self.voiceFilesRequested addObject:docId];
-
-		[TGFileDownloadService downloadFile:docId.longLongValue completion:^(NSString *path) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf.voiceFilesRequested removeObject:docId];
-			NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-			if (path.length && messageId)
-				[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
-			[strongSelf setNeedsTableReload];
-		}];
-	}
 }
 
 - (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload {
@@ -992,191 +716,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self setNeedsTableReload];
 }
 
-- (void)fetchMissingLinkPreviews {
-	if (![TGPreferences secretChatLinkPreviewsEnabled] &&
-		[TGContactsService isSecretChat:self.chatId])
-		return;
-	__weak typeof(self) weakSelf = self;
-	for (TGMessagePresentation *m in self.messages) {
-		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-		if (!messageId || m.isService)
-			continue;
-		if (![m.message.content.typeName isEqualToString:@"messageText"])
-			continue;
-		NSString *text = m.text;
-		if (!TGLinkPreviewFetchCandidateText(text))
-			continue;
-		NSDictionary *linkPreviewOptions = m.linkPreviewOptions;
-		if (TGLinkPreviewOptionsAreDisabled(linkPreviewOptions))
-			continue;
-		if (self.linkPreviews[messageId] ||
-			[self.linkPreviewsRequested containsObject:messageId])
-			continue;
-		[self.linkPreviewsRequested addObject:messageId];
-
-		NSDictionary *optionValues = TGLinkPreviewOptionValuesFromMessage(linkPreviewOptions);
-		TDLinkPreviewOptions *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
-																		 url:optionValues[TGLinkPreviewOptionURL]
-															 forceSmallMedia:[optionValues[TGLinkPreviewOptionForceSmallMedia] boolValue]
-															 forceLargeMedia:[optionValues[TGLinkPreviewOptionForceLargeMedia] boolValue]
-															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
-
-		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
-		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:previewOptions completion:^(TDLinkPreview *result, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || error != nil)
-				return;
-			TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
-			if (!preview.url.length)
-				return;
-			strongSelf.linkPreviews[messageId] = preview;
-			NSNumber *photo = preview.photoFileId;
-			if (photo && photo.integerValue != 0 &&
-				!strongSelf.images[photo] && ![strongSelf.imagesRequested containsObject:photo]) {
-				[strongSelf.imagesRequested addObject:photo];
-				CGFloat limit = [strongSelf pictureDecodeLimit];
-				[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
-					TGChatViewController *innerSelf = weakSelf;
-					if (!path.length) {
-						[innerSelf.imagesRequested removeObject:photo];
-						return;
-					}
-					dispatch_async(TGImageDecodeQueue(), ^{
-						UIImage *image = TGDecodeThumbnail(path, limit);
-						dispatch_async(dispatch_get_main_queue(), ^{
-							TGChatViewController *inner = weakSelf;
-							if (!inner)
-								return;
-							if (!image) {
-								[inner.imagesRequested removeObject:photo];
-								return;
-							}
-							[inner storeImage:image forFile:photo];
-							[inner tg_invalidateLayoutForMessageId:messageId.longLongValue];
-							[inner setNeedsTableReload];
-						});
-					});
-				}];
-			}
-			[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
-			[strongSelf setNeedsTableReload];
-		}];
-	}
-}
-
-- (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m {
-	NSNumber *coverFileId = m.richCoverFileId;
-	NSString *subtitle = m.richSubtitle;
-	NSString *snippet = m.richSnippet;
-	int64_t messageId = m.message.identifier;
-	return [[TGLinkPreviewPresentation alloc]
-		initWithURL:[NSString stringWithFormat:@"tg-rich-message:%lld", messageId]
-		 displayUrl:nil
-		   siteName:m.richKicker
-			  title:m.richTitle.length ? m.richTitle : TGStr_Attachment_Article()
-		   bodyText:subtitle.length ? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet] : snippet
-		photoFileId:coverFileId
-	 hasInstantView:YES
-	  hasLargeMedia:coverFileId != nil
-	 showLargeMedia:YES
-  showMediaAboveDescription:YES
-	 showAboveText:NO];
-}
-
-- (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageRichMessage"])
-		return [self richPreviewFor:m];
-	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-	return messageId ? self.linkPreviews[messageId] : nil;
-}
-
-- (void)fetchMissingRichMessageCovers {
-	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageRichMessage"])
-			continue;
-		NSNumber *photo = m.richCoverFileId;
-		if (!photo || photo.integerValue == 0)
-			continue;
-		if (self.images[photo] || [self.imagesRequested containsObject:photo])
-			continue;
-		[self.imagesRequested addObject:photo];
-
-		int64_t messageId = m.message.identifier;
-		__weak typeof(self) weakSelf = self;
-		CGFloat limit = [self pictureDecodeLimit];
-		[TGFileDownloadService downloadFile:photo.integerValue completion:^(NSString *path) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!path.length) {
-				[strongSelf.imagesRequested removeObject:photo];
-				return;
-			}
-			dispatch_async(TGImageDecodeQueue(), ^{
-				UIImage *image = TGDecodeThumbnail(path, limit);
-				dispatch_async(dispatch_get_main_queue(), ^{
-					TGChatViewController *innerSelf = weakSelf;
-					if (!innerSelf)
-						return;
-					if (!image) {
-						[innerSelf.imagesRequested removeObject:photo];
-						return;
-					}
-					[innerSelf storeImage:image forFile:photo];
-					[innerSelf tg_invalidateLayoutForMessageId:messageId];
-					[innerSelf setNeedsTableReload];
-				});
-			});
-		}];
-	}
-}
-
-- (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview {
-	NSNumber *photo = preview.photoFileId;
-	return photo ? self.images[photo] : nil;
-}
-
-- (CGSize)previewSizeFor:(TGMessagePresentation *)m {
-	TGLinkPreviewPresentation *preview = [self previewFor:m];
-	if (!preview)
-		return CGSizeZero;
-
-	return [TGLinkPreviewView sizeForPreview:preview
-									   image:[self previewImageFor:preview]
-									maxWidth:[self maxBubbleWidthFor:m] - 2 * kPadH];
-}
-
-- (NSArray *)chipsFor:(TGMessagePresentation *)m {
-	if (m.isService)
-		return nil;
-	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;
-	if (fresher)
-		return [TGClient resolvedChips:fresher];
-	return [TGClient resolvedChips:m.reactionChips];
-}
-
-- (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m {
-	NSArray *chips = [self chipsFor:m];
-	if (!chips.count)
-		return CGSizeZero;
-
-	CGFloat maxW = [self maxBubbleWidthFor:m] - 2 * kPadH;
-	CGFloat floorW = [TGReactionChipsView rowHeight] * 2;
-	if (maxW < floorW)
-		maxW = floorW;
-
-	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
-	NSArray *cached = messageId ? self.chipsRowSizes[messageId] : nil;
-	if (cached.count == 2 && fabs([cached[0] floatValue] - maxW) < 0.5f)
-		return [cached[1] CGSizeValue];
-
-	CGSize size = [TGReactionChipsView sizeForChips:chips width:maxW];
-	if (size.width < 1 || size.height < 1)
-		return CGSizeZero;
-	if (messageId)
-		self.chipsRowSizes[messageId] = @[ @(maxW), [NSValue valueWithCGSize:size] ];
-	return size;
-}
-
 - (void)fetchMissingImages {
 	__weak typeof(self) weakSelf = self;
 	[self fetchMissingReactionChips];
@@ -1217,7 +756,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	CGFloat fixed = insets.top - self.shortContentInset;
 	CGFloat room = self.table.bounds.size.height - fixed - insets.bottom;
 	NSInteger rows = [self displayRowCount];
-	if (self.shortContentInset <= 0 && rows * kSystemPlateHeight > room)
+	if (self.shortContentInset <= 0 && rows * kMessageLayoutSystemPlateHeight > room)
 		return;
 	CGFloat pad = rows ? room - self.table.contentSize.height : 0;
 	if (pad < 0)
@@ -1241,241 +780,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self updateScrollDownButton];
 }
 
-static const CGFloat kEmptyPlateWidth = 122.0f;
-static const CGFloat kEmptyPlateHeight = 116.0f;
-
-- (void)centreEmptyPlate {
-	if (!self.emptyPlate)
-		return;
-	CGRect history = self.table.frame;
-	if (history.size.height < 1)
-		return;
-	self.emptyPlate.frame = CGRectMake(
-		floor((history.size.width - kEmptyPlateWidth) / 2),
-		CGRectGetMinY(history) + self.pinnedBannerInset +
-			floor((history.size.height - self.pinnedBannerInset -
-					   kEmptyPlateHeight) /
-				2),
-		kEmptyPlateWidth, kEmptyPlateHeight);
-}
-
-- (void)updateEmptyState {
-	BOOL wanted = (self.messages.count == 0);
-	if (!wanted && !self.emptyPlate)
-		return;
-
-	if (!self.emptyPlate) {
-		self.emptyPlate = [[UIView alloc]
-			initWithFrame:
-				CGRectMake(0, 0, kEmptyPlateWidth, kEmptyPlateHeight)];
-		self.emptyPlate.backgroundColor = TGSystemPlateColour();
-		self.emptyPlate.layer.cornerRadius = 10;
-		self.emptyPlate.userInteractionEnabled = NO;
-		self.emptyPlate.alpha = 0.0f;
-		self.emptyPlate.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
-			UIViewAutoresizingFlexibleRightMargin |
-			UIViewAutoresizingFlexibleTopMargin |
-			UIViewAutoresizingFlexibleBottomMargin;
-		[self.view insertSubview:self.emptyPlate aboveSubview:self.wallpaperView];
-
-		UIImage *glyph = [UIImage imageNamed:@"ConversationIconPlain.png"];
-		if (!glyph)
-			glyph = [self plainConversationGlyph];
-		self.emptyGlyph = [[UIImageView alloc] initWithImage:glyph];
-		self.emptyGlyph.frame = CGRectMake(
-			floor((kEmptyPlateWidth - glyph.size.width) / 2), 23,
-			glyph.size.width, glyph.size.height);
-		[self.emptyPlate addSubview:self.emptyGlyph];
-
-		self.emptyLabel = [[UILabel alloc] init];
-		self.emptyLabel.numberOfLines = 0;
-		self.emptyLabel.lineBreakMode = NSLineBreakByWordWrapping;
-		self.emptyLabel.textAlignment = NSTextAlignmentCenter;
-		self.emptyLabel.font = [UIFont boldSystemFontOfSize:13];
-		self.emptyLabel.textColor = [UIColor whiteColor];
-		self.emptyLabel.backgroundColor = [UIColor clearColor];
-		self.emptyLabel.userInteractionEnabled = NO;
-		[self.emptyPlate addSubview:self.emptyLabel];
-	}
-
-	self.emptyLabel.text = self.chatSearchBar
-		? TGStr_Conversation_SearchNoResults()
-		: TGStr_Conversation_EmptyPlaceholder();
-	CGSize fits = [self.emptyLabel sizeThatFits:CGSizeMake(110, 1000)];
-	self.emptyLabel.frame = CGRectMake(floor((kEmptyPlateWidth - fits.width) / 2),
-		kEmptyPlateHeight - fits.height - 8,
-		fits.width, fits.height);
-	[self centreEmptyPlate];
-
-	BOOL shown = (!self.emptyPlate.hidden && self.emptyPlate.alpha > 0.01f);
-	if (wanted == shown)
-		return;
-	if (wanted) {
-		self.emptyPlate.hidden = NO;
-		[UIView animateWithDuration:0.3 delay:0.0
-							options:UIViewAnimationOptionBeginFromCurrentState
-						 animations:^{ self.emptyPlate.alpha = 1.0f; }
-						 completion:nil];
-		return;
-	}
-	[UIView animateWithDuration:0.3 delay:0.0
-		options:UIViewAnimationOptionBeginFromCurrentState
-		animations:^{ self.emptyPlate.alpha = 0.0f; }
-		completion:^(BOOL finished) {
-			if (finished && self.emptyPlate.alpha < 0.01f)
-				self.emptyPlate.hidden = YES;
-		}];
-}
-
-- (UIImage *)plainConversationGlyph {
-	CGSize size = CGSizeMake(47, 39);
-	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
-		CGContextSetLineWidth(ctx, 1.5f);
-		CGContextSetLineJoin(ctx, kCGLineJoinRound);
-
-		CGRect body = CGRectMake(1, 1, 45, 30);
-		CGFloat radius = 6;
-		CGContextBeginPath(ctx);
-		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
-		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
-			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
-			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
-			CGRectGetMinX(body), CGRectGetMinY(body), radius);
-		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
-			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
-		CGContextClosePath(ctx);
-		CGContextStrokePath(ctx);
-
-		CGContextBeginPath(ctx);
-		CGContextMoveToPoint(ctx, 11, 30.5f);
-		CGContextAddLineToPoint(ctx, 23, 30.5f);
-		CGContextAddLineToPoint(ctx, 12, 38.5f);
-		CGContextClosePath(ctx);
-		CGContextFillPath(ctx);
-	});
-	return image;
-}
-
-- (void)setFloatingButton:(UIButton *)button shown:(BOOL)shown {
-	if (!button)
-		return;
-	BOOL onScreen = (!button.hidden && button.alpha > 0.01f);
-	if (onScreen == shown)
-		return;
-	if (shown) {
-		button.alpha = 0.0f;
-		button.hidden = NO;
-		[UIView animateWithDuration:0.3 delay:0.0
-							options:UIViewAnimationOptionBeginFromCurrentState
-						 animations:^{ button.alpha = 1.0f; }
-						 completion:nil];
-		return;
-	}
-	__weak typeof(self) weakSelf = self;
-	[UIView animateWithDuration:0.2 delay:0.0
-		options:UIViewAnimationOptionBeginFromCurrentState
-		animations:^{ button.alpha = 0.0f; }
-		completion:^(BOOL finished) {
-			if (!finished || button.alpha > 0.01f)
-				return;
-			button.hidden = YES;
-			[weakSelf layoutFloatingButtons];
-		}];
-}
-
-- (void)layoutFloatingButtons {
-	CGFloat right = self.view.bounds.size.width - kFloatingButtonSide - kFloatingButtonGap;
-	CGFloat bottom = CGRectGetMinY(self.inputBar.frame) - self.composeBannerInset -
-		self.actionBarInset - kFloatingButtonGap;
-	NSArray *column = @[ self.scrollDownButton ?: (id)[NSNull null],
-		self.mentionButton ?: (id)[NSNull null],
-		self.reactionButton ?: (id)[NSNull null] ];
-	for (id entry in column) {
-		if (![entry isKindOfClass:UIButton.class])
-			continue;
-		UIButton *button = entry;
-		if (button.hidden && button.alpha < 0.01f)
-			continue;
-		bottom -= kFloatingButtonSide;
-		button.frame = CGRectMake(right, bottom,
-			kFloatingButtonSide, kFloatingButtonSide);
-		bottom -= kFloatingButtonGap;
-		[self.view bringSubviewToFront:button];
-	}
-}
-
-- (void)updateScrollDownButton {
-	BOOL wanted = (self.messages.count > 0) &&
-		(![self historyIsAtBottom] || [self historyStopsShortOfTheNewest]);
-
-	if (!wanted && !self.scrollDownButton)
-		return;
-
-	if (!self.scrollDownButton) {
-		self.scrollDownButton = [UIButton buttonWithType:UIButtonTypeCustom];
-		self.scrollDownButton.frame = CGRectMake(0, 0, kFloatingButtonSide,
-			kFloatingButtonSide);
-
-		[self.scrollDownButton setBackgroundImage:
-				[TGIcons floatingPlateOfSide:kFloatingButtonSide chevron:YES pressed:NO]
-										 forState:UIControlStateNormal];
-		[self.scrollDownButton setBackgroundImage:
-				[TGIcons floatingPlateOfSide:kFloatingButtonSide chevron:YES pressed:YES]
-										 forState:UIControlStateHighlighted];
-		self.scrollDownButton.showsTouchWhenHighlighted = NO;
-		self.scrollDownButton.adjustsImageWhenHighlighted = NO;
-		self.scrollDownButton.layer.shadowColor = [UIColor blackColor].CGColor;
-		self.scrollDownButton.layer.shadowOffset = CGSizeMake(0, 1);
-		self.scrollDownButton.layer.shadowRadius = 1.0f;
-		self.scrollDownButton.layer.shadowOpacity = 0.25f;
-		self.scrollDownButton.layer.shadowPath =
-			[UIBezierPath bezierPathWithOvalInRect:
-					CGRectMake(0, 0, kFloatingButtonSide, kFloatingButtonSide)]
-				.CGPath;
-		self.scrollDownButton.hidden = YES;
-		self.scrollDownButton.alpha = 0.0f;
-		self.scrollDownButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
-			UIViewAutoresizingFlexibleTopMargin;
-		[self.scrollDownButton addTarget:self action:@selector(scrollDownTapped)
-						forControlEvents:UIControlEventTouchUpInside];
-		[self.view addSubview:self.scrollDownButton];
-	}
-	[self setFloatingButton:self.scrollDownButton shown:wanted];
-	[self updateScrollDownBadge:(wanted ? [self unreadMessagesStillBelow] : 0)];
-	[self layoutFloatingButtons];
-}
-
-- (void)updateScrollDownBadge:(NSInteger)unread {
-	if (unread <= 0) {
-		self.scrollDownBadge.hidden = YES;
-		return;
-	}
-
-	if (!self.scrollDownBadge) {
-		self.scrollDownBadge = [[UILabel alloc] init];
-		self.scrollDownBadge.font = [UIFont boldSystemFontOfSize:12];
-		self.scrollDownBadge.textColor = [UIColor whiteColor];
-		self.scrollDownBadge.textAlignment = NSTextAlignmentCenter;
-		self.scrollDownBadge.backgroundColor = [[TGTheme shared] accentColour];
-		self.scrollDownBadge.layer.cornerRadius = 9.0f;
-		self.scrollDownBadge.clipsToBounds = YES;
-		self.scrollDownBadge.userInteractionEnabled = NO;
-		[self.scrollDownButton addSubview:self.scrollDownBadge];
-	}
-
-	self.scrollDownBadge.text = unread > 99 ? @"99+"
-											: [NSString stringWithFormat:@"%ld", (long)unread];
-	CGFloat width = MAX(18.0f, ceil([self.scrollDownBadge.text sizeWithFont:self.scrollDownBadge.font].width) + 10.0f);
-	self.scrollDownBadge.frame = CGRectMake(
-		(kFloatingButtonSide - width) / 2, -6, width, 18);
-	self.scrollDownBadge.hidden = NO;
-	[self.scrollDownButton bringSubviewToFront:self.scrollDownBadge];
-}
 
 - (BOOL)historyIsAtBottom {
 	CGFloat fromBottom = self.table.contentSize.height -
@@ -1594,6 +898,72 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	[self fetchVisiblePictures];
 	if (scrollView.contentOffset.y < kOlderHistoryTriggerOffset)
 		[self loadOlderHistoryIfNeeded];
+}
+
+- (NSString *)quoteTextFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = [m.replyId isKindOfClass:NSNumber.class] ? m.replyId : nil;
+	NSDictionary *fetched = replyId ? self.quotes[replyId] : nil;
+	BOOL missing = replyId && [self.quotesMissing containsObject:replyId];
+	return TGQuoteBodyTextFor(m, fetched, missing);
+}
+
+- (NSString *)quoteAuthorFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return nil;
+	return TGQuoteAuthorText(m, self.quotes[replyId]);
+}
+
+- (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	NSDictionary *original = replyId ? self.quotes[replyId] : nil;
+	BOOL missing = replyId && [self.quotesMissing containsObject:replyId];
+	return TGQuoteDisplayText(m, original, missing);
+}
+
+- (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m {
+	NSString *fragment = m.replyText;
+	if (!fragment.length)
+		return nil;
+	NSArray *entities = TGMessageReplyEntities(m.message);
+	return entities.count ? entities : nil;
+}
+
+- (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return NO;
+	NSDictionary *original = self.quotes[replyId];
+	return [original[@"kind"] isEqualToString:@"messageVideoNote"];
+}
+
+- (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m {
+	NSNumber *replyId = m.replyId;
+	if (!replyId)
+		return nil;
+	NSDictionary *original = self.quotes[replyId];
+	if (!original)
+		return nil;
+	NSString *kind = [original[@"kind"] isKindOfClass:NSString.class]
+		? original[@"kind"]
+		: nil;
+	if ([kind isEqualToString:@"messageSticker"] ||
+		[kind isEqualToString:@"messageAnimatedEmoji"])
+		return nil;
+	NSNumber *fileId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
+	UIImage *loaded = fileId ? self.images[fileId] : nil;
+	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
+}
+
+- (NSString *)viewCountTextFor:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
+	long long views = fresherViews ? fresherViews.longLongValue : m.message.interactionInfo.viewCount;
+	return views > 0 ? TGMessageCompactCountText(views) : nil;
+}
+
+- (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m {
+	return TGMessageBurnsOnOpening(m);
 }
 
 @end

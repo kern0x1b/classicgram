@@ -87,9 +87,6 @@
 const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 const CGFloat kInputHeight = 43.0f;
-const CGFloat kFloatingButtonSide = 36.0f;
-const CGFloat kFloatingButtonGap = 7.0f;
-const CGFloat kComposeBannerHeight = 28.0f;
 const NSInteger kPinnedBannerHighlightTag = 991;
 const NSInteger kPinnedBannerCaptionTag = 992;
 const NSInteger kPinnedBannerBodyTag = 993;
@@ -110,23 +107,6 @@ static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 	}
 	[transcripts removeObjectForKey:messageId];
 }
-
-const CGFloat kBubbleTailOverhang = 6.0f;
-const CGFloat kBubbleTailCap = 12.0f;
-const CGFloat kRetinaPixel = 0.5f;
-const CGFloat kBubbleMinW = 40.0f;
-const CGFloat kBubbleMinH = 31.0f;
-const CGFloat kBubbleMaxW = 244.0f;
-const CGFloat kBubbleReferenceWidth = 320.0f;
-const CGFloat kBubbleBudgetAtReference = 250.0f;
-const CGFloat kBubbleOutgoingTrim = 12.0f;
-const CGFloat kBubbleAvatarTrim = 40.0f;
-const CGFloat kPadH = 10.0f;
-const CGFloat kAvatarSide = 38.0f;
-const CGFloat kSenderAvatarRadius = kAvatarSide * 0.12f;
-const CGFloat kPadV = 5.0f;
-const CGFloat kForwardJumpSide = 24.0f;
-const CGFloat kForwardJumpGap = 4.0f;
 
 BOOL TGChatIsPad(void) {
 	static BOOL pad = NO;
@@ -175,18 +155,14 @@ UIColor *TGMessageLinkColour(void) {
 								 alpha:1.0f];
 	return colour;
 }
-const CGFloat kImageMax = 200.0f;
 const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
 const NSUInteger kMaxLivePictures = 12;
-const CGFloat kDayRowHeight = 27.0f;
-const CGFloat kUnreadRowHeight = 34.0f;
 const NSInteger kHistoryPageLimit = 60;
 const CGFloat kOlderHistoryTriggerOffset = 400.0f;
 const NSInteger kUnreadContextRows = 12;
 const NSInteger kRestoreContextRows = 25;
 const NSInteger kUnreadSlack = 4;
 const NSInteger kDayJumpContextRows = 12;
-const CGFloat kSystemPlateHeight = 21.0f;
 
 UIColor *TGSystemPlateColour(void) {
 	static UIColor *colour = nil;
@@ -246,10 +222,7 @@ const CGFloat kChipsBubbleTopPad = 4.0f;
 const CGFloat kChipsBubbleBottomPad = 6.0f;
 const CGFloat kChipsBareTopPad = 6.0f;
 const CGFloat kChipsBareBottomPad = 2.0f;
-const NSUInteger kLargeEmojiTextLimit = 64;
 
-const CGFloat kMapCardW = 220.0f;
-const CGFloat kMapCardH = 130.0f;
 
 UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
 	if (!source || points.width < 1 || points.height < 1)
@@ -287,12 +260,6 @@ BOOL TGTextIsRightToLeft(NSString *text) {
 }
 
 #pragma mark - bubble cell
-
-NSString *TGFormatByteCount(long long bytes) {
-	if (bytes <= 0)
-		return @"";
-	return TGMediaFormatBytes(bytes);
-}
 
 #pragma mark - controller
 

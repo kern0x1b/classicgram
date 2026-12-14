@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageLayoutBuilder+Private.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -147,11 +148,11 @@
 	return nil;
 }
 
-- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text {
+- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text item:(TGMessageItem *)item {
 	if (!text.length)
 		return nil;
 	NSArray *entities = [self entitiesOf:m];
-	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
+	CGFloat maxW = TGMessageLayoutBodyMaxWidthForItem(item, self.layoutBridge.context);
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
@@ -178,8 +179,9 @@
 	NSString *bodyText = body.text;
 	if (!bodyText.length)
 		return;
+	TGMessageItem *item = [self.layoutBridge itemForRow:rowNumber.integerValue];
 	TGRichTextLayout *layout = body.richLayout
-		?: [self textSelectionLayoutFor:m text:bodyText];
+		?: (item ? [self textSelectionLayoutFor:m text:bodyText item:item] : nil);
 	if (!layout)
 		return;
 

@@ -224,29 +224,29 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	return resolved;
 }
 
-static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
+static TGBubbleCellKind TGChatRowsCellKind(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
 	NSString *kind = TGMessageModel(flat).content.typeName ?: @"";
 	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
 	BOOL burns = TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
-	return TGBubbleReuseIdentifierForKind(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burns);
+	return TGBubbleCellKindForMessage(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burns);
 }
 
 static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentation *presentation,
 	TGMessageItemResolvedInputs *resolved, NSDictionary *flat) {
 	__block TGMessageItem *item = nil;
 	BOOL isAlbum = presentation.albumId.length > 0;
-	NSString *reuse = TGChatRowsReuseIdentifier(flat, presentation, isAlbum);
+	TGBubbleCellKind cellKind = TGChatRowsCellKind(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-			reuseIdentifier:reuse cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
+			cellKind:cellKind cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
 	}];
 	if (isAlbum && item) {
 		[run guardStage:@"item" key:@"itemFromPresentation(album)" work:^{
 			item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-				reuseIdentifier:reuse cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
+				cellKind:cellKind cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
 		}];
 	}
 	return item;

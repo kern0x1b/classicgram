@@ -35,6 +35,7 @@
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
 #import "TGFileDownloadService.h"
+#import "TGChatTitleLayout.h"
 
 static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	return [TGContactsService isSecretChat:chat.chatId]
@@ -45,9 +46,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 @implementation TGChatViewController (Header)
 
 - (void)buildTitleView {
-	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 200, 36)];
+	UIView *header = [[UIView alloc] init];
 
-	TGEmojiLabel *name = [[TGEmojiLabel alloc] initWithFrame:CGRectMake(0, 1, 200, 20)];
+	TGEmojiLabel *name = [[TGEmojiLabel alloc] init];
 	name.text = self.chatTitle ?: TGStr_ChatList_UnnamedChat();
 	name.font = [UIFont boldSystemFontOfSize:16];
 	name.textColor = [[TGTheme shared] barTitleColour];
@@ -60,7 +61,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	}
 	[header addSubview:name];
 
-	UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(0, 21, 200, 14)];
+	UILabel *subtitle = [[UILabel alloc] init];
 	subtitle.font = [UIFont boldSystemFontOfSize:12];
 	subtitle.textColor = [UIColor colorWithRed:0xe0 / 255.0f green:0xee / 255.0f
 										  blue:0xfd / 255.0f
@@ -479,69 +480,49 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		screenWidth = barWidth;
 	UIView *leftView = self.navigationItem.leftBarButtonItem.customView;
 	UIView *rightView = self.navigationItem.rightBarButtonItem.customView;
-	CGFloat leftWidth = (leftView ? leftView.frame.size.width : 54.0f) + 13.0f;
-	CGFloat rightWidth = (rightView ? rightView.frame.size.width : 37.0f) + 13.0f;
-	CGFloat maxWidth = screenWidth - 2 * MAX(leftWidth, rightWidth);
-	if (maxWidth < 80.0f)
-		maxWidth = 80.0f;
 
 	NSString *nameText = self.titleNameLabel.text.length ? self.titleNameLabel.text : @" ";
 	NSString *statusText = self.titleStatusLabel.hidden || !self.titleStatusLabel.text.length
 		? @""
 		: self.titleStatusLabel.text;
-
-	CGFloat nameWidth = TGEmojiTextSize(nameText, self.titleNameLabel.font,
-		CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1)
-							.width;
-	CGFloat statusWidth = statusText.length
-		? [statusText sizeWithFont:self.titleStatusLabel.font].width
-		: 0.0f;
-	CGFloat width = ceil(MAX(nameWidth, statusWidth));
-	if (width > maxWidth)
-		width = maxWidth;
-	if (((int)width) % 2 != 0)
-		width += 1;
-
-	CGFloat height = statusText.length ? 36.0f : 22.0f;
-	const CGFloat retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
-
 	NSString *markText = self.titleCredibilityLabel.hidden
 		? @""
 		: self.titleCredibilityLabel.text;
-	CGSize markSize = markText.length
+	BOOL hasPremium = !self.titlePremiumIcon.hidden && self.titlePremiumIcon.image;
+	BOOL muted = self.chatId != 0 && [TGProfileService isChatMuted:self.chatId];
+
+	TGChatTitleInputs inputs;
+	inputs.screenWidth = screenWidth;
+	inputs.hasLeftView = leftView != nil;
+	inputs.leftViewWidth = leftView.frame.size.width;
+	inputs.hasRightView = rightView != nil;
+	inputs.rightViewWidth = rightView.frame.size.width;
+	inputs.nameWidth = TGEmojiTextSize(nameText, self.titleNameLabel.font,
+		CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width;
+	inputs.hasStatus = statusText.length > 0;
+	inputs.statusWidth = inputs.hasStatus
+		? [statusText sizeWithFont:self.titleStatusLabel.font].width
+		: 0.0f;
+	inputs.hasMark = markText.length > 0;
+	inputs.markSize = inputs.hasMark
 		? [markText sizeWithFont:self.titleCredibilityLabel.font]
 		: CGSizeZero;
-	markSize.width = ceil(markSize.width);
-	markSize.height = ceil(markSize.height);
-	CGFloat markRoom = TGChatTitleCredibilityRoom(markSize.width);
+	inputs.hasPremium = hasPremium;
+	inputs.premiumSize = hasPremium ? self.titlePremiumIcon.image.size : CGSizeZero;
+	inputs.muted = muted;
+	inputs.muteSize = self.titleMuteIcon.image ? self.titleMuteIcon.image.size : CGSizeZero;
 
-	BOOL hasPremium = !self.titlePremiumIcon.hidden && self.titlePremiumIcon.image;
-	CGSize premiumSize = hasPremium ? self.titlePremiumIcon.image.size : CGSizeZero;
-	CGFloat premiumRoom = hasPremium ? TGChatTitlePremiumRoom(premiumSize.width) : 0.0f;
-
-	BOOL muted = self.chatId != 0 && [TGProfileService isChatMuted:self.chatId];
-	CGSize muteSize = self.titleMuteIcon.image ? self.titleMuteIcon.image.size : CGSizeZero;
-	CGFloat muteRoom = muted ? muteSize.width + kTGChatTitleMuteIconGap : 0.0f;
-	if (muted || markRoom > 0.0f || premiumRoom > 0.0f)
-		width = TGChatTitleWidthWithMuteIcon(width, muteSize.width * (muted ? 1.0f : 0.0f) + markRoom + premiumRoom, maxWidth);
-
-	self.titleHeader.frame = CGRectMake(0, 0, width + muteRoom + markRoom + premiumRoom, height);
-	CGFloat nameY = statusText.length ? 0 : 1;
-	self.titleNameLabel.frame = CGRectMake(0, nameY, width, 21);
-	self.titleStatusLabel.frame = CGRectMake(0, height - 15 - 3 + retinaPixel, width, 15);
-
-	if (markText.length)
-		self.titleCredibilityLabel.frame = TGChatTitleCredibilityFrame(width, ceil(nameWidth),
-			markSize, nameY);
-
+	TGChatTitleFrames frames = TGChatTitleFramesMake(inputs);
+	self.titleHeader.frame = frames.header;
+	self.titleNameLabel.frame = frames.name;
+	self.titleStatusLabel.frame = frames.status;
+	if (inputs.hasMark)
+		self.titleCredibilityLabel.frame = frames.mark;
 	if (hasPremium)
-		self.titlePremiumIcon.frame = TGChatTitlePremiumFrame(width,
-			ceil(nameWidth) + markRoom, premiumSize, nameY);
-
+		self.titlePremiumIcon.frame = frames.premium;
 	self.titleMuteIcon.hidden = !muted;
 	if (muted)
-		self.titleMuteIcon.frame = TGChatTitleMuteIconFrame(width,
-			ceil(nameWidth) + markRoom + premiumRoom, muteSize, nameY);
+		self.titleMuteIcon.frame = frames.mute;
 
 	[self.titleHeader.superview setNeedsLayout];
 	[self.navigationController.navigationBar setNeedsLayout];
@@ -563,9 +544,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 }
 
 - (void)buildAvatarButton {
-	CGFloat side = 35;
+	CGFloat side = TGChatTitleAvatarSide;
 	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-	button.frame = CGRectMake(0, 0, side, side);
+	button.frame = TGChatTitleAvatarFrame();
 	button.layer.cornerRadius = 4.0f;
 	button.clipsToBounds = YES;
 	[button addTarget:self action:@selector(openProfile)

@@ -6,6 +6,7 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+#import "TGBubbleReuseIdentifier.h"
 #import "TGNotificationCatalog.h"
 @class TDBackground;
 @class TDChatActionBar;
@@ -45,34 +46,15 @@
 extern const NSTimeInterval kDeferredActionDelay;
 extern const NSTimeInterval kTranscriptFallbackDelay;
 extern const CGFloat kInputHeight;
-extern const CGFloat kPadH;
-extern const CGFloat kPadV;
-extern const CGFloat kBubbleTailOverhang;
-extern const CGFloat kBubbleMinW;
-extern const CGFloat kBubbleMinH;
-extern const CGFloat kForwardJumpSide;
-extern const CGFloat kForwardJumpGap;
 extern const CGFloat kSignatureHeight;
 extern const CGFloat kSignatureTopGap;
-extern const CGFloat kMapCardW;
-extern const CGFloat kMapCardH;
 extern const CGFloat kChipsBareTopPad;
 extern const CGFloat kChipsBubbleTopPad;
 extern const CGFloat kChipsBareBottomPad;
 extern const CGFloat kChipsBubbleBottomPad;
-extern const CGFloat kBubbleMaxW;
-extern const CGFloat kBubbleReferenceWidth;
-extern const CGFloat kBubbleBudgetAtReference;
-extern const CGFloat kBubbleOutgoingTrim;
-extern const CGFloat kBubbleAvatarTrim;
-extern const NSUInteger kLargeEmojiTextLimit;
-extern const CGFloat kViewsEyeHeight;
-extern const CGFloat kStampLineHeight;
-extern const CGFloat kBubbleTailCap;
 extern const NSInteger kUnreadContextRows;
 extern const NSInteger kRestoreContextRows;
 extern const NSInteger kUnreadSlack;
-extern const CGFloat kFloatingButtonGap;
 extern const NSInteger kRichMessageCardTag;
 extern const CGFloat kPollRow;
 extern const CGFloat kChecklistRow;
@@ -81,38 +63,12 @@ extern const CGFloat kAudioClockGap;
 extern const CGFloat kAudioCoverDisc;
 extern const CGFloat kFileCellPairHeight;
 extern const CGFloat kVoiceDiscSide;
-typedef struct {
-	CGFloat leadPad;
-	CGFloat trailPad;
-	CGFloat eyeWidth;
-	CGFloat eyeGap;
-	CGFloat countWidth;
-	CGFloat countGap;
-	CGFloat timeWidth;
-	CGFloat tickGap;
-	CGFloat tickWidth;
-	CGFloat width;
-	CGFloat eyeOffset;
-	CGFloat countOffset;
-	CGFloat timeOffset;
-	CGFloat tickOffset;
-	BOOL showsViews;
-	BOOL showsTicks;
-} TGStampPlate;
 UIImage *TGViewsEyeImage(UIColor *tint);
-TGStampPlate TGStampPlateLayout(NSString *countText,
-	NSString *timeText,
-	UIFont *font,
-	CGFloat tickWidth,
-	CGFloat leadPad,
-	CGFloat trailPad);
 UIColor *TGMessageBodyColour(void);
 UIColor *TGSenderColour(int64_t userId);
-extern const CGFloat kFloatingButtonSide;
 BOOL TGTextIsRightToLeft(NSString *text);
 NSString *TGFoldLineBreaks(NSString *text);
 UIColor *TGMessageLinkColour(void);
-NSString *TGFormatByteCount(long long bytes);
 
 @interface NSObject (TGReadingList)
 + (id)defaultReadingList;
@@ -133,11 +89,6 @@ NSString *TGFormatByteCount(long long bytes);
 @class TDCallbackQueryAnswer;
 @class TGEmojiLabel;
 
-extern const CGFloat kSystemPlateHeight;
-extern const CGFloat kDayRowHeight;
-extern const CGFloat kUnreadRowHeight;
-extern const CGFloat kRetinaPixel;
-extern const CGFloat kImageMax;
 extern const NSUInteger kPictureMemoryBudget;
 extern const NSUInteger kMaxLivePictures;
 
@@ -229,10 +180,7 @@ extern const CGFloat kMosaicMinTileSide;
 extern const NSInteger kPinnedBannerHighlightTag;
 extern const NSInteger kPinnedBannerCaptionTag;
 extern const NSInteger kPinnedBannerBodyTag;
-extern const CGFloat kAvatarSide;
-extern const CGFloat kSenderAvatarRadius;
 UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points);
-extern const CGFloat kComposeBannerHeight;
 BOOL TGChatIsPad(void);
 
 @interface TGChatViewController () <UISearchBarDelegate,
@@ -922,7 +870,7 @@ BOOL TGChatIsPad(void);
 - (NSString *)audioClockTextFor:(TGMessagePresentation *)m current:(BOOL)current;
 - (NSString *)clockTextForSeconds:(NSInteger)seconds;
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m;
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath;
+- (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath;
 
 @end
 
@@ -1240,7 +1188,6 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Geometry)
 
-- (NSString *)quoteKindLabelFor:(NSDictionary *)original;
 - (void)openProfileForUserId:(int64_t)userId;
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title;
 - (void)openForwardOriginChat:(int64_t)chatId
@@ -1254,23 +1201,18 @@ BOOL TGChatIsPad(void);
 - (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m;
 - (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m;
 - (void)applyPictureTo:(UIImageView *)view message:(TGMessagePresentation *)m;
-- (NSString *)stampFor:(TGMessagePresentation *)m;
 - (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m;
 - (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m;
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m;
 - (NSNumber *)pictureFileIdFor:(TGMessagePresentation *)m;
 - (UIFont *)bodyFontFor:(TGMessagePresentation *)m;
-- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m;
+- (CGFloat)bodyMaxWidthFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture;
+- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture;
 - (UIImage *)imageFor:(TGMessagePresentation *)m;
 - (BOOL)pictureFailedFor:(TGMessagePresentation *)m;
 - (UIImage *)retryGlyphOfSide:(CGFloat)side;
-- (CGFloat)bubbleWidthBudget;
 - (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m;
 - (CGSize)imageSizeFor:(TGMessagePresentation *)m;
-- (CGFloat)mediaMaxSide;
-- (CGSize)drawnSizeForImageSize:(CGSize)source;
-- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
-- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m;
 - (CGFloat)decodeLimitFor:(TGMessagePresentation *)m;
 - (NSString *)bubbleTextFor:(TGMessagePresentation *)m;
 - (NSString *)dayStringForMessage:(TGMessagePresentation *)m;
@@ -1316,7 +1258,7 @@ BOOL TGChatIsPad(void);
 - (NSString *)textOf:(TGMessagePresentation *)m;
 - (void)showReactionPickerForMessage:(int64_t)messageId fromView:(UIView *)source;
 - (NSString *)savableMediaKindFor:(TGMessagePresentation *)m;
-- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text;
+- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text item:(TGMessageItem *)item;
 - (void)beginTextSelectionForMessage:(TGMessagePresentation *)m;
 - (void)endTextSelection;
 - (void)repaintBubbleArtworkOnRow:(NSInteger)row;

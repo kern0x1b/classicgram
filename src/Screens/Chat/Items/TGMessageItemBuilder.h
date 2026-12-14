@@ -1,15 +1,19 @@
 #import <Foundation/Foundation.h>
+#import "TGMessage.h"
+#import "TGBubbleReuseIdentifier.h"
 
 @class TGMessageItem;
 @class TGMessageItemResolvedInputs;
 @class TGMessagePresentation;
 
+TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService);
+
 @interface TGMessageItemBuilder : NSObject
 
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
-						reuseIdentifier:(NSString *)reuseIdentifier
-							  cellClass:(Class)cellClass
+						cellKind:(TGBubbleCellKind)cellKind
+						   cellClass:(Class)cellClass
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved;
 
