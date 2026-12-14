@@ -44,11 +44,8 @@
 }
 
 - (void)buildWindowAndInitialUI {
-	if (self.window)
+	if (self.window.rootViewController)
 		return;
-	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
-	TGMarkLaunchStage(@"window created");
-	self.appCoordinator.window = self.window;
 	[self.appCoordinator start];
 	if ([TGAccountManager shared].slotError)
 		return;
@@ -129,7 +126,9 @@
 	[accounts prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:accounts.currentSlot]];
-	self.appCoordinator = [[TGAppCoordinator alloc] initWithWindow:nil];
+	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+	TGMarkLaunchStage(@"window created");
+	self.appCoordinator = [[TGAppCoordinator alloc] initWithWindow:self.window];
 	[self.appCoordinator observeAppEvents];
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 	if (isBackgroundLaunch) {
