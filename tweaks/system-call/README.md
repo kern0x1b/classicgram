@@ -10,8 +10,7 @@ in `AppDelegate.m`); everything else is this out-of-tree tweak.
 ## What iOS 6.1.3 actually has
 
 The starting point was "there is no CallKit". The rest was read out of the stock
-firmware for this exact device rather than guessed - the root filesystem of
-`iPhone4,1_6.1.3_10B329` mounted read-only, `SpringBoard.app/SpringBoard` parsed
+firmware rather than guessed - the root filesystem of an iOS 6.1.3 (10B329) image mounted read-only, `SpringBoard.app/SpringBoard` parsed
 directly, and the private frameworks parsed out of `dyld_shared_cache_armv7`.
 The full dump is in `evidence/ios6.1.3-10B329.txt`; the tools that produced it
 are in `evidence/tools/`.

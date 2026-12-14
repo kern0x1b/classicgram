@@ -12,6 +12,7 @@
     "@type": "messageAnimatedEmoji",
     "animated_emoji": {
       "@type": "animatedEmoji",
+      "is_regular_emoji": true,
       "sticker": {
         "@type": "sticker",
         "id": "5555000333",
