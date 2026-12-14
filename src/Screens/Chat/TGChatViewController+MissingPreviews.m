@@ -230,4 +230,31 @@
 	return size;
 }
 
+- (void)fetchMissingReactionChips {
+	__weak typeof(self) weakSelf = self;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
+		if (!messageId || !m.reactions.length)
+			continue;
+		if (m.reactionChips.count)
+			continue;
+		if (self.reactionChips[messageId] ||
+			[self.reactionChipsRequested containsObject:messageId])
+			continue;
+		[self.reactionChipsRequested addObject:messageId];
+
+		[TGMessageService reactionChipsForMessage:messageId.longLongValue
+											inChat:self.chatId
+										completion:^(NSArray *chips) {
+											TGChatViewController *strongSelf = weakSelf;
+											if (!strongSelf || !chips.count)
+												return;
+											strongSelf.reactionChips[messageId] = chips;
+											[strongSelf.chipsRowSizes removeObjectForKey:messageId];
+											[strongSelf tg_invalidateLayoutForMessageId:messageId.longLongValue];
+											[strongSelf setNeedsTableReload];
+										}];
+	}
+}
+
 @end
