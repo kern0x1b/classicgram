@@ -215,7 +215,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }
 
-- (void)checkAutoArchivedSets {
+- (void)checkAutoArchivedSetsWithAnchor:(CGRect)anchor {
 	NSSet *before = self.archivedIdsBeforeInstall;
 	if (!before)
 		return;
@@ -242,7 +242,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		TGActionSheetAction *showArchiveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StoryList_ContextShowArchive() action:@"openArchive"];
 		TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_OK() action:@"cancel" type:TGActionSheetActionTypeCancel];
 		NSArray *actions = @[ showArchiveAction, cancelAction ];
-		[strongSelf presentSheetWithTitle:title actions:actions];
+		[strongSelf presentSheetWithTitle:title actions:actions anchor:anchor];
 	};
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }

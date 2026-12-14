@@ -123,7 +123,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 				? TGStr_StickerPacks_ActionUnarchive() : TGStr_Stickers_Install();
 			data.buttonEnabled = !installed;
 			data.buttonWide = [self isArchivePage];
-			data.buttonAction = ^{ [weakSelf installSet:set]; };
+			data.buttonAction = ^{ [weakSelf installSet:set anchor:[weakSelf sheetAnchorForSetRow:set]]; };
 		}
 		TGStickersRow *row = [self rowWithIdentifier:[NSString stringWithFormat:@"set.%lld", identifier]
 			title:data.title detail:data.countText payload:set];
@@ -152,7 +152,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 		BOOL installed = set.isInstalled || [self.pendingInstallIds containsObject:@(set.identifier)];
 		data.buttonTitle = installed ? TGStr_Stickers_Installed() : TGStr_Stickers_Install();
 		data.buttonEnabled = !installed;
-		data.buttonAction = ^{ [weakSelf installSet:set]; };
+		data.buttonAction = ^{ [weakSelf installSet:set anchor:[weakSelf sheetAnchorForRowWithIdentifier:[NSString stringWithFormat:@"trending_trend.%lld", identifier]]]; };
 		TGStickersRow *row = [self rowWithIdentifier:[NSString stringWithFormat:@"trend.%lld", identifier]
 			title:data.title detail:data.countText payload:set];
 		row.data = data;
@@ -180,7 +180,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 				?: [self outlineForSticker:sticker side:kTileSide];
 			item.emoji = sticker.emoji;
 			long long fileId = item.itemId;
-			item.action = ^{ [weakSelf presentTileSheetForFileId:fileId]; };
+			item.action = ^(CGRect anchor) { [weakSelf presentTileSheetForFileId:fileId anchor:anchor]; };
 			[tiles addObject:item];
 		}
 		data.tiles = tiles;
@@ -447,7 +447,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 }
 
 - (void)togglePressed {
-	[self toggleCurrentSet];
+	[self toggleCurrentSetWithAnchor:[self windowRectForRightBarItemAtIndex:([self addVisible] ? 1 : 2)]];
 }
 
 - (void)editStickersPressed {
@@ -462,7 +462,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	if ([self currentSetIsEditable])
 		[self editCurrentSet];
 	else
-		[self toggleCurrentSet];
+		[self toggleCurrentSetWithAnchor:[self windowRectForBottomButton]];
 }
 
 - (void)clearRecentRows {

@@ -15,6 +15,8 @@ typedef UGTableScreen *(^UGTableScreenBuilder)(void);
 - (void)focusRequestedField;
 - (void)shakeTextFields;
 - (CGRect)rectForRowWithIdentifier:(NSString *)identifier;
+- (CGRect)windowRectForBottomButton;
+- (CGRect)windowRectForRightBarItemAtIndex:(NSInteger)index;
 - (void)presentPhotoViewer;
 
 @end
