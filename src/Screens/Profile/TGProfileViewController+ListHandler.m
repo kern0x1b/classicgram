@@ -223,9 +223,9 @@
 			continue;
 		int64_t userId = TGProfileInt64(member[@"id"]);
 		NSString *name = TGProfileText(member[@"name"]) ?: TGProfileText([TGUserDisplayNameStore nameForUserId:userId]);
-		NSString *status = TGProfileText(member[@"status"]);
-		NSString *role = [status isEqualToString:@"creator"] ? @"owner"
-			: ([status isEqualToString:@"administrator"] ? @"admin" : @"");
+		TDChatMemberStatusKind status = [member[@"status"] integerValue];
+		NSString *role = status == TDChatMemberStatusKindChatMemberStatusCreator ? @"owner"
+			: (status == TDChatMemberStatusKindChatMemberStatusAdministrator ? @"admin" : @"");
 		NSMutableDictionary *model = [NSMutableDictionary dictionary];
 		model[@"key"] = [NSString stringWithFormat:@"member-%lld", userId];
 		model[@"userId"] = @(userId);

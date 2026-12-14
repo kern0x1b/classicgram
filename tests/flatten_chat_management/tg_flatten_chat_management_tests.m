@@ -25,10 +25,10 @@ TGTestOutcome TGFlattenChatManagementTestStatusNameMapsCreatorAndAdministrator(v
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGCMStatusName(TGFlattenChatManagementTestStatus(@"chatMemberStatusCreator")) isEqualToString:@"creator"],
+			TGCMStatusKind(TGFlattenChatManagementTestStatus(@"chatMemberStatusCreator")) == TDChatMemberStatusKindChatMemberStatusCreator,
 			"chatMemberStatusCreator must map to the short display string creator");
 	TGTestExpectTrue(&outcome,
-			[TGCMStatusName(TGFlattenChatManagementTestStatus(@"chatMemberStatusAdministrator")) isEqualToString:@"administrator"],
+			TGCMStatusKind(TGFlattenChatManagementTestStatus(@"chatMemberStatusAdministrator")) == TDChatMemberStatusKindChatMemberStatusAdministrator,
 			"chatMemberStatusAdministrator must map to the short display string administrator");
 
 	return outcome;
@@ -40,7 +40,7 @@ TGTestOutcome TGFlattenChatManagementTestStatusNameFallsBackToMemberForOtherKnow
 	NSArray *knownFallbackStatuses = @[ @"chatMemberStatusMember", @"chatMemberStatusRestricted",
 		@"chatMemberStatusLeft", @"chatMemberStatusBanned" ];
 	for (NSString *type in knownFallbackStatuses) {
-		TGTestExpectTrue(&outcome, [TGCMStatusName(TGFlattenChatManagementTestStatus(type)) isEqualToString:@"member"],
+		TGTestExpectTrue(&outcome, TGCMStatusKind(TGFlattenChatManagementTestStatus(type)) == TDChatMemberStatusKindChatMemberStatusMember,
 				"every TDLib chat-member status other than creator or administrator must map to member");
 	}
 
@@ -51,9 +51,9 @@ TGTestOutcome TGFlattenChatManagementTestStatusNameFallsBackToMemberForUnknownTy
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGCMStatusName(TGFlattenChatManagementTestStatus(@"chatMemberStatusSomeFutureStatus")) isEqualToString:@"member"],
+			TGCMStatusKind(TGFlattenChatManagementTestStatus(@"chatMemberStatusSomeFutureStatus")) == TDChatMemberStatusKindChatMemberStatusMember,
 			"a status type unknown to this build of the client must decode to nil and fall back to member, not crash");
-	TGTestExpectTrue(&outcome, [TGCMStatusName(nil) isEqualToString:@"member"],
+	TGTestExpectTrue(&outcome, TGCMStatusKind(nil) == TDChatMemberStatusKindChatMemberStatusMember,
 			"a missing status must fall back to member");
 
 	return outcome;

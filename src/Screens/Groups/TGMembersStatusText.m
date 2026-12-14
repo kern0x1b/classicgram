@@ -1,4 +1,5 @@
 #import "TGMembersStatusText.h"
+#import "TDLib.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
