@@ -8,6 +8,8 @@
 #import "TDInputStoryContentVideo.h"
 #import "TDInputStoryContentPhoto.h"
 #import "TDInputFileId.h"
+#import "TGChannelsDerivation.h"
+#import "TGStoryGraph.h"
 #import "TDInputStoryArea.h"
 #import "TDInputStoryAreaType.h"
 #import "TDAreaPosition.h"
@@ -133,9 +135,9 @@ TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{
 		@"error_message" : @"not available",
 	})];
-	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", failed) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryGraph graphWithKey:@"story_reaction_graph" title:@"Reactions" graph:failed] == nil,
 			"a graph that failed to load has no entry");
-	TGTestExpectTrue(&outcome, TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", nil) == nil,
+	TGTestExpectTrue(&outcome, [TGStoryGraph graphWithKey:@"story_reaction_graph" title:@"Reactions" graph:nil] == nil,
 			"a missing graph has no entry");
 
 	return outcome;

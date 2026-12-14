@@ -20,6 +20,8 @@
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
 #import "TGStoryHiddenPoster.h"
+#import "TGStoryViewer.h"
+#import "TGStoryGraph.h"
 #import "TGStoryService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -153,7 +155,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetStoryInteractions alloc] initWithStoryId:(int32_t)storyId
 																 query:@""
@@ -179,7 +181,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatStoryInteractions alloc] initWithStoryPosterChatId:chatId
 																			 storyId:(int32_t)storyId

@@ -8,6 +8,8 @@
 @class TGStoryRow;
 @class TGStoryForward;
 @class TGStoryHiddenPoster;
+@class TGStoryViewer;
+@class TGStoryGraph;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;
 @class TGStoryAlbumItem;
