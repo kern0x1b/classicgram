@@ -10,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (nullable instancetype)objectWithJSON:(nullable id)json;
 + (BOOL)isAbstract;
++ (nullable NSString *)tdTypeName;
 
 - (instancetype)initWithJSON:(NSDictionary *)json;
 - (instancetype)initWithUnknownJSON:(NSDictionary *)json;

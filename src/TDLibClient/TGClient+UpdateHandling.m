@@ -1,5 +1,6 @@
 #import "TGChatDerivation.h"
 #import "TGStrings.h"
+#import "TDRuntime.h"
 #import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
@@ -279,7 +280,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
-		NSString *rtype = [obj[@"@type"] isKindOfClass:NSString.class] ? obj[@"@type"] : @"?";
+		NSString *rtype = TDTypeNameOf(obj) ?: @"?";
 		BOOL isResponse = [obj[@"@extra"] isKindOfClass:NSString.class];
 		NSString *key = isResponse ? [rtype stringByAppendingString:@" (response)"] : rtype;
 		[self.bridgeCountsLock lock];
@@ -299,7 +300,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			return;
 		}
 	}
-	NSString *type = obj[@"@type"];
+	NSString *type = TDTypeNameOf(obj);
 
 	static NSMutableSet *seen = nil;
 	if (!seen)
@@ -311,9 +312,14 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
+		TGUpdateGroup group = TGUpdateGroupForKind(kind);
+		if (group == TGUpdateGroupIgnored) {
+			[self dispatchUpdate:obj typed:nil group:group];
+			return;
+		}
 		TDUpdate *update = prepared ? preparedUpdate : [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 		if (update)
-			[self dispatchUpdate:obj typed:update group:TGUpdateGroupForKind(kind)];
+			[self dispatchUpdate:obj typed:update group:group];
 		return;
 	}
 	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;

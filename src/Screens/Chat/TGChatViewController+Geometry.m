@@ -754,7 +754,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSMutableArray<TDTextEntity *> *out = base ? [base mutableCopy] : [NSMutableArray array];
 	if (quoteRange.location != NSNotFound) {
 		[out addObject:TGTypedEntityMake(quoteRange.location, quoteRange.length,
-			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
+			[[TDTextEntityTypeBlockQuote alloc] init])];
 		NSInteger factCheckStart = quoteRange.location
 			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
 		NSArray *factCheckEntities = TGMessageFactCheckEntities(m.message);
@@ -762,7 +762,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	}
 	if (postRange.location != NSNotFound) {
 		[out addObject:TGTypedEntityMake(postRange.location, postRange.length,
-			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
+			[[TDTextEntityTypeBlockQuote alloc] init])];
 	}
 	return out;
 }

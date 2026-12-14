@@ -1,5 +1,6 @@
 #import "TGResultIsError.h"
 #import "TGTDLibErrorCodes.h"
+#import "TDRuntime.h"
 #import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
 #import "TGNotificationCatalog.h"
@@ -72,10 +73,7 @@ NSString *TGActiveUsername(TDUser *user) {
 static const NSTimeInterval kRequestDeadline = 300.0;
 
 NSString *TGTDLibTypeOf(id object) {
-	if (![object isKindOfClass:NSDictionary.class])
-		return @"";
-	NSString *type = ((NSDictionary *)object)[@"@type"];
-	return [type isKindOfClass:NSString.class] ? type : @"";
+	return TDTypeNameOf(object) ?: @"";
 }
 
 NSString *TGTDLibContentKindOfMessage(NSDictionary *message) {
@@ -84,8 +82,7 @@ NSString *TGTDLibContentKindOfMessage(NSDictionary *message) {
 	NSDictionary *content = message[@"content"];
 	if (![content isKindOfClass:NSDictionary.class])
 		return @"";
-	NSString *kind = content[@"@type"];
-	return [kind isKindOfClass:NSString.class] ? kind : @"";
+	return TDTypeNameOf(content) ?: @"";
 }
 
 NSInteger TGResultErrorCode(NSDictionary *result) {
@@ -599,7 +596,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 			@autoreleasepool {
 				[self handleUpdate:item.raw preparedUpdate:item.typed prepared:item.prepared];
 			}
-			NSString *updateType = slowTypes ? item.raw[@"@type"] : nil;
+			NSString *updateType = slowTypes ? TDTypeNameOf(item.raw) : nil;
 			if ([updateType isKindOfClass:NSString.class]) {
 				NSNumber *count = slowTypes[updateType];
 				slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
@@ -617,17 +614,17 @@ static const double kRecvBackgroundTimeout = 1.0;
 #pragma mark - sending
 
 - (BOOL)requestSurvivesUninitialised:(NSDictionary *)request {
-	NSString *type = request[@"@type"];
-	return [type isEqualToString:@"setTdlibParameters"] ||
-		[type isEqualToString:@"getAuthorizationState"] ||
-		[type isEqualToString:@"setLogVerbosityLevel"] ||
-		[type isEqualToString:@"setLogStream"];
+	NSString *type = TDTypeNameOf(request);
+	return [type isEqualToString:[TDSetTdlibParameters tdTypeName]] ||
+		[type isEqualToString:[TDGetAuthorizationState tdTypeName]] ||
+		[type isEqualToString:[TDSetLogVerbosityLevel tdTypeName]] ||
+		[type isEqualToString:[TDSetLogStream tdTypeName]];
 }
 
 - (void)countBridgeSend:(NSDictionary *)request {
 	if (!TGPerfLogging())
 		return;
-	NSString *type = [request[@"@type"] isKindOfClass:NSString.class] ? request[@"@type"] : @"?";
+	NSString *type = TDTypeNameOf(request) ?: @"?";
 	[self.bridgeCountsLock lock];
 	NSNumber *n = self.bridgeSendCounts[type];
 	self.bridgeSendCounts[type] = @(n.unsignedIntegerValue + 1);

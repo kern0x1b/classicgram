@@ -67,26 +67,26 @@ static TDRichText *TGPageRichChild(TDRichText *node) {
 	}
 }
 
-static NSDictionary *TGPageRichLinkType(NSString *url) {
+static TDTextEntityType *TGPageRichLinkType(NSString *url) {
 	if (!url.length)
 		return nil;
-	return TGTextEntityTypeJSON(@"textEntityTypeTextUrl", @{@"url" : url});
+	return [[TDTextEntityTypeTextUrl alloc] initWithUrl:url];
 }
 
-static NSDictionary *TGPageRichEntityType(TDRichText *node) {
+static TDTextEntityType *TGPageRichEntityType(TDRichText *node) {
 	switch (node.kind) {
 		case TDRichTextKindRichTextBold:
-			return TGTextEntityTypeJSON(@"textEntityTypeBold", nil);
+			return [[TDTextEntityTypeBold alloc] init];
 		case TDRichTextKindRichTextItalic:
-			return TGTextEntityTypeJSON(@"textEntityTypeItalic", nil);
+			return [[TDTextEntityTypeItalic alloc] init];
 		case TDRichTextKindRichTextUnderline:
-			return TGTextEntityTypeJSON(@"textEntityTypeUnderline", nil);
+			return [[TDTextEntityTypeUnderline alloc] init];
 		case TDRichTextKindRichTextStrikethrough:
-			return TGTextEntityTypeJSON(@"textEntityTypeStrikethrough", nil);
+			return [[TDTextEntityTypeStrikethrough alloc] init];
 		case TDRichTextKindRichTextSpoiler:
-			return TGTextEntityTypeJSON(@"textEntityTypeSpoiler", nil);
+			return [[TDTextEntityTypeSpoiler alloc] init];
 		case TDRichTextKindRichTextFixed:
-			return TGTextEntityTypeJSON(@"textEntityTypeCode", nil);
+			return [[TDTextEntityTypeCode alloc] init];
 		case TDRichTextKindRichTextUrl:
 			return TGPageRichLinkType(((TDRichTextUrl *)node).url);
 		case TDRichTextKindRichTextReferenceLink:
@@ -98,22 +98,21 @@ static NSDictionary *TGPageRichEntityType(TDRichText *node) {
 			return TGPageRichLinkType(link.url);
 		}
 		case TDRichTextKindRichTextEmailAddress:
-			return TGTextEntityTypeJSON(@"textEntityTypeEmailAddress", nil);
+			return [[TDTextEntityTypeEmailAddress alloc] init];
 		case TDRichTextKindRichTextPhoneNumber:
-			return TGTextEntityTypeJSON(@"textEntityTypePhoneNumber", nil);
+			return [[TDTextEntityTypePhoneNumber alloc] init];
 		case TDRichTextKindRichTextMention:
-			return TGTextEntityTypeJSON(@"textEntityTypeMention", nil);
+			return [[TDTextEntityTypeMention alloc] init];
 		case TDRichTextKindRichTextMentionName:
-			return TGTextEntityTypeJSON(@"textEntityTypeMentionName",
-				@{@"user_id" : @(((TDRichTextMentionName *)node).userId)});
+			return [[TDTextEntityTypeMentionName alloc] initWithUserId:((TDRichTextMentionName *)node).userId];
 		case TDRichTextKindRichTextHashtag:
-			return TGTextEntityTypeJSON(@"textEntityTypeHashtag", nil);
+			return [[TDTextEntityTypeHashtag alloc] init];
 		case TDRichTextKindRichTextCashtag:
-			return TGTextEntityTypeJSON(@"textEntityTypeCashtag", nil);
+			return [[TDTextEntityTypeCashtag alloc] init];
 		case TDRichTextKindRichTextBankCardNumber:
-			return TGTextEntityTypeJSON(@"textEntityTypeBankCardNumber", nil);
+			return [[TDTextEntityTypeBankCardNumber alloc] init];
 		case TDRichTextKindRichTextBotCommand:
-			return TGTextEntityTypeJSON(@"textEntityTypeBotCommand", nil);
+			return [[TDTextEntityTypeBotCommand alloc] init];
 		case TDRichTextKindRichTextPlain:
 		case TDRichTextKindRichTextSubscript:
 		case TDRichTextKindRichTextSuperscript:
@@ -200,7 +199,7 @@ static void TGPageRichAppend(TDRichText *node, NSMutableString *text, NSMutableA
 	NSInteger start = text.length;
 	TGPageRichAppend(TGPageRichChild(node), text, entities);
 	NSInteger length = text.length - start;
-	NSDictionary *type = length > 0 ? TGPageRichEntityType(node) : nil;
+	TDTextEntityType *type = length > 0 ? TGPageRichEntityType(node) : nil;
 	TDTextEntity *entity = type ? TGTypedEntityMake(start, length, type) : nil;
 	if (entity)
 		[entities addObject:entity];

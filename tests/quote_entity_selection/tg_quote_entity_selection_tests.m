@@ -4,7 +4,7 @@
 #import "../../src/Wire/Message/TGMessageModel.h"
 
 static TDTextEntity *TGQuoteEntityTestEntity(NSString *typeName, NSInteger offset, NSInteger length) {
-	return TGTypedEntityMake(offset, length, @{@"@type" : typeName});
+	return TGTypedEntityMake(offset, length, [TDTextEntityType objectWithJSON:@{@"@type" : typeName}]);
 }
 
 TGTestOutcome TGQuoteEntitySelectionTestEmptySelectionReturnsNoEntities(void) {
@@ -103,7 +103,7 @@ TGTestOutcome TGQuoteEntitySelectionTestOtherFieldsArePreservedAfterAdjustment(v
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TDTextEntity *entity = TGTypedEntityMake(2, 3,
-			TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"998877"}));
+			[TDTextEntityType objectWithJSON:TDFixtureJSON(@"textEntityTypeCustomEmoji", @{ @"custom_emoji_id" : @"998877"})]);
 	NSArray *result = TGQuoteEntitiesForSelectedRange(@[entity], NSMakeRange(0, 10));
 
 	TGTestExpectEqualInteger(&outcome, result.count, 1,

@@ -20,7 +20,7 @@ NSArray<TDTextEntity *> *TGQuoteEntitiesForSelectedRange(NSArray<TDTextEntity *>
 			continue;
 
 		TDTextEntity *shifted = TGTypedEntityMake(overlapStart - selectionStart, overlapEnd - overlapStart,
-			entity.type.rawJSON);
+			entity.type);
 		if (shifted)
 			[out addObject:shifted];
 	}
