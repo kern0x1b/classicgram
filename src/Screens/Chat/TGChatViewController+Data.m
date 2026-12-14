@@ -1006,20 +1006,19 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		NSString *text = m.text;
 		if (!TGLinkPreviewFetchCandidateText(text))
 			continue;
-		NSDictionary *linkPreviewOptions = m.linkPreviewOptions;
-		if (TGLinkPreviewOptionsAreDisabled(linkPreviewOptions))
+		TDLinkPreviewOptions *linkPreviewOptions = m.linkPreviewOptions;
+		if (linkPreviewOptions.isDisabled)
 			continue;
 		if (self.linkPreviews[messageId] ||
 			[self.linkPreviewsRequested containsObject:messageId])
 			continue;
 		[self.linkPreviewsRequested addObject:messageId];
 
-		NSDictionary *optionValues = TGLinkPreviewOptionValuesFromMessage(linkPreviewOptions);
 		TDLinkPreviewOptions *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
-																		 url:optionValues[TGLinkPreviewOptionURL]
-															 forceSmallMedia:[optionValues[TGLinkPreviewOptionForceSmallMedia] boolValue]
-															 forceLargeMedia:[optionValues[TGLinkPreviewOptionForceLargeMedia] boolValue]
-															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
+																				url:linkPreviewOptions.url ?: @""
+																	forceSmallMedia:linkPreviewOptions.forceSmallMedia
+																	forceLargeMedia:linkPreviewOptions.forceLargeMedia
+																	  showAboveText:linkPreviewOptions.showAboveText];
 
 		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
 		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:previewOptions completion:^(TDLinkPreview *result, TDError *error) {

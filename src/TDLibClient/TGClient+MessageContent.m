@@ -185,7 +185,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)editMessageWithMarkdown:(int64_t)messageId
 						 inChat:(int64_t)chatId
 						   text:(NSString *)text
-			 linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+			 linkPreviewOptions:(TDLinkPreviewOptions *)linkPreviewOptions
 					 completion:(void (^)(BOOL))completion {
 	__weak TGClient *weakSelf = self;
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
@@ -195,7 +195,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				completion(NO);
 			return;
 		}
-		TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMCDefaultLinkPreviewOptions();
+		TDLinkPreviewOptions *preview = linkPreviewOptions ?: TGMCDefaultLinkPreviewOptions();
 		TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:formatted
 															linkPreviewOptions:preview
 																	clearDraft:NO];

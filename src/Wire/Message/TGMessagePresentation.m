@@ -820,11 +820,11 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 	return ((TDMessagePremiumGiftCode *)content).code ?: @"";
 }
 
-- (nullable NSDictionary *)linkPreviewOptions {
+- (nullable TDLinkPreviewOptions *)linkPreviewOptions {
 	TDMessageContent *content = self.message.content;
 	if (![content isKindOfClass:TDMessageText.class])
 		return nil;
-	return ((TDMessageText *)content).linkPreviewOptions.rawJSON;
+	return ((TDMessageText *)content).linkPreviewOptions;
 }
 
 - (NSString *)factCheckText {

@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDLinkPreviewOptions;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGAnimatedEmojiClickedNotification;
@@ -36,7 +38,7 @@ TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 - (void)editMessageWithMarkdown:(int64_t)messageId
 						 inChat:(int64_t)chatId
 						   text:(NSString *)text
-			 linkPreviewOptions:(nullable NSDictionary *)linkPreviewOptions
+			 linkPreviewOptions:(nullable TDLinkPreviewOptions *)linkPreviewOptions
 					 completion:(void (^ _Nullable)(BOOL ok))completion;
 
 - (void)actualAuthorOfMessage:(int64_t)messageId
