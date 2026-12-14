@@ -17,6 +17,7 @@ extern const NSUInteger TGUpdateInboxHighWater;
 - (void)discardBatch:(nullable NSMutableArray<TGInboxItem *> *)batch;
 - (void)clear;
 - (void)clearAndResetScheduling;
+- (BOOL)waitUntilBelowHighWaterBefore:(NSDate *)deadline;
 
 @end
 

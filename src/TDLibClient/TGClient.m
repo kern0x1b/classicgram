@@ -549,8 +549,11 @@ static const double kRecvBackgroundTimeout = 1.0;
 	if (schedule)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });
 
-	if (depth >= TGUpdateInboxHighWater)
-		[NSThread sleepForTimeInterval:kRecvBusyTimeout];
+	if (depth >= (NSInteger)TGUpdateInboxHighWater) {
+		BOOL below = NO;
+		while (!below && self.running)
+			below = [self.updateInbox waitUntilBelowHighWaterBefore:[NSDate dateWithTimeIntervalSinceNow:0.25]];
+	}
 }
 
 - (void)drainInbox {

@@ -43,7 +43,6 @@
 #import "TGChatInputTextView.h"
 #import "TGReplySwipeRecognizer.h"
 
-extern const NSTimeInterval kDeferredActionDelay;
 extern const NSTimeInterval kTranscriptFallbackDelay;
 extern const CGFloat kInputHeight;
 extern const CGFloat kPadH;
@@ -937,6 +936,8 @@ BOOL TGChatIsPad(void);
 - (NSInteger)mediaSelfDestruct;
 - (void)clearMediaSelfDestruct;
 - (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
+																							 afterSend:(void (^)(void))afterSend;
 - (void)runEffectPickerIndex:(NSInteger)index;
 - (BOOL)allowsMessageEffects;
 - (void)showEffectPicker;

@@ -85,7 +85,6 @@
 #import "TGSettingsService.h"
 #import "TGChatService.h"
 
-const NSTimeInterval kDeferredActionDelay = 1.0;
 const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 const CGFloat kInputHeight = 43.0f;
 const CGFloat kFloatingButtonSide = 36.0f;
