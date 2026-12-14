@@ -449,7 +449,7 @@
 					 }
 						  target:self];
 	self.currentActionSheet = sheet;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self.extraButton convertRect:self.extraButton.bounds toView:self.view] inView:self.view];
 }
 
 - (void)confirmAccountDeletion {
