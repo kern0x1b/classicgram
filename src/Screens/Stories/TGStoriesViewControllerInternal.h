@@ -6,6 +6,7 @@
 @class TDStory;
 @class TDReportStoryResult;
 @class TDReportStoryResultOptionRequired;
+@class TGStoryPoster;
 
 @interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
@@ -160,7 +161,7 @@
 
 - (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate;
 
-- (NSDictionary *)posterEntryForCurrentChat;
+- (TGStoryPoster *)posterEntryForCurrentChat;
 
 - (void)discoverPosters;
 
