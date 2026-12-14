@@ -45,6 +45,14 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 @property (nonatomic, strong) TGTableFingerprintData *fingerprintData;
 @end
 
+@interface TGSecretChatViewController ()
+@property (nonatomic, assign) BOOL secretChatReady;
+@property (nonatomic, assign) BOOL ttlKnown;
+@property (nonatomic, assign) NSInteger defaultTtl;
+@property (nonatomic, assign) BOOL defaultTtlKnown;
+@property (nonatomic, assign) BOOL defaultTtlFailed;
+@end
+
 @implementation TGSecretChatViewController
 
 - (id)init {

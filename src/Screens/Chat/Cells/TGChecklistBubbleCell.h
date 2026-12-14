@@ -8,6 +8,5 @@
 
 
 @property (nonatomic, readonly) NSUInteger taskCount;
-- (TGChecklistTaskRowView *)taskAtIndex:(NSUInteger)index;
 
 @end

@@ -9,14 +9,8 @@
 
 @property (nonatomic, weak) id<TGBubbleCellDelegate> delegate;
 
-@property (nonatomic, strong, readonly) UIView *dayPlate;
 @property (nonatomic, strong, readonly) UILabel *dayLabel;
 @property (nonatomic, strong, readonly) UIButton *dayHit;
-@property (nonatomic, strong, readonly) UIView *unreadStrip;
-@property (nonatomic, strong, readonly) UIView *unreadTopLine;
-@property (nonatomic, strong, readonly) UIView *unreadBottomLine;
-@property (nonatomic, strong, readonly) UILabel *unreadLabel;
-@property (nonatomic, strong, readonly) UIImageView *unreadArrow;
 @property (nonatomic, strong, readonly) UIImageView *selectionCheck;
 
 @property (nonatomic, assign) NSInteger appliedRow;

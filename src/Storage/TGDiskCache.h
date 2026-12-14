@@ -18,9 +18,6 @@ extern NSString *const TGDiskCacheAccountScopeChangedNotification;
 + (void)storeImage:(UIImage *)image forKey:(NSString *)key;
 + (void)clearImages;
 
-+ (void)protectPath:(NSString *)path;
-+ (void)applyProtection:(NSString *)protection toPath:(NSString *)path;
-+ (void)applyProtection:(NSString *)protection toTreeAtPath:(NSString *)path;
 + (void)releaseDatabaseProtectionAtPath:(NSString *)path;
 + (void)reassertDatabaseProtectionAtPath:(NSString *)path;
 + (BOOL)writeData:(NSData *)data toProtectedPath:(NSString *)path;

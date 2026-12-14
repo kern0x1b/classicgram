@@ -20,6 +20,14 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 @property (nonatomic, strong) TGFileDetailsListBridge *list;
 @end
 
+@interface TGFileDetailsViewController ()
+@property (nonatomic, assign) long long prefixSize;
+@property (nonatomic, copy) NSString *exportPath;
+@property (nonatomic, strong) NSFileHandle *exportHandle;
+@property (nonatomic, assign) long long exportOffset;
+@property (nonatomic, assign) long long exportTotal;
+@end
+
 @implementation TGFileDetailsViewController
 
 - (instancetype)init {

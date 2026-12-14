@@ -7,7 +7,6 @@
 @interface TGStickerTile : UIControl <TGReusableView>
 
 @property (nonatomic, strong) NSString *reuseIdentifier;
-@property (nonatomic, strong) UIImageView *pressPlate;
 @property (nonatomic, strong) UIImageView *imageView;
 @property (nonatomic, strong) UILabel *emojiLabel;
 @property (nonatomic, strong) TDSticker *sticker;

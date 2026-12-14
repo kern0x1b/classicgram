@@ -76,7 +76,6 @@ typedef NS_ENUM(NSInteger, TGMessageSendState) {
 @property (nonatomic, readonly) BOOL viewOnce;
 @property (nonatomic, readonly) NSInteger destructTimer;
 @property (nonatomic, readonly) NSTimeInterval destructIn;
-@property (nonatomic, readonly) BOOL secretMedia;
 @property (nonatomic, readonly) BOOL spoiler;
 
 @property (nonatomic, readonly, copy) NSString *factCheckText;

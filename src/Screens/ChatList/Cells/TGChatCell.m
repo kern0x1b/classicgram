@@ -45,6 +45,10 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	return cache;
 }
 
+@interface TGChatCell ()
+@property (nonatomic, readonly) BOOL swipeActionsVisible;
+@end
+
 @implementation TGChatCell {
 	NSMutableArray *_swipeButtons;
 	BOOL _swipeActionsVisible;

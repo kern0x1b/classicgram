@@ -35,6 +35,11 @@ NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 @interface TGMusicPlayer () <AVAudioPlayerDelegate>
 @end
 
+@interface TGMusicPlayer ()
++ (NSDictionary *)trackFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
+- (void)seekToSeconds:(NSTimeInterval)seconds;
+@end
+
 @implementation TGMusicPlayer {
 	TGMusicQueue *_queue;
 	AVAudioPlayer *_player;

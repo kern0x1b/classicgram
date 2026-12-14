@@ -1,5 +1,9 @@
 #import "TGMediaPageView.h"
 
+@interface TGMediaPageView ()
+- (void)centerContents;
+@end
+
 @implementation TGMediaPageView
 
 - (id)initWithFrame:(CGRect)frame {

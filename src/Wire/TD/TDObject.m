@@ -7,6 +7,11 @@
 @property (nonatomic, assign) BOOL unknownObject;
 @end
 
+@interface TDObject ()
++ (BOOL)isAbstract;
+- (instancetype)initWithUnknownJSON:(NSDictionary *)json;
+@end
+
 @implementation TDObject
 
 + (BOOL)isAbstract {

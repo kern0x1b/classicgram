@@ -270,6 +270,13 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 
 @end
 
+@interface TGLocalization ()
+- (void)loadInstalledPack;
+- (NSString *)installedPackId;
+- (NSString *)installedPackPluralCode;
+- (id)localizedValueForKey:(NSString *)key;
+@end
+
 @implementation TGLocalization
 
 + (instancetype)shared {

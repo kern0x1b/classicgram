@@ -86,6 +86,10 @@ static const TGDeviceRow *TGFindDevice(void) {
 	return found;
 }
 
+@interface TGDevice ()
++ (double)maximumIOS;
+@end
+
 @implementation TGDevice
 
 + (NSString *)machine {

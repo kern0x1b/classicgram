@@ -13,7 +13,6 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSString *)tdTypeName;
 
 - (instancetype)initWithJSON:(NSDictionary *)json;
-- (instancetype)initWithUnknownJSON:(NSDictionary *)json;
 - (NSDictionary *)jsonRepresentation;
 
 @end

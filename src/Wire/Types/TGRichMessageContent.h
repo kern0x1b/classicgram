@@ -2,9 +2,6 @@
 
 @interface TGRichMessageContent : TGMessageContent
 
-@property (nonatomic, readonly, copy) NSArray *rawBlocks;
-@property (nonatomic, readonly) BOOL fullView;
-@property (nonatomic, readonly) BOOL rightToLeft;
 @property (nonatomic, readonly, copy) NSString *kicker;
 @property (nonatomic, readonly, copy) NSString *title;
 @property (nonatomic, readonly, copy) NSString *subtitle;
