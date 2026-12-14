@@ -275,7 +275,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	self.splitMaster = master;
 
 	self.detailNav = [[UINavigationController alloc]
-		initWithRootViewController:[[TGDetailPlaceholderViewController alloc] init]];
+		initWithRootViewController:TGDetailPlaceholderController()];
 	self.detailNav.delegate = self;
 	[[TGTheme shared] styleNavigationBar:self.detailNav.navigationBar];
 
@@ -365,7 +365,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 }
 
 - (BOOL)detailRootNeedsCloseButton:(UIViewController *)controller {
-	if (!controller || [controller isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (!controller || TGIsDetailPlaceholder(controller))
 		return NO;
 	return [self.detailNav.viewControllers firstObject] == controller;
 }
@@ -431,7 +431,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 		return NO;
 	[self dismissMasterPopover];
 	UIViewController *root = [self.detailNav.viewControllers firstObject];
-	if ([root isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (TGIsDetailPlaceholder(root))
 		return [self presentInDetail:controller];
 	[self.detailNav pushViewController:controller animated:YES];
 	[self restyleDetailNavigationBar];
@@ -449,7 +449,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	}
 	if (!self.splitController)
 		return;
-	[self presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+	[self presentInDetail:TGDetailPlaceholderController()];
 }
 
 + (void)showDetailEmptyState {
@@ -601,7 +601,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 	[self selectTab:selected];
 
 	if ([TGDevice isPadIdiom] && [RootViewController detailNavigationController])
-		[RootViewController presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+		[RootViewController presentInDetail:TGDetailPlaceholderController()];
 }
 
 - (void)freezeStateChanged {
