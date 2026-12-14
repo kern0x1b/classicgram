@@ -218,9 +218,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 }
 
 - (UIView *)openMenuViewInHost:(UIView *)host {
-	Class menuClass = NSClassFromString(@"TGPopupMenu");
-	if (menuClass == Nil)
-		return nil;
+	Class menuClass = [TGPopupMenu class];
 	for (UIView *view in [host.subviews reverseObjectEnumerator]) {
 		if ([view isKindOfClass:menuClass])
 			return view;

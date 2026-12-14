@@ -190,7 +190,7 @@ What no longer persists, per operation: `viewMessages` (the unread count stays),
 
 Screen-level expectations are out of the demo. Which screen shows which break is checked by the look checks and the app's own tests.
 
-`TGDemoRefuseOutwardAction` (`demo/app`) stays app-side. Its guards are derived from `x-fake-effect` once that annotation is used by the app's own generator.
+The outward functions in `src/Utilities/TGFlavorHooks.h` (demo implementation in `demo/app`) stay app-side. Its guards are derived from `x-fake-effect` once that annotation is used by the app's own generator.
 
 What the fake proves: the app decodes and routes answers and updates built from our pinned `td_api.tl` (1.8.67). It does not prove that the TDLib binary on the device speaks that schema, and it does not prove the server's behaviour: ordering under load, flood waits, error codes beyond those returned, and updates a real account would receive. Screen-level correctness needs the look checks and a device run.
 
@@ -218,7 +218,7 @@ Decided by the coordinator:
 1. Write answers: `ok` with no change for `ok` results; error 403 for object results.
 2. Unannotated mocked functions: a generated explicit 501, `demo: <type> is not mocked`. Never a static answer.
 3. The Lua budget is not a hard 1,200; keep it as small as the KEPT list allows; check scripts count.
-4. `TGDemoRefuseOutwardAction` stays app-side for now.
+4. The outward functions in `src/Utilities/TGFlavorHooks.h` stay app-side for now.
 5. `xmake-requires.lock` is never committed.
 6. L1 for Classicgram; L2 is a later option for libraries that are not update-driven, not part of this work.
 7. The overlay is `tdlib/fake.json` now, moving to `adapters/tdlib/fake.json` with bindback's G3.

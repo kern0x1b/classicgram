@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGQRViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
@@ -431,11 +429,7 @@
 			return;
 		}
 		if (url && [[UIApplication sharedApplication] canOpenURL:url]) {
-#ifdef TG_DEMO
-			TGDemoRefuseOutwardAction();
-#else
-			[[UIApplication sharedApplication] openURL:url];
-#endif
+			TGOutwardOpenURL(url);
 			return;
 		}
 	}
