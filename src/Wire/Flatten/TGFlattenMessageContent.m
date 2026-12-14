@@ -27,11 +27,11 @@ TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
 	return [[TDMessageSelfDestructTypeTimer alloc] initWithSelfDestructTime:(int32_t)seconds];
 }
 
-BOOL TGMCHasMediaInfo(NSDictionary *message) {
-	NSDictionary *content = TGFMCDict(TGFlattenDictOf(message)[@"content"]);
-	if (![TGFlattenCollectionOf(content) count])
+BOOL TGMCHasMediaInfo(TDMessage *message) {
+	TDMessageContent *content = message.content;
+	if (!content)
 		return NO;
-	switch (TDMessageContentKindForTypeName(TDTypeNameOf(content))) {
+	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
 		case TDMessageContentKindMessageVideo:
 		case TDMessageContentKindMessageAnimation:

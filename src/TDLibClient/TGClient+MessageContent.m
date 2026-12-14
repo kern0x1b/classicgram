@@ -239,10 +239,10 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					inChat:(int64_t)chatId
 				completion:(void (^)(BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		completion:^(NSDictionary *result) {
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
 				return;
-			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
+			completion(!error && TGMCHasMediaInfo(message));
 		}];
 }
 
