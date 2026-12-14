@@ -221,7 +221,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 			[self exportCopy];
 	} else if ([identifier isEqualToString:@"action_priority"]) {
 		if (self.fileId > 0 && !self.busy)
-			[self askPriority];
+			[self askPriorityWithAnchor:[self rectForRowWithIdentifier:[@"actions_" stringByAppendingString:identifier]]];
 	} else if ([identifier isEqualToString:@"action_fetch"]) {
 		if (self.fileId > 0 && !self.busy)
 			[self fetchAgain];
@@ -256,7 +256,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 #pragma mark - priority
 
-- (void)askPriority {
+- (void)askPriorityWithAnchor:(CGRect)anchor {
 	self.sheetActions = @[ @(32), @(16), @(1) ];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -267,7 +267,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
