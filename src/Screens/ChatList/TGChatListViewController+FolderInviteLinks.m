@@ -278,7 +278,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 						  	if (!innerSelf)
 						  		return;
 						  	if (error) {
-						  		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+						  		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:TGStr_ChatList_Context_MarkAsReadFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  		return;
 						  	}
 						  	[innerSelf reload];
@@ -907,7 +907,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:TGStr_ChatList_Context_MarkAsReadFailed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
