@@ -369,7 +369,8 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)deleteFolderWithIdentifier:(NSNumber *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue completion:^(NSArray *leaveChatIds, TDError *offerError) {
+	CGRect rect = [self rectForRowWithIdentifier:[NSString stringWithFormat:@"folders_folder.%@", identifier]];
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue fromRect:rect inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *offerError) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

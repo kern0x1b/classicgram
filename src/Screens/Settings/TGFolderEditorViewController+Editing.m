@@ -299,8 +299,9 @@
 
 - (void)offerToLeaveChatsThenDelete {
 	NSInteger identifier = self.folderId;
+	CGRect rect = [self rectForStableIdentifier:@"delete"];
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds, TDError *error) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier fromRect:rect inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *error) {
 		if (error) {
 			[TGFolderSupport showFolderErrorAlert:error];
 			return;
