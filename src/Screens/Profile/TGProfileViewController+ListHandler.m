@@ -6,6 +6,7 @@
 #import "TGProfileModels.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGStoryPostChat.h"
 #import "TGNotificationCatalog.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"

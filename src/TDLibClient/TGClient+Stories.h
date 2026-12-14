@@ -11,6 +11,7 @@
 @class TGStoryViewer;
 @class TGNotificationException;
 @class TGStoryGraph;
+@class TGStoryPostChat;
 @class TDInputStoryArea;
 @class TGStatisticsGraph;
 @class TGStoryAlbumItem;

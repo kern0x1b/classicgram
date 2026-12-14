@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStoryService.h"
+#import "TGStoryPostChat.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
 #import "TGAccountInfoService.h"
@@ -148,13 +149,13 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 						  TGStoryComposer *strongSelf = weakSelf;
 						  if (strongSelf == nil)
 							  return;
-						  NSNumber *identifier = [byTitle objectForKey:action];
-						  if (identifier == nil) {
+						  TGStoryPostChat *chat = [byTitle objectForKey:action];
+						  if (chat == nil) {
 							  if (!reopened)
 								  [strongSelf finishPosted:NO];
 							  return;
 						  }
-						  [strongSelf checkChat:(int64_t)[identifier longLongValue]];
+						  [strongSelf checkChat:chat.chatId];
 					  }
 						   target:self];
 	UIView *chooserAnchorView = (_options != nil ? _options.view : _host.view);
