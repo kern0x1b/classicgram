@@ -769,6 +769,7 @@ check("dead-declarations", {"xmake", "lua", "tools/lint/lint.lua","dead-declarat
 check("tdlib-type-names", {"xmake", "lua", "tools/lint/lint.lua","tdlib-type-names", "src"}, implementation)
 check("tdlib-request-fields", {"xmake", "lua", "tools/lint/lint.lua","tdlib-request-fields"}, wire)
 check("tdlib-int64-reads", {"xmake", "lua", "tools/lint/lint.lua","tdlib-int64-reads"}, wire)
+check("tdlib-raw-access", {"xmake", "lua", "tools/lint/lint.lua","tdlib-raw-access", "src"}, headers_and_implementation)
 check("topic-threading", {"xmake", "lua", "tools/lint/lint.lua","topic-threading", "src"}, wire)
 check("text-truncation", {"xmake", "lua", "tools/lint/lint.lua","text-truncation", "src"}, implementation)
 check("navbar-buttons", {"xmake", "lua", "tools/lint/lint.lua","navbar-buttons", "src"}, implementation)

@@ -2153,6 +2153,7 @@ ReportPeer.ReasonSpam
 ReportPeer.ReasonUnrelatedLocation
 ReportPeer.ReasonViolence
 ReportPeer.Report
+Request.TimedOut
 Resolve.ChannelErrorNotFound
 Resolve.ErrorNotFound
 RichTextPreview.Music
