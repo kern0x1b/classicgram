@@ -42,6 +42,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGContactsService.h"
 #import "TGChatService.h"
 #import "TGMessageService.h"
+#import "TGMessageBubbleRules.h"
+#import "TGRichTextMessagePalette.h"
 
 @implementation TGChatViewController (LayoutBridge)
 
@@ -502,44 +504,40 @@ UIColor *TGSenderColour(int64_t userId) {
 }
 
 - (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
-	if (m.forwardFrom.length == 0)
-		return NO;
-
-	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
-		return NO;
-
-	if ([m.message.forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
-		return m.forwardChatId != 0 && m.forwardMessageId != 0;
-
-	if (m.forwardUserId != 0)
-		return YES;
-
-	return m.forwardChatId != 0;
+	TGMessageForwardOriginFacts facts = {
+		.hasForwardFrom = m.forwardFrom.length > 0,
+		.originHidden = [m.message.forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class],
+		.originChannel = [m.message.forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class],
+		.hasForwardUser = m.forwardUserId != 0,
+		.hasForwardChat = m.forwardChatId != 0,
+		.hasForwardMessage = m.forwardMessageId != 0,
+	};
+	return TGMessageForwardOriginIsReachable(facts);
 }
 
 - (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m {
-	if (!m.forwardFrom.length)
-		return NO;
-	if (self.chatId != [TGSettingsService savedMessagesChatId])
-		return NO;
-	return m.forwardUserId != 0 || m.forwardChatId != 0;
+	TGMessageForwardAvatarFacts facts = {
+		.hasForwardFrom = m.forwardFrom.length > 0,
+		.inSavedMessages = self.chatId == [TGSettingsService savedMessagesChatId],
+		.hasForwardUser = m.forwardUserId != 0,
+		.hasForwardChat = m.forwardChatId != 0,
+	};
+	return TGMessageRowCarriesForwardAvatar(facts);
 }
 
 - (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m {
 	BOOL outgoing = m.message.isOutgoing;
-	BOOL indented = NO;
-	if (!outgoing) {
-		if (self.group) {
-			int64_t senderChatId = TGMessageSenderChatId(m);
-			BOOL isChannelPost = m.message.isChannelPost;
-			NSString *senderName = (senderChatId != 0 && !isChannelPost)
-				? [TGChatService cachedTitleForChatId:senderChatId]
-				: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
-			indented = senderName.length > 0;
-		} else {
-			indented = [self rowCarriesForwardAvatar:m];
-		}
+	BOOL senderNameKnown = NO;
+	if (!outgoing && self.group) {
+		int64_t senderChatId = TGMessageSenderChatId(m);
+		BOOL isChannelPost = m.message.isChannelPost;
+		NSString *senderName = (senderChatId != 0 && !isChannelPost)
+			? [TGChatService cachedTitleForChatId:senderChatId]
+			: [TGContactsService nameForUserId:TGMessageSenderUserId(m)];
+		senderNameKnown = senderName.length > 0;
 	}
+	BOOL indented = TGMessageBubbleIndented(outgoing, self.group, senderNameKnown,
+		[self rowCarriesForwardAvatar:m]);
 	TGMessageBubbleWidthInputs inputs = {
 		outgoing,
 		indented,
@@ -571,36 +569,37 @@ UIColor *TGSenderColour(int64_t userId) {
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
 
+static TGMessageBubbleTextFacts TGBubbleTextFactsFor(TGChatViewController *controller, TGMessagePresentation *m) {
+	NSString *typeName = m.message.content.typeName;
+	TGMessageBubbleTextFacts facts = {
+		.burnLabel = TGBurnLabelText(m).length > 0,
+		.sticker = [controller messageIsSticker:m],
+		.location = [typeName isEqualToString:@"messageLocation"],
+		.liveLocation = [typeName isEqualToString:@"messageLiveLocation"],
+		.liveCountdown = TGLiveLocationLineText(m).length > 0,
+	};
+	return facts;
+}
+
 - (NSString *)bubbleTextFor:(TGMessagePresentation *)m {
 	NSString *burn = TGBurnLabelText(m);
 	if (burn.length)
 		return burn;
-	if ([self messageIsSticker:m])
+	TGMessageBubbleTextFacts facts = TGBubbleTextFactsFor(self, m);
+	if (TGMessageBubbleTextIsHidden(facts))
 		return nil;
-	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
-		return nil;
-	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"]) {
+	if (facts.liveLocation && facts.liveCountdown) {
 		NSString *countdown = TGLiveLocationLineText(m);
 		NSString *caption = [self textOf:m];
-		if (countdown.length)
-			return [NSString stringWithFormat:@"%@\n%@",
-				caption.length ? caption : TGStr_Message_LiveLocation(), countdown];
+		return [NSString stringWithFormat:@"%@\n%@",
+			caption.length ? caption : TGStr_Message_LiveLocation(), countdown];
 	}
 	NSString *withFactCheck = TGAppendingFactCheck([self textOf:m], m, NULL);
 	return TGAppendingSuggestedPost(withFactCheck, m, NULL);
 }
 
 - (BOOL)bubbleTextUsesPlainMessageText:(TGMessagePresentation *)m {
-	if (TGBurnLabelText(m).length)
-		return NO;
-	if ([self messageIsSticker:m])
-		return NO;
-	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
-		return NO;
-	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"] &&
-		TGLiveLocationLineText(m).length)
-		return NO;
-	return YES;
+	return TGMessageBubbleTextIsPlainMessage(TGBubbleTextFactsFor(self, m));
 }
 
 - (NSArray<TDTextEntity *> *)entitiesOf:(TGMessagePresentation *)m {
@@ -642,16 +641,9 @@ UIColor *TGSenderColour(int64_t userId) {
 }
 
 - (TGRichTextPalette *)bodyPaletteFor:(TGMessagePresentation *)m {
-	TGTheme *theme = [TGTheme shared];
-	UIColor *ink = TGMessageBodyColour();
-	UIColor *accent = TGActiveChatThemeAccentColour(self.chatId) ?: [theme accentColour];
-	TGRichTextPalette *palette =
-		[TGRichTextPalette paletteWithFont:[self bodyFontFor:m]
-									colour:ink
-								linkColour:TGMessageLinkColour()
-							  accentColour:accent];
-	palette.codeBackgroundColour = [UIColor colorWithWhite:0.0f alpha:0.07f];
-	return palette;
+	UIColor *accent = TGActiveChatThemeAccentColour(self.chatId) ?: [[TGTheme shared] accentColour];
+	return TGRichTextMessageBodyPalette([self bodyFontFor:m], TGMessageBodyColour(),
+		TGMessageLinkColour(), accent);
 }
 
 - (CGFloat)bodyMaxWidthFor:(TGMessagePresentation *)m mosaic:(CGSize)mosaic picture:(CGSize)picture {
