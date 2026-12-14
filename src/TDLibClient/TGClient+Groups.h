@@ -54,6 +54,19 @@ NS_ASSUME_NONNULL_BEGIN
 	 revokeMessages:(BOOL)revokeMessages
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
+- (void)dismissAdministrator:(int64_t)userId
+					 inGroup:(int64_t)chatId
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+
+- (void)setMemberRestricted:(int64_t)userId
+					inGroup:(int64_t)chatId
+				permissions:(TDChatPermissions *)permissions
+				 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+
+- (void)setMemberLeft:(int64_t)userId
+			  inGroup:(int64_t)chatId
+		   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+
 #pragma mark - administrators
 
 - (void)administratorsInGroup:(int64_t)chatId

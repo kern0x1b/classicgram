@@ -406,6 +406,34 @@ static NSString *TGString(id value) {
 		completion:completion];
 }
 
+- (void)dismissAdministrator:(int64_t)userId
+					 inGroup:(int64_t)chatId
+				  completion:(void (^)(TDError *error))completion {
+	[self grp_setStatus:[[TDChatMemberStatusMember alloc] initWithMemberUntilDate:0]
+				 ofUser:userId
+				inGroup:chatId
+			 completion:completion];
+}
+
+- (void)setMemberRestricted:(int64_t)userId
+					inGroup:(int64_t)chatId
+				permissions:(TDChatPermissions *)permissions
+				 completion:(void (^)(TDError *error))completion {
+	[self grp_setStatus:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:0 permissions:permissions]
+				 ofUser:userId
+				inGroup:chatId
+			 completion:completion];
+}
+
+- (void)setMemberLeft:(int64_t)userId
+			  inGroup:(int64_t)chatId
+		   completion:(void (^)(TDError *error))completion {
+	[self grp_setStatus:[[TDChatMemberStatusLeft alloc] init]
+				 ofUser:userId
+				inGroup:chatId
+			 completion:completion];
+}
+
 #pragma mark - administrators
 
 - (void)administratorsInGroup:(int64_t)chatId
