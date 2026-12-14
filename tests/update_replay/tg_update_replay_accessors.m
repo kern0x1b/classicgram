@@ -132,7 +132,7 @@ static void TGReplayAddChatDerivations(NSMutableArray *list) {
 		return @(TGChatIsMuted([c chatForId:i], 0));
 	});
 	TGReplayAdd(list, @"TGChatNotificationScope", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
-		return TGChatNotificationScope([c chatForId:i]);
+		return @(TGChatNotificationScope([c chatForId:i]));
 	});
 	TGReplayAdd(list, @"TGChatIsPublicServiceAnnouncement", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return @(TGChatIsPublicServiceAnnouncement([c chatForId:i]));

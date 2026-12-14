@@ -14,6 +14,7 @@
 #import "TGChatNotificationDraft.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
+#import "TGNotificationScope.h"
 
 NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
@@ -149,28 +150,18 @@ static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
 }
 
-static TDError *TGNotificationScopeFailure(NSString *scope, NSString *reason) {
-	NSString *message = [NSString stringWithFormat:@"notification scope %@ %@", scope, reason];
+static TDError *TGNotificationScopeFailure(TDNotificationSettingsScopeKind scope, NSString *reason) {
+	NSString *message = [NSString stringWithFormat:@"notification scope %@ %@", TGNotificationScopeName(scope), reason];
 	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
-}
-
-static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *scope) {
-	if ([scope isEqualToString:@"private"])
-		return [[TDNotificationSettingsScopePrivateChats alloc] init];
-	if ([scope isEqualToString:@"groups"])
-		return [[TDNotificationSettingsScopeGroupChats alloc] init];
-	if ([scope isEqualToString:@"channels"])
-		return [[TDNotificationSettingsScopeChannelChats alloc] init];
-	return nil;
 }
 
 @implementation TGClient (Notifications)
 
 #pragma mark - scope settings
 
-- (void)notificationSettingsForScope:(NSString *)scope
+- (void)notificationSettingsForScope:(TDNotificationSettingsScopeKind)scope
 						  completion:(void (^)(TDScopeNotificationSettings *, TDError *))completion {
-	TDNotificationSettingsScope *typed = TGNotificationSettingsScopeNamed(scope);
+	TDNotificationSettingsScope *typed = TGNotificationScopeObject(scope);
 	if (!typed) {
 		if (completion)
 			completion(nil, TGNotificationScopeFailure(scope, @"is unknown"));
@@ -192,10 +183,10 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 		}];
 }
 
-- (void)writeScope:(NSString *)scope
+- (void)writeScope:(TDNotificationSettingsScopeKind)scope
 		  settings:(TDScopeNotificationSettings *)settings
 		completion:(nullable void (^)(TDError *error))completion {
-	[self sendFunction:[[TDSetScopeNotificationSettings alloc] initWithScope:TGNotificationSettingsScopeNamed(scope)
+	[self sendFunction:[[TDSetScopeNotificationSettings alloc] initWithScope:TGNotificationScopeObject(scope)
 														notificationSettings:settings]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
@@ -203,7 +194,7 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 		}];
 }
 
-- (void)updateScope:(NSString *)scope
+- (void)updateScope:(TDNotificationSettingsScopeKind)scope
 			   edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
@@ -287,7 +278,7 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 #pragma mark - exceptions
 
-- (void)notificationExceptionsForScope:(NSString *)scope
+- (void)notificationExceptionsForScope:(TDNotificationSettingsScopeKind)scope
 						  compareSound:(BOOL)compareSound
 							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
@@ -334,13 +325,10 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 				   }];
 		}
 	};
-	TDNotificationSettingsScope *typed = nil;
-	if (scope.length) {
-		typed = TGNotificationSettingsScopeNamed(scope);
-		if (!typed) {
-			done(@[], TGNotificationScopeFailure(scope, @"is unknown"));
-			return;
-		}
+	TDNotificationSettingsScope *typed = TGNotificationScopeObject(scope);
+	if (!typed) {
+		done(@[], TGNotificationScopeFailure(scope, @"is unknown"));
+		return;
 	}
 	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
 		typedCompletion:^(TDChats *chats, TDError *error) {

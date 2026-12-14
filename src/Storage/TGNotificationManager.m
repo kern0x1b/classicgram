@@ -517,20 +517,20 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	TDChat *chat = [tg chatInfoForId:chatId];
 	if (!chat)
 		return;
-	NSNumber *scopeDefault = tg.scopeMuteForByScope[TGChatNotificationScope(chat)];
+	NSNumber *scopeDefault = tg.scopeMuteForByScope[@(TGChatNotificationScope(chat))];
 	if (!TGEffectiveChatMuted(settings.useDefaultMuteFor, settings.muteFor, scopeDefault.longLongValue))
 		return;
 	[self clearNotificationsForChat:chatId];
 }
 
 - (void)handleScopeNotificationSettingsChange:(TGScopeNotificationSettingsDidChangePayload *)payload {
-	NSString *scope = payload.scope;
+	TDNotificationSettingsScopeKind scope = (TDNotificationSettingsScopeKind)payload.scope;
 	TGClient *tg = [TGClient shared];
-	NSNumber *scopeDefault = tg.scopeMuteForByScope[scope];
+	NSNumber *scopeDefault = tg.scopeMuteForByScope[@(scope)];
 	for (TDChat *chat in [tg.chatsById.allValues copy]) {
 		if (!chat.notificationSettings.useDefaultMuteFor)
 			continue;
-		if (![TGChatNotificationScope(chat) isEqualToString:scope])
+		if (TGChatNotificationScope(chat) != scope)
 			continue;
 		if (!TGChatIsMuted(chat, scopeDefault.longLongValue))
 			continue;
