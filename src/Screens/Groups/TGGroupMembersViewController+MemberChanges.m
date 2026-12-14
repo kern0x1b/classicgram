@@ -35,7 +35,7 @@
 
 - (void)runDismiss:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService dismissAdministratorWithChatId:self.chatId userId:userId completion:^(TDError *error) {
+	[TGGroupService dismissAdministrator:userId inGroup:self.chatId completion:^(TDError *error) {
 		TGGroupMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -56,10 +56,7 @@
 								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
 								   return;
 							   }
-							   [TGGroupService setMemberRestrictedWithChatId:strongSelf.chatId
-																	  userId:userId
-																 permissions:permissions
-																  completion:^(TDError *error) {
+							   [TGGroupService setMemberRestricted:userId inGroup:strongSelf.chatId permissions:permissions completion:^(TDError *error) {
 										   TGGroupMembersViewController *innerSelf = weakSelf;
 										   if (!innerSelf)
 											   return;
@@ -71,7 +68,7 @@
 
 - (void)runUnban:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService setMemberLeftWithChatId:self.chatId userId:userId completion:^(TDError *error) {
+	[TGGroupService setMemberLeft:userId inGroup:self.chatId completion:^(TDError *error) {
 		TGGroupMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -83,7 +80,7 @@
 
 - (void)runRemove:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService setMemberLeftWithChatId:self.chatId userId:userId completion:^(TDError *error) {
+	[TGGroupService setMemberLeft:userId inGroup:self.chatId completion:^(TDError *error) {
 		TGGroupMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -95,7 +92,7 @@
 
 - (void)runDeleteMessages:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService deleteMessagesFromMemberWithChatId:self.chatId userId:userId completion:^(TDError *error) {
+	[TGGroupService deleteMessagesFromUser:userId inChat:self.chatId completion:^(TDError *error) {
 		TGGroupMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -104,4 +101,5 @@
 					   userId:userId];
 	}];
 }
+
 @end
