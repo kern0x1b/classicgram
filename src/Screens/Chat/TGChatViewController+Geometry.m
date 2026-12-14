@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TDLib.h"
 #import "TGClient+Private.h"
 #import "TGChatOpenAnchor.h"
@@ -824,7 +825,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 				 width:maxW
 			  maxLines:0
 			 alignment:alignment
-		expandedBlocks:expanded];
+		expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new]];
 	if (messageId && layout) {
 		[self.bodyLayoutOrder removeObject:messageId];
 		[self.bodyLayoutOrder addObject:messageId];

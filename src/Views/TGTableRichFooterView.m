@@ -1,5 +1,6 @@
 #import "TGTableRichFooterView.h"
 #import "TGRichText.h"
+#import "TGCustomEmojiImageSource.h"
 
 static const CGFloat kTGTableRichFooterInsetX = 15;
 static const CGFloat kTGTableRichFooterInsetY = 7;
@@ -14,7 +15,7 @@ static TGRichTextLayout *TGTableRichFooterLayout(NSAttributedString *text, CGFlo
 									  width:TGTableRichFooterContentWidth(width)
 								   maxLines:0
 								  alignment:NSTextAlignmentLeft
-							 expandedBlocks:nil];
+							 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 }
 
 CGFloat TGTableRichFooterHeight(NSAttributedString *text, CGFloat width) {

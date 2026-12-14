@@ -1,9 +1,5 @@
 #import <UIKit/UIKit.h>
 
-void TGRichTextSetCustomEmojiImageProvider(UIImage * (^provider)(long long customEmojiId));
-void TGRichTextSetCustomEmojiImageRequester(void (^requester)(long long customEmojiId));
-UIImage *TGRichTextCustomEmojiImage(long long customEmojiId);
-void TGRichTextRequestCustomEmojiImage(long long customEmojiId);
 #import <CoreText/CoreText.h>
 
 extern NSString *const TGRichLinkAttribute;
@@ -18,6 +14,13 @@ extern NSString *const TGRichLinkValueKey;
 
 #import "TGRichTextPalette.h"
 
+@protocol TGRichTextCustomEmojiSource <NSObject>
+
+- (UIImage *)imageForCustomEmojiId:(long long)customEmojiId;
+- (void)requestImageForCustomEmojiId:(long long)customEmojiId;
+
+@end
+
 @class TDTextEntity;
 
 NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *entities,
@@ -30,7 +33,8 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 							   width:(CGFloat)width
 							maxLines:(NSInteger)maxLines
 						   alignment:(NSTextAlignment)alignment
-					  expandedBlocks:(NSSet *)expandedBlocks;
+					  expandedBlocks:(NSSet *)expandedBlocks
+						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource;
 
 @property (nonatomic, readonly) CGSize size;
 @property (nonatomic, readonly) BOOL carriesSpoilers;

@@ -1,4 +1,5 @@
 #import "TGInstantViewItemBuilder.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGInstantViewController.h"
 #import "TGInstantViewCellCatalogue.h"
 #import "TGLocalization.h"
@@ -112,7 +113,7 @@ static const CGFloat kPreviewBar = 2.0f;
 														  width:bodyFrame.size.width
 													   maxLines:0
 													  alignment:NSTextAlignmentLeft
-												 expandedBlocks:nil];
+												 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 		}
 	}
 

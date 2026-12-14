@@ -2,26 +2,6 @@
 #import "TGEmoji.h"
 #import "TDLib.h"
 
-static UIImage * (^sCustomEmojiImageProvider)(long long) = nil;
-static void (^sCustomEmojiImageRequester)(long long) = nil;
-
-void TGRichTextSetCustomEmojiImageProvider(UIImage * (^provider)(long long customEmojiId)) {
-	sCustomEmojiImageProvider = [provider copy];
-}
-
-UIImage *TGRichTextCustomEmojiImage(long long customEmojiId) {
-	return sCustomEmojiImageProvider ? sCustomEmojiImageProvider(customEmojiId) : nil;
-}
-
-void TGRichTextSetCustomEmojiImageRequester(void (^requester)(long long customEmojiId)) {
-	sCustomEmojiImageRequester = [requester copy];
-}
-
-void TGRichTextRequestCustomEmojiImage(long long customEmojiId) {
-	if (sCustomEmojiImageRequester)
-		sCustomEmojiImageRequester(customEmojiId);
-}
-
 NSString *const TGRichLinkAttribute = @"TGRichLink";
 NSString *const TGRichSpoilerAttribute = @"TGRichSpoiler";
 NSString *const TGRichBlockAttribute = @"TGRichBlock";
@@ -381,6 +361,7 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *ent
 	BOOL _carriesCollapsedBlocks;
 	UIColor *_codeBackground;
 	UIColor *_defaultInk;
+	id<TGRichTextCustomEmojiSource> _emojiSource;
 }
 
 @synthesize size = _size;
@@ -417,7 +398,8 @@ static NSAttributedString *TGRichSubstituteEmoji(NSAttributedString *source) {
 	return out ?: source;
 }
 
-static void TGRichDrawCustomEmojiInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
+static void TGRichDrawCustomEmojiInLine(CTLineRef line, CGFloat left, CGFloat baseline,
+	id<TGRichTextCustomEmojiSource> emojiSource) {
 	CGContextRef context = UIGraphicsGetCurrentContext();
 	if (!context || !line)
 		return;
@@ -432,9 +414,9 @@ static void TGRichDrawCustomEmojiInLine(CTLineRef line, CGFloat left, CGFloat ba
 			continue;
 
 		long long customEmojiId = [idValue longLongValue];
-		UIImage *image = TGRichTextCustomEmojiImage(customEmojiId);
+		UIImage *image = [emojiSource imageForCustomEmojiId:customEmojiId];
 		if (!image) {
-			TGRichTextRequestCustomEmojiImage(customEmojiId);
+			[emojiSource requestImageForCustomEmojiId:customEmojiId];
 			continue;
 		}
 
@@ -648,10 +630,12 @@ static CGFloat TGRichLineAdvance(CTLineRef line, UIFont *base, CGFloat *ascentOu
 							   width:(CGFloat)width
 							maxLines:(NSInteger)maxLines
 						   alignment:(NSTextAlignment)alignment
-					  expandedBlocks:(NSSet *)expandedBlocks {
+					  expandedBlocks:(NSSet *)expandedBlocks
+						  emojiSource:(id<TGRichTextCustomEmojiSource>)emojiSource {
 	if (!text.length || width < 1)
 		return nil;
 	TGRichTextLayout *layout = [[TGRichTextLayout alloc] init];
+	layout->_emojiSource = emojiSource;
 	[layout buildWithText:text width:width maxLines:maxLines alignment:alignment
 		   expandedBlocks:expandedBlocks];
 	return layout;
@@ -1033,7 +1017,7 @@ static CGFloat TGRichLineAdvance(CTLineRef line, UIFont *base, CGFloat *ascentOu
 		CGContextSetTextPosition(context, x, baseline);
 		CTLineDraw(line, context);
 		TGEmojiDrawImagesInLine(line, x, baseline);
-		TGRichDrawCustomEmojiInLine(line, x, baseline);
+		TGRichDrawCustomEmojiInLine(line, x, baseline, _emojiSource);
 	}
 	CGContextRestoreGState(context);
 

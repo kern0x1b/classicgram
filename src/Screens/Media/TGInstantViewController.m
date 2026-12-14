@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGMessageModel.h"
 #import "TGPageBlocks.h"
 #import "TGClient+Contacts.h"
@@ -425,7 +426,7 @@ static const CGFloat kPreviewBar = 2.0f;
 															  width:textWidth
 														   maxLines:0
 														  alignment:NSTextAlignmentLeft
-													 expandedBlocks:nil];
+													 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 		return ceil(layout.size.height) + 11 + top;
 	}
 	CGSize s = [text sizeWithFont:[self fontForBlock:block]
@@ -632,7 +633,7 @@ static const CGFloat kPreviewBar = 2.0f;
 													  width:body.frame.size.width
 												   maxLines:0
 												  alignment:NSTextAlignmentLeft
-											 expandedBlocks:nil];
+											 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]];
 	}
 	return cell;
 }
