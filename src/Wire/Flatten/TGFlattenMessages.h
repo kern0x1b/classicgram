@@ -2,11 +2,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSDictionary * _Nullable TGMsgBrief(NSDictionary * _Nullable m);
-
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName);
 @class TDMessage;
 NSString * _Nullable TGMsgNotificationSoundPath(TDMessage *message);
+NSDictionary * _Nullable TGMsgBrief(TDMessage * _Nullable message);
 
 @class TDMessageSendOptions;
 @class TDTextEntity;

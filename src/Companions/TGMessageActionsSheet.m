@@ -46,7 +46,7 @@ NSString *const TGMessageActionSetNotificationSound = @"setNotificationSound";
 static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 
 static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
-	NSString *text = TGMessageDisappears(message.rawJSON)
+	NSString *text = TGMessageDisappearsTyped(message)
 		? TGDisappearingMediaLabel(message.content)
 		: (TGMessageContentText(message.content).text ?: TGMessageContentCaption(message.content).text);
 	return text.length > 0;

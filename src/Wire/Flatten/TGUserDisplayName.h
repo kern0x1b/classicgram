@@ -1,3 +1,9 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGUserDisplayName(NSDictionary *user);
+@class TDUser;
+
+NS_ASSUME_NONNULL_BEGIN
+
+NSString *TGUserDisplayName(TDUser *_Nullable user);
+
+NS_ASSUME_NONNULL_END

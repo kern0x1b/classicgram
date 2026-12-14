@@ -236,7 +236,7 @@ static void TGReplayAddUserReads(NSMutableArray *list) {
 		return @(c.userRecordsById[@(i)].isContact);
 	});
 	TGReplayAdd(list, @"TGUserDisplayName(rawJSON)", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
-		return TGUserDisplayName(c.userRecordsById[@(i)].rawJSON);
+		return TGUserDisplayName(c.userRecordsById[@(i)]);
 	});
 	TGReplayAdd(list, @"TGActiveUsername", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
 		return TGActiveUsername(c.userRecordsById[@(i)]);

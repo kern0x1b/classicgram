@@ -32,7 +32,7 @@ NSString *TGDirectMessagesPreviewText(TDMessage *message) {
 	TDMessageContent *content = message.content;
 	if (!content)
 		return @"";
-	if (TGMessageDisappears(message.rawJSON)) {
+	if (TGMessageDisappearsTyped(message)) {
 		NSString *disappearing = TGDisappearingMediaLabel(content);
 		if (disappearing)
 			return disappearing;
