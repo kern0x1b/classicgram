@@ -45,6 +45,78 @@
 #import "TGPremiumService.h"
 #import "TGProfileViewController+ManagementRows.h"
 
+NSString *TGProfileManageRowIdentifier(TGProfileManageRow row) {
+	switch (row) {
+		case TGProfileManageRowVideoChat:
+			return @"videochat";
+		case TGProfileManageRowMembers:
+			return @"members";
+		case TGProfileManageRowAdmins:
+			return @"admins";
+		case TGProfileManageRowInviteLinks:
+			return @"links";
+		case TGProfileManageRowAdminLog:
+			return @"events";
+		case TGProfileManageRowTitle:
+			return @"title";
+		case TGProfileManageRowDescription:
+			return @"description";
+		case TGProfileManageRowPhoto:
+			return @"photo";
+		case TGProfileManageRowSimilar:
+			return @"similar";
+		case TGProfileManageRowSignatures:
+			return @"signatures";
+		case TGProfileManageRowAuthors:
+			return @"authors";
+		case TGProfileManageRowDiscussion:
+			return @"discussion";
+		case TGProfileManageRowDirectMessages:
+			return @"directmessages";
+		case TGProfileManageRowAutoTranslate:
+			return @"autotranslate";
+		case TGProfileManageRowProfileTab:
+			return @"channelprofiletab";
+		case TGProfileManageRowChatColour:
+			return @"chatcolour";
+		case TGProfileManageRowEmojiStatus:
+			return @"chatemojistatus";
+		case TGProfileManageRowUsernames:
+			return @"usernames";
+		case TGProfileManageRowPermissions:
+			return @"permissions";
+		case TGProfileManageRowSlowMode:
+			return @"slowmode";
+		case TGProfileManageRowUnrestrictBoosters:
+			return @"unrestrictboost";
+		case TGProfileManageRowStickers:
+			return @"stickers";
+		case TGProfileManageRowTopics:
+			return @"topics";
+		case TGProfileManageRowViewAsTopics:
+			return @"viewastopics";
+		case TGProfileManageRowBroadcast:
+			return @"broadcast";
+		case TGProfileManageRowUpgrade:
+			return @"upgrade";
+		case TGProfileManageRowHistory:
+			return @"history";
+		case TGProfileManageRowHideMembers:
+			return @"hidemembers";
+		case TGProfileManageRowAntiSpam:
+			return @"antispam";
+		case TGProfileManageRowProtected:
+			return @"protected";
+		case TGProfileManageRowJoinRequests:
+			return @"requests";
+		case TGProfileManageRowStatistics:
+			return @"stats";
+		case TGProfileManageRowBoosts:
+			return @"boosts";
+	}
+	return @"";
+}
+
 @implementation TGProfileViewController (ManagementRows)
 
 - (void)rebuildManageRows {
@@ -59,9 +131,9 @@
 	[self appendGroupManageRowsTo:rows admin:admin];
 	[self appendFlagManageRowsTo:rows admin:admin];
 	if (self.canGetStatistics)
-		[rows addObject:@[ TGStr_Stats_Statistics(), @"stats", @"" ]];
+		[rows addObject:@[ TGStr_Stats_Statistics(), @(TGProfileManageRowStatistics), @"" ]];
 	if (self.boostsKnown)
-		[rows addObject:@[ TGStr_Stats_Boosts(), @"boosts",
+		[rows addObject:@[ TGStr_Stats_Boosts(), @(TGProfileManageRowBoosts),
 			TGStr_ChannelBoost_Level([@(self.boostLevel) stringValue]) ]];
 	self.manageRows = rows;
 	[self refreshScreen];
@@ -70,30 +142,30 @@
 - (void)appendVideoChatManageRowsTo:(NSMutableArray *)rows {
 	if (self.videoChatGroupCallId <= 0 || !self.videoChatHasParticipants)
 		return;
-	[rows addObject:@[ TGStr_VoiceChat_Title(), @"videochat",
+	[rows addObject:@[ TGStr_VoiceChat_Title(), @(TGProfileManageRowVideoChat),
 		self.videoChatHasParticipants ? TGStr_GroupInfo_VideoChatActive() : TGStr_GroupInfo_VideoChatLive() ]];
 }
 
 - (void)appendMembershipManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (self.canListMembers)
-		[rows addObject:@[ TGStr_Compose_ChannelMembers(), @"members",
+		[rows addObject:@[ TGStr_Compose_ChannelMembers(), @(TGProfileManageRowMembers),
 			(self.memberCount > 0
 					? [NSString stringWithFormat:@"%ld",
 						  (long)self.memberCount]
 					: @"") ]];
 	if (admin) {
-		[rows addObject:@[ TGStr_GroupInfo_Administrators(), @"admins",
+		[rows addObject:@[ TGStr_GroupInfo_Administrators(), @(TGProfileManageRowAdmins),
 			(self.adminCount > 0
 					? [NSString stringWithFormat:@"%ld",
 						  (long)self.adminCount]
 					: @"") ]];
 		if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers))
-			[rows addObject:@[ TGStr_GroupInfo_InviteLinks(), @"links",
+			[rows addObject:@[ TGStr_GroupInfo_InviteLinks(), @(TGProfileManageRowInviteLinks),
 				(self.inviteLinkCount > 0
 						? [NSString stringWithFormat:@"%ld",
 							  (long)self.inviteLinkCount]
 						: @"") ]];
-		[rows addObject:@[ TGStr_Group_Info_AdminLog(), @"events", @"" ]];
+		[rows addObject:@[ TGStr_Group_Info_AdminLog(), @(TGProfileManageRowAdminLog), @"" ]];
 	}
 }
 
@@ -101,44 +173,44 @@
 	if (!self.canEditChat)
 		return;
 	[rows addObject:@[ (self.channelChat ? TGStr_GroupInfo_ChannelListNamePlaceholder() : TGStr_GroupInfo_GroupNamePlaceholder()),
-		@"title", self.groupTitle ]];
-	[rows addObject:@[ TGStr_Channel_Edit_AboutItem(), @"description",
+		@(TGProfileManageRowTitle), self.groupTitle ]];
+	[rows addObject:@[ TGStr_Channel_Edit_AboutItem(), @(TGProfileManageRowDescription),
 		(self.chatDescription.length ? self.chatDescription : nil) ]];
-	[rows addObject:@[ TGStr_Settings_SetPhoto(), @"photo", @"" ]];
+	[rows addObject:@[ TGStr_Settings_SetPhoto(), @(TGProfileManageRowPhoto), @"" ]];
 }
 
 - (void)appendChannelManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (self.channelChat && self.similarChannelsCount > 0)
-		[rows addObject:@[ TGStr_PeerInfo_PaneRecommended(self.similarChannelsCount), @"similar", @"" ]];
+		[rows addObject:@[ TGStr_PeerInfo_PaneRecommended(self.similarChannelsCount), @(TGProfileManageRowSimilar), @"" ]];
 	if (self.channelChat && self.signaturesKnown && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo)) {
-		[rows addObject:@[ TGStr_Channel_SignMessages(), @"signatures",
+		[rows addObject:@[ TGStr_Channel_SignMessages(), @(TGProfileManageRowSignatures),
 			(self.signMessages ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 		if (self.signMessages)
-			[rows addObject:@[ TGStr_Channel_ShowAuthors(), @"authors",
+			[rows addObject:@[ TGStr_Channel_ShowAuthors(), @(TGProfileManageRowAuthors),
 				(self.showAuthorProfiles ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	}
 	if (admin && self.channelChat && self.discussionKnown)
-		[rows addObject:@[ TGStr_VoiceChat_DiscussionGroup(), @"discussion",
+		[rows addObject:@[ TGStr_VoiceChat_DiscussionGroup(), @(TGProfileManageRowDiscussion),
 			(self.discussionChatId ? (self.discussionTitle ?: TGStr_Conversation_InfoGroup())
 								   : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.chatOwner && self.channelChat && self.managementLoaded && self.directMessagesStarCountKnown)
-		[rows addObject:@[ TGStr_Chat_Monoforum_Subtitle(), @"directmessages",
+		[rows addObject:@[ TGStr_Chat_Monoforum_Subtitle(), @(TGProfileManageRowDirectMessages),
 			(self.directMessagesGroup
 					? (self.directMessagesStarCount > 0
 							  ? TGStr_Privacy_Messages_Stars(self.directMessagesStarCount)
 							  : TGStr_Chat_PostSuggestion_PriceFree())
 					: TGStr_PeerInfo_AllowChannelMessages_Off()) ]];
 	if (admin && self.channelChat && self.managementLoaded)
-		[rows addObject:@[ TGStr_Channel_Info_AutoTranslate(), @"autotranslate",
+		[rows addObject:@[ TGStr_Channel_Info_AutoTranslate(), @(TGProfileManageRowAutoTranslate),
 			(self.automaticTranslation ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (admin && self.channelChat && self.canEditChat && self.managementLoaded)
-		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @"channelprofiletab",
+		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @(TGProfileManageRowProfileTab),
 			([self.channelMainProfileTab isEqualToString:@"gifts"]
 					? TGStr_PeerInfo_PaneGifts()
 					: TGStr_ChatList_Search_FilterGlobalPosts()) ]];
 	if (admin && self.channelChat && self.canEditChat) {
-		[rows addObject:@[ TGStr_NameColor_Title_Account(), @"chatcolour", @"" ]];
-		[rows addObject:@[ TGStr_Premium_EmojiStatus(), @"chatemojistatus", @"" ]];
+		[rows addObject:@[ TGStr_NameColor_Title_Account(), @(TGProfileManageRowChatColour), @"" ]];
+		[rows addObject:@[ TGStr_Premium_EmojiStatus(), @(TGProfileManageRowEmojiStatus), @"" ]];
 	}
 	[self appendUsernamesManageRowTo:rows];
 }
@@ -147,7 +219,7 @@
 	if (!(self.chatOwner && self.supergroupChat))
 		return;
 	NSInteger count = self.activeUsernames.count + self.disabledUsernames.count;
-	[rows addObject:@[ TGStr_Settings_Usernames(), @"usernames",
+	[rows addObject:@[ TGStr_Settings_Usernames(), @(TGProfileManageRowUsernames),
 		(count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : @"") ]];
 }
 
@@ -155,27 +227,27 @@
 	if (!(admin && !self.channelChat))
 		return;
 	if ((TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
-		[rows addObject:@[ TGStr_GroupInfo_Permissions(), @"permissions", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_Permissions(), @(TGProfileManageRowPermissions), @"" ]];
 	if (self.supergroupChat) {
 		if (self.slowModeDelayKnown && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canRestrictMembers))
-			[rows addObject:@[ TGStr_GroupInfo_Permissions_SlowmodeHeader(), @"slowmode",
+			[rows addObject:@[ TGStr_GroupInfo_Permissions_SlowmodeHeader(), @(TGProfileManageRowSlowMode),
 				[self slowModeTitle:self.slowModeDelay] ]];
 		if ((self.slowModeDelayKnown && self.slowModeDelay > 0) || self.hasRestrictedSendPermissions || self.unrestrictBoostCount > 0)
-			[rows addObject:@[ TGStr_GroupInfo_Permissions_DontRestrictBoosters(), @"unrestrictboost",
+			[rows addObject:@[ TGStr_GroupInfo_Permissions_DontRestrictBoosters(), @(TGProfileManageRowUnrestrictBoosters),
 				(self.unrestrictBoostCount > 0
 						? [NSString stringWithFormat:@"%ld",
 							  (long)self.unrestrictBoostCount]
 						: TGStr_PrivacySettings_PasscodeOff()) ]];
 		if (self.canSetStickerSet)
-			[rows addObject:@[ TGStr_Stickers_GroupStickers(), @"stickers", @"" ]];
+			[rows addObject:@[ TGStr_Stickers_GroupStickers(), @(TGProfileManageRowStickers), @"" ]];
 		if (self.chatOwner)
-			[rows addObject:@[ TGStr_ChatList_Search_FilterTopics(), @"topics", [self forumRowValue] ]];
+			[rows addObject:@[ TGStr_ChatList_Search_FilterTopics(), @(TGProfileManageRowTopics), [self forumRowValue] ]];
 			if (self.chatOwner && self.forumChat && self.viewAsTopicsKnown)
-				[rows addObject:@[ TGStr_Topics_ViewAsTopics(), @"viewastopics", @"" ]];
+				[rows addObject:@[ TGStr_Topics_ViewAsTopics(), @(TGProfileManageRowViewAsTopics), @"" ]];
 		[self appendUsernamesManageRowTo:rows];
-		[rows addObject:@[ TGStr_GroupInfo_Permissions_BroadcastConvert(), @"broadcast", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_Permissions_BroadcastConvert(), @(TGProfileManageRowBroadcast), @"" ]];
 	} else {
-		[rows addObject:@[ TGStr_GroupInfo_UpgradeButton(), @"upgrade", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_UpgradeButton(), @(TGProfileManageRowUpgrade), @"" ]];
 	}
 }
 
@@ -183,19 +255,19 @@
 	if (!(admin && self.manageFlagsKnown))
 		return;
 	if (self.supergroupChat && !self.channelChat && (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canChangeInfo))
-		[rows addObject:@[ TGStr_GroupInfo_GroupHistoryShort(), @"history",
+		[rows addObject:@[ TGStr_GroupInfo_GroupHistoryShort(), @(TGProfileManageRowHistory),
 			(self.historyAvailable ? TGStr_GroupInfo_GroupHistoryVisible() : TGStr_GroupInfo_GroupHistoryHidden()) ]];
 	if (self.canHideMembers && !self.channelChat)
-		[rows addObject:@[ TGStr_GroupMembers_HideMembers(), @"hidemembers",
+		[rows addObject:@[ TGStr_GroupMembers_HideMembers(), @(TGProfileManageRowHideMembers),
 			(self.hiddenMembers ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.canToggleAntiSpam && self.supergroupChat && !self.channelChat)
-		[rows addObject:@[ TGStr_Group_AdminLog_AntiSpamTitle(), @"antispam",
+		[rows addObject:@[ TGStr_Group_AdminLog_AntiSpamTitle(), @(TGProfileManageRowAntiSpam),
 			(self.antiSpam ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.chatOwner)
-		[rows addObject:@[ TGStr_Group_Setup_ForwardingDisabled(), @"protected",
+		[rows addObject:@[ TGStr_Group_Setup_ForwardingDisabled(), @(TGProfileManageRowProtected),
 			(self.protectedContent ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.pendingJoinRequestsKnown && self.pendingJoinRequests > 0 && (self.chatOwner || (TGChatMemberIsOwner(self.myStatus) || TGChatMemberRights(self.myStatus).canInviteUsers)))
-		[rows addObject:@[ TGStr_GroupInfo_JoinRequests(), @"requests",
+		[rows addObject:@[ TGStr_GroupInfo_JoinRequests(), @(TGProfileManageRowJoinRequests),
 			[NSString stringWithFormat:@"%ld",
 				(long)self.pendingJoinRequests] ]];
 }
