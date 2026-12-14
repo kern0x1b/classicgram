@@ -494,7 +494,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 92;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)replacePrimaryInviteLink {
@@ -701,7 +701,7 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 76;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -737,7 +737,7 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 75;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(weakSelf.view.bounds), CGRectGetMidY(weakSelf.view.bounds), 1, 1) inView:weakSelf.view];
+		[sheet tg_showFromRect:weakSelf.sheetAnchorRect inView:weakSelf.view];
 	}];
 }
 
