@@ -127,6 +127,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "auth_error_message/tg_auth_error_message_tests.h"
 #import "launch_screen_choice/tg_launch_screen_choice_tests.h"
 #import "debug_harness_route/tg_debug_harness_route_tests.h"
+#import "debug_scheme/tg_debug_scheme_tests.h"
 #import "chat_history_merge/tg_chat_history_merge_tests.h"
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
@@ -3836,6 +3837,16 @@ int main(void) {
 				TGColdStartTestFoldersPlistCost},
 			{"emoji_placeholder_counter_concurrent_builds",
 				TGEmojiPlaceholderCounterTestConcurrentBuildsAreCountedExactly},
+			{"debug_scheme_picks_the_scheme_of_the_harness_entry",
+				TGDebugSchemeTestPicksTheSchemeOfTheHarnessEntry},
+			{"debug_scheme_first_scheme_of_the_entry_wins",
+				TGDebugSchemeTestFirstSchemeOfTheEntryWins},
+			{"debug_scheme_no_harness_entry_gives_nil",
+				TGDebugSchemeTestNoHarnessEntryGivesNil},
+			{"debug_scheme_missing_or_empty_types_give_nil",
+				TGDebugSchemeTestMissingOrEmptyTypesGiveNil},
+			{"debug_scheme_entry_without_schemes_gives_nil",
+				TGDebugSchemeTestEntryWithoutSchemesGivesNil},
 			{"debug_harness_route_opens_the_stickers_screen",
 				TGDebugHarnessRouteTestOpensTheStickersScreen},
 			{"debug_harness_route_rejects_unknown_hosts_case_and_extra_segments",
