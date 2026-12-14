@@ -3,6 +3,7 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
 #import "TGImageStaging.h"
@@ -303,7 +304,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
 	(void)picker;
-	[_host dismissViewControllerAnimated:YES completion:nil];
+	[_host tg_dismissListControllerAnimated:YES completion:nil];
 	[self finishPosted:NO];
 }
 
@@ -316,7 +317,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	NSURL *movie = [info objectForKey:UIImagePickerControllerMediaURL];
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
-		[_host dismissViewControllerAnimated:YES completion:^{
+		[_host tg_dismissListControllerAnimated:YES completion:^{
 			if (![self isOpen])
 				return;
 			if (staged)
@@ -332,7 +333,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		image = [info objectForKey:UIImagePickerControllerOriginalImage];
 
 	void (^finish)(BOOL) = ^(BOOL staged) {
-		[_host dismissViewControllerAnimated:YES completion:^{
+		[_host tg_dismissListControllerAnimated:YES completion:^{
 			if (![self isOpen])
 				return;
 			if (staged)
@@ -499,7 +500,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:NO];
 	};
 	_options.onChangeChat = ^{
@@ -521,7 +522,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	_optionsNavigation = [[UINavigationController alloc] initWithRootViewController:_options];
 	[[TGTheme shared] styleNavigationBar:_optionsNavigation.navigationBar];
-	[_host presentViewController:_optionsNavigation animated:YES completion:nil];
+	[_host tg_presentListController:_optionsNavigation fromRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view];
 }
 
 - (void)pushAreaEditorWithApply:(void (^)(NSArray *areas))applyAreas {
@@ -570,7 +571,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 										  : TGStr_Stories_TheStoryCouldNotBePosted())];
 			return;
 		}
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:YES];
 	};
 

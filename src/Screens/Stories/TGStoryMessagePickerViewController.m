@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "TGSnackbar.h"
 #import "TGChatService.h"
+#import "UIViewController+TGListPopover.h"
 
 static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
@@ -41,7 +42,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 }
 
 - (void)cancelPicker {
-	[self dismissViewControllerAnimated:YES completion:nil];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {

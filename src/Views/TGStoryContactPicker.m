@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGStoryContactPicker () <TGStoryContactPickerListHandler>
 @property (nonatomic, strong) NSMutableSet *selected;
@@ -14,6 +15,8 @@
 @implementation TGStoryContactPicker
 
 + (void)presentFrom:(UIViewController *)host
+		 anchorRect:(CGRect)anchorRect
+		 anchorView:(UIView *)anchorView
 			  title:(NSString *)title
 		preselected:(NSArray *)preselected
 			 picked:(void (^)(NSArray *userIds))picked {
@@ -25,7 +28,7 @@
 	picker.onPicked = picked;
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:picker];
-	[host presentViewController:navigation animated:YES completion:nil];
+	[host tg_presentListController:navigation fromRect:anchorRect inView:anchorView];
 }
 
 - (instancetype)init {
@@ -55,7 +58,7 @@
 - (void)cancelPicker {
 	void (^picked)(NSArray *) = self.onPicked;
 	self.onPicked = nil;
-	[self dismissViewControllerAnimated:YES completion:^{
+	[self tg_dismissListControllerAnimated:YES completion:^{
 		if (picked != nil)
 			picked(nil);
 	}];
@@ -65,7 +68,7 @@
 	void (^picked)(NSArray *) = self.onPicked;
 	self.onPicked = nil;
 	NSArray *ids = [self.selected allObjects];
-	[self dismissViewControllerAnimated:YES completion:^{
+	[self tg_dismissListControllerAnimated:YES completion:^{
 		if (picked != nil)
 			picked(ids);
 	}];

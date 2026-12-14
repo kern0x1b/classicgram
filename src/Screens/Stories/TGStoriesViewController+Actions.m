@@ -416,6 +416,8 @@
 						 }
 
 						 [TGStoryContactPicker presentFrom:strongSelf
+												anchorRect:_actionButton.bounds
+												anchorView:_actionButton
 													 title:TGStr_Story_Privacy_CategorySelectedContacts()
 											   preselected:selectedUserIds
 													picked:^(NSArray *userIds) {
