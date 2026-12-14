@@ -9,7 +9,8 @@
 8 src/Screens/Chat/TGChatViewController+AttachmentPickers.m
 8 src/Screens/Chat/TGChatViewController+Bots.m
 1 src/Screens/Chat/TGChatViewController+ChatActionBar.m
-7 src/Screens/Chat/TGChatViewController+Links.m
+2 src/Screens/Chat/TGChatViewController+LinkRouting.m
+5 src/Screens/Chat/TGChatViewController+RichMessages.m
 2 src/Screens/Chat/TGChatViewController+Table.m
 3 src/Screens/Chat/TGChatViewController+VoiceVideo.m
 1 src/Screens/Chat/TGChatViewController.m
