@@ -363,6 +363,7 @@ static const CGFloat kCaptionInset = 20.0f;
 				  return;
 			  [strongSelf deleteFolderWithIdentifier:identifier];
 		  }];
+	alert.destructive = YES;
 	[alert show];
 }
 

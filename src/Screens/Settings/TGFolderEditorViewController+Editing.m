@@ -293,6 +293,7 @@
 				  return;
 			  [strongSelf offerToLeaveChatsThenDelete];
 		  }];
+	alert.destructive = YES;
 	[alert show];
 }
 

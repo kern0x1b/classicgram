@@ -526,8 +526,8 @@
 	confirm = [confirm initWithTitle:nil
 							 message:TGStr_UserInfo_UnblockConfirmation(name)
 							delegate:self
-				   cancelButtonTitle:TGStr_Common_No()
-				   otherButtonTitles:TGStr_Common_Yes(), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_BlockedUsers_Unblock(), nil];
 	confirm.tag = 102;
 	[confirm show];
 }
