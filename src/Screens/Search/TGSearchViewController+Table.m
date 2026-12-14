@@ -18,7 +18,6 @@
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTableCategoryHeaderData.h"
-#import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
 #import "TGClient+Search.h"

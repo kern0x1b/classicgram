@@ -9,7 +9,6 @@
 #import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
 #import "TGChatCellWidths.h"
-#import "AppDelegate.h"
 
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;

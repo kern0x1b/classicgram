@@ -13,7 +13,7 @@
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
 #import "TGSearchMessageCell.h"
-#import "AppDelegate.h"
+#import "TGPerfLogging.h"
 #import "TGImageDecode.h"
 #import "TGClient+Search.h"
 #import "TGMessageModel.h"

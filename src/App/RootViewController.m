@@ -26,7 +26,6 @@
 #import "TGAgeVerificationViewController.h"
 #import "TGTermsOfServiceUpdateViewController.h"
 #import "TGCapabilities.h"
-#import "AppDelegate.h"
 #import "TGAlertView.h"
 #import "TGDetailPlaceholderViewController.h"
 #import "TGMusicPlayerBar.h"

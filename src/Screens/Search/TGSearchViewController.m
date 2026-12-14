@@ -5,7 +5,6 @@
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
-#import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
