@@ -364,7 +364,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self resetStarBalanceCacheForAccountSwitch];
 	[self resetPaidReactionDefaultCacheForAccountSwitch];
 	[self resetGifSearchBotCacheForAccountSwitch];
-	[self resetReactionCachesForAccountSwitch];
+	[TGReactionCachesResetNotification postObject:nil];
 
 	self.chats = @[];
 	self.archivedChats = @[];

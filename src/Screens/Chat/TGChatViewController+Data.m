@@ -965,7 +965,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 			continue;
 		[self.reactionChipsRequested addObject:messageId];
 
-		[TGMessageService reactionChipsForMessage:messageId.longLongValue
+		[TGReactionService reactionChipsForMessage:messageId.longLongValue
 											inChat:self.chatId
 										completion:^(NSArray *chips) {
 											TGChatViewController *strongSelf = weakSelf;
