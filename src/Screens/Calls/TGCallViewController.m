@@ -16,6 +16,7 @@
 #import "TGCallButton.h"
 #import "TGCallRatingView.h"
 #import "TGCallRatingSubmission.h"
+#import "TGCallLayout.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -129,18 +130,16 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 		[self.view addSubview:shadowView];
 	}
 
-	CGRect b = self.view.bounds;
+	TGCallLayout *layout = [TGCallLayout layoutForBounds:self.view.bounds retinaPixel:retinaPixel];
 
-	self.remoteVideoContainer = [[UIView alloc] initWithFrame:b];
+	self.remoteVideoContainer = [[UIView alloc] initWithFrame:self.view.bounds];
 	self.remoteVideoContainer.backgroundColor = [UIColor blackColor];
 	self.remoteVideoContainer.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	self.remoteVideoContainer.hidden = YES;
 	[self.view addSubview:self.remoteVideoContainer];
 
-	CGFloat side = 90;
-	CGFloat avatarY = (CGFloat)(int)(b.size.height * 0.16f);
-	self.avatarView = [[UIImageView alloc] initWithFrame:
-			CGRectMake((CGFloat)(int)((b.size.width - side) / 2), avatarY, side, side)];
+	CGFloat side = layout.avatarSide;
+	self.avatarView = [[UIImageView alloc] initWithFrame:layout.avatarFrame];
 	self.avatarView.layer.cornerRadius = (CGFloat)(int)(side / 11.0f + 0.5f);
 	self.avatarView.clipsToBounds = YES;
 	UIImage *img = [TGIcons avatarWithInitials:[self initials]
@@ -154,7 +153,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 											alpha:1.0f];
 
 	self.nameLabel = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(9, avatarY + side + 18 + retinaPixel, b.size.width - 18, 24)];
+			layout.nameFrame];
 	self.nameLabel.text = self.peerName.length ? self.peerName : TGStr_User_DeletedAccount();
 	self.nameLabel.adjustsFontSizeToFitWidth = YES;
 	self.nameLabel.minimumScaleFactor = 0.7f;
@@ -167,7 +166,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	[self.view addSubview:self.nameLabel];
 
 	self.statusLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(9, CGRectGetMaxY(self.nameLabel.frame) + 4, b.size.width - 18, 24)];
+			layout.statusFrame];
 	self.statusLabel.font = [UIFont systemFontOfSize:14];
 	UIColor *dim = [UIColor colorWithRed:0xc0 / 255.0f green:0xc5 / 255.0f
 									blue:0xcc / 255.0f
@@ -180,7 +179,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	[self.view addSubview:self.statusLabel];
 
 	self.emojiKeyLabel = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(9, CGRectGetMaxY(self.statusLabel.frame) + 2, b.size.width - 18, 28)];
+			layout.emojiKeyFrame];
 	self.emojiKeyLabel.font = [UIFont systemFontOfSize:22];
 	self.emojiKeyLabel.textAlignment = NSTextAlignmentCenter;
 	self.emojiKeyLabel.backgroundColor = [UIColor clearColor];
@@ -188,7 +187,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	[self.view addSubview:self.emojiKeyLabel];
 
 	self.videoNoticeLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(9, CGRectGetMaxY(self.statusLabel.frame) + 2, b.size.width - 18, 32)];
+			layout.videoNoticeFrame];
 	self.videoNoticeLabel.numberOfLines = 2;
 	self.videoNoticeLabel.font = [UIFont systemFontOfSize:12];
 	UIColor *dimAlpha = [UIColor colorWithRed:0xc0 / 255.0f green:0xc5 / 255.0f
@@ -205,9 +204,7 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	BOOL video = self.outgoing ? self.requestedVideo : [TGCall shared].video;
 	self.requestedVideo = video;
 	if (video) {
-		CGFloat previewSide = 96;
-		self.localPreviewContainer = [[UIView alloc] initWithFrame:
-				CGRectMake(b.size.width - 9 - previewSide * 0.75f, 36, previewSide * 0.75f, previewSide)];
+		self.localPreviewContainer = [[UIView alloc] initWithFrame:layout.localPreviewFrame];
 		self.localPreviewContainer.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.4f];
 		self.localPreviewContainer.layer.cornerRadius = 8;
 		self.localPreviewContainer.clipsToBounds = YES;
@@ -215,13 +212,9 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 		[self.view addSubview:self.localPreviewContainer];
 	}
 
-	CGFloat buttonWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
-	CGFloat baseline = b.size.height - 20;
-	CGRect leftFrame = CGRectMake(9, baseline - 43, buttonWidth, 43);
-	CGRect rightFrame = CGRectMake(b.size.width - 9 - buttonWidth, baseline - 45, buttonWidth, 45);
-	CGRect speakerFrame = CGRectMake(9, baseline - 43 - 45, b.size.width - 18, 43);
-	CGRect videoRowFrame = CGRectMake(9, baseline - 43 - 45 - 45, b.size.width - 18, 43);
-	CGFloat videoButtonWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
+	CGRect leftFrame = layout.leftFrame;
+	CGRect rightFrame = layout.rightFrame;
+	CGRect speakerFrame = layout.speakerFrame;
 
 	self.speakerButton = [self buttonWithTitle:TGStr_Call_Speaker()
 										 asset:@"GroupedActionButton"
@@ -230,19 +223,15 @@ static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 	self.speakerButton.hidden = YES;
 
 	if (video) {
-		CGRect videoToggleFrame = CGRectMake(videoRowFrame.origin.x, videoRowFrame.origin.y,
-			videoButtonWidth, videoRowFrame.size.height);
 		UIButton *btn = [self buttonWithTitle:TGStr_Call_Video()
 										asset:@"GroupedActionButton"
-										frame:videoToggleFrame
+										frame:layout.videoToggleFrame
 									   action:@selector(toggleLocalVideo)];
 		self.videoToggleButton = btn;
 		self.videoToggleButton.selected = !self.requestedVideo;
-		CGRect cameraSwitchFrame = CGRectMake(CGRectGetMaxX(videoRowFrame) - videoButtonWidth,
-			videoRowFrame.origin.y, videoButtonWidth, videoRowFrame.size.height);
 		btn = [self buttonWithTitle:TGStr_Call_Flip()
 							  asset:@"GroupedActionButton"
-							  frame:cameraSwitchFrame
+							  frame:layout.cameraSwitchFrame
 							 action:@selector(switchCamera)];
 		self.cameraSwitchButton = btn;
 		self.videoToggleButton.hidden = YES;
