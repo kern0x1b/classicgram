@@ -74,7 +74,7 @@ expect(help:find("typeMappings", 1, true) ~= nil and help:find("--out", 1, true)
 local screens = path.join(work, "screens", "examples")
 os.mkdir(screens)
 io.writefile(path.join(screens, "venue.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx"), {encoding = "binary"}), {encoding = "binary"})
-io.writefile(path.join(screens, "avatar_picker.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "avatar_picker.tsx"), {encoding = "binary"}), {encoding = "binary"})
+io.writefile(path.join(screens, "photo_chooser.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "photo_chooser.tsx"), {encoding = "binary"}), {encoding = "binary"})
 
 local named = path.join(work, "out-named")
 generate.generate(generate.settings_for(work, nil, {output = named, prefix = "XX", fidelity = presets, nameMappings = {venue = "Lounge"}}))
@@ -84,7 +84,7 @@ expect(io.readfile(path.join(named, "XXLoungeBridge.h"), {encoding = "binary"}):
 
 local picked = path.join(work, "out-picked")
 generate.generate(generate.settings_for(work, nil, {output = picked, prefix = "XX", fidelity = presets}))
-local picked_bridge = io.readfile(path.join(picked, "XXAvatarPickerBridge.h"), {encoding = "binary"})
+local picked_bridge = io.readfile(path.join(picked, "XXPhotoChooserBridge.h"), {encoding = "binary"})
 expect(picked_bridge:find("#import <UIKit/UIKit.h>", 1, true) ~= nil, "an image delegate makes the generated bridge header import UIKit")
 expect(picked_bridge:find("- (void)photoPicked:(UIImage *)image;", 1, true) ~= nil, "the image delegate is declared where UIKit is in scope")
 
