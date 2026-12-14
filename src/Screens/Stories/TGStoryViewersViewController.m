@@ -150,29 +150,26 @@
 		? TGStr_Story_ViewList_ContextSortChannelInfo()
 		: TGStr_Story_ViewList_ContextSortInfo();
 
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	[actions addObject:[[TGActionSheetAction alloc]
-			initWithTitle:self.sortMode == primaryMode ? [@"✓ " stringByAppendingString:primaryTitle] : primaryTitle
-				   action:@"primary"]];
-	[actions addObject:[[TGActionSheetAction alloc]
-			initWithTitle:self.sortMode == TGStoryViewerSortRecent ? [@"✓ " stringByAppendingString:recentTitle] : recentTitle
-				   action:@"recent"]];
-
 	__weak TGStoryViewersViewController *weakSelf = self;
+	TGActionSheetAction *primaryAction = [[TGActionSheetAction alloc]
+			initWithTitle:self.sortMode == primaryMode ? [@"✓ " stringByAppendingString:primaryTitle] : primaryTitle
+				   action:nil];
+	primaryAction.handler = ^{
+		[weakSelf applySortMode:primaryMode];
+	};
+	TGActionSheetAction *recentAction = [[TGActionSheetAction alloc]
+			initWithTitle:self.sortMode == TGStoryViewerSortRecent ? [@"✓ " stringByAppendingString:recentTitle] : recentTitle
+				   action:nil];
+	recentAction.handler = ^{
+		[weakSelf applySortMode:TGStoryViewerSortRecent];
+	};
+	NSArray *actions = @[ primaryAction, recentAction ];
+
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:infoTitle
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoryViewersViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 TGStoryViewerSortMode newMode = [action isEqualToString:@"primary"]
-							 ? primaryMode
-							 : TGStoryViewerSortRecent;
-						 [strongSelf applySortMode:newMode];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view];
 }
 
