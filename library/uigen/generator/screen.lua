@@ -1529,20 +1529,33 @@ local function plugin_value(plugin, name, ptype, node, ctx)
         return text_value(node, ctx, what)
     elseif ptype == "bool" then
         return bool_expression(node, ctx, what)
-    elseif ptype == "number" and node.kind ~= "path" then
-        return number_expression(node, what)
+    elseif ptype == "number" or ptype == "float" then
+        if node.kind ~= "path" then
+            return number_expression(node, what)
+        end
+        local expression_text = expression(node, ctx)
+        return ptype == "float" and ("(CGFloat)" .. expression_text) or expression_text
+    elseif ptype:sub(1, 7) == "object:" then
+        return "(" .. ptype:sub(8) .. " *)" .. expression(node, ctx)
+    elseif ptype == "int64" then
+        local field = node.kind == "path" and node.parts[1] == "dto" and #node.parts == 2 and node.parts[2]
+        if not field or ctx.content[field] ~= "int64" then
+            fail(what .. " is an int64 field of the contract, dto.<field>")
+        end
+        return expression(node, ctx)
     end
     return expression(node, ctx)
 end
 
-local function plugin_event_line(plugin, name, node, variable, ctx, body)
+local function plugin_event_line(plugin, name, node, variable, props, ctx, body)
     local rule = plugin.events[name] or {property = name}
     local event, payload = delegate_info(node, ctx)
     if payload ~= "none" then
         fail(plugin.kind .. " " .. name .. " names a delegate that takes no argument")
     end
     local call = "^{ [weakSelf.bridge " .. event .. "]; [weakSelf refreshScreen];"
-    if rule.presents == "photoViewer" and ctx.uses_photo_viewer then
+    local presents = rule.presents == "photoViewer" and ctx.uses_photo_viewer and not (rule.unless and props[rule.unless])
+    if presents then
         call = call .. " [weakSelf presentPhotoViewer];"
     end
     body[#body + 1] = variable .. "." .. rule.property .. " = " .. call .. " };"
@@ -1553,15 +1566,19 @@ local function plugin_header_lines(ctx, node, plugin, body)
     for _, name in ipairs(plugin.required) do
         required(props, name, plugin.kind)
     end
-    for _, group in ipairs(plugin.oneOf) do
-        local present = 0
-        for _, name in ipairs(group) do
-            if props[name] then
-                present = present + 1
+    for _, group in ipairs(plugin.exactlyOne) do
+        if not (group.unless and props[group.unless]) then
+            local present = 0
+            for _, name in ipairs(group.props) do
+                if props[name] then
+                    present = present + 1
+                end
             end
-        end
-        if present == 0 then
-            fail(plugin.kind .. " needs one of " .. table.concat(group, " or "))
+            if present == 0 then
+                fail(plugin.kind .. " needs one of " .. table.concat(group.props, " or "))
+            elseif present > 1 then
+                fail(plugin.kind .. " takes exactly one of " .. table.concat(group.props, " and "))
+            end
         end
     end
     for name, others in pairs(plugin.requires) do
@@ -1593,14 +1610,19 @@ local function plugin_header_lines(ctx, node, plugin, body)
     body[#body + 1] = plugin.class .. " *" .. variable .. " = " .. call .. ";"
     for _, attribute in ipairs(node.attributes) do
         local name = attribute.name
-        if name ~= "when" and not arguments[name] then
-            if plugin.props[name]:sub(1, 6) == "event:" then
-                plugin_event_line(plugin, name, attribute.value, variable, ctx, body)
-            else
-                local rule = plugin.events[name]
-                local property = rule and rule.property or name
-                body[#body + 1] = variable .. "." .. property .. " = " .. plugin_value(plugin, name, plugin.props[name], attribute.value, ctx) .. ";"
-            end
+        if name ~= "when" and not arguments[name] and plugin.props[name]:sub(1, 6) ~= "event:" then
+            body[#body + 1] = variable .. "." .. (plugin.properties[name] or name) .. " = " .. plugin_value(plugin, name, plugin.props[name], attribute.value, ctx) .. ";"
+        end
+    end
+    for _, attribute in ipairs(node.attributes) do
+        local name = attribute.name
+        if plugin.props[name] and plugin.props[name]:sub(1, 6) == "event:" and not table.contains(plugin.eventOrder, name) then
+            fail(plugin.kind .. " " .. name .. " is not in the eventOrder of its registration")
+        end
+    end
+    for _, name in ipairs(plugin.eventOrder) do
+        if props[name] then
+            plugin_event_line(plugin, name, props[name], variable, props, ctx, body)
         end
     end
     if props.when then

@@ -36,7 +36,7 @@ local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
 local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
+local PROP_KINDS = {text = true, bool = true, number = true, int64 = true, float = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
@@ -81,6 +81,9 @@ function prop_type_valid(ptype)
         return false
     end
     if ptype:match("^enum:[%w%-]+[|%w%-]*$") or ptype:match("^choice:[%w%-]+[|%w%-]*$") then
+        return true
+    end
+    if ptype:match("^object:%u[%w]*$") then
         return true
     end
     local payload = ptype:match("^event:(%a+)$")
@@ -929,7 +932,10 @@ end
 
 function check_prop(value, ptype, ctx, at)
     local report = ctx.report
-    local base = ptype:match("^enum") and "enum" or ptype:match("^choice") and "choice" or ptype:match("^event") and "event" or ptype
+    local base = ptype:match("^enum") and "enum" or ptype:match("^choice") and "choice" or ptype:match("^event") and "event" or ptype:match("^object:") and "view" or ptype
+    if base == "float" then
+        base = "number"
+    end
     if base == "bool" then
         if value.kind == "bool" then
             return
@@ -970,6 +976,15 @@ function check_prop(value, ptype, ctx, at)
             return
         end
         complain(report, value, "expects a number or a number binding")
+    elseif base == "int64" then
+        if value.kind ~= "path" then
+            complain(report, value, "expects a binding: dto.<field> of kind int64")
+            return
+        end
+        local kind = resolve(value, ctx)
+        if kind and kind ~= "int64" then
+            complain(report, value, value.text .. " is " .. kind .. ", expected an int64 field")
+        end
     elseif base == "string" then
         if value.kind ~= "string" then
             complain(report, value, "expects a string")
@@ -987,6 +1002,15 @@ function check_prop(value, ptype, ctx, at)
             end
         elseif value.kind ~= "path" then
             complain(report, value, "expects one of " .. options:gsub("|", ", ") .. ", or a binding")
+        end
+    elseif base == "view" then
+        if value.kind ~= "path" then
+            complain(report, value, "expects a binding: dto.<field>")
+            return
+        end
+        local kind = resolve(value, ctx)
+        if kind and kind ~= "object" then
+            complain(report, value, value.text .. " is " .. kind .. ", expected an object holding " .. ptype:sub(8))
         end
     elseif base == "style" then
         if value.kind == "path" then

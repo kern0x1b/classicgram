@@ -31,6 +31,12 @@ function ts_prop(ptype)
     if ptype:sub(1, 6) == "event:" then
         return "EventValue"
     end
+    if ptype:sub(1, 7) == "object:" then
+        return "unknown"
+    end
+    if ptype == "float" or ptype == "int64" then
+        return "number"
+    end
     return TS_PROP[ptype]
 end
 

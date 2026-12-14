@@ -9,28 +9,29 @@
       "required": ["variant", "title"],
       "props": {
         "variant": "choice:user|group",
-        "userId": "number",
-        "chatId": "number",
+        "userId": "int64",
+        "chatId": "int64",
         "chat": "bool",
         "title": "text",
         "badge": "text",
         "badgeTone": "choice:normal|accent|danger",
-        "badgeImage": "binding",
-        "badgeAnimation": "binding",
+        "badgeImage": "object:UIImage",
+        "badgeAnimation": "object:UIView",
         "detail": "text",
         "status": "text",
         "statusDate": "number",
-        "height": "number",
+        "height": "float",
         "ring": "bool",
         "onAvatarPress": "event:none",
         "onPhotoOpen": "event:none",
         "onStatusPress": "event:none"
       },
       "events": {
-        "onAvatarPress": {"property": "avatarAction", "presents": "photoViewer"},
+        "onAvatarPress": {"property": "avatarAction", "presents": "photoViewer", "unless": "onPhotoOpen"},
         "onPhotoOpen": {"property": "photoAction", "presents": "photoViewer"},
         "onStatusPress": {"property": "statusAction"}
       },
+      "eventOrder": ["onAvatarPress", "onPhotoOpen", "onStatusPress"],
       "enums": {
         "variant": {
           "values": {"user": "AcmeProfileHeaderVariantUser", "group": "AcmeProfileHeaderVariantGroup"},
@@ -41,7 +42,7 @@
           "fromText": "AcmeProfileBadgeToneFromText"
         }
       },
-      "oneOf": [["userId", "chatId"]],
+      "exactlyOne": [{"props": ["userId", "chatId"], "unless": "chat"}],
       "requires": {"chat": ["userId", "chatId"]},
       "children": "none"
     }

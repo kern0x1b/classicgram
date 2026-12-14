@@ -1,10 +1,11 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
 local checker = import("checker", {rootdir = os.scriptdir()})
 
-local ENTRY_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "enums", "oneOf", "requires"}
-local REQUIRED_KEYS = {"kind", "class", "factory", "props", "children"}
+local KIND_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
+local EXTENSION_KEYS = {"extends", "when", "class", "factory", "args", "props", "required", "events", "eventOrder", "enums", "exactlyOne", "requires", "rowEvents", "properties"}
 local PLACEMENTS = {row = true, tableHeader = true}
 local PRESENTS = {photoViewer = true}
+local CHILDREN = {none = true, elements = true, text = true, template = true}
 
 function load_plugins(file)
     local value = reader.plain(reader.read_literal_file(file))
@@ -44,6 +45,78 @@ local function is_event(ptype)
     return type(ptype) == "string" and ptype:sub(1, 6) == "event:"
 end
 
+local function check_keys(entry, allowed, where, fail)
+    for key in pairs(entry) do
+        if not table.contains(allowed, key) then
+            fail(where .. " has the unknown key '" .. key .. "'")
+        end
+    end
+end
+
+local function parse_body(entry, where, fail, props)
+    local args = entry.args or {}
+    for _, arg in ipairs(args) do
+        if not props[arg] then
+            fail(where .. " arg " .. tostring(arg) .. " is not a prop")
+        end
+    end
+    local events = {}
+    for name, rule in pairs(entry.events or {}) do
+        if not is_event(props[name]) then
+            fail(where .. " event " .. tostring(name) .. " is not an event prop")
+        elseif type(rule) ~= "table" or type(rule.property) ~= "string" or not rule.property:match("^[%a_][%w_]*$") then
+            fail(where .. " event " .. tostring(name) .. " names a property")
+        elseif rule.presents ~= nil and not PRESENTS[rule.presents] then
+            fail(where .. " event " .. tostring(name) .. " presents is photoViewer")
+        elseif rule.unless ~= nil and not props[rule.unless] then
+            fail(where .. " event " .. tostring(name) .. " unless names a prop of its own element")
+        end
+        events[name] = rule
+    end
+    local order = entry.eventOrder or {}
+    for _, name in ipairs(order) do
+        if not events[name] and not is_event(props[name]) then
+            fail(where .. " eventOrder names " .. tostring(name) .. " which is not an event prop")
+        end
+    end
+    local enums = {}
+    for name, rule in pairs(entry.enums or {}) do
+        if not is_choice(props[name]) then
+            fail(where .. " enum " .. tostring(name) .. " is not a choice prop")
+        elseif type(rule) ~= "table" or type(rule.values) ~= "table" then
+            fail(where .. " enum " .. tostring(name) .. " has no values")
+        end
+        enums[name] = rule
+    end
+    for _, group in ipairs(entry.exactlyOne or {}) do
+        if type(group) ~= "table" or type(group.props) ~= "table" then
+            fail(where .. " exactlyOne is a list of {props, unless}")
+        else
+            for _, prop in ipairs(group.props) do
+                if not props[prop] then
+                    fail(where .. " exactlyOne names " .. tostring(prop) .. " which is not a prop")
+                end
+            end
+            if group.unless ~= nil and not props[group.unless] then
+                fail(where .. " exactlyOne unless names " .. tostring(group.unless) .. " which is not a prop")
+            end
+        end
+    end
+    for prop, others in pairs(entry.requires or {}) do
+        for _, other in ipairs(others) do
+            if not props[prop] or not props[other] then
+                fail(where .. " requires " .. tostring(prop) .. " and " .. tostring(other) .. " are props")
+            end
+        end
+    end
+    for prop, property in pairs(entry.properties or {}) do
+        if not props[prop] or type(property) ~= "string" or not property:match("^[%a_][%w_]*$") then
+            fail(where .. " properties maps " .. tostring(prop) .. " to a property name")
+        end
+    end
+    return {args = args, events = events, eventOrder = order, enums = enums, exactlyOne = entry.exactlyOne or {}, requires = entry.requires or {}, rowEvents = entry.rowEvents or {}, properties = entry.properties or {}, required = entry.required or {}}
+end
+
 function check_plugins(plugins, catalog, file)
     local errors = {}
     local kinds = {}
@@ -52,85 +125,75 @@ function check_plugins(plugins, catalog, file)
     end
     for index, entry in ipairs(plugins) do
         local where = "plugins[" .. index .. "]"
-        for _, key in ipairs(REQUIRED_KEYS) do
-            if entry[key] == nil then
-                fail(where .. " has no '" .. key .. "'")
-            end
-        end
-        for key in pairs(entry) do
-            if not table.contains(ENTRY_KEYS, key) then
-                fail(where .. " has the unknown key '" .. key .. "'")
-            end
-        end
-        local kind = entry.kind
-        if type(kind) ~= "string" or not kind:match("^%u%w*$") then
-            fail(where .. " kind must be an upper camel name")
-        elseif kinds[kind] then
-            fail("kind " .. kind .. " is registered twice")
-        elseif catalog.kinds[kind] then
-            fail("kind " .. kind .. " is a catalog kind")
-        end
-        if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
-            fail(where .. " class must be a class name")
-        end
-        local placement = entry.placement or "row"
-        if not PLACEMENTS[placement] then
-            fail(where .. " placement is row or tableHeader")
-        end
-        local args = entry.args or {}
-        local props = {}
-        for name, ptype in pairs(entry.props or {}) do
-            props[name] = ptype
-        end
-        if not factory_valid(entry.factory, args) then
-            fail(where .. " factory is a selector whose labels are the args, one label for each arg")
-        end
-        for _, arg in ipairs(args) do
-            if not props[arg] then
-                fail(where .. " arg " .. tostring(arg) .. " is not a prop")
-            end
-        end
-        local events = {}
-        for name, rule in pairs(entry.events or {}) do
-            if not is_event(props[name]) then
-                fail(where .. " event " .. tostring(name) .. " is not an event prop")
-            elseif type(rule) ~= "table" or type(rule.property) ~= "string" or not rule.property:match("^[%a_][%w_]*$") then
-                fail(where .. " event " .. tostring(name) .. " names a property")
-            elseif rule.presents ~= nil and not PRESENTS[rule.presents] then
-                fail(where .. " event " .. tostring(name) .. " presents is photoViewer")
-            end
-            events[name] = rule
-        end
-        local enums = {}
-        for name, rule in pairs(entry.enums or {}) do
-            if not is_choice(props[name]) then
-                fail(where .. " enum " .. tostring(name) .. " is not a choice prop")
-            elseif type(rule) ~= "table" or type(rule.values) ~= "table" then
-                fail(where .. " enum " .. tostring(name) .. " has no values")
-            end
-            enums[name] = rule
-        end
-        for _, group in ipairs(entry.oneOf or {}) do
-            for _, prop in ipairs(group) do
-                if not props[prop] then
-                    fail(where .. " oneOf names " .. tostring(prop) .. " which is not a prop")
+        if entry.extends ~= nil then
+            check_keys(entry, EXTENSION_KEYS, where, fail)
+            if type(entry.extends) ~= "string" or not catalog.kinds[entry.extends] then
+                fail(where .. " extends a catalog kind")
+            elseif type(entry.when) ~= "string" then
+                fail(where .. " extension names the prop that selects it in when")
+            else
+                local props = {}
+                for name, ptype in pairs(entry.props or {}) do
+                    props[name] = ptype
+                end
+                if not props[entry.when] then
+                    fail(where .. " when " .. entry.when .. " is not a prop of the extension")
+                end
+                if catalog.kinds[entry.extends].props and catalog.kinds[entry.extends].props[entry.when] then
+                    fail(where .. " when " .. entry.when .. " is already a prop of " .. entry.extends)
+                end
+                local key = entry.extends .. "." .. entry.when
+                if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
+                    fail(where .. " class must be a class name")
+                elseif factory_valid(entry.factory, entry.args or {}) == false then
+                    fail(where .. " factory is a selector whose labels are the args, one label for each arg")
+                elseif kinds[key] then
+                    fail("extension " .. key .. " is registered twice")
+                else
+                    local body = parse_body(entry, where, fail, props)
+                    kinds[key] = {kind = entry.extends, extends = entry.extends, when = entry.when, class = entry.class, factory = entry.factory, args = body.args, props = props, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties, required = {}, placement = "row", children = "none"}
                 end
             end
-        end
-        for prop, others in pairs(entry.requires or {}) do
-            for _, other in ipairs(others) do
-                if not props[prop] or not props[other] then
-                    fail(where .. " requires " .. tostring(prop) .. " and " .. tostring(other) .. " are props")
+        else
+            check_keys(entry, KIND_KEYS, where, fail)
+            for _, key in ipairs({"kind", "children", "factory", "props", "class"}) do
+                if entry[key] == nil then
+                    fail(where .. " has no '" .. key .. "'")
                 end
             end
-        end
-        if type(kind) == "string" then
-            kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = args, props = props, children = entry.children, placement = placement, required = entry.required or {}, events = events, enums = enums, oneOf = entry.oneOf or {}, requires = entry.requires or {}}
+            local kind = entry.kind
+            if type(kind) ~= "string" or not kind:match("^%u%w*$") then
+                fail(where .. " kind must be an upper camel name")
+            elseif kinds[kind] then
+                fail("kind " .. kind .. " is registered twice")
+            elseif catalog.kinds[kind] then
+                fail("kind " .. kind .. " is a catalog kind")
+            end
+            if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
+                fail(where .. " class must be a class name")
+            end
+            if not CHILDREN[entry.children] then
+                fail(where .. " children must be none, elements, text or template")
+            end
+            local placement = entry.placement or "row"
+            if not PLACEMENTS[placement] then
+                fail(where .. " placement is row or tableHeader")
+            end
+            local props = {}
+            for name, ptype in pairs(entry.props or {}) do
+                props[name] = ptype
+            end
+            if not factory_valid(entry.factory, entry.args or {}) then
+                fail(where .. " factory is a selector whose labels are the args, one label for each arg")
+            end
+            local body = parse_body(entry, where, fail, props)
+            if type(kind) == "string" then
+                kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = body.args, props = props, children = entry.children, placement = placement, required = body.required, events = body.events, eventOrder = body.eventOrder, enums = body.enums, exactlyOne = body.exactlyOne, requires = body.requires, rowEvents = body.rowEvents, properties = body.properties}
+            end
         end
     end
-    local merged = merged_catalog(catalog, kinds)
     local report = checker.new_report(file)
-    checker.check_catalog(merged, report)
+    checker.check_catalog(merged_catalog(catalog, kinds), report)
     for _, message in ipairs(report.errors) do
         table.insert(errors, message)
     end
@@ -154,7 +217,19 @@ function merged_catalog(catalog, kinds)
         merged.kinds[name] = kind
     end
     for name, kind in pairs(kinds or {}) do
-        merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required, placement = kind.placement}
+        if kind.extends then
+            local base = merged.kinds[kind.extends]
+            local props = {}
+            for prop, ptype in pairs(base.props or {}) do
+                props[prop] = ptype
+            end
+            for prop, ptype in pairs(kind.props) do
+                props[prop] = ptype
+            end
+            merged.kinds[kind.extends] = {props = props, children = base.children, required = base.required, placement = base.placement}
+        else
+            merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required, placement = kind.placement}
+        end
     end
     return merged
 end
