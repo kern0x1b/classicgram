@@ -62,7 +62,6 @@ NSString *TGSavedMessagesTitle(void);
 extern "C" {
 #endif
 
-NSString *TGTDLibTypeOf(id _Nullable object);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
