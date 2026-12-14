@@ -18,7 +18,7 @@
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
 #import "TGAlertView.h"
-#import "TGActionSheet.h"
+#import "TGDatePickerSheet.h"
 #import "TGFlattenContacts.h"
 #import "TGSnackbar.h"
 
@@ -34,10 +34,18 @@
 }
 
 - (void)showBirthdayPickerForUser:(TDUser *)u {
-	self.birthdayUser = u;
-	[self showBirthdayPickerWithDoneTitle:TGStr_UserInfo_SuggestPhoto_AlertSuggest()
-								   action:@selector(sendBirthdaySuggestion)
-							  initialDate:nil];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDate];
+	sheet.maximumDate = [NSDate date];
+	sheet.doneTitle = TGStr_UserInfo_SuggestPhoto_AlertSuggest();
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		if (action == TGDatePickerSheetActionDone)
+			[weakSelf sendBirthdaySuggestionToUser:u date:picked.date];
+	};
+	CGRect anchor = [self rectForUserRow:u];
+	if (CGRectIsNull(anchor))
+		return;
+	[sheet showFromRect:anchor inView:self.tableView];
 }
 
 - (void)showBirthdayPickerWithDoneTitle:(NSString *)doneTitle

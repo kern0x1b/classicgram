@@ -4,7 +4,7 @@
 #import "TDLib.h"
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
-#import "TGActionSheet.h"
+#import "TGDatePickerSheet.h"
 #import "TGSettingValueText.h"
 #import "TGFriendlyError.h"
 #import "TGAccountSettingsViewController.h"
@@ -67,9 +67,6 @@
 @property (nonatomic, strong) NSArray *chatPicks;
 @property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, assign) BOOL pickingPublicPhoto;
-@property (nonatomic, strong) UIActionSheet *birthdaySheet;
-@property (nonatomic, strong) UIDatePicker *birthdayPicker;
-@property (nonatomic, strong) UISwitch *birthdayHideYearSwitch;
 @property (nonatomic, strong) id userProfileObserverToken;
 @property (nonatomic, strong) TGResendCountdown *numberCodeResendCountdown;
 @property (nonatomic, assign) NSInteger numberCodeResendSeconds;
@@ -811,87 +808,29 @@
 	if (parts.count >= 3)
 		year = [parts[2] integerValue];
 
-	TGActionSheet *sheet = [[TGActionSheet alloc]
-				 initWithTitle:nil
-					  delegate:self
-			 cancelButtonTitle:nil
-		destructiveButtonTitle:nil
-			 otherButtonTitles:nil];
-	sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
-	sheet.tag = 14;
-
-	CGFloat sheetWidth = self.navigationController.view.bounds.size.width;
-	if (sheetWidth < 1.0f)
-		sheetWidth = self.view.bounds.size.width;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, sheetWidth, 44)];
-	bar.barStyle = UIBarStyleBlackTranslucent;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissBirthdaySheet)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithTitle:TGStr_Conversation_LinkDialogSave()
-				style:UIBarButtonItemStyleDone
-			   target:self
-			   action:@selector(submitBirthdayFromPicker)];
-	bar.items = @[ cancel, space, done ];
-	[sheet addSubview:bar];
-
-	UISwitch *hideYearSwitch = [[UISwitch alloc] init];
-	hideYearSwitch.on = day > 0 && year == 0;
-	hideYearSwitch.frame = CGRectMake(sheetWidth - hideYearSwitch.frame.size.width - 16,
-		44 + (44 - hideYearSwitch.frame.size.height) / 2,
-		hideYearSwitch.frame.size.width, hideYearSwitch.frame.size.height);
-	[sheet addSubview:hideYearSwitch];
-	self.birthdayHideYearSwitch = hideYearSwitch;
-
-	UILabel *hideYearLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(16, 44, sheetWidth - hideYearSwitch.frame.size.width - 32, 44)];
-	hideYearLabel.backgroundColor = [UIColor clearColor];
-	hideYearLabel.textColor = [UIColor whiteColor];
-	hideYearLabel.font = [UIFont systemFontOfSize:15];
-	hideYearLabel.text = TGStr_SuggestBirthdate_Accept_HideYear();
-	[sheet addSubview:hideYearLabel];
-
 	NSDateComponents *comps = [[NSDateComponents alloc] init];
 	comps.day = day > 0 ? day : 1;
 	comps.month = month > 0 ? month : 1;
 	comps.year = year > 0 ? year : 2000;
 	NSDate *initialDate = [[NSCalendar currentCalendar] dateFromComponents:comps] ?: [NSDate date];
 
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 88, sheetWidth, 216)];
-	picker.datePickerMode = UIDatePickerModeDate;
-	picker.maximumDate = [NSDate date];
-	picker.date = initialDate;
-	[sheet addSubview:picker];
-	self.birthdayPicker = picker;
-	self.birthdaySheet = sheet;
-
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.navigationController.view.bounds), CGRectGetMidY(self.navigationController.view.bounds), 1, 1)
-					 inView:self.navigationController.view];
-	[sheet setBounds:CGRectMake(0, 0, sheetWidth, 364)];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDate];
+	sheet.maximumDate = [NSDate date];
+	sheet.date = initialDate;
+	sheet.doneTitle = TGStr_Conversation_LinkDialogSave();
+	sheet.switchTitle = TGStr_SuggestBirthdate_Accept_HideYear();
+	sheet.switchOn = day > 0 && year == 0;
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		if (action == TGDatePickerSheetActionDone)
+			[weakSelf submitBirthdayFromPicker:picked];
+	};
+	[sheet showFromRect:[self rectForRowWithIdentifier:@"birthday"] inView:self.tableView];
 }
 
-- (void)dismissBirthdaySheet {
-	[self.birthdaySheet dismissWithClickedButtonIndex:-1 animated:YES];
-	self.birthdaySheet = nil;
-	self.birthdayPicker = nil;
-	self.birthdayHideYearSwitch = nil;
-}
-
-- (void)submitBirthdayFromPicker {
-	NSDate *date = self.birthdayPicker.date;
-	BOOL hideYear = self.birthdayHideYearSwitch.on;
-	[self.birthdaySheet dismissWithClickedButtonIndex:-1 animated:YES];
-	self.birthdaySheet = nil;
-	self.birthdayPicker = nil;
-	self.birthdayHideYearSwitch = nil;
+- (void)submitBirthdayFromPicker:(TGDatePickerSheet *)picker {
+	NSDate *date = picker.date;
+	BOOL hideYear = picker.switchOn;
 	if (!date)
 		return;
 
