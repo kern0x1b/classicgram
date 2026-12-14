@@ -88,7 +88,7 @@ TDInputStoryContent *TGStoryRepostInputContent(TDStory *source) {
 	return nil;
 }
 
-TDInputStoryArea *TGStoryInputArea(NSString *kind,
+TDInputStoryArea *TGStoryInputArea(TGStoryAreaKind kind,
 	double xPercent, double yPercent, double widthPercent, double heightPercent,
 	double latitude, double longitude, NSString *url,
 	int64_t chatId, int64_t messageId, NSString *reactionEmoji) {
@@ -100,24 +100,31 @@ TDInputStoryArea *TGStoryInputArea(NSString *kind,
 															  cornerRadiusPercentage:0.0];
 
 	TDInputStoryAreaType *type = nil;
-	if ([kind isEqualToString:@"location"]) {
-		type = [[TDInputStoryAreaTypeLocation alloc]
-			initWithLocation:[[TDLocation alloc] initWithLatitude:latitude
-													   longitude:longitude
-											  horizontalAccuracy:0.0]
-					 address:[[TDLocationAddress alloc] initWithCountryCode:@""
-																	  state:@""
-																	   city:@""
-																	 street:@""]];
-	} else if ([kind isEqualToString:@"link"]) {
-		type = [[TDInputStoryAreaTypeLink alloc] initWithUrl:TGStoryDerivationText(url)];
-	} else if ([kind isEqualToString:@"message"]) {
-		type = [[TDInputStoryAreaTypeMessage alloc] initWithChatId:chatId messageId:messageId];
-	} else if ([kind isEqualToString:@"reaction"]) {
-		type = [[TDInputStoryAreaTypeSuggestedReaction alloc]
-			initWithReactionType:[[TDReactionTypeEmoji alloc] initWithEmoji:TGStoryDerivationText(reactionEmoji)]
-						  isDark:NO
-					   isFlipped:NO];
+	switch (kind) {
+		case TGStoryAreaKindLocation:
+			type = [[TDInputStoryAreaTypeLocation alloc]
+				initWithLocation:[[TDLocation alloc] initWithLatitude:latitude
+															longitude:longitude
+												   horizontalAccuracy:0.0]
+						 address:[[TDLocationAddress alloc] initWithCountryCode:@""
+																		  state:@""
+																		   city:@""
+																		 street:@""]];
+			break;
+		case TGStoryAreaKindLink:
+			type = [[TDInputStoryAreaTypeLink alloc] initWithUrl:TGStoryDerivationText(url)];
+			break;
+		case TGStoryAreaKindMessage:
+			type = [[TDInputStoryAreaTypeMessage alloc] initWithChatId:chatId messageId:messageId];
+			break;
+		case TGStoryAreaKindReaction:
+			type = [[TDInputStoryAreaTypeSuggestedReaction alloc]
+				initWithReactionType:[[TDReactionTypeEmoji alloc] initWithEmoji:TGStoryDerivationText(reactionEmoji)]
+							  isDark:NO
+						   isFlipped:NO];
+			break;
+		case TGStoryAreaKindUnknown:
+			break;
 	}
 	if (!type)
 		return nil;

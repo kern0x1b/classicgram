@@ -22,7 +22,7 @@ static const NSInteger kTGStoryAreaMaxLocations = 10;
 static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 @interface TGStoryAreaChip : UIView
-@property (nonatomic, copy) NSString *kind;
+@property (nonatomic, assign) TGStoryAreaKind kind;
 @property (nonatomic, assign) double latitude;
 @property (nonatomic, assign) double longitude;
 @property (nonatomic, copy) NSString *urlValue;
@@ -249,7 +249,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	if (position == nil || type == nil)
 		return;
 
-	NSString *kind = nil;
+	TGStoryAreaKind kind = TGStoryAreaKindUnknown;
 	NSString *text = nil;
 	double latitude = 0, longitude = 0;
 	NSString *url = nil;
@@ -260,28 +260,28 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		TDLocation *location = ((TDInputStoryAreaTypeLocation *)type).location;
 		if (location == nil)
 			return;
-		kind = @"location";
+		kind = TGStoryAreaKindLocation;
 		text = [NSString stringWithFormat:@"\U0001F4CD %@", TGStr_Map_Location()];
 		latitude = location.latitude;
 		longitude = location.longitude;
 	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeLink) {
-		kind = @"link";
+		kind = TGStoryAreaKindLink;
 		url = ((TDInputStoryAreaTypeLink *)type).url;
 		text = @"\U0001F517 Link";
 	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeMessage) {
 		TDInputStoryAreaTypeMessage *message = (TDInputStoryAreaTypeMessage *)type;
-		kind = @"message";
+		kind = TGStoryAreaKindMessage;
 		chatId = message.chatId;
 		messageId = message.messageId;
 		text = @"\U0001F4AC Message";
 	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeSuggestedReaction) {
 		TDReactionType *reactionType = ((TDInputStoryAreaTypeSuggestedReaction *)type).reactionType;
-		kind = @"reaction";
+		kind = TGStoryAreaKindReaction;
 		if (reactionType.kind == TDReactionTypeKindReactionTypeEmoji)
 			reactionEmoji = ((TDReactionTypeEmoji *)reactionType).emoji;
 		text = reactionEmoji.length ? reactionEmoji : @"\U00002764";
 	}
-	if (!kind)
+	if (kind == TGStoryAreaKindUnknown)
 		return;
 
 	TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:text];
@@ -308,16 +308,16 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 #pragma mark - adding a new area
 
-- (NSInteger)countOfKind:(NSString *)kind {
+- (NSInteger)countOfKind:(TGStoryAreaKind)kind {
 	NSInteger count = 0;
 	for (TGStoryAreaChip *chip in _chips)
-		if ([chip.kind isEqualToString:kind])
+		if (chip.kind == kind)
 			count++;
 	return count;
 }
 
 - (void)addLocationArea {
-	if ([self countOfKind:@"location"] >= kTGStoryAreaMaxLocations) {
+	if ([self countOfKind:TGStoryAreaKindLocation] >= kTGStoryAreaMaxLocations) {
 		[self showMessage:TGStr_Story_Areas_TooManyLocations()];
 		return;
 	}
@@ -352,7 +352,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 - (void)placeLocationChipWithLatitude:(double)latitude longitude:(double)longitude {
 	NSString *text = [NSString stringWithFormat:@"\U0001F4CD %@", TGStr_Map_Location()];
 	TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:text];
-	chip.kind = @"location";
+	chip.kind = TGStoryAreaKindLocation;
 	chip.latitude = latitude;
 	chip.longitude = longitude;
 	[self placeNewChipAtCenter:chip];
@@ -363,7 +363,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		[self showMessage:TGStr_Story_Editor_TooltipPremiumExpiration()];
 		return;
 	}
-	if ([self countOfKind:@"link"] >= _linkAreaCountMax) {
+	if ([self countOfKind:TGStoryAreaKindLink] >= _linkAreaCountMax) {
 		NSString *value = TGStr_Story_Editor_TooltipLinkLimitValue(_linkAreaCountMax);
 		[self showMessage:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
 		return;
@@ -382,7 +382,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 }
 
 - (void)addMessageArea {
-	if ([self countOfKind:@"message"] >= kTGStoryAreaMaxMessages) {
+	if ([self countOfKind:TGStoryAreaKindMessage] >= kTGStoryAreaMaxMessages) {
 		[self showMessage:TGStr_Story_Areas_OnlyOneMessage()];
 		return;
 	}
@@ -420,7 +420,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 			if (innerSelf == nil)
 				return;
 			TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:@"\U0001F4AC Message"];
-			chip.kind = @"message";
+			chip.kind = TGStoryAreaKindMessage;
 			chip.chatIdValue = chatId;
 			chip.messageIdValue = messageId;
 			[innerSelf placeNewChipAtCenter:chip];
@@ -432,7 +432,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 }
 
 - (void)addReactionArea {
-	if ([self countOfKind:@"reaction"] >= _reactionAreaCountMax) {
+	if ([self countOfKind:TGStoryAreaKindReaction] >= _reactionAreaCountMax) {
 		NSString *value = TGStr_Story_Editor_TooltipPremiumReactionLimitValue(_reactionAreaCountMax);
 		NSString *text = TGStr_Story_Editor_TooltipReachedReactionLimitText(value);
 		NSString *title = TGStr_Story_Editor_TooltipReachedReactionLimitTitle();
@@ -465,7 +465,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 											   if (innerSelf == nil || chosen.length == 0)
 												   return;
 											   TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:chosen];
-											   chip.kind = @"reaction";
+											   chip.kind = TGStoryAreaKindReaction;
 											   chip.reactionEmojiValue = chosen;
 											   [innerSelf placeNewChipAtCenter:chip];
 										   }];
@@ -485,7 +485,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		text = [@"https://" stringByAppendingString:text];
 
 	TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:@"\U0001F517 Link"];
-	chip.kind = @"link";
+	chip.kind = TGStoryAreaKindLink;
 	chip.urlValue = text;
 	[self placeNewChipAtCenter:chip];
 }

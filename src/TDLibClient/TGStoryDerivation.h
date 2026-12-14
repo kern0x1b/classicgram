@@ -1,5 +1,13 @@
 #import <Foundation/Foundation.h>
 
+typedef NS_ENUM(NSInteger, TGStoryAreaKind) {
+	TGStoryAreaKindUnknown,
+	TGStoryAreaKindLocation,
+	TGStoryAreaKindLink,
+	TGStoryAreaKindMessage,
+	TGStoryAreaKindReaction
+};
+
 @class TDChatActiveStories;
 @class TGStatisticsGraph;
 @class TDInputStoryArea;
@@ -22,7 +30,7 @@ TDStoryPrivacySettings *TGStoryPrivacySettingsFor(NSString *_Nullable privacy, N
 TDInputStoryContent *TGStoryPhotoInputContent(NSString *_Nullable path);
 TDInputStoryContent *TGStoryVideoInputContent(NSString *_Nullable path, double duration);
 TDInputStoryContent *_Nullable TGStoryRepostInputContent(TDStory *_Nullable source);
-TDInputStoryArea *_Nullable TGStoryInputArea(NSString *_Nullable kind,
+TDInputStoryArea *_Nullable TGStoryInputArea(TGStoryAreaKind kind,
 	double xPercent, double yPercent, double widthPercent, double heightPercent,
 	double latitude, double longitude, NSString *_Nullable url,
 	int64_t chatId, int64_t messageId, NSString *_Nullable reactionEmoji);

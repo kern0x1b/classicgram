@@ -354,7 +354,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - area placement helpers
 
-- (TDInputStoryArea *)inputStoryAreaWithKind:(NSString *)kind
+- (TDInputStoryArea *)inputStoryAreaWithKind:(TGStoryAreaKind)kind
 									xPercent:(double)xPercent
 									yPercent:(double)yPercent
 								widthPercent:(double)widthPercent

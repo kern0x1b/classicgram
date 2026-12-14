@@ -1,6 +1,7 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
 #import "TGStoryPeriod.h"
+#import "TGStoryDerivation.h"
 
 @class TDError;
 @class TDInputStoryArea;
@@ -79,7 +80,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 #pragma mark - area placement helpers
 
-- (nullable TDInputStoryArea *)inputStoryAreaWithKind:(NSString *)kind
+- (nullable TDInputStoryArea *)inputStoryAreaWithKind:(TGStoryAreaKind)kind
 											 xPercent:(double)xPercent
 											 yPercent:(double)yPercent
 										 widthPercent:(double)widthPercent

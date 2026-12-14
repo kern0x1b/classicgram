@@ -83,28 +83,26 @@ TGTestOutcome TGStoriesTestRepostContentKinds(void) {
 TGTestOutcome TGStoriesTestInputAreaKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDInputStoryArea *location = TGStoryInputArea(@"location", 10.0, 20.0, 30.0, 40.0, 1.5, 2.5, nil, 0, 0, nil);
+	TDInputStoryArea *location = TGStoryInputArea(TGStoryAreaKindLocation, 10.0, 20.0, 30.0, 40.0, 1.5, 2.5, nil, 0, 0, nil);
 	TGTestExpectTrue(&outcome, location.type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeLocation,
 			"a location area builds a location type");
 	TGTestExpectTrue(&outcome, location.position.xPercentage == 10.0 && location.position.heightPercentage == 40.0,
 			"an area keeps the position it was placed at");
 
-	TDInputStoryArea *link = TGStoryInputArea(@"link", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, @"https://example.com", 0, 0, nil);
+	TDInputStoryArea *link = TGStoryInputArea(TGStoryAreaKindLink, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, @"https://example.com", 0, 0, nil);
 	TGTestExpectTrue(&outcome, link.type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeLink,
 			"a link area builds a link type");
 
-	TDInputStoryArea *message = TGStoryInputArea(@"message", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 1001, 77, nil);
+	TDInputStoryArea *message = TGStoryInputArea(TGStoryAreaKindMessage, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 1001, 77, nil);
 	TGTestExpectTrue(&outcome, message.type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeMessage,
 			"a message area builds a message type");
 
-	TDInputStoryArea *reaction = TGStoryInputArea(@"reaction", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 0, 0, @"🔥");
+	TDInputStoryArea *reaction = TGStoryInputArea(TGStoryAreaKindReaction, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 0, 0, @"🔥");
 	TGTestExpectTrue(&outcome, reaction.type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeSuggestedReaction,
 			"a reaction area builds a suggested reaction type");
 
-	TGTestExpectTrue(&outcome, TGStoryInputArea(@"sticker", 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 0, 0, nil) == nil,
+	TGTestExpectTrue(&outcome, TGStoryInputArea(TGStoryAreaKindUnknown, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 0, 0, nil) == nil,
 			"an area of an unknown kind is not built");
-	TGTestExpectTrue(&outcome, TGStoryInputArea(nil, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, nil, 0, 0, nil) == nil,
-			"an area without a kind is not built");
 
 	return outcome;
 }
