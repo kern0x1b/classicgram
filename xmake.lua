@@ -794,6 +794,7 @@ check("compile-commands", {"xmake", "compile-commands", "-P", ".", "-o", "build/
 check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua", "--compile-commands", "build/compile-commands.json"}, {"src/**.h"}, {pass_files = true, needs_files = true})
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
+check("image-refs", {"xmake", "lua", "tools/lint/lint.lua","image-refs"}, {"src/**.m", "src/Resources/images/**.png"})
 check("tracked-files", {"xmake", "lua", "scripts/check-tracked-files.lua"}, {"**"})
 check("revenant-pin-self-test", {"xmake", "lua", "scripts/check-revenant-pin.lua", "--self-test"}, {"scripts/check-revenant-pin.lua"})
 check("revenant-pin", {"xmake", "lua", "scripts/check-revenant-pin.lua"}, {"xmake.lua", "xmake-requires.lock"})

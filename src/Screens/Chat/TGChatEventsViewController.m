@@ -160,14 +160,9 @@ static NSString *TGChatEventsDayTitle(int date) {
 	self.infoButton.layer.borderWidth = 1.0f / [UIScreen mainScreen].scale;
 	self.infoButton.layer.borderColor = TGColourFromHex(0xd9dde2).CGColor;
 
-	UIImage *icon = [UIImage imageNamed:@"EventsInfo.png"];
-	if (icon) {
-		[self.infoButton setImage:icon forState:UIControlStateNormal];
-	} else {
-		[self.infoButton setTitle:@"i" forState:UIControlStateNormal];
-		self.infoButton.titleLabel.font = [UIFont boldSystemFontOfSize:18];
-		[self.infoButton setTitleColor:TGColourFromHex(0x337acc) forState:UIControlStateNormal];
-	}
+	[self.infoButton setTitle:@"i" forState:UIControlStateNormal];
+	self.infoButton.titleLabel.font = [UIFont boldSystemFontOfSize:18];
+	[self.infoButton setTitleColor:TGColourFromHex(0x337acc) forState:UIControlStateNormal];
 	[self.infoButton addTarget:self action:@selector(infoButtonPressed)
 			  forControlEvents:UIControlEventTouchUpInside];
 }

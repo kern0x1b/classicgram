@@ -266,7 +266,6 @@ static UIColor *rgb(int r, int g, int b) {
 #define TG_ACTION_BLUE rgb(0x07, 0x79, 0xD0)
 #define TG_BUBBLE_OUT rgb(0xD3, 0xFB, 0xB1)
 #define TG_BUBBLE_IN rgb(0xFB, 0xFB, 0xFB)
-#define TG_LINEN rgb(0xDB, 0xE4, 0xED)
 #define TG_INPUT_PANEL rgb(0xE7, 0xEB, 0xF0)
 #define TG_HAIRLINE rgb(0xE5, 0xE5, 0xE5)
 #define TG_GROUPED_HAIRLINE rgb(0xDF, 0xE3, 0xE8)
@@ -299,11 +298,9 @@ static UIColor *rgb(int r, int g, int b) {
 	static UIColor *linen = nil;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		UIImage *tile = [UIImage imageNamed:@"Linen.png"];
-		if (tile)
-			linen = [UIColor colorWithPatternImage:tile];
+		linen = [UIColor colorWithPatternImage:[UIImage imageNamed:@"Linen.png"]];
 	});
-	return linen ?: TG_LINEN;
+	return linen;
 }
 
 - (UIColor *)bubbleMineColour {
@@ -388,14 +385,9 @@ static UIColor *rgb(int r, int g, int b) {
 	return [UIFont systemFontOfSize:14];
 }
 
-static CGFloat TGGroupedCommentWidth(CGFloat width) {
-	return width > 0 ? width : [UIScreen mainScreen].bounds.size.width;
-}
-
-- (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)rawWidth {
-	if (!text.length)
+- (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width {
+	if (!text.length || width < 1)
 		return 0;
-	CGFloat width = TGGroupedCommentWidth(rawWidth);
 	CGFloat inset = TGGroupedCommentInset(width);
 	CGSize size = [text sizeWithFont:[TGTheme groupedCommentFont]
 				   constrainedToSize:CGSizeMake(MAX(40.0f, width - 24 - inset * 2), 1000)
@@ -417,10 +409,9 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	}
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth positive:(BOOL)positive {
-	if (!text.length)
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+	if (!text.length || width < 1)
 		return nil;
-	CGFloat width = TGGroupedCommentWidth(rawWidth);
 	CGFloat inset = TGGroupedCommentInset(width);
 	CGFloat height = [self groupedCommentHeightForText:text width:width];
 	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
@@ -446,10 +437,9 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 
 #pragma mark - grouped section headers
 
-- (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)rawWidth {
-	if (!title.length)
+- (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)width {
+	if (!title.length || width < 1)
 		return nil;
-	CGFloat width = TGGroupedCommentWidth(rawWidth);
 	CGFloat inset = TGGroupedCommentInset(width);
 	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 46)];
 	container.backgroundColor = [UIColor clearColor];

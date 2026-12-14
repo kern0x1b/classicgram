@@ -131,7 +131,7 @@ static CGFloat TGHeaderPlateLabelLift(void) {
 	label.textColor = [UIColor whiteColor];
 	label.shadowColor = bold
 		? [UIColor colorWithRed:0x04 / 255.0f green:0x26 / 255.0f blue:0x51 / 255.0f alpha:0.3f]
-		: [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f blue:0x4d / 255.0f alpha:0.4f];
+		: [[TGTheme shared] barButtonTitleShadowColour];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
 	label.backgroundColor = [UIColor clearColor];
@@ -171,9 +171,7 @@ static CGFloat TGHeaderPlateLabelLift(void) {
 			CGRectMake(kArrowInset, TGHeaderPlateLabelLift(), size.width, kHeaderPlateHeight)];
 	label.text = title;
 	label.textColor = [UIColor whiteColor];
-	label.shadowColor = [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f
-										 blue:0x4d / 255.0f
-										alpha:0.4f];
+	label.shadowColor = [[TGTheme shared] barButtonTitleShadowColour];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
 	label.backgroundColor = [UIColor clearColor];
@@ -250,8 +248,8 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 	container.hidden = false;
 
 	CGFloat textWidth = ceil([text sizeWithFont:label.font
-							   constrainedToSize:CGSizeMake(200, badgeHeight)
-								   lineBreakMode:NSLineBreakByTruncatingTail]
+							  constrainedToSize:CGSizeMake(200, badgeHeight)
+								  lineBreakMode:NSLineBreakByTruncatingTail]
 			.width);
 	CGFloat badgeWidth = MAX(badgeHeight, textWidth + 18);
 

@@ -22,6 +22,7 @@
 @property (nonatomic, strong) UILabel *tableSearchStatusLabel;
 @property (nonatomic, strong) UIView *tableEmptyView;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
+@property (nonatomic, assign) CGFloat tableChromeWidth;
 @property (nonatomic, strong) UGSegmentedSwitch *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableSegmentedBar;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
@@ -255,6 +256,9 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)updateTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
+	if (width < 1)
+		return;
+	self.tableChromeWidth = width;
 	UIView *lower = nil;
 	if (!self.screen.searchChanged || self.screen.searchHidden) {
 		self.tableSearchBar = nil;
@@ -463,6 +467,8 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 
 - (void)viewDidLayoutSubviews {
 	[super viewDidLayoutSubviews];
+	if (self.tableView.bounds.size.width != self.tableChromeWidth)
+		[self updateTableHeader];
 	[self layoutTableEmptyState];
 	[self layoutSegmentedBar];
 	[self layoutBottomBar];
