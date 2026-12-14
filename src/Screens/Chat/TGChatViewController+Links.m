@@ -843,6 +843,7 @@
 												matchCode:matchCode
 										 allowWriteAccess:allowWrite
 								   allowPhoneNumberAccess:allowPhone
+									tonConnectConnectData:nil
 											   completion:^(TDHttpUrl *result, TDError *error) {
 												   TGChatViewController *innerSelf = weakSelf;
 												   if (!innerSelf)

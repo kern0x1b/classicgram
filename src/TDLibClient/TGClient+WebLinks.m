@@ -77,7 +77,7 @@ static TDError *TGWebLinksFailure(void) {
 	}
 	TDInternalLinkTypePublicChat *type = [[TDInternalLinkTypePublicChat alloc] initWithChatUsername:name
 																						 draftText:@""
-																						openProfile:NO];
+																						openProfile:NO unpaidMessagesToken:@""];
 	[self linkForInternalType:type isHttp:YES completion:completion];
 }
 

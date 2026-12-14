@@ -10,7 +10,7 @@
 #import "TDInputFileId.h"
 #import "TDInputStoryArea.h"
 #import "TDInputStoryAreaType.h"
-#import "TDStoryAreaPosition.h"
+#import "TDAreaPosition.h"
 #import "TDStatisticalGraph.h"
 #import "TDMessageSender.h"
 #import "TDMessageSenderUser.h"

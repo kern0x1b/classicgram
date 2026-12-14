@@ -18,7 +18,6 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 - Every message, service lines too, is in a bubble, except round video, stickers, animated emoji and dice.
 - No square corners. A picture in a bubble takes the bubble's radius.
 - The timestamp plate sits beside the bubble, never on the artwork.
-- A navigation-bar button raises a system `UIActionSheet` or pushes a screen.
 - One theme; the app icon stays as it is.
 - No advertising: never call `getChatSponsoredMessages`; remove any sponsored message that renders.
 
@@ -28,7 +27,9 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 - TDLib ids are `long long`. Cache by `remote.unique_id`, never by session-local `file.id`.
 - Read and send TDLib through the generated `TD` classes, not dictionary keys. A `switch` over a `kind` has no `default`.
   `tdlib/td_api.tl` is replaced only by `tools/tdlib/update.lua`.
-- Look comes from Telegram for iOS of 2013, behaviour from the modern client, and this repository's code last.
+- Apple's iOS 6 Human Interface Guidelines (2012-12 edition) come first. Then the look of Telegram for iOS of 2013, the
+  behaviour of the modern client, and this repository's code last. A rule here that contradicts the guidelines is wrong.
+  The guidelines decide which control, where it sits and what it does; every control is drawn in the app's own style.
 
 ## Account and device
 
@@ -57,7 +58,6 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 ## Skills
 
 - `build-and-verify`: the build, worktrees, lint checks.
-- `device-deploy`: the two phones: deploy, SSH, debug harness, crash logs.
+- `device-deploy`: a device: deploy, SSH, debug harness, crash logs.
 - `look-verify`: judging a screenshot.
-- `objc-ios6`: what the iOS 6 SDK lacks and the in-house replacements.
-- `shell-macos`: zsh and BSD traps.
+- `objc-ios6`: layout, alerts, networking and TDLib requests in this codebase.

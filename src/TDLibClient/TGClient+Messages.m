@@ -150,7 +150,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		 paidStarCount:(int64_t)paidStarCount
 			completion:(void (^)(TDMessages *, TDError *))completion {
 	TDInputTextQuote *quote = dropQuote
-		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
+		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") richTexts:@[] position:0]
 		: nil;
 	[self sendFunction:[[TDResendMessages alloc] initWithChatId:chatId
 													 messageIds:messageIds

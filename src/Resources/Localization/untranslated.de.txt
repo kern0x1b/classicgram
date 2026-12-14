@@ -2260,6 +2260,7 @@ SocksProxySetup.ProxyStatusPing
 SocksProxySetup.ProxyStatusUnavailable
 SocksProxySetup.ProxyTelegram
 SocksProxySetup.ProxyType
+SocksProxySetup.ProxyUnsupported
 SocksProxySetup.SavedProxies
 SocksProxySetup.Secret
 SocksProxySetup.Title
