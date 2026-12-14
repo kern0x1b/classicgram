@@ -89,6 +89,7 @@ extern const NSInteger kInviteRequestPageLimit;
 - (void)askUsesForLink:(TDChatInviteLink *)link;
 - (void)presentExpiryPickerForLink:(TDChatInviteLink *)link;
 - (CGRect)rectForLinkRow:(TDChatInviteLink *)link revoked:(BOOL)revoked;
+- (CGRect)rectForRowInSection:(NSString *)section key:(NSString *)key;
 - (void)askNameForLink:(TDChatInviteLink *)link;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)applySubscriptionRenameToLink:(TDChatInviteLink *)link name:(NSString *)name;

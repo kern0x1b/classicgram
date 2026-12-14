@@ -181,8 +181,11 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 }
 
 - (CGRect)rectForLinkRow:(TDChatInviteLink *)link revoked:(BOOL)revoked {
-	NSString *section = revoked ? @"revoked" : @"links";
-	return [self rectForRowWithIdentifier:[NSString stringWithFormat:@"%@_%@", section, TGInviteLinksLinkKey(link)]];
+	return [self rectForRowInSection:(revoked ? @"revoked" : @"links") key:TGInviteLinksLinkKey(link)];
+}
+
+- (CGRect)rectForRowInSection:(NSString *)section key:(NSString *)key {
+	return [self rectForRowWithIdentifier:[NSString stringWithFormat:@"%@_%@", section, key]];
 }
 
 - (void)askNameForLink:(TDChatInviteLink *)link {

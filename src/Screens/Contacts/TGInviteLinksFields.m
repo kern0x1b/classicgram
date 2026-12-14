@@ -5,13 +5,17 @@ NSString *TGInviteLinksLinkKey(TDChatInviteLink *link) {
 	return [@"link:" stringByAppendingString:link.inviteLink ?: @""];
 }
 
+NSString *TGInviteLinksRequestKey(TDChatJoinRequest *request) {
+	return [NSString stringWithFormat:@"request:%lld", (long long)request.userId];
+}
+
 NSString *TGInviteLinksRowKey(NSDictionary *row) {
 	id link = [row isKindOfClass:[NSDictionary class]] ? row[@"link"] : nil;
 	if ([link isKindOfClass:TDChatInviteLink.class])
 		return TGInviteLinksLinkKey(link);
 	id request = [row isKindOfClass:[NSDictionary class]] ? row[@"request"] : nil;
 	if ([request isKindOfClass:TDChatJoinRequest.class])
-		return [NSString stringWithFormat:@"request:%lld", (long long)((TDChatJoinRequest *)request).userId];
+		return TGInviteLinksRequestKey(request);
 	id action = [row isKindOfClass:[NSDictionary class]] ? row[@"action"] : nil;
 	if ([action isKindOfClass:NSString.class])
 		return [@"action:" stringByAppendingString:action];

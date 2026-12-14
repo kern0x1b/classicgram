@@ -55,7 +55,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 5;
-	[self presentSheet:sheet];
+	[sheet tg_showFromBarButtonItem:self.navigationItem.leftBarButtonItems.firstObject inView:self.navigationController.view];
 }
 
 - (void)handleSortSheetAtIndex:(NSInteger)index {
