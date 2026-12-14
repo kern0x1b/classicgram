@@ -189,7 +189,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		NSString *text = TGStoryErrorText(failed.error.message);
 		TDCanPostStoryResult *canPost = failed.errorType;
 		if (canPost && canPost.kind != TDCanPostStoryResultKindCanPostStoryResultOk)
-			text = TGStoryLimitReason(canPost.typeName);
+			text = TGStoryLimitReason(canPost);
 		[self finishWithStory:nil error:TGStoryPostFailure(text)];
 		return;
 	}

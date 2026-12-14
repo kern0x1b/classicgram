@@ -122,13 +122,6 @@ NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
 	}
 }
 
-NSString *TGGroupsProfileTabName(TDProfileTab *tab) {
-	NSString *type = tab.typeName;
-	if (![type hasPrefix:@"profileTab"] || type.length <= 10)
-		return @"";
-	return [[type substringFromIndex:10] lowercaseString];
-}
-
 NSString *TGTitleForAdministratorRightKey(NSString *key) {
 	static NSDictionary *titles = nil;
 	if (!titles)

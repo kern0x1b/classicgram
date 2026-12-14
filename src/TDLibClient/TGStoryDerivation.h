@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+@class TDCanPostStoryResult;
 @class TDChatActiveStories;
 @class TGStatisticsGraph;
 @class TDInputStoryArea;
@@ -36,7 +37,7 @@ NSArray *TGStoryPrivacyExceptUserIdsOf(TDStory *_Nullable story);
 int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
 NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
 NSString *TGStoryErrorText(NSString *_Nullable message);
-NSString *TGStoryLimitReason(NSString *_Nullable type);
+NSString *TGStoryLimitReason(TDCanPostStoryResult *_Nullable result);
 BOOL TGStoryActiveHasUnread(TDChatActiveStories *active);
 BOOL TGStoryActiveIsArchived(TDChatActiveStories *active);
 
