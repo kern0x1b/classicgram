@@ -34,7 +34,6 @@ extern const CGFloat kOverlayPagerHeight;
 @class TGPeerBadges;
 
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate,
 	AVAudioPlayerDelegate>
 @property (nonatomic, strong) TGProfileListBridge *list;
 @property (nonatomic, assign) int64_t chatId;
@@ -109,7 +108,6 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) UIView *headerBadgeAnimationValue;
 @property (nonatomic, assign) BOOL canPostStory;
 @property (nonatomic, assign) int64_t storyChatId;
-@property (nonatomic, assign) NSInteger pickerMode;
 @property (nonatomic, strong) NSString *storyPath;
 @property (nonatomic, assign) TGStoryPrivacy storyPrivacy;
 @property (nonatomic, strong) NSArray *baseDetailRows;
@@ -345,10 +343,8 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)reportGroupWithOption:(NSData *)optionId text:(NSString *)text;
 - (void)showReportOptionsSheet:(NSArray *)options title:(NSString *)title;
 - (void)promptForReportTextWithTitle:(NSString *)title optionId:(NSData *)optionId optional:(BOOL)optional;
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (NSString *)writeJpegOf:(UIImage *)image maxSide:(CGFloat)maxSide named:(NSString *)name;
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handlePickedProfilePhotoInfo:(NSDictionary *)info mode:(NSInteger)mode;
 - (void)applyPickedPersonalPhoto:(UIImage *)image suggest:(BOOL)suggest;
 - (void)applyPickedStoryPhoto:(UIImage *)image;
 - (void)applyPickedChatPhoto:(UIImage *)image;

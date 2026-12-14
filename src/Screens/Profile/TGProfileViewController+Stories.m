@@ -41,6 +41,7 @@
 #import "TGForwardPicker.h"
 #import "UIView+SafeTint.h"
 #import "TGImageDecode.h"
+#import "TGImagePresenter.h"
 #import "TGChatViewController.h"
 #import "TGStoryPostTarget.h"
 #import "TGEmoji.h"
@@ -107,12 +108,12 @@
 						   : TGStr_Toast_NoPhotoLibrary())];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.allowsEditing = NO;
-	picker.delegate = self;
-	self.pickerMode = kPickerModeStory;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:source mediaTypes:nil allowsEditing:NO
+							 anchorRect:self.sheetAnchorRect inView:self.view
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedProfilePhotoInfo:info mode:kPickerModeStory];
+	}];
 }
 
 - (void)askStoryPrivacy {
