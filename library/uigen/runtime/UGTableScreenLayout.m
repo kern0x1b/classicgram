@@ -278,6 +278,15 @@ BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing) {
 	return wasEditing && !editing;
 }
 
+NSArray *UGTableScreenRowsWithImages(NSArray *rows) {
+	NSMutableArray *withImages = [NSMutableArray array];
+	for (UGTableRow *row in rows) {
+		if (row.imageSource)
+			[withImages addObject:row];
+	}
+	return withImages;
+}
+
 NSInteger UGTableScreenSectionIndexForTitle(UGTableScreen *screen, NSString *title) {
 	NSArray *sections = screen.sections;
 	for (NSUInteger section = 0; section < sections.count; section++) {

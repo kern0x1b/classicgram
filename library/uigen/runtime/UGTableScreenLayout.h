@@ -38,6 +38,7 @@ BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloa
 BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored);
 BOOL UGTableScreenWidthChanged(CGFloat width, CGFloat laidOut);
 BOOL UGTableScreenEditingEnded(BOOL wasEditing, BOOL editing);
+NSArray *UGTableScreenRowsWithImages(NSArray *rows);
 
 typedef NS_ENUM(NSInteger, UGTableFooterAction) {
 	UGTableFooterActionKeep,

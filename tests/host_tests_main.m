@@ -3673,6 +3673,8 @@ int main(void) {
 				TGScreenSchemaRuntimeTestSectionIndexForIdentifier},
 			{"screen_schema_runtime_editing_ended",
 				TGScreenSchemaRuntimeTestEditingEnded},
+			{"screen_schema_runtime_rows_with_images",
+				TGScreenSchemaRuntimeTestRowsWithImages},
 			{"screen_schema_runtime_section_index_and_focus",
 				TGScreenSchemaRuntimeTestSectionIndexAndFocus},
 			{"screen_schema_runtime_text_rows_and_limits",

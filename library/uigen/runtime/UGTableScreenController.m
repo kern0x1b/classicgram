@@ -1264,6 +1264,23 @@ static CGFloat UGTableScreenDetailLineHeight(UGTableTextStyle style) {
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
 }
 
+- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
+	[self prefetchVisibleImages];
+}
+
+- (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
+	if (!decelerate)
+		[self prefetchVisibleImages];
+}
+
+- (void)prefetchVisibleImages {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSIndexPath *path in self.tableView.indexPathsForVisibleRows)
+		[rows addObject:[self rowAtIndexPath:path]];
+	for (UGTableRow *row in UGTableScreenRowsWithImages(rows))
+		[row.imageSource rowImageForTitle:row.title];
+}
+
 - (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
 	UGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.accessoryAction)

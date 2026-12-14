@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import "TGTableScreen.h"
 #import "TGTableScreenLayout.h"
+#import "tg_test_row_image_source.h"
 
 static TGTableScreen *TGScreenSchemaRuntimeTestScreen(void) {
 	return [TGTableScreen screenWithTitle:@"Title" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];
@@ -122,6 +123,17 @@ TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void) {
 	TGTestExpectTrue(&outcome, TGTableScreenInsetChanged(10, 0), "a first inset is a change");
 	TGTestExpectTrue(&outcome, !TGTableScreenInsetChanged(10, 10), "the same inset is not a change, so the screen is not rebuilt");
 	TGTestExpectTrue(&outcome, !TGTableScreenInsetChanged(-1, 10), "an unmeasured inset is never a change");
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaRuntimeTestRowsWithImages(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableRow *plain = [TGTableRow valueRowWithIdentifier:@"plain" title:@"Plain" detail:nil copyable:NO];
+	TGTableRow *avatared = [[TGTableRow valueRowWithIdentifier:@"avatared" title:@"Avatared" detail:nil copyable:NO] withImageSource:[TGTestRowImageSource sourceWithIdentifier:1]];
+	NSArray *withImages = TGTableScreenRowsWithImages(@[plain, avatared]);
+	TGTestExpectTrue(&outcome, withImages.count == 1 && withImages[0] == avatared, "only rows with an image source are prefetched");
+	TGTestExpectTrue(&outcome, TGTableScreenRowsWithImages(@[plain]).count == 0, "a list with no image rows prefetches nothing");
 	return outcome;
 }
 
