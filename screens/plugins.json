@@ -65,6 +65,15 @@
       "props": {"chatId": "number"}
     },
     {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "result",
+      "class": "TGInlineResultImageSource",
+      "factory": "sourceWithResult:",
+      "args": ["result"],
+      "props": {"result": "object:TGInlineResultItem"}
+    },
+    {
       "kind": "AvatarPicker",
       "class": "TGAvatarPicker",
       "factory": "avatarPicker",

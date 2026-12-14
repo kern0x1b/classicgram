@@ -1,9 +1,9 @@
 import type { ScreenContract } from "uigen";
-import { Screen, Section, FlatList, Cell, Component } from "uigen";
+import { Screen, Section, FlatList, Cell } from "uigen";
 
 export const contract: ScreenContract = {
   content: {screenTitle: "text", buttonTitle: "text", hasButton: "bool", results: {list: "item"}, hasMore: "bool"},
-  item: {position: "int64", result: "object"},
+  item: {position: "int64", title: "text", subtitle: "text", result: "object"},
   load: {bridge: "loadWithCompletion"},
   derived: {
     screenTitle: {bridge: "screenTitle", args: []},
@@ -11,8 +11,8 @@ export const contract: ScreenContract = {
     hasButton: {bridge: "hasButton", args: []},
     hasMore: {bridge: "hasMore", args: []},
   },
-  list: {items: "results", model: "TGInlineResultItem", access: "object", imports: ["TGInlineResultItem.h"],
-    fields: {position: {position: true}, result: {from: "self"}}},
+  list: {items: "results", model: "TGInlineResultItem", access: "object", imports: ["TGInlineResultFields.h"],
+    fields: {position: {position: true}, title: {from: "self", via: "TGInlineResultTitle"}, subtitle: {from: "self", via: "TGInlineResultSubtitle"}, result: {from: "self"}}},
 };
 
 export default (
@@ -22,8 +22,7 @@ export default (
     </Section>
     <Section hasMore={dto.hasMore} onLoadMore={delegate.loadMoreResults}>
       <FlatList data={dto.results} keyExtractor="position">
-        <Component data={{type: "TGTableInlineResultData", factory: "dataWithResult:", args: [item.result]}} height={44}
-          onPress={{select: true}} />
+        <Cell title={item.title} subtitle={item.subtitle} accessory="avatar" result={item.result} onPress={{select: true}} />
       </FlatList>
     </Section>
   </Screen>

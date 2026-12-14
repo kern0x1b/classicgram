@@ -2,7 +2,7 @@
 #import "TGInlineQueryResultsListBridge.h"
 #import "TGInlineQueryResultsModels.h"
 #import "TGInlineResultItem.h"
-#import "TGTableInlineResultCell.h"
+#import "TGInlineResultImageSource.h"
 
 static const NSUInteger kInlineQueryMaxVisibleRows = 4;
 
@@ -65,7 +65,7 @@ static const NSUInteger kInlineQueryMaxVisibleRows = 4;
 	_results = @[];
 	_buttonText = nil;
 	self.list.models = _results;
-	[TGTableInlineResultCell clearThumbnails];
+	[TGInlineResultImageSource clearThumbnails];
 	[self refreshScreen];
 	[self setVisible:NO];
 }
