@@ -1,9 +1,11 @@
 #import "TGProxyViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGProxyListBridge.h"
+#import "TGProxyModels.h"
 #import "TGProxyFields.h"
 #import "TGProxyEditController.h"
 #import "TGProxyEditListBridge.h"
+#import "TGProxyEditModels.h"
 #import "TGProxyEditFields.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
@@ -193,8 +195,11 @@ static void TGProxyShowError(TDError *error) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"type": [self typeModels], @"fields": [self fieldModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGProxyEditModels *container, NSError *error))completion {
+	TGProxyEditModels *container = [[TGProxyEditModels alloc] init];
+	container.type = [self typeModels];
+	container.fields = [self fieldModels];
+	completion(container, nil);
 }
 
 - (void)selectTypeModel:(NSDictionary *)model {
@@ -478,7 +483,7 @@ static void TGProxyShowError(TDError *error) {
 
 #pragma mark - data
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProxyModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGProxyService proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -487,11 +492,15 @@ static void TGProxyShowError(TDError *error) {
 		strongSelf.loaded = YES;
 		if (error) {
 			TGProxyShowError(error);
-			completion([strongSelf proxyModels], nil);
+			TGProxyModels *container = [[TGProxyModels alloc] init];
+			container.models = [strongSelf proxyModels];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.proxies = list.proxies;
-		completion([strongSelf proxyModels], nil);
+		TGProxyModels *container = [[TGProxyModels alloc] init];
+		container.models = [strongSelf proxyModels];
+		completion(container, nil);
 		[strongSelf measurePings];
 	}];
 }

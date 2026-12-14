@@ -1,5 +1,6 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAutoDownloadListBridge.h"
+#import "TGAutoDownloadModels.h"
 #import "TGAutoDownloadFields.h"
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
@@ -34,8 +35,10 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([TGAutoDownloadPresets networkKinds], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGAutoDownloadModels *container, NSError *error))completion {
+	TGAutoDownloadModels *container = [[TGAutoDownloadModels alloc] init];
+	container.models = [TGAutoDownloadPresets networkKinds];
+	completion(container, nil);
 }
 
 - (void)selectModel:(NSString *)kind {

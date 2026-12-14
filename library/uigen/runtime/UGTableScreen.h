@@ -3,6 +3,7 @@
 #import "UGTableSection.h"
 #import "UGPhotoViewer.h"
 
+@class UIColor;
 @class UIImage;
 @class UIViewController;
 
@@ -97,10 +98,14 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) NSString *searchStatus;
 @property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
+@property (nonatomic, strong) UIColor *background;
+@property (nonatomic, assign) BOOL rebuildsOnWidthChange;
 @property (nonatomic, copy) NSString *intro;
 @property (nonatomic, strong) id<UGTableSlotData> tableHeaderSlotData;
 @property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
 @property (nonatomic, assign) CGFloat tableFooterHeight;
+@property (nonatomic, strong) id<UGTableSlotData> tableFooterSlotData;
+@property (nonatomic, assign) CGFloat tableFooterSlotHeight;
 @property (nonatomic, strong) UGPhotoViewerData *photoViewerData;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) NSArray *segmentedTitles;
@@ -127,6 +132,8 @@ typedef NS_ENUM(NSInteger, UGTableKeyboard) {
 @property (nonatomic, copy) NSString *emptyButtonTitle;
 @property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
+@property (nonatomic, copy) dispatch_block_t editingEnded;
+@property (nonatomic, assign) BOOL busy;
 @property (nonatomic, weak) id<UGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(UGTableFidelity)fidelity;

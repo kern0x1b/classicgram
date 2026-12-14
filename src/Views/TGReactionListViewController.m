@@ -2,6 +2,7 @@
 #import "TGClient+Contacts.h"
 #import "TGReactionListViewController.h"
 #import "TGReactionListListBridge.h"
+#import "TGReactionListModels.h"
 #import "TGReactionRowData.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionService.h"
@@ -304,8 +305,10 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self buildModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGReactionListModels *container, NSError *error))completion {
+	TGReactionListModels *container = [[TGReactionListModels alloc] init];
+	container.models = [self buildModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGReactionRowData *)model {

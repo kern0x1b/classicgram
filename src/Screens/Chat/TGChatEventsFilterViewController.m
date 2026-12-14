@@ -1,5 +1,6 @@
 #import "TGChatEventsFilterViewController.h"
 #import "TGChatEventsFilterListBridge.h"
+#import "TGChatEventsFilterModels.h"
 #import "TGChatEventsFilterFields.h"
 #import "TGChatEventsOtherViewController.h"
 #import "TGChatEventsCategories.h"
@@ -232,8 +233,12 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"all": [self allRows], @"categories": [self categoryRows], @"admins": [self adminRows]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsFilterModels *container, NSError *error))completion {
+	TGChatEventsFilterModels *container = [[TGChatEventsFilterModels alloc] init];
+	container.all = [self allRows];
+	container.categories = [self categoryRows];
+	container.admins = [self adminRows];
+	completion(container, nil);
 }
 
 - (void)selectAllModel:(NSDictionary *)model {

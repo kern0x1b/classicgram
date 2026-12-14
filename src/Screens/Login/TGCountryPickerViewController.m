@@ -1,5 +1,6 @@
 #import "TGCountryPickerViewController.h"
 #import "TGCountryPickerListBridge.h"
+#import "TGCountryPickerModels.h"
 #import "TGCountryRowModel.h"
 #import "TGStringTruncation.h"
 #import "TGClient+Account.h"
@@ -262,8 +263,10 @@ static NSArray *TGPhoneCountries(void) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self currentModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGCountryPickerModels *container, NSError *error))completion {
+	TGCountryPickerModels *container = [[TGCountryPickerModels alloc] init];
+	container.models = [self currentModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGCountryRowModel *)model {

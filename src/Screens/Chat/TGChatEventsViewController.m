@@ -1,6 +1,7 @@
 #import "TGChatEventsViewController.h"
 
 #import "TGChatEventsListBridge.h"
+#import "TGChatEventsModels.h"
 #import "TGChatEventRowModel.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -200,9 +201,11 @@ static NSString *TGChatEventsDayTitle(int date) {
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsModels *container, NSError *error))completion {
 	self.rowWidth = self.isViewLoaded ? self.tableView.bounds.size.width : 0;
-	completion([self builtRows], nil);
+	TGChatEventsModels *container = [[TGChatEventsModels alloc] init];
+	container.models = [self builtRows];
+	completion(container, nil);
 }
 
 - (void)refreshModels {

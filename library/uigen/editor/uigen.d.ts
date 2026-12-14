@@ -24,15 +24,6 @@ declare module "uigen" {
   export interface ActivityIndicatorProps extends CommonProps {
     animating?: boolean;
   }
-  export interface AvatarPickerProps extends CommonProps {
-    addCaption?: TextValue;
-    height?: number;
-    image: unknown;
-    onPick: EventValue;
-    photoCaption?: TextValue;
-    placeholder?: "profile" | "generic";
-    sources: Record<string, unknown>;
-  }
   export interface BarProps extends CommonProps {
     height: number;
   }
@@ -46,7 +37,6 @@ declare module "uigen" {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
     badge?: number;
     busy?: boolean;
-    chatId?: number;
     copy?: boolean;
     current?: number;
     destructive?: boolean;
@@ -75,7 +65,6 @@ declare module "uigen" {
     titleStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     trailing?: TextValue;
-    userId?: number;
     value?: boolean;
   }
   export interface CheckmarkProps extends CommonProps {
@@ -125,26 +114,9 @@ declare module "uigen" {
     onLongPress?: EventValue;
     onPress?: EventValue;
   }
-  export interface ProfileHeaderProps extends CommonProps {
-    badge?: TextValue;
-    badgeAnimation?: unknown;
-    badgeImage?: unknown;
-    badgeTone?: "normal" | "accent" | "danger";
-    chat?: boolean;
-    chatId?: number;
-    detail?: TextValue;
-    height?: number;
-    onAvatarPress?: EventValue;
-    onPhotoOpen?: EventValue;
-    onStatusPress?: EventValue;
-    ring?: boolean;
-    status?: TextValue;
-    statusDate?: number;
-    title: TextValue;
-    userId?: number;
-    variant: "user" | "group";
-  }
   export interface ScreenProps extends CommonProps {
+    background?: "clear";
+    rebuildsOnWidthChange?: boolean;
     bottomButton?: Record<string, unknown>;
     closesWithDone?: boolean;
     copied?: TextValue;
@@ -157,11 +129,14 @@ declare module "uigen" {
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
     onRefresh?: EventValue;
+    onEditingEnd?: EventValue;
+    busy?: boolean;
     plainWhen?: boolean;
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;
     rightItems?: ReadonlyArray<Record<string, unknown>>;
     tableHeader?: Record<string, unknown>;
+    tableFooter?: Record<string, unknown>;
     tableStyle?: "grouped" | "plain";
     title: TextValue;
   }
@@ -177,6 +152,7 @@ declare module "uigen" {
     editingHeaderGap?: number;
     footer?: TextValue;
     footerPositive?: boolean;
+    footerNegative?: boolean;
     hasMore?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
@@ -258,7 +234,6 @@ declare module "uigen" {
   export interface ViewProps extends CommonProps {
   }
   export const ActivityIndicator: (props: ActivityIndicatorProps) => JSX.Element;
-  export const AvatarPicker: (props: AvatarPickerProps) => JSX.Element;
   export const Bar: (props: BarProps) => JSX.Element;
   export const Button: (props: ButtonProps) => JSX.Element;
   export const Cell: (props: CellProps) => JSX.Element;
@@ -270,7 +245,6 @@ declare module "uigen" {
   export const Map: (props: MapProps) => JSX.Element;
   export const PhotoViewer: (props: PhotoViewerProps) => JSX.Element;
   export const Pressable: (props: PressableProps) => JSX.Element;
-  export const ProfileHeader: (props: ProfileHeaderProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
   export const SearchBar: (props: SearchBarProps) => JSX.Element;
@@ -286,7 +260,6 @@ declare module "uigen" {
     export interface Element {}
     export interface IntrinsicElements {
       ActivityIndicator: ActivityIndicatorProps;
-      AvatarPicker: AvatarPickerProps;
       Bar: BarProps;
       Button: ButtonProps;
       Cell: CellProps;
@@ -298,7 +271,6 @@ declare module "uigen" {
       Map: MapProps;
       PhotoViewer: PhotoViewerProps;
       Pressable: PressableProps;
-      ProfileHeader: ProfileHeaderProps;
       Screen: ScreenProps;
       ScrollView: ScrollViewProps;
       SearchBar: SearchBarProps;

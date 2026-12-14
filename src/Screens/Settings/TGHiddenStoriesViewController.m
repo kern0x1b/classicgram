@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGHiddenStoriesViewController.h"
 #import "TGHiddenStoriesListBridge.h"
+#import "TGHiddenStoriesModels.h"
 #import "TGStoryService.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
@@ -21,13 +22,16 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGHiddenStoriesModels *container, NSError *error))completion {
 	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		if (error) {
-			completion(nil, [NSError errorWithDomain:@"TGHiddenStories" code:error.code userInfo:nil]);
+			TGHiddenStoriesModels *container = [[TGHiddenStoriesModels alloc] init];
+			completion(container, [NSError errorWithDomain:@"TGHiddenStories" code:error.code userInfo:nil]);
 			return;
 		}
-		completion(users, nil);
+		TGHiddenStoriesModels *container = [[TGHiddenStoriesModels alloc] init];
+		container.models = users;
+		completion(container, nil);
 	}];
 }
 

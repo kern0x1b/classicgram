@@ -204,6 +204,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
 #import "screen_schema/tg_screen_schema_device_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
+#import "screen_schema/tg_screen_schema_runtime_contract_tests.h"
 #import "screen_schema/tg_screen_schema_collectible_info_tests.h"
 #import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
 #import "screen_schema/tg_screen_schema_direct_messages_settings_tests.h"
@@ -3652,6 +3653,40 @@ int main(void) {
 				TGScreenSchemaFidelityTestWhiteLinkOnlyOnLinks},
 			{"screen_schema_fidelity_appear_only_when_stated",
 				TGScreenSchemaFidelityTestAppearOnlyWhenStated},
+			{"screen_schema_runtime_background_defaults_to_nil",
+				TGScreenSchemaRuntimeTestBackgroundDefaultsToNil},
+			{"screen_schema_runtime_background_replaces_fallback",
+				TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback},
+			{"screen_schema_runtime_embedded_child_is_detected",
+				TGScreenSchemaRuntimeTestEmbeddedChildIsDetected},
+			{"screen_schema_runtime_grouped_inset_from_cell_origin",
+				TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin},
+			{"screen_schema_runtime_image_source_content_mode",
+				TGScreenSchemaRuntimeTestImageSourceContentMode},
+			{"screen_schema_runtime_grouped_inset_measurement",
+				TGScreenSchemaRuntimeTestGroupedInsetMeasurement},
+			{"screen_schema_runtime_width_changed",
+				TGScreenSchemaRuntimeTestWidthChanged},
+			{"screen_schema_runtime_footer_follows_its_text",
+				TGScreenSchemaRuntimeTestFooterFollowsItsText},
+			{"screen_schema_runtime_footer_tone",
+				TGScreenSchemaRuntimeTestFooterTone},
+			{"screen_schema_runtime_section_index_for_identifier",
+				TGScreenSchemaRuntimeTestSectionIndexForIdentifier},
+			{"screen_schema_runtime_editing_ended",
+				TGScreenSchemaRuntimeTestEditingEnded},
+			{"screen_schema_runtime_rows_with_images",
+				TGScreenSchemaRuntimeTestRowsWithImages},
+			{"screen_schema_runtime_image_cancel_only_when_stated",
+				TGScreenSchemaRuntimeTestImageCancelOnlyWhenStated},
+			{"screen_schema_runtime_section_index_and_focus",
+				TGScreenSchemaRuntimeTestSectionIndexAndFocus},
+			{"screen_schema_runtime_text_rows_and_limits",
+				TGScreenSchemaRuntimeTestTextRowsAndLimits},
+			{"screen_schema_runtime_load_more_status_and_reuse",
+				TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse},
+			{"screen_schema_runtime_footer_return_choice_and_edit",
+				TGScreenSchemaRuntimeTestFooterReturnChoiceAndEdit},
 			{"screen_schema_passcode_fidelity",
 				TGScreenSchemaPasscodeTestFidelity},
 			{"screen_schema_account_usernames_active_shape",

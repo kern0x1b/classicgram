@@ -1,5 +1,6 @@
 #import "TGSessionDetailViewController.h"
 #import "TGSessionDetailListBridge.h"
+#import "TGSessionDetailModels.h"
 #import "TGSessionDetailFields.h"
 #import "TGTheme.h"
 #import "TDSession.h"
@@ -58,7 +59,7 @@
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSessionDetailModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSessionsService activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -72,8 +73,11 @@
 				}
 			}
 		}
-		if (completion)
-			completion([strongSelf infoModels], nil);
+		if (completion) {
+			TGSessionDetailModels *container = [[TGSessionDetailModels alloc] init];
+			container.models = [strongSelf infoModels];
+			completion(container, nil);
+		}
 	}];
 }
 

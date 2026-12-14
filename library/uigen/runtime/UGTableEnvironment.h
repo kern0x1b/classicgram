@@ -1,5 +1,4 @@
 #import <UIKit/UIKit.h>
-#import "UGTableAvatarSource.h"
 #import "UGTableScreen.h"
 
 typedef NS_ENUM(NSInteger, UGTableButtonKind) {
@@ -8,9 +7,10 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 	UGTableButtonKindPositive
 };
 
-typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
-	UGAvatarImageSourceCamera = 0,
-	UGAvatarImageSourceLibrary
+typedef NS_ENUM(NSInteger, UGTableFooterTone) {
+	UGTableFooterToneNeutral = 0,
+	UGTableFooterTonePositive,
+	UGTableFooterToneNegative
 };
 
 @protocol UGTableEnvironment <NSObject>
@@ -30,17 +30,15 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (UIColor *)groupedListBackground;
 - (NSTextAlignment)leadingTextAlignment;
 - (CGFloat)actionRowHeight;
-- (CGFloat)avatarRowHeight;
-- (CGFloat)avatarCornerRadius;
 
 - (void)styleCell:(UITableViewCell *)cell;
 - (void)styleNavigationBar:(UINavigationBar *)bar;
 - (void)styleScopeButton:(UIButton *)button selected:(BOOL)selected;
 - (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)width;
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width;
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive;
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(UGTableFooterTone)tone;
 - (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width;
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view;
+- (void)setGroupedCommentText:(NSString *)text tone:(UGTableFooterTone)tone inView:(UIView *)view;
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action;
 - (UIButton *)actionButtonWithTitle:(NSString *)title kind:(UGTableButtonKind)kind target:(id)target action:(SEL)action;
@@ -64,9 +62,6 @@ typedef NS_ENUM(NSInteger, UGAvatarImageSource) {
 - (void)presentPromptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(UGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (id)presentChoiceWithTitle:(NSString *)title titles:(NSArray *)titles target:(id)target fromRect:(CGRect)rect inView:(UIView *)view selected:(void (^)(NSInteger index))selected;
 
-- (id<UGTableAvatarSource>)newAvatarSource;
-- (BOOL)isImageSourceAvailable:(UGAvatarImageSource)source;
-- (void)presentImagePickerForSource:(UGAvatarImageSource)source completion:(void (^)(UIImage *image))completion;
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame;
 - (UILabel *)headerStatusLabelWithFrame:(CGRect)frame;
 - (void)applyStatusDate:(long long)date toLabel:(UILabel *)label;

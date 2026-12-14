@@ -2,6 +2,7 @@
 #import "TGContactsViewController.h"
 #import "TGStringTruncation.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGContactsModels.h"
 #import "TGContactRowData.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
@@ -110,8 +111,10 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self contactModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGContactsModels *container, NSError *error))completion {
+	TGContactsModels *container = [[TGContactsModels alloc] init];
+	container.models = [self contactModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGContactRowData *)model {

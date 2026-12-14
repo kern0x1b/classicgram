@@ -2,6 +2,7 @@
 #import "TGWallpaperViewController.h"
 #import "TGWallpaperGradientViewController.h"
 #import "TGWallpaperGradientListBridge.h"
+#import "TGWallpaperGradientModels.h"
 #import "TGWallpaperGradientHeaderCell.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -29,7 +30,7 @@ static const NSInteger kWallpaperGradientBottomSheetTag = 8302;
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGWallpaperGradientModels *container, NSError *error))completion {
 	NSArray *names = [TGWallpaperViewController wallpaperGradientNames];
 	NSArray *values = [TGWallpaperViewController wallpaperGradientValues];
 	NSUInteger count = MIN(names.count, values.count);
@@ -43,7 +44,9 @@ static const NSInteger kWallpaperGradientBottomSheetTag = 8302;
 			@"bottomColor": pair[1],
 		}];
 	}
-	completion(models, nil);
+	TGWallpaperGradientModels *container = [[TGWallpaperGradientModels alloc] init];
+	container.models = models;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

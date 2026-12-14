@@ -64,7 +64,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 @property (nonatomic, assign) int64_t pendingUserId;
 @property (nonatomic, strong) id chatMemberObserverToken;
 @property (nonatomic, strong) id userStatusObserverToken;
-@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^pendingLoadCompletion)(TGGroupMembersModels *container, NSError *error);
 
 @end
 
@@ -103,7 +103,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 #pragma mark - list bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGroupMembersModels *container, NSError *error))completion {
 	self.pendingLoadCompletion = completion;
 	[self loadGroupInfo];
 	[self observeChatMemberUpdates];
@@ -129,9 +129,11 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (void)finishLoad {
 	if (self.pendingLoadCompletion) {
-		void (^completion)(NSArray *, NSError *) = self.pendingLoadCompletion;
+		void (^completion)(TGGroupMembersModels *, NSError *) = self.pendingLoadCompletion;
 		self.pendingLoadCompletion = nil;
-		completion([self displayModels], nil);
+		TGGroupMembersModels *container = [[TGGroupMembersModels alloc] init];
+		container.models = [self displayModels];
+		completion(container, nil);
 		return;
 	}
 	[self publishModels];

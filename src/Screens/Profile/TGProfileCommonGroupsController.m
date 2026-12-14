@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGCommonGroupsListBridge.h"
+#import "TGCommonGroupsModels.h"
 #import "TGContactsService.h"
 #import "TGChatViewController.h"
 #import "TGProfileStyle.h"
@@ -22,9 +23,11 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGCommonGroupsModels *container, NSError *error))completion {
 	if (self.chats.count) {
-		completion(self.chats, nil);
+		TGCommonGroupsModels *container = [[TGCommonGroupsModels alloc] init];
+		container.models = self.chats;
+		completion(container, nil);
 		return;
 	}
 	if (!self.userId) {
@@ -36,7 +39,9 @@
 			completion(nil, [NSError errorWithDomain:@"TGProfileCommonGroups" code:error ? error.code : 0 userInfo:nil]);
 			return;
 		}
-		completion(chats, nil);
+		TGCommonGroupsModels *container = [[TGCommonGroupsModels alloc] init];
+		container.models = chats;
+		completion(container, nil);
 	}];
 }
 

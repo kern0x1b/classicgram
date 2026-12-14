@@ -8,6 +8,7 @@
 
 #import "TGPrivacyContactPickerViewController.h"
 #import "TGPrivacyContactPickerListBridge.h"
+#import "TGPrivacyContactPickerModels.h"
 #import "TGPrivacyContactFields.h"
 
 @interface TGPrivacyContactPickerViewController () <TGPrivacyContactPickerListHandler>
@@ -57,12 +58,14 @@
 	[self.navigationController popViewControllerAnimated:YES];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPrivacyContactPickerModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService contactsWithCompletion:^(NSArray *users, __unused TDError *error) {
 		if (!weakSelf)
 			return;
-		completion([users isKindOfClass:[NSArray class]] ? users : nil, nil);
+		TGPrivacyContactPickerModels *container = [[TGPrivacyContactPickerModels alloc] init];
+		container.models = [users isKindOfClass:[NSArray class]] ? users : nil;
+		completion(container, nil);
 	}];
 }
 

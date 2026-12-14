@@ -1,5 +1,6 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGGiftPremiumListBridge.h"
+#import "TGGiftPremiumModels.h"
 #import "TDError.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
@@ -43,7 +44,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGiftPremiumModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGPremiumService premiumGiftPaymentOptionsWithCompletion:^(TDPremiumGiftPaymentOptions *result, TDError *error) {
 		TGGiftPremiumViewController *strongSelf = weakSelf;
@@ -65,7 +66,9 @@
 						  onCommit:nil];
 		if (options.count)
 			strongSelf.selectedIndex = 0;
-		completion(options, nil);
+		TGGiftPremiumModels *container = [[TGGiftPremiumModels alloc] init];
+		container.models = options;
+		completion(container, nil);
 	}];
 }
 

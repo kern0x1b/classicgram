@@ -2,6 +2,7 @@
 #import "TDUser.h"
 #import "TGStoryContactPicker.h"
 #import "TGStoryContactPickerListBridge.h"
+#import "TGStoryContactPickerModels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
@@ -71,7 +72,7 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryContactPickerModels *container, NSError *error))completion {
 	__weak TGStoryContactPicker *weakSelf = self;
 	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStoryContactPicker *strongSelf = weakSelf;
@@ -81,7 +82,9 @@
 			completion(nil, [NSError errorWithDomain:@"TGStoryContactPicker" code:error ? error.code : 0 userInfo:nil]);
 			return;
 		}
-		completion([users copy], nil);
+		TGStoryContactPickerModels *container = [[TGStoryContactPickerModels alloc] init];
+		container.models = [users copy];
+		completion(container, nil);
 	}];
 }
 

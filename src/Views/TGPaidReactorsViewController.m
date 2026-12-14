@@ -1,5 +1,6 @@
 #import "TGPaidReactorsViewController.h"
 #import "TGPaidReactorsListBridge.h"
+#import "TGPaidReactorsModels.h"
 #import "TGPaidReactors.h"
 #import "TGReactionService.h"
 #import "TGStrings.h"
@@ -27,11 +28,13 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPaidReactorsModels *container, NSError *error))completion {
 	[TGReactionService paidReactorsForMessage:_messageId
 									   inChat:_chatId
 								   completion:^(NSArray *reactors) {
-									   completion(TGPaidReactorsRanked(reactors), nil);
+									   TGPaidReactorsModels *container = [[TGPaidReactorsModels alloc] init];
+									   container.models = TGPaidReactorsRanked(reactors);
+									   completion(container, nil);
 								   }];
 }
 

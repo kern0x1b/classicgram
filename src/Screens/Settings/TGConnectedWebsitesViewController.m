@@ -1,5 +1,6 @@
 #import "TGConnectedWebsitesViewController.h"
 #import "TGConnectedWebsitesListBridge.h"
+#import "TGConnectedWebsitesModels.h"
 #import "TGConnectedWebsiteFields.h"
 #import "TGConnectedWebsitesItem.h"
 #import "TGConnectedWebsitesItemBuilder.h"
@@ -35,7 +36,7 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGConnectedWebsitesModels *container, NSError *error))completion {
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
@@ -44,7 +45,9 @@
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;
 		if (failed) {
-			completion(@[], [NSError errorWithDomain:@"TGConnectedWebsites" code:0 userInfo:nil]);
+			TGConnectedWebsitesModels *container = [[TGConnectedWebsitesModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGConnectedWebsites" code:0 userInfo:nil]);
 			return;
 		}
 		NSMutableArray *items = [NSMutableArray arrayWithCapacity:websites.count];
@@ -52,7 +55,9 @@
 			NSString *botName = [TGUserDisplayNameStore nameForUserId:site.botUserId];
 			[items addObject:[TGConnectedWebsitesItemBuilder itemFromSite:site botName:botName]];
 		}
-		completion(items, nil);
+		TGConnectedWebsitesModels *container = [[TGConnectedWebsitesModels alloc] init];
+		container.models = items;
+		completion(container, nil);
 	}];
 }
 
