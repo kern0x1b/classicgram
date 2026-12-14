@@ -16,6 +16,9 @@
 + (void)userForToken:(NSString *)token completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion;
 + (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, TDError *_Nullable error))completion;
 + (void)userForUsername:(NSString *)username completion:(void (^)(TDUser *_Nullable user, TDError *_Nullable error))completion;
++ (void)noteAndCommonGroupsForUser:(int64_t)userId
+					noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
+			 commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion;
 
 @end
 
