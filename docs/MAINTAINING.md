@@ -98,10 +98,6 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
 - `TGPasscodeLockViewController`: the passcode lock over the whole app.
 - `TGWebViewController`, `TGWebAppViewController`, `TGPaymentWebViewController`: a `UIWebView` with its toolbar.
 
-- `TGInstantViewController`: a TDLib page as a table of blocks (text runs, photos, embeds), each drawn by its own cell.
-  A block's cell could be a Component row, but it stays custom: a link in a text block is followed from the touch point
-  inside that block (`TGInstantViewTextCell` keeps `lastTouchInCell`), and a Component row's `onPress` reports only the
-  row. Its web-page part is the candidate for `UIWebView` once the page can be rendered as HTML.
 - `TGQuickReplyPreviewViewController`: a preview of the chat's own message bubbles, which are drawn by the chat
   layout (every message in a bubble, see AGENTS.md). A spec cannot draw a bubble, so it stays custom.
 - `TGChatViewController`: the chat transcript, a table of messages drawn in bubbles, with its own scrolling and
