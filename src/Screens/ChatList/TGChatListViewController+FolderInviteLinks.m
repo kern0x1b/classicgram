@@ -570,10 +570,12 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 									return;
 								strongSelf.loadingMore = NO;
 								if (error) {
-									[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LoadChats() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+									strongSelf.loadErrorText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+										[strongSelf refreshScreen];
 									return;
 								}
-								strongSelf.chats = reply;
+								strongSelf.loadErrorText = nil;
+									strongSelf.chats = reply;
 								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
 								[strongSelf refreshUnreadCounters];
@@ -729,6 +731,19 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	if (table.contentSize.height <= 0 || bottom < table.contentSize.height - kRowHeight * 2)
 		return;
 
+	[self requestMoreChats];
+}
+
+- (BOOL)hasLoadError {
+	return self.loadErrorText != nil && self.chats.count > 0;
+}
+
+- (void)retryLoadMore {
+	self.loadErrorText = nil;
+	[self requestMoreChats];
+}
+
+- (void)requestMoreChats {
 	self.loadingMore = YES;
 	if (self.folderId != 0) {
 		if ((NSInteger)self.chats.count < self.folderLimit) {
@@ -736,16 +751,23 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			return;
 		}
 		self.folderLimit += 60;
-		[TGChatService loadMoreChatsInList:(TGChatListId)self.folderId limit:60];
+		[TGChatService loadMoreChatsInList:(TGChatListId)self.folderId limit:60 completion:[self moreChatsCompletion]];
 		[self reload];
 		return;
 	}
-	[TGChatService loadMoreChatsInList:[self currentListId] limit:60];
+	[TGChatService loadMoreChatsInList:[self currentListId] limit:60 completion:[self moreChatsCompletion]];
+}
+
+- (void (^)(TDError *))moreChatsCompletion {
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			weakSelf.loadingMore = NO;
-		});
+	return ^(TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loadingMore = NO;
+		strongSelf.loadErrorText = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : nil;
+		[strongSelf reload];
+	};
 }
 
 - (NSArray *)headerRows {

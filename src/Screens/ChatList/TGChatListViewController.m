@@ -830,6 +830,13 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSDictionary *)emptyStateWording {
+	if (self.loadErrorText && self.chats.count == 0) {
+		return @{
+			@"title" : TGStr_Error_ChatList_LoadChats(),
+			@"text" : self.loadErrorText,
+			@"button" : TGStr_Common_Retry(),
+		};
+	}
 	if (self.searchResults) {
 		return @{
 			@"title" : TGStr_ChatList_Search_NoResults(),
@@ -863,6 +870,11 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)emptyActionButtonTapped {
+	if (self.loadErrorText && self.chats.count == 0) {
+		self.loadErrorText = nil;
+		[self reload];
+		return;
+	}
 	if (self.folderId != 0) {
 		[self openFolder:self.folderId];
 		return;

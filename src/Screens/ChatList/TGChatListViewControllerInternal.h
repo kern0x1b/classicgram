@@ -50,6 +50,10 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableDictionary *avatarMinis;
 @property (nonatomic, assign) BOOL warmedFirstFrameAvatars;
 @property (nonatomic, strong) TGEmptyStateView *emptyContainer;
+@property (nonatomic, copy) NSString *loadErrorText;
+
+- (BOOL)hasLoadError;
+- (void)retryLoadMore;
 @property (nonatomic, strong) UIView *overscrollFiller;
 @property (nonatomic, strong) id themeObserver;
 @property (nonatomic, strong) id storyObserver;
