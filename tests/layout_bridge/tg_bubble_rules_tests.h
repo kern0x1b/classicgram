@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_BUBBLE_RULES_TESTS_H
+#define TG_HOST_TESTS_BUBBLE_RULES_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGBubbleRulesTestReachableNeedsAFromAndNotAHiddenOrigin(void);
+TGTestOutcome TGBubbleRulesTestChannelOriginNeedsChatAndMessage(void);
+TGTestOutcome TGBubbleRulesTestUserOriginIsReachableWithoutChat(void);
+TGTestOutcome TGBubbleRulesTestForwardAvatarOnlyInSavedMessages(void);
+TGTestOutcome TGBubbleRulesTestIndentedInGroupFollowsSenderName(void);
+TGTestOutcome TGBubbleRulesTestIndentedOutgoingIsNeverIndented(void);
+TGTestOutcome TGBubbleRulesTestIndentedOutsideGroupFollowsForwardAvatar(void);
+TGTestOutcome TGBubbleRulesTestStickerAndLocationTextIsHidden(void);
+TGTestOutcome TGBubbleRulesTestLiveLocationWithoutCountdownIsNotHidden(void);
+TGTestOutcome TGBubbleRulesTestPlainTextUnlessSpecialCase(void);
+
+#endif
