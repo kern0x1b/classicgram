@@ -1,10 +1,9 @@
 #import "tg_client_test_double.h"
 #import "TDFixtures.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+Private.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TDObject.h"
-#import "TGChatDerivation.h"
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
@@ -32,6 +31,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chatsById = _tgTestChatsById;
 @synthesize userRecordsById = _tgTestUserRecordsById;
 @synthesize pendingRequests = _tgTestPendingRequests;
+@synthesize scopeMuteForByScope = _tgTestScopeMuteForByScope;
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
@@ -46,10 +46,6 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		fallback = [[TGClient alloc] init];
 	});
 	return fallback;
-}
-
-- (BOOL)effectiveMutedForChat:(TDChat *)chat {
-	return TGChatIsMuted(chat, 0);
 }
 
 - (void)saveCachedChats {
