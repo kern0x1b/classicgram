@@ -103,9 +103,8 @@ stays hand-made. A list, a form or a settings page is a spec; what is listed her
 - `TGChatViewController`: the chat transcript, a table of messages drawn in bubbles, with its own scrolling and
   message loading. Bubbles are the chat layout's, not a spec's, so it stays custom.
 - `TGMusicPlayerViewController`: the audio player. No iOS 6 system component plays TDLib audio (`MPMusicPlayerController`
-  reads only the device library, `MPMoviePlayerViewController` takes video). The transport has its own play, next,
-  previous, shuffle, repeat and flip buttons and a scrubber, and a Component row has one `onPress`, so the screen cannot
-  be one spec. Its playlist table could become a spec section once the transport has a place to go.
+  reads only the device library, `MPMoviePlayerViewController` takes video). The screen cannot be one spec because of
+  the flip transition between the cover and the playlist and the two-column layout on iPad.
 
 ## Chat event text
 
