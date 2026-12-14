@@ -123,12 +123,18 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 }
 
 - (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text {
+	return [self mediaSendFailureCompletionWithText:text afterSend:nil];
+}
+
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
+																							 afterSend:(void (^)(void))afterSend {
 	__weak typeof(self) weakSelf = self;
 	return ^(__unused TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!error || !strongSelf)
-			return;
-		[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+		if (error && strongSelf)
+			[TGSnackbar showInView:strongSelf.view text:text seconds:3 onCommit:nil];
+		if (afterSend)
+			dispatch_async(dispatch_get_main_queue(), afterSend);
 	};
 }
 
@@ -153,7 +159,10 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	NSInteger destruct = [self mediaSelfDestruct];
 	NSDictionary *options = [self sendOptionsDictionary];
 	void (^sent)(TDMessage *, TDError *) =
-		[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
+		[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^{
+			[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
+			[self reload];
+		}];
 	[self clearMediaSelfDestruct];
 	[self clearComposeState];
 	[self stageImageForSending:image completion:^(NSString *path) {
@@ -168,11 +177,6 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 					  selfDestructSeconds:destruct
 								  options:options
 							   completion:sent];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
-				[self reload];
-			});
 	}];
 }
 
@@ -237,10 +241,10 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 								 duration:(NSInteger)[seconds doubleValue]
 								  caption:@""
 								  options:[strongSelf sendOptionsDictionary]
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
+								   [strongSelf reload];
+							   }]];
 			[strongSelf clearComposeState];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 		});
 	}];
 }
@@ -379,8 +383,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	self.venueGeocodedAddress = nil;
 	self.locationMode = nil;
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [self reload]; });
+	[self reload];
 }
 
 - (void)locationManager:(CLLocationManager *)manager
@@ -621,12 +624,10 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 								  spoiler:spoiler
 					  selfDestructSeconds:destruct
 								  options:sendOptions
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
+								   [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+							   }]];
 			[strongSelf clearComposeState];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					[TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-				});
 			return;
 		}
 		__typeof__(strongSelf.chatId) chatId = strongSelf.chatId;
@@ -634,7 +635,10 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		__typeof__(strongSelf.directMessagesTopicId) topicId = strongSelf.directMessagesTopicId;
 		__typeof__(strongSelf.replyToId) replyToId = strongSelf.replyToId;
 		void (^sent)(TDMessage *, TDError *) =
-			[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()];
+			[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^{
+				[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
+				[strongSelf reload];
+			}];
 		[strongSelf clearComposeState];
 		[strongSelf stageImageForSending:image completion:^(NSString *path) {
 			[TGMessageService sendChatAction:@"uploadingPhoto" toChat:chatId thread:threadId];
@@ -648,11 +652,6 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 						  selfDestructSeconds:destruct
 									  options:sendOptions
 								   completion:sent];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
-					[strongSelf reload];
-				});
 		}];
 	};
 	if (videoPath.length) {
@@ -679,13 +678,11 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 								 replyTo:self.replyToId
 								 caption:@""
 								 options:[self sendOptionsDictionary]
-							  completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							  completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
+								  [TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+								  [self reload];
+							  }]];
 	[self clearComposeState];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-			[self reload];
-		});
 }
 
 - (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage {
@@ -752,10 +749,10 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 									width:(NSInteger)fabs(animationSize.width)
 								   height:(NSInteger)fabs(animationSize.height)
 								  options:[self sendOptionsDictionary]
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage()]];
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
+								   [self reload];
+							   }]];
 		[self clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [self reload]; });
 		return;
 	}
 
@@ -839,13 +836,11 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 								  spoiler:spoiler
 					  selfDestructSeconds:[self mediaSelfDestruct]
 								  options:sendOptions
-							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos()]];
+							   completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^{
+								   [TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
+								   [self reload];
+							   }]];
 		[self clearMediaSelfDestruct];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDeferredActionDelay * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				[TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-				[self reload];
-			});
 		return;
 	}
 

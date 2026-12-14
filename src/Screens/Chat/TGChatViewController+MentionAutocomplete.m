@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGSearchDebounce.h"
 #import "TDLib.h"
 #import "TGGroupsDerivation.h"
 #import "TGClient+ChatManagement.h"
@@ -12,8 +13,6 @@
 #import "TGGroupService.h"
 
 static const NSInteger kMentionSuggestionLimit = 24;
-static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
-
 @implementation TGChatViewController (MentionAutocomplete)
 
 - (BOOL)mentionAutocompleteEligible {
@@ -49,40 +48,38 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		return;
 
 	self.mentionTriggerRange = trigger;
-	NSString *query = [text substringWithRange:
-			NSMakeRange(trigger.location + 1, trigger.length - 1)];
-
 	self.mentionQueryGeneration++;
+	[self tg_scheduleSearch:@selector(runScheduledMentionSearch)];
+}
+
+- (void)runScheduledMentionSearch {
+	NSRange trigger = self.mentionTriggerRange;
+	NSString *query = [self.input.text substringWithRange:
+			NSMakeRange(trigger.location + 1, trigger.length - 1)];
 	NSUInteger generation = self.mentionQueryGeneration;
 	int64_t chatId = self.chatId;
 
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kMentionSuggestionDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || generation != strongSelf.mentionQueryGeneration)
-				return;
-			[TGGroupService mentionCandidatesInGroup:chatId
-												  query:query
-												  limit:kMentionSuggestionLimit
-											 completion:^(NSArray<TDUser *> *candidates, TDError *error) {
-												 TGChatViewController *innerSelf = weakSelf;
-												 if (!innerSelf || generation != innerSelf.mentionQueryGeneration)
-													 return;
-												 if (![innerSelf mentionAutocompleteEligible])
-													 return;
-												 NSRange stillTrigger = TGMentionTriggerRangeInText(
-													 innerSelf.input.text, innerSelf.input.selectedRange.location);
-												 if (stillTrigger.location == NSNotFound ||
-													 !NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
-													 return;
-												 if (error) {
-													 [innerSelf clearMentionSuggestions];
-													 return;
-												 }
-												 [innerSelf showMentionCandidates:candidates];
-											 }];
-		});
+	[TGGroupService mentionCandidatesInGroup:chatId
+										  query:query
+										  limit:kMentionSuggestionLimit
+									 completion:^(NSArray<TDUser *> *candidates, TDError *error) {
+										 TGChatViewController *innerSelf = weakSelf;
+										 if (!innerSelf || generation != innerSelf.mentionQueryGeneration)
+											 return;
+										 if (![innerSelf mentionAutocompleteEligible])
+											 return;
+										 NSRange stillTrigger = TGMentionTriggerRangeInText(
+											 innerSelf.input.text, innerSelf.input.selectedRange.location);
+										 if (stillTrigger.location == NSNotFound ||
+											 !NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
+											 return;
+										 if (error) {
+											 [innerSelf clearMentionSuggestions];
+											 return;
+										 }
+										 [innerSelf showMentionCandidates:candidates];
+									 }];
 }
 
 - (void)showMentionCandidates:(NSArray *)candidates {
@@ -133,6 +130,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 - (void)clearMentionSuggestions {
 	self.mentionTriggerRange = NSMakeRange(NSNotFound, 0);
 	self.mentionQueryGeneration++;
+	[self tg_cancelSearch:@selector(runScheduledMentionSearch)];
 	if (self.mentionSuggestions)
 		[self.mentionSuggestions clear];
 }

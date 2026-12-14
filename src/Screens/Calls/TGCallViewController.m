@@ -9,6 +9,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import "TGCall.h"
+#import "TGVideoFrameView.h"
 #import "TGCallService.h"
 #import "TGNotificationCatalog.h"
 #import "TGTheme.h"
@@ -33,6 +34,7 @@
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UIView *remoteVideoContainer;
 @property (nonatomic, strong) UIView *localPreviewContainer;
+@property (nonatomic, strong) TGVideoFrameView *remoteVideoSurface;
 @property (nonatomic, strong) UIButton *videoToggleButton;
 @property (nonatomic, strong) UIButton *cameraSwitchButton;
 @property (nonatomic, strong) UIButton *muteButton;
@@ -63,6 +65,8 @@
 @property (nonatomic, strong) UIButton *laterButton;
 @property (nonatomic, assign) CGFloat keyboardShift;
 @end
+
+static const NSTimeInterval kCallEndedDisplayDuration = 1.0;
 
 @implementation TGCallViewController
 
@@ -281,7 +285,11 @@
 				return;
 			[strongSelf videoStateChanged];
 		}];
-		[[TGCall shared] attachRemoteVideoToView:self.remoteVideoContainer];
+		if (!self.remoteVideoSurface) {
+			self.remoteVideoSurface = [[TGVideoFrameView alloc] initWithFrame:self.remoteVideoContainer.bounds];
+			self.remoteVideoSurface.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		}
+		[[TGCall shared] attachRemoteVideoToView:self.remoteVideoContainer surface:self.remoteVideoSurface];
 		[[TGCall shared] attachLocalPreviewToView:self.localPreviewContainer];
 	}
 
@@ -836,7 +844,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		[self presentRating];
 		return;
 	}
-	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:1.0];
+	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:kCallEndedDisplayDuration];
 }
 
 #pragma mark - post-call rating
@@ -1106,8 +1114,8 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	} completion:^(BOOL finished) {
 		[self.ratingPanel removeFromSuperview];
 		self.ratingPanel = nil;
+		[self dismissNow];
 	}];
-	[self performSelector:@selector(dismissNow) withObject:nil afterDelay:0.8];
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {

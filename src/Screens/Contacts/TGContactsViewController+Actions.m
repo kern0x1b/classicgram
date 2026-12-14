@@ -31,6 +31,8 @@
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 
+static const NSTimeInterval kContactActionsDelay = 0.4;
+
 @implementation TGContactsViewController (Actions)
 
 - (void)openTarget:(UIViewController *)target {
@@ -73,7 +75,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(showContactActions)
 											   object:nil];
-	[self performSelector:@selector(showContactActions) withObject:nil afterDelay:0.4f];
+	[self performSelector:@selector(showContactActions) withObject:nil afterDelay:kContactActionsDelay];
 	__weak typeof(self) weakSelf = self;
 	if (!self.actionBirthdateReady) {
 		[TGContactsService birthdateForUser:u.identifier

@@ -5,7 +5,7 @@
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TDLib.h"
-#import "../../src/TDLibClient/TGMessagesDerivation.h"
+#import "../../src/Wire/Flatten/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
 
 static NSString *TGQuickReplyLabelForType(NSString *ctype) {

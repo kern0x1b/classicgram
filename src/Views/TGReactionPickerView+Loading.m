@@ -11,6 +11,8 @@
 #import "TGStrings.h"
 #import "TGReactionModels.h"
 
+static const NSTimeInterval kPaidLookupTimeout = 2.5;
+
 @implementation TGReactionPickerView (Loading)
 
 #pragma mark loading
@@ -128,7 +130,7 @@
 	_pendingExistingReactionTypes = existingReactionTypes;
 	_pendingCanAddMore = room;
 	_paidPending = YES;
-	[self performSelector:@selector(paidLookupTimedOut) withObject:nil afterDelay:2.5];
+	[self performSelector:@selector(paidLookupTimedOut) withObject:nil afterDelay:kPaidLookupTimeout];
 
 	__weak TGReactionPickerView *weakSelf = self;
 	[TGReactionService paidReactionSendersInChat:self.chatId completion:^(NSArray *senders) {

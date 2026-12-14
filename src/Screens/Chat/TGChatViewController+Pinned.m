@@ -357,6 +357,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 				   onCommit:^{
 					   [TGMessageService unpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
+												 [strongSelf loadPinnedMessage];
 												 if (!strongSelf || !error)
 													 return;
 												 [TGSnackbar showInView:strongSelf.view
@@ -364,10 +365,10 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 																seconds:2
 															   onCommit:nil];
 											 }];
+				   }
+				   onUndo:^{
+					   [weakSelf loadPinnedMessage];
 				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
 }
 
 - (void)jumpToPinnedMessage:(TGMessagePresentation *)message withId:(int64_t)messageId {
@@ -667,6 +668,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 				   onCommit:^{
 					   void (^afterUnpin)(TDError *) = ^(TDError *error) {
 						   TGChatViewController *strongSelf = weakSelf;
+						   [strongSelf loadPinnedMessage];
 						   if (!strongSelf || !error)
 							   return;
 						   [TGSnackbar showInView:strongSelf.view
@@ -686,10 +688,10 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 						   return;
 					   }
 					   [TGMessageService unpinAllChatMessagesWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
+				   }
+					onUndo:^{
+					   [weakSelf loadPinnedMessage];
 				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
 }
 
 @end

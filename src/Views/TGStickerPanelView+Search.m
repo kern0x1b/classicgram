@@ -1,4 +1,5 @@
 #import "TGStickerPanelView.h"
+#import "TGSearchDebounce.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -316,11 +317,9 @@
 	[self applyFilter];
 	[self updateStatus];
 
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runServerSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runServerSearch)];
 	if (query.length > 0)
-		[self performSelector:@selector(runServerSearch) withObject:nil afterDelay:0.3];
+		[self tg_scheduleSearch:@selector(runServerSearch)];
 }
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {

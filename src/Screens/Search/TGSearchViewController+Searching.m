@@ -2,10 +2,8 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
-#import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
+#import "TGSearchDebounce.h"
 #import "TGClient+ChatState.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
@@ -171,6 +169,7 @@
 
 	_query = trimmed;
 	_generation++;
+	[self tg_cancelSearch:@selector(runDebouncedServerSearch)];
 	_pending = 0;
 	_loadingMore = NO;
 	_messagesOffset = @"";
@@ -189,18 +188,12 @@
 	if (!_debouncing)
 		return;
 
-	NSInteger generation = _generation;
-	NSString *query_ = _query;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGSearchViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (generation == strongSelf->_generation)
-				strongSelf->_debouncing = NO;
-			[strongSelf runServerSearch:query_ generation:generation];
-		});
+	[self tg_scheduleSearch:@selector(runDebouncedServerSearch)];
+}
+
+- (void)runDebouncedServerSearch {
+	_debouncing = NO;
+	[self runServerSearch:_query generation:_generation];
 }
 
 - (void)rebuildContactKeys {

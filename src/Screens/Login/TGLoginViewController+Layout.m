@@ -59,14 +59,6 @@
 static const CGFloat kLoginStatusBarHeight = 20.0f;
 static const CGFloat kLoginNavigationBarHeight = 44.0f;
 
-static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
-	BOOL wide = screenSize.width >= 768.0f;
-	BOOL portrait = screenSize.height >= screenSize.width;
-	if (wide)
-		return portrait ? 264.0f : 352.0f;
-	return portrait ? 216.0f : 162.0f;
-}
-
 - (void)layoutInterface {
 	CGSize screenSize = [UIScreen mainScreen].bounds.size;
 	if (UIInterfaceOrientationIsLandscape(self.interfaceOrientation)) {
@@ -74,8 +66,7 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 		screenSize.width = screenSize.height;
 		screenSize.height = swap;
 	}
-	CGFloat keyboard = self.keyboardHeight > 0 ? self.keyboardHeight
-												: TGLoginEstimatedKeyboardHeight(screenSize);
+	CGFloat keyboard = self.keyboardHeight;
 	CGSize viewSize = CGSizeMake(screenSize.width,
 		screenSize.height - kLoginStatusBarHeight - kLoginNavigationBarHeight - keyboard);
 
@@ -180,8 +171,14 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 	self.inputField.textAlignment = NSTextAlignmentCenter;
 }
 
+static const CGFloat kLoginNoticePhoneInset = 25.0f;
+static const CGFloat kLoginNoticeInset = 10.0f;
+static const CGFloat kLoginCountdownInset = 10.0f;
+
 - (void)layoutNoticeLabelForViewSize:(CGSize)viewSize {
-	CGSize noticeSize = [self.noticeLabel sizeThatFits:CGSizeMake(self.currentStep == TGLoginStepPhone ? 270 : 300, 1024)];
+	BOOL phoneStep = self.currentStep == TGLoginStepPhone;
+	CGFloat wrapWidth = viewSize.width - 2 * (phoneStep ? kLoginNoticePhoneInset : kLoginNoticeInset);
+	CGSize noticeSize = [self.noticeLabel sizeThatFits:CGSizeMake(wrapWidth, CGFLOAT_MAX)];
 	CGFloat anchorY = self.currentStep == TGLoginStepPhone ? self.countryButton.frame.origin.y : self.inputBackgroundView.frame.origin.y;
 	CGFloat spacing = self.currentStep == TGLoginStepPhone ? 16 : 14;
 	self.noticeLabel.frame = CGRectIntegral(CGRectMake((viewSize.width - noticeSize.width) / 2,
@@ -193,13 +190,14 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 - (void)layoutCountdownRowForViewSize:(CGSize)viewSize {
 	CGFloat resendY = self.inputBackgroundView.frame.origin.y + self.inputBackgroundView.frame.size.height + 14;
 
-	CGSize timeoutSize = [self.timeoutLabel sizeThatFits:CGSizeMake(300, 1024)];
+	CGFloat countdownWidth = viewSize.width - 2 * kLoginCountdownInset;
+	CGSize timeoutSize = [self.timeoutLabel sizeThatFits:CGSizeMake(countdownWidth, CGFLOAT_MAX)];
 	self.timeoutLabel.frame = CGRectIntegral(CGRectMake((viewSize.width - timeoutSize.width) / 2, resendY, timeoutSize.width, timeoutSize.height));
 
-	CGSize requestingSize = [self.requestingCallLabel sizeThatFits:CGSizeMake(300, 1024)];
+	CGSize requestingSize = [self.requestingCallLabel sizeThatFits:CGSizeMake(countdownWidth, CGFLOAT_MAX)];
 	self.requestingCallLabel.frame = CGRectIntegral(CGRectMake((viewSize.width - requestingSize.width) / 2, resendY, requestingSize.width, requestingSize.height));
 
-	CGSize callSentSize = [self.callSentLabel sizeThatFits:CGSizeMake(300, 1024)];
+	CGSize callSentSize = [self.callSentLabel sizeThatFits:CGSizeMake(countdownWidth, CGFLOAT_MAX)];
 	self.callSentLabel.frame = CGRectIntegral(CGRectMake((viewSize.width - callSentSize.width) / 2, resendY, callSentSize.width, callSentSize.height));
 
 	self.resendButton.frame = CGRectMake((int)((viewSize.width - self.resendButton.frame.size.width) / 2), resendY,

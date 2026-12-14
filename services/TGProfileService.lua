@@ -20,7 +20,6 @@ function facade()
         "reportGroup:optionId:text:completion:",
         "setPhotoAtPath:forChat:completion:",
         "setSupergroup:isForum:hasTabs:completion:",
-        "groupMemberCount:completion:",
         "canGetStatisticsForChat:completion:",
         {"tdGetChatStatisticsWithChatId:isDark:completion:", as = "statisticsForChat:isDark:completion:"},
         "boostsForChat:onlyGiftCodes:offset:limit:completion:",

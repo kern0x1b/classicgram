@@ -7,6 +7,9 @@ static const CGFloat kMenuTitlePadding = 34.0f;
 static const CGFloat kMenuLineInset = 10.0f;
 static const NSTimeInterval kMenuReopenSuppression = 0.4;
 
+NSString *const TGPopupMenuDidDismissNotification = @"TGPopupMenuDidDismissNotification";
+NSString *const TGPopupMenuDismissedByChoiceKey = @"TGPopupMenuDismissedByChoiceKey";
+
 static TGPopupMenu *sOpenMenu = nil;
 static NSTimeInterval sLastHideTime = 0;
 
@@ -121,6 +124,7 @@ static NSTimeInterval sLastHideTime = 0;
 	NSUInteger _rowCount;
 	CGSize _hostSize;
 	BOOL _dismissed;
+	BOOL _chosen;
 	void (^_choice)(NSInteger, NSString *);
 	id _backgroundDismissObserverToken;
 	id _orientationDismissObserverToken;
@@ -200,6 +204,9 @@ static NSTimeInterval sLastHideTime = 0;
 	_dismissed = YES;
 	_choice = nil;
 	sLastHideTime = [NSDate timeIntervalSinceReferenceDate];
+	[[NSNotificationCenter defaultCenter] postNotificationName:TGPopupMenuDidDismissNotification
+														object:self
+													  userInfo:@{ TGPopupMenuDismissedByChoiceKey : @(_chosen) }];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (_backgroundDismissObserverToken) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_backgroundDismissObserverToken];
@@ -225,6 +232,12 @@ static NSTimeInterval sLastHideTime = 0;
 			card.transform = CGAffineTransformMakeScale(0.1f, 0.1f);
 			[self removeFromSuperview];
 		}];
+}
+
+- (void)willMoveToWindow:(UIWindow *)newWindow {
+	[super willMoveToWindow:newWindow];
+	if (newWindow == nil && !_dismissed)
+		[self teardownAnimated:NO];
 }
 
 - (void)dealloc {
@@ -640,6 +653,7 @@ static NSTimeInterval sLastHideTime = 0;
 	row.selected = YES;
 	NSString *title = [[_items objectAtIndex:(NSUInteger)index] objectForKey:@"title"];
 	void (^choice)(NSInteger, NSString *) = _choice;
+	_chosen = YES;
 	[self externalDismiss];
 	if (choice)
 		choice(index, title);

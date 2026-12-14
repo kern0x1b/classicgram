@@ -59,6 +59,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "main_thread_watchdog/tg_main_thread_watchdog_tests.h"
 #import "utilities/tg_perf_slow_tests.h"
 #import "webp_cover_decode/tg_webp_cover_decode_tests.h"
+#import "account_storage/tg_account_storage_tests.h"
 #import "day_window/tg_day_window_tests.h"
 #import "shared_media_visibility/tg_shared_media_visibility_tests.h"
 #import "media_items/tg_media_items_tests.h"
@@ -3001,6 +3002,8 @@ int main(void) {
 				TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries},
 			{"chat_row_reactions_old_installed_state_is_discarded",
 				TGChatRowReactionsTestOldInstalledStateIsDiscarded},
+			{"account_storage_slots_resolve_to_the_same_location_as_before",
+				TGAccountStorageTestSlotsResolveToTheSameLocationAsBefore},
 			{"disk_cache_database_directory_differs_by_scope",
 				TGDiskCacheTestDatabaseDirectoryDiffersByScope},
 			{"disk_cache_database_directory_lives_in_lockable_caches",

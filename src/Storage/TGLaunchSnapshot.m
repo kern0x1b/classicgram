@@ -17,7 +17,7 @@ static void TGLaunchNote(NSString *format, ...) {
 static NSArray *TGLaunchImageNames(void) {
 	UIScreen *screen = [UIScreen mainScreen];
 	CGSize size = screen.bounds.size;
-	CGFloat scale = [screen respondsToSelector:@selector(scale)] ? screen.scale : 1.0f;
+	CGFloat scale = screen.scale;
 	CGFloat height = MAX(size.width, size.height);
 
 	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
@@ -68,7 +68,7 @@ static NSString *TGShippedImagePath(NSString *name) {
 + (NSData *)blankImageData {
 	UIScreen *screen = [UIScreen mainScreen];
 	CGSize size = screen.bounds.size;
-	CGFloat scale = [screen respondsToSelector:@selector(scale)] ? screen.scale : 1.0f;
+	CGFloat scale = screen.scale;
 	UIImage *plain = TGRenderImage(size, YES, scale, ^{
 		CGContextRef context = UIGraphicsGetCurrentContext();
 		CGContextSetRGBFillColor(context, 0.84f, 0.85f, 0.87f, 1.0f);

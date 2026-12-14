@@ -1,4 +1,5 @@
 #import "TGContactsViewControllerInternal.h"
+#import "TGSearchDebounce.h"
 #import "TGContactsService.h"
 #import "TDUser.h"
 #import "TDUsernames.h"
@@ -52,10 +53,7 @@
 	[self rebuildContactGroups];
 	[self refreshScreen];
 	[self updateEmptyState];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runServerContactSearch)
-											   object:nil];
-	[self performSelector:@selector(runServerContactSearch) withObject:nil afterDelay:0.35f];
+	[self tg_scheduleSearch:@selector(runServerContactSearch)];
 }
 
 - (void)runServerContactSearch {

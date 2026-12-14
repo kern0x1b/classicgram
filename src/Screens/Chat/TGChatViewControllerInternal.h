@@ -42,12 +42,10 @@
 #import "TGChatInputTextView.h"
 #import "TGReplySwipeRecognizer.h"
 
-extern const NSTimeInterval kDeferredActionDelay;
 extern const NSTimeInterval kTranscriptFallbackDelay;
 extern const CGFloat kInputHeight;
 extern const CGFloat kPadH;
 extern const CGFloat kPadV;
-extern const CGFloat kBubbleTailOverhang;
 extern const CGFloat kBubbleMinW;
 extern const CGFloat kBubbleMinH;
 extern const CGFloat kForwardJumpSide;
@@ -60,9 +58,6 @@ extern const CGFloat kChipsBareTopPad;
 extern const CGFloat kChipsBubbleTopPad;
 extern const CGFloat kChipsBareBottomPad;
 extern const CGFloat kChipsBubbleBottomPad;
-extern const CGFloat kBubbleMaxW;
-extern const CGFloat kBubbleReferenceWidth;
-extern const CGFloat kBubbleBudgetAtReference;
 extern const CGFloat kBubbleOutgoingTrim;
 extern const CGFloat kBubbleAvatarTrim;
 extern const NSUInteger kLargeEmojiTextLimit;
@@ -247,6 +242,8 @@ BOOL TGChatIsPad(void);
 	UIDocumentInteractionControllerDelegate,
 	TGVoiceRecorderDelegate> {
 	NSInteger _pressedRow;
+	NSNumber *_jumpHighlightRow;
+	BOOL _userScrolledSinceOpen;
 }
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, assign) CGFloat laidOutWidth;
@@ -939,6 +936,8 @@ BOOL TGChatIsPad(void);
 - (NSInteger)mediaSelfDestruct;
 - (void)clearMediaSelfDestruct;
 - (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
+																							 afterSend:(void (^)(void))afterSend;
 - (void)runEffectPickerIndex:(NSInteger)index;
 - (BOOL)allowsMessageEffects;
 - (void)showEffectPicker;
@@ -1384,7 +1383,8 @@ BOOL TGChatIsPad(void);
 - (void)loadMoreInlineQueryResults;
 - (int64_t)cachedInlineBotIdForUsername:(NSString *)username;
 - (void)resolveInlineBotUsername:(NSString *)username;
-- (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query;
+- (void)scheduleInlineQueryForBot;
+- (void)runScheduledInlineQuery;
 - (void)buildInlineQueryStrip;
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result;
 

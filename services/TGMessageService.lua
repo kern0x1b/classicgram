@@ -42,7 +42,6 @@ function facade()
         "loadSavedMessagesTopicsWithLimit:completion:",
         "messageEffect:completion:",
         "parseMarkdown:completion:",
-        "placeholderTextForContentKind:",
         "positionOfQuote:inText:completion:",
         "previewForSavedMessagesTopic:",
         "previewTextForChat:",

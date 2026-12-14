@@ -11,7 +11,7 @@
 #import "TGForumsDerivation.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
-#import "../../src/TDLibClient/TGMessagesDerivation.h"
+#import "../../src/Wire/Flatten/TGMessagesDerivation.h"
 #import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"

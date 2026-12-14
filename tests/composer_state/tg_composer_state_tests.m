@@ -1,5 +1,5 @@
 #import "tg_composer_state_tests.h"
-#import "../../src/Model/TGChatComposerState.h"
+#import "../../src/Wire/Flatten/TGChatComposerState.h"
 #import "../../src/TDLibClient/TGChatManagementDerivation.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>

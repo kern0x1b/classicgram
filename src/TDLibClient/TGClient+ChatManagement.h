@@ -194,13 +194,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)photoKeyForUserId:(int64_t)userId;
 - (void)cacheProfilePhoto:(TDUser *)user;
 
-#pragma mark - send gate
+#pragma mark - slow mode
 
-- (void)canSendInChat:(int64_t)chatId
-		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
-- (void)canSendInChat:(int64_t)chatId
-				topic:(int64_t)topicId
-		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
+- (void)recordSlowModeDelay:(NSInteger)seconds forChat:(int64_t)chatId;
 
 #pragma mark - chat membership and history
 

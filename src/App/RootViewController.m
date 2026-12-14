@@ -28,76 +28,11 @@
 #import "TGCapabilities.h"
 #import "AppDelegate.h"
 #import "TGAlertView.h"
+#import "TGDetailPlaceholderViewController.h"
+#import "TGMusicPlayerBar.h"
 
 static const CGFloat kTabBarHeight = 49.0f;
 static const NSInteger kRootServiceNotificationAlertTag = 941;
-
-@interface TGDetailPlaceholderViewController : UIViewController
-@property (nonatomic, strong) UIImageView *wallpaperView;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, strong) id themeObserver;
-@end
-
-@implementation TGDetailPlaceholderViewController
-
-- (void)loadView {
-	[super loadView];
-
-	UIImageView *wallpaperView = [[UIImageView alloc] initWithFrame:self.view.bounds];
-	wallpaperView.contentMode = UIViewContentModeScaleAspectFill;
-	wallpaperView.clipsToBounds = YES;
-	wallpaperView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	[self.view addSubview:wallpaperView];
-	self.wallpaperView = wallpaperView;
-
-	UILabel *label = [[UILabel alloc] initWithFrame:self.view.bounds];
-	label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	label.backgroundColor = [UIColor clearColor];
-	label.textAlignment = NSTextAlignmentCenter;
-	label.numberOfLines = 0;
-	label.font = [UIFont systemFontOfSize:22];
-	label.text = TGStr_ChatList_StartMessaging();
-	[self.view addSubview:label];
-	self.emptyLabel = label;
-
-	[self applyTheme];
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
-		[weakSelf applyTheme];
-	}];
-}
-
-- (void)dealloc {
-	if (self.themeObserver)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.themeObserver];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[self applyTheme];
-}
-
-- (void)viewDidAppear:(BOOL)animated {
-	[super viewDidAppear:animated];
-	[self applyTheme];
-}
-
-- (void)applyTheme {
-	TGTheme *theme = [TGTheme shared];
-	[theme restyleNavigationBar:self.navigationController.navigationBar];
-
-	self.view.backgroundColor = [theme chatBackgroundColour];
-	self.wallpaperView.image = [TGCapabilities canShowWallpaper] ? [theme wallpaper] : nil;
-	self.emptyLabel.textColor = [UIColor colorWithWhite:0.55f alpha:1.0f];
-	self.emptyLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.7f];
-	self.emptyLabel.shadowOffset = CGSizeMake(0, 1);
-}
-
-@end
 
 @interface RootViewController () <TGTabBarDelegate, UINavigationControllerDelegate,
 	UISplitViewControllerDelegate, UIPopoverControllerDelegate, UIAlertViewDelegate>
@@ -131,6 +66,8 @@ static BOOL gIconBadgePushed = NO;
 static BOOL gFrozenScreenPresented = NO;
 static BOOL gAgeVerificationScreenPresented = NO;
 static BOOL gTermsOfServiceScreenPresented = NO;
+
+static const NSTimeInterval kIconBadgePushDelay = 1.5;
 
 @implementation RootViewController
 
@@ -464,6 +401,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[self.detailNav setViewControllers:@[ controller ] animated:NO];
 	[self applyDetailChromeTo:controller];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 	return YES;
 }
 
@@ -534,6 +472,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.masterPopover = nil;
 	[self applyDetailChromeTo:[self.detailNav.viewControllers firstObject]];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 }
 
 - (void)splitViewController:(UISplitViewController *)svc
@@ -630,6 +569,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 - (void)navigationController:(UINavigationController *)navigationController
 	   didShowViewController:(UIViewController *)viewController
 					animated:(BOOL)animated {
+	[TGMusicPlayerBar reanchor];
 	if (navigationController == self.detailNav)
 		return;
 	NSUInteger index = [[self viewControllers] indexOfObject:navigationController];
@@ -832,7 +772,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(pushIconBadge)
 											   object:nil];
-	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:1.5];
+	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:kIconBadgePushDelay];
 }
 
 @end

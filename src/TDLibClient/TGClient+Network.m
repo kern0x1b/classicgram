@@ -10,17 +10,10 @@
 #import "TGStrings.h"
 #import "TDLib.h"
 
-@interface TGClient (NetworkInternal)
-- (void)tgNetworkConnectionStateTick:(NSTimer *)timer;
-@end
-
 NSString *const TGProxyListDidChangeNotification = @"TGProxyListDidChangeNotification";
 NSString *const TGConnectionStateDidChangeNotification = @"TGConnectionStateDidChangeNotification";
 
 static NSInteger TGNetStateObservers = 0;
-static NSTimer *TGNetStateTimer = nil;
-static TGConnectionState TGNetLastState = TGConnectionStateUnknown;
-static BOOL TGNetHasLastState = NO;
 
 static void TGNetPostProxyListChanged(id client) {
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
@@ -187,37 +180,20 @@ static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^com
 	}
 }
 
-- (void)tgNetworkConnectionStateTick:(NSTimer *)timer {
+- (void)publishConnectionState {
 	TGConnectionState state = self.connectionState;
-	if (TGNetHasLastState && state == TGNetLastState)
-		return;
-	TGNetHasLastState = YES;
-	TGNetLastState = state;
 	NSString *title = [self connectionStateTitleForState:state];
 	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:title];
 }
 
 - (void)beginBroadcastingConnectionState {
 	TGNetStateObservers++;
-	if (TGNetStateTimer)
-		return;
-	TGNetHasLastState = NO;
-	TGNetStateTimer = [NSTimer scheduledTimerWithTimeInterval:0.5
-													   target:self
-													 selector:@selector(tgNetworkConnectionStateTick:)
-													 userInfo:nil
-													  repeats:YES];
-	[self tgNetworkConnectionStateTick:nil];
+	[self publishConnectionState];
 }
 
 - (void)endBroadcastingConnectionState {
 	if (TGNetStateObservers > 0)
 		TGNetStateObservers--;
-	if (TGNetStateObservers > 0)
-		return;
-	[TGNetStateTimer invalidate];
-	TGNetStateTimer = nil;
-	TGNetHasLastState = NO;
 }
 
 @end

@@ -1,4 +1,5 @@
 #import "TGBusinessBotSearchViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGBotSearchContent.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
@@ -55,9 +56,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runBotSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runBotSearch)];
 }
 
 - (void)loadWithCompletion:(void (^)(NSError *error))completion {
@@ -108,9 +107,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 }
 
 - (void)queryChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runBotSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runBotSearch)];
 	self.currentQuery = [(text) stringByTrimmingCharactersInSet:
 		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (self.currentQuery.length == 0) {
@@ -118,7 +115,7 @@ typedef NS_ENUM(NSInteger, TGBotSearchState) {
 		[self refreshScreen];
 		return;
 	}
-	[self performSelector:@selector(runBotSearch) withObject:nil afterDelay:0.4];
+	[self tg_scheduleSearch:@selector(runBotSearch)];
 }
 
 - (void)runBotSearch {

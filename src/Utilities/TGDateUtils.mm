@@ -358,4 +358,24 @@ static NSString *shortAbsoluteDate(struct tm timeinfo) {
 	return shortAbsoluteDate(timeinfo);
 }
 
++ (NSString *)localizedStringFromDate:(NSDate *)date dateStyle:(NSDateFormatterStyle)dateStyle timeStyle:(NSDateFormatterStyle)timeStyle {
+	return [NSDateFormatter localizedStringFromDate:date dateStyle:dateStyle timeStyle:timeStyle];
+}
+
++ (NSString *)stringForFormat:(NSString *)format date:(NSDate *)date {
+	static NSMutableDictionary *formatters = nil;
+	NSDateFormatter *formatter = nil;
+	@synchronized(self) {
+		if (!formatters)
+			formatters = [NSMutableDictionary dictionary];
+		formatter = formatters[format];
+		if (!formatter) {
+			formatter = [[NSDateFormatter alloc] init];
+			formatter.dateFormat = format;
+			formatters[format] = formatter;
+		}
+	}
+	return [formatter stringFromDate:date];
+}
+
 @end

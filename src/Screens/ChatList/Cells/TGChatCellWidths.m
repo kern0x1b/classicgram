@@ -1,4 +1,5 @@
 #import "TGChatCellWidths.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
 #import "TGEmoji.h"
@@ -114,10 +115,7 @@ void TGChatCellWidthsLoad(void) {
 	int32_t generation = TGChatCellWidthsGeneration;
 	__block id token = [TGChatListFirstLayoutCommitted observe:^{
 		[[NSNotificationCenter defaultCenter] removeObserver:token];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				TGChatCellWidthsVerify(generation);
-			});
+		TGChatCellWidthsVerify(generation);
 	}];
 }
 

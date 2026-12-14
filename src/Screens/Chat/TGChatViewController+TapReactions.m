@@ -26,6 +26,7 @@
 #import "TGAssetPicker.h"
 #import "TGReactionService.h"
 #import "TGMessageService.h"
+#import "TGMessagePlaceholder.h"
 
 @implementation TGChatViewController (TapReactions)
 
@@ -41,8 +42,6 @@
 									  if (!strongSelf)
 										  return;
 									  [strongSelf.reactionChipsRequested removeObject:@(messageId)];
-									  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-										  dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 								  }];
 }
 
@@ -65,7 +64,7 @@
 		return text;
 	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
 	NSString *placeholder = kind.length
-		? [TGMessageService placeholderTextForContentKind:kind]
+		? TGMessagePlaceholderTextForContentKind(kind)
 		: nil;
 	if (placeholder.length)
 		return placeholder;
@@ -325,8 +324,6 @@
 				return;
 			}
 			[innerSelf.reactionChipsRequested removeObject:@(messageId)];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [innerSelf reload]; });
 		}];
 	}];
 }

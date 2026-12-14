@@ -76,7 +76,6 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 	BOOL active = _shares.count > 0;
 	if (active == wasActive)
 		return;
-	[TGMessageService setHasActiveLiveLocationShare:active];
 	[TGLiveLocationActiveDidChange postObject:nil active:active];
 }
 

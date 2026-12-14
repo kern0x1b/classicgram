@@ -67,6 +67,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, assign, readwrite) BOOL canGetViewers;
 @property (nonatomic, assign, readwrite) BOOL canGetReadDate;
 @property (nonatomic, weak) UIView *menuView;
+@property (nonatomic, strong) id menuDismissToken;
 @end
 
 @implementation TGMessageActionsSheet
@@ -86,7 +87,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 }
 
 - (void)dealloc {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+	[self stopDismissalWatch];
 }
 
 #pragma mark - presenting
@@ -218,40 +219,43 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 }
 
 - (UIView *)openMenuViewInHost:(UIView *)host {
-	Class menuClass = NSClassFromString(@"TGPopupMenu");
-	if (menuClass == Nil)
-		return nil;
 	for (UIView *view in [host.subviews reverseObjectEnumerator]) {
-		if ([view isKindOfClass:menuClass])
+		if ([view isKindOfClass:[TGPopupMenu class]])
 			return view;
 	}
 	return nil;
 }
 
 - (void)scheduleDismissalWatch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
-	[self performSelector:@selector(checkMenuStillOpen) withObject:nil afterDelay:0.2];
+	if (self.menuDismissToken)
+		return;
+	__weak typeof(self) weakSelf = self;
+	self.menuDismissToken = [[NSNotificationCenter defaultCenter]
+		addObserverForName:TGPopupMenuDidDismissNotification
+					object:nil
+					 queue:nil
+				usingBlock:^(NSNotification *note) {
+					__strong typeof(weakSelf) strongSelf = weakSelf;
+					[strongSelf menuDidDismiss:note];
+				}];
 }
 
-- (void)checkMenuStillOpen {
+- (void)menuDidDismiss:(NSNotification *)note {
 	if (self.finished || self.confirming)
 		return;
-	UIView *menu = self.menuView;
-	if (menu != nil && menu.superview != nil && menu.window != nil) {
-		[self scheduleDismissalWatch];
+	if (note.object == nil || note.object != self.menuView)
 		return;
-	}
-	self.menuView = nil;
+	if ([note.userInfo[TGPopupMenuDismissedByChoiceKey] boolValue])
+		return;
 	[self finishWithAction:nil];
 }
 
 - (void)stopDismissalWatch {
 	self.menuView = nil;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
+	if (self.menuDismissToken) {
+		[[NSNotificationCenter defaultCenter] removeObserver:self.menuDismissToken];
+		self.menuDismissToken = nil;
+	}
 }
 
 - (void)add:(NSMutableArray *)items

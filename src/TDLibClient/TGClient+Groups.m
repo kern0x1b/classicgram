@@ -10,7 +10,6 @@
 #import "TGClient+TDSenders.h"
 #import "TGGroupsDerivation.h"
 #import "TGUserStatusDerivation.h"
-#import "TGGroupService.h"
 
 static TDError *TGGroupsFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
@@ -344,18 +343,6 @@ static NSString *TGString(id value) {
 
 - (NSArray *)memberPermissionKeys {
 	return [TDChatPermissions flagNames];
-}
-
-- (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger, TDError *))completion {
-	[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
-		if (!completion)
-			return;
-		if (error) {
-			completion(0, error);
-			return;
-		}
-		completion(supergroup ? supergroupFullInfo.memberCount : basicGroup.memberCount, nil);
-	}];
 }
 
 - (void)addMembers:(NSArray *)userIds

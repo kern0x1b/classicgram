@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGSearchDebounce.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
@@ -600,9 +601,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)endSearch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	if (!self.searching)
 		return;
 	self.searching = NO;
@@ -615,14 +614,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 - (void)searchTextChanged:(NSString *)text {
 	self.searchText = text;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	if ([self trimmedQuery].length == 0) {
 		[self endSearch];
 		return;
 	}
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:0.3];
+	[self tg_scheduleSearch:@selector(runSearch)];
 }
 
 - (void)runSearch {

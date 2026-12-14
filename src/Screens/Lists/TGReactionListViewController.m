@@ -44,6 +44,8 @@
 
 @end
 
+static const NSTimeInterval kReactionListReloadDelay = 0.15;
+
 @implementation TGReactionListViewController
 
 - (id)initWithMessage:(int64_t)messageId chatId:(int64_t)chatId chips:(NSArray *)chips {
@@ -242,7 +244,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(reloadNow)
 											   object:nil];
-	[self performSelector:@selector(reloadNow) withObject:nil afterDelay:0.15f];
+	[self performSelector:@selector(reloadNow) withObject:nil afterDelay:kReactionListReloadDelay];
 }
 
 - (void)reloadNow {

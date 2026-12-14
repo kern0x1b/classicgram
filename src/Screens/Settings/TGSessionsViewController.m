@@ -27,6 +27,9 @@
 @property (nonatomic, strong) id unconfirmedSessionObserver;
 @end
 
+static const NSTimeInterval kSessionsRefreshDelay = 1.0;
+static const NSTimeInterval kLoginToastDuration = 5.0;
+
 @implementation TGSessionsViewController
 
 - (instancetype)init {
@@ -235,7 +238,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(refresh)
 											   object:nil];
-	[self performSelector:@selector(refresh) withObject:nil afterDelay:1.0];
+	[self performSelector:@selector(refresh) withObject:nil afterDelay:kSessionsRefreshDelay];
 }
 
 - (void)performTerminateAll {
@@ -443,7 +446,7 @@
 	self.loginToastSessionId = session.identifier;
 
 	[UIView animateWithDuration:0.2 animations:^{ toast.alpha = 1; }];
-	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:5.0];
+	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:kLoginToastDuration];
 }
 
 - (void)autoDismissLoginToast {

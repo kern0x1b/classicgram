@@ -13,7 +13,6 @@
 #import "TGMessageModel.h"
 #import "TGMessageTopic.h"
 #import "TGReactionModels.h"
-#import "TGAccountManager.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"

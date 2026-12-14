@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
@@ -8,7 +9,7 @@
 @implementation TGTopicsViewController (Search)
 
 - (void)searchTextChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 
 	NSString *query = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -18,11 +19,11 @@
 	}
 
 	self.searchQuery = query;
-	[self performSelector:@selector(runSearchNow) withObject:nil afterDelay:0.4];
+	[self tg_scheduleSearch:@selector(runSearchNow)];
 }
 
 - (void)runSearchNow {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 	NSString *query = self.searchQuery;
 	if (query.length == 0)
 		return;
@@ -45,7 +46,7 @@
 }
 
 - (void)clearSearch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runSearchNow) object:nil];
+	[self tg_cancelSearch:@selector(runSearchNow)];
 	self.searchQuery = nil;
 	self.searchResults = nil;
 	self.searching = NO;
