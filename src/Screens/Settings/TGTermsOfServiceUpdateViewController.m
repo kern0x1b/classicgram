@@ -12,9 +12,8 @@
 #import "TGRichText.h"
 #import "TGWebViewController.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGSettingsService.h"
-
-static const NSInteger kDeclineConfirmAlertTag = 1;
 
 static void TGTermsOfServiceComplain(NSString *message) {
 	TGAlertView *alert = [[TGAlertView alloc]
@@ -26,7 +25,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceBridge>
+@interface TGTermsOfServiceUpdateViewController () <TGTermsOfServiceBridge>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
 @property (nonatomic, assign) BOOL accepting;
@@ -116,22 +115,15 @@ static void TGTermsOfServiceComplain(NSString *message) {
 }
 
 - (void)confirmDecline {
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-				  message:TGStr_DeleteAccount_ConfirmationAlertText()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kDeclineConfirmAlertTag;
-	[alert show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != kDeclineConfirmAlertTag)
-		return;
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	[self beginAccountDeletion];
+	__weak typeof(self) weakSelf = self;
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+		actions:@[ [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:@"delete" type:TGActionSheetActionTypeDestructive] ]
+		actionBlock:^(__unused id target, NSString *action) {
+			if ([action isEqualToString:@"delete"])
+				[weakSelf beginAccountDeletion];
+		}
+		target:self];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"decline"] inView:self.tableView];
 }
 
 - (void)beginAccountDeletion {
