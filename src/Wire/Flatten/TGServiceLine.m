@@ -394,9 +394,8 @@ static NSString *TGServiceGiftLine(TGFlattenContext *context, TDMessageContent *
 	return nil;
 }
 
-NSString *TGPinnedDescriptorForContentKind(NSString *kind) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
+NSString *TGPinnedDescriptorForContentKind(TDMessageContentKind kind) {
+	switch (kind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Chat_PinnedDescriptor_Photo();
 		case TDMessageContentKindMessageVideo:
