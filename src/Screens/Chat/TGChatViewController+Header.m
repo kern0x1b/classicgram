@@ -473,10 +473,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	if (!self.titleHeader)
 		return;
 
-	CGFloat screenWidth = [UIScreen mainScreen].bounds.size.width;
-	CGFloat barWidth = self.navigationController.navigationBar.bounds.size.width;
-	if (barWidth > 1)
-		screenWidth = barWidth;
+	CGFloat screenWidth = self.navigationController.navigationBar.bounds.size.width;
+	if (screenWidth < 1)
+		screenWidth = self.view.bounds.size.width;
 	UIView *leftView = self.navigationItem.leftBarButtonItem.customView;
 	UIView *rightView = self.navigationItem.rightBarButtonItem.customView;
 	CGFloat leftWidth = (leftView ? leftView.frame.size.width : 54.0f) + 13.0f;
