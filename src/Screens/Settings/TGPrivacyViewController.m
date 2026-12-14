@@ -77,8 +77,8 @@
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
-			if (rule.value)
-				strongSelf.ruleValues[setting] = rule.value;
+			if (rule.value != TGPrivacyBaseValueUnknown)
+				strongSelf.ruleValues[setting] = @(rule.value);
 			else
 				[strongSelf.ruleValues removeObjectForKey:setting];
 			[strongSelf updateRows];
@@ -140,14 +140,18 @@
 	return [TGClient privacySettingNames] ?: [NSArray array];
 }
 
-- (NSString *)shortTitleForValue:(NSString *)value {
-	if (!value.length)
+- (NSString *)shortTitleForValue:(NSNumber *)value {
+	if (!value)
 		return @"...";
-	if ([value isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([value isEqualToString:@"nobody"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
+	switch ((TGPrivacyBaseValue)value.integerValue) {
+		case TGPrivacyBaseValueContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGPrivacyBaseValueNobody:
+			return TGStr_PrivacySettings_LastSeenNobody();
+		case TGPrivacyBaseValueEverybody:
+		case TGPrivacyBaseValueUnknown:
+			return TGStr_PrivacySettings_LastSeenEverybody();
+	}
 }
 
 - (NSArray *)buildRowModels {
