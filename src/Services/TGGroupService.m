@@ -174,6 +174,41 @@ static TDError *TGGroupsFailure(NSString *message) {
 	}];
 }
 
++ (void)dismissAdministratorWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *error))completion {
+	[self setMemberStatusWithChatId:chatId
+						   memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+							 status:[[TDChatMemberStatusMember alloc] initWithMemberUntilDate:0]
+						 completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setMemberRestrictedWithChatId:(int64_t)chatId userId:(int64_t)userId permissions:(TDChatPermissions *)permissions completion:(void (^)(TDError *error))completion {
+	[self setMemberStatusWithChatId:chatId
+						   memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+							 status:[[TDChatMemberStatusRestricted alloc] initWithIsMember:YES restrictedUntilDate:0 permissions:permissions]
+						 completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)setMemberLeftWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *error))completion {
+	[self setMemberStatusWithChatId:chatId
+						   memberId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+							 status:[[TDChatMemberStatusLeft alloc] init]
+						 completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
++ (void)deleteMessagesFromMemberWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *error))completion {
+	[self deleteMessagesBySenderWithChatId:chatId
+								  senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+								completion:^(TDOk *result, TDError *error) {
+		completion(error);
+	}];
+}
+
 + (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error))completion {
 	[self memberOfUser:userId inGroup:chatId completion:^(TDChatMember *member, TDError *error) {
 		if (error) {

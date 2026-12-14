@@ -27,6 +27,11 @@
 + (void)myMemberInGroup:(int64_t)chatId completion:(void (^)(TDChatMember *_Nullable member, TDError *_Nullable error))completion;
 + (void)permissionsOfUser:(int64_t)userId inGroup:(int64_t)chatId completion:(void (^)(TDChatPermissions *_Nullable permissions, BOOL isRestricted, NSInteger untilDate, TDError *_Nullable error))completion;
 
++ (void)dismissAdministratorWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *_Nullable error))completion;
++ (void)setMemberRestrictedWithChatId:(int64_t)chatId userId:(int64_t)userId permissions:(TDChatPermissions *)permissions completion:(void (^)(TDError *_Nullable error))completion;
++ (void)setMemberLeftWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *_Nullable error))completion;
++ (void)deleteMessagesFromMemberWithChatId:(int64_t)chatId userId:(int64_t)userId completion:(void (^)(TDError *_Nullable error))completion;
+
 @end
 
 #import "TGGroupService+Facade.h"
