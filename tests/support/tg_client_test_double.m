@@ -33,11 +33,6 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize userRecordsById = _tgTestUserRecordsById;
 @synthesize pendingRequests = _tgTestPendingRequests;
 
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
-	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:[TGFlattenContext new]] : nil;
-}
-
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
 }

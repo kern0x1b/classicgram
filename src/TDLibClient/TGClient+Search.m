@@ -62,7 +62,7 @@ static TDError *TGSearchMissingResultError(void) {
 			completion([NSArray array], @"");
 			return;
 		}
-		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset);
+		completion([TGMessagePresentation presentationsOfMessages:result.messages context:TGCurrentFlattenContext()], result.nextOffset);
 	}];
 }
 
@@ -75,7 +75,7 @@ static TDError *TGSearchMissingResultError(void) {
 			completion([NSArray array], 0, 0);
 			return;
 		}
-		completion([TGClient presentationsOfMessages:result.messages], result.nextFromMessageId, result.totalCount);
+		completion([TGMessagePresentation presentationsOfMessages:result.messages context:TGCurrentFlattenContext()], result.nextFromMessageId, result.totalCount);
 	}];
 }
 
@@ -192,7 +192,7 @@ static TDError *TGSearchMissingResultError(void) {
 			completion([NSArray array], @"", 0);
 			return;
 		}
-		completion([TGClient presentationsOfMessages:result.messages], result.nextOffset, result.totalCount);
+		completion([TGMessagePresentation presentationsOfMessages:result.messages context:TGCurrentFlattenContext()], result.nextOffset, result.totalCount);
 	}];
 }
 
@@ -207,7 +207,7 @@ static TDError *TGSearchMissingResultError(void) {
 				completion([NSArray array]);
 				return;
 			}
-			completion([TGClient presentationsOfMessages:result.messages]);
+			completion([TGMessagePresentation presentationsOfMessages:result.messages context:TGCurrentFlattenContext()]);
 		}];
 }
 

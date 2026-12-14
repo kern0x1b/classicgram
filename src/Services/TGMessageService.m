@@ -736,9 +736,12 @@ static void TGMessageServiceParseCaption(NSString *caption,
 						  source:[[TDMessageSourceChatHistory alloc] init]];
 }
 
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
+	return [TGMessagePresentation presentationOfMessage:message context:[TGClient flattenContext]];
+}
 
-+ (void)setHasActiveLiveLocationShare:(BOOL)on {
-	[TGClient shared].hasActiveLiveLocationShare = on;
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
+	return [TGMessagePresentation presentationsOfMessages:messages context:[TGClient flattenContext]];
 }
 
 @end
