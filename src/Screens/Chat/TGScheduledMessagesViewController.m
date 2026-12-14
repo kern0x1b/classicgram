@@ -73,7 +73,7 @@ static const NSInteger kItemSheetTag = 71;
 	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text;
 	if (text.length)
 		return text;
-	return TGMessageModel(message).content.typeName ?: TGStr_Call_Message();
+	return TGMessageKindLabel(TGMessageModel(message).content.kind) ?: TGStr_Message_Generic();
 }
 
 - (NSArray *)enrichedModelsForMessages:(NSArray *)messages {

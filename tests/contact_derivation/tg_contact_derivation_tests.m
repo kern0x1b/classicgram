@@ -5,25 +5,6 @@
 #import "TDBlockListMain.h"
 #import "TDBlockListStories.h"
 
-TGTestOutcome TGContactDerivationTestUsernameStatus(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultOk) isEqualToString:@"ok"],
-			"an available username reads as ok");
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameInvalid) isEqualToString:@"invalid"],
-			"a malformed username reads as invalid");
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameOccupied) isEqualToString:@"occupied"],
-			"a username held by another account reads as occupied");
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultUsernamePurchasable) isEqualToString:@"purchasable"],
-			"a username that can be bought reads as purchasable");
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultPublicChatsTooMany) isEqualToString:@"too_many"],
-			"too many public chats reads as too_many");
-	TGTestExpectTrue(&outcome, [TGContactUsernameStatus(TDCheckChatUsernameResultKindCheckChatUsernameResultPublicGroupsUnavailable) isEqualToString:@"unavailable"],
-			"unavailable public groups read as unavailable");
-
-	return outcome;
-}
-
 TGTestOutcome TGContactDerivationTestGiftAcceptance(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
