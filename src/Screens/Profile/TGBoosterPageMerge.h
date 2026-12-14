@@ -3,6 +3,8 @@
 
 #import <Foundation/Foundation.h>
 
-NSArray *TGBoostersWithPageAppended(NSArray *existing, NSArray *page);
+@class TGBoost;
+
+NSArray<TGBoost *> *TGBoostersWithPageAppended(NSArray<TGBoost *> *existing, NSArray<TGBoost *> *page);
 
 #endif

@@ -8,6 +8,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
 #import "TGDiscussionCandidate.h"
+#import "TGBoost.h"
 #import "TGChatSummary.h"
 #import "TGFlattenMessages.h"
 #import "TGLocalization.h"
@@ -364,44 +365,31 @@ static TDError *TGChFailure(NSString *message) {
 	}];
 }
 
-- (NSArray *)tgch_flattenBoosts:(NSArray<TDChatBoost *> *)boosts {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGBoost *> *)tgch_boostsFromTDBoosts:(NSArray<TDChatBoost *> *)boosts {
+	NSMutableArray<TGBoost *> *out = [NSMutableArray array];
 	for (TDChatBoost *boost in boosts) {
 		TDChatBoostSource *source = boost.source;
-		NSString *kind = @"premium";
+		TGBoostSourceKind kind = TGBoostSourcePremium;
 		int64_t userId = 0;
-		NSString *giftCode = @"";
-		int64_t starCount = 0;
-		int64_t giveawayMessageId = 0;
 		BOOL isUnclaimed = NO;
 		if ([source isKindOfClass:TDChatBoostSourceGiftCode.class]) {
-			kind = @"gift_code";
+			kind = TGBoostSourceGiftCode;
 			userId = ((TDChatBoostSourceGiftCode *)source).userId;
-			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode;
 		} else if ([source isKindOfClass:TDChatBoostSourceGiveaway.class]) {
 			TDChatBoostSourceGiveaway *giveaway = (TDChatBoostSourceGiveaway *)source;
-			kind = @"giveaway";
+			kind = TGBoostSourceGiveaway;
 			userId = giveaway.userId;
-			giftCode = giveaway.giftCode;
-			starCount = giveaway.starCount;
-			giveawayMessageId = giveaway.giveawayMessageId;
 			isUnclaimed = giveaway.isUnclaimed;
 		} else if ([source isKindOfClass:TDChatBoostSourcePremium.class]) {
 			userId = ((TDChatBoostSourcePremium *)source).userId;
 		}
-		[out addObject:@{
-			@"id" : boost.identifier,
-			@"count" : @(boost.countValue),
-			@"source" : kind,
-			@"user_id" : @(userId),
-			@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
-			@"gift_code" : giftCode,
-			@"star_count" : @(starCount),
-			@"giveaway_message_id" : @(giveawayMessageId),
-			@"is_unclaimed" : @(isUnclaimed),
-			@"start_date" : @(boost.startDate),
-			@"expiration_date" : @(boost.expirationDate),
-		}];
+		NSString *name = [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName();
+		[out addObject:[TGBoost boostWithIdentifier:boost.identifier
+											  count:boost.countValue
+											 source:kind
+											 userId:userId
+											   name:name
+										isUnclaimed:isUnclaimed]];
 	}
 	return out;
 }
@@ -410,7 +398,7 @@ static TDError *TGChFailure(NSString *message) {
 		onlyGiftCodes:(BOOL)onlyGiftCodes
 			   offset:(NSString *)offset
 				limit:(NSInteger)limit
-		   completion:(void (^)(NSArray *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error))completion {
+		   completion:(void (^)(NSArray<TGBoost *> *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error))completion {
 	NSString *from = [offset isKindOfClass:NSString.class] ? offset : @"";
 	[self sendFunction:[[TDGetChatBoosts alloc] initWithChatId:chatId
 												 onlyGiftCodes:onlyGiftCodes
@@ -423,7 +411,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion([self tgch_flattenBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
+			completion([self tgch_boostsFromTDBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
 		}];
 }
 
