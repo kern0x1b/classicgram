@@ -1,4 +1,4 @@
-#import "TGProxyViewController.h"
+#import "TGProxyViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
 #import "TGProxyListBridge.h"
 #import "TGProxyModels.h"
@@ -14,12 +14,10 @@
 #import "TGProxyService.h"
 #import "TGSettingsService.h"
 #import "TGTheme.h"
+#import "TGProxyService.h"
 #import "TGActionSheet.h"
-#import "TGAlertView.h"
-#import "TGQRViewController.h"
-#import "TGProxyLinkInText.h"
 #import "TDLib.h"
-#import "TGNetworkDerivation.h"
+#import "TGProxyViewController+Data.h"
 
 NSString *TGProxyKindTitle(TDProxyTypeKind kind) {
 	switch (kind) {
