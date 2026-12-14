@@ -27,7 +27,7 @@
       "name": "output",
       "flag": "--out",
       "type": "string",
-      "default": "build/generated/uigen_screens",
+      "default": "generated",
       "description": "Directory for the generated files. Relative paths are taken from the root."
     },
     {

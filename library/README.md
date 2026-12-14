@@ -27,7 +27,8 @@ generation time.
 | `uigen/host/UIKit/` | A UIKit shim for host tests (see below). |
 | `uigen/lint/neutral_names.lua` | The mechanism of an app's library-neutral lint. The app supplies the rules. |
 | `uigen/examples/toy/` | A second app, with two screens, hand-written delegates and the host test. |
-| `uigen/docs/design.md` | The design record, with the measurements and the decisions. |
+| `uigen/docs/design.md` | The design: what the library generates, what an app supplies, and the decisions. |
+| `uigen/docs/parity.md` | What the grammar expresses, feature by feature. |
 | `tests/run.lua` | Runs every test of the library; needs no app. |
 | `tools/vendor.lua` | Writes and checks the vendor manifest (see "Vendoring"). |
 
@@ -81,7 +82,7 @@ from `--config-help`; `tests/run.lua` fails if an option is missing here.
 | `generator` | `--generator` | string, one of `objc` or `swift`; default `"objc"` | The target. It selects the template set `templates/<generator>/screen` and the statement builders of that target. `swift` covers the forms the toy uses and refuses the rest by name. |
 | `prefix` | `--prefix` | string; default `"UG"` | The class prefix written in place of `UG` in every generated name and line. |
 | `screens` | `--screens` | string; default `"screens"` | The directory of UI specs, relative to the root, read as `<screens>/<group>/<screen>.tsx`. |
-| `output` | `--out` | string; default `"build/generated/uigen_screens"` | The directory for the generated files. A relative path is taken from the root. |
+| `output` | `--out` | string; default `"generated"` | The directory for the generated files. A relative path is taken from the root. |
 | `templateDir` | `--template-dir` | string; default `""` | The directory of template overrides, relative to the root. A file named like a template replaces that template; the rest come from the template set. |
 | `fidelityModule` | `--fidelity-module` | string; default `""` | A module, relative to the root, whose `tokens()` returns the fidelity presets that the specs name. |
 | `typeMappings` | config file only | object; default `{}` | Maps a spec type (`text`, `bool`, `int`, `int64`, `double`, `object`) to the type it is declared as in the target: an Objective-C type for `objc`, a Swift type for `swift`. |
@@ -126,8 +127,8 @@ generated code use, and implements the behaviour the toy's screens reach: the
 view tree, target and action on controls, the table's data path, view controller
 load and navigation. Selectors declared but not reached raise "unrecognized
 selector" if called. It exists so that the real `UGTableScreenController.m`
-compiles and runs on the host. It is not UIKit: the design record (section 18.9)
-lists what it does and does not model.
+compiles and runs on the host. It is not UIKit: it models only what the toy's
+screens reach.
 
 ## Scaffolding
 
@@ -180,7 +181,7 @@ the generated controller, which needs the UIKit shim (the toy's host test does).
 
 `--check` is the golden test: the library's self-test makes the same comparison, so
 a change to a grammar file that is not re-emitted fails. `--validate` checks an app's
-`uigen.app.json` or `uigen.json` against its schema; the Classicgram gate runs it on
+`uigen.app.json` or `uigen.json` against its schema; the app's gate runs it on
 both. The schemas use only the keywords the validator reads (`type`, `const`,
 `enum`, `pattern`, `minLength`, `minProperties`, `required`, `properties`,
 `additionalProperties`, `items`, `propertyNames`); their patterns are the same in
@@ -197,7 +198,7 @@ In VS Code, in the app's `.vscode/settings.json`:
 ```
 
 For TSX, include `uigen.d.ts` in the TypeScript project and set `"jsx": "react-jsx"` and
-`"jsxImportSource": "uigen"`. The nine Classicgram screens and the toy's two screens
+`"jsxImportSource": "uigen"`. The app's nine screens and the toy's two screens
 pass `tsc --strict` against it (TypeScript 5.9.3, checked by hand, not in the gate);
 a deliberately wrong screen fails with the expected errors.
 
@@ -237,6 +238,25 @@ gates.
 
 ## Status and license
 
-The library is in use by one app (the owner's Classicgram) and by the toy. The
-design record is `uigen/docs/design.md`. License: to be decided by the owner;
-there is no LICENSE file yet.
+The library is in use by one app and by the toy. The design is
+`uigen/docs/design.md`. License: to be decided by the owner; there is no LICENSE
+file yet.
+
+## Using it from an app
+
+An app uses the library through one entry point. Every caller of the generator,
+the copy and the manifest check imports them through that entry, so moving the
+library changes one path:
+
+- `generate` (`uigen/generator/generate.lua`): `settings_for`, `generate`,
+  `generate_manifest` and the command line.
+- `copy` (`uigen/generator/copy.lua`): the runtime copy with the prefix rewrite.
+- `manifest` (`uigen/generator/manifest.lua`): the manifest check, for tools that
+  read the screens without writing them.
+
+The app's build calls `generate_manifest` (with `uigen.app.json`) or `generate`
+(with `uigen.json`); the app's tools call `manifest` to check a single screen.
+
+Nothing in `library/` reads a file outside it. The library-neutral check of the
+repository fails for an app name or a path outside the library in any text file
+under `uigen/`.

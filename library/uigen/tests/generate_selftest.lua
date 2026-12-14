@@ -40,7 +40,7 @@ local presets = {settings_grouped_reload = {separator = "system", alignment = "s
 
 local defaults = generate.settings_for(work, nil, {})
 expect(defaults.prefix == "UG" and defaults.generator == "objc", "the defaults come from schema/options.json")
-expect(defaults.output_dir == path.join(work, "build", "generated", "uigen_screens"), "a relative output is taken from the root")
+expect(defaults.output_dir == path.join(work, "generated"), "a relative output is taken from the root")
 expect(defaults.template_override == nil, "without templateDir there is no override directory")
 
 refuses("an unknown key in the config file is refused", "has no option 'bogus'", function ()
