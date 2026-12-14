@@ -101,32 +101,36 @@
 	UIButton *allowButton = (UIButton *)[self.phonebookAccessOverlay viewWithTag:500];
 
 	CGSize overlaySize = self.phonebookAccessOverlay.bounds.size;
-	container.frame = CGRectMake((CGFloat)(int)((overlaySize.width - 40) / 2),
-		(CGFloat)(int)((overlaySize.height - 4) / 2), 40, 4);
-	CGFloat containerWidth = container.frame.size.width;
-	CGFloat additionalOffset = ([UIScreen mainScreen].bounds.size.height > 480.5f) ? -20 : -15;
+	CGFloat iconTop = 0;
+	CGFloat titleTop = 103;
+	CGFloat subtitleTop = 154;
 
 	CGSize iconSize = iconView.image ? iconView.image.size : CGSizeZero;
-	iconView.frame = CGRectMake((CGFloat)(int)((containerWidth - iconSize.width) / 2),
-		-113 + additionalOffset, iconSize.width, iconSize.height);
-
 	CGFloat textLimit = MAX(200.0f, overlaySize.width - 55.0f);
 	CGSize titleSize = [titleLabel sizeThatFits:CGSizeMake(MIN(420.0f, textLimit), 1000)];
-	titleLabel.frame = CGRectMake((CGFloat)(int)((containerWidth - titleSize.width) / 2),
-		-10 + additionalOffset, titleSize.width, titleSize.height);
-
 	CGSize subtitleSize = [subtitleLabel sizeThatFits:
 			CGSizeMake(MIN(340.0f, textLimit * 210.0f / 265.0f), 1000)];
-	subtitleLabel.frame = CGRectMake((CGFloat)(int)((containerWidth - subtitleSize.width) / 2),
-		41 + additionalOffset, subtitleSize.width, subtitleSize.height);
-
+	CGFloat blockHeight = subtitleTop + subtitleSize.height;
+	CGSize buttonSize = CGSizeZero;
 	if (allowButton) {
 		CGSize buttonTextSize = [[allowButton titleForState:UIControlStateNormal]
 			sizeWithFont:allowButton.titleLabel.font];
-		CGFloat buttonWidth = buttonTextSize.width + 40;
-		allowButton.frame = CGRectMake((CGFloat)(int)((containerWidth - buttonWidth) / 2),
-			CGRectGetMaxY(subtitleLabel.frame) + 20, buttonWidth, 40);
+		buttonSize = CGSizeMake(buttonTextSize.width + 40, 40);
+		blockHeight += 20 + buttonSize.height;
 	}
+
+	container.frame = CGRectMake(0, (CGFloat)(int)((overlaySize.height - blockHeight) / 2),
+		overlaySize.width, blockHeight);
+	CGFloat width = overlaySize.width;
+	iconView.frame = CGRectMake((CGFloat)(int)((width - iconSize.width) / 2),
+		iconTop, iconSize.width, iconSize.height);
+	titleLabel.frame = CGRectMake((CGFloat)(int)((width - titleSize.width) / 2),
+		titleTop, titleSize.width, titleSize.height);
+	subtitleLabel.frame = CGRectMake((CGFloat)(int)((width - subtitleSize.width) / 2),
+		subtitleTop, subtitleSize.width, subtitleSize.height);
+	if (allowButton)
+		allowButton.frame = CGRectMake((CGFloat)(int)((width - buttonSize.width) / 2),
+			CGRectGetMaxY(subtitleLabel.frame) + 20, buttonSize.width, buttonSize.height);
 }
 
 - (UILabel *)buildPhonebookAccessSubtitleLabelAskingForAccess:(BOOL)askingForAccess {
