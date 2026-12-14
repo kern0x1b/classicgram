@@ -14,7 +14,7 @@ local FIDELITY_WORDS = {
     appear = {keep = true, reload = true},
 }
 local SCREEN_PROPS = {title = true, fidelity = true, tableStyle = true, rightItem = true, editable = true, editableLeft = true, editableEnabled = true}
-local SECTION_PROPS = {footer = true, header = true, when = true}
+local SECTION_PROPS = {footer = true, header = true, when = true, onLoadMore = true, retryWhen = true}
 local FLATLIST_PROPS = {data = true, keyExtractor = true}
 local ROW_PROPS = {
     TextInput = {value = true, placeholder = true, maxLength = true, multiline = true, onChangeText = true, fill = true, when = true},
@@ -293,6 +293,15 @@ local function section_lines(ctx, node, index, body)
             body[#body + 1] = row_statement(ctx, var, "\"" .. var .. "_row" .. rowIndex .. "\"", child)
         end
     end
+    if props.retryWhen then
+        if not props.onLoadMore then
+            fail("a section's retryWhen needs onLoadMore, the page it retries")
+        end
+        if props.retryWhen.kind ~= "path" then
+            fail("retryWhen is dto.<bool>")
+        end
+        body[#body + 1] = "if " .. expression(props.retryWhen, ctx) .. " { " .. var .. ".addRow(UGTableRow.linkRow(withIdentifier: \"" .. var .. "_retry\", title: UGStr_Common_Retry(), tone: .accent, action: " .. delegate_block(props.onLoadMore, ctx) .. ").centred()) }"
+    end
     local add = "screen.addSection(" .. var .. ")"
     if props.when then
         add = "if " .. expression(props.when, ctx) .. " { " .. add .. " }"
@@ -346,6 +355,9 @@ local function build_method(ctx)
         end
         body[#body + 1] = "screen.editableDisabled = !(" .. expression(props.editableEnabled, ctx) .. ")"
     end
+    body[#body + 1] = "screen.loadFailed = loadFailed"
+    body[#body + 1] = "screen.loadFailedText = loadErrorText"
+    body[#body + 1] = "screen.loadRetryAction = { [weak self] in self?.loadContent() }"
     for index, section in ipairs(root.children) do
         section_lines(ctx, section, index, body)
     end

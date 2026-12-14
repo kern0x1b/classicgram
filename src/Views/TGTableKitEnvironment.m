@@ -1,5 +1,5 @@
 #import "TGTableKitEnvironment.h"
-#import "TGTableFailureView.h"
+#import "TGEmptyStateView.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
@@ -266,7 +266,10 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 }
 
 - (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
-	return [[TGTableFailureView alloc] initWithText:text retryTitle:TGStr_Common_Retry() retry:retry];
+	TGEmptyStateView *view = [[TGEmptyStateView alloc] initWithFrame:CGRectZero];
+	view.bodyLabel.text = text;
+	[view setActionTitle:TGStr_Common_Retry() handler:retry];
+	return view;
 }
 
 - (UIView *)richFooterViewWithText:(NSAttributedString *)text width:(CGFloat)width link:(void (^)(NSDictionary *link))link {
