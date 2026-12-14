@@ -16,6 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface TGMessageMedia : NSObject
 
 @property (nonatomic, readonly, nullable) NSNumber *fileId;
+@property (nonatomic, readonly, nullable, copy) NSString *uniqueId;
 @property (nonatomic, readonly, nullable) NSNumber *thumbnailFileId;
 @property (nonatomic, readonly, nullable) NSNumber *width;
 @property (nonatomic, readonly, nullable) NSNumber *height;
