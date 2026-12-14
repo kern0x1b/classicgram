@@ -23,9 +23,16 @@
 		case TGLoginStepEmailCode:
 		case TGLoginStepRecoveryCode:
 			return 80;
-		default:
+		case TGLoginStepPhone:
+		case TGLoginStepPassword:
+		case TGLoginStepEmail:
+		case TGLoginStepNewPassword:
+		case TGLoginStepNewPasswordConfirm:
+		case TGLoginStepNewPasswordHint:
+		case TGLoginStepRegistration:
 			return 200;
 	}
+	return 200;
 }
 
 - (void)restylePlaceholders {

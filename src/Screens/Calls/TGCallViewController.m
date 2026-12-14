@@ -695,8 +695,6 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 			[self playEndTone];
 			[self finish];
 			break;
-		default:
-			break;
 	}
 
 	if (state != TGCallStateEnded && state != TGCallStateFailed) {

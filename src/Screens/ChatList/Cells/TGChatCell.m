@@ -35,9 +35,12 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 					return [UIFont boldSystemFontOfSize:(CGFloat)(16 + delta)];
 				case TGChatRowFontRoleAuthor:
 					return [UIFont boldSystemFontOfSize:(CGFloat)(14 + delta)];
-				default:
+				case TGChatRowFontRolePreview:
+				case TGChatRowFontRoleDraft:
+				case TGChatRowFontRoleCount:
 					return [UIFont systemFontOfSize:(CGFloat)(14 + delta)];
 			}
+			return [UIFont systemFontOfSize:(CGFloat)(14 + delta)];
 		}];
 	});
 	return cache;

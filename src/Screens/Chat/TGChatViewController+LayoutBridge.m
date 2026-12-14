@@ -398,7 +398,21 @@
 		case TGBubbleCellPartChecklistAdd:
 			[self promptAddChecklistTaskForRow:row];
 			return;
-		default:
+		case TGBubbleCellPartBubble:
+		case TGBubbleCellPartAvatar:
+		case TGBubbleCellPartSender:
+		case TGBubbleCellPartTail:
+		case TGBubbleCellPartLinkPreview:
+		case TGBubbleCellPartSignature:
+		case TGBubbleCellPartMediaBadge:
+		case TGBubbleCellPartFileStatus:
+		case TGBubbleCellPartRetryDisc:
+		case TGBubbleCellPartPlay:
+		case TGBubbleCellPartSelectionCheck:
+		case TGBubbleCellPartAlbumTile:
+		case TGBubbleCellPartPollOption:
+		case TGBubbleCellPartChecklistTask:
+		case TGBubbleCellPartCall:
 			return;
 	}
 }

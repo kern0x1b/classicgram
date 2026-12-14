@@ -9,6 +9,8 @@
 
 NSString *TGSavedFilterForScope(NSInteger scope) {
 	switch (scope) {
+		case 0:
+			return nil;
 		case 1:
 			return @"searchMessagesFilterPhotoAndVideo";
 		case 2:
@@ -17,13 +19,14 @@ NSString *TGSavedFilterForScope(NSInteger scope) {
 			return @"searchMessagesFilterAudio";
 		case 4:
 			return @"searchMessagesFilterUrl";
-		default:
-			return nil;
 	}
+	return nil;
 }
 
 NSString *TGSavedEmptyTitleForScope(NSInteger scope) {
 	switch (scope) {
+		case 0:
+			return TGStr_Chat_SavedMessages_NoSavedMessages();
 		case 1:
 			return TGStr_Chat_SavedMessages_NoMedia();
 		case 2:
@@ -32,13 +35,14 @@ NSString *TGSavedEmptyTitleForScope(NSInteger scope) {
 			return TGStr_Chat_SavedMessages_NoMusic();
 		case 4:
 			return TGStr_Chat_SavedMessages_NoLinks();
-		default:
-			return TGStr_Chat_SavedMessages_NoSavedMessages();
 	}
+	return TGStr_Chat_SavedMessages_NoSavedMessages();
 }
 
 NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 	switch (scope) {
+		case 0:
+			return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 		case 1:
 			return TGStr_Chat_SavedMessages_NoMediaText();
 		case 2:
@@ -47,9 +51,8 @@ NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 			return TGStr_Chat_SavedMessages_NoMusicText();
 		case 4:
 			return TGStr_Chat_SavedMessages_NoLinksText();
-		default:
-			return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 	}
+	return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 }
 
 NSString *TGSavedKindLabel(NSString *kind) {

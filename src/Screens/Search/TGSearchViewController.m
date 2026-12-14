@@ -52,15 +52,16 @@ const NSInteger kSheetRowActions = 0;
 
 + (NSString *)chatTypeForIndex:(NSInteger)index {
 	switch (index) {
+		case 0:
+			return nil;
 		case 1:
 			return @"private";
 		case 2:
 			return @"group";
 		case 3:
 			return @"channel";
-		default:
-			return nil;
 	}
+	return nil;
 }
 
 + (NSArray *)scopeTitles {
@@ -74,6 +75,8 @@ const NSInteger kSheetRowActions = 0;
 
 + (NSString *)filterForScope:(NSInteger)scope {
 	switch (scope) {
+		case 0:
+			return nil;
 		case 1:
 			return @"searchMessagesFilterPhotoAndVideo";
 		case 2:
@@ -84,9 +87,8 @@ const NSInteger kSheetRowActions = 0;
 			return @"searchMessagesFilterAudio";
 		case 5:
 			return @"searchMessagesFilterVoiceAndVideoNote";
-		default:
-			return nil;
 	}
+	return nil;
 }
 
 + (BOOL)isTagQuery:(NSString *)query {
