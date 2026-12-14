@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
 #import "TDLib.h"
@@ -168,7 +169,7 @@ static inline NSDictionary *tgDialCodes(void) {
 		}
 		[strongSelf reformatPhoneField];
 		[strongSelf updateNextEnabled];
-		[strongSelf dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 	};
 
 	UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:picker];
@@ -187,11 +188,11 @@ static inline NSDictionary *tgDialCodes(void) {
 	[cancelButton addTarget:self action:@selector(dismissCountryPicker) forControlEvents:UIControlEventTouchUpInside];
 	picker.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancelButton];
 
-	[self presentViewController:navigationController animated:YES completion:nil];
+	[self tg_presentListController:navigationController fromRect:[self.countryButton convertRect:self.countryButton.bounds toView:self.view] inView:self.view];
 }
 
 - (void)dismissCountryPicker {
-	[self dismissViewControllerAnimated:YES completion:^{
+	[self tg_dismissListControllerAnimated:YES completion:^{
 		[self.inputField becomeFirstResponder];
 	}];
 }

@@ -52,7 +52,8 @@
 		browser.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:browser
 									   action:@selector(closeTapped)];
-		[viewController presentModalViewController:nav animated:YES];
+		nav.modalPresentationStyle = UIModalPresentationFullScreen;
+		[viewController presentViewController:nav animated:YES completion:nil];
 	}
 	return YES;
 }
@@ -99,7 +100,7 @@
 }
 
 - (void)closeTapped {
-	[self dismissModalViewControllerAnimated:YES];
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)openInSafari {

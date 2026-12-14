@@ -1,6 +1,7 @@
 #import "TGNewContactViewController.h"
 #import "TGNewContactListBridge.h"
 #import "TGNewContactPhoneRow.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGPhoneLabelController.h"
 #import "TGPhoneLabelScreenBridge.h"
 #import "TGContactsService.h"
@@ -369,7 +370,7 @@
 	}];
 }
 
-- (void)presentLabelPickerForEntry:(TGNewContactPhoneEntry *)entry {
+- (void)presentLabelPickerForEntry:(TGNewContactPhoneEntry *)entry fromRect:(CGRect)rect {
 	__weak typeof(self) weakSelf = self;
 	[self.view endEditing:YES];
 	TGPhoneLabelController *picker = [[TGPhoneLabelController alloc]
@@ -379,11 +380,11 @@
 		if (item.title.length)
 			entry.label = item.title;
 		[strongSelf refreshModels];
-		[strongSelf dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 	};
 	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromRect:rect inView:self.tableView];
 }
 
 - (void)closeSelf {
@@ -529,7 +530,7 @@
 - (void)selectModel:(TGNewContactPhoneRow *)model {
 	TGNewContactPhoneEntry *entry = [self entryForKey:model.key];
 	if (entry)
-		[self presentLabelPickerForEntry:entry];
+		[self presentLabelPickerForEntry:entry fromRect:[self rectForRowWithIdentifier:[@"phones_" stringByAppendingString:model.rowId]]];
 }
 
 - (void)changeModel:(TGNewContactPhoneRow *)model text:(NSString *)text {
