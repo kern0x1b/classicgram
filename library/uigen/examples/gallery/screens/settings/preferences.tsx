@@ -3,7 +3,7 @@ import { Screen, Section, Cell } from "uigen";
 
 export const contract: ScreenContract = {
   content: {alertsEnabled: "bool", soundName: "text"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadPreferences"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "savePreferences", args: ["alertsEnabled"],
     success: {toast: {key: "Toast.PreferencesSaved"}}, failure: {toast: {key: "Toast.CouldNotSavePreferences"}}},
 };

@@ -26,7 +26,7 @@ local MAX_DETAIL_LINES = 3
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rich_footer = true, rows = true, dynamic = true, visible = true,
+local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, footer_negative = true, rich_footer = true, rows = true, dynamic = true, visible = true,
     untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true, header_slot = true}
 local MORE_FIELDS = {available = true, action = true}
 local RICH_FOOTER_FIELDS = {source = true, link = true}
@@ -1195,6 +1195,13 @@ local function validate_section(screen_name, section, english, state)
             raise(context .. ": footer_positive needs a footer that is a source, footer = {source = \"getter\"}")
         end
         model.footer_positive = register(state.registry, context, selector(context, "footer_positive", section.footer_positive, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
+    if section.footer_negative ~= nil then
+        if type(model.footer) ~= "table" or model.footer.source == nil then
+            raise(context .. ": footer_negative needs a footer that is a source, footer = {source = \"getter\"}")
+        end
+        model.footer_negative = register(state.registry, context, selector(context, "footer_negative", section.footer_negative, GETTER,
             "a BOOL getter of the data source"), "bool")
     end
     if section.untitled_header ~= nil then

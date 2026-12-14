@@ -7,7 +7,21 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 	UGTableButtonKindPositive
 };
 
+typedef NS_ENUM(NSInteger, UGTableColourRole) {
+	UGTableColourRoleBackground = 0,
+	UGTableColourRoleSeparator,
+	UGTableColourRoleGroupedSeparator
+};
+
+typedef NS_ENUM(NSInteger, UGTableFooterTone) {
+	UGTableFooterToneNeutral = 0,
+	UGTableFooterTonePositive,
+	UGTableFooterToneNegative
+};
+
 @protocol UGTableEnvironment <NSObject>
+
+- (UIColor *)tableColourForRole:(UGTableColourRole)role style:(UGTableStyle)style;
 
 - (UIColor *)listBackgroundColour;
 - (UIColor *)separatorColour;
@@ -30,9 +44,9 @@ typedef NS_ENUM(NSInteger, UGTableButtonKind) {
 - (void)styleScopeButton:(UIButton *)button selected:(BOOL)selected;
 - (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)width;
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width;
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive;
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(UGTableFooterTone)tone;
 - (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width;
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view;
+- (void)setGroupedCommentText:(NSString *)text tone:(UGTableFooterTone)tone inView:(UIView *)view;
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action;
 - (UIButton *)actionButtonWithTitle:(NSString *)title kind:(UGTableButtonKind)kind target:(id)target action:(SEL)action;

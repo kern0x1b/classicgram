@@ -47,6 +47,15 @@ The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `T
 `Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
 a plugin, described in section 3.6. `parity.md` lists the features each element takes.
 
+A `TextInput` with `multiline={true}` is a multi-line text area: its row grows with the text between a minimum and a
+maximum height and scrolls past the maximum, the table is updated without a reload so the field keeps focus. The same
+attributes as a single-line field apply (`maxLength`, `sanitize`, `placeholder`, `debounce`). `multiline` takes only
+`true`; a `false` or a non-literal value is refused.
+
+A link `Cell` (`accessory="link"`) is a plate-less row: its title is accent by default and `tone` sets another tone. With
+`align="center"` the title is centred, which is the button row of a grouped table (a row that only performs an action,
+without a plate). `align` takes only `center` and is accepted by a link Cell only.
+
 ### 3.2 Contract
 
 The contract declares what the bridge provides and what the generator owns:
@@ -55,6 +64,11 @@ The contract declares what the bridge provides and what the generator owns:
   `item`).
 - `load`, `save`, `select`, `derived`, `observe` and `navigate`: the bridge methods the screen calls, and the state the
   generator owns around them (loading, failure, the save guard, selection, navigation results).
+- The generated state `isEditing` (bool) is read as `dto.isEditing` in a bool position: the table is rebuilt when its
+  edit mode changes, so `<Cell hiddenWhen={dto.isEditing} ...>` hides the row while the table is editing and shows it
+  again when editing ends. `hiddenWhen` is the inverse of `when` and is accepted by a Cell only.
+- The table's background and separator colours come from the environment by role (`UGTableColourRole`) and table style,
+  read once when the table is built. The spec does not know the theme.
 - `list` and `lists`: rows that are the elements of a model list the bridge loads. The contract maps each item field to
   a model key or a converter.
 
