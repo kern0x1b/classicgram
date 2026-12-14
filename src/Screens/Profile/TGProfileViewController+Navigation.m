@@ -49,7 +49,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGImageRender.h"
-#import "TGProfileViewControllerDirectMessagesCategories.h"
+#import "TGProfileViewController+Navigation.h"
 
 @implementation TGProfileViewController (Navigation)
 

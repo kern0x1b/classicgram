@@ -200,11 +200,4 @@ static void TGContactsServiceResolveVerification(TDBotVerification *verification
 	}];
 }
 
-+ (void)noteAndCommonGroupsForUser:(int64_t)userId
-					noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
-			 commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion {
-	[self noteForUser:userId completion:noteCompletion];
-	[self groupsInCommonWithUser:userId completion:commonGroupsCompletion];
-}
-
 @end

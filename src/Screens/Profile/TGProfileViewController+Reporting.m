@@ -49,7 +49,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGImageRender.h"
-#import "TGProfileViewControllerDirectMessagesCategories.h"
+#import "TGProfileViewController+Reporting.h"
 
 @implementation TGProfileViewController (Reporting)
 
@@ -62,18 +62,20 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService reportUserWithId:self.userId optionId:nil text:nil chatCompletion:^BOOL(int64_t chatId) {
+	[TGProfileService reportUserWithId:self.userId optionId:nil text:nil chatCompletion:^(int64_t chatId) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
-			return NO;
+			return;
 		if (!chatId) {
 			[strongSelf showToast:TGStr_Toast_CouldNotOpenReport()];
-			return NO;
+			return;
 		}
 		strongSelf.reportChatId = chatId;
-		return YES;
 	} reportCompletion:^(TDReportChatResult *result, TDError *error) {
-		[weakSelf handleReportResult:result error:error];
+		TGProfileViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf handleReportResult:result error:error];
 	}];
 }
 

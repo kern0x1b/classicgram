@@ -6,6 +6,8 @@
 @class TDReceivedGift;
 @class TDReportChatResult;
 @class TDSupergroup;
+@class TDUser;
+@class TDUserFullInfo;
 @class TGGroupInfo;
 
 @interface TGProfileService : NSObject
@@ -38,8 +40,15 @@
 + (void)reportUserWithId:(int64_t)userId
 				optionId:(NSData *)optionId
 					text:(NSString *)text
-		  chatCompletion:(BOOL (^)(int64_t chatId))chatCompletion
+		  chatCompletion:(void (^)(int64_t chatId))chatCompletion
 		reportCompletion:(void (^)(TDReportChatResult *result, TDError *error))reportCompletion;
+
++ (void)userDetailsForUser:(int64_t)userId
+			userCompletion:(void (^)(TDUser *user, TDError *error))userCompletion
+		 profileCompletion:(void (^)(TDUserFullInfo *info, TDError *error))profileCompletion
+		   noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
+   commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion
+		   requestsIssued:(void (^)(void))requestsIssued;
 
 + (void)membersAndProfileOfChat:(int64_t)chatId
 			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion

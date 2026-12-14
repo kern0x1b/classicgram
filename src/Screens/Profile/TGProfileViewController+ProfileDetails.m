@@ -49,7 +49,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGImageRender.h"
-#import "TGProfileViewControllerDirectMessagesCategories.h"
+#import "TGProfileViewController+ProfileDetails.h"
 
 static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	NSInteger count = 0;
@@ -126,7 +126,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 
 - (void)loadUserDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userInfo:self.userId completion:^(TDUser *user, TDError *error) {
+	[TGProfileService userDetailsForUser:self.userId userCompletion:^(TDUser *user, TDError *error) {
 		if (error)
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
@@ -140,9 +140,19 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
 		weakSelf.baseDetailRows = rows;
 		[weakSelf rebuildDetailRows];
-
-		[weakSelf loadFullUserProfile];
-		[weakSelf loadNoteAndCommonGroups];
+	} profileCompletion:^(TDUserFullInfo *info, TDError *error) {
+		if (error)
+			return;
+		[weakSelf applyFullUserProfile:info];
+	} noteCompletion:^(NSString *note, TDError *error) {
+		weakSelf.noteLoaded = YES;
+		weakSelf.profileNote = TGProfileText(note);
+		[weakSelf rebuildDetailRows];
+	} commonGroupsCompletion:^(NSArray *chats, TDError *error) {
+		weakSelf.commonGroups = [chats isKindOfClass:[NSArray class]] ? chats : @[];
+		weakSelf.commonGroupsLoaded = YES;
+		[weakSelf rebuildDetailRows];
+	} requestsIssued:^{
 		[weakSelf loadContactFlags];
 	}];
 }
@@ -186,17 +196,21 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 	[TGProfileService userProfile:self.userId completion:^(TDUserFullInfo *info, TDError *error) {
 		if (error)
 			return;
-		weakSelf.profileBio = TGProfileText(info.bio.text);
-		weakSelf.profileBioEntities = info.bio.entities;
-		weakSelf.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
-		weakSelf.profileCommonGroupCount = info.groupInCommonCount;
-		weakSelf.personalPhoto = info.personalPhoto != nil;
-		weakSelf.canCall = info.canBeCalled;
-		weakSelf.canVideoCall = info.supportsVideoCalls;
-		weakSelf.businessHours = info.businessInfo.openingHours;
-		weakSelf.fullProfileLoaded = YES;
-		[weakSelf rebuildDetailRows];
+		[weakSelf applyFullUserProfile:info];
 	}];
+}
+
+- (void)applyFullUserProfile:(TDUserFullInfo *)info {
+	self.profileBio = TGProfileText(info.bio.text);
+	self.profileBioEntities = info.bio.entities;
+	self.profileBirthdayText = TGProfileText(TGBirthdateText(info.birthdate));
+	self.profileCommonGroupCount = info.groupInCommonCount;
+	self.personalPhoto = info.personalPhoto != nil;
+	self.canCall = info.canBeCalled;
+	self.canVideoCall = info.supportsVideoCalls;
+	self.businessHours = info.businessInfo.openingHours;
+	self.fullProfileLoaded = YES;
+	[self rebuildDetailRows];
 }
 
 - (NSString *)businessHoursText {
@@ -248,21 +262,6 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 			[NSString stringWithFormat:@"%ld", (long)common] ]];
 	self.details = more;
 	[self refreshScreen];
-}
-
-- (void)loadNoteAndCommonGroups {
-	if (!self.userId)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGContactsService noteAndCommonGroupsForUser:self.userId noteCompletion:^(NSString *note, TDError *error) {
-		weakSelf.noteLoaded = YES;
-		weakSelf.profileNote = TGProfileText(note);
-		[weakSelf rebuildDetailRows];
-	} commonGroupsCompletion:^(NSArray *chats, TDError *error) {
-		weakSelf.commonGroups = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		weakSelf.commonGroupsLoaded = YES;
-		[weakSelf rebuildDetailRows];
-	}];
 }
 
 - (void)loadMedia {

@@ -143,12 +143,29 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 + (void)reportUserWithId:(int64_t)userId
 				optionId:(NSData *)optionId
 					text:(NSString *)text
-		  chatCompletion:(BOOL (^)(int64_t chatId))chatCompletion
+		  chatCompletion:(void (^)(int64_t chatId))chatCompletion
 		reportCompletion:(void (^)(TDReportChatResult *result, TDError *error))reportCompletion {
 	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, __unused TDError *error) {
-		if (!chatCompletion(chatId))
+		chatCompletion(chatId);
+		if (chatId)
+			[self reportGroup:chatId optionId:optionId text:text completion:reportCompletion];
+	}];
+}
+
++ (void)userDetailsForUser:(int64_t)userId
+			userCompletion:(void (^)(TDUser *user, TDError *error))userCompletion
+		 profileCompletion:(void (^)(TDUserFullInfo *info, TDError *error))profileCompletion
+		   noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
+   commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion
+		   requestsIssued:(void (^)(void))requestsIssued {
+	[self userInfo:userId completion:^(TDUser *user, TDError *error) {
+		userCompletion(user, error);
+		if (error)
 			return;
-		[self reportGroup:chatId optionId:optionId text:text completion:reportCompletion];
+		[self userProfile:userId completion:profileCompletion];
+		[TGContactsService noteForUser:userId completion:noteCompletion];
+		[TGContactsService groupsInCommonWithUser:userId completion:commonGroupsCompletion];
+		requestsIssued();
 	}];
 }
 
