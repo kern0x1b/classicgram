@@ -63,6 +63,8 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL canLoadMore;
 @property (nonatomic, assign) BOOL loadedOnce;
+@property (nonatomic, copy) NSString *loadFailureText;
+@property (nonatomic, copy) NSString *loadMoreFailureText;
 @property (nonatomic, strong) id messageObserverToken;
 
 @property (nonatomic, strong) UIControl *banner;

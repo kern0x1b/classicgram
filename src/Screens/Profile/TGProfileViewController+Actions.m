@@ -14,7 +14,6 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 #import "TGPrivacyService.h"
-#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGContactsService.h"
 #import "TGSecretChatService.h"
@@ -46,6 +45,14 @@
 #import "TGSettingsService.h"
 
 @implementation TGProfileViewController (Actions)
+
+- (void)anchorSheetToView:(UIView *)view {
+	self.sheetAnchorRect = [view convertRect:view.bounds toView:self.view];
+}
+
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier {
+	self.sheetAnchorRect = [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:self.view];
+}
 
 - (void)showMoreMenuFrom:(UIView *)tile {
 	NSMutableArray *items = [NSMutableArray array];
@@ -99,6 +106,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger index, NSString *title) {
+					  [weakSelf anchorSheetToView:tile];
 					  [weakSelf runMoreAction:title];
 				  }];
 }
@@ -292,7 +300,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 84;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmLeaveGroup {
@@ -401,7 +409,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 70;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showSecretAutoDeleteActions {
@@ -443,7 +451,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 106;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)toggleChatTranslatable {
@@ -480,7 +488,7 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 103;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 		return;
 	}
 
@@ -517,7 +525,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 101;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmUnblockUser {
@@ -557,7 +565,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotLoadContact() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		BOOL contact = user.isContact || user.isMutualContact;

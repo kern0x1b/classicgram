@@ -11,7 +11,6 @@
 #import "TDLib.h"
 #import "TGFileDownloadService.h"
 #import "TGStickerCatalogService.h"
-#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGGifDerivation.h"
 #import "TGLazyFramework.h"
@@ -19,6 +18,7 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 
 static const CGFloat kGifCategoryStripHeight = 38.0f;
 static const CGFloat kGifGridSpacing = 3.0f;
@@ -102,7 +102,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 @property (nonatomic, strong) UISegmentedControl *scopeControl;
 @property (nonatomic, strong) UIScrollView *grid;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, strong) UILabel *statusLabel;
+@property (nonatomic, strong) TGEmptyStateView *statusLabel;
 
 @property (nonatomic, strong) NSMutableArray *gifs;
 @property (nonatomic, strong) NSMutableArray *gifQueryIds;
@@ -115,6 +115,10 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 @property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, assign) NSInteger generation;
 @property (nonatomic, assign) BOOL loadingMore;
+@property (nonatomic, assign) BOOL loadMoreFailed;
+@property (nonatomic, strong) UIView *retryRow;
+@property (nonatomic, strong) UILabel *retryLabel;
+@property (nonatomic, strong) UIButton *retryButton;
 @property (nonatomic, assign) CGFloat laidOutWidth;
 @property (nonatomic, strong) id menuGif;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
@@ -196,14 +200,26 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.spinner.hidesWhenStopped = YES;
 	[self.view addSubview:self.spinner];
 
-	self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.statusLabel.backgroundColor = [UIColor clearColor];
-	self.statusLabel.textAlignment = NSTextAlignmentCenter;
-	self.statusLabel.font = [UIFont systemFontOfSize:14];
-	self.statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.statusLabel.numberOfLines = 2;
+	self.statusLabel = [[TGEmptyStateView alloc] initWithFrame:CGRectZero];
 	self.statusLabel.hidden = YES;
 	[self.view addSubview:self.statusLabel];
+
+	self.retryRow = [[UIView alloc] initWithFrame:CGRectZero];
+	self.retryRow.hidden = YES;
+	self.retryLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+	self.retryLabel.backgroundColor = [UIColor clearColor];
+	self.retryLabel.font = [UIFont systemFontOfSize:15.0f];
+	self.retryLabel.textColor = [[TGTheme shared] secondaryTextColour];
+	self.retryLabel.textAlignment = NSTextAlignmentCenter;
+	self.retryLabel.numberOfLines = 0;
+	[self.retryRow addSubview:self.retryLabel];
+	self.retryButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	self.retryButton.titleLabel.font = [UIFont boldSystemFontOfSize:15.0f];
+	[self.retryButton setTitle:TGStr_Common_Retry() forState:UIControlStateNormal];
+	[self.retryButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
+	[self.retryButton addTarget:self action:@selector(retryLoadMoreTapped) forControlEvents:UIControlEventTouchUpInside];
+	[self.retryRow addSubview:self.retryButton];
+	[self.grid addSubview:self.retryRow];
 
 	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
@@ -264,7 +280,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.grid.frame = CGRectMake(0, top, bounds.size.width, bounds.size.height - top);
 	self.spinner.center = CGPointMake(CGRectGetMidX(bounds),
 		top + (bounds.size.height - top) / 2.0f);
-	self.statusLabel.frame = CGRectMake(20, top + 40, bounds.size.width - 40, 40);
+	self.statusLabel.frame = CGRectMake(0, top, bounds.size.width, bounds.size.height - top);
 	if (fabs(self.laidOutWidth - bounds.size.width) > 0.5f) {
 		self.laidOutWidth = bounds.size.width;
 		[self relayout];
@@ -340,6 +356,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 - (void)beginLoad {
 	self.generation++;
 	self.loadingMore = NO;
+	self.loadMoreFailed = NO;
 	self.nextOffset = @"";
 	[self.gifs removeAllObjects];
 	[self.gifQueryIds removeAllObjects];
@@ -367,7 +384,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 	self.nextOffset = nextOffset;
 	[self appendItems:items queryId:queryId];
 	[self relayout];
-	self.statusLabel.text = emptyText;
+	self.statusLabel.bodyLabel.text = emptyText;
 	self.statusLabel.hidden = (self.gifs.count > 0);
 }
 
@@ -436,7 +453,7 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 }
 
 - (void)loadNextPage {
-	if (self.loadingMore || self.nextOffset.length == 0)
+	if (self.loadingMore || self.loadMoreFailed || self.nextOffset.length == 0)
 		return;
 	self.loadingMore = YES;
 	NSInteger generation = self.generation;
@@ -448,10 +465,13 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 			return;
 		if (error != nil) {
 			strongSelf.loadingMore = NO;
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+			strongSelf.loadMoreFailed = YES;
+			strongSelf.retryLabel.text = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf relayout];
 			return;
 		}
 		strongSelf.loadingMore = NO;
+		strongSelf.loadMoreFailed = NO;
 		strongSelf.nextOffset = [answer.nextOffset isEqualToString:offset] ? @"" : answer.nextOffset;
 		[strongSelf appendItems:TGGifPlayableResults(answer) queryId:@(answer.inlineQueryId)];
 		[strongSelf relayout];
@@ -505,8 +525,25 @@ static NSArray *TGGifPlayableResults(TDInlineQueryResults *answer) {
 			tallest = columnY[i];
 	free(columnY);
 
+	if (self.loadMoreFailed) {
+		CGFloat rowHeight = 72.0f;
+		self.retryRow.hidden = NO;
+		self.retryRow.frame = CGRectMake(0, tallest, width, rowHeight);
+		self.retryLabel.frame = CGRectMake(kGifGridSpacing, 6.0f, width - 2 * kGifGridSpacing, 36.0f);
+		CGSize buttonSize = [self.retryButton sizeThatFits:CGSizeMake(width, rowHeight)];
+		self.retryButton.frame = CGRectMake(floor((width - buttonSize.width) / 2.0f), 40.0f, buttonSize.width, buttonSize.height);
+		tallest += rowHeight;
+	} else {
+		self.retryRow.hidden = YES;
+	}
+
 	self.grid.contentSize = CGSizeMake(width, tallest);
 	[self updateVisibleTiles];
+}
+
+- (void)retryLoadMoreTapped {
+	self.loadMoreFailed = NO;
+	[self loadNextPage];
 }
 
 - (void)updateVisibleTiles {

@@ -9,6 +9,7 @@
 #import "TGFriendlyError.h"
 #import "TGQuickReplyService.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGCapabilities.h"
@@ -29,7 +30,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 @implementation TGQuickReplyPreviewViewController {
 	NSArray *_messages;
 	BOOL _loaded;
-	UILabel *_statusLabel;
+	TGEmptyStateView *_statusLabel;
 }
 
 - (instancetype)init {
@@ -60,12 +61,9 @@ static const NSInteger kAddMessageAlertTag = 5;
 		self.navigationItem.rightBarButtonItem = addItem;
 	}
 
-	_statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	_statusLabel.font = [UIFont systemFontOfSize:15];
-	_statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_statusLabel.textAlignment = NSTextAlignmentCenter;
-	_statusLabel.numberOfLines = 0;
-	_statusLabel.text = TGStr_Channel_NotificationLoading();
+	_statusLabel = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+	_statusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	_statusLabel.bodyLabel.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_statusLabel];
 
 	self.layoutHost = [[TGQuickReplyPreviewLayoutHost alloc] init];
@@ -123,15 +121,6 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[self refreshStatus];
 }
 
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	CGSize size = [_statusLabel.text sizeWithFont:_statusLabel.font
-								constrainedToSize:CGSizeMake(self.view.bounds.size.width - 48, 1000)
-									lineBreakMode:NSLineBreakByWordWrapping];
-	_statusLabel.frame = CGRectMake(24, floor((self.view.bounds.size.height - size.height) / 2),
-		self.view.bounds.size.width - 48, ceil(size.height));
-}
-
 - (void)messagesUpdated:(TGQuickReplyShortcutMessagesUpdatedPayload *)payload {
 	if (payload.shortcutId != self.shortcutId)
 		return;
@@ -143,7 +132,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)loadTimedOut {
 	if (_loaded)
 		return;
-	_statusLabel.text = TGStr_Chat_CouldNotLoadAPreviewOfThis();
+	_statusLabel.bodyLabel.text = TGStr_Chat_CouldNotLoadAPreviewOfThis();
 	[self.view setNeedsLayout];
 }
 
@@ -172,10 +161,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)refreshStatus {
 	if (!_loaded) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGStr_Channel_NotificationLoading();
+		_statusLabel.bodyLabel.text = TGStr_Channel_NotificationLoading();
 	} else if (_messages.count == 0) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGStr_Conversation_EmptyPlaceholder();
+		_statusLabel.bodyLabel.text = TGStr_Conversation_EmptyPlaceholder();
 	} else {
 		_statusLabel.hidden = YES;
 	}
