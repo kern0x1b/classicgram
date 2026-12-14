@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGFlavorHooks.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
@@ -585,19 +586,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 }
 
 - (void)pickContact {
-#ifdef TG_DEMO
-	[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
-								message:TGStr_AccessDenied_Contacts()
-							   delegate:nil
-					  cancelButtonTitle:TGStr_Common_OK()
-					  otherButtonTitles:nil] show];
-#else
-	ABPeoplePickerNavigationController *picker =
-		[[ABPeoplePickerNavigationController alloc] init];
-	picker.peoplePickerDelegate = self;
-	picker.displayedProperties = @[ @(kABPersonPhoneProperty) ];
-	[self presentViewController:picker animated:YES completion:nil];
-#endif
+	TGOutwardPresentContactPicker(self, self);
 }
 
 - (BOOL)peoplePickerNavigationController:(ABPeoplePickerNavigationController *)picker
