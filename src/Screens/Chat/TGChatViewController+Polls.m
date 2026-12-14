@@ -253,22 +253,26 @@
 		return;
 
 	self.pollAddMessageId = messageId;
-	UIAlertView *ask = [[TGAlertView alloc]
+	__weak typeof(self) weakSelf = self;
+	__block __weak TGAlertView *weakAlert = nil;
+	TGAlertView *ask = [[TGAlertView alloc]
 			initWithTitle:TGStr_CreatePoll_AddOption()
 				  message:nil
-				 delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Common_OK(), nil];
+			okButtonTitle:TGStr_Common_OK()
+		  completionBlock:^(bool okButtonPressed) {
+			  [weakSelf handlePollAddOptionAlert:weakAlert okButtonPressed:okButtonPressed];
+		  }];
+	weakAlert = ask;
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-	ask.tag = kPollAddOptionAlertTag;
 	[ask show];
 }
 
-- (void)handlePollAddOptionAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handlePollAddOptionAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	int64_t messageId = self.pollAddMessageId;
 	self.pollAddMessageId = 0;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageId)
+	if (!okButtonPressed || !messageId)
 		return;
 	NSString *text = [self textInAlert:alertView];
 	if (!text.length)

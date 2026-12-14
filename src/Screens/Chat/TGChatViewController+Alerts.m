@@ -30,10 +30,10 @@
 }
 
 
-- (void)handleBotPasswordAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleBotPasswordAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	NSDictionary *button = self.pendingCallbackButton;
 	self.pendingCallbackButton = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !button)
+	if (!okButtonPressed || !button)
 		return;
 	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
@@ -53,8 +53,8 @@
 		}];
 }
 
-- (void)handleAllowBotAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleAllowBotAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
@@ -69,8 +69,8 @@
 	}];
 }
 
-- (void)handleBotRequestPhoneAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestPhoneAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	TGClient *client = [TGClient shared];
 	[TGMessageService sendContactFirstName:client.me[@"first_name"]
@@ -82,8 +82,8 @@
 						  options:[self sendOptionsDictionary]];
 }
 
-- (void)handleBotRequestLocationAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestLocationAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	self.locationMode = @"point";
 	[self sendCurrentLocation];
@@ -410,24 +410,8 @@
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kBotPasswordAlertTag) {
-		[self handleBotPasswordAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAllowBotAlertTag) {
-		[self handleAllowBotAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
 	if (alertView.tag == kBotStartAlertTag) {
 		[self handleBotStartAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestPhoneAlertTag) {
-		[self handleBotRequestPhoneAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestLocationAlertTag) {
-		[self handleBotRequestLocationAlert:alertView buttonIndex:buttonIndex];
 		return;
 	}
 	if (alertView.tag == kJoinLinkAlertTag) {
@@ -448,18 +432,6 @@
 	}
 	if (alertView.tag == kAiSuggestionAlertTag) {
 		[self handleAiSuggestionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistAddAlertTag) {
-		[self handleChecklistAddAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kPollAddOptionAlertTag) {
-		[self handlePollAddOptionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistEditAlertTag) {
-		[self handleChecklistEditAlert:alertView buttonIndex:buttonIndex];
 		return;
 	}
 	if (alertView.tag == kActionBarReportAlertTag) {
@@ -498,10 +470,6 @@
 	}
 	if (alertView.tag == kQuoteOutdatedAlertTag) {
 		[self handleQuoteOutdatedAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kWallpaperRevertAlertTag) {
-		[self handleWallpaperRevertAlert:alertView buttonIndex:buttonIndex];
 		return;
 	}
 	if (alertView.tag != kReportTextAlertTag)
