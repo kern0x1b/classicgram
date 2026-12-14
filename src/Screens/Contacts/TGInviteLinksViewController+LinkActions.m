@@ -11,6 +11,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
+#import "UIViewController+TGListPopover.h"
 
 @implementation TGInviteLinksViewController (LinkActions)
 
@@ -22,7 +23,7 @@
 	[[UIPasteboard generalPasteboard] setString:link];
 }
 
-- (void)shareLink:(NSString *)link {
+- (void)shareLink:(NSString *)link anchor:(CGRect)anchor {
 	if (!link.length)
 		return;
 	TGForwardPicker *picker = [[TGForwardPicker alloc] init];
@@ -47,11 +48,11 @@
 							  onCommit:nil];
 			}];
 		}
-		[strongSelf dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 	};
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:picker];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromRect:anchor inView:self.tableView];
 }
 
 - (void)showSheetForPrimaryLink {
@@ -83,7 +84,7 @@
 			  if ([action isEqualToString:@"copy"])
 				  [strongSelf copyLink:link];
 			  else if ([action isEqualToString:@"share"])
-				  [strongSelf shareLink:link];
+				  [strongSelf shareLink:link anchor:strongSelf.sheetAnchorRect];
 			  else if ([action isEqualToString:@"qr"])
 				  [strongSelf showQRCodeForLink:link expiresAt:0];
 			  else if ([action isEqualToString:@"revoke"])
@@ -91,7 +92,8 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"primary" key:@"action:primary"] inView:self.tableView];
+	self.sheetAnchorRect = [self rectForRowInSection:@"primary" key:@"action:primary"];
+	[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.tableView];
 }
 
 - (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked {
@@ -134,7 +136,7 @@
 			  if ([action isEqualToString:@"copy"])
 				  [strongSelf copyLink:url];
 			  else if ([action isEqualToString:@"share"])
-				  [strongSelf shareLink:url];
+				  [strongSelf shareLink:url anchor:strongSelf.sheetAnchorRect];
 			  else if ([action isEqualToString:@"qr"])
 				  [strongSelf showQRCodeForLink:url
 									  expiresAt:pending.expirationDate];
@@ -147,7 +149,8 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	[self.currentActionSheet tg_showFromRect:[self rectForLinkRow:link revoked:revoked] inView:self.tableView];
+	self.sheetAnchorRect = [self rectForLinkRow:link revoked:revoked];
+	[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.tableView];
 }
 
 - (void)failedWithMessage:(NSString *)message {
