@@ -1,7 +1,14 @@
 #import <Foundation/Foundation.h>
 
-BOOL TGStoryAudienceAllowsExceptions(NSString *privacy);
+typedef NS_ENUM(NSInteger, TGStoryPrivacy) {
+	TGStoryPrivacyEveryone,
+	TGStoryPrivacyContacts,
+	TGStoryPrivacyCloseFriends,
+	TGStoryPrivacySelected
+};
 
-NSArray *TGStoryAudienceExceptionsAfterChange(NSString *fromPrivacy,
-	NSString *toPrivacy,
+BOOL TGStoryAudienceAllowsExceptions(TGStoryPrivacy privacy);
+
+NSArray *TGStoryAudienceExceptionsAfterChange(TGStoryPrivacy fromPrivacy,
+	TGStoryPrivacy toPrivacy,
 	NSArray *userIds);

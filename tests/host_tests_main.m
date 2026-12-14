@@ -1159,7 +1159,7 @@ int main(void) {
 			{"flatten_story_limit_reason_unknown_falls_back_to_generic_text",
 				TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText},
 			{"flatten_story_privacy_name_unknown_type_returns_empty",
-				TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty},
+				TGFlattenStoryTestPrivacyUnknownTypeIsEveryone},
 			{"flatten_story_flatten_exposes_privacy_user_id_lists",
 				TGFlattenStoryTestFlattenExposesPrivacyUserIdLists},
 			{"flatten_story_reaction_emoji_extracts_and_falls_back",

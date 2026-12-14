@@ -438,13 +438,13 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 #pragma mark - privacy
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(NSArray *)userIds {
 	[self setStory:storyId privacy:privacy userIds:userIds completion:nil];
 }
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(NSArray *)userIds
 	  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetStoryPrivacySettings alloc] initWithStoryId:(int32_t)storyId
