@@ -40,6 +40,7 @@
 	if (!path)
 		return;
 
+	[self anchorSheetToRow:path.row];
 	[self.table deselectRowAtIndexPath:path animated:NO];
 
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];

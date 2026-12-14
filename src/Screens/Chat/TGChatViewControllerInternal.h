@@ -318,6 +318,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *quotesMissing;
 @property (nonatomic, strong) NSMutableSet *voiceFilesRequested;
 @property (nonatomic, strong) TGMessagePresentation *actionMessage;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, assign) int64_t replyToId;
 @property (nonatomic, copy) NSString *replyQuoteText;
 @property (nonatomic, copy) NSArray *replyQuoteEntities;
@@ -834,6 +835,9 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Albums)
 
 - (NSInteger)rowForMessageId:(int64_t)messageId;
+- (void)anchorSheetToView:(UIView *)view;
+- (void)anchorSheetToRect:(CGRect)rect inView:(UIView *)view;
+- (void)anchorSheetToRow:(NSInteger)row;
 - (TGMessagePresentation *)messageAtRow:(NSInteger)row;
 - (NSArray *)messagesAtRow:(NSInteger)row;
 - (NSInteger)displayRowCount;
