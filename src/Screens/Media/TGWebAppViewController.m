@@ -266,7 +266,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self.spinner stopAnimating];
 	if (TGWebAppIsPolicyCancel(error))
 		return;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotOpenApp()
 													message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError())
 										  cancelButtonTitle:TGStr_Common_Done()
 										  otherButtonTitles:nil

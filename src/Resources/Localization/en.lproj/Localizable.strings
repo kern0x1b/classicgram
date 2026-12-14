@@ -4004,3 +4004,8 @@ Tap on a sticker to view and add the whole set.";
 "Alert.Title.CouldNotRemoveSet" = "Could Not Remove the Sticker Set";
 "Alert.Title.CouldNotRemoveSong" = "Could Not Remove the Song";
 "Alert.Title.CouldNotStartDownload" = "Could Not Start the Download";
+"Alert.Title.CouldNotSaveMedia" = "Could Not Save Media";
+"Alert.Title.CouldNotSaveVideo" = "Could Not Save Video";
+"Alert.Title.CouldNotForwardMessages" = "Could Not Forward Messages";
+"Alert.Title.CouldNotDeleteMessages" = "Could Not Delete Messages";
+"Alert.Title.CouldNotOpenApp" = "Could Not Open the App";

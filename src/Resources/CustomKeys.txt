@@ -1203,3 +1203,8 @@ Alert.Title.CouldNotRemoveFavorite
 Alert.Title.CouldNotRemoveSet
 Alert.Title.CouldNotRemoveSong
 Alert.Title.CouldNotStartDownload
+Alert.Title.CouldNotSaveMedia
+Alert.Title.CouldNotSaveVideo
+Alert.Title.CouldNotForwardMessages
+Alert.Title.CouldNotDeleteMessages
+Alert.Title.CouldNotOpenApp
