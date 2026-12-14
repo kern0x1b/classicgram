@@ -6,6 +6,8 @@
 #import "TGClient.h"
 #import "TGMessageService.h"
 #import "TGFileDownloadService.h"
+#import "TGMusicRemoteControl.h"
+#import "TGMusicNowPlaying.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGVoiceDecoder.h"
 #import "TGCall.h"
@@ -14,8 +16,6 @@
 #import "TGMessageMedia.h"
 #import "TGMessageMedia.h"
 #import <AVFoundation/AVFoundation.h>
-#import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 
@@ -83,8 +83,6 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 	BOOL _externalPlaying;
 	NSInteger _externalIndex;
 	NSInteger _externalCount;
-	NSMutableDictionary *_artwork;
-	NSMutableSet *_artworkRequested;
 	BOOL _playlistLoading;
 	BOOL _endedAwaitingPlaylist;
 	NSDictionary *_playerTrack;
@@ -102,8 +100,7 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 + (void)resetForAccountSwitch {
 	TGMusicPlayer *player = [TGMusicPlayer shared];
 	[player stop];
-	player->_artwork = nil;
-	player->_artworkRequested = nil;
+	[[TGMusicNowPlaying shared] resetArtwork];
 }
 
 - (instancetype)init {
@@ -860,7 +857,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	[[TGAudioSession shared] setMode:TGAudioSessionModePlayback forUser:self];
 	if (!_sessionActive) {
 		_sessionActive = YES;
-		[[UIApplication sharedApplication] beginReceivingRemoteControlEvents];
+		[TGMusicRemoteControl setReceiving:YES];
 	}
 }
 
@@ -868,28 +865,24 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	if (!_sessionActive)
 		return;
 	_sessionActive = NO;
-	[[UIApplication sharedApplication] endReceivingRemoteControlEvents];
+	[TGMusicRemoteControl setReceiving:NO];
 	[[TGAudioSession shared] setMode:TGAudioSessionModeInactive forUser:self];
 }
 
 - (void)handleRemoteControlEvent:(UIEvent *)event {
-	if (event.type != UIEventTypeRemoteControl)
-		return;
-	switch (event.subtype) {
-		case UIEventSubtypeRemoteControlPlay:
-		case UIEventSubtypeRemoteControlPause:
-		case UIEventSubtypeRemoteControlTogglePlayPause:
+	switch ([TGMusicRemoteControl commandForEvent:event]) {
+		case TGMusicRemoteCommandToggle:
 			[self toggle];
 			break;
-		case UIEventSubtypeRemoteControlNextTrack:
+		case TGMusicRemoteCommandNext:
 			if (!self.voice)
 				[self playNext];
 			break;
-		case UIEventSubtypeRemoteControlPreviousTrack:
+		case TGMusicRemoteCommandPrevious:
 			if (!self.voice)
 				[self playPrevious];
 			break;
-		case UIEventSubtypeRemoteControlStop:
+		case TGMusicRemoteCommandStop:
 			[self stop];
 			break;
 		default:
@@ -912,80 +905,31 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 }
 
 - (UIImage *)currentArtwork {
-	long long coverId = [self.currentTrack[TGMusicTrackAlbumCoverId] longLongValue];
-	if (coverId <= 0)
-		return nil;
-	UIImage *cached = _artwork[[NSNumber numberWithLongLong:coverId]];
-	if (cached)
-		return cached;
-
-	if ([_artworkRequested containsObject:[NSNumber numberWithLongLong:coverId]])
-		return nil;
-	if (!_artworkRequested)
-		_artworkRequested = [NSMutableSet set];
-	[_artworkRequested addObject:[NSNumber numberWithLongLong:coverId]];
-
-	__weak TGMusicPlayer *weakSelf = self;
-	[TGFileDownloadService downloadFile:coverId completion:^(NSString *path) {
-		TGMusicPlayer *strongSelf = weakSelf;
-		if (!strongSelf || !path.length)
-			return;
-		UIImage *image = [UIImage imageWithContentsOfFile:path];
-		if (!image)
-			return;
-		if (!strongSelf->_artwork)
-			strongSelf->_artwork = [NSMutableDictionary dictionary];
-		strongSelf->_artwork[[NSNumber numberWithLongLong:coverId]] = image;
-		[strongSelf updateNowPlaying];
-		[strongSelf postStateChanged];
-	}];
-	return nil;
+	return [[TGMusicNowPlaying shared] artworkForTrack:self.currentTrack didLoad:[self artworkDidLoadBlock]];
 }
 
-- (Class)nowPlayingCentre {
-	return TGMPClass(MPNowPlayingInfoCenter);
+- (void (^)(void))artworkDidLoadBlock {
+	__weak TGMusicPlayer *weakSelf = self;
+	return ^{
+		TGMusicPlayer *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		[strongSelf updateNowPlaying];
+		[strongSelf postStateChanged];
+	};
 }
 
 - (void)updateNowPlaying {
-	NSDictionary *track = self.currentTrack;
-	if (!track)
-		return;
-	if ([track[TGMusicTrackIsVoice] boolValue]) {
-		[self clearNowPlaying];
-		_lastNowPlayingUpdate = [NSDate timeIntervalSinceReferenceDate];
-		return;
-	}
-	Class centre = [self nowPlayingCentre];
-	if (!centre)
-		return;
-	NSMutableDictionary *info = [NSMutableDictionary dictionary];
-	info[TGMPString(MPMediaItemPropertyTitle)] = track[TGMusicTrackTitle] ?: @"Audio";
-	NSString *performer = track[TGMusicTrackPerformer];
-	if (performer.length)
-		info[TGMPString(MPMediaItemPropertyArtist)] = performer;
-	info[TGMPString(MPMediaItemPropertyPlaybackDuration)] = [NSNumber numberWithDouble:self.duration];
-	info[TGMPString(MPNowPlayingInfoPropertyElapsedPlaybackTime)] =
-		[NSNumber numberWithDouble:self.currentTime];
-	info[TGMPString(MPNowPlayingInfoPropertyPlaybackRate)] =
-		[NSNumber numberWithDouble:(self.playing ? 1.0 : 0.0)];
-
-	UIImage *cover = self.currentArtwork;
-	Class artworkClass = TGMPClass(MPMediaItemArtwork);
-	NSString *artworkKey = TGMPString(MPMediaItemPropertyArtwork);
-	if (cover && artworkClass && artworkKey.length) {
-		id artwork = [[artworkClass alloc] initWithImage:cover];
-		if (artwork)
-			info[artworkKey] = artwork;
-	}
-
-	[(MPNowPlayingInfoCenter *)[centre defaultCenter] setNowPlayingInfo:info];
+	[[TGMusicNowPlaying shared] updateWithTrack:self.currentTrack
+									   duration:self.duration
+									currentTime:self.currentTime
+										playing:self.playing
+								 didLoadArtwork:[self artworkDidLoadBlock]];
 	_lastNowPlayingUpdate = [NSDate timeIntervalSinceReferenceDate];
 }
 
 - (void)clearNowPlaying {
-	Class centre = NSClassFromString(@"MPNowPlayingInfoCenter");
-	if (centre)
-		[(MPNowPlayingInfoCenter *)[centre defaultCenter] setNowPlayingInfo:nil];
+	[[TGMusicNowPlaying shared] clear];
 }
 
 #pragma mark - ticking
