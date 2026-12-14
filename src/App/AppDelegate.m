@@ -27,7 +27,6 @@
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
 #import "RootViewController.h"
-#import "TGHacks.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGAccountManager.h"
 #import "TGAlertView.h"
@@ -56,7 +55,6 @@
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
 #import "TGCallViewController.h"
-#import "TGTabBar.h"
 #import "TGSystemCall.h"
 #import "TGChatViewController.h"
 #import "TGChatListViewController.h"
@@ -767,7 +765,6 @@ static void TGWatchForIncomingCalls(void) {
 		TGWarmDialogListImages();
 		TGWarmChatCellImages();
 	});
-	[TGHacks hackSetAnimationDuration];
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 
@@ -1198,8 +1195,8 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	}
 	dispatch_async(dispatch_get_main_queue(), ^{
-		UITabBarController *tabs = (UITabBarController *)self.rootViewController;
-		if (![tabs isKindOfClass:UITabBarController.class] || tabs.viewControllers.count < 2) {
+		RootViewController *tabs = (RootViewController *)self.rootViewController;
+		if (![tabs isKindOfClass:RootViewController.class] || tabs.viewControllers.count < 2) {
 			TGPendingNotificationChatId = chatId;
 			TGPendingNotificationThreadId = threadId;
 			return;
@@ -1207,8 +1204,8 @@ static void TGWatchForIncomingCalls(void) {
 
 		TDChat *found = [TGChatService chatInfoForId:chatId];
 
-		tabs.selectedIndex = kTabIndexChats;
-		UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
+		[tabs selectTab:kTabIndexChats];
+		UINavigationController *nc = [tabs navigationControllerForTab:kTabIndexChats];
 		[nc popToRootViewControllerAnimated:NO];
 
 		if ([TGChatService isForumChat:found] && !threadId) {
