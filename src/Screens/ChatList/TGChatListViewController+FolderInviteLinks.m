@@ -44,7 +44,7 @@
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
-#import "AppDelegate.h"
+#import "TGLaunchTiming.h"
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGAlertView.h"
