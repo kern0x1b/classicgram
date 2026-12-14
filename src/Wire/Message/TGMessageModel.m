@@ -36,13 +36,9 @@ NSArray<TDTextEntity *> *TGTypedEntitiesFromWire(id raw) {
 NSArray<TDTextEntity *> *TGShiftedTypedEntities(NSArray<TDTextEntity *> *entities, NSInteger shift) {
 	NSMutableArray<TDTextEntity *> *out = [NSMutableArray arrayWithCapacity:entities.count];
 	for (TDTextEntity *entity in entities) {
-		NSMutableDictionary *json = [entity.rawJSON mutableCopy];
-		if (!json)
+		if (!entity.type)
 			continue;
-		json[@"offset"] = @((int32_t)(entity.offset + shift));
-		TDTextEntity *moved = [TDTextEntity decodeJSON:json source:TGDecodeSourceLocal];
-		if (moved)
-			[out addObject:moved];
+		[out addObject:TGTypedEntityMake(entity.offset + shift, entity.length, entity.type)];
 	}
 	return out;
 }

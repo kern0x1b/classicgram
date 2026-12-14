@@ -560,7 +560,7 @@ static NSString *TGString(id value) {
 				completion(nil, error);
 				return;
 			}
-			int64_t myId = [self.me[@"id"] longLongValue];
+			int64_t myId = self.me.identifier;
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDChatInviteLinkCount *entry in result.inviteLinkCounts) {
 				[out addObject:@{

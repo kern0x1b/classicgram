@@ -25,9 +25,7 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 #pragma mark - account state
 
 - (BOOL)isPremiumAccount {
-	NSDictionary *me = self.me;
-	return [me isKindOfClass:[NSDictionary class]] &&
-		[me[@"is_premium"] boolValue];
+	return self.me.isPremium;
 }
 
 #pragma mark - limits

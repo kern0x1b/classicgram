@@ -35,6 +35,8 @@ void TDWriteString(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key,
 void TDWriteBytes(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, NSData * _Nullable value);
 
 NSString * _Nullable TDTypeNameOf(id _Nullable json);
+NSString * _Nullable TDExtraOf(id _Nullable json);
+NSDictionary * _Nonnull TDWithExtra(NSDictionary * _Nonnull json, NSString * _Nonnull extra);
 void TDWriteObject(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, TDObject * _Nullable value);
 void TDWriteArray(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, NSArray * _Nullable value);
 void TDWriteMatrix(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, NSArray * _Nullable value);

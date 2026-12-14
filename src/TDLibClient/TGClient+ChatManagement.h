@@ -8,6 +8,7 @@
 @class TDChatInviteLinkMember;
 @class TDChatJoinRequest;
 @class TDError;
+@class TDMessageSender;
 @class TDUser;
 @class TDUserFullInfo;
 
@@ -169,7 +170,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - send as
 
-- (BOOL)parseMessageSender:(NSDictionary *)sender
+- (BOOL)parseMessageSender:(TDMessageSender *)sender
 				   senderId:(int64_t *)outSenderId
 					 isChat:(BOOL *)outIsChat;
 

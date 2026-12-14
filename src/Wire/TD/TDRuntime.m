@@ -139,6 +139,19 @@ NSString *TDTypeNameOf(id json) {
 	return [type isKindOfClass:NSString.class] ? type : nil;
 }
 
+NSString *TDExtraOf(id json) {
+	if (![json isKindOfClass:NSDictionary.class])
+		return nil;
+	id extra = ((NSDictionary *)json)[@"@extra"];
+	return [extra isKindOfClass:NSString.class] ? extra : nil;
+}
+
+NSDictionary *TDWithExtra(NSDictionary *json, NSString *extra) {
+	NSMutableDictionary *out = [json mutableCopy];
+	out[@"@extra"] = extra;
+	return out;
+}
+
 void TDWriteObject(NSMutableDictionary *json, NSString *key, TDObject *value) {
 	if (value)
 		json[key] = [value jsonRepresentation];

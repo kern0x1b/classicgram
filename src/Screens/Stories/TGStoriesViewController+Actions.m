@@ -201,10 +201,10 @@
 	if (storyId == 0)
 		return;
 
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return;
-	int64_t myId = TGStoryChatId(me, @"id");
+	int64_t myId = me.identifier;
 	int64_t chatId = _chatId;
 
 	_repostingStory = YES;
@@ -747,10 +747,10 @@
 }
 
 - (void)openMyStories {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return;
-	[TGStoryMenuViewController pushMenuForChatId:TGStoryChatId(me, @"id")
+	[TGStoryMenuViewController pushMenuForChatId:me.identifier
 										   title:TGStr_StoryList_TitleSaved()
 											from:self];
 }

@@ -10,6 +10,7 @@
 @class TDChat;
 @class TDMessage;
 @class TDTextEntity;
+@class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -60,7 +61,6 @@ NSString *TGSavedMessagesTitle(void);
 extern "C" {
 #endif
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
 NSString *TGTDLibTypeOf(id _Nullable object);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
@@ -140,7 +140,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *chats;
 
-@property (nonatomic, readonly, nullable) NSDictionary *me;
+@property (nonatomic, readonly, nullable) TDUser *me;
 
 @property (nonatomic, readonly) NSArray *closeBirthdayUsers;
 

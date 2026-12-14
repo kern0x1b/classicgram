@@ -726,10 +726,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 - (void)openStoriesList {
 	if (!self.userId || !self.navigationController)
 		return;
-	NSDictionary *me = [TGContactsService me];
-	int64_t myId = [me isKindOfClass:[NSDictionary class]]
-		? TGProfileInt64(me[@"id"])
-		: 0;
+	int64_t myId = [TGContactsService me].identifier;
 	if (myId && myId == self.userId) {
 		[TGStoriesViewController pushMyStoriesFrom:self];
 		return;

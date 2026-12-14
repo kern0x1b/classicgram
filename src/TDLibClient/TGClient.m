@@ -1,6 +1,7 @@
 #import "TGResultIsError.h"
 #import "TGTDLibErrorCodes.h"
 #import "TDRuntime.h"
+#import "TDObject+Decode.h"
 #import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
 #import "TGNotificationCatalog.h"
@@ -76,27 +77,21 @@ NSString *TGTDLibTypeOf(id object) {
 	return TDTypeNameOf(object) ?: @"";
 }
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message) {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @"";
-	NSDictionary *content = message[@"content"];
-	if (![content isKindOfClass:NSDictionary.class])
-		return @"";
-	return TDTypeNameOf(content) ?: @"";
+static TDError *TGResultError(NSDictionary *result) {
+	if (!TGResultIsError(result))
+		return nil;
+	return [TDError decodeJSON:result source:TGDecodeSourceUpdate];
 }
 
 NSInteger TGResultErrorCode(NSDictionary *result) {
-	if (!TGResultIsError(result))
-		return 0;
-	id code = [result isKindOfClass:NSDictionary.class] ? result[@"code"] : nil;
-	return [code isKindOfClass:NSNumber.class] ? [code integerValue] : 0;
+	return TGResultError(result).code;
 }
 
 NSString *TGResultErrorMessage(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return nil;
-	id message = [result isKindOfClass:NSDictionary.class] ? result[@"message"] : nil;
-	return [message isKindOfClass:NSString.class] ? message : TGStr_TDLib_RequestFailed();
+	NSString *message = TGResultError(result).message;
+	return message.length ? message : TGStr_TDLib_RequestFailed();
 }
 
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
@@ -710,9 +705,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		@"deadline" : @([NSDate timeIntervalSinceReferenceDate] + deadline),
 	};
 
-	NSMutableDictionary *withExtra = [request mutableCopy];
-	withExtra[@"@extra"] = extra;
-	[self send:withExtra];
+	[self send:TDWithExtra(request, extra)];
 	[self startPendingSweepTimer];
 }
 
@@ -799,7 +792,7 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 	context.reactionSummary = ^NSString *(NSArray *chips) {
 		return [TGClient reactionSummaryFromChips:chips];
 	};
-	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
+	context.myUserId = [TGClient shared].me.identifier;
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	NSDictionary *chats = [[TGClient shared] chatsById];
