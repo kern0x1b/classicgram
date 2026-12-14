@@ -32,12 +32,24 @@ static const CGFloat kTransportPad = 72.0f;
 static const CGFloat kPlayGlyph = 44.0f;
 static const CGFloat kSkipGlyph = 40.0f;
 
+typedef NS_ENUM(NSInteger, TGPlayerGlyphKind) {
+	TGPlayerGlyphKindPlay,
+	TGPlayerGlyphKindPause,
+	TGPlayerGlyphKindPrevious,
+	TGPlayerGlyphKindNext,
+	TGPlayerGlyphKindShuffle,
+	TGPlayerGlyphKindRepeat,
+	TGPlayerGlyphKindRepeatOne,
+	TGPlayerGlyphKindList,
+	TGPlayerGlyphKindArtwork,
+};
+
 static NSMutableDictionary *sPlayerGlyphs = nil;
 
-static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
+static UIImage *TGPlayerGlyph(TGPlayerGlyphKind kind, UIColor *colour, CGFloat side) {
 	if (!sPlayerGlyphs)
 		sPlayerGlyphs = [NSMutableDictionary dictionary];
-	NSString *key = [NSString stringWithFormat:@"%@-%@-%.1f", name, colour, side];
+	NSString *key = [NSString stringWithFormat:@"%ld-%@-%.1f", (long)kind, colour, side];
 	UIImage *cached = sPlayerGlyphs[key];
 	if (cached)
 		return cached;
@@ -50,7 +62,8 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 		CGContextSetLineCap(ctx, kCGLineCapRound);
 		CGContextSetLineJoin(ctx, kCGLineJoinRound);
 
-		if ([name isEqualToString:@"play"]) {
+		switch (kind) {
+		case TGPlayerGlyphKindPlay: {
 			CGFloat h = s * 0.56f, w = s * 0.50f;
 			CGFloat x = (s - w) / 2 + s * 0.035f;
 			CGContextMoveToPoint(ctx, x, (s - h) / 2);
@@ -58,14 +71,19 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 			CGContextAddLineToPoint(ctx, x, (s + h) / 2);
 			CGContextClosePath(ctx);
 			CGContextFillPath(ctx);
-		} else if ([name isEqualToString:@"pause"]) {
+			break;
+		}
+		case TGPlayerGlyphKindPause: {
 			CGFloat h = s * 0.52f, w = s * 0.15f, gap = s * 0.14f;
 			CGContextFillRect(ctx, CGRectMake(s / 2 - gap / 2 - w, (s - h) / 2, w, h));
 			CGContextFillRect(ctx, CGRectMake(s / 2 + gap / 2, (s - h) / 2, w, h));
-		} else if ([name isEqualToString:@"previous"] || [name isEqualToString:@"next"]) {
+			break;
+		}
+		case TGPlayerGlyphKindPrevious:
+		case TGPlayerGlyphKindNext: {
 			CGContextSaveGState(ctx);
 			CGContextTranslateCTM(ctx, s / 2, s / 2);
-			if ([name isEqualToString:@"previous"])
+			if (kind == TGPlayerGlyphKindPrevious)
 				CGContextScaleCTM(ctx, -1, 1);
 			CGFloat h = s * 0.46f, w = s * 0.34f, bar = s * 0.09f;
 			for (NSInteger i = 0; i < 2; i++) {
@@ -78,7 +96,9 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 			}
 			CGContextFillRect(ctx, CGRectMake(w * 0.86f, -h / 2, bar, h));
 			CGContextRestoreGState(ctx);
-		} else if ([name isEqualToString:@"shuffle"]) {
+			break;
+		}
+		case TGPlayerGlyphKindShuffle: {
 			CGFloat f = s / 24.0f;
 			CGContextSetLineWidth(ctx, 2.0f * f);
 			CGContextMoveToPoint(ctx, 2 * f, 7 * f);
@@ -99,7 +119,10 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 				CGContextClosePath(ctx);
 				CGContextFillPath(ctx);
 			}
-		} else if ([name isEqualToString:@"repeat"] || [name isEqualToString:@"repeatone"]) {
+			break;
+		}
+		case TGPlayerGlyphKindRepeat:
+		case TGPlayerGlyphKindRepeatOne: {
 			CGFloat f = s / 24.0f;
 			CGFloat line = 2.0f * f;
 			CGRect loop = CGRectMake(3.5f * f, 5 * f, 17 * f, 14 * f);
@@ -127,14 +150,16 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 			CGContextAddLineToPoint(ctx, tipX - 3.4f * f, CGRectGetMinY(loop) + 3.6f * f);
 			CGContextClosePath(ctx);
 			CGContextFillPath(ctx);
-			if ([name isEqualToString:@"repeatone"]) {
+			if (kind == TGPlayerGlyphKindRepeatOne) {
 				UIFont *font = [UIFont boldSystemFontOfSize:9 * f];
 				CGRect box = CGRectMake(0, (s - font.lineHeight) / 2 + f, s, font.lineHeight);
 				[@"1" drawInRect:box withFont:font
 					lineBreakMode:NSLineBreakByClipping
 						alignment:NSTextAlignmentCenter];
 			}
-		} else if ([name isEqualToString:@"list"]) {
+			break;
+		}
+		case TGPlayerGlyphKindList: {
 			CGFloat rowH = MAX((CGFloat)1.5, s * 0.10f);
 			CGFloat dot = s * 0.16f;
 			for (NSInteger i = 0; i < 3; i++) {
@@ -142,7 +167,9 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 				CGContextFillEllipseInRect(ctx, CGRectMake(0, y - dot / 2, dot, dot));
 				CGContextFillRect(ctx, CGRectMake(dot * 1.8f, y - rowH / 2, s - dot * 1.8f, rowH));
 			}
-		} else if ([name isEqualToString:@"artwork"]) {
+			break;
+		}
+		case TGPlayerGlyphKindArtwork: {
 			CGFloat line = MAX((CGFloat)1.5, s * 0.08f);
 			CGContextSetLineWidth(ctx, line);
 			CGContextStrokeRect(ctx, CGRectInset(CGRectMake(0, 0, s, s), line, line));
@@ -152,6 +179,8 @@ static UIImage *TGPlayerGlyph(NSString *name, UIColor *colour, CGFloat side) {
 			CGContextAddLineToPoint(ctx, s * 0.66f, s * 0.78f);
 			CGContextClosePath(ctx);
 			CGContextFillPath(ctx);
+			break;
+		}
 		}
 	});
 	sPlayerGlyphs[key] = image;
@@ -197,7 +226,7 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 		CGFloat disc = kRowTile * 0.74f;
 		[[UIColor colorWithWhite:0 alpha:0.45f] set];
 		CGContextFillEllipseInRect(ctx, CGRectMake((kRowTile - disc) / 2, (kRowTile - disc) / 2, disc, disc));
-		UIImage *glyph = TGPlayerGlyph(playing ? @"pause" : @"play",
+		UIImage *glyph = TGPlayerGlyph(playing ? TGPlayerGlyphKindPause : TGPlayerGlyphKindPlay,
 			[UIColor whiteColor], disc);
 		[glyph drawAtPoint:CGPointMake((kRowTile - glyph.size.width) / 2,
 							   (kRowTile - glyph.size.height) / 2)];
@@ -501,26 +530,26 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	TGMusicPlayer *player = [TGMusicPlayer shared];
 	CGFloat scale = [self isPad] ? 1.3f : 1.0f;
 
-	[_previous setImage:TGPlayerGlyph(@"previous", ink, kSkipGlyph * scale)
+	[_previous setImage:TGPlayerGlyph(TGPlayerGlyphKindPrevious, ink, kSkipGlyph * scale)
 			   forState:UIControlStateNormal];
-	[_next setImage:TGPlayerGlyph(@"next", ink, kSkipGlyph * scale)
+	[_next setImage:TGPlayerGlyph(TGPlayerGlyphKindNext, ink, kSkipGlyph * scale)
 		   forState:UIControlStateNormal];
-	[_toggle setImage:TGPlayerGlyph(player.playing ? @"pause" : @"play",
+	[_toggle setImage:TGPlayerGlyph(player.playing ? TGPlayerGlyphKindPause : TGPlayerGlyphKindPlay,
 						  ink, kPlayGlyph * scale)
 			 forState:UIControlStateNormal];
 	_toggle.accessibilityLabel = player.playing
 		? TGStr_Conversation_StopVoiceMessagePauseAction()
 		: TGStr_VoiceOver_Media_PlaybackPlay();
-	[_shuffle setImage:TGPlayerGlyph(@"shuffle",
+	[_shuffle setImage:TGPlayerGlyph(TGPlayerGlyphKindShuffle,
 						   player.shuffleEnabled ? ink : idle, kModeGlyph)
 			  forState:UIControlStateNormal];
 
-	NSString *repeatName = (player.repeatMode == TGMusicRepeatOne) ? @"repeatone" : @"repeat";
+	TGPlayerGlyphKind repeatGlyph = (player.repeatMode == TGMusicRepeatOne) ? TGPlayerGlyphKindRepeatOne : TGPlayerGlyphKindRepeat;
 	UIColor *repeatInk = (player.repeatMode == TGMusicRepeatOff) ? idle : ink;
-	[_repeat setImage:TGPlayerGlyph(repeatName, repeatInk, kModeGlyph)
+	[_repeat setImage:TGPlayerGlyph(repeatGlyph, repeatInk, kModeGlyph)
 			 forState:UIControlStateNormal];
 
-	[_flipButton setImage:TGPlayerGlyph(_showingPlaylist ? @"artwork" : @"list",
+	[_flipButton setImage:TGPlayerGlyph(_showingPlaylist ? TGPlayerGlyphKindArtwork : TGPlayerGlyphKindList,
 							  [self barGlyphColour], 18)
 				 forState:UIControlStateNormal];
 }
