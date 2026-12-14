@@ -13,7 +13,6 @@
 
 + (int)totalUnreadBadgeCount;
 
-+ (BOOL)hasPendingTermsOfServiceUpdate;
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource

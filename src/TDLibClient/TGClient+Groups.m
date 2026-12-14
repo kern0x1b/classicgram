@@ -9,6 +9,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 #import "TGGroupsDerivation.h"
+#import "TGGroupMemberRow.h"
 #import "TGUserStatusDerivation.h"
 #import "TGGroupService.h"
 
@@ -21,7 +22,7 @@ static NSString *TGString(id value) {
 }
 
 @interface TGClient (GroupsPrivate)
-- (NSArray *)grp_flattenMembers:(NSArray<TDChatMember *> *)members;
+- (NSArray<TGGroupMemberRow *> *)grp_flattenMembers:(NSArray<TDChatMember *> *)members;
 - (void)grp_run:(TDFunction *)function completion:(void (^_Nullable)(TDError *error))completion;
 - (void)grp_supergroupOfChat:(int64_t)chatId
 				  completion:(void (^)(int64_t supergroupId, TDError *error))completion;
@@ -38,54 +39,48 @@ static NSString *TGString(id value) {
 
 #pragma mark - shared plumbing
 
-- (NSDictionary *)memberRowForChatMember:(TDChatMember *)member {
-	NSDictionary *identity = TGGroupsMemberIdentity(member.memberId);
-	BOOL isChat = [identity[@"isChat"] boolValue];
-	int64_t userId = [identity[@"userId"] longLongValue];
-	int64_t chatId = [identity[@"chatId"] longLongValue];
-	TDChatMemberStatus *status = member.status;
-	NSString *name = TGGroupsStatusName(status);
+- (TGGroupMemberRow *)memberRowForChatMember:(TDChatMember *)member {
+	TGGroupMemberIdentity identity = TGGroupsMemberIdentity(member.memberId);
+	TGGroupMemberStatus status = TGGroupsMemberStatusOf(member.status);
 
 	NSInteger untilDate = 0;
 	BOOL canBeEdited = NO;
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
-		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
+	if (member.status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
+		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)member.status;
 		untilDate = restricted.restrictedUntilDate;
-	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned) {
-		untilDate = ((TDChatMemberStatusBanned *)status).bannedUntilDate;
-	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusMember) {
-		untilDate = ((TDChatMemberStatusMember *)status).memberUntilDate;
-	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-		TDChatMemberStatusAdministrator *administrator = (TDChatMemberStatusAdministrator *)status;
-		canBeEdited = administrator.canBeEdited;
+	} else if (member.status.kind == TDChatMemberStatusKindChatMemberStatusBanned) {
+		untilDate = ((TDChatMemberStatusBanned *)member.status).bannedUntilDate;
+	} else if (member.status.kind == TDChatMemberStatusKindChatMemberStatusMember) {
+		untilDate = ((TDChatMemberStatusMember *)member.status).memberUntilDate;
+	} else if (member.status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
+		canBeEdited = ((TDChatMemberStatusAdministrator *)member.status).canBeEdited;
 	}
 
-	TDUser *userRecord = isChat ? nil : self.userRecordsById[@(userId)];
+	TDUser *userRecord = identity.isChat ? nil : self.userRecordsById[@(identity.userId)];
 	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:userRecord.status] : nil;
-	NSString *displayName = isChat ? ([self cachedTitleForChatId:chatId] ?: TGStr_Contacts_UnknownName())
-								   : ([self nameForUserId:userId] ?: TGStr_Contacts_UnknownName());
-	return @{
-		@"id" : @(isChat ? chatId : userId),
-		@"isChat" : @(isChat),
-		@"name" : displayName,
-		@"status" : name,
-		@"customTitle" : TGString(member.tag),
-		@"isOwner" : @([name isEqualToString:@"creator"]),
-		@"isAdmin" : @([name isEqualToString:@"creator"] ||
-			[name isEqualToString:@"administrator"]),
-		@"untilDate" : @(untilDate),
-		@"canBeEdited" : @(canBeEdited),
-		@"presenceText" : TGString(presence.text),
-		@"presenceIsOnline" : @(presence.isOnline),
-	};
+	NSString *displayName = identity.isChat ? ([self cachedTitleForChatId:identity.chatId] ?: TGStr_Contacts_UnknownName())
+											: ([self nameForUserId:identity.userId] ?: TGStr_Contacts_UnknownName());
+
+	TGGroupMemberRow *row = [[TGGroupMemberRow alloc] init];
+	row.kind = TGGroupMemberRowKindMember;
+	row.identifier = identity.isChat ? identity.chatId : identity.userId;
+	row.isChat = identity.isChat;
+	row.name = displayName;
+	row.status = status;
+	row.customTitle = TGString(member.tag);
+	row.untilDate = untilDate;
+	row.canBeEdited = canBeEdited;
+	row.presenceText = TGString(presence.text);
+	row.presenceIsOnline = presence.isOnline;
+	return row;
 }
 
-- (NSArray *)grp_flattenMembers:(NSArray<TDChatMember *> *)members {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGGroupMemberRow *> *)grp_flattenMembers:(NSArray<TDChatMember *> *)members {
+	NSMutableArray<TGGroupMemberRow *> *out = [NSMutableArray array];
 	for (TDChatMember *member in members) {
-		NSDictionary *flat = [self memberRowForChatMember:member];
-		if ([flat[@"id"] longLongValue])
-			[out addObject:flat];
+		TGGroupMemberRow *row = [self memberRowForChatMember:member];
+		if (row.identifier)
+			[out addObject:row];
 	}
 	return out;
 }
@@ -155,7 +150,7 @@ static NSString *TGString(id value) {
 				filter:(NSString *)filter
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *members, NSInteger totalCount, TDError *error))completion {
+			completion:(void (^)(NSArray<TGGroupMemberRow *> *members, NSInteger totalCount, TDError *error))completion {
 	NSInteger wanted = limit > 0 ? limit : 50;
 	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
 		if (error) {
@@ -194,11 +189,10 @@ static NSString *TGString(id value) {
 					completion(nil, 0, fullError);
 					return;
 				}
-				NSArray *all = [self grp_flattenMembers:full.members];
-				NSMutableArray *filtered = [NSMutableArray array];
-				for (NSDictionary *member in all) {
-					if ([filter isEqualToString:@"administrators"] &&
-						![member[@"isAdmin"] boolValue])
+				NSArray<TGGroupMemberRow *> *all = [self grp_flattenMembers:full.members];
+				NSMutableArray<TGGroupMemberRow *> *filtered = [NSMutableArray array];
+				for (TGGroupMemberRow *member in all) {
+					if ([filter isEqualToString:@"administrators"] && !member.isAdmin)
 						continue;
 					if ([filter isEqualToString:@"banned"] ||
 						[filter isEqualToString:@"restricted"])
@@ -222,7 +216,7 @@ static NSString *TGString(id value) {
 					   query:(NSString *)query
 					  filter:(NSString *)filter
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *members, TDError *error))completion {
+				  completion:(void (^)(NSArray<TGGroupMemberRow *> *members, TDError *error))completion {
 	[self sendFunction:[[TDSearchChatMembers alloc] initWithChatId:chatId query:query ?: @""
 															 limit:(int32_t)(limit > 0 ? limit : 50)
 															filter:TGGroupsChatMembersFilter(filter)]
@@ -243,7 +237,7 @@ static NSString *TGString(id value) {
 					  completion:(void (^_Nullable)(NSArray<TDUser *> *candidates, TDError *_Nullable error))completion {
 	NSInteger wanted = limit > 0 ? limit : 8;
 	__block int64_t myUserId = 0;
-	__block NSArray *rawMembers = nil;
+	__block NSArray<TGGroupMemberRow *> *rawMembers = nil;
 	__block TDError *failure = nil;
 	dispatch_group_t group = dispatch_group_create();
 
@@ -272,9 +266,9 @@ static NSString *TGString(id value) {
 			completion(@[], failure);
 			return;
 		}
-		NSMutableArray *members = [NSMutableArray arrayWithCapacity:rawMembers.count];
-		for (NSDictionary *member in rawMembers) {
-			if (myUserId && [member[@"id"] longLongValue] == myUserId)
+		NSMutableArray<TGGroupMemberRow *> *members = [NSMutableArray arrayWithCapacity:rawMembers.count];
+		for (TGGroupMemberRow *member in rawMembers) {
+			if (myUserId && member.identifier == myUserId)
 				continue;
 			[members addObject:member];
 		}
@@ -300,8 +294,8 @@ static NSString *TGString(id value) {
 			completion(out, nil);
 		};
 
-		[members enumerateObjectsUsingBlock:^(NSDictionary *member, NSUInteger idx, BOOL *stop) {
-			int64_t userId = [member[@"id"] longLongValue];
+		[members enumerateObjectsUsingBlock:^(TGGroupMemberRow *member, NSUInteger idx, BOOL *stop) {
+			int64_t userId = member.identifier;
 			if (!userId) {
 				if (--left == 0)
 					finish();
@@ -403,19 +397,18 @@ static NSString *TGString(id value) {
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGGroupMemberRow *> *out = [NSMutableArray array];
 			for (TDChatAdministrator *admin in result.administrators) {
-				NSDictionary *flat = @{
-					@"id" : @(admin.userId),
-					@"name" : [self nameForUserId:admin.userId] ?: TGStr_Contacts_UnknownName(),
-					@"customTitle" : admin.customTitle,
-					@"isOwner" : @(admin.isOwner),
-					@"canBeEdited" : @(admin.canBeEdited),
-				};
+				TGGroupMemberRow *row = [[TGGroupMemberRow alloc] init];
+				row.identifier = admin.userId;
+				row.name = [self nameForUserId:admin.userId] ?: TGStr_Contacts_UnknownName();
+				row.status = admin.isOwner ? TGGroupMemberStatusCreator : TGGroupMemberStatusAdministrator;
+				row.customTitle = admin.customTitle;
+				row.canBeEdited = admin.canBeEdited;
 				if (admin.isOwner)
-					[out insertObject:flat atIndex:0];
+					[out insertObject:row atIndex:0];
 				else
-					[out addObject:flat];
+					[out addObject:row];
 			}
 			completion(out, nil);
 		}];

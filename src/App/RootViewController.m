@@ -695,7 +695,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (void)termsOfServiceUpdateChanged {
-	if (![TGSettingsService hasPendingTermsOfServiceUpdate]) {
+	if (![TGClient shared].pendingTermsOfServiceId.length) {
 		gTermsOfServiceScreenPresented = NO;
 		return;
 	}

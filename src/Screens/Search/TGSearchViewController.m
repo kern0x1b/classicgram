@@ -9,6 +9,7 @@
 #import "TGImageDecode.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
+#import "TGGroupMemberRow.h"
 #import "TGSearchListBridge.h"
 #import "TGSearchRowModel.h"
 #import "TGSearchChromeDelegate.h"
@@ -307,8 +308,8 @@ const NSInteger kSheetRowActions = 0;
 	NSUInteger candidateIndex = (NSUInteger)(value - 1);
 	if (candidateIndex >= self.senderCandidates.count)
 		return;
-	NSDictionary *person = self.senderCandidates[candidateIndex];
-	[self applySender:[person[@"userId"] longLongValue] name:person[@"name"]];
+	TGGroupMemberRow *person = self.senderCandidates[candidateIndex];
+	[self applySender:person.identifier name:person.name];
 	[self focusSearchField];
 }
 
