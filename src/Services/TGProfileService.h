@@ -34,6 +34,27 @@
 + (void)chatProfile:(int64_t)chatId
 		 completion:(void (^)(TGGroupInfo *_Nullable info, TDError *_Nullable error))completion;
 
++ (void)setChat:(int64_t)chatId
+ allHistoryAvailable:(BOOL)available
+			changed:(void (^)(TDError *_Nullable error))changed
+			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual;
+
++ (void)discussionGroupForChannel:(int64_t)chatId
+						   linked:(int64_t (^)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))linked
+							title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title;
+
++ (void)setDiscussionGroup:(int64_t)discussionChatId
+				forChannel:(int64_t)chatId
+					linked:(void (^)(TDError *_Nullable error))linked
+					 title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title;
+
++ (void)setForumMode:(BOOL)isForum
+			 forChat:(int64_t)chatId
+		lookupFailed:(void (^)(TDError *_Nullable error))lookupFailed
+	   notSupergroup:(void (^)(void))notSupergroup
+			applied:(BOOL (^)(TDError *_Nullable error))applied
+		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows;
+
 @end
 
 #import "TGProfileService+Facade.h"
