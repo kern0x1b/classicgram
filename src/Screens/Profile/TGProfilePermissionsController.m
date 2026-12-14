@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGProfilePermissionsController.h"
 #import "TGGroupPermissionsListBridge.h"
+#import "TGGroupPermissionsModels.h"
 #import "TGGroupService.h"
 
 @interface TGProfilePermissionsController () <TGGroupPermissionsListHandler>
@@ -20,7 +21,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGroupPermissionsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGGroupService permissionsForChat:self.chatId completion:^(TDChatPermissions *permissions, TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;

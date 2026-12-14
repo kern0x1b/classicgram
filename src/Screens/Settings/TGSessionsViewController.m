@@ -1,5 +1,6 @@
 #import "TGSessionsViewController.h"
 #import "TGSessionsListBridge.h"
+#import "TGSessionsModels.h"
 #import "TGSessionFields.h"
 #import "TGSessionDetailViewController.h"
 #import "TGNotificationCatalog.h"
@@ -139,9 +140,12 @@ static const NSTimeInterval kLoginToastDuration = 5.0;
 
 #pragma mark - list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSessionsModels *container, NSError *error))completion {
 	if (self.refreshing) {
-		completion(@{@"currentRows": [self currentModels], @"otherRows": [self otherModels]}, nil);
+		TGSessionsModels *container = [[TGSessionsModels alloc] init];
+		container.currentRows = [self currentModels];
+		container.otherRows = [self otherModels];
+		completion(container, nil);
 		return;
 	}
 	self.refreshing = YES;
@@ -156,8 +160,10 @@ static const NSTimeInterval kLoginToastDuration = 5.0;
 		strongSelf.sessions = error ? [NSArray array] : sessions.sessions;
 		if (!error)
 			strongSelf.ttlDays = sessions.inactiveSessionTtlDays;
-		completion(@{@"currentRows": [strongSelf currentModels], @"otherRows": [strongSelf otherModels]},
-			error ? [NSError errorWithDomain:@"TGSessions" code:error.code userInfo:nil] : nil);
+		TGSessionsModels *container = [[TGSessionsModels alloc] init];
+		container.currentRows = [strongSelf currentModels];
+		container.otherRows = [strongSelf otherModels];
+		completion(container, error ? [NSError errorWithDomain:@"TGSessions" code:error.code userInfo:nil] : nil);
 	}];
 }
 

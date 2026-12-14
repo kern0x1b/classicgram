@@ -19,6 +19,7 @@
 #import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListListBridge.h"
+#import "TGQuickReplyListModels.h"
 #import "TGTableRow.h"
 #import "TGBusinessService.h"
 
@@ -488,10 +489,12 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGQuickReplyListModels *container, NSError *error))completion {
 	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
 	self.shortcuts = shortcuts;
-	completion(shortcuts, nil);
+	TGQuickReplyListModels *container = [[TGQuickReplyListModels alloc] init];
+	container.models = shortcuts;
+	completion(container, nil);
 }
 
 - (void)selectModel:(TDQuickReplyShortcut *)model {

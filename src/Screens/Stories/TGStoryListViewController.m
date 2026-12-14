@@ -55,7 +55,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 	BOOL _loadFailed;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
-	void (^_firstLoadCompletion)(NSArray *, NSError *);
+	void (^_firstLoadCompletion)(TGStoryListModels *, NSError *);
 }
 
 + (void)pushMode:(TGStoryListMode)mode
@@ -101,7 +101,7 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryListModels *container, NSError *error))completion {
 	_firstLoadCompletion = [completion copy];
 	_loadGeneration++;
 	[_rows removeAllObjects];
@@ -168,9 +168,11 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 
 - (void)finishLoad {
 	if (_firstLoadCompletion != nil) {
-		void (^completion)(NSArray *, NSError *) = _firstLoadCompletion;
+		void (^completion)(TGStoryListModels *, NSError *) = _firstLoadCompletion;
 		_firstLoadCompletion = nil;
-		completion([self builtModels], nil);
+		TGStoryListModels *container = [[TGStoryListModels alloc] init];
+		container.models = [self builtModels];
+		completion(container, nil);
 		return;
 	}
 	[self refreshModels];

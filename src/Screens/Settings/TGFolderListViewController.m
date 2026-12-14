@@ -445,8 +445,12 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"folders": [self folderModels], @"actions": [self actionModels], @"recommended": [self recommendedModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGFolderListModels *container, NSError *error))completion {
+	TGFolderListModels *container = [[TGFolderListModels alloc] init];
+	container.folders = [self folderModels];
+	container.actions = [self actionModels];
+	container.recommended = [self recommendedModels];
+	completion(container, nil);
 }
 
 - (BOOL)hasRecommended {

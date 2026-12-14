@@ -14,6 +14,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TDLib.h"
+#import "TGStorageModels.h"
 
 enum {
 	TGStorageSheetConfirm = 3301,
@@ -173,8 +174,12 @@ static const NSTimeInterval kStorageClearTimeout = 60.0;
 	self.list.clearRowsModels = [self clearModels];
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"typeRows" : [self typeModels], @"chatRows" : [self chatModels], @"clearRows" : [self clearModels]};
+- (TGStorageModels *)modelsContainer {
+	TGStorageModels *container = [[TGStorageModels alloc] init];
+	container.typeRows = [self typeModels];
+	container.chatRows = [self chatModels];
+	container.clearRows = [self clearModels];
+	return container;
 }
 
 - (void)refreshScreenIfAttached {
@@ -182,11 +187,13 @@ static const NSTimeInterval kStorageClearTimeout = 60.0;
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStorageModels *container, NSError *error))completion {
 	[self refresh];
 	[self refreshDetail];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGStorageModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
 #pragma mark - screen getters

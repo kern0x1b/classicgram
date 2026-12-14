@@ -1,5 +1,6 @@
 #import "TGAutosaveViewController.h"
 #import "TGAutosaveListBridge.h"
+#import "TGAutosaveModels.h"
 #import "TGAutosaveFields.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
@@ -55,7 +56,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
 #pragma mark - data
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAutosaveModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService autosaveSettingsWithCompletion:^(TDAutosaveSettings *settings, TDError *error) {
 		TGAutosaveViewController *strongSelf = weakSelf;
@@ -63,7 +64,8 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 			return;
 		if (!settings || !settings.privateChatSettings || !settings.groupSettings || !settings.channelSettings) {
 			strongSelf.autosaveFailed = YES;
-			completion([strongSelf modelsByList], nil);
+			TGAutosaveModels *container = [strongSelf modelsContainer];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.autosaveFailed = NO;
@@ -75,7 +77,8 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 		[strongSelf setSettings:settings.channelSettings
 					   forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
 		strongSelf.autosaveExceptions = settings.exceptions;
-		completion([strongSelf modelsByList], nil);
+		TGAutosaveModels *container = [strongSelf modelsContainer];
+		completion(container, nil);
 		[strongSelf loadTitlesForAutosaveExceptions];
 	}];
 }
@@ -149,21 +152,21 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 	return models;
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"privateRows": [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats],
-		@"groupRows": [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats],
-		@"channelRows": [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats],
-		@"exceptionRows": [self exceptionModels],
-	};
+- (TGAutosaveModels *)modelsContainer {
+	TGAutosaveModels *container = [[TGAutosaveModels alloc] init];
+	container.privateRows = [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats];
+	container.groupRows = [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats];
+	container.channelRows = [self scopeModelsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
+	container.exceptionRows = [self exceptionModels];
+	return container;
 }
 
 - (void)refreshListModels {
-	NSDictionary *models = [self modelsByList];
-	self.list.privateRowsModels = models[@"privateRows"];
-	self.list.groupRowsModels = models[@"groupRows"];
-	self.list.channelRowsModels = models[@"channelRows"];
-	self.list.exceptionRowsModels = models[@"exceptionRows"];
+	TGAutosaveModels *container = [self modelsContainer];
+	self.list.privateRowsModels = container.privateRows;
+	self.list.groupRowsModels = container.groupRows;
+	self.list.channelRowsModels = container.channelRows;
+	self.list.exceptionRowsModels = container.exceptionRows;
 	[self refreshScreen];
 }
 

@@ -11,6 +11,7 @@
 #import "TGSearchViewControllerInternal.h"
 #import "TGGroupMemberRow.h"
 #import "TGSearchListBridge.h"
+#import "TGSearchModels.h"
 #import "TGSearchRowModel.h"
 #import "TGSearchChromeDelegate.h"
 #import "TGStrings.h"
@@ -195,8 +196,11 @@ const NSInteger kSheetRowActions = 0;
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"rows" : [self buildRowModels], @"tags" : [self buildTagModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGSearchModels *container, NSError *error))completion {
+	TGSearchModels *container = [[TGSearchModels alloc] init];
+	container.rows = [self buildRowModels];
+	container.tags = [self buildTagModels];
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedRowsModel:(TGSearchRowModel *)model {

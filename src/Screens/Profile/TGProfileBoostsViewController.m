@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGProfileBoostsViewController.h"
 #import "TGProfileBoostsListBridge.h"
+#import "TGProfileBoostsModels.h"
 #import "TGProfileBoostsFields.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Channels.h"
@@ -102,10 +103,12 @@ static NSString *TGBoostSourceToken(TGBoostSourceKind kind) {
 	[self loadMoreBoosters];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileBoostsModels *container, NSError *error))completion {
 	[self reload];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGProfileBoostsModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
 - (void)loadMoreBoosters {
@@ -266,13 +269,13 @@ static NSString *TGBoostSourceToken(TGBoostSourceKind kind) {
 	return rows;
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"summaryRows": [self summaryModels],
-		@"actionRows": [self actionModels],
-		@"boosterRows": [self boosterModels],
-		@"featureRows": [self featureModels]
-	};
+- (TGProfileBoostsModels *)modelsContainer {
+	TGProfileBoostsModels *container = [[TGProfileBoostsModels alloc] init];
+	container.summaryRows = [self summaryModels];
+	container.actionRows = [self actionModels];
+	container.boosterRows = [self boosterModels];
+	container.featureRows = [self featureModels];
+	return container;
 }
 
 - (void)refreshLists {

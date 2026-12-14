@@ -1,5 +1,6 @@
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGWebBrowserSettingsListBridge.h"
+#import "TGWebBrowserSettingsModels.h"
 #import "TGWebBrowserExceptionRows.h"
 #import "TGWebBrowserExceptionURL.h"
 #import "TGNotificationCatalog.h"
@@ -74,8 +75,11 @@ static const NSInteger kTGWebBrowserAddExceptionAlertTag = 1;
 	return [TGSettingsService cachedWebBrowserSettings].externalExceptions;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{ @"inAppRows": [self inAppExceptions], @"externalRows": [self externalExceptions] }, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGWebBrowserSettingsModels *container, NSError *error))completion {
+	TGWebBrowserSettingsModels *container = [[TGWebBrowserSettingsModels alloc] init];
+	container.inAppRows = [self inAppExceptions];
+	container.externalRows = [self externalExceptions];
+	completion(container, nil);
 }
 
 - (void)removeInAppRowsModel:(TDWebDomainException *)model {

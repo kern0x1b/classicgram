@@ -535,7 +535,12 @@ local mapped_h = mapped_files["UGVenueListBridge.h"]
 local mapped_m = mapped_files["UGVenueListBridge.m"]
 expect(mapped_h ~= nil and mapped_m ~= nil, "a list screen gets a list bridge")
 expect_has(mapped_h, "@protocol UGVenueListHandler <NSObject>", "the list bridge declares what the app supplies")
-expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;", "the handler loads the models")
+expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(UGVenueModels *container, NSError *error))completion;", "the handler loads the models into a typed container")
+local mapped_models_h = mapped_files["UGVenueModels.h"]
+local mapped_models_m = mapped_files["UGVenueModels.m"]
+expect(mapped_models_h ~= nil and mapped_models_m ~= nil, "a list screen gets a models container")
+expect_has(mapped_models_h, "@property (nonatomic, copy) NSArray *models;", "the container holds the models of its list")
+expect_has(mapped_models_m, "NSAssert([item isKindOfClass:[AcmeRecord class]]", "the container checks each model's class")
 expect_has(mapped_h, "- (void)selectModel:(AcmeRecord *)model;", "the handler receives the selected model")
 expect_has(mapped_h, "- (BOOL)noticeShown;", "a derived getter is the handler's")
 expect_has(mapped_h, "@class AcmeRecord;", "the list bridge header declares the model class")
@@ -987,7 +992,9 @@ local multi_files = multi_emit()
 local multi_h = multi_files["UGVenueListBridge.h"]
 local multi_m = multi_files["UGVenueListBridge.m"]
 expect(multi_h ~= nil and multi_m ~= nil, "a screen with two lists gets a list bridge")
-expect_has(multi_h, "- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;", "the handler loads every list in one call")
+expect_has(multi_h, "- (void)loadModelsWithCompletion:(void (^)(UGVenueModels *container, NSError *error))completion;", "the handler loads every list in one call into a typed container")
+expect_has(multi_files["UGVenueModels.h"], "@property (nonatomic, copy) NSArray *first;", "the container holds the models of the first list")
+expect_has(multi_files["UGVenueModels.h"], "@property (nonatomic, copy) NSArray *second;", "the container holds the models of the second list")
 expect_has(multi_h, "- (void)selectFirstModel:(AcmeRecord *)model;", "the handler selects a model of the first list")
 expect_has(multi_h, "- (void)selectSecondModel:(AcmeOther *)model;", "the handler selects a model of the second list")
 expect_has(multi_h, "@property (nonatomic, copy) NSArray *firstModels;", "the bridge holds the models of each list")
@@ -995,7 +1002,7 @@ expect_has(multi_h, "@property (nonatomic, assign) NSUInteger listIndex;", "an i
 expect_has(multi_m, "item.userId = AcmeInt64(model[@\"id\"]);", "the first list reads a dictionary")
 expect_has(multi_m, "item.userId = model.identifier;", "the second list reads an object")
 expect_has(multi_m, "content.isLoading = !self.loaded;", "the loading flag is shared")
-expect_has(multi_m, "strongSelf.secondModels = error ? nil : modelsByList[@\"second\"];", "each list takes its models from the load result")
+expect_has(multi_m, "strongSelf.secondModels = error ? nil : container.second;", "each list takes its models from the typed container")
 expect_has(multi_m, "[self.handler selectSecondModel:(AcmeOther *)listItem.model];", "a selection goes to its list's handler method")
 do
 local change_multi_report, change_multi_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:changed:", args: [item.title]}} height={52} onChange={{change: true}} />\n      </FlatList>\n    </Section>\n  </Screen>'))

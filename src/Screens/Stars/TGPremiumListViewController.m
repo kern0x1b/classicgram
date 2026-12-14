@@ -110,7 +110,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) int64_t sheetChatId;
 @property (nonatomic, strong) TGPremiumListListBridge *list;
-@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^loadCompletion)(TGPremiumListModels *container, NSError *error);
 @end
 
 @implementation TGPremiumListViewController
@@ -159,9 +159,11 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 
 - (void)rowsReady {
 	if (self.loadCompletion) {
-		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		void (^completion)(TGPremiumListModels *, NSError *) = self.loadCompletion;
 		self.loadCompletion = nil;
-		completion([self.rows copy], nil);
+		TGPremiumListModels *container = [[TGPremiumListModels alloc] init];
+		container.models = [self.rows copy];
+		completion(container, nil);
 		return;
 	}
 	self.list.models = [self.rows copy];
@@ -415,7 +417,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 	return self.loading && !self.rows.count;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPremiumListModels *container, NSError *error))completion {
 	self.loadCompletion = completion;
 	[self load];
 }

@@ -16,6 +16,7 @@
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGStarsOverviewListBridge.h"
+#import "TGStarsOverviewModels.h"
 #import "TGStarsRowData.h"
 #import "TGStarsRowModel.h"
 #import "TGLocalization.h"
@@ -580,7 +581,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return data;
 }
 
-- (NSDictionary *)modelsByList {
+- (TGStarsOverviewModels *)modelsContainer {
 	NSMutableArray *balance = [NSMutableArray array];
 	[balance addObject:[TGStarsRowModel modelWithSlot:[self balanceSlot] height:kStarsLineRowHeight index:0 enabled:NO]];
 
@@ -647,12 +648,19 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		[more addObject:[TGStarsRowModel modelWithTitle:moreTitles[index] index:index destructive:NO]];
 	[more addObject:[TGStarsRowModel modelWithTitle:TGStr_Privacy_PaymentsClearInfo() index:TGStarsMoreClearPaymentInfo destructive:YES]];
 
-	return @{ @"balanceRows": balance, @"transactionRows": transactions, @"subscriptionRows": subscriptions,
-		@"giftRows": gifts, @"giftToolRows": giftTools, @"moreRows": more };
+	TGStarsOverviewModels *container = [[TGStarsOverviewModels alloc] init];
+	container.balanceRows = balance;
+	container.transactionRows = transactions;
+	container.subscriptionRows = subscriptions;
+	container.giftRows = gifts;
+	container.giftToolRows = giftTools;
+	container.moreRows = more;
+	return container;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGStarsOverviewModels *container, NSError *error))completion {
+	TGStarsOverviewModels *container = [self modelsContainer];
+	completion(container, nil);
 }
 
 - (void)selectTransactionRowsModel:(TGStarsRowModel *)model {

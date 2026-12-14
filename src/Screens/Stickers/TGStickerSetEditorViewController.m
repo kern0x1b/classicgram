@@ -1,5 +1,6 @@
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerSetEditorListBridge.h"
+#import "TGStickerSetEditorModels.h"
 #import "TGStickerSetEditorRowModel.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
@@ -85,12 +86,15 @@ static long long TGStickerSetEditorFileId(id item) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStickerSetEditorModels *container, NSError *error))completion {
 	if ([self isCreated] && self.set.stickers.count && self.stickers.count == 0)
 		[self.stickers addObjectsFromArray:self.set.stickers];
 	if ([self isCreated])
 		[self refreshFromServer];
-	completion(@{@"fields": [self builtFieldModels], @"stickers": [self builtStickerModels]}, nil);
+	TGStickerSetEditorModels *container = [[TGStickerSetEditorModels alloc] init];
+	container.fields = [self builtFieldModels];
+	container.stickers = [self builtStickerModels];
+	completion(container, nil);
 }
 
 - (NSString *)screenTitle {

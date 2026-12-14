@@ -1,5 +1,6 @@
 #import "TGFolderEditorInternal.h"
 #import "TGFolderEditorListBridge.h"
+#import "TGFolderEditorModels.h"
 #import "TGFolderEditorFields.h"
 #import "TDLib.h"
 #import "TGTableRow.h"
@@ -65,25 +66,27 @@ static const unsigned int kFolderTagColours[7] = {
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFolderEditorModels *container, NSError *error))completion {
 	[self loadDraft];
 	[self loadChosenChatLimit];
 	if (self.folderId)
 		[self loadInviteLinks];
 	else
 		[self loadFolderLimit];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGFolderEditorModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"detailRows": [self detailModels],
-		@"includeRows": [self sectionModelsIncluding:YES],
-		@"excludeRows": [self sectionModelsIncluding:NO],
-		@"inviteRows": [self inviteModels],
-		@"deleteRows": [self deleteModels]
-	};
+- (TGFolderEditorModels *)modelsContainer {
+	TGFolderEditorModels *container = [[TGFolderEditorModels alloc] init];
+	container.detailRows = [self detailModels];
+	container.includeRows = [self sectionModelsIncluding:YES];
+	container.excludeRows = [self sectionModelsIncluding:NO];
+	container.inviteRows = [self inviteModels];
+	container.deleteRows = [self deleteModels];
+	return container;
 }
 
 - (void)refreshScreen {

@@ -61,10 +61,12 @@ static NSString *const kTGGiftValueRowKind = @"value";
 										  timeStyle:NSDateFormatterNoStyle];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGUpgradedGiftInfoModels *container, NSError *error))completion {
 	if (!self.giftName.length) {
 		[self applyResults];
-		completion([self giftModels], nil);
+		TGUpgradedGiftInfoModels *container = [[TGUpgradedGiftInfoModels alloc] init];
+		container.models = [self giftModels];
+		completion(container, nil);
 		return;
 	}
 	self.pendingRequests = 2;
@@ -74,7 +76,9 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf || --strongSelf.pendingRequests > 0)
 			return;
 		[strongSelf applyResults];
-		completion([strongSelf giftModels], nil);
+		TGUpgradedGiftInfoModels *container = [[TGUpgradedGiftInfoModels alloc] init];
+		container.models = [strongSelf giftModels];
+		completion(container, nil);
 	};
 
 	[TGStarGiftService upgradedGiftInfoWithName:self.giftName completion:^(TDUpgradedGift *gift, TDError *error) {

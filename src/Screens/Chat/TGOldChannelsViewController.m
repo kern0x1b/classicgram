@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGOldChannelsViewController.h"
 #import "TGOldChannelsListBridge.h"
+#import "TGOldChannelsModels.h"
 #import "TGOldChannelFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -62,8 +63,10 @@
 		[[UIBarButtonItem alloc] initWithCustomView:leave];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.chats, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGOldChannelsModels *container, NSError *error))completion {
+	TGOldChannelsModels *container = [[TGOldChannelsModels alloc] init];
+	container.models = self.chats;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

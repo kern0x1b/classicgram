@@ -1,5 +1,6 @@
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadKindListBridge.h"
+#import "TGAutoDownloadKindModels.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGAutoDownloadDraft.h"
@@ -121,7 +122,11 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(self.networkKind)];
 	if (stored) {
 		self.draft = [TGAutoDownloadDraft draftFromSettings:stored];
-		completion([self modelsFromDraft], nil);
+		TGAutoDownloadKindModels *container = [[TGAutoDownloadKindModels alloc] init];
+		NSDictionary *models = [self modelsFromDraft];
+		container.mediaRows = models[@"mediaRows"];
+		container.loadingRows = models[@"loadingRows"];
+		completion(container, nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -131,7 +136,11 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 		if (!strongSelf)
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:preset];
-		completion([strongSelf modelsFromDraft], nil);
+		TGAutoDownloadKindModels *container = [[TGAutoDownloadKindModels alloc] init];
+		NSDictionary *models = [strongSelf modelsFromDraft];
+		container.mediaRows = models[@"mediaRows"];
+		container.loadingRows = models[@"loadingRows"];
+		completion(container, nil);
 	}];
 }
 

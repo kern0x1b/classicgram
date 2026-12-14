@@ -1,6 +1,7 @@
 #import "TGPremiumViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGPremiumOverviewListBridge.h"
+#import "TGPremiumOverviewModels.h"
 #import "TGPremiumRow.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
@@ -83,10 +84,14 @@ NSString *TGPremiumDateText(id value) {
 	[super refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"accountRows": [self accountModels], @"limitRows": [self limitModels],
-		@"featureRows": [self featureModels], @"boostRows": [self boostModels],
-		@"giftCodeRows": [self giftCodeModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPremiumOverviewModels *container, NSError *error))completion {
+	TGPremiumOverviewModels *container = [[TGPremiumOverviewModels alloc] init];
+	container.accountRows = [self accountModels];
+	container.limitRows = [self limitModels];
+	container.featureRows = [self featureModels];
+	container.boostRows = [self boostModels];
+	container.giftCodeRows = [self giftCodeModels];
+	completion(container, nil);
 }
 
 - (void)dealloc {

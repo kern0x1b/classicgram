@@ -132,7 +132,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileStatisticsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService statisticsForChat:self.chatId
 								 isDark:NO
@@ -143,7 +143,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 									 [weakSelf finishLoadWithStatistics:nil
 														   names:nil
 														   error:error.message.length ? error.message : TGStr_Stats_LoadFailed()];
-									 completion([weakSelf statisticsModels], nil);
+									 completion([weakSelf statisticsContainer], nil);
 									 return;
 								 }
 								 [weakSelf loadPeopleNamesForStatistics:stats completion:completion];
@@ -171,11 +171,11 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	}];
 }
 
-- (void)loadPeopleNamesForStatistics:(TDChatStatistics *)stats completion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadPeopleNamesForStatistics:(TDChatStatistics *)stats completion:(void (^)(TGProfileStatisticsModels *container, NSError *error))completion {
 	NSArray<NSNumber *> *userIds = TGStatsUserIds(stats);
 	if (!userIds.count) {
 		[self finishLoadWithStatistics:stats names:@{} error:nil];
-		completion([self statisticsModels], nil);
+		completion([self statisticsContainer], nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -191,7 +191,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 				[weakSelf finishLoadWithStatistics:nil
 											 names:nil
 											 error:error.message.length ? error.message : TGStr_Stats_LoadFailed()];
-				completion([weakSelf statisticsModels], nil);
+				completion([weakSelf statisticsContainer], nil);
 				return;
 			}
 			names[userId] = TGUserDisplayName(user.rawJSON);
@@ -199,7 +199,7 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 			if (pending)
 				return;
 			[weakSelf finishLoadWithStatistics:stats names:names error:nil];
-			completion([weakSelf statisticsModels], nil);
+			completion([weakSelf statisticsContainer], nil);
 		}];
 	}
 }
@@ -326,6 +326,12 @@ static NSArray<NSNumber *> *TGStatsUserIds(TDChatStatistics *stats) {
 	if (!value)
 		return;
 	[models addObject:[TGStatisticsRowModel valueWithIdentifier:identifier section:section title:title detail:TGStatsDetailText(value) error:NO]];
+}
+
+- (TGProfileStatisticsModels *)statisticsContainer {
+	TGProfileStatisticsModels *container = [[TGProfileStatisticsModels alloc] init];
+	container.models = [self statisticsModels];
+	return container;
 }
 
 - (NSArray *)statisticsModels {

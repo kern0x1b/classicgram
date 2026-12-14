@@ -11,6 +11,7 @@
 #import "TGPreferences.h"
 #import "TGPerfSlow.h"
 #import "TGStrings.h"
+#import "TGStickersModels.h"
 
 static NSString *TGSUDetailCount(NSInteger count) {
 	return count ? [NSString stringWithFormat:@"%d", (int)count] : @"";
@@ -206,18 +207,18 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	self.list.tileRowsModels = (visible & TGStickersVisibleListTiles) ? [self tileModels] : @[];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStickersModels *container, NSError *error))completion {
 	[self applyModels];
-	completion(@{
-		@"settingsRows": self.list.settingsRowsModels,
-		@"pageRows": self.list.pageRowsModels,
-		@"subpageRows": self.list.subpageRowsModels,
-		@"setRows": self.list.setRowsModels,
-		@"searchSetRows": self.list.searchSetRowsModels,
-		@"archiveRows": self.list.archiveRowsModels,
-		@"trendRows": self.list.trendRowsModels,
-		@"tileRows": self.list.tileRowsModels,
-	}, nil);
+	TGStickersModels *container = [[TGStickersModels alloc] init];
+	container.settingsRows = self.list.settingsRowsModels;
+	container.pageRows = self.list.pageRowsModels;
+	container.subpageRows = self.list.subpageRowsModels;
+	container.setRows = self.list.setRowsModels;
+	container.searchSetRows = self.list.searchSetRowsModels;
+	container.archiveRows = self.list.archiveRowsModels;
+	container.trendRows = self.list.trendRowsModels;
+	container.tileRows = self.list.tileRowsModels;
+	completion(container, nil);
 }
 
 #pragma mark - screen getters

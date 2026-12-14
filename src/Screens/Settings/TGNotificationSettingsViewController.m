@@ -1,5 +1,6 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TGNotificationsListBridge.h"
+#import "TGNotificationsModels.h"
 #import "TGNotificationsFields.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
@@ -254,16 +255,18 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"privateRows" : [self scopeModelsForIndex:0],
-		@"groupRows" : [self scopeModelsForIndex:1],
-		@"channelRows" : [self scopeModelsForIndex:2],
-		@"reactionRows" : [self reactionModels],
-		@"storiesRows" : [self storiesModels],
-		@"contactRows" : [self contactModels],
-		@"soundRows" : [self soundModels],
-		@"badgeRows" : [self badgeModels],
-		@"inAppRows" : [self inAppModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGNotificationsModels *container, NSError *error))completion {
+	TGNotificationsModels *container = [[TGNotificationsModels alloc] init];
+	container.privateRows = [self scopeModelsForIndex:0];
+	container.groupRows = [self scopeModelsForIndex:1];
+	container.channelRows = [self scopeModelsForIndex:2];
+	container.reactionRows = [self reactionModels];
+	container.storiesRows = [self storiesModels];
+	container.contactRows = [self contactModels];
+	container.soundRows = [self soundModels];
+	container.badgeRows = [self badgeModels];
+	container.inAppRows = [self inAppModels];
+	completion(container, nil);
 }
 
 - (void)loadNotificationsPage {

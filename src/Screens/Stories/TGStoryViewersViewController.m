@@ -3,6 +3,7 @@
 #import "TGStoryViewer.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersListBridge.h"
+#import "TGStoryViewersModels.h"
 #import "TGStoryViewersFooter.h"
 #import "TGStoryHelpers.h"
 #import "TGActionSheet.h"
@@ -50,7 +51,7 @@
 	return self.list.loadFailed;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryViewersModels *container, NSError *error))completion {
 	self.sortMode = [self isChannelInteractions] ? TGStoryViewerSortRecent : TGStoryViewerSortReactions;
 	self.nextOffset = nil;
 	self.exhausted = NO;
@@ -71,7 +72,9 @@
 		}
 		strongSelf.nextOffset = nextOffset;
 		strongSelf.exhausted = (nextOffset.length == 0);
-		completion(page, nil);
+		TGStoryViewersModels *container = [[TGStoryViewersModels alloc] init];
+		container.models = page;
+		completion(container, nil);
 	};
 	if ([self isChannelInteractions]) {
 		[TGStoryService viewersOfStory:self.storyId

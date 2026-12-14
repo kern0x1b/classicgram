@@ -1,5 +1,6 @@
 #import "TGInviteFriendsViewController.h"
 #import "TGInviteFriendsListBridge.h"
+#import "TGInviteFriendsModels.h"
 #import "TGInviteFriendFields.h"
 #import "TGStrings.h"
 #import <MessageUI/MessageUI.h>
@@ -33,8 +34,10 @@
 	return _selected.count > 0;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.entries, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGInviteFriendsModels *container, NSError *error))completion {
+	TGInviteFriendsModels *container = [[TGInviteFriendsModels alloc] init];
+	container.models = self.entries;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

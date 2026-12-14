@@ -61,8 +61,11 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"recipients": [self recipientModels], @"rights": [self rightModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGBusinessConnectedBotModels *container, NSError *error))completion {
+	TGBusinessConnectedBotModels *container = [[TGBusinessConnectedBotModels alloc] init];
+	container.recipients = [self recipientModels];
+	container.rights = [self rightModels];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
