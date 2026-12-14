@@ -164,7 +164,7 @@
 	if (!url.length)
 		return;
 	if ([chosen isEqualToString:TGStr_Conversation_LinkDialogOpen()]) {
-		[self openLink:url];
+		[self openLink:url anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	if ([chosen isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
@@ -235,7 +235,7 @@
 	if (index >= 0 && index < (NSInteger)actions.count) {
 		NSString *url = ((TDBankCardActionOpenUrl *)actions[(NSUInteger)index]).url;
 		if (url.length)
-			[self openLink:url];
+			[self openLink:url anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	if (number.length) {

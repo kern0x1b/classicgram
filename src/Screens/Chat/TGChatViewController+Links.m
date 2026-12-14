@@ -63,7 +63,7 @@
 
 #pragma mark - links
 
-- (void)openLink:(NSString *)url {
+- (void)openLink:(NSString *)url anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -82,11 +82,11 @@
 			return;
 		}
 		if (startLink.kind != TGBotStartLinkKindPrivate) {
-			[strongSelf addBotFromLink:url];
+			[strongSelf addBotFromLink:url anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		if (startLink.autostart) {
-			[strongSelf startPendingBotLink:url];
+			[strongSelf startPendingBotLink:url anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		strongSelf.pendingBotStartLink = url;
@@ -168,7 +168,7 @@
 			return;
 		}
 		if (targets.count == 1) {
-			[strongSelf followTextTarget:[targets objectAtIndex:0]];
+			[strongSelf followTextTarget:[targets objectAtIndex:0] anchorRect:CGRectZero anchorView:nil];
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
@@ -200,7 +200,7 @@
 	}
 }
 
-- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row {
+- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	NSString *kind = link[TGRichLinkKindKey];
 	NSString *value = link[TGRichLinkValueKey];
 	if (![kind isKindOfClass:NSString.class] || ![value isKindOfClass:NSString.class])
@@ -211,11 +211,11 @@
 			[self followBankCardNumber:value];
 			return;
 		}
-		[self openLink:value];
+		[self openLink:value anchorRect:anchorRect anchorView:anchorView];
 		return;
 	}
 	if ([kind isEqualToString:@"phone"]) {
-		[self openLink:[@"tel:" stringByAppendingString:value]];
+		[self openLink:[@"tel:" stringByAppendingString:value] anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	if ([kind isEqualToString:@"hashtag"]) {
@@ -225,7 +225,9 @@
 	if ([kind isEqualToString:@"mention"]) {
 		[self followTextTarget:@{@"mention" : (value.length > 1
 									   ? [value substringFromIndex:1]
-									   : value)}];
+									   : value)}
+					anchorRect:anchorRect
+					anchorView:anchorView];
 		return;
 	}
 	if ([kind isEqualToString:@"user"]) {
@@ -269,7 +271,8 @@
 
 	NSDictionary *link = [layout linkAtPoint:point inRect:box];
 	if (link) {
-		[self followRichLink:link inRow:row];
+		CGRect tapRect = [body convertRect:CGRectMake(point.x, point.y, 1, 1) toView:self.table];
+		[self followRichLink:link inRow:row anchorRect:tapRect anchorView:self.table];
 		return YES;
 	}
 
@@ -303,10 +306,10 @@
 					  withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (void)followTextTarget:(NSDictionary *)target {
+- (void)followTextTarget:(NSDictionary *)target anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	NSString *url = target[@"url"];
 	if ([url isKindOfClass:NSString.class] && url.length) {
-		[self openLink:url];
+		[self openLink:url anchorRect:anchorRect anchorView:anchorView];
 		return;
 	}
 	NSString *hashtag = target[@"hashtag"];
@@ -338,7 +341,7 @@
 					   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 			return;
 		}
-		[strongSelf openLink:link];
+		[strongSelf openLink:link anchorRect:anchorRect anchorView:anchorView];
 	}];
 }
 

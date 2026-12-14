@@ -974,14 +974,14 @@ BOOL TGChatIsPad(void);
 
 @interface TGChatViewController (Links)
 
-- (void)followTextTarget:(NSDictionary *)target;
+- (void)followTextTarget:(NSDictionary *)target anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
 - (void)openExternalLink:(NSString *)url;
 - (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row;
-- (void)openLink:(NSString *)url;
+- (void)openLink:(NSString *)url anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
 - (void)openLinkInMessage:(TGMessagePresentation *)m;
 - (TGEmojiLabel *)richBodyLabelForCell:(UITableViewCell *)cell;
 - (void)forgetLayoutOfMessage:(NSNumber *)messageId;
-- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row;
+- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
 - (BOOL)handleRichTapInRow:(NSInteger)row;
 - (void)reloadRow:(NSInteger)row;
 - (void)resolveAndOpenLink:(NSString *)url;
@@ -1064,8 +1064,8 @@ BOOL TGChatIsPad(void);
 
 - (void)presentQuoteOutdatedAlertForMessageIds:(NSArray *)messageIds;
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite;
-- (void)startPendingBotLink:(NSString *)link;
-- (void)addBotFromLink:(NSString *)link;
+- (void)startPendingBotLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
+- (void)addBotFromLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
 - (void)confirmJoinChatByInviteLink:(NSString *)invite info:(TDChatInviteLinkInfo *)info;
 - (NSString *)textInAlert:(UIAlertView *)alertView;
 - (void)presentAiSuggestion:(NSString *)suggestion original:(NSString *)original title:(NSString *)title;
