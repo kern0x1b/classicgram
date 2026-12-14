@@ -794,7 +794,6 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
-	self.showNotifications = [TGPreferences showNotifications];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];

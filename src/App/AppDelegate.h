@@ -35,7 +35,6 @@ void TGMemMark(NSString *tag);
 @property (nonatomic, copy) NSString *pendingLanguagePackId;
 @property (nonatomic, copy) NSString *pendingInviteLink;
 @property (nonatomic, strong) NSString *token;
-@property (nonatomic, assign) BOOL showNotifications;
 @property (nonatomic, assign) BOOL deferredUIBuild;
 @property (nonatomic, assign) FILE *log;
 
