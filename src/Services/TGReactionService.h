@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
+#import "TGReactionChips.h"
 
 @interface TGReactionService : NSObject
+
++ (TGReactionEmojiLookup)customEmojiLookup;
 
 + (NSString *)savedMessagesTagLabelForEmoji:(NSString *)emoji inChat:(int64_t)chatId;
 

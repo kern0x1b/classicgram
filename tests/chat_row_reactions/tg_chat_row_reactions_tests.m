@@ -1,4 +1,5 @@
 #import "tg_chat_row_reactions_tests.h"
+#import "TGReactionModels.h"
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenContext.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
@@ -52,7 +53,7 @@ static TGFlattenContext *TGChatRowReactionsContext(void) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
 	return context;
 }

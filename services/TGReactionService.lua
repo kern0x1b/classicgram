@@ -15,7 +15,6 @@ function facade()
         "reactionPermissionsForMessage:inChat:completion:",
         "addedReactionsForMessage:inChat:emoji:offset:limit:completion:",
         "paidReactorsForMessage:inChat:completion:",
-        "resolvedReactors:",
         "deleteReactionsFromSender:onMessage:inChat:",
         "deleteReactionsFromSender:onMessage:inChat:completion:",
         "deleteAllRecentReactionsFromSender:inChat:",

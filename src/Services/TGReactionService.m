@@ -1,12 +1,16 @@
-#import "TGClient+ChatManagement.h"
-#import "TGNotificationCatalog.h"
-#import "TGClient.h"
 #import "TGReactionService.h"
+#import "TGClient.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+SavedMessages.h"
-#import "TGReactionModels.h"
+#import "TGNotificationCatalog.h"
 
 @implementation TGReactionService
+
++ (TGReactionEmojiLookup)customEmojiLookup {
+	return ^NSString *(NSString *customEmojiId) {
+		return [TGClient knownEmojiForCustomEmojiId:customEmojiId];
+	};
+}
 
 + (NSString *)savedMessagesTagLabelForEmoji:(NSString *)emoji inChat:(int64_t)chatId {
 	if (!chatId || chatId != [[TGClient shared] savedMessagesChatId])

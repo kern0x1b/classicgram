@@ -1,4 +1,5 @@
 #import "TGResultIsError.h"
+#import "TGReactionModels.h"
 #import "TGPendingFunction.h"
 #import "TGTDLibErrorCodes.h"
 #import "TDRuntime.h"
@@ -766,7 +767,7 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
 	context.myUserId = [TGClient shared].me.identifier;
 	context.ignoresSensitiveContentRestrictions =

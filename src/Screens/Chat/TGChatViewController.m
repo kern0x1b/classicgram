@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGOpenTiming.h"
+#import "TGReactionChips.h"
 #import "TGNotificationCatalog.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
@@ -616,7 +617,7 @@ static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 					__weak typeof(strongSelf) weakMe = strongSelf;
 					[TGMessageService messageEffect:effectId completion:^(TDMessageEffect *effect) {
 						TGChatViewController *inner = weakMe;
-						NSString *emoji = [TGClient emojiOfMessageEffect:effect];
+						NSString *emoji = TGReactionEmojiOfMessageEffect(effect);
 						if (inner && emoji.length)
 							[inner playEffectBurstWithEmoji:emoji];
 					}];

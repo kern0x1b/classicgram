@@ -1,4 +1,6 @@
 #import "TGClient+Messages.h"
+#import "TGReactionChips.h"
+#import "TGReactionService.h"
 #import "TDLib.h"
 #import "TGMessageLayoutBuilder.h"
 #import "TDError.h"
@@ -201,8 +203,8 @@
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	NSArray *fresher = messageId ? self.reactionChips[messageId] : nil;
 	if (fresher)
-		return [TGClient resolvedChips:fresher];
-	return [TGClient resolvedChips:m.reactionChips];
+		return TGReactionResolvedChips(fresher, [TGReactionService customEmojiLookup]);
+	return TGReactionResolvedChips(m.reactionChips, [TGReactionService customEmojiLookup]);
 }
 
 - (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m {
