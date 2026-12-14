@@ -213,7 +213,7 @@
 }
 
 - (NSString *)emptyTitle {
-	return TGMediaEmptyTextForScope(self.scope);
+	return self.loadFailureText ?: TGMediaEmptyTextForScope(self.scope);
 }
 
 - (id)emptyImage {

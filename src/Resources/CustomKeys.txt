@@ -1192,3 +1192,15 @@ Wallpaper.PhotoAllowedSectionFooter
 Wallpaper.PhotographNumbered
 Wallpaper.SolidColour
 Wallpaper.SolidColourLowercase
+Alert.Title.CouldNotAddSet
+Alert.Title.CouldNotArchiveSet
+Alert.Title.CouldNotClearCallHistory
+Alert.Title.CouldNotFindMessage
+Alert.Title.CouldNotLoadContact
+Alert.Title.CouldNotLoadGifs
+Alert.Title.CouldNotLoadMedia
+Alert.Title.CouldNotReorderSongs
+Alert.Title.CouldNotRemoveFavorite
+Alert.Title.CouldNotRemoveSet
+Alert.Title.CouldNotRemoveSong
+Alert.Title.CouldNotStartDownload

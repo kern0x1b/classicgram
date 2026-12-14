@@ -565,7 +565,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotLoadContact() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		BOOL contact = user.isContact || user.isMutualContact;

@@ -124,7 +124,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		strongSelf.downloading = NO;
 		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
-			[[[TGAlertView alloc] initWithTitle:TGStr_Media_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			strongSelf.list.models = [strongSelf pickerModels];
 			[strongSelf refreshScreen];
 			return;
@@ -221,7 +221,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 			return;
 		if (!path.length) {
 			strongSelf.adding = NO;
-			[[[TGAlertView alloc] initWithTitle:TGStr_Media_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		NSString *title = TGProfileAudioTitle(audio);
@@ -251,7 +251,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[[[TGAlertView alloc] initWithTitle:TGStr_Profile_SongCouldNotBeRemoved() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveSong() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }
@@ -271,7 +271,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[[[TGAlertView alloc] initWithTitle:TGStr_Profile_SongsCouldNotBeReordered() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotReorderSongs() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }

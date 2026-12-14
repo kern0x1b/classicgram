@@ -76,8 +76,14 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
-									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-									  [[[TGAlertView alloc] initWithTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+									  NSString *text = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+									  if (strongSelf.loadedOnce) {
+										  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
+										  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotLoadMedia() message:text cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+									  } else {
+										  strongSelf.loadFailureText = text;
+										  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
+									  }
 									  return;
 								  }
 								  [strongSelf applyPageResult:messages
@@ -159,7 +165,7 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
-									  [[[TGAlertView alloc] initWithTitle:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+									  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotFindMessage() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 									  return;
 								  }
 								  TDMessage *top = messages.firstObject;
@@ -226,6 +232,7 @@
 	}
 
 	self.loadedOnce = YES;
+	self.loadFailureText = nil;
 
 	NSInteger added = 0;
 	for (TDMessage *message in messages) {

@@ -433,7 +433,7 @@ static BOOL TGCallsTabletLayout(void) {
 					  [innerSelf reloadClearingRows:YES];
 					  return;
 				  }
-				  [[[TGAlertView alloc] initWithTitle:TGStr_CallList_CouldNotClearHistory() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+				  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotClearCallHistory() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			  }];
 		  }
 			   target:self];
