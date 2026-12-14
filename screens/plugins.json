@@ -63,6 +63,58 @@
       "factory": "chatAvatarWithChatId:",
       "args": ["chatId"],
       "props": {"chatId": "number"}
+    },
+    {
+      "kind": "AvatarPicker",
+      "class": "TGAvatarPicker",
+      "factory": "avatarPicker",
+      "args": [],
+      "placement": "tableHeader",
+      "children": "elements",
+      "childKind": "AvatarPickerField",
+      "required": ["image", "onPick", "sources"],
+      "props": {
+        "placeholder": "choice:profile|generic",
+        "image": "object:UIImage",
+        "onPick": "event:image",
+        "sources": "keyed:camera|library",
+        "addCaption": "text",
+        "photoCaption": "text",
+        "height": "float"
+      },
+      "events": {"onPick": {"property": "pickAction"}},
+      "eventOrder": ["onPick"],
+      "enums": {
+        "placeholder": {"values": {"profile": "TGAvatarPickerPlaceholderProfile", "generic": "TGAvatarPickerPlaceholderGeneric"}}
+      },
+      "keyed": {
+        "sources": {"values": {"camera": "TGAvatarImageSourceCamera", "library": "TGAvatarImageSourceLibrary"}, "titles": "sourceTitles", "types": "sourceTypes"}
+      }
+    },
+    {
+      "kind": "AvatarPickerField",
+      "class": "TGAvatarPickerField",
+      "factory": "fieldWithIdentifier:",
+      "args": ["id"],
+      "placement": "child",
+      "element": "TextInput",
+      "into": "fields",
+      "children": "none",
+      "required": ["value"],
+      "props": {
+        "id": "string",
+        "value": "text",
+        "placeholder": "text",
+        "maxLength": "number",
+        "returns": "choice:next|done",
+        "onChangeText": "event:string"
+      },
+      "events": {"onChangeText": {"property": "valueChanged"}},
+      "eventOrder": ["onChangeText"],
+      "enums": {
+        "returns": {"values": {"next": "TGAvatarPickerReturnKeyNext", "done": "TGAvatarPickerReturnKeyDone"}}
+      },
+      "properties": {"returns": "returnKey"}
     }
   ]
 }
