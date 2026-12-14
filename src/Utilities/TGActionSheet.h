@@ -25,7 +25,7 @@ typedef enum {
 
 @interface UIActionSheet (TGPopoverPresentation)
 
-- (void)tg_showFromBarButtonItem:(UIBarButtonItem *)barButtonItem inView:(UIView *)fallbackView;
+- (void)tg_showFromBarButtonItem:(UIBarButtonItem *)barButtonItem inView:(UIView *)view;
 - (void)tg_showFromRect:(CGRect)rect inView:(UIView *)view;
 
 @end

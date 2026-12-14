@@ -139,16 +139,18 @@ static NSString *TGActionSheetCancelTitle() {
 
 @implementation UIActionSheet (TGPopoverPresentation)
 
-- (void)tg_showFromBarButtonItem:(UIBarButtonItem *)barButtonItem inView:(UIView *)fallbackView {
-	if (barButtonItem != nil && UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+- (void)tg_showFromBarButtonItem:(UIBarButtonItem *)barButtonItem inView:(UIView *)view {
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+		NSAssert(barButtonItem != nil, @"an iPad action sheet needs the bar button item it opens from");
 		[self showFromBarButtonItem:barButtonItem animated:YES];
 		return;
 	}
-	[self showInView:fallbackView];
+	[self showInView:view];
 }
 
 - (void)tg_showFromRect:(CGRect)rect inView:(UIView *)view {
-	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && view != nil && !CGRectIsEmpty(rect)) {
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+		NSAssert(view != nil && !CGRectIsEmpty(rect), @"an iPad action sheet needs the rect of the row or control it opens from");
 		[self showFromRect:rect inView:view animated:YES];
 		return;
 	}

@@ -783,6 +783,7 @@ check("text-field-style", {"xmake", "lua", "tools/lint/lint.lua","text-field-sty
 check("screen-backgrounds", {"xmake", "lua", "tools/lint/lint.lua","screen-backgrounds", "src", "scripts/baselines/screen-backgrounds.txt"}, implementation)
 check("unset-dictionary-keys", {"xmake", "lua", "tools/lint/lint.lua","unset-dictionary-keys", "src", "", "scripts/baselines/unset-dictionary-keys.txt", "scripts/lint-legacy-keys.txt"}, headers_and_implementation)
 check("centred-action-rows", {"xmake", "lua", "tools/lint/lint.lua","centred-action-rows", "src"}, implementation)
+check("centred-sheet-anchors", {"xmake", "lua", "tools/lint/lint.lua","centred-sheet-anchors", "src"}, implementation)
 check("destructive-rows", {"xmake", "lua", "tools/lint/lint.lua","destructive-rows", "src"}, implementation)
 check("grouped-captions", {"xmake", "lua", "tools/lint/lint.lua","grouped-captions", "src"}, implementation)
 check("caption-reads", {"xmake", "lua", "tools/lint/lint.lua","caption-reads", "src"}, implementation)

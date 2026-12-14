@@ -29,11 +29,7 @@
 			 cancelButtonIndex:&cancelIndex];
 	self.createSheet = sheet;
 
-	UIBarButtonItem *item = self.navigationItem.rightBarButtonItem;
-	if (item && UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
-		[sheet showFromBarButtonItem:item animated:YES];
-	else
-		[sheet showInView:[self sheetHostView]];
+	[sheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:[self sheetHostView]];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
