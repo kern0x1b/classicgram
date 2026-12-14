@@ -7,10 +7,6 @@
 #import "TGPluralRules.h"
 #import "TGReactionPickerView.h"
 
-BOOL TGEmojiTextNeedsSubstitution(NSString *text) {
-	return NO;
-}
-
 @implementation TGEmojiLabel
 @synthesize richLayout = _richLayout;
 @end
