@@ -9,6 +9,7 @@
 #import "TDLib.h"
 #import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
+#import "TGMemorySampler.h"
 #import "TGDebugScheme.h"
 #import <objc/runtime.h>
 #import "TGClient.h"

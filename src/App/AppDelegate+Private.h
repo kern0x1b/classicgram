@@ -5,10 +5,6 @@
 extern const NSInteger kAppLanguagePackAlertTag;
 extern const NSInteger kAppJoinLinkAlertTag;
 
-extern volatile BOOL TGStackSamplingOn;
-extern void TGStartMemorySampler(void);
-extern void TGMemZoneReport(NSString *tag);
-extern void TGRegionReport(NSString *tag);
 extern void TGEmojiPurgeImages(void);
 
 @protocol TGTabBarHitTesting <NSObject>

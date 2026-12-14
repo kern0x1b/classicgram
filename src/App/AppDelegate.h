@@ -12,9 +12,6 @@ void TGNoteImageReady(NSTimeInterval when);
 void TGMarkOpenFrame(NSString *stage);
 void TGMarkOpenSettledFrame(NSString *stage);
 
-unsigned long long TGResidentBytes(void);
-void TGMemMark(NSString *tag);
-
 @interface AppDelegate : UIResponder <UIApplicationDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) UIWindow *window;
