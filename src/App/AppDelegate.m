@@ -52,7 +52,6 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGChatCellWidths.h"
-#import "TGSearchViewController.h"
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
 #import "TGCallViewController.h"
