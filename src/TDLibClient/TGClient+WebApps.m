@@ -42,7 +42,7 @@ static TDWebAppOpenParameters *TGWebAppOpenParametersFor(TDThemeParameters *them
 }
 
 - (void)closeWebAppLaunch:(int64_t)launchId {
-	[self sendFunction:[[TDCloseWebApp alloc] initWithWebAppLaunchId:launchId] completion:nil];
+	[self send:[[TDCloseWebApp alloc] initWithWebAppLaunchId:launchId]];
 }
 
 @end
