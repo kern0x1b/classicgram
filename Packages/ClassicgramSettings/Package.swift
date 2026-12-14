@@ -1,0 +1,32 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+let package = Package(
+    name: "ClassicgramSettings",
+    platforms: [
+        .iOS(.v17),
+        .macOS(.v14),
+    ],
+    products: [
+        .library(name: "ClassicgramSettings", targets: ["ClassicgramSettings"]),
+    ],
+    dependencies: [
+        .package(path: "../TDLibSwift"),
+    ],
+    targets: [
+        .target(
+            name: "ClassicgramSettings",
+            dependencies: [
+                .product(name: "TDLibSwift", package: "TDLibSwift"),
+            ],
+            resources: [
+                .process("Resources"),
+            ]
+        ),
+        .testTarget(
+            name: "ClassicgramSettingsTests",
+            dependencies: ["ClassicgramSettings"]
+        ),
+    ]
+)
