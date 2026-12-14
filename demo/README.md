@@ -244,12 +244,13 @@ the generated table (section 1), so a new function in a schema bump answers 501 
      `demo/config` first on the include path, so `api_id.h` resolves there and the real header is never opened. The
      demo target also skips the check for `src/Resources/Config/tg_config.h`, so it builds on a machine without
      credentials.
-  5. `TG_DEMO` is defined for this target only. It is read by `src/App/TGDebugScheme.h` alone; the demo app
-     replaces `src/Utilities/TGFlavorHooks.m` (see the outward actions above).
+  5. `TG_DEMO` is not defined anywhere. This target defines `TG_DEBUG_SCHEME` as `telegramdemo`; the harness and the
+     real app define `telegramdev` (`telegram_application` in `xmake.lua`). The demo app replaces
+     `src/Utilities/TGFlavorHooks.m` (see the outward actions above).
   6. Media: `app.resources` adds `build/generated/demo/media`, so the generated images and TGS files sit at the bundle root.
   7. Source: `demo/app/*.m` (the shared refusal helper and the footer view) is added to this target only.
   8. The file set is `harness or demo` in `xmake.lua:593`, so `AppDelegate+DebugHarness.m` is compiled into the demo.
-     The harness URL scheme in the demo is `telegramdemo://` (`src/App/TGDebugScheme.h`). The harness build keeps
+     The harness URL scheme in the demo is `telegramdemo://` (the `TG_DEBUG_SCHEME` define). The harness build keeps
      `telegramdev://`.
   9. URL types: `build/generated/demo/Info.plist` is `src/Resources/Info.plist` with `CFBundleURLTypes` replaced by one
      scheme, `telegramdemo`. `tools/demo/generate.lua` writes it, and `xmake.lua:625` selects it for this target. The
@@ -267,10 +268,8 @@ the generated table (section 1), so a new function in a schema bump answers 501 
   target (`flavour_excluded`), so the same names are defined once. In the demo the outward functions show the alert
   "Not available in demo", the contacts status is denied, the address book is NULL, web loads fail with
   `NSURLErrorNotConnectedToInternet`, and the settings footer is the DEMO label.
-- The one `#ifdef TG_DEMO` left in `src` is the URL scheme in `src/App/TGDebugScheme.h`, a compile-time string.
-- The real app's compiled code is unchanged by commit 5 as well. The scheme is a macro, `TG_DEBUG_SCHEME`, in
-  `src/App/TGDebugScheme.h`: in the harness build it expands to the same `@"telegramdev"` literal as before.
-  Section 7 has the object-file proof.
+- No `#ifdef TG_DEMO` remains in `src`. The scheme is the define `TG_DEBUG_SCHEME`, set per target by `xmake.lua`;
+  the harness build still expands it to `@"telegramdev"`. The object-file proof is in section 8.
 - Size: the bundle is 41,600 KiB on disk (`du -sk` of `TelegramDemo.app`), of which the armv7 binary is 14.4 MB. The media are 31 files.
 
 ### 4.2 Install on a device (runbook)
@@ -371,7 +370,7 @@ After launch, the device should show:
   The query runtime is `tools/tdlib/fake/runtime/tg_demo_query.{h,m}`, 445 lines. Together they are 743 lines of hand-written ObjC.
   `NSJSONSerialization` parses and writes, so no JSON parser is hand-written. The store and the handler table are gone (stage 2).
 - App side: `demo/app/TGFlavorHooks.m` is the demo's implementation of the flavour point, `src/Utilities/TGFlavorHooks.m`
-  the real one. The screens have no `#ifdef TG_DEMO`; the scheme macro, `src/App/TGDebugScheme.h`, is 5 lines.
+  the real one. The screens have no `#ifdef TG_DEMO`; the scheme is a define set in `xmake.lua`.
 - Generator and composer: `tools/tdlib/fake/answers.lua` 700 (the responder and the contract cases), `tools/tdlib/fake/overlay.lua` 577,
   `tools/tdlib/fake/reader.lua` 32 (shared by both), `tools/demo/compose.lua` 1,106 (the scene composer; its literal data and TDLib
   shapes are JSON in `tools/demo/world/`), `tools/demo/generate.lua` 348 (its static C and plist text is in `tools/demo/templates/`),
@@ -459,9 +458,11 @@ Not in commit 5, deferred:
 
 Owner-approved (earlier commits and the coordinator's decisions):
 
-- The demo-only behaviour exists only in `demo/app/TGFlavorHooks.m`. The real app's screens call the same functions, and
-  their behaviour is unchanged: the real `TGFlavorHooks.m` does what the screens did inline before. The proof is the
-  `Telegram-harness` build run on a device, not a byte comparison of object files, since the screen code changed.
+- The demo-only behaviour exists only in `demo/app/TGFlavorHooks.m`. The screens are the same code in both builds.
+  The object-file proof compares `Telegram-harness` with `TelegramDemo` object by object for `src/**`. Every object is
+  identical except `TGFlavorHooks.m` (the real one in the harness, the demo one in the demo) and the three files that
+  compile the scheme literal (`AppDelegate+DebugHarness.m`, `AppDelegate+URLHandling.m`, `TGDebugHarnessRoute.m`),
+  which differ only in `telegramdev` / `telegramdemo`. The proof does not involve a device run.
 - The DEMO footer is demo-only, placed under the last section of the Settings root, with no new screen.
 - Outward actions are refused in the demo with one shared helper and an explicit alert (section 4.1).
 - Stories and login screens are out of v1. The demo starts authorized; stories answer empty.
