@@ -29,13 +29,6 @@
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
-		self.pendingPastedImage = nil;
-		return;
-	}
-	[self sendPendingPastedImage];
-}
 
 - (void)handleBotPasswordAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
 	NSDictionary *button = self.pendingCallbackButton;
@@ -417,10 +410,6 @@
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kPastePhotoAlertTag) {
-		[self handlePastePhotoAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
 	if (alertView.tag == kBotPasswordAlertTag) {
 		[self handleBotPasswordAlert:alertView buttonIndex:buttonIndex];
 		return;

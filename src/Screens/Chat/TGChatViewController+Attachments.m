@@ -31,7 +31,6 @@ const NSInteger kReportSheetTag = 44;
 const NSInteger kSelectionDeleteSheetTag = 48;
 const NSInteger kLinkSheetTag = 49;
 const NSInteger kReportTextAlertTag = 61;
-const NSInteger kPastePhotoAlertTag = 62;
 const NSInteger kJoinLinkAlertTag = 63;
 const NSInteger kModerationSheetTag = 50;
 const NSInteger kAttachMoreSheetTag = 51;
