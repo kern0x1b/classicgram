@@ -1,4 +1,5 @@
 #import "TGClient+UpdateHandling.h"
+#import "TDLib.h"
 #import "TGBubbleReuseIdentifier.h"
 #import "TGDurationText.h"
 #import "TGChatViewController.h"
@@ -60,7 +61,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)pinnedNoticeFor:(TGMessagePresentation *)m {
-	if (![m.message.content.typeName isEqualToString:@"messagePinMessage"])
+	if (![m.message.content isKindOfClass:TDMessagePinMessage.class])
 		return nil;
 	TGMessagePresentation *target = [self pinnedTargetFor:m];
 	if (!target)
@@ -190,7 +191,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if ([m.message.content isKindOfClass:TDMessageContact.class])
 		return nil;
 	if (!m.caption.length)
 		return nil;
@@ -199,7 +200,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (CGFloat)fileCellTileSideFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if ([m.message.content isKindOfClass:TDMessageContact.class])
 		return 44.0f;
 	return [self fileCellShowsThumbnailFor:m] ? 60.0f : 44.0f;
 }

@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TDLib.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatHistoryCache.h"
@@ -672,7 +673,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message {
-	if (![message.message.content.typeName isEqualToString:@"messageLiveLocation"])
+	if (![message.message.content isKindOfClass:TDMessageLiveLocation.class])
 		return;
 	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)
@@ -1001,7 +1002,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || m.isService)
 			continue;
-		if (![m.message.content.typeName isEqualToString:@"messageText"])
+		if (![m.message.content isKindOfClass:TDMessageText.class])
 			continue;
 		NSString *text = m.text;
 		if (!TGLinkPreviewFetchCandidateText(text))
@@ -1083,7 +1084,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageRichMessage"])
+	if ([m.message.content isKindOfClass:TDMessageRichMessage.class])
 		return [self richPreviewFor:m];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
@@ -1091,7 +1092,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingRichMessageCovers {
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageRichMessage"])
+		if (![m.message.content isKindOfClass:TDMessageRichMessage.class])
 			continue;
 		NSNumber *photo = m.richCoverFileId;
 		if (!photo || photo.integerValue == 0)

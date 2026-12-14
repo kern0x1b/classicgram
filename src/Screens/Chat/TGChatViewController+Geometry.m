@@ -547,7 +547,7 @@ static BOOL TGIsEmojiPiece(NSString *piece) {
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
 	if (![TGPreferences stickersLargeEmojiEnabled])
 		return 0;
-	if (![m.message.content.typeName isEqualToString:@"messageText"] &&
+	if (![m.message.content isKindOfClass:TDMessageText.class] &&
 		![self animatedEmojiWithoutSticker:m])
 		return 0;
 	if (m.isService)
@@ -640,9 +640,9 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return NO;
 	if ([self messageIsSticker:m])
 		return NO;
-	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
+	if ([m.message.content isKindOfClass:TDMessageLocation.class])
 		return NO;
-	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"] &&
+	if ([m.message.content isKindOfClass:TDMessageLiveLocation.class] &&
 		[self liveLocationLineFor:m].length)
 		return NO;
 	return YES;
@@ -715,9 +715,9 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return burn;
 	if ([self messageIsSticker:m])
 		return nil;
-	if ([m.message.content.typeName isEqualToString:@"messageLocation"])
+	if ([m.message.content isKindOfClass:TDMessageLocation.class])
 		return nil;
-	if ([m.message.content.typeName isEqualToString:@"messageLiveLocation"]) {
+	if ([m.message.content isKindOfClass:TDMessageLiveLocation.class]) {
 		NSString *countdown = [self liveLocationLineFor:m];
 		NSString *caption = [self textOf:m];
 		if (countdown.length)

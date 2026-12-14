@@ -1,4 +1,5 @@
 #import "TGQuickReplyListViewController.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGFlattenMessages.h"
 #import "TGIcons.h"
@@ -248,7 +249,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
+	if (![[TGQuickReplyMessageOf(message).content isKindOfClass:TDMessageText.class]])
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }

@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TDLib.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -321,7 +322,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
+		if (![m.message.content isKindOfClass:TDMessageLiveLocation.class])
 			continue;
 		if (!TGLiveLocationHasExpired(m.livePeriod, m.liveExpiresAt, now))
 			return YES;
@@ -349,7 +350,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if ([self liveLocationTrackingHasExpired])
 		[self stopExpiredLiveLocationTracking];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
+		if (![m.message.content isKindOfClass:TDMessageLiveLocation.class])
 			continue;
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (messageId)
