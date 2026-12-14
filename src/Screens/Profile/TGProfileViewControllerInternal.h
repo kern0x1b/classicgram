@@ -3,6 +3,7 @@
 #import "TGActionSheet.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
+#import "TGDiscussionIneligibility.h"
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;
@@ -252,8 +253,8 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)handleChatHistorySheetIndex:(NSInteger)index;
 - (void)handleDiscussionSheetIndex:(NSInteger)index;
 - (void)handleDiscussionCandidateSheetIndex:(NSInteger)index;
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag;
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag;
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility;
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility;
 - (void)applyAutoDeletePresetAtIndex:(NSInteger)index;
 - (void)runInviteLinkAction:(NSString *)pressed;
 - (void)applySlowModePresetAtIndex:(NSInteger)index;
