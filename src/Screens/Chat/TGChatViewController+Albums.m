@@ -63,8 +63,8 @@
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
 	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH;
-	if (budget < kMosaicMinTileSide)
-		budget = kMosaicMinTileSide;
+	if (budget < kMessageLayoutMosaicMinTileSide)
+		budget = kMessageLayoutMosaicMinTileSide;
 	CGFloat scale = MIN(1.0f, budget / MAX(1.0f, maxDimensions.width));
 	return CGSizeMake(floor(maxDimensions.width * scale),
 		floor(maxDimensions.height * scale));
@@ -95,7 +95,7 @@
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, count,
 		[self mosaicBoundsFor:album[0]],
-		kAlbumGap, NO,
+		kMessageLayoutAlbumGap, NO,
 		tiles, kMosaicMaxItems, &total);
 	if (laid < 2)
 		return nil;
