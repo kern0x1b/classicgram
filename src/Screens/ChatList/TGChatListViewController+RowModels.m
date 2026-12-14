@@ -1,4 +1,5 @@
 #import "TGChatListViewController+RowModels.h"
+#import "TGChatActionService.h"
 #import "TGChatListRowModel.h"
 #import "TGChatListRowData.h"
 #import "TGChatListListBridge.h"
@@ -31,7 +32,7 @@ static NSString *TGChatListPreviewText(TDChat *chat) {
 }
 
 static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChatListViewController *controller, BOOL plain) {
-	NSString *action = [TGChatService chatActionPhraseForChatId:chat.identifier];
+	NSString *action = [TGChatActionService chatActionPhraseForChatId:chat.identifier];
 	NSString *draft = TGChatDraftText(chat);
 	NSString *handshake = [controller secretHandshakeTextForChat:chat];
 	TGChatPreviewKind previewKind = TGChatPreviewKindForRow(action.length > 0,

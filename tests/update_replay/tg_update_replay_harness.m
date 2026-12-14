@@ -60,9 +60,7 @@ static void TGReplaySweep(TGClient *client, NSString *label, NSArray<NSNumber *>
 TGClient *TGReplayNewClient(void) {
 	TGClient *client = [[TGClient alloc] init];
 	client.chatsById = [NSMutableDictionary dictionary];
-	client.chatActionsByChatId = [NSMutableDictionary dictionary];
 	client.slowModeDelayByChatId = [NSMutableDictionary dictionary];
-	client.chatActionTimers = [NSMutableDictionary dictionary];
 	client.usersById = [NSMutableDictionary dictionary];
 	client.userPhotosById = [NSMutableDictionary dictionary];
 	client.userPhotoKeysById = [NSMutableDictionary dictionary];
