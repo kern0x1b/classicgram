@@ -66,7 +66,7 @@ UIColor *TGMessageLinkColour(void);
 @end
 
 @class TGStickerSuggestionStrip;
-@class TGMentionSuggestionStrip;
+@class TGMentionSuggestionViewController;
 @class TGVideoCaptureViewController;
 @class TGMessageActionsSheet;
 @class TGTextSelectionOverlay;
@@ -202,7 +202,8 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableArray *pendingMentionRuns;
 @property (nonatomic, strong) NSMutableArray *pendingStyleEntities;
 @property (nonatomic, strong) NSMutableArray *composerCustomEmojiOverlayViews;
-@property (nonatomic, strong) TGMentionSuggestionStrip *mentionSuggestions;
+@property (nonatomic, strong) TGMentionSuggestionViewController *mentionSuggestions;
+@property (nonatomic, strong) UIView *mentionSuggestionsRule;
 @property (nonatomic, assign) NSRange mentionTriggerRange;
 @property (nonatomic, assign) NSUInteger mentionQueryGeneration;
 @property (nonatomic, strong) TGInlineQueryResultStrip *inlineQueryStrip;
@@ -1319,6 +1320,7 @@ typedef NS_ENUM(NSInteger, TGChatSendState) {
 - (void)updateMentionSuggestions;
 - (void)showMentionCandidates:(NSArray *)candidates;
 - (void)buildMentionSuggestions;
+- (void)updateMentionSuggestionsRule;
 - (void)clearMentionSuggestions;
 - (void)insertMentionCandidate:(TDUser *)candidate;
 

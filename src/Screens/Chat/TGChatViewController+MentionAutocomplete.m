@@ -7,8 +7,9 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Groups.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGMentionTrigger.h"
+#import "TGTheme.h"
 #import "TGSettingsService.h"
 #import "TGGroupService.h"
 
@@ -88,25 +89,49 @@ static const NSInteger kMentionSuggestionLimit = 24;
 			return;
 		[self buildMentionSuggestions];
 	}
-	CGFloat height = [TGMentionSuggestionStrip heightForCandidateCount:candidates.count];
-	CGRect frame = self.mentionSuggestions.frame;
+	TGMentionSuggestionViewController *suggestions = self.mentionSuggestions;
+	CGFloat height = [suggestions heightForCandidateCount:candidates.count];
+	CGRect frame = suggestions.view.frame;
 	frame.size.height = height;
-	self.mentionSuggestions.frame = frame;
-	[self.mentionSuggestions showCandidates:candidates];
+	suggestions.view.frame = frame;
+	[suggestions showCandidates:candidates];
+	[self updateMentionSuggestionsRule];
 	[self layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
+}
+
+- (void)updateMentionSuggestionsRule {
+	UIView *view = self.mentionSuggestions.view;
+	CGFloat pixel = 1.0f / [UIScreen mainScreen].scale;
+	self.mentionSuggestionsRule.frame = CGRectMake(view.frame.origin.x, view.frame.origin.y - pixel,
+		view.frame.size.width, pixel);
+	self.mentionSuggestionsRule.hidden = view.hidden;
+	[self.view bringSubviewToFront:self.mentionSuggestionsRule];
 }
 
 - (void)buildMentionSuggestions {
 	CGRect b = self.view.bounds;
-	CGFloat height = [TGMentionSuggestionStrip heightForCandidateCount:1];
-	TGMentionSuggestionStrip *strip = [[TGMentionSuggestionStrip alloc]
-		initWithFrame:CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
-						  b.size.width, height)];
-	strip.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+	TGMentionSuggestionViewController *suggestions = [[TGMentionSuggestionViewController alloc] init];
+	CGFloat height = [suggestions heightForCandidateCount:1];
+	[self addChildViewController:suggestions];
+	suggestions.view.frame = CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
+		b.size.width, height);
+	suggestions.view.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
+	suggestions.view.hidden = YES;
+	[self.view addSubview:suggestions.view];
+	[suggestions didMoveToParentViewController:self];
+
+	UIView *rule = [[UIView alloc] initWithFrame:CGRectZero];
+	rule.backgroundColor = [[TGTheme shared] separatorColour];
+	rule.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+		UIViewAutoresizingFlexibleTopMargin;
+	rule.hidden = YES;
+	[self.view addSubview:rule];
+	self.mentionSuggestionsRule = rule;
+	self.mentionSuggestions = suggestions;
 
 	__weak typeof(self) weakSelf = self;
-	strip.onCandidatePicked = ^(id candidate) {
+	suggestions.onCandidatePicked = ^(id candidate) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -116,15 +141,13 @@ static const NSInteger kMentionSuggestionLimit = 24;
 		}
 		[strongSelf insertMentionCandidate:candidate];
 	};
-	strip.onVisibilityChanged = ^(__unused BOOL visible) {
+	suggestions.onVisibilityChanged = ^(__unused BOOL visible) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		[strongSelf updateMentionSuggestionsRule];
 		[strongSelf layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
 	};
-
-	[self.view addSubview:strip];
-	self.mentionSuggestions = strip;
 }
 
 - (void)clearMentionSuggestions {

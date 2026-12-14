@@ -3,7 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerSuggestionStrip.h"
-#import "TGMentionSuggestionStrip.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGInlineQueryResultStrip.h"
 #import "TGChatStackLayout.h"
 
@@ -94,7 +94,7 @@ static TGChatStackStrip TGChatStackStripOf(UIView *view, BOOL fullWidth) {
 		inputs.actionBar = TGChatStackStripOf(self.actionBarView, NO);
 		inputs.composeBanner = TGChatStackStripOf(self.composeBanner, NO);
 		inputs.stickerSuggestions = TGChatStackStripOf(self.stickerSuggestions, YES);
-		inputs.mentionSuggestions = TGChatStackStripOf(self.mentionSuggestions, YES);
+		inputs.mentionSuggestions = TGChatStackStripOf(self.mentionSuggestions.view, YES);
 		inputs.inlineQueryStrip = TGChatStackStripOf(self.inlineQueryStrip, YES);
 		inputs.selectionPanel = self.selectionPanel.frame;
 		inputs.recordPanel = self.recordPanel.frame;
@@ -112,8 +112,9 @@ static TGChatStackStrip TGChatStackStripOf(UIView *view, BOOL fullWidth) {
 			[self.view bringSubviewToFront:self.stickerSuggestions];
 		}
 		if (inputs.mentionSuggestions.shown) {
-			self.mentionSuggestions.frame = frames.mentionSuggestions;
-			[self.view bringSubviewToFront:self.mentionSuggestions];
+			self.mentionSuggestions.view.frame = frames.mentionSuggestions;
+			[self.view bringSubviewToFront:self.mentionSuggestions.view];
+			[self updateMentionSuggestionsRule];
 		}
 		if (inputs.inlineQueryStrip.shown) {
 			self.inlineQueryStrip.frame = frames.inlineQueryStrip;
