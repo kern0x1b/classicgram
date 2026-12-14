@@ -302,10 +302,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)headerRowTapped:(NSString *)kind;
 - (void)chatRowTapped:(TDChat *)chat;
 - (void)reorderPinnedChatFrom:(NSInteger)from to:(NSInteger)to;
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId;
 
 @end

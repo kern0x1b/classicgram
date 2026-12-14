@@ -214,10 +214,8 @@
 	}
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
-	TDChat *c = [self chatAtIndexPath:indexPath];
+- (void)displayItem:(id<TGChatListItem>)item {
+	TDChat *c = ((TGChatListRowData *)item.data).chat;
 	if (!c)
 		return;
 	NSString *avatarKey = TGAvatarKeyForChat(c);
