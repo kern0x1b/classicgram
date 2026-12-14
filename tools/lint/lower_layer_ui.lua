@@ -17,6 +17,7 @@ local ALLOWED = {
     UIDevice = "platform: reads the device model or OS version, nothing is drawn",
     UIImage = "data: the disk cache stores and returns decoded images, it draws nothing",
     UIImagePNGRepresentation = "data: serialises an image to bytes for the disk cache",
+    UILocalNotification = "platform: scheduling local notifications is the notification manager's job",
 }
 
 local function basename(relpath)
@@ -153,8 +154,10 @@ function self_test()
         "a UIView in a lower layer must be reported")
     tree.ensure(count({["Storage/C.m"] = "\t[UIApplication sharedApplication];\n\tUIImage *i = nil;\n"}) == 0,
         "UIApplication and UIImage are allowed symbols")
-    tree.ensure(count({["Storage/K.m"] = "\tUILocalNotification *n = nil;\n"}) == 1,
+    tree.ensure(count({["Storage/K.m"] = "\tUILabel *n = nil;\n"}) == 1,
         "an unlisted UI class in a lower layer must be reported")
+    tree.ensure(count({["Storage/N.m"] = "\tUILocalNotification *n = nil;\n"}) == 0,
+        "scheduling local notifications is an allowed platform symbol")
     tree.ensure(count({["Storage/D.m"] = '#import "TGUtil.h"\n', ["Utilities/TGUtil.h"] = '#import "TGLabelHolder.h"\n',
         ["Utilities/TGLabelHolder.h"] = "@interface TGLabelHolder : NSObject\n@property (nonatomic, strong) UILabel *label;\n@end\n"}) == 1,
         "a transitive include reaching a UILabel header must be reported")
