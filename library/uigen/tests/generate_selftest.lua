@@ -26,7 +26,7 @@ local function refuses(label, fragment, action)
     expect(failure ~= nil and failure:find(fragment, 1, true) ~= nil, label, failure == nil and "accepted" or failure)
 end
 
-local work = path.join(os.tmpdir(), "uigen-generate-selftest")
+local work = os.tmpfile()
 os.tryrm(work)
 os.mkdir(work)
 
