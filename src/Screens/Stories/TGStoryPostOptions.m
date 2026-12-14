@@ -259,6 +259,8 @@ static NSString *TGStoryPrivacyTitle(TGStoryPrivacy privacy) {
 - (void)changePrivacyExceptions {
 	__weak TGStoryPostOptions *weakSelf = self;
 	[TGStoryContactPicker presentFrom:self
+						   anchorRect:[self rectForRowWithIdentifier:@"hide_from"]
+						   anchorView:self.tableView
 								title:TGStr_Story_Privacy_HideFrom()
 						  preselected:self.userIds
 							   picked:^(NSArray *userIds) {

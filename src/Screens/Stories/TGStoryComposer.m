@@ -294,7 +294,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
 	(void)picker;
-	[_host dismissViewControllerAnimated:YES completion:nil];
+	[_host tg_dismissListControllerAnimated:YES completion:nil];
 	[self finishPosted:NO];
 }
 
@@ -307,7 +307,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	NSURL *movie = [info objectForKey:UIImagePickerControllerMediaURL];
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
-		[_host dismissViewControllerAnimated:YES completion:^{
+		[_host tg_dismissListControllerAnimated:YES completion:^{
 			if (![self isOpen])
 				return;
 			if (staged)
@@ -323,7 +323,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		image = [info objectForKey:UIImagePickerControllerOriginalImage];
 
 	void (^finish)(BOOL) = ^(BOOL staged) {
-		[_host dismissViewControllerAnimated:YES completion:^{
+		[_host tg_dismissListControllerAnimated:YES completion:^{
 			if (![self isOpen])
 				return;
 			if (staged)
@@ -490,7 +490,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:NO];
 	};
 	_options.onChangeChat = ^{
@@ -512,6 +512,8 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	_optionsNavigation = [[UINavigationController alloc] initWithRootViewController:_options];
 	[[TGTheme shared] styleNavigationBar:_optionsNavigation.navigationBar];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		_optionsNavigation.modalPresentationStyle = UIModalPresentationFormSheet;
 	[_host presentViewController:_optionsNavigation animated:YES completion:nil];
 }
 
@@ -561,7 +563,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 										  : TGStr_Stories_TheStoryCouldNotBePosted())];
 			return;
 		}
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:YES];
 	};
 

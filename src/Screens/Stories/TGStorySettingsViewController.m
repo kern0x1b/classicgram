@@ -200,6 +200,8 @@ static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
 			[current addObject:@(user.identifier)];
 
 		[TGStoryContactPicker presentFrom:strongSelf
+							   anchorRect:[strongSelf rectForRowWithIdentifier:@"close_friends"]
+							   anchorView:strongSelf.tableView
 									title:TGStr_PrivacySettings_LastSeenCloseFriends()
 							  preselected:current
 								   picked:^(NSArray *userIds) {

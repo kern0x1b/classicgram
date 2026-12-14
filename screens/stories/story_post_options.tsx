@@ -21,7 +21,7 @@ export default (
     </Section>
     <Section when={dto.showsPrivacy}>
       <Cell id="privacy" title={{key: "Story.Context.Privacy"}} detail={dto.privacyDetail} accessory="disclosure" onPress={delegate.changePrivacy} />
-      <Cell when={dto.showsPrivacyExceptions} title={{key: "Story.Privacy.HideFrom"}} detail={dto.privacyExceptDetail} accessory="disclosure" onPress={delegate.changePrivacyExceptions} />
+      <Cell id="hide_from" when={dto.showsPrivacyExceptions} title={{key: "Story.Privacy.HideFrom"}} detail={dto.privacyExceptDetail} accessory="disclosure" onPress={delegate.changePrivacyExceptions} />
     </Section>
     <Section footer={dto.periodFooter}>
       <Cell id="period" title={{key: "Stories.ExpiresIn"}} detail={dto.periodDetail} accessory="disclosure" onPress={delegate.changePeriod} />
