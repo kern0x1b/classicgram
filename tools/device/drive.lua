@@ -31,8 +31,8 @@ local function find_file(dir, name)
     return nil
 end
 
-local function quiet(program, args)
-    try { function() os.runv(program, args, {stdout = os.nuldev(), stderr = os.nuldev()}) end }
+local function quiet(program, args, envs)
+    try { function() os.runv(program, args, {stdout = os.nuldev(), stderr = os.nuldev(), envs = envs}) end }
 end
 
 function main(...)
@@ -57,6 +57,13 @@ function main(...)
     local root = path.join(here, "..", "..")
     local host = "root@" .. ip
 
+    local askpass_dir = os.tmpfile()
+    os.mkdir(askpass_dir)
+    local askpass = path.join(askpass_dir, "askpass")
+    io.writefile(askpass, "#!/bin/sh\nprintf '%s\\n' \"$TG_DEVICE_SECRET\"\n")
+    os.chmod(askpass, "700")
+    local ssh_env = {SSH_ASKPASS = askpass, SSH_ASKPASS_REQUIRE = "force", TG_DEVICE_SECRET = password}
+
     local built = false
     try { function()
         os.runv(os.programfile(), {"build", "-P", root, "-y", "sbdriver"}, {stdout = os.nuldev(), stderr = os.nuldev()})
@@ -69,12 +76,12 @@ function main(...)
 
     local dylib = find_file(path.join(root, "build", "iphoneos", "armv7"), "sbdriver.dylib")
     if dylib then
-        quiet("sshpass", {"-p", password, "scp", table.unpack(SSH_OPTIONS), dylib, host .. ":/tmp/sbdriver.dylib"})
+        quiet("scp", table.join(SSH_OPTIONS, {dylib, host .. ":/tmp/sbdriver.dylib"}), ssh_env)
     end
 
     local listing = ""
     try { function()
-        listing = os.iorunv("sshpass", {"-p", password, "ssh", table.unpack(SSH_OPTIONS), host, "launchctl list | grep com.apple.SpringBoard"})
+        listing = os.iorunv("ssh", table.join(SSH_OPTIONS, {host, "launchctl list | grep com.apple.SpringBoard"}), {envs = ssh_env})
     end }
     local pids = {}
     for line in listing:gmatch("[^\n]+") do
@@ -91,17 +98,18 @@ function main(...)
         .. " 2>&1; sleep 1; rm -f " .. unique
         .. "; echo '---OUT---'; cat /tmp/sbcmd.out 2>&1; /tmp/screenshot /tmp/shot.png >/dev/null 2>&1"
     try { function()
-        os.runv("sshpass", {"-p", password, "ssh", table.unpack(SSH_OPTIONS), host, remote})
+        os.runv("ssh", table.join(SSH_OPTIONS, {host, remote}), {envs = ssh_env})
     end }
 
     local target = here .. "/" .. out_name
     local fetched = false
     try { function()
-        os.runv("sshpass", {"-p", password, "scp", table.unpack(SSH_OPTIONS), host .. ":/tmp/shot.png", target},
-            {stdout = os.nuldev(), stderr = os.nuldev()})
+        os.runv("scp", table.join(SSH_OPTIONS, {host .. ":/tmp/shot.png", target}),
+            {stdout = os.nuldev(), stderr = os.nuldev(), envs = ssh_env})
         fetched = true
     end }
     if fetched then
         print("shot: " .. target)
     end
+    os.rm(askpass_dir)
 end
