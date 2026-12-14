@@ -1335,7 +1335,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	NSArray *held = self.preInitRequests;
 	self.preInitRequests = nil;
 	for (NSDictionary *request in held)
-		[self send:request];
+		[self sendWire:request];
 }
 
 - (void)sendTdlibParameters {
