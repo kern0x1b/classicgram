@@ -9,6 +9,7 @@
 #import "TGChannelsDerivation.h"
 #import "TGDiscussionCandidate.h"
 #import "TGBoost.h"
+#import "TGPublicForward.h"
 #import "TGChatSummary.h"
 #import "TGFlattenMessages.h"
 #import "TGLocalization.h"
@@ -241,7 +242,7 @@ static TDError *TGChFailure(NSString *message) {
 						 inChat:(int64_t)chatId
 						 offset:(NSString *)offset
 						  limit:(NSInteger)limit
-					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
+					 completion:(void (^)(NSArray<TGPublicForward *> *forwards, NSString *nextOffset, TDError *error))completion {
 	[self tdGetMessagePublicForwardsWithChatId:chatId
 										   messageId:messageId
 											  offset:offset
@@ -253,34 +254,34 @@ static TDError *TGChFailure(NSString *message) {
 			completion(nil, nil, error);
 			return;
 		}
-		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray *titled) {
+		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray<TGPublicForward *> *titled) {
 			completion(titled, result.nextOffset, nil);
 		}];
 	}];
 }
 
-- (void)tgch_titledPublicForwards:(NSArray *)forwards completion:(void (^)(NSArray *titled))completion {
-	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
+- (void)tgch_titledPublicForwards:(NSArray<TGPublicForward *> *)forwards completion:(void (^)(NSArray<TGPublicForward *> *titled))completion {
+	NSMutableDictionary<NSNumber *, NSString *> *titles = [NSMutableDictionary dictionary];
 	dispatch_group_t group = dispatch_group_create();
-	for (NSDictionary *forward in forwards) {
-		NSNumber *chatId = forward[@"chatId"];
+	for (TGPublicForward *forward in forwards) {
+		NSNumber *chatId = @(forward.chatId);
 		if (titles[chatId])
 			continue;
 		titles[chatId] = TGStr_Contacts_UnknownName();
 		dispatch_group_enter(group);
-		[self chatSummaryForChatId:chatId.longLongValue completion:^(TGChatSummary *chat, TDError *error) {
+		[self chatSummaryForChatId:forward.chatId completion:^(TGChatSummary *chat, TDError *error) {
 			if (chat.title.length)
 				titles[chatId] = chat.title;
 			dispatch_group_leave(group);
 		}];
 	}
 	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-		NSMutableArray *titled = [NSMutableArray arrayWithCapacity:forwards.count];
-		for (NSDictionary *forward in forwards) {
-			NSMutableDictionary *row = [forward mutableCopy];
-			row[@"title"] = titles[forward[@"chatId"]];
-			[titled addObject:row];
-		}
+		NSMutableArray<TGPublicForward *> *titled = [NSMutableArray arrayWithCapacity:forwards.count];
+		for (TGPublicForward *forward in forwards)
+			[titled addObject:[TGPublicForward forwardWithChatId:forward.chatId
+															date:forward.date
+														   views:forward.views
+														   title:titles[@(forward.chatId)]]];
 		completion(titled);
 	});
 }

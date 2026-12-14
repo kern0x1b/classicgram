@@ -1,14 +1,11 @@
 #import "TGPublicForwardFields.h"
+#import "TGPublicForward.h"
 #import "TGStrings.h"
 
-long long TGPublicForwardChatId(id value) {
-	return [value isKindOfClass:[NSNumber class]] ? [value longLongValue] : 0;
+NSString *TGPublicForwardTitle(TGPublicForward *forward) {
+	return forward.title.length ? forward.title : TGStr_ChatList_UnnamedChat();
 }
 
-NSString *TGPublicForwardTitle(id value) {
-	return [value isKindOfClass:[NSString class]] && [value length] ? value : TGStr_ChatList_UnnamedChat();
-}
-
-NSString *TGPublicForwardViews(id value) {
-	return TGStr_Stats_RecentPostViews([value integerValue]);
+NSString *TGPublicForwardViews(TGPublicForward *forward) {
+	return TGStr_Stats_RecentPostViews(forward.views);
 }

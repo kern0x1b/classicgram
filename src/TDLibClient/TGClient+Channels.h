@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDChatBoostLevelFeatures;
 @class TDChatBoostSlot;
 @class TGBoost;
+@class TGPublicForward;
 @class TDError;
 @class TDStatisticalGraph;
 @class TGDiscussionCandidate;
@@ -54,7 +55,7 @@ NS_ASSUME_NONNULL_BEGIN
 						 inChat:(int64_t)chatId
 						 offset:(NSString *_Nullable)offset
 						  limit:(NSInteger)limit
-					 completion:(void (^ _Nullable)(NSArray *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
+					 completion:(void (^ _Nullable)(NSArray<TGPublicForward *> *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
 
 #pragma mark - Boosts
 
