@@ -146,7 +146,7 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 	self.previewLabel.textColor = [self previewColourForStyle:data.previewStyle];
 	self.dateLabel.text = data.date;
 	self.groupIconView.image = data.group ? [UIImage imageNamed:@"DialogListGroupChatIcon.png"] : nil;
-	self.pinIconView.image = data.pinned ? [TGIcons menuGlyphNamed:@"pin"] : nil;
+	self.pinIconView.image = data.pinned ? [TGIcons menuGlyph:TGMenuGlyphPin] : nil;
 	self.pinIconView.hidden = !data.pinned;
 	self.arrowView.hidden = !data.disclosed;
 
