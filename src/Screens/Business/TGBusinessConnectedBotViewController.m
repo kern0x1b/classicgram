@@ -27,13 +27,6 @@
 
 @end
 
-static NSDictionary *TGBusinessBotNoRightFlags(void) {
-	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *name in [TDBusinessBotRights flagNames])
-		flags[name] = @NO;
-	return flags;
-}
-
 @implementation TGBusinessConnectedBotViewController
 
 - (instancetype)init {
@@ -42,7 +35,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	if (self) {
 		_list = list;
 		list.handler = self;
-		_rights = [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
+		_rights = [[TDBusinessBotRights alloc] init];
 	}
 	return self;
 }
@@ -63,7 +56,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 - (NSArray *)rightModels {
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSArray *pair in [self rightsList])
-		[models addObject:[TGBusinessBotToggleModel modelWithIdentifier:pair[0] title:pair[1]]];
+		[models addObject:[TGBusinessBotToggleModel modelWithIdentifier:[TDBusinessBotRights nameOfFlag:(TDBusinessBotRightsFlag)[pair[0] integerValue]] title:pair[1]]];
 	return models;
 }
 
@@ -102,14 +95,23 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		self.recipientNonContacts = on;
 }
 
+- (NSInteger)rightsFlagForModel:(TGBusinessBotToggleModel *)model {
+	for (NSInteger flag = 0; flag < TDBusinessBotRightsFlagCount; flag++)
+		if ([[TDBusinessBotRights nameOfFlag:(TDBusinessBotRightsFlag)flag] isEqualToString:model.identifier])
+			return flag;
+	return -1;
+}
+
 - (BOOL)isSelectedRightsModel:(TGBusinessBotToggleModel *)model {
-	return [self.rights.flagDictionary[model.identifier] boolValue];
+	NSInteger flag = [self rightsFlagForModel:model];
+	return flag >= 0 && [self.rights valueOfFlag:(TDBusinessBotRightsFlag)flag];
 }
 
 - (void)setRightsModel:(TGBusinessBotToggleModel *)model on:(BOOL)on {
-	NSMutableDictionary *flags = [self.rights.flagDictionary mutableCopy];
-	flags[model.identifier] = @(on);
-	self.rights = [TDBusinessBotRights objectWithFlags:flags];
+	NSInteger flag = [self rightsFlagForModel:model];
+	if (flag < 0)
+		return;
+	self.rights = [self.rights objectBySettingFlag:(TDBusinessBotRightsFlag)flag to:on];
 }
 
 - (void)viewDidLoad {
@@ -119,20 +121,20 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 
 - (NSArray *)rightsList {
 	return @[
-		@[ @"can_reply", TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
-		@[ @"can_read_messages", TGStr_ChatbotSetup_Rights_MarkAsRead() ],
-		@[ @"can_delete_sent_messages", TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
-		@[ @"can_delete_all_messages", TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
-		@[ @"can_edit_name", TGStr_ChatbotSetup_Rights_EditName() ],
-		@[ @"can_edit_bio", TGStr_ChatbotSetup_Rights_EditBio() ],
-		@[ @"can_edit_profile_photo", TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
-		@[ @"can_edit_username", TGStr_ChatbotSetup_Rights_EditUsername() ],
-		@[ @"can_view_gifts_and_stars", TGStr_ChatbotSetup_Rights_ViewGifts() ],
-		@[ @"can_sell_gifts", TGStr_ChatbotSetup_Rights_SellGifts() ],
-		@[ @"can_change_gift_settings", TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
-		@[ @"can_transfer_and_upgrade_gifts", TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
-		@[ @"can_transfer_stars", TGStr_ChatbotSetup_Rights_TransferStars() ],
-		@[ @"can_manage_stories", TGStr_ChatbotSetup_Rights_ManageStories() ],
+		@[ @(TDBusinessBotRightsFlagCanReply), TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanReadMessages), TGStr_ChatbotSetup_Rights_MarkAsRead() ],
+		@[ @(TDBusinessBotRightsFlagCanDeleteSentMessages), TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanDeleteAllMessages), TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanEditName), TGStr_ChatbotSetup_Rights_EditName() ],
+		@[ @(TDBusinessBotRightsFlagCanEditBio), TGStr_ChatbotSetup_Rights_EditBio() ],
+		@[ @(TDBusinessBotRightsFlagCanEditProfilePhoto), TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
+		@[ @(TDBusinessBotRightsFlagCanEditUsername), TGStr_ChatbotSetup_Rights_EditUsername() ],
+		@[ @(TDBusinessBotRightsFlagCanViewGiftsAndStars), TGStr_ChatbotSetup_Rights_ViewGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanSellGifts), TGStr_ChatbotSetup_Rights_SellGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanChangeGiftSettings), TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
+		@[ @(TDBusinessBotRightsFlagCanTransferAndUpgradeGifts), TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanTransferStars), TGStr_ChatbotSetup_Rights_TransferStars() ],
+		@[ @(TDBusinessBotRightsFlagCanManageStories), TGStr_ChatbotSetup_Rights_ManageStories() ],
 	];
 }
 
@@ -152,7 +154,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
-		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
+		strongSelf.rights = bot.rights ?: [[TDBusinessBotRights alloc] init];
 		[strongSelf refreshModels];
 	}];
 }

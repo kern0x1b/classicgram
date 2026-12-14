@@ -38,9 +38,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSDictionary *)memberRowForChatMember:(TDChatMember *)member;
 
-- (NSArray *)administratorRightKeys;
-
-- (NSArray *)memberPermissionKeys;
 
 - (void)groupMemberCount:(int64_t)chatId
 			  completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;

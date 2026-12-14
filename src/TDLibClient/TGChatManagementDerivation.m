@@ -22,10 +22,10 @@ TDChatAdministratorRights *TGChatMemberRights(TDChatMemberStatus *status) {
 }
 
 TDChatPermissions *TGChatAllPermissions(void) {
-	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *name in [TDChatPermissions flagNames])
-		flags[name] = @YES;
-	return [TDChatPermissions objectWithFlags:flags];
+	TDChatPermissions *permissions = [[TDChatPermissions alloc] init];
+	for (NSInteger flag = 0; flag < TDChatPermissionsFlagCount; flag++)
+		permissions = [permissions objectBySettingFlag:(TDChatPermissionsFlag)flag to:YES];
+	return permissions;
 }
 
 NSInteger TGChatSlowModeSecondsLeft(double seconds) {

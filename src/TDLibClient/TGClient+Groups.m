@@ -332,13 +332,6 @@ static NSString *TGString(id value) {
 	});
 }
 
-- (NSArray *)administratorRightKeys {
-	return TGGroupsAdministratorRightKeys();
-}
-
-- (NSArray *)memberPermissionKeys {
-	return [TDChatPermissions flagNames];
-}
 
 - (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger, TDError *))completion {
 	[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {

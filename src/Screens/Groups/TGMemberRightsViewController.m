@@ -24,7 +24,7 @@
 }
 
 @property (nonatomic, strong) NSString *memberName;
-@property (nonatomic, strong) NSArray *keys;
+@property (nonatomic, strong) NSArray<NSNumber *> *flags;
 @property (nonatomic, strong) TDChatPermissions *permissions;
 @property (nonatomic, strong) TDChatAdministratorRights *adminRights;
 @property (nonatomic, assign) NSInteger untilDate;
@@ -56,7 +56,7 @@
 	_userId = userId;
 	_restricting = restricting;
 	self.memberName = name.length ? name : TGStr_GroupMembers_FallbackName();
-	self.keys = [NSArray array];
+	self.flags = @[];
 	return self;
 }
 
@@ -88,17 +88,32 @@
 		canDeleteStories:NO canManageDirectMessages:NO canManageTags:NO canSendWelcomeMessages:NO isAnonymous:NO];
 }
 
+- (NSArray<NSNumber *> *)permissionFlags {
+	NSMutableArray *flags = [NSMutableArray array];
+	for (NSInteger flag = 0; flag < TDChatPermissionsFlagCount; flag++)
+		[flags addObject:@(flag)];
+	return flags;
+}
+
+- (NSArray<NSNumber *> *)administratorFlags {
+	NSMutableArray *flags = [NSMutableArray array];
+	for (NSInteger flag = 0; flag < TDChatAdministratorRightsFlagCount; flag++)
+		if (flag != TDChatAdministratorRightsFlagCanSendWelcomeMessages)
+			[flags addObject:@(flag)];
+	return flags;
+}
+
 - (void)loadCurrentState {
 	__weak typeof(self) weakSelf = self;
 	if (_banning) {
-		self.keys = [NSArray array];
+		self.flags = @[];
 		self.untilDate = 0;
 		self.editable = YES;
 		[self finishLoading];
 		return;
 	}
 	if (_defaults) {
-		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		self.flags = [self permissionFlags];
 		[TGGroupService defaultPermissionsInGroup:_chatId completion:^(TDChatPermissions *defaultPermissions, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -114,7 +129,7 @@
 		return;
 	}
 	if (_restricting) {
-		self.keys = [TGGroupService memberPermissionKeys] ?: [NSArray array];
+		self.flags = [self permissionFlags];
 		void (^apply)(TDChatPermissions *, BOOL, NSInteger, TDError *) = ^(TDChatPermissions *permissionsObject, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -132,7 +147,7 @@
 		return;
 	}
 
-	self.keys = self.basicGroupAdmin ? [NSArray array] : ([TGGroupService administratorRightKeys] ?: [NSArray array]);
+	self.flags = self.basicGroupAdmin ? @[] : [self administratorFlags];
 	void (^apply)(TDChatMember *, TDError *) =
 		^(TDChatMember *member, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
@@ -250,21 +265,24 @@
 	return TGStr_MemberRights_AdminRightsFooter(self.memberName);
 }
 
-- (NSDictionary *)currentFlags {
+- (BOOL)flagIsOn:(NSInteger)flag {
 	if (_defaults || _restricting)
-		return [self.permissions flagDictionary];
-	return [self.adminRights flagDictionary];
+		return [self.permissions valueOfFlag:(TDChatPermissionsFlag)flag];
+	return [self.adminRights valueOfFlag:(TDChatAdministratorRightsFlag)flag];
 }
 
 - (NSArray *)rightRows {
 	if (!self.loaded)
 		return @[];
-	NSDictionary *flags = [self currentFlags];
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.keys.count];
-	for (NSString *key in self.keys) {
-		BOOL on = [[flags objectForKey:key] boolValue];
-		NSString *title = _restricting ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.flags.count];
+	for (NSNumber *flagNumber in self.flags) {
+		NSInteger flag = flagNumber.integerValue;
+		BOOL on = [self flagIsOn:flag];
+		NSString *key = _restricting || _defaults ? [TDChatPermissions nameOfFlag:(TDChatPermissionsFlag)flag]
+												  : [TDChatAdministratorRights nameOfFlag:(TDChatAdministratorRightsFlag)flag];
+		NSString *title = _restricting || _defaults ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
 		NSMutableDictionary *row = [NSMutableDictionary dictionary];
+		row[@"flag"] = flagNumber;
 		row[@"key"] = key;
 		if (title.length)
 			row[@"title"] = title;
@@ -431,17 +449,13 @@
 }
 
 - (void)setModel:(NSDictionary *)model on:(BOOL)on {
-	NSString *key = model[@"key"];
-	if (![key isKindOfClass:[NSString class]])
+	NSNumber *flag = model[@"flag"];
+	if (![flag isKindOfClass:[NSNumber class]])
 		return;
-	NSMutableDictionary *flags = [[self currentFlags] mutableCopy];
-	if (!flags)
-		return;
-	flags[key] = @(on);
 	if (_defaults || _restricting)
-		self.permissions = [TDChatPermissions objectWithFlags:flags];
+		self.permissions = [self.permissions objectBySettingFlag:(TDChatPermissionsFlag)flag.integerValue to:on];
 	else
-		self.adminRights = [TDChatAdministratorRights objectWithFlags:flags];
+		self.adminRights = [self.adminRights objectBySettingFlag:(TDChatAdministratorRightsFlag)flag.integerValue to:on];
 }
 
 @end
