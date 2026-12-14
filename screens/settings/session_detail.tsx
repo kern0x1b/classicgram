@@ -36,7 +36,7 @@ export default (
     </Section>
     <Section untitledHeader={14} when={dto.isOtherDevice} footer={dto.unconfirmedFooter}>
       <Cell when={dto.isUnconfirmed} title={{key: "ChatList.SessionReview.PanelConfirm"}} onPress={delegate.confirmSession} />
-      <Cell title={{key: "AuthSessions.TerminateSession"}} destructive onPress={delegate.confirmTerminate} />
+      <Cell id="terminate_session" title={{key: "AuthSessions.TerminateSession"}} destructive onPress={delegate.confirmTerminate} />
     </Section>
   </Screen>
 );

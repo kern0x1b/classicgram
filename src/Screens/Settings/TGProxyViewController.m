@@ -868,15 +868,8 @@ static void TGProxyShowError(TDError *error) {
 											   [strongSelf deleteProxy:current];
 									   }
 											target:self];
-	[self.currentActionSheet tg_showFromRect:[self anchorRectForRowWithIdentifier:identifier]
+	[self.currentActionSheet tg_showFromRect:[self rectForRowWithIdentifier:identifier]
 									  inView:self.tableView];
-}
-
-- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
-	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
-		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	return rect;
 }
 
 - (TDAddedProxy *)proxyWithId:(NSInteger)proxyId {

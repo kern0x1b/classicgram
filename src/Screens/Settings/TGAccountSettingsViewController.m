@@ -997,7 +997,7 @@
 	UIPopoverController *popover =
 		[[UIPopoverController alloc] initWithContentViewController:picker];
 	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self anchorRectForRowWithIdentifier:@"photos"]
+	[popover presentPopoverFromRect:[self rectForRowWithIdentifier:@"photos"]
 							 inView:self.tableView
 		   permittedArrowDirections:UIPopoverArrowDirectionAny
 						   animated:YES];
@@ -1005,17 +1005,10 @@
 
 - (void)showSheet:(UIActionSheet *)sheet forRow:(NSString *)identifier {
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
-		[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:identifier] inView:self.tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 		return;
 	}
-	[sheet showFromRect:[self anchorRectForRowWithIdentifier:identifier] inView:self.tableView animated:YES];
-}
-
-- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
-	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
-		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	return rect;
+	[sheet showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView animated:YES];
 }
 
 - (BOOL)dismissPickerPopover {

@@ -39,7 +39,7 @@ export default (
       </FlatList>
     </Section>
     <Section>
-      <Cell title={{key: "WebBrowser.Exceptions.AddException"}} accessory="link" tone="info" onPress={delegate.addException} />
+      <Cell id="add_exception" title={{key: "WebBrowser.Exceptions.AddException"}} accessory="link" tone="info" onPress={delegate.addException} />
       <Cell when={dto.hasExceptions} title={{key: "WebBrowser.Exceptions.DeleteAll"}} destructive onPress={delegate.deleteAllExceptions} />
     </Section>
   </Screen>

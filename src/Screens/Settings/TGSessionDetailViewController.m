@@ -224,7 +224,7 @@
 		  }
 			   target:self];
 	UIView *hostView = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(hostView.bounds), CGRectGetMidY(hostView.bounds), 1, 1)
+	[self.currentActionSheet tg_showFromRect:[self.tableView convertRect:[self rectForRowWithIdentifier:@"terminate_session"] toView:hostView]
 									  inView:hostView];
 }
 
