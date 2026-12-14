@@ -9,12 +9,13 @@ extern NSString *const TGAudioMetadataFileIdKey;
 @property (nonatomic, copy) NSString *performer;
 @property (nonatomic, copy) NSString *album;
 @property (nonatomic, strong) UIImage *artwork;
+@property (nonatomic, copy) NSString *uniqueId;
 
-+ (TGAudioMetadata *)cachedForFileId:(int64_t)fileId;
++ (TGAudioMetadata *)cachedForUniqueId:(NSString *)uniqueId;
 
-+ (void)readForFileId:(int64_t)fileId path:(NSString *)path;
++ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path;
 
-+ (void)requestForFileId:(int64_t)fileId;
++ (void)requestForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId;
 
 + (UIImage *)artworkTileOfSide:(CGFloat)side forMetadata:(TGAudioMetadata *)metadata;
 
