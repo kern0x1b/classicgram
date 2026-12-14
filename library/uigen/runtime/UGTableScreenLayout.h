@@ -3,6 +3,9 @@
 #import "UGTableRow.h"
 #import "UGTableScreen.h"
 
+@class UIColor;
+@class UIViewController;
+
 typedef NS_ENUM(NSInteger, UGTableScreenSelection) {
 	UGTableScreenSelectionNone,
 	UGTableScreenSelectionCopy,
@@ -28,6 +31,12 @@ BOOL UGTableScreenRichFootersChanged(UGTableScreen *from, UGTableScreen *to);
 NSArray *UGTableScreenChangedIndexPaths(UGTableScreen *from, UGTableScreen *to);
 NSTimeInterval UGTableScreenCopiedIndicatorInterval(void);
 BOOL UGTableScreenUsesGroupedSeparator(UGTableScreen *screen);
+UIColor *UGTableScreenBackgroundColour(UGTableScreen *screen, UIColor *fallback);
+BOOL UGTableScreenIsEmbedded(UIViewController *controller);
+CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth);
+BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloat measuredWidth);
+BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored);
+UIViewContentMode UGTableRowImageContentModeFor(id<UGTableRowImageSource> source);
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind);
 BOOL UGTableScreenHighlightsLinkWhite(UGTableScreen *screen, UGTableRowKind kind);
 BOOL UGTableScreenReloadsOnAppear(UGTableScreen *screen);

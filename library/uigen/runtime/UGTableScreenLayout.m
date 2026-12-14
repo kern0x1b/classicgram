@@ -250,6 +250,39 @@ BOOL UGTableScreenUsesGroupedSeparator(UGTableScreen *screen) {
 	return screen.fidelity.separator == UGTableSeparatorGrouped;
 }
 
+UIColor *UGTableScreenBackgroundColour(UGTableScreen *screen, UIColor *fallback) {
+	return screen.background ?: fallback;
+}
+
+BOOL UGTableScreenIsEmbedded(UIViewController *controller) {
+	UIViewController *parent = controller.parentViewController;
+	return parent && parent != controller.navigationController;
+}
+
+UIViewContentMode UGTableRowImageContentModeFor(id<UGTableRowImageSource> source) {
+	if ([source respondsToSelector:@selector(rowImageContentMode)])
+		return [source rowImageContentMode];
+	return UIViewContentModeScaleAspectFill;
+}
+
+BOOL UGTableScreenMeasuresGroupedInset(UGTableStyle style, CGFloat width, CGFloat measuredWidth) {
+	return style == UGTableStyleGrouped && width >= 1 && fabs(width - measuredWidth) >= 0.5f;
+}
+
+BOOL UGTableScreenInsetChanged(CGFloat measured, CGFloat stored) {
+	return measured >= 0 && fabs(measured - stored) >= 0.5f;
+}
+
+CGFloat UGTableScreenGroupedInset(CGFloat cellOriginX, CGFloat contentWidth, CGFloat tableWidth) {
+	if (tableWidth < 1)
+		return -1;
+	if (cellOriginX >= 1)
+		return cellOriginX;
+	if (contentWidth < 1)
+		return -1;
+	return MAX(0, floor((tableWidth - contentWidth) / 2) - 1);
+}
+
 BOOL UGTableScreenAlignsTextLeading(UGTableScreen *screen, UGTableRowKind kind) {
 	return screen.fidelity.alignment == UGTableAlignmentLeading && !UGTableRowIsPlate(kind);
 }
