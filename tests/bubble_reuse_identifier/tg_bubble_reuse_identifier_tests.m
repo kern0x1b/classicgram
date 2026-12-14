@@ -1,8 +1,14 @@
 #import "tg_bubble_reuse_identifier_tests.h"
 #import "../../src/Screens/Chat/TGBubbleReuseIdentifier.h"
 
+static NSString *TGReuseForKind(NSString *kind, BOOL isAlbum, BOOL isService, BOOL isAnimatedSticker,
+		BOOL rendersAsSticker, BOOL burnsOnOpening) {
+	return TGBubbleReuseIdentifierForCellKind(TGBubbleCellKindForMessage(kind, isAlbum, isService,
+			isAnimatedSticker, rendersAsSticker, burnsOnOpening));
+}
+
 static NSString *TGReuseFor(NSString *kind) {
-	return TGBubbleReuseIdentifierForKind(kind, NO, NO, NO, NO, NO);
+	return TGReuseForKind(kind, NO, NO, NO, NO, NO);
 }
 
 TGTestOutcome TGBubbleReuseIdentifierTestEveryKindLandsOnItsOwnCell(void) {
@@ -44,23 +50,23 @@ TGTestOutcome TGBubbleReuseIdentifierTestEveryKindLandsOnItsOwnCell(void) {
 			"and so does a message with no kind at all");
 
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messagePhoto", YES, NO, NO, NO, NO)
+			[TGReuseForKind(@"messagePhoto", YES, NO, NO, NO, NO)
 					isEqualToString:@"TGBubbleCell.Album"],
 			"a photo that belongs to a mosaic is drawn by the album cell");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageChatChangeTitle", NO, YES, NO, NO, NO)
+			[TGReuseForKind(@"messageChatChangeTitle", NO, YES, NO, NO, NO)
 					isEqualToString:@"TGBubbleCell.Service"],
 			"a service line is drawn by the service cell whatever its kind");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageSticker", NO, NO, YES, NO, NO)
+			[TGReuseForKind(@"messageSticker", NO, NO, YES, NO, NO)
 					isEqualToString:@"TGBubbleCell.AnimatedSticker"],
 			"a sticker with a lottie file on disk animates");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageDice", NO, NO, NO, YES, NO)
+			[TGReuseForKind(@"messageDice", NO, NO, NO, YES, NO)
 					isEqualToString:@"TGBubbleCell.Sticker"],
 			"a dice that resolved to a sticker is drawn as one");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageDice", NO, NO, NO, NO, NO)
+			[TGReuseForKind(@"messageDice", NO, NO, NO, NO, NO)
 					isEqualToString:@"TGBubbleCell.BareEmoji"],
 			"and one that did not is drawn as a bare emoji");
 
@@ -71,20 +77,20 @@ TGTestOutcome TGBubbleReuseIdentifierTestBurningMediaKeepsItsLabel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messagePhoto", NO, NO, NO, NO, YES)
+			[TGReuseForKind(@"messagePhoto", NO, NO, NO, NO, YES)
 					isEqualToString:@"TGBubbleCell.Text"],
 			"a view-once photo has no picture to draw yet, so it is the row that carries the "
 			"tap-to-open line");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageVideoNote", NO, NO, NO, NO, YES)
+			[TGReuseForKind(@"messageVideoNote", NO, NO, NO, NO, YES)
 					isEqualToString:@"TGBubbleCell.Text"],
 			"a view-once round note carries the same line rather than an empty circle");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageVideoNote", NO, NO, NO, NO, NO)
+			[TGReuseForKind(@"messageVideoNote", NO, NO, NO, NO, NO)
 					isEqualToString:@"TGBubbleCell.VideoNote"],
 			"an ordinary round note is still a circle");
 	TGTestExpectTrue(&outcome,
-			[TGBubbleReuseIdentifierForKind(@"messageVoiceNote", NO, NO, NO, NO, YES)
+			[TGReuseForKind(@"messageVoiceNote", NO, NO, NO, NO, YES)
 					isEqualToString:@"TGBubbleCell.Voice"],
 			"a view-once voice note keeps the voice cell, which already draws its own state");
 

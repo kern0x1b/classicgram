@@ -70,7 +70,7 @@ static TGMessageItem *TGChatRowReactionsItem(NSDictionary *flat, NSArray *chips)
 	resolved.stampText = @"19:38";
 	return [TGMessageItemBuilder itemFromFlatMessage:flat
 											  chatId:2001
-									 reuseIdentifier:@"TGBubbleCell.Text"
+									 cellKind:TGBubbleCellKindText
 										albumMembers:nil
 											resolved:resolved];
 }

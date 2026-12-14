@@ -15,7 +15,7 @@ TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat);
 @interface TGMessageItemBuilder (TGFlatFixture)
 + (TGMessageItem *)itemFromFlatMessage:(NSDictionary *)flat
 								chatId:(int64_t)chatId
-					   reuseIdentifier:(NSString *)reuseIdentifier
+					   cellKind:(TGBubbleCellKind)cellKind
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved;
 @end

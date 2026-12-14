@@ -272,7 +272,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
-						reuseIdentifier:(NSString *)reuseIdentifier
+						cellKind:(TGBubbleCellKind)cellKind
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved {
 	TDMessage *typed = presentation.message;
@@ -325,7 +325,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									kind:kind
 								 content:content];
 
-	Class cellClass = [TGBubbleCellCatalogue cellClassForReuseIdentifier:reuseIdentifier];
+	Class cellClass = [TGBubbleCellCatalogue cellClassForKind:cellKind];
 
 	TGMessageItem *messageItem = [TGMessageItem alloc];
 	return [messageItem initWithMessageId:messageId
@@ -334,7 +334,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							 senderChatId:senderChatId
 								  message:message
 							 albumMembers:albumMembers
-						  reuseIdentifier:reuseIdentifier
+						  cellKind:cellKind
 								cellClass:cellClass
 							  opensNewDay:resolved.opensNewDay
 						carriesUnreadBand:resolved.carriesUnreadBand

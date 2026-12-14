@@ -1,26 +1,8 @@
 #import <Foundation/Foundation.h>
-
-typedef NS_ENUM(NSInteger, TGChatRowKind) {
-	TGChatRowKindService = 0,
-	TGChatRowKindText,
-	TGChatRowKindPhoto,
-	TGChatRowKindFile,
-	TGChatRowKindVoice,
-	TGChatRowKindSticker,
-	TGChatRowKindAnimatedSticker,
-	TGChatRowKindBareEmoji,
-	TGChatRowKindVideoNote,
-	TGChatRowKindAlbum,
-	TGChatRowKindPoll,
-	TGChatRowKindChecklist,
-	TGChatRowKindCall,
-	TGChatRowKindRichMessage,
-	TGChatRowKindLocation
-};
+#import "TGBubbleReuseIdentifier.h"
 
 @interface TGBubbleCellCatalogue : NSObject
 
-+ (NSString *)reuseIdentifierForKind:(TGChatRowKind)kind;
-+ (Class)cellClassForReuseIdentifier:(NSString *)identifier;
++ (Class)cellClassForKind:(TGBubbleCellKind)kind;
 
 @end
