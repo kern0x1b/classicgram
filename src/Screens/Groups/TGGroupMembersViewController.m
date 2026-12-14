@@ -214,29 +214,29 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	[self reload];
 }
 
-- (NSString *)listFilterForMode:(NSInteger)mode {
+- (TGGroupMembersFilter)listFilterForMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return @"administrators";
+			return TGGroupMembersFilterAdministrators;
 		case 2:
-			return @"banned";
+			return TGGroupMembersFilterBanned;
 		case 3:
-			return @"restricted";
+			return TGGroupMembersFilterRestricted;
 		default:
-			return @"recent";
+			return TGGroupMembersFilterRecent;
 	}
 }
 
-- (NSString *)searchFilterForMode:(NSInteger)mode {
+- (TGGroupMembersFilter)searchFilterForMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return @"administrators";
+			return TGGroupMembersFilterAdministrators;
 		case 2:
-			return @"banned";
+			return TGGroupMembersFilterBanned;
 		case 3:
-			return @"restricted";
+			return TGGroupMembersFilterRestricted;
 		default:
-			return @"members";
+			return TGGroupMembersFilterMembers;
 	}
 }
 

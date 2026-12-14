@@ -160,7 +160,7 @@ static NSString *TGString(id value) {
 #pragma mark - members
 
 - (void)membersInGroup:(int64_t)chatId
-				filter:(NSString *)filter
+				filter:(TGGroupMembersFilter)filter
 				offset:(NSInteger)offset
 				 limit:(NSInteger)limit
 			completion:(void (^)(NSArray *members, NSInteger totalCount, TDError *error))completion {
@@ -205,11 +205,11 @@ static NSString *TGString(id value) {
 				NSArray *all = [self grp_flattenMembers:full.members];
 				NSMutableArray *filtered = [NSMutableArray array];
 				for (NSDictionary *member in all) {
-					if ([filter isEqualToString:@"administrators"] &&
+					if (filter == TGGroupMembersFilterAdministrators &&
 						![member[@"isAdmin"] boolValue])
 						continue;
-					if ([filter isEqualToString:@"banned"] ||
-						[filter isEqualToString:@"restricted"])
+					if (filter == TGGroupMembersFilterBanned ||
+						filter == TGGroupMembersFilterRestricted)
 						continue;
 					[filtered addObject:member];
 				}
@@ -228,7 +228,7 @@ static NSString *TGString(id value) {
 
 - (void)searchMembersInGroup:(int64_t)chatId
 					   query:(NSString *)query
-					  filter:(NSString *)filter
+					  filter:(TGGroupMembersFilter)filter
 					   limit:(NSInteger)limit
 				  completion:(void (^)(NSArray *members, TDError *error))completion {
 	[self sendFunction:[[TDSearchChatMembers alloc] initWithChatId:chatId query:query ?: @""
@@ -265,7 +265,7 @@ static NSString *TGString(id value) {
 	}];
 
 	dispatch_group_enter(group);
-	[self searchMembersInGroup:chatId query:(query ?: @"")filter:nil limit:wanted
+	[self searchMembersInGroup:chatId query:(query ?: @"")filter:TGGroupMembersFilterMembers limit:wanted
 					completion:^(NSArray *foundMembers, TDError *searchError) {
 						if (searchError)
 							failure = failure ?: searchError;

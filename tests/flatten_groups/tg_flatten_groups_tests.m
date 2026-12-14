@@ -8,17 +8,18 @@
 #import "TDChatPermissions.h"
 #import "TDSupergroupMembersFilter.h"
 #import "TDChatMembersFilter.h"
+#import "TGGroupMembersFilter.h"
 #import <Foundation/Foundation.h>
 
 static NSDictionary *TGGroupsTestMemberIdentity(id raw) {
 	return TGGroupsMemberIdentity([TDMessageSender objectWithJSON:raw]);
 }
 
-static NSDictionary *TGGroupsTestSupergroupFilter(NSString *filter, NSString *query) {
+static NSDictionary *TGGroupsTestSupergroupFilter(TGGroupMembersFilter filter, NSString *query) {
 	return [TGGroupsSupergroupMembersFilter(filter, query) jsonRepresentation];
 }
 
-static NSDictionary *TGGroupsTestChatMembersFilter(NSString *filter) {
+static NSDictionary *TGGroupsTestChatMembersFilter(TGGroupMembersFilter filter) {
 	return [TGGroupsChatMembersFilter(filter) jsonRepresentation];
 }
 
@@ -197,57 +198,46 @@ TGTestOutcome TGFlattenGroupsTestSupergroupFilterMapsNamedFiltersAndCarriesQuery
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGGroupsTestSupergroupFilter(@"administrators", nil)[@"@type"]
+			[TGGroupsTestSupergroupFilter(TGGroupMembersFilterAdministrators, nil)[@"@type"]
 					isEqualToString:@"supergroupMembersFilterAdministrators"],
 			"administrators must map to supergroupMembersFilterAdministrators");
 
-	NSDictionary *restricted = TGGroupsTestSupergroupFilter(@"restricted", @"tom");
+	NSDictionary *restricted = TGGroupsTestSupergroupFilter(TGGroupMembersFilterRestricted, @"tom");
 	TGTestExpectTrue(&outcome,
 			[restricted[@"@type"] isEqualToString:@"supergroupMembersFilterRestricted"],
 			"restricted must map to supergroupMembersFilterRestricted");
 	TGTestExpectTrue(&outcome, [restricted[@"query"] isEqualToString:@"tom"],
 			"restricted must carry the query text through");
 
-	NSDictionary *banned = TGGroupsTestSupergroupFilter(@"banned", nil);
+	NSDictionary *banned = TGGroupsTestSupergroupFilter(TGGroupMembersFilterBanned, nil);
 	TGTestExpectTrue(&outcome, [banned[@"@type"] isEqualToString:@"supergroupMembersFilterBanned"],
 			"banned must map to supergroupMembersFilterBanned");
 	TGTestExpectTrue(&outcome, [banned[@"query"] isEqualToString:@""],
 			"banned with a nil query must default the query to an empty string");
 
-	TGTestExpectTrue(&outcome,
-			[TGGroupsTestSupergroupFilter(@"bots", nil)[@"@type"] isEqualToString:@"supergroupMembersFilterBots"],
-			"bots must map to supergroupMembersFilterBots");
-
-	NSDictionary *contacts = TGGroupsTestSupergroupFilter(@"contacts", @"jerry");
-	TGTestExpectTrue(&outcome,
-			[contacts[@"@type"] isEqualToString:@"supergroupMembersFilterContacts"],
-			"contacts must map to supergroupMembersFilterContacts");
-	TGTestExpectTrue(&outcome, [contacts[@"query"] isEqualToString:@"jerry"],
-			"contacts must carry the query text through");
-
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestSupergroupFilterFallsBackToSearchWhenQueryPresentAndFilterUnknown(void) {
+TGTestOutcome TGFlattenGroupsTestSupergroupMembersWithQueryMapsToSearch(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *search = TGGroupsTestSupergroupFilter(@"unknownFilter", @"anna");
+	NSDictionary *search = TGGroupsTestSupergroupFilter(TGGroupMembersFilterMembers, @"anna");
 
 	TGTestExpectTrue(&outcome, [search[@"@type"] isEqualToString:@"supergroupMembersFilterSearch"],
-			"an unknown filter name with a non-empty query must fall back to supergroupMembersFilterSearch");
+			"members with a non-empty query must map to supergroupMembersFilterSearch");
 	TGTestExpectTrue(&outcome, [search[@"query"] isEqualToString:@"anna"],
-			"the search fallback must carry the query text through");
+			"the search must carry the query text through");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestSupergroupFilterFallsBackToRecentWhenNoQueryAndFilterUnknown(void) {
+TGTestOutcome TGFlattenGroupsTestSupergroupMembersWithoutQueryMapsToRecent(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *recent = TGGroupsTestSupergroupFilter(@"unknownFilter", nil);
+	NSDictionary *recent = TGGroupsTestSupergroupFilter(TGGroupMembersFilterMembers, nil);
 
 	TGTestExpectTrue(&outcome, [recent[@"@type"] isEqualToString:@"supergroupMembersFilterRecent"],
-			"an unknown filter name with no query must fall back to supergroupMembersFilterRecent");
+			"members with no query must map to supergroupMembersFilterRecent");
 
 	return outcome;
 }
@@ -256,34 +246,32 @@ TGTestOutcome TGFlattenGroupsTestChatMembersFilterMapsNamedFilters(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"administrators")[@"@type"]
+			[TGGroupsTestChatMembersFilter(TGGroupMembersFilterAdministrators)[@"@type"]
 					isEqualToString:@"chatMembersFilterAdministrators"],
 			"administrators must map to chatMembersFilterAdministrators");
 	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"restricted")[@"@type"] isEqualToString:@"chatMembersFilterRestricted"],
+			[TGGroupsTestChatMembersFilter(TGGroupMembersFilterRestricted)[@"@type"]
+					isEqualToString:@"chatMembersFilterRestricted"],
 			"restricted must map to chatMembersFilterRestricted");
 	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"banned")[@"@type"] isEqualToString:@"chatMembersFilterBanned"],
+			[TGGroupsTestChatMembersFilter(TGGroupMembersFilterBanned)[@"@type"]
+					isEqualToString:@"chatMembersFilterBanned"],
 			"banned must map to chatMembersFilterBanned");
-	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"bots")[@"@type"] isEqualToString:@"chatMembersFilterBots"],
-			"bots must map to chatMembersFilterBots");
-	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"contacts")[@"@type"] isEqualToString:@"chatMembersFilterContacts"],
-			"contacts must map to chatMembersFilterContacts");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestChatMembersFilterFallsBackToMembersForUnknownFilter(void) {
+TGTestOutcome TGFlattenGroupsTestChatMembersFilterRecentAndMembersMapToMembers(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGGroupsTestChatMembersFilter(@"somethingUnrecognised")[@"@type"]
+			[TGGroupsTestChatMembersFilter(TGGroupMembersFilterMembers)[@"@type"]
 					isEqualToString:@"chatMembersFilterMembers"],
-			"an unrecognised filter name must fall back to chatMembersFilterMembers");
-	TGTestExpectTrue(&outcome, [TGGroupsTestChatMembersFilter(nil)[@"@type"] isEqualToString:@"chatMembersFilterMembers"],
-			"a nil filter name must fall back to chatMembersFilterMembers, not crash");
+			"members must map to chatMembersFilterMembers");
+	TGTestExpectTrue(&outcome,
+			[TGGroupsTestChatMembersFilter(TGGroupMembersFilterRecent)[@"@type"]
+					isEqualToString:@"chatMembersFilterMembers"],
+			"recent must map to chatMembersFilterMembers");
 
 	return outcome;
 }
