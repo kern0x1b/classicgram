@@ -74,12 +74,11 @@ How to add a screen:
 ## Hand-made screens
 
 `tools/screens/screen_spec_gate.lua` refuses a view controller that is not a subclass of a generated controller, a
-direct subclass of a UIKit view controller or one that uses `UITableView`, unless it is listed here with the reason it
+direct subclass of a UIKit view controller or one that owns a `UITableView` (creates it, or conforms to its data source or delegate; a weak reference is not ownership), unless it is listed here with the reason it
 stays hand-made. A list, a form or a settings page is a spec; what is listed here is not one.
 
 - `RootViewController`: the tab bar that holds the tabs and, on the iPad, the split between the chat list and the
   chat. It shows no content of its own.
-- `TGDetailPlaceholderViewController`: the iPad detail pane shown while no chat is open: the wallpaper and one line.
 - `TGAssetPicker`: picks several photos and videos from the library at once. `UIImagePickerController` of iOS 6 picks
   one item, so the grid of library thumbnails stays custom.
 - `TGGifPickerViewController`, `TGBusinessStartPageStickerPickerViewController`: a grid of animated thumbnails from
