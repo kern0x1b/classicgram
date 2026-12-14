@@ -60,8 +60,6 @@ NSString *const TGCallPeerMediaStateDidChangeNotification = @"TGCallPeerMediaSta
 	return s;
 }
 
-// Call updates and signalling arrive from the client as notifications, so the
-// client never reaches the call. Signalling is handled only by the call with the matching id.
 - (void)observeCallSignaling {
 	__weak typeof(self) weakSelf = self;
 	self.signalingObserverToken = [TGClientCallSignalingReceived observe:^(TGClientCallSignalingReceivedPayload *payload) {

@@ -4,9 +4,6 @@
 #import "TGAccountManager.h"
 #import "TGDiskCache.h"
 
-// The client used to read the scope from the account slot and the database directory from the disk
-// cache's global scope. The storage layer now answers both for a slot. The paths must be the same,
-// or TDLib opens an empty database for an account that has one.
 TGTestOutcome TGAccountStorageTestSlotsResolveToTheSameLocationAsBefore(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

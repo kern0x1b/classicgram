@@ -136,14 +136,12 @@
 		: TGStr_Common_Delete();
 }
 
-// Kinds only: no localized strings here, because this runs for every row on each reload.
 - (NSArray *)swipeKindsForChat:(TDChat *)chat {
 	BOOL muted = [TGChatService effectiveMutedForChat:chat];
 	return TGChatSwipeActionKinds(chat, muted, self.searchResults != nil,
 		self.multiSelecting, self.showsArchive);
 }
 
-// Titled actions, built when the row is swiped open.
 - (NSArray *)swipeActionsForKinds:(NSArray *)kinds chat:(TDChat *)chat {
 	if (!kinds.count || !chat)
 		return nil;

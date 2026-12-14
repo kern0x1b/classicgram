@@ -75,7 +75,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 + (instancetype)shared;
 
-// Set by App before the client starts: the account's files, keys and defaults come through it.
 @property (nonatomic, strong) id<TGClientAccountStorage> accountStorage;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
@@ -150,9 +149,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 - (BOOL)start;
 
-// The database key could not be obtained, so TDLib is still waiting for its parameters. The loading screen
-// offers a retry (retryDatabaseKeyAccess) or, when adding an account, a way back. TGDatabaseEncryptionKeyErrorNone
-// when there is no such failure.
 @property (nonatomic, readonly) TGDatabaseEncryptionKeyError databaseKeyFailure;
 - (void)retryDatabaseKeyAccess;
 

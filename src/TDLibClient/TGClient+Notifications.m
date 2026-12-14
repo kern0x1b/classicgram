@@ -135,7 +135,7 @@ static TDFormattedText *TGNotifCaption(TDMessageContent *content) {
 		case TDMessageContentKindMessagePassportDataSent:
 		case TDMessageContentKindMessagePassportDataReceived:
 		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
 		case TDMessageContentKindUnknown:
 			return nil;
 	}

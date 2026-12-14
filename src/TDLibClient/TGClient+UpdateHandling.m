@@ -1,6 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TGAccountStorageLocation.h"
 #import "TGPerfLogging.h"
+#import "TGStrings.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
@@ -206,9 +207,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		return;
 	NSArray *entries = [self.pendingRequests allValues];
 	[self.pendingRequests removeAllObjects];
-	NSDictionary *error = @{@"@type" : @"error",
-		@"code" : @(500),
-		@"message" : reason ?: @"request abandoned"};
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: @"request abandoned"].jsonRepresentation;
 	for (NSDictionary *entry in entries) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -259,9 +258,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	if (!expired.count)
 		return;
 
-	NSDictionary *error = @{@"@type" : @"error",
-		@"code" : @(500),
-		@"message" : @"request timed out"};
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:TGStr_Request_TimedOut()].jsonRepresentation;
 	for (NSDictionary *entry in expired) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -676,6 +673,20 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 
 static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messageId) {
 	switch (update.kind) {
+		case TDUpdateKindUpdateAllowedBotUsernamePremiumSuffixes:
+		case TDUpdateKindUpdateChatTextCompositionParameters:
+		case TDUpdateKindUpdateNewInlineWidgetQuery:
+		case TDUpdateKindUpdateNewWidgetCopyQuery:
+		case TDUpdateKindUpdateNewWidgetQuery:
+		case TDUpdateKindUpdateSpeechRecognitionInFile:
+		case TDUpdateKindUpdateTonWalletGaslessTransfersInfo:
+		case TDUpdateKindUpdateTonWalletState:
+		case TDUpdateKindUpdateTonWalletTonConnectSession:
+		case TDUpdateKindUpdateTonWalletTonConnectSessionDisconnectRequired:
+		case TDUpdateKindUpdateWebProxyCarrierClosed:
+		case TDUpdateKindUpdateWebProxyCarrierData:
+		case TDUpdateKindUpdateWebProxyCarrierOpened:
+			break;
 		case TDUpdateKindUpdateMessageContent:
 			*chatId = ((TDUpdateMessageContent *)update).chatId;
 			*messageId = ((TDUpdateMessageContent *)update).messageId;
@@ -1274,8 +1285,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 				case TGClosedAuthActionIgnore:
 					return;
 				case TGClosedAuthActionKeepUI:
-					// TDLib closed the instance on its own. The UI stays as it is, and the instance that is created
-					// again reports the real state (see restartAfterUnexpectedClose).
 					NSLog(@"TGClient: TDLib reported closed without a logout - keeping the current screen");
 					return;
 				case TGClosedAuthActionShowLogin:
@@ -1334,8 +1343,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorNone;
 	NSData *encryptionKey = [TGDatabaseEncryptionKey obtainKeyForDatabaseDirectory:db scope:scope error:&keyError];
 	if (TGTdlibParametersActionForKeyError(keyError) == TGTdlibParametersActionFailKey) {
-		// TDLib keeps waiting for its parameters: they are sent when the loading screen retries the key. Nothing
-		// is returned silently; the failure is shown there (see retryDatabaseKeyAccess).
 		self.parametersSent = NO;
 		self.databaseKeyFailure = keyError;
 		[self reportDatabaseKeyError:keyError];
@@ -1343,23 +1350,22 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	}
 	self.databaseKeyFailure = TGDatabaseEncryptionKeyErrorNone;
 	self.parametersSent = YES;
-	NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
-	parameters[@"@type"] = @"setTdlibParameters";
-	parameters[@"database_directory"] = db;
-	parameters[@"files_directory"] = [db stringByAppendingPathComponent:@"files"];
-	if (encryptionKey.length)
-		parameters[@"database_encryption_key"] = TGBase64Encode(encryptionKey);
-	parameters[@"use_file_database"] = @YES;
-	parameters[@"use_chat_info_database"] = @YES;
-	parameters[@"use_message_database"] = @YES;
-	parameters[@"use_secret_chats"] = @YES;
-	parameters[@"api_id"] = @(apiId);
-	parameters[@"api_hash"] = [NSString stringWithUTF8String:apiHash];
-	parameters[@"system_language_code"] = [[TGLocalization shared] systemLanguageCode];
-	parameters[@"device_model"] = dev.model ?: @"iPhone";
-	parameters[@"system_version"] = dev.systemVersion ?: @"7.1.2";
-	parameters[@"application_version"] = @"1.16.48";
-	[self sendUnguarded:parameters];
+	TDSetTdlibParameters *parameters = [[TDSetTdlibParameters alloc]
+		initWithUseTestDc:NO
+		databaseDirectory:db
+		filesDirectory:[db stringByAppendingPathComponent:@"files"]
+		databaseEncryptionKey:encryptionKey.length ? encryptionKey : nil
+		useFileDatabase:YES
+		useChatInfoDatabase:YES
+		useMessageDatabase:YES
+		useSecretChats:YES
+		apiId:apiId
+		apiHash:[NSString stringWithUTF8String:apiHash]
+		systemLanguageCode:[[TGLocalization shared] systemLanguageCode]
+		deviceModel:dev.model ?: @"iPhone"
+		systemVersion:dev.systemVersion ?: @"7.1.2"
+		applicationVersion:@"1.16.48"];
+	[self sendUnguarded:[parameters jsonRepresentation]];
 	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
 }
 

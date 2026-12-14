@@ -269,7 +269,6 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
 	self.reactionDraft = [TGReactionService reactionNotificationSettings];
-	// Every failed load is logged; the first one of this page is also shown, so the form is not silently stale.
 	__block BOOL failureShown = NO;
 	void (^reportLoadFailure)(NSString *, TDError *) = ^(NSString *what, TDError *error) {
 		NSLog(@"notification settings: loading %@ failed: %@", what, error.message);

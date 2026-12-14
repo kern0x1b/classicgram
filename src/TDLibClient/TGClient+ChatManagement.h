@@ -196,8 +196,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - slow mode
 
-// Keeps the slow-mode delay the send gate reads for a chat. Services write it
-// after they fetch it from TDLib; the client only stores it.
 - (void)recordSlowModeDelay:(NSInteger)seconds forChat:(int64_t)chatId;
 
 #pragma mark - chat membership and history
