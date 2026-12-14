@@ -13,6 +13,10 @@
 #import "TDLib.h"
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryItem.h"
+#import "TGStoryAlbumItem.h"
+#import "TGStoryPeer.h"
+#import "TGStoryForward.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -261,27 +265,14 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDPublicForward *forward in result.forwards) {
 				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					NSDictionary *story = TGStoryPresentation(((TDPublicForwardStory *)forward).story);
-					if (!story)
-						continue;
-					[out addObject:@{
-						@"chatId" : story[@"chatId"],
-						@"title" : @"",
-						@"date" : story[@"date"],
-						@"isStory" : @YES,
-						@"storyId" : story[@"id"],
-					}];
+					TGStoryItem *story = [TGStoryItem itemWithStory:((TDPublicForwardStory *)forward).story];
+					if (story)
+						[out addObject:[TGStoryForward forwardOfStory:story]];
 					continue;
 				}
-				TDMessage *message = ((TDPublicForwardMessage *)forward).message;
-				if (!message)
-					continue;
-				[out addObject:@{
-					@"chatId" : @(message.chatId),
-					@"title" : @"",
-					@"date" : @(message.date),
-					@"isStory" : @NO,
-				}];
+				TGStoryForward *message = [TGStoryForward forwardOfMessage:((TDPublicForwardMessage *)forward).message];
+				if (message)
+					[out addObject:message];
 			}
 			completion(out, result.nextOffset, nil);
 		}];
@@ -473,11 +464,9 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				if (!senderId)
 					continue;
 				BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
-				[out addObject:@{
-					@"id" : @(senderId),
-					@"isChat" : @(isChat),
-					@"name" : TGStorySenderName(weakSelf, senderId),
-				}];
+				[out addObject:[TGStoryPeer peerWithIdentifier:senderId
+														isChat:isChat
+														  name:TGStorySenderName(weakSelf, senderId)]];
 			}
 			completion(out, nil);
 		}];
@@ -524,7 +513,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryItem itemsWithStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -542,7 +531,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories),
+			completion([TGStoryItem itemsWithStories:result.stories],
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
 }
@@ -574,9 +563,9 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDStoryAlbum *album in result.albums) {
-				NSDictionary *flat = TGStoryAlbumPresentation(album);
-				if (flat)
-					[out addObject:flat];
+				TGStoryAlbumItem *item = [TGStoryAlbumItem itemWithAlbum:album];
+				if (item)
+					[out addObject:item];
 			}
 			completion(out, nil);
 		}];
@@ -612,7 +601,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryItem itemsWithStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -627,7 +616,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		completion(nil, nil, 0, error);
 		return;
 	}
-	completion(TGStoriesPresentation(result.stories), result.nextOffset, result.totalCount, nil);
+	completion([TGStoryItem itemsWithStories:result.stories], result.nextOffset, result.totalCount, nil);
 }
 
 - (void)searchStoriesWithTag:(NSString *)tag
@@ -748,10 +737,9 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
-				[out addObject:@{
-					@"id" : chatId,
-					@"title" : TGStorySenderName(weakSelf, chatId.longLongValue),
-				}];
+				[out addObject:[TGStoryPeer peerWithIdentifier:chatId.longLongValue
+														isChat:YES
+														  name:TGStorySenderName(weakSelf, chatId.longLongValue)]];
 			}
 			completion(out, nil);
 		}];
