@@ -248,8 +248,6 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 
 + (BOOL)readAvailability {
 	Class library = TGALClass(ALAssetsLibrary);
-	if (![library respondsToSelector:@selector(authorizationStatus)])
-		return YES;
 	ALAuthorizationStatus status = [library authorizationStatus];
 	return status != ALAuthorizationStatusDenied && status != ALAuthorizationStatusRestricted;
 }

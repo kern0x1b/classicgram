@@ -129,14 +129,12 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteUsesAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		UITextField *field = [alert textFieldAtIndex:0];
-		field.keyboardType = UIKeyboardTypeNumberPad;
-		field.placeholder = TGStr_InviteLink_Create_UsersLimitNumberOfUsers();
-		if (limit > 0)
-			field.text = [NSString stringWithFormat:@"%d", (int)limit];
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	UITextField *field = [alert textFieldAtIndex:0];
+	field.keyboardType = UIKeyboardTypeNumberPad;
+	field.placeholder = TGStr_InviteLink_Create_UsersLimitNumberOfUsers();
+	if (limit > 0)
+		field.text = [NSString stringWithFormat:@"%d", (int)limit];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});
@@ -244,10 +242,8 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteRenameAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = [self nameOfLink:link];
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = [self nameOfLink:link];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});
@@ -256,8 +252,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (alertView.tag == kInviteSubscriptionPriceAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 			return;
 		int64_t starCount = [[alertView textFieldAtIndex:0].text longLongValue];
 		[self createSubscriptionLinkWithStarCount:starCount];
@@ -268,8 +262,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		TDChatInviteLink *link = self.editingLink;
 		self.editingLink = nil;
 		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 			return;
 		NSInteger uses = [[alertView textFieldAtIndex:0].text integerValue];
 		if (uses < 0)
@@ -291,8 +283,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	TDChatInviteLink *link = self.editingLink;
 	self.editingLink = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !link)
-		return;
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		return;
 
 	NSString *name = [[alertView textFieldAtIndex:0].text

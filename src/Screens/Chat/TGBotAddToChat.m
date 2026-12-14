@@ -111,10 +111,7 @@ static TDError *TGBotAddFailure(NSString *code) {
 	UINavigationController *wrapper =
 		[[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:wrapper.navigationBar];
-	if ([owner respondsToSelector:@selector(presentViewController:animated:completion:)])
-		[owner presentViewController:wrapper animated:YES completion:nil];
-	else
-		[owner presentModalViewController:wrapper animated:YES];
+	[owner presentViewController:wrapper animated:YES completion:nil];
 }
 
 @end

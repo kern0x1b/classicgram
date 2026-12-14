@@ -27,6 +27,7 @@
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
 #import "RootViewController.h"
+#import "TGDetailPlaceholderViewController.h"
 #import "TGHacks.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGAccountManager.h"
@@ -949,11 +950,6 @@ static void TGWatchForIncomingCalls(void) {
 
 	[TGDiskCache reassertDatabaseProtectionAtPath:[TGDiskCache databaseDirectory]];
 
-	if (![application respondsToSelector:@selector(beginBackgroundTaskWithExpirationHandler:)]) {
-		[[TGBackgroundSession shared] releasePrimarySocket];
-		[TGSettingsService suspendForBackgroundWithCompletion:nil];
-		return;
-	}
 	if (TGBackgroundTaskActive)
 		return;
 
@@ -1467,7 +1463,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (presented)
 		return presented;
 	UINavigationController *detail = [RootViewController detailNavigationController];
-	if (detail != nil && ![detail.topViewController isKindOfClass:NSClassFromString(@"TGDetailPlaceholderViewController")])
+	if (detail != nil && ![detail.topViewController isKindOfClass:[TGDetailPlaceholderViewController class]])
 		return detail.topViewController;
 	UITabBarController *tabs = [self tabControllerForHarness];
 	if (!tabs || tabs.selectedIndex >= tabs.viewControllers.count)

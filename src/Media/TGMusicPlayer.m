@@ -1043,9 +1043,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 }
 
 - (void)clearNowPlaying {
-	Class centre = NSClassFromString(@"MPNowPlayingInfoCenter");
-	if (centre)
-		[(MPNowPlayingInfoCenter *)[centre defaultCenter] setNowPlayingInfo:nil];
+	[[MPNowPlayingInfoCenter defaultCenter] setNowPlayingInfo:nil];
 }
 
 #pragma mark - ticking

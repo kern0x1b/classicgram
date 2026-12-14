@@ -375,9 +375,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 - (BOOL)startLocationUpdatesRequestingAuthorizationIfNeeded {
 	Class managerClass = [self.locationManager class];
-	CLAuthorizationStatus status = [managerClass respondsToSelector:@selector(authorizationStatus)]
-		? [managerClass authorizationStatus]
-		: kCLAuthorizationStatusAuthorizedAlways;
+	CLAuthorizationStatus status = [managerClass authorizationStatus];
 	if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
 		self.locationMode = nil;
 		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
@@ -1084,9 +1082,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 											  strongSelf.locationManager.desiredAccuracy = TGHundredMeters();
 											  strongSelf.locationManager.distanceFilter = 50;
 											  Class managerClass = [strongSelf.locationManager class];
-											  CLAuthorizationStatus authStatus = [managerClass respondsToSelector:@selector(authorizationStatus)]
-												  ? [managerClass authorizationStatus]
-												  : kCLAuthorizationStatusAuthorizedAlways;
+											  CLAuthorizationStatus authStatus = [managerClass authorizationStatus];
 											  if (authStatus == kCLAuthorizationStatusAuthorizedAlways)
 												  TGSetAllowsBackgroundLocationUpdates(strongSelf.locationManager, YES);
 											  else if ([strongSelf.locationManager respondsToSelector:@selector(requestAlwaysAuthorization)])

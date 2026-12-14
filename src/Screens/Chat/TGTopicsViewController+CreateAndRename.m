@@ -49,10 +49,8 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kTopicNameAlertEdit;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = topic.info.name;
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = topic.info.name;
 	[alert show];
 }
 
@@ -68,9 +66,6 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 		[self deleteTopic:[self topicIdOf:t]];
 		return;
 	}
-
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		return;
 
 	NSString *name = [[alertView textFieldAtIndex:0].text
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];

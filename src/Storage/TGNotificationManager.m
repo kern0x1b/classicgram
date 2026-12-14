@@ -836,8 +836,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 - (void)flushDeliveredNotifications {
 	UIApplication *app = [UIApplication sharedApplication];
-	if (![UIApplication instancesRespondToSelector:@selector(setApplicationIconBadgeNumber:)])
-		return;
 	NSArray *scheduled = [app scheduledLocalNotifications];
 	app.applicationIconBadgeNumber = 1;
 	app.applicationIconBadgeNumber = 0;
@@ -846,8 +844,6 @@ static NSString *TGNotificationSoundName(long long soundId) {
 }
 
 - (void)setBadge:(NSInteger)count {
-	if (![UIApplication instancesRespondToSelector:@selector(setApplicationIconBadgeNumber:)])
-		return;
 	[UIApplication sharedApplication].applicationIconBadgeNumber = count < 0 ? 0 : count;
 }
 

@@ -121,16 +121,13 @@
 					 if (!ok)
 						 return;
 					 NSString *text = @"";
-					 if ([alert respondsToSelector:@selector(textFieldAtIndex:)]) {
-						 UITextField *field = [alert textFieldAtIndex:0];
-						 if (field.text.length)
-							 text = [field.text stringByTrimmingCharactersInSet:
-									 [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-					 }
+					 UITextField *field = [alert textFieldAtIndex:0];
+					 if (field.text.length)
+						 text = [field.text stringByTrimmingCharactersInSet:
+								 [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 					 [weakSelf promptGiftPrivacyForText:text completion:completion];
 				 }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -602,8 +599,7 @@
 													 failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThePriceCouldNotBeSet())];
 								 }];
 				 }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	UITextField *field = [alert textFieldAtIndex:0];
 	field.keyboardType = UIKeyboardTypeNumberPad;
 	field.placeholder = TGStr_PeerInfo_BotBalance_Stars();

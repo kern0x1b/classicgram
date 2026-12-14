@@ -568,8 +568,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		if (strongSelf == nil || !okButtonPressed)
 			return;
 		NSString *name = nil;
-		if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-			name = [weakAlert textFieldAtIndex:0].text;
+		name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
 		NSArray *empty = [NSArray array];
@@ -581,8 +580,7 @@ static TDError *TGStoryListMissingFailure(void) {
 								 okButtonTitle:TGStr_Common_Create()
 							   completionBlock:entered];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -606,8 +604,7 @@ static TDError *TGStoryListMissingFailure(void) {
 		if (strongSelf == nil || !okButtonPressed)
 			return;
 		NSString *name = nil;
-		if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-			name = [weakAlert textFieldAtIndex:0].text;
+		name = [weakAlert textFieldAtIndex:0].text;
 		if (name.length == 0)
 			return;
 		[TGStoryService setStoryAlbumNameWithChatId:strongSelf.chatId storyAlbumId:albumId name:name completion:renamed];
@@ -618,10 +615,8 @@ static TDError *TGStoryListMissingFailure(void) {
 								 okButtonTitle:TGStr_Conversation_LinkDialogSave()
 							   completionBlock:entered];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = TGStoryString(album, @"name");
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = TGStoryString(album, @"name");
 	[alert show];
 }
 

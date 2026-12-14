@@ -36,8 +36,7 @@
 }
 
 - (void)close {
-	if ([self respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[self dismissViewControllerAnimated:YES completion:nil];
+	[self dismissViewControllerAnimated:YES completion:nil];
 	else
 		[self dismissModalViewControllerAnimated:YES];
 }

@@ -248,15 +248,13 @@
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Common_Done(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		UITextField *field = [alert textFieldAtIndex:0];
-		field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
-		field.delegate = self;
-		NSString *label = [self rowForKey:key].label;
-		if ([label isKindOfClass:[NSString class]])
-			field.text = label;
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	UITextField *field = [alert textFieldAtIndex:0];
+	field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
+	field.delegate = self;
+	NSString *label = [self rowForKey:key].label;
+	if ([label isKindOfClass:[NSString class]])
+		field.text = label;
 	[alert show];
 }
 
@@ -282,12 +280,10 @@
 		return;
 
 	NSString *label = @"";
-	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)]) {
-		UITextField *field = [alertView textFieldAtIndex:0];
-		if (field.text)
-			label = [field.text stringByTrimmingCharactersInSet:
-					[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	}
+	UITextField *field = [alertView textFieldAtIndex:0];
+	if (field.text)
+		label = [field.text stringByTrimmingCharactersInSet:
+				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
 	__weak typeof(self) weakSelf = self;
 	NSString *chosen = key;

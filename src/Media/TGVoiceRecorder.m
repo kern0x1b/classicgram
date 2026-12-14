@@ -153,7 +153,7 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 		return NO;
 	}
 
-	if ([session respondsToSelector:@selector(inputIsAvailable)] && !session.inputIsAvailable) {
+	if (!session.inputIsAvailable) {
 		NSLog(@"TGVoiceRecorder: no audio input available");
 		[self deactivateSession];
 		return NO;

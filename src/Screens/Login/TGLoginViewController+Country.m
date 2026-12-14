@@ -175,12 +175,11 @@ static inline NSDictionary *tgDialCodes(void) {
 	UINavigationBar *bar = navigationController.navigationBar;
 	bar.barStyle = UIBarStyleBlackOpaque;
 	UIImage *header = [UIImage imageNamed:@"LoginHeader.png"];
-	if (header != nil && [bar respondsToSelector:@selector(setBackgroundImage:forBarMetrics:)])
+	if (header != nil)
 		[bar setBackgroundImage:header forBarMetrics:UIBarMetricsDefault];
-	if ([bar respondsToSelector:@selector(setTitleTextAttributes:)])
-		bar.titleTextAttributes = @{UITextAttributeTextColor : [UIColor whiteColor],
-			UITextAttributeTextShadowColor : TGColourFromHex(0x25272b),
-			UITextAttributeTextShadowOffset : [NSValue valueWithUIOffset:UIOffsetMake(0, 1)]};
+	bar.titleTextAttributes = @{UITextAttributeTextColor : [UIColor whiteColor],
+		UITextAttributeTextShadowColor : TGColourFromHex(0x25272b),
+		UITextAttributeTextShadowOffset : [NSValue valueWithUIOffset:UIOffsetMake(0, 1)]};
 
 	UIButton *cancelButton = [self neutralLoginButtonWithTitle:TGStr_Common_Cancel()];
 	[self sizeLoginToolbarButton:cancelButton paddingLeft:7 paddingRight:7 minWidth:59];

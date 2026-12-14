@@ -5,42 +5,9 @@
 #import "TGInviteFriendsListBridge.h"
 #import "TGInviteFriendFields.h"
 #import "TGStrings.h"
-#import <dlfcn.h>
+#import <MessageUI/MessageUI.h>
 
-@interface TGMessageComposerShim : UIViewController
-+ (BOOL)canSendText;
-- (void)setRecipients:(NSArray *)recipients;
-- (void)setBody:(NSString *)body;
-- (void)setMessageComposeDelegate:(id)delegate;
-@end
-
-#ifndef TG_DEMO
-static Class TGMessageComposerClass(void) {
-	Class cls = NSClassFromString(@"MFMessageComposeViewController");
-	if (cls)
-		return cls;
-	dlopen("/System/Library/Frameworks/MessageUI.framework/MessageUI", RTLD_LAZY);
-	return NSClassFromString(@"MFMessageComposeViewController");
-}
-
-static BOOL TGCanSendSMS(void) {
-	Class cls = TGMessageComposerClass();
-	if (!cls || ![cls respondsToSelector:@selector(canSendText)])
-		return NO;
-	NSMethodSignature *signature = [cls methodSignatureForSelector:@selector(canSendText)];
-	if (!signature)
-		return NO;
-	NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
-	invocation.selector = @selector(canSendText);
-	invocation.target = cls;
-	[invocation invoke];
-	BOOL result = NO;
-	[invocation getReturnValue:&result];
-	return result;
-}
-#endif
-
-@interface TGInviteFriendsViewController () <TGInviteFriendsListHandler> {
+@interface TGInviteFriendsViewController () <TGInviteFriendsListHandler, MFMessageComposeViewControllerDelegate> {
 	NSMutableSet *_selected;
 }
 @property (nonatomic, strong) TGInviteFriendsListBridge *list;
@@ -122,27 +89,21 @@ static BOOL TGCanSendSMS(void) {
 #ifdef TG_DEMO
 	TGDemoRefuseOutwardAction();
 #else
-	Class composerClass = TGCanSendSMS() ? TGMessageComposerClass() : nil;
-	if (!composerClass) {
+	if (![MFMessageComposeViewController canSendText]) {
 		[self shareFallback];
 		return;
 	}
-	TGMessageComposerShim *composer = [[composerClass alloc] init];
-	if (!composer) {
-		[self shareFallback];
-		return;
-	}
-	if ([composer respondsToSelector:@selector(setRecipients:)])
-		[composer setRecipients:recipients];
-	if (self.inviteText.length && [composer respondsToSelector:@selector(setBody:)])
+	MFMessageComposeViewController *composer = [[MFMessageComposeViewController alloc] init];
+	[composer setRecipients:recipients];
+	if (self.inviteText.length)
 		[composer setBody:self.inviteText];
-	if ([composer respondsToSelector:@selector(setMessageComposeDelegate:)])
-		[composer setMessageComposeDelegate:self];
+	composer.messageComposeDelegate = self;
 	[self presentModalViewController:composer animated:YES];
 #endif
 }
 
-- (void)messageComposeViewController:(id)controller didFinishWithResult:(int)result {
+- (void)messageComposeViewController:(MFMessageComposeViewController *)controller
+		didFinishWithResult:(MessageComposeResult)result {
 	[self dismissModalViewControllerAnimated:YES];
 	[self.navigationController popViewControllerAnimated:YES];
 }

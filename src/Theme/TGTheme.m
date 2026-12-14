@@ -562,8 +562,6 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 - (BOOL)navigationBarCarriesCurrentStyle:(UINavigationBar *)bar {
 	if (![bar.tintColor isEqual:[self navigationBarTintColour]])
 		return NO;
-	if (![bar respondsToSelector:@selector(backgroundImageForBarMetrics:)])
-		return YES;
 	return [bar backgroundImageForBarMetrics:UIBarMetricsDefault] == [self carvedBarBackground];
 }
 
@@ -610,15 +608,14 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	static UIImage *background = nil;
 	if (!background) {
 		background = [UIImage imageNamed:@"NavBarBackground"];
-		if ([background respondsToSelector:@selector(resizableImageWithCapInsets:)])
-			background = [background resizableImageWithCapInsets:UIEdgeInsetsMake(0, 8, 0, 8)];
+		background = [background resizableImageWithCapInsets:UIEdgeInsetsMake(0, 8, 0, 8)];
 	}
 	return background;
 }
 
 - (void)applyCarvedBarBackground:(UINavigationBar *)bar {
 	UIImage *background = [self carvedBarBackground];
-	if (background && [bar respondsToSelector:@selector(setBackgroundImage:forBarMetrics:)])
+	if (background)
 		[bar setBackgroundImage:background forBarMetrics:UIBarMetricsDefault];
 }
 

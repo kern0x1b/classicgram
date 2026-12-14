@@ -287,10 +287,8 @@
 									  delegate:self
 							 cancelButtonTitle:TGStr_Common_Cancel()
 							 otherButtonTitles:TGStr_Call_Decline(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)]) {
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[ask textFieldAtIndex:0].placeholder = TGStr_Chat_PostSuggestion_Reject_Placeholder();
-	}
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[ask textFieldAtIndex:0].placeholder = TGStr_Chat_PostSuggestion_Reject_Placeholder();
 	ask.tag = kDeclinePostAlertTag;
 	[ask show];
 }
@@ -305,11 +303,9 @@
 				 delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Next(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
-		[alert textFieldAtIndex:0].text = @"0";
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
+	[alert textFieldAtIndex:0].text = @"0";
 	alert.tag = kSuggestPostPriceAlertTag;
 	[alert show];
 }
@@ -389,9 +385,8 @@
 									delegate:self
 						   cancelButtonTitle:TGStr_Common_Cancel()
 						   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-	if (hasExisting && [ask respondsToSelector:@selector(textFieldAtIndex:)])
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	if (hasExisting)
 		[ask textFieldAtIndex:0].text = existing;
 	ask.tag = kFactCheckAlertTag;
 	[ask show];
@@ -1165,8 +1160,7 @@
 									  delegate:strongSelf
 							 cancelButtonTitle:TGStr_Common_Cancel()
 							 otherButtonTitles:TGStr_MediaPicker_Send(), nil];
-				if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-					ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+				ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 				ask.tag = kReportTextAlertTag;
 				[ask show];
 				return;

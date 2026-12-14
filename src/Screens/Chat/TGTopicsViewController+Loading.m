@@ -39,8 +39,7 @@
 								   strongSelf.loading = NO;
 								   strongSelf.loadedOnce = YES;
 								   [strongSelf.spinner stopAnimating];
-								   if ([strongSelf respondsToSelector:@selector(refreshControl)])
-									   [strongSelf.refreshControl endRefreshing];
+								   [strongSelf.refreshControl endRefreshing];
 
 								   if (error) {
 									   [strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];

@@ -270,10 +270,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Done(), nil];
 	rename.tag = 73;
-	if ([rename respondsToSelector:@selector(setAlertViewStyle:)]) {
-		rename.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[rename textFieldAtIndex:0].text = TGProfileText(self.name);
-	}
+	rename.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[rename textFieldAtIndex:0].text = TGProfileText(self.name);
 	[rename show];
 }
 
@@ -300,10 +298,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Done(), nil];
 	editor.tag = 91;
-	if ([editor respondsToSelector:@selector(setAlertViewStyle:)]) {
-		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[editor textFieldAtIndex:0].text = self.chatDescription;
-	}
+	editor.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[editor textFieldAtIndex:0].text = self.chatDescription;
 	[editor show];
 }
 
@@ -315,8 +311,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Done(), nil];
 	editor.tag = 90;
-	if ([editor respondsToSelector:@selector(setAlertViewStyle:)])
-		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
+	editor.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[editor show];
 }
 
@@ -622,8 +617,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 							cancelButtonTitle:TGStr_Common_Cancel()
 							otherButtonTitles:TGStr_MediaPicker_Send(), nil];
 	alert.tag = 86;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -998,10 +992,8 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Done(), nil];
 	alert.tag = 81;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = self.profileNote;
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = self.profileNote;
 	[alert show];
 }
 

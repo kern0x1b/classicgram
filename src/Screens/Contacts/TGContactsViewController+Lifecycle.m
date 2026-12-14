@@ -56,8 +56,7 @@
 		if (!strongSelf)
 			return;
 		if (![users isKindOfClass:NSArray.class]) {
-			if ([strongSelf respondsToSelector:@selector(refreshControl)])
-				[strongSelf.refreshControl endRefreshing];
+			[strongSelf.refreshControl endRefreshing];
 			return;
 		}
 		strongSelf.loaded = YES;
@@ -71,8 +70,7 @@
 			[strongSelf reloadCloseFriends];
 			[strongSelf reloadImportedCount];
 		}
-		if ([strongSelf respondsToSelector:@selector(refreshControl)])
-			[strongSelf.refreshControl endRefreshing];
+		[strongSelf.refreshControl endRefreshing];
 	}];
 }
 
