@@ -10,6 +10,7 @@
 @class TGStoryItem;
 @class TGStoryPeer;
 @class TGStoryViewer;
+@class TGStoryPostTarget;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -74,7 +75,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 				completion:(void (^ _Nullable)(BOOL canPost, NSString *_Nullable reason,
 					TDError *_Nullable error))completion;
 
-- (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray *chats, TDError *_Nullable error))completion;
+- (void)chatsToPostStoriesWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPostTarget *> *chats, TDError *_Nullable error))completion;
 
 #pragma mark - area placement helpers
 
