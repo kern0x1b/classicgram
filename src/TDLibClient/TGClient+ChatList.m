@@ -133,10 +133,17 @@ static NSCache *TGChatTitleCache(void) {
 }
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit {
+	[self loadMoreChatsInList:list limit:limit completion:nil];
+}
+
+- (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	if (limit <= 0)
 		limit = 50;
 	[self sendFunction:[[TDLoadChats alloc] initWithChatList:TGChatListToTD(list) limit:(int32_t)limit]
-		typedCompletion:nil];
+		typedCompletion:^(__unused TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion {

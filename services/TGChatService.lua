@@ -53,6 +53,7 @@ function facade()
         {"tdLoadDirectMessagesChatTopicsWithChatId:limit:completion:", as = "loadDirectMessagesChatTopicsWithChatId:limit:completion:"},
         "chatsInList:limit:completion:",
         "loadMoreChatsInList:limit:",
+        "loadMoreChatsInList:limit:completion:",
         {"tdGetSupportUserWithCompletion:", as = "supportUserWithCompletion:"},
         "markChatAsRead:completion:",
         "markListAsRead:completion:",

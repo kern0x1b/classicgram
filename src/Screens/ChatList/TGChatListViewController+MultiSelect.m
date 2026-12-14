@@ -1,3 +1,4 @@
+#import "TGAlertView.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGIcons.h"
@@ -204,10 +205,7 @@
 												  return;
 											  [innerSelf reload];
 											  if (anyFailed) {
-												  [TGSnackbar showInView:innerSelf.navigationController.view
-																	text:TGStr_Toast_CouldNotMuteAllChats()
-																 seconds:2
-																onCommit:nil];
+												  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MuteChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  }
 										  }];
 					  }
@@ -231,10 +229,7 @@
 					return;
 				[strongSelf reload];
 				if (anyFailed) {
-					[TGSnackbar showInView:strongSelf.navigationController.view
-									  text:TGStr_Toast_CouldNotLeaveChats()
-								   seconds:2
-								  onCommit:nil];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				}
 			}];
 		}

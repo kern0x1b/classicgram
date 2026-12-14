@@ -34,7 +34,6 @@
 #import "TGIcons.h"
 #import "TGContactsViewController.h"
 #import "TGPopupMenu.h"
-#import "TGSnackbar.h"
 #import "TGSearchViewController.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
@@ -112,10 +111,7 @@
 							  if (!innerSelf)
 								  return;
 							  if (error) {
-								  [TGSnackbar showInView:innerSelf.navigationController.view
-													text:TGStr_ChatList_Context_MarkAsReadFailed()
-												 seconds:2
-												onCommit:nil];
+								  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								  return;
 							  }
 							  [innerSelf reload];

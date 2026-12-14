@@ -29,6 +29,8 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit;
 
+- (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit completion:(void (^_Nullable)(TDError *_Nullable error))completion;
+
 - (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 - (TGUnreadSummary *)unreadSummaryForList:(TGChatListId)list;

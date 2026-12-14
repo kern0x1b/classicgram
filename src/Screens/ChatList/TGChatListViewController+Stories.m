@@ -32,7 +32,6 @@
 #import "TGIcons.h"
 #import "TGContactsViewController.h"
 #import "TGPopupMenu.h"
-#import "TGSnackbar.h"
 #import "TGSearchViewController.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
@@ -162,10 +161,7 @@
 			if (!innerSelf || error == nil)
 				return;
 			innerSelf.lastStorySweep = 0;
-			[TGSnackbar showInView:innerSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LoadStories() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		[strongSelf refreshStoryPosters];
 	}];

@@ -62,10 +62,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsUnread() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:marked];
@@ -221,10 +218,7 @@
 								  return;
 							  tail.actionChat = nil;
 							  if (error) {
-								  [TGSnackbar showInView:tail.navigationController.view
-													text:TGStr_ChatList_Context_AddToFolderFailed()
-												 seconds:2
-												onCommit:nil];
+								  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								  return;
 							  }
 							  [tail reload];
@@ -288,10 +282,7 @@
 			if (!innerSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:innerSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_SaveFolder() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[innerSelf reload];
@@ -308,10 +299,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_ChatList_Context_PinFailed()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -323,10 +311,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_MarkAsReadFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -564,10 +549,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_ChatList_Context_ArchiveFailed()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Archive() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -612,10 +594,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_PinFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -687,10 +666,7 @@
 						  [innerSelf.chatsPendingDeletion removeObject:pendingId];
 						  [innerSelf reload];
 						  if (error) {
-							  [TGSnackbar showInView:innerSelf.navigationController.view
-												text:TGStr_Login_UnknownError()
-											 seconds:2
-											onCommit:nil];
+							  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_DeleteChat() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  }
 					  }];
 				  }

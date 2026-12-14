@@ -811,6 +811,13 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (NSDictionary *)emptyStateWording {
+	if (self.loadErrorText && self.chats.count == 0) {
+		return @{
+			@"title" : TGStr_Error_ChatList_LoadChats(),
+			@"text" : self.loadErrorText,
+			@"button" : TGStr_Common_Retry(),
+		};
+	}
 	if (self.searchResults) {
 		return @{
 			@"title" : TGStr_ChatList_Search_NoResults(),
@@ -844,6 +851,11 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)emptyActionButtonTapped {
+	if (self.loadErrorText && self.chats.count == 0) {
+		self.loadErrorText = nil;
+		[self reload];
+		return;
+	}
 	if (self.folderId != 0) {
 		[self openFolder:self.folderId];
 		return;
@@ -1215,10 +1227,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
-		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGStr_Toast_CouldNotConfirmSession()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Session() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -1235,10 +1244,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			return;
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
-		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGStr_AuthSessions_TerminateSessionFailed()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_EndSession() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -1350,11 +1356,7 @@ static void TGMarkFirstLayoutCommit(void) {
 								if (!innerSelf)
 									return;
 								if (error) {
-									[TGSnackbar showInView:innerSelf.navigationController.view
-													  text:TGFriendlyErrorText(error.message,
-															   TGStr_Login_UnknownError())
-												   seconds:2
-												  onCommit:nil];
+									[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									return;
 								}
 								innerSelf.folderNewChats = nil;
@@ -1464,10 +1466,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						 seconds:2
-						onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Birthday() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf rebuildTableHeader];
