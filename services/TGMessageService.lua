@@ -126,5 +126,7 @@ function facade()
         {"tdStopPollWithChatId:messageId:replyMarkup:completion:", as = "stopPollWithChatId:messageId:completion:", pin = {replyMarkup = "nil"}},
         {"tdGetPollVoteStatisticsWithChatId:messageId:isDark:completion:", as = "pollVoteStatisticsWithChatId:messageId:isDark:completion:"},
         {"tdGetStatisticalGraphWithChatId:token:x:completion:", as = "statisticalGraphWithChatId:token:zoomAtX:completion:"},
+        "presentationOfMessage:",
+        "presentationsOfMessages:",
     }
 end

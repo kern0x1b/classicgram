@@ -385,7 +385,7 @@
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSDictionary *full = error || !message ? nil : [TGClient presentationOfMessage:message].flat;
+			NSDictionary *full = error || !message ? nil : [TGMessageService presentationOfMessage:message].flat;
 			if (!full) {
 				[innerSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 				return;

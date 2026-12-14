@@ -318,7 +318,7 @@
 			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
 			return;
 		}
-		[TGClient shared].ignoresSensitiveContentRestrictions = on;
+		[TGPrivacyService setIgnoresSensitiveContentRestrictions:on];
 	}];
 }
 

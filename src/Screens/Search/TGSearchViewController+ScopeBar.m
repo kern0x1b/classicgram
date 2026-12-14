@@ -323,7 +323,7 @@
 											 TGSearchViewController *strongSelf = weakSelf;
 											 if (!strongSelf || generation != strongSelf->_generation)
 												 return;
-											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[TGClient presentationsOfMessages:messages] inChat:YES saved:YES]];
+											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[TGMessageService presentationsOfMessages:messages] inChat:YES saved:YES]];
 											 strongSelf->_messagesFromId = nextFromMessageId;
 											 if (messages.count < 40)
 												 strongSelf->_messagesFromId = 0;

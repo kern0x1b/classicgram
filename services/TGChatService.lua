@@ -65,5 +65,7 @@ function facade()
         {"tdReadAllChatReactionsWithChatId:completion:", as = "readAllChatReactionsWithChatId:completion:"},
         {"tdReadAllChatPollVotesWithChatId:completion:", as = "readAllChatPollVotesWithChatId:completion:"},
         {"tdSetChatMessageSenderOkWithChatId:messageSenderId:completion:", as = "setMessageSenderOkWithChatId:messageSenderId:completion:"},
+        "chats",
+        "archivedChats",
     }
 end

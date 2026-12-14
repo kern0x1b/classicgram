@@ -37,5 +37,6 @@ function facade()
         {"tdSetProfileAudioPositionWithFileId:afterFileId:completion:", as = "setProfileAudioPositionWithFileId:afterFileId:completion:"},
         "checkUsernameAvailable:completion:",
         "addProfileAudioAtPath:title:performer:duration:completion:",
+        "me",
     }
 end
