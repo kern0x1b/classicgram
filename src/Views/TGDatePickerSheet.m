@@ -38,19 +38,32 @@ static NSMutableSet *TGDatePickerSheetLive;
 }
 
 - (void)showFromRect:(CGRect)rect inView:(UIView *)view {
-	if (self.presented || !view)
+	if (!view || ![self beginPresentation])
 		return;
-	self.presented = YES;
-	[self buildControls];
-
-	if (!TGDatePickerSheetLive)
-		TGDatePickerSheetLive = [NSMutableSet set];
-	[TGDatePickerSheetLive addObject:self];
-
 	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
 		[self presentPopoverFromRect:rect inView:view];
 	else
 		[self presentInHost:view.window ?: [[UIApplication sharedApplication] keyWindow]];
+}
+
+- (void)showFromBarButtonItem:(UIBarButtonItem *)item inView:(UIView *)view {
+	if (!item || !view || ![self beginPresentation])
+		return;
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		[self presentPopoverFromBarButtonItem:item];
+	else
+		[self presentInHost:view.window ?: [[UIApplication sharedApplication] keyWindow]];
+}
+
+- (BOOL)beginPresentation {
+	if (self.presented)
+		return NO;
+	self.presented = YES;
+	[self buildControls];
+	if (!TGDatePickerSheetLive)
+		TGDatePickerSheetLive = [NSMutableSet set];
+	[TGDatePickerSheetLive addObject:self];
+	return YES;
 }
 
 - (void)buildControls {
@@ -137,7 +150,7 @@ static NSMutableSet *TGDatePickerSheetLive;
 					 completion:nil];
 }
 
-- (void)presentPopoverFromRect:(CGRect)rect inView:(UIView *)view {
+- (UIPopoverController *)makePopover {
 	CGFloat width = [self.picker sizeThatFits:CGSizeZero].width;
 	CGFloat height = [self layoutInWidth:width];
 	CGSize size = CGSizeMake(width, height);
@@ -150,7 +163,15 @@ static NSMutableSet *TGDatePickerSheetLive;
 	popover.delegate = self;
 	popover.popoverContentSize = size;
 	self.popover = popover;
-	[popover presentPopoverFromRect:rect inView:view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+	return popover;
+}
+
+- (void)presentPopoverFromRect:(CGRect)rect inView:(UIView *)view {
+	[[self makePopover] presentPopoverFromRect:rect inView:view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+}
+
+- (void)presentPopoverFromBarButtonItem:(UIBarButtonItem *)item {
+	[[self makePopover] presentPopoverFromBarButtonItem:item permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
 }
 
 - (void)rebuildToolbarItems {

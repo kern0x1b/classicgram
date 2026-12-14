@@ -203,6 +203,7 @@
 		self.menuPoint = [self.tableView convertPoint:
 				CGPointMake(120, CGRectGetMaxY(rect) - 10)
 											   toView:self.navigationController.view];
+		self.menuRowRect = [self.tableView convertRect:rect toView:self.navigationController.view];
 		[self showMuteDurationsForChat:chatId];
 	} else if ([kind isEqualToString:@"archive"]) {
 		[self setChat:chatId archived:YES];

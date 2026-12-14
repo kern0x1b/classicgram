@@ -10,6 +10,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGDatePickerSheet.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -51,9 +52,6 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, assign) NSTimeInterval startDate;
 @property (nonatomic, assign) NSTimeInterval endDate;
 @property (nonatomic, assign) BOOL offlineOnly;
-@property (nonatomic, assign) NSInteger editingDateField;
-@property (nonatomic, strong) UIView *datePickerPanel;
-@property (nonatomic, strong) UIDatePicker *datePicker;
 @property (nonatomic, assign) BOOL shortcutsLoaded;
 @property (nonatomic, strong) id shortcutsChangedObserverToken;
 
@@ -410,84 +408,31 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 }
 
 - (void)openStartDatePicker {
-	[self openDatePickerForField:0 current:self.startDate];
+	[self openDatePickerForField:0 current:self.startDate anchor:[self rectForRowWithIdentifier:@"start"]];
 }
 
 - (void)openEndDatePicker {
-	[self openDatePickerForField:1 current:self.endDate];
+	[self openDatePickerForField:1 current:self.endDate anchor:[self rectForRowWithIdentifier:@"end"]];
 }
 
-- (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current {
-	if (self.datePickerPanel)
-		return;
-	self.editingDateField = field;
-
-	CGRect b = self.view.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor colorWithWhite:0.85f alpha:1.0f];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [UIBarButtonItem alloc];
-	cancel = [cancel initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-										  target:self
-										  action:@selector(dismissDatePicker)];
-	UIBarButtonItem *space = [UIBarButtonItem alloc];
-	space = [space initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-										target:nil
-										action:nil];
-	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-									  target:self
-									  action:@selector(commitDatePicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeDateAndTime;
-	picker.minuteInterval = 5;
-	picker.date = current > 0 ? [NSDate dateWithTimeIntervalSince1970:current]
-							  : [NSDate dateWithTimeIntervalSinceNow:3600];
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.datePicker = picker;
-	self.datePickerPanel = panel;
-
-	[self.view addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight, b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissDatePicker {
-	UIView *panel = self.datePickerPanel;
-	if (!panel)
-		return;
-	self.datePickerPanel = nil;
-	self.datePicker = nil;
-	CGRect gone = panel.frame;
-	gone.origin.y = self.view.bounds.size.height;
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = gone;
-	} completion:^(BOOL finished) {
-		[panel removeFromSuperview];
-	}];
-}
-
-- (void)commitDatePicker {
-	NSDate *when = self.datePicker.date;
-	NSInteger field = self.editingDateField;
-	[self dismissDatePicker];
-	if (!when)
-		return;
-	if (field == 0)
-		self.startDate = [when timeIntervalSince1970];
-	else
-		self.endDate = [when timeIntervalSince1970];
-	[self refreshScreen];
+- (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current anchor:(CGRect)anchor {
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDateAndTime];
+	sheet.minuteInterval = 5;
+	sheet.date = current > 0 ? [NSDate dateWithTimeIntervalSince1970:current]
+							 : [NSDate dateWithTimeIntervalSinceNow:3600];
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		TGBusinessMessageViewController *strongSelf = weakSelf;
+		if (!strongSelf || action != TGDatePickerSheetActionDone || !picked.date)
+			return;
+		NSTimeInterval when = [picked.date timeIntervalSince1970];
+		if (field == 0)
+			strongSelf.startDate = when;
+		else
+			strongSelf.endDate = when;
+		[strongSelf refreshScreen];
+	};
+	[sheet showFromRect:anchor inView:self.tableView];
 }
 
 @end

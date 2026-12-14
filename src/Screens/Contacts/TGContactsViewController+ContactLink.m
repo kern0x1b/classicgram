@@ -160,9 +160,7 @@
 	if (tabBar) {
 		[sheet showFromTabBar:tabBar];
 	} else {
-		UIView *presentationHost = self.navigationController.view;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-						 inView:presentationHost];
+		[sheet showInView:self.navigationController.view];
 	}
 }
 

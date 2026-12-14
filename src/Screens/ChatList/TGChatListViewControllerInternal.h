@@ -61,6 +61,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSArray *sheetItems;
 @property (nonatomic, strong) NSDictionary *archiveSettings;
 @property (nonatomic, assign) CGPoint menuPoint;
+@property (nonatomic, assign) CGRect menuRowRect;
 @property (nonatomic, strong) NSMutableDictionary *listUnread;
 @property (nonatomic, strong) NSMutableSet *listUnreadIsNative;
 @property (nonatomic, assign) NSInteger folderLimit;

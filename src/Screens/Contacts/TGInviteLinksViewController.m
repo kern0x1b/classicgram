@@ -146,7 +146,7 @@
 	return @[ [self rowWithKind:@"action"
 						  title:[self shortLink:self.primaryLink]
 					   subtitle:nil
-						  extra:nil] ];
+						  extra:@{@"action": @"primary"}] ];
 }
 
 - (NSArray *)requestRows {
@@ -207,7 +207,7 @@
 		[rows addObject:[self rowWithKind:@"destructive"
 								   title:TGStr_InviteLink_DeleteAllRevokedLinks()
 								subtitle:nil
-								   extra:nil]];
+								   extra:@{@"action": @"deleteAllRevoked"}]];
 	return rows;
 }
 
