@@ -45,7 +45,7 @@
 #import "TGMessageService.h"
 #import "TGChatService.h"
 
-@implementation TGChatViewController (Data)
+@implementation TGChatViewController (MessageFacts)
 
 - (NSString *)quoteTextFor:(TGMessagePresentation *)m {
 	NSNumber *replyId = [m.replyId isKindOfClass:NSNumber.class] ? m.replyId : nil;
