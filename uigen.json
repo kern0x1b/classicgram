@@ -1,5 +1,6 @@
 {
   "prefix": "TG",
   "fidelityModule": "tokens.fidelity",
+  "plugins": "screens/plugins.json",
   "output": "build/generated/uigen_screens"
 }

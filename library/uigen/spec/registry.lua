@@ -1,8 +1,10 @@
 local reader = import("reader", {rootdir = os.scriptdir()})
 local checker = import("checker", {rootdir = os.scriptdir()})
 
-local ENTRY_KEYS = {"kind", "class", "factory", "args", "props", "children"}
+local ENTRY_KEYS = {"kind", "class", "factory", "args", "props", "children", "placement", "required", "events", "enums", "oneOf", "requires"}
 local REQUIRED_KEYS = {"kind", "class", "factory", "props", "children"}
+local PLACEMENTS = {row = true, tableHeader = true}
+local PRESENTS = {photoViewer = true}
 
 function load_plugins(file)
     local value = reader.plain(reader.read_literal_file(file))
@@ -34,6 +36,14 @@ local function factory_valid(factory, args)
     return rebuilt == factory and #labels_of(factory) == #args
 end
 
+local function is_choice(ptype)
+    return type(ptype) == "string" and ptype:sub(1, 7) == "choice:"
+end
+
+local function is_event(ptype)
+    return type(ptype) == "string" and ptype:sub(1, 6) == "event:"
+end
+
 function check_plugins(plugins, catalog, file)
     local errors = {}
     local kinds = {}
@@ -63,6 +73,10 @@ function check_plugins(plugins, catalog, file)
         if type(entry.class) ~= "string" or not entry.class:match("^[%a_][%w_]*$") then
             fail(where .. " class must be a class name")
         end
+        local placement = entry.placement or "row"
+        if not PLACEMENTS[placement] then
+            fail(where .. " placement is row or tableHeader")
+        end
         local args = entry.args or {}
         local props = {}
         for name, ptype in pairs(entry.props or {}) do
@@ -76,8 +90,42 @@ function check_plugins(plugins, catalog, file)
                 fail(where .. " arg " .. tostring(arg) .. " is not a prop")
             end
         end
+        local events = {}
+        for name, rule in pairs(entry.events or {}) do
+            if not is_event(props[name]) then
+                fail(where .. " event " .. tostring(name) .. " is not an event prop")
+            elseif type(rule) ~= "table" or type(rule.property) ~= "string" or not rule.property:match("^[%a_][%w_]*$") then
+                fail(where .. " event " .. tostring(name) .. " names a property")
+            elseif rule.presents ~= nil and not PRESENTS[rule.presents] then
+                fail(where .. " event " .. tostring(name) .. " presents is photoViewer")
+            end
+            events[name] = rule
+        end
+        local enums = {}
+        for name, rule in pairs(entry.enums or {}) do
+            if not is_choice(props[name]) then
+                fail(where .. " enum " .. tostring(name) .. " is not a choice prop")
+            elseif type(rule) ~= "table" or type(rule.values) ~= "table" then
+                fail(where .. " enum " .. tostring(name) .. " has no values")
+            end
+            enums[name] = rule
+        end
+        for _, group in ipairs(entry.oneOf or {}) do
+            for _, prop in ipairs(group) do
+                if not props[prop] then
+                    fail(where .. " oneOf names " .. tostring(prop) .. " which is not a prop")
+                end
+            end
+        end
+        for prop, others in pairs(entry.requires or {}) do
+            for _, other in ipairs(others) do
+                if not props[prop] or not props[other] then
+                    fail(where .. " requires " .. tostring(prop) .. " and " .. tostring(other) .. " are props")
+                end
+            end
+        end
         if type(kind) == "string" then
-            kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = args, props = props, children = entry.children, required = {}}
+            kinds[kind] = {kind = kind, class = entry.class, factory = entry.factory, args = args, props = props, children = entry.children, placement = placement, required = entry.required or {}, events = events, enums = enums, oneOf = entry.oneOf or {}, requires = entry.requires or {}}
         end
     end
     local merged = merged_catalog(catalog, kinds)
@@ -106,7 +154,7 @@ function merged_catalog(catalog, kinds)
         merged.kinds[name] = kind
     end
     for name, kind in pairs(kinds or {}) do
-        merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required}
+        merged.kinds[name] = {props = kind.props, children = kind.children, required = kind.required, placement = kind.placement}
     end
     return merged
 end

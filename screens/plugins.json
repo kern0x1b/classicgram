@@ -1,0 +1,49 @@
+{
+  "plugins": [
+    {
+      "kind": "ProfileHeader",
+      "class": "TGProfileHeaderData",
+      "factory": "profileHeaderWithVariant:",
+      "args": ["variant"],
+      "placement": "tableHeader",
+      "required": ["variant", "title"],
+      "props": {
+        "variant": "choice:user|group",
+        "userId": "number",
+        "chatId": "number",
+        "chat": "bool",
+        "title": "text",
+        "badge": "text",
+        "badgeTone": "choice:normal|accent|danger",
+        "badgeImage": "binding",
+        "badgeAnimation": "binding",
+        "detail": "text",
+        "status": "text",
+        "statusDate": "number",
+        "height": "number",
+        "ring": "bool",
+        "onAvatarPress": "event:none",
+        "onPhotoOpen": "event:none",
+        "onStatusPress": "event:none"
+      },
+      "events": {
+        "onAvatarPress": {"property": "avatarAction", "presents": "photoViewer"},
+        "onPhotoOpen": {"property": "photoAction", "presents": "photoViewer"},
+        "onStatusPress": {"property": "statusAction"}
+      },
+      "enums": {
+        "variant": {
+          "values": {"user": "TGProfileHeaderVariantUser", "group": "TGProfileHeaderVariantGroup"},
+          "fromBool": {"true": "TGProfileHeaderVariantGroup", "false": "TGProfileHeaderVariantUser"}
+        },
+        "badgeTone": {
+          "values": {"normal": "TGProfileBadgeToneNormal", "accent": "TGProfileBadgeToneAccent", "danger": "TGProfileBadgeToneDanger"},
+          "fromText": "TGProfileBadgeToneFromText"
+        }
+      },
+      "oneOf": [["userId", "chatId"]],
+      "requires": {"chat": ["userId", "chatId"]},
+      "children": "none"
+    }
+  ]
+}

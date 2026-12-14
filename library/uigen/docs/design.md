@@ -44,8 +44,8 @@ element tree. The subset is what the checker accepts: literal attributes, bindin
 with a file, line, column and the construct's name. TypeScript reads the same files through the emitted `.d.ts`.
 
 The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `TextInput`, `Segmented`, `SearchBar`,
-`Chips`, `Bar`, `AvatarPicker`, `ProfileHeader`, `PhotoViewer` and `Component` for a plugin. `parity.md` lists the
-features each element takes.
+`Chips`, `Bar`, `AvatarPicker`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
+a plugin, described in section 3.6. `parity.md` lists the features each element takes.
 
 ### 3.2 Contract
 
