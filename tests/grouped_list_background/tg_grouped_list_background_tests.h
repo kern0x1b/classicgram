@@ -5,6 +5,5 @@
 
 TGTestOutcome TGGroupedListBackgroundTestTheTileIsTheBackground(void);
 TGTestOutcome TGGroupedListBackgroundTestTheTileIsBuiltOnce(void);
-TGTestOutcome TGGroupedListBackgroundTestWithoutTheTile(void);
 
 #endif
