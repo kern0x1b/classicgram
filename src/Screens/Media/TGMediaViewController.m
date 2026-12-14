@@ -133,10 +133,10 @@
 			data.baseIndex = base;
 			data.recycler = self.recycler;
 			data.gridDelegate = self;
-			data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+			data.instantThumbnailProvider = ^UIImage *(TGMediaViewItem *item) {
 				return TGMediaMinithumbImage(item);
 			};
-			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
+			int64_t messageId = [self messageOfItem:self.items[base]].identifier;
 			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 			model.messageId = messageId;
 			model.sectionTitle = @"";
@@ -147,21 +147,20 @@
 		return models;
 	}
 
-	for (NSDictionary *item in self.items) {
-		NSString *detail = item[@"detail"];
-		NSString *mime = item[@"mime"];
-		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
+	for (TGMediaListItem *item in self.items) {
+		NSString *detail = item.detail;
+		NSString *mime = item.mime;
+		if (self.scope == TGMediaScopeFiles && mime.length) {
 			NSString *known = self.extensionCache[mime];
 			if (known.length)
 				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
 			else if (!known)
 				[self loadExtensionForMime:mime];
 		}
-		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
-		model.messageId = messageId;
+		model.messageId = item.message.identifier;
 		model.sectionTitle = @"";
-		model.title = item[@"title"];
+		model.title = item.title;
 		model.detail = detail;
 		model.isList = YES;
 		if (self.scope == TGMediaScopeLinks) {

@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGStoryService.h"
 #import "TGChannelsDerivation.h"
+#import "TGStoryGraph.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
 #import "TGLocalization.h"
@@ -10,7 +11,7 @@
 #import "TGTheme.h"
 
 @implementation TGStoryStatisticsViewController {
-	NSArray *_graphs;
+	NSArray<TGStoryGraph *> *_graphs;
 	NSMutableDictionary *_charts;
 	UILabel *_emptyLabel;
 	BOOL _loaded;
@@ -68,7 +69,7 @@
 								   }
 								   strongSelf->_emptyLabel.hidden = YES;
 								   [strongSelf buildCharts];
-								   for (NSDictionary *graph in strongSelf->_graphs)
+								   for (TGStoryGraph *graph in strongSelf->_graphs)
 									   [strongSelf loadGraphIfAsync:graph];
 							   }];
 }
@@ -76,8 +77,8 @@
 - (void)buildCharts {
 	CGFloat width = self.view.bounds.size.width;
 	CGFloat y = 12;
-	for (NSDictionary *graph in _graphs) {
-		NSString *title = graph[@"title"];
+	for (TGStoryGraph *graph in _graphs) {
+		NSString *title = graph.title;
 		UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(16, y, width - 32, 20)];
 		label.backgroundColor = [UIColor clearColor];
 		label.font = [UIFont boldSystemFontOfSize:15];
@@ -90,16 +91,15 @@
 				CGRectMake(8, y, width - 16, 140)];
 		chart.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		[self.view addSubview:chart];
-		if ([graph[@"key"] isKindOfClass:[NSString class]])
-			_charts[graph[@"key"]] = chart;
+		_charts[graph.key] = chart;
 		[self applyGraph:graph toChart:chart];
 		y += 156;
 	}
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)loadGraphIfAsync:(NSDictionary *)descriptor {
-	NSString *token = TGChannelsGraphToken(descriptor[@"graph"]);
+- (void)loadGraphIfAsync:(TGStoryGraph *)descriptor {
+	NSString *token = TGChannelsGraphToken(descriptor.graph);
 	if (!token.length)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -109,15 +109,15 @@
 										NSString *json = TGChannelsGraphJson(loaded);
 										if (!strongSelf || error || !json)
 											return;
-										TGStoryChartView *chart = strongSelf->_charts[descriptor[@"key"]];
+										TGStoryChartView *chart = strongSelf->_charts[descriptor.key];
 										if (!chart)
 											return;
 										[strongSelf applyGraphJson:json toChart:chart];
 									}];
 }
 
-- (void)applyGraph:(NSDictionary *)descriptor toChart:(TGStoryChartView *)chart {
-	NSString *json = TGChannelsGraphJson(descriptor[@"graph"]);
+- (void)applyGraph:(TGStoryGraph *)descriptor toChart:(TGStoryChartView *)chart {
+	NSString *json = TGChannelsGraphJson(descriptor.graph);
 	if (json.length)
 		[self applyGraphJson:json toChart:chart];
 }

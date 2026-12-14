@@ -13,6 +13,13 @@
 #import "TDLib.h"
 #import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryAlbum.h"
+#import "TGStoryRow.h"
+#import "TGStoryForward.h"
+#import "TGStoryHiddenPoster.h"
+#import "TGStoryViewer.h"
+#import "TGStoryGraph.h"
+#import "TGNotificationException.h"
 #import "TGStoryService.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
@@ -69,7 +76,7 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 @interface TGClient (StoriesInternal)
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions;
 - (void)handleFoundStories:(TDFoundStories *)result
 					 error:(TDError *)error
 				completion:(void (^)(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error))completion;
@@ -128,33 +135,17 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGStoryViewer *> *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
+	NSMutableArray<TGStoryViewer *> *out = [NSMutableArray array];
 	for (TDStoryInteraction *one in interactions) {
 		int64_t actorId = TGStorySenderIdOf(one.actorId);
-		NSString *kind = @"view";
-		switch (one.type.kind) {
-			case TDStoryInteractionTypeKindStoryInteractionTypeForward:
-				kind = @"forward";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
-				kind = @"repost";
-				break;
-			case TDStoryInteractionTypeKindStoryInteractionTypeView:
-			case TDStoryInteractionTypeKindUnknown:
-				break;
-		}
 		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]
 			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType
 			: nil;
-		[out addObject:@{
-			@"id" : @(actorId),
-			@"name" : TGStorySenderName(self, actorId),
-			@"date" : @(one.interactionDate),
-			@"emoji" : TGStoryReactionEmojiOf(reaction),
-			@"kind" : kind,
-			@"blocked" : @(one.blockList != nil),
-		}];
+		[out addObject:[[TGStoryViewer alloc] initWithActorId:actorId
+														 name:TGStorySenderName(self, actorId)
+														emoji:TGStoryReactionEmojiOf(reaction)
+														 date:one.interactionDate]];
 	}
 	return out;
 }
@@ -163,7 +154,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetStoryInteractions alloc] initWithStoryId:(int32_t)storyId
 																 query:@""
@@ -189,7 +180,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 			  sortMode:(TGStoryViewerSortMode)sortMode
 				offset:(NSString *)offset
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
+			completion:(void (^)(NSArray<TGStoryViewer *> *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatStoryInteractions alloc] initWithStoryPosterChatId:chatId
 																			 storyId:(int32_t)storyId
@@ -246,7 +237,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *, NSString *, TDError *))completion {
+				   completion:(void (^)(NSArray<TGStoryForward *> *, NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetStoryPublicForwards alloc] initWithStoryPosterChatId:chatId
 																		   storyId:(int32_t)storyId
 																			offset:TGStoryText(offset)
@@ -258,32 +249,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDPublicForward *forward in result.forwards) {
-				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					NSDictionary *story = TGStoryPresentation(((TDPublicForwardStory *)forward).story);
-					if (!story)
-						continue;
-					[out addObject:@{
-						@"chatId" : story[@"chatId"],
-						@"title" : @"",
-						@"date" : story[@"date"],
-						@"isStory" : @YES,
-						@"storyId" : story[@"id"],
-					}];
-					continue;
-				}
-				TDMessage *message = ((TDPublicForwardMessage *)forward).message;
-				if (!message)
-					continue;
-				[out addObject:@{
-					@"chatId" : @(message.chatId),
-					@"title" : @"",
-					@"date" : @(message.date),
-					@"isStory" : @NO,
-				}];
-			}
-			completion(out, result.nextOffset, nil);
+			completion([TGStoryForward forwardsOfPublicForwards:result.forwards], result.nextOffset, nil);
 		}];
 }
 
@@ -438,13 +404,13 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 #pragma mark - privacy
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(NSArray *)userIds {
 	[self setStory:storyId privacy:privacy userIds:userIds completion:nil];
 }
 
 - (void)setStory:(NSInteger)storyId
-		 privacy:(NSString *)privacy
+		 privacy:(TGStoryPrivacy)privacy
 		 userIds:(NSArray *)userIds
 	  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetStoryPrivacySettings alloc] initWithStoryId:(int32_t)storyId
@@ -455,7 +421,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray<TGStoryHiddenPoster *> *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListStories alloc] init]
 																	  offset:0
@@ -467,17 +433,15 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGStoryHiddenPoster *> *out = [NSMutableArray array];
 			for (TDMessageSender *sender in result.senders) {
 				int64_t senderId = TGStorySenderIdOf(sender);
 				if (!senderId)
 					continue;
 				BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
-				[out addObject:@{
-					@"id" : @(senderId),
-					@"isChat" : @(isChat),
-					@"name" : TGStorySenderName(weakSelf, senderId),
-				}];
+				[out addObject:[[TGStoryHiddenPoster alloc] initWithSenderId:senderId
+																	  isChat:isChat
+																	   name:TGStorySenderName(weakSelf, senderId)]];
 			}
 			completion(out, nil);
 		}];
@@ -524,7 +488,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryRow rowsOfStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -542,7 +506,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories),
+			completion([TGStoryRow rowsOfStories:result.stories],
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
 }
@@ -563,7 +527,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray<TGStoryAlbum *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatStoryAlbums alloc] initWithChatId:chatId]
 		typedCompletion:^(TDStoryAlbums *result, TDError *error) {
 			if (!completion)
@@ -572,13 +536,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDStoryAlbum *album in result.albums) {
-				NSDictionary *flat = TGStoryAlbumPresentation(album);
-				if (flat)
-					[out addObject:flat];
-			}
-			completion(out, nil);
+			completion([TGStoryAlbum albumsOfStoryAlbums:result.albums], nil);
 		}];
 }
 
@@ -612,7 +570,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
+			completion([TGStoryRow rowsOfStories:result.stories], result.totalCount, nil);
 		}];
 }
 
@@ -627,7 +585,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		completion(nil, nil, 0, error);
 		return;
 	}
-	completion(TGStoriesPresentation(result.stories), result.nextOffset, result.totalCount, nil);
+	completion([TGStoryRow rowsOfStories:result.stories], result.nextOffset, result.totalCount, nil);
 }
 
 - (void)searchStoriesWithTag:(NSString *)tag
@@ -691,13 +649,15 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *graphs = [NSMutableArray array];
-			NSDictionary *interaction = TGStoryGraphEntry(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
-				result.storyInteractionGraph);
+			NSMutableArray<TGStoryGraph *> *graphs = [NSMutableArray array];
+			TGStoryGraph *interaction = [TGStoryGraph graphWithKey:@"story_interaction_graph"
+															 title:TGStr_Stats_ViewsAndShares()
+															 graph:result.storyInteractionGraph];
 			if (interaction)
 				[graphs addObject:interaction];
-			NSDictionary *reaction = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions",
-				result.storyReactionGraph);
+			TGStoryGraph *reaction = [TGStoryGraph graphWithKey:@"story_reaction_graph"
+														  title:@"Reactions"
+														  graph:result.storyReactionGraph];
 			if (reaction)
 				[graphs addObject:reaction];
 			completion(graphs, nil);
@@ -746,12 +706,10 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGNotificationException *> *out = [NSMutableArray array];
 			for (NSNumber *chatId in result.chatIds) {
-				[out addObject:@{
-					@"id" : chatId,
-					@"title" : TGStorySenderName(weakSelf, chatId.longLongValue),
-				}];
+				[out addObject:[TGNotificationException storyExceptionWithChatId:chatId.longLongValue
+																		   title:TGStorySenderName(weakSelf, chatId.longLongValue)]];
 			}
 			completion(out, nil);
 		}];

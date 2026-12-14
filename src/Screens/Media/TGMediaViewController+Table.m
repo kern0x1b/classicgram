@@ -7,7 +7,7 @@
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item) {
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item) {
 	NSData *bytes = TGMediaMinithumbForItem(item).data;
 	if (bytes.length == 0)
 		return nil;
@@ -36,22 +36,22 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 
 @implementation TGMediaViewController (Table)
 
-- (NSDictionary *)itemWithMessageId:(int64_t)messageId {
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+- (id)itemWithMessageId:(int64_t)messageId {
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return item;
 	}
 	return nil;
 }
 
 - (void)openItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaListItem *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self openItem:item];
 }
 
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaListItem *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self showDetailsForItem:item];
 }
@@ -143,7 +143,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	if (index >= (NSInteger)self.items.count)
 		index = (NSInteger)self.items.count - 1;
 
-	NSString *month = TGMediaMonthForDate(((TDMessage *)self.items[index][@"message"]).date);
+	NSString *month = TGMediaMonthForDate([self messageOfItem:self.items[index]].date);
 	if (month.length == 0)
 		return;
 

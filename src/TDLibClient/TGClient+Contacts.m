@@ -317,7 +317,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 }
 
 - (void)checkUsernameAvailable:(NSString *)username
-					completion:(void (^)(NSString *, TDError *))completion {
+					completion:(void (^)(TDCheckChatUsernameResult *, TDError *))completion {
 	[self sendFunction:[[TDCheckChatUsername alloc] initWithChatId:[self savedMessagesChatId] username:username]
 		typedCompletion:^(TDCheckChatUsernameResult *result, TDError *error) {
 			if (!completion)
@@ -326,12 +326,11 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 				completion(nil, error);
 				return;
 			}
-			NSString *status = TGContactUsernameStatus(result.kind);
-			if (!status) {
+			if (result.kind == TDCheckChatUsernameResultKindUnknown) {
 				completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
 				return;
 			}
-			completion(status, nil);
+			completion(result, nil);
 		}];
 }
 

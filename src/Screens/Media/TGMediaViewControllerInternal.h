@@ -4,11 +4,13 @@
 #import "TGMediaTileView.h"
 #import "TGMediaGridCell.h"
 #import "TGMediaGridRowData.h"
+#import "TGMediaListItem.h"
+#import "TGMediaViewItem.h"
 #import "TGTableHostedViewData.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item);
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item);
 
 @class TDMessage;
 @class TGClient;
@@ -27,13 +29,11 @@ CGFloat TGMediaStatusBarInset(void);
 
 UIImage *TGMediaPauseGlyph(CGSize size);
 CGFloat TGMediaFullScreenWidth(void);
-NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale);
-TDPhoto *TGMediaPhotoForItem(NSDictionary *item);
-NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale);
-NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
-	int32_t duration, NSString *fileType);
-TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item);
-NSDictionary *TGMediaItemFromMessage(NSDictionary *message);
+TDPhoto *TGMediaPhotoForItem(TGMediaViewItem *item);
+int32_t TGMediaPhotoFileIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
+NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
+TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item);
+TGMediaViewItem *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
 NSString *TGMediaFilterForScope(NSInteger scope);
 BOOL TGMediaScopeIsGrid(NSInteger scope);
@@ -41,11 +41,8 @@ NSString *TGMediaEmptyTextForScope(NSInteger scope);
 NSString *TGMediaMonthForDate(NSInteger date);
 NSString *TGMediaDayForDate(NSInteger date);
 NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page);
-NSMutableDictionary *TGMediaDocumentFields(TDDocument *document);
-NSMutableDictionary *TGMediaAudioFields(TDAudio *audio);
-NSMutableDictionary *TGMediaLinkFields(TDMessageContent *content);
-NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content);
-NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
+NSString *TGMediaSenderName(TDMessage *message);
+TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
 
 @interface TGMediaViewController () <UIDocumentInteractionControllerDelegate>
 
@@ -95,13 +92,14 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 - (void)prependMatchedMessage:(TDMessage *)message scope:(NSInteger)scope;
 - (void)refreshDownloadsBanner;
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId;
+- (TDMessage *)messageOfItem:(id)item;
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message;
 
 @end
 
 @interface TGMediaViewController (Table) <TGMediaGridCellDelegate>
 
-- (NSDictionary *)itemWithMessageId:(int64_t)messageId;
+- (id)itemWithMessageId:(int64_t)messageId;
 - (void)openItemWithMessageId:(int64_t)messageId;
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId;
 - (void)openChatFocusingMessage:(int64_t)messageId;
@@ -112,7 +110,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @interface TGMediaViewController (Actions)
 
 - (void)loadExtensionForMime:(NSString *)mime;
-- (void)openItem:(NSDictionary *)item;
-- (void)showDetailsForItem:(NSDictionary *)item;
+- (void)openItem:(TGMediaListItem *)item;
+- (void)showDetailsForItem:(TGMediaListItem *)item;
 
 @end

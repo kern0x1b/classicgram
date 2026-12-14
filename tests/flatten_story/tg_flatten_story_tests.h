@@ -3,25 +3,7 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenStoryTestAreaFlattensLocation(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensVenue(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensReaction(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensMessage(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void);
-TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void);
-TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void);
 
-TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensRepostedStory(void);
-TGTestOutcome TGFlattenStoryTestFlattensStoryWithAreas(void);
-TGTestOutcome TGFlattenStoryTestMissingIdReturnsNil(void);
-TGTestOutcome TGFlattenStoryTestArrayDropsInvalidEntries(void);
-
-TGTestOutcome TGFlattenStoryTestAlbumFlattensValid(void);
-TGTestOutcome TGFlattenStoryTestAlbumMissingIdReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestErrorTextFloodWaitBoundaries(void);
 TGTestOutcome TGFlattenStoryTestErrorTextKnownCodes(void);
@@ -31,14 +13,11 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void);
 
-TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void);
-TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 
 TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void);
-TGTestOutcome TGFlattenStoryTestFlattenCarriesTheAlbumPermission(void);
 
 #endif

@@ -481,7 +481,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 - (void)presentOptions {
 	_options = [[TGStoryPostOptions alloc] init];
 	_options.preview = _preview;
-	_options.privacy = @"everyone";
+	_options.privacy = TGStoryPrivacyEveryone;
 	_options.period = TGStoryPeriodDay;
 	_options.toProfile = NO;
 	_options.premium = [TGAccountInfoService isPremiumAccount];
@@ -534,7 +534,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	_options.chatTitle = (_chats.count > 1) ? [self titleForChat:_asChatId] : nil;
 	_options.showsPrivacy = TGStoryComposerShowsPrivacyForChat(_asChatId);
 	if (!_options.showsPrivacy) {
-		_options.privacy = @"everyone";
+		_options.privacy = TGStoryPrivacyEveryone;
 		_options.userIds = nil;
 	}
 	[_options refreshScreen];
@@ -573,7 +573,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 									duration:_duration
 									  asChat:_asChatId
 									 caption:(_options.caption)
-			privacy:(_options.privacy ?: @"everyone")
+			privacy:_options.privacy
 			userIds:_options.userIds
 								activePeriod:_options.period
 									   areas:_options.areas
@@ -586,7 +586,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	[TGStoryService postPhotoStoryAtPath:_path
 								  asChat:_asChatId
 								 caption:(_options.caption)
-		privacy:(_options.privacy ?: @"everyone")
+		privacy:_options.privacy
 		userIds:_options.userIds
 							activePeriod:_options.period
 								   areas:_options.areas

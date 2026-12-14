@@ -19,14 +19,18 @@ static NSString *TGStoryPeriodTitle(NSInteger seconds) {
 	return TGStr_MessageTimer_Hours(hours);
 }
 
-static NSString *TGStoryPrivacyTitle(NSString *privacy) {
-	if ([privacy isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([privacy isEqualToString:@"closeFriends"])
-		return TGStr_Story_Privacy_CategoryCloseFriends();
-	if ([privacy isEqualToString:@"selected"])
-		return TGStr_Story_Privacy_CategorySelectedContacts();
-	return TGStr_Story_Privacy_CategoryEveryone();
+static NSString *TGStoryPrivacyTitle(TGStoryPrivacy privacy) {
+	switch (privacy) {
+		case TGStoryPrivacyEveryone:
+			return TGStr_Story_Privacy_CategoryEveryone();
+		case TGStoryPrivacyContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGStoryPrivacyCloseFriends:
+			return TGStr_Story_Privacy_CategoryCloseFriends();
+		case TGStoryPrivacySelected:
+			return TGStr_Story_Privacy_CategorySelectedContacts();
+	}
+	return nil;
 }
 
 @interface TGStoryPostOptions () <TGStoryPostOptionsBridge>
@@ -72,7 +76,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 }
 
 - (NSString *)privacyDetail {
-	return [self.privacy isEqualToString:@"selected"]
+	return self.privacy == TGStoryPrivacySelected
 		? TGStr_Story_ContextPrivacy_LabelOnlySelected((NSInteger)self.userIds.count)
 		: TGStoryPrivacyTitle(self.privacy);
 }
@@ -204,51 +208,52 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 			TGStr_PrivacySettings_LastSeenContacts(),
 			TGStr_Story_Privacy_CategoryCloseFriends(),
 			TGStr_Story_Privacy_CategorySelectedContacts(), nil];
-	NSArray *values = [NSArray arrayWithObjects:
-			@"everyone", @"contacts", @"closeFriends", @"selected", nil];
-
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
-	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
-										action:@"cancel"
-										  type:TGActionSheetActionTypeCancel];
-	[actions addObject:cancelAction];
+	const TGStoryPrivacy values[] = { TGStoryPrivacyEveryone, TGStoryPrivacyContacts, TGStoryPrivacyCloseFriends, TGStoryPrivacySelected };
 
 	__weak TGStoryPostOptions *weakSelf = self;
+	void (^choose)(TGStoryPrivacy) = ^(TGStoryPrivacy chosen) {
+		TGStoryPostOptions *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (chosen != TGStoryPrivacySelected) {
+			NSArray *kept = TGStoryAudienceExceptionsAfterChange(strongSelf.privacy, chosen, strongSelf.userIds);
+			strongSelf.privacy = chosen;
+			strongSelf.userIds = kept;
+			[strongSelf refreshScreen];
+			return;
+		}
+		[TGStoryContactPicker presentFrom:strongSelf
+									title:TGStr_Story_Privacy_CategorySelectedContacts()
+							  preselected:strongSelf.userIds
+								   picked:^(NSArray *userIds) {
+									   TGStoryPostOptions *innerSelf = weakSelf;
+									   if (innerSelf == nil || userIds.count == 0)
+										   return;
+									   innerSelf.privacy = TGStoryPrivacySelected;
+									   innerSelf.userIds = userIds;
+									   [innerSelf refreshScreen];
+								   }];
+	};
+
+	NSMutableArray *actions = [[NSMutableArray alloc] init];
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		TGStoryPrivacy chosen = values[i];
+		TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:titles[i] action:nil];
+		action.handler = ^{
+			choose(chosen);
+		};
+		[actions addObject:action];
+	}
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+														   action:nil
+															 type:TGActionSheetActionTypeCancel]];
+
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Story_Context_Privacy()
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoryPostOptions *strongSelf = weakSelf;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (strongSelf == nil || index == NSNotFound)
-							 return;
-						 NSString *chosen = [values objectAtIndex:index];
-						 if (![chosen isEqualToString:@"selected"]) {
-							 NSArray *kept = TGStoryAudienceExceptionsAfterChange(strongSelf.privacy,
-								 chosen, strongSelf.userIds);
-							 strongSelf.privacy = chosen;
-							 strongSelf.userIds = kept;
-							 [strongSelf refreshScreen];
-							 return;
-						 }
-						 [TGStoryContactPicker presentFrom:strongSelf
-													 title:TGStr_Story_Privacy_CategorySelectedContacts()
-											   preselected:strongSelf.userIds
-													 picked:^(NSArray *userIds) {
-													 TGStoryPostOptions *innerSelf = weakSelf;
-													 if (innerSelf == nil || userIds.count == 0)
-														 return;
-													 innerSelf.privacy = @"selected";
-													 innerSelf.userIds = userIds;
-													 [innerSelf refreshScreen];
-												 }];
-					 }
-						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+					 actionBlock:nil
+						  target:nil];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"privacy"] inView:self.tableView];
 }
 
 - (void)changePrivacyExceptions {
@@ -272,45 +277,44 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 		[NSNumber numberWithInteger:TGStoryPeriodDay],
 		[NSNumber numberWithInteger:TGStoryPeriodTwoDays], nil];
 
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	NSMutableArray *titles = [[NSMutableArray alloc] init];
-	for (NSNumber *value in values) {
-		NSString *title = TGStoryPeriodTitle([value integerValue]);
-		[titles addObject:title];
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
-	}
-	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
-										action:@"cancel"
-										  type:TGActionSheetActionTypeCancel];
-	[actions addObject:cancelAction];
-
 	__weak TGStoryPostOptions *weakSelf = self;
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Story_Editor_ExpirationText()
-						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoryPostOptions *strongSelf = weakSelf;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (strongSelf == nil || index == NSNotFound)
-							 return;
-						 NSInteger chosen = [[values objectAtIndex:index] integerValue];
-						 if (chosen != TGStoryPeriodDay && !strongSelf.premium) {
-							 TGAlertView *premiumAlert = [TGAlertView alloc];
-							 premiumAlert = [premiumAlert initWithTitle:nil
-																message:TGStr_Story_Editor_TooltipPremiumExpiration()
-														  cancelButtonTitle:TGStr_Common_OK()
-															  okButtonTitle:nil
-															completionBlock:nil];
-							 [premiumAlert show];
-							 return;
-						 }
-						 strongSelf.period = chosen;
-						 [strongSelf refreshScreen];
-					 }
-						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	void (^choose)(NSInteger) = ^(NSInteger chosen) {
+		TGStoryPostOptions *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (chosen != TGStoryPeriodDay && !strongSelf.premium) {
+			TGAlertView *premiumAlert = [TGAlertView alloc];
+			premiumAlert = [premiumAlert initWithTitle:nil
+											   message:TGStr_Story_Editor_TooltipPremiumExpiration()
+									 cancelButtonTitle:TGStr_Common_OK()
+										 okButtonTitle:nil
+									   completionBlock:nil];
+			[premiumAlert show];
+			return;
+		}
+		strongSelf.period = chosen;
+		[strongSelf refreshScreen];
+	};
+
+	NSMutableArray *actions = [[NSMutableArray alloc] init];
+	for (NSNumber *value in values) {
+		NSInteger chosen = [value integerValue];
+		TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:TGStoryPeriodTitle(chosen) action:nil];
+		action.handler = ^{
+			choose(chosen);
+		};
+		[actions addObject:action];
+	}
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+														   action:nil
+															 type:TGActionSheetActionTypeCancel]];
+
+	TGActionSheet *sheet = [[TGActionSheet alloc]
+		initWithTitle:TGStr_Story_Editor_ExpirationText()
+			  actions:actions
+		  actionBlock:nil
+			   target:nil];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"period"] inView:self.tableView];
 }
 
 - (void)editAreas {
