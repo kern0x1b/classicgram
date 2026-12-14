@@ -1,11 +1,22 @@
 #import "TDLib.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+ChatStore.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+Contacts.h"
+#import "TGClient+Forums.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGChatManagementDerivation.h"
+#import "TGGroupService.h"
+#import "TGClient+ChatState.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGFlattenChatManagement.h"
 #import "TGAppSettingsBackground.h"
 #import "TGStrings.h"
+#import "TGLocalization.h"
+#import "TGSecretChatService.h"
+#import "TGSecretChatDerivation.h"
 
 static TDError *TGChatServiceUnknownError(void) {
 	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
@@ -52,6 +63,37 @@ static TDError *TGChatServiceUnknownError(void) {
 	[self setMessageSenderOkWithChatId:chatId messageSenderId:sender completion:^(__unused BOOL ok, TDError *error) {
 		if (completion)
 			completion(error);
+	}];
+}
+
++ (void)secretChatStatusForChat:(int64_t)chatId
+					 completion:(void (^)(NSString *status, TDError *error))completion {
+	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		switch (TGSecretChatStatusForState(secret.state.kind, secret.isOutbound)) {
+			case TGSecretChatStatusNone:
+				completion(nil, nil);
+				return;
+			case TGSecretChatStatusRejected:
+				completion(TGStr_DialogList_EncryptionRejected(), nil);
+				return;
+			case TGSecretChatStatusAwaitingEncryption: {
+				NSString *name = [[TGClient shared] nameForUserId:secret.userId];
+				completion(TGStr_DialogList_AwaitingEncryption(name.length ? name : TGStr_Notification_UnknownUserListLowercase()), nil);
+				return;
+			}
+			case TGSecretChatStatusProcessing:
+				completion(TGStr_DialogList_EncryptionProcessing(), nil);
+				return;
+			case TGSecretChatStatusUnknown:
+				completion(nil, TGSecretChatFailure());
+				return;
+		}
 	}];
 }
 
@@ -112,6 +154,141 @@ static TDError *TGChatServiceUnknownError(void) {
 	}
 	TDInputBackgroundLocal *background = [[TDInputBackgroundLocal alloc] initWithBackground:[[TDInputFileLocal alloc] initWithPath:path]];
 	[self setChatBackgroundWithChatId:chatId background:background type:[[TDBackgroundTypeWallpaper alloc] initWithIsBlurred:blurred isMoving:NO] onlyForSelf:onlyForSelf completion:completion];
+}
+
+#pragma mark - send gate
+
+static TDError *TGSendGateFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
+}
+
+static int64_t TGSendGateSupergroupId(TDChat *chat) {
+	if (chat.type.kind != TDChatTypeKindChatTypeSupergroup)
+		return 0;
+	return ((TDChatTypeSupergroup *)chat.type).supergroupId;
+}
+
++ (void)canSendInChat:(int64_t)chatId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion {
+	TGClient *client = [TGClient shared];
+	[client sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(NO, NO, nil, 0, YES, NO, error);
+			return;
+		}
+		TDChatType *type = chat.type;
+		BOOL isChannel = type.kind == TDChatTypeKindChatTypeSupergroup && ((TDChatTypeSupergroup *)type).isChannel;
+
+		if (type.kind == TDChatTypeKindChatTypePrivate) {
+			int64_t peerUserId = ((TDChatTypePrivate *)type).userId;
+			[client isUserBlocked:peerUserId completion:^(BOOL blocked, TDError *blockError) {
+				if (blockError) {
+					completion(NO, NO, nil, 0, YES, NO, blockError);
+					return;
+				}
+				completion(!blocked, NO, !blocked ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
+			}];
+			return;
+		}
+
+		if (type.kind == TDChatTypeKindChatTypeSecret) {
+			[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *secretError) {
+				if (secretError) {
+					completion(NO, NO, nil, 0, YES, NO, secretError);
+					return;
+				}
+				BOOL canSend = secret.state.kind == TDSecretChatStateKindSecretChatStateReady;
+				completion(canSend, NO, canSend ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
+			}];
+			return;
+		}
+
+		[client myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
+			if (rightsError) {
+				completion(NO, isChannel, nil, 0, YES, NO, rightsError);
+				return;
+			}
+			if (TGChatMemberIsOwner(status)) {
+				completion(YES, isChannel, TGChatAllPermissions(), 0, YES, NO, nil);
+				return;
+			}
+			if (TGChatMemberIsAdministrator(status)) {
+				BOOL canSend = isChannel ? TGChatMemberRights(status).canPostMessages : YES;
+				completion(canSend, isChannel, canSend ? TGChatAllPermissions() : nil, 0, YES, NO, nil);
+				return;
+			}
+
+			BOOL isMember = TGChatMemberIsMember(status);
+			int64_t myId = [client.me[@"id"] longLongValue];
+			[TGGroupService permissionsOfUser:myId
+								 inGroup:chatId
+							  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
+								  if (permissionsError) {
+									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
+									  return;
+								  }
+								  BOOL canSend = [[permissions flagDictionary][@"can_send_basic_messages"] boolValue];
+								  int64_t supergroupId = TGSendGateSupergroupId(chat);
+								  if (!isChannel && supergroupId) {
+									  [client sendFunction:[[TDGetSupergroupFullInfo alloc]
+																  initWithSupergroupId:supergroupId]
+											  typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+												  if (fullError) {
+													  completion(NO, isChannel, nil, 0, isMember, NO, fullError);
+													  return;
+												  }
+												  [client recordSlowModeDelay:full.slowModeDelay forChat:chatId];
+												  completion(canSend, isChannel, nil,
+													  TGChatSlowModeSecondsLeft(full.slowModeDelayExpiresIn), isMember, NO, nil);
+											  }];
+									  return;
+								  }
+								  [client recordSlowModeDelay:0 forChat:chatId];
+								  completion(canSend, isChannel, nil, 0, isMember, NO, nil);
+							  }];
+		}];
+	}];
+}
+
++ (void)canSendInChat:(int64_t)chatId
+				topic:(int64_t)topicId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion {
+	TGClient *client = [TGClient shared];
+	BOOL isForum = [client isForumChat:[client chatForId:chatId]];
+	if (topicId == 0 || !isForum) {
+		[self canSendInChat:chatId completion:completion];
+		return;
+	}
+
+	[client forumTopic:(int32_t)topicId inChat:chatId completion:^(TDForumTopic *topic, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(NO, NO, nil, 0, YES, NO, error);
+			return;
+		}
+		BOOL topicClosed = topic.info.isClosed;
+		BOOL topicIsOutgoing = topic.info.isOutgoing;
+		[client myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
+			if (rightsError) {
+				if (completion)
+					completion(NO, NO, nil, 0, YES, NO, rightsError);
+				return;
+			}
+			BOOL canManageTopics = TGChatMemberIsOwner(status) || TGChatMemberRights(status).canManageTopics;
+			[self canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL unusedTopicClosed, TDError *sendError) {
+				if (sendError) {
+					if (completion)
+						completion(NO, isChannel, permissions, slowModeSecondsRemaining, isMember, NO, sendError);
+					return;
+				}
+				BOOL canSendDespiteClosed = !topicClosed || topicIsOutgoing || canManageTopics;
+				if (completion)
+					completion(canSend && canSendDespiteClosed, isChannel, permissions, slowModeSecondsRemaining, isMember, topicClosed, nil);
+			}];
+		}];
+	}];
 }
 
 @end

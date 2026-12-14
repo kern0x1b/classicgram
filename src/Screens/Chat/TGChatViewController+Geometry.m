@@ -16,6 +16,8 @@
 #import "TGPerfLogging.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatLayoutContext.h"
+#import "Layout/TGMessageLayoutBuilder+Private.h"
 #import "TGClient.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"
@@ -343,16 +345,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 }
 
 - (CGFloat)bubbleWidthBudget {
-	if (!TGChatIsPad())
-		return kBubbleMaxW;
-
-	CGFloat width = self.table ? self.table.bounds.size.width : 0;
-	if (width < 1)
-		width = self.view.bounds.size.width;
-	if (width <= kBubbleReferenceWidth)
-		return kBubbleMaxW;
-
-	return floor(width * (kBubbleBudgetAtReference / kBubbleReferenceWidth)) - kBubbleTailOverhang;
+	return TGMessageLayoutBubbleWidthBudget([self tg_buildLayoutContext]);
 }
 
 - (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m {
@@ -856,9 +849,9 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 
 - (CGFloat)mediaMaxSide {
 	CGFloat budget = [self bubbleWidthBudget];
-	if (budget <= kBubbleMaxW)
+	if (budget <= kMessageLayoutBubbleMaxW)
 		return kImageMax;
-	return floor(kImageMax * budget / kBubbleMaxW);
+	return floor(kImageMax * budget / kMessageLayoutBubbleMaxW);
 }
 
 - (CGSize)drawnSizeForImageSize:(CGSize)source {

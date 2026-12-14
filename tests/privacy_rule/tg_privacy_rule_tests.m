@@ -1,6 +1,6 @@
 #import "tg_privacy_rule_tests.h"
 #import "TDFixtures.h"
-#import "../../src/Model/TGPrivacyRule.h"
+#import "../../src/Wire/Flatten/TGPrivacyRule.h"
 #import "TDUserPrivacySettingRule.h"
 #import "TDUserPrivacySettingRuleAllowAll.h"
 #import "TDUserPrivacySettingRuleAllowUsers.h"

@@ -1,5 +1,6 @@
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGUpgradedGiftInfoListBridge.h"
+#import "TGDateUtils.h"
 #import "TGUpgradedGiftInfoFields.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
@@ -54,7 +55,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 - (NSString *)formattedDate:(long long)timestamp {
 	if (timestamp <= 0)
 		return nil;
-	return [NSDateFormatter localizedStringFromDate:
+	return [TGDateUtils localizedStringFromDate:
 			[NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)timestamp]
 										  dateStyle:NSDateFormatterMediumStyle
 										  timeStyle:NSDateFormatterNoStyle];

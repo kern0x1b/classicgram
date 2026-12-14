@@ -330,6 +330,7 @@ NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 	_pendingOffset = seconds;
 	NSInteger token = ++_token;
 	[TGMusicPlayerDidStart postObject:nil];
+	[TGMusicPlayerBarRequested postObject:self];
 	[self postStateChanged];
 
 	long long fileId = [track[TGMusicTrackFileId] longLongValue];
@@ -538,6 +539,7 @@ NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 	_externalCount = 1;
 
 	[TGMusicPlayerDidStart postObject:nil];
+	[TGMusicPlayerBarRequested postObject:self];
 	[self clearNowPlaying];
 	[self postStateChanged];
 }

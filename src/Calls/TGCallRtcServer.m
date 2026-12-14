@@ -1,4 +1,6 @@
 #import "TGCallRtcServer.h"
+#import "TGCallsEngineLoader.h"
+#import "TGCallsEngineSession.h"
 #import "TDLib.h"
 
 static NSString *const TGCallReflectorLogin = @"reflector";
@@ -22,6 +24,14 @@ static NSArray<NSString *> *TGCallServerHosts(TDCallServer *server) {
 }
 
 @implementation TGCallRtcServer
+
++ (NSArray *)libraryVersions {
+	return [TGCallsEngineClass() libraryVersions] ?: @[];
+}
+
++ (int32_t)maxLayer {
+	return [TGCallsEngineClass() maxLayer];
+}
 
 - (instancetype)initWithIdentifier:(NSInteger)identifier
 							  host:(NSString *)host

@@ -45,9 +45,7 @@ UIImage *TGReactionScaledIcon(UIImage *image, CGFloat side) {
 	if (target.width < 1.0f || target.height < 1.0f)
 		return nil;
 
-	CGFloat scale = 1.0f;
-	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
-		scale = [[UIScreen mainScreen] scale];
+	CGFloat scale = [UIScreen mainScreen].scale;
 
 	UIImage *result = TGRenderImage(target, NO, scale, ^{
 		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];

@@ -59,14 +59,6 @@
 static const CGFloat kLoginStatusBarHeight = 20.0f;
 static const CGFloat kLoginNavigationBarHeight = 44.0f;
 
-static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
-	BOOL wide = screenSize.width >= 768.0f;
-	BOOL portrait = screenSize.height >= screenSize.width;
-	if (wide)
-		return portrait ? 264.0f : 352.0f;
-	return portrait ? 216.0f : 162.0f;
-}
-
 - (void)layoutInterface {
 	CGSize screenSize = [UIScreen mainScreen].bounds.size;
 	if (UIInterfaceOrientationIsLandscape(self.interfaceOrientation)) {
@@ -74,8 +66,7 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 		screenSize.width = screenSize.height;
 		screenSize.height = swap;
 	}
-	CGFloat keyboard = self.keyboardHeight > 0 ? self.keyboardHeight
-												: TGLoginEstimatedKeyboardHeight(screenSize);
+	CGFloat keyboard = self.keyboardHeight;
 	CGSize viewSize = CGSizeMake(screenSize.width,
 		screenSize.height - kLoginStatusBarHeight - kLoginNavigationBarHeight - keyboard);
 

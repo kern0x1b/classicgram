@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGChatFolderDerivation.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGUnreadSummary.h"
 #import "TDError.h"
@@ -38,7 +39,6 @@
 #import "TGSearchViewController.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
@@ -978,10 +978,11 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
 								   completion:^(TDError *error) {
-									   (void)error;
 									   TGChatListViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
+									   if (error)
+										   [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									   [strongSelf showArchiveSettings];
 								   }];
 }
@@ -1547,14 +1548,7 @@ UIColor *TGSecretChatColour(void) {
 }
 
 static BOOL TGChatDateUses12Hour(void) {
-	static BOOL twelve = NO;
-	static BOOL asked = NO;
-	if (!asked) {
-		asked = YES;
-		NSString *shape = [NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:[NSLocale currentLocale]];
-		twelve = ([shape rangeOfString:@"a"].location != NSNotFound);
-	}
-	return twelve;
+	return TGUse12hDateFormat();
 }
 
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold) {

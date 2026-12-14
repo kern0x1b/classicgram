@@ -2,6 +2,8 @@
 #import "TGPerfLogging.h"
 
 @class TGAppCoordinator;
+void TGRedirectLogToFile(void);
+void TGMemMark(NSString *tag);
 
 @interface AppDelegate : UIResponder <UIApplicationDelegate, UIAlertViewDelegate>
 

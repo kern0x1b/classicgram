@@ -9,6 +9,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import "TGCall.h"
+#import "TGVideoFrameView.h"
 #import "TGCallService.h"
 #import "TGCallTonePlayer.h"
 #import "TGCallAudioRoute.h"
@@ -34,6 +35,7 @@
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UIView *remoteVideoContainer;
 @property (nonatomic, strong) UIView *localPreviewContainer;
+@property (nonatomic, strong) TGVideoFrameView *remoteVideoSurface;
 @property (nonatomic, strong) UIButton *videoToggleButton;
 @property (nonatomic, strong) UIButton *cameraSwitchButton;
 @property (nonatomic, strong) UIButton *muteButton;
@@ -279,7 +281,11 @@
 				return;
 			[strongSelf videoStateChanged];
 		}];
-		[[TGCall shared] attachRemoteVideoToView:self.remoteVideoContainer];
+		if (!self.remoteVideoSurface) {
+			self.remoteVideoSurface = [[TGVideoFrameView alloc] initWithFrame:self.remoteVideoContainer.bounds];
+			self.remoteVideoSurface.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		}
+		[[TGCall shared] attachRemoteVideoToView:self.remoteVideoContainer surface:self.remoteVideoSurface];
 		[[TGCall shared] attachLocalPreviewToView:self.localPreviewContainer];
 	}
 

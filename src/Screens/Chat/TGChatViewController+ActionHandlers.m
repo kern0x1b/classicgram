@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
+#import "TGDateUtils.h"
 #import "TDLib.h"
 #import "TGNetworkDerivation.h"
 #import "TGMessageModel.h"
@@ -77,7 +78,7 @@
 											   return;
 										   NSString *detail = TGStr_Chat_NotReadYet();
 										   if ([status isEqualToString:@"read"] && when > 0)
-											   detail = [NSDateFormatter
+											   detail = [TGDateUtils
 												   localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
 																 dateStyle:NSDateFormatterShortStyle
 																 timeStyle:NSDateFormatterShortStyle];

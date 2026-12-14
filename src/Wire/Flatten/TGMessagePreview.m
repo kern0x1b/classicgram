@@ -9,7 +9,7 @@
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGBase64.h"
-#import "TGClient+MessageContent.h"
+#import "TGMessagePlaceholder.h"
 #import "TGChatDerivation.h"
 #import "TGPageBlocks.h"
 #import "TGPaymentsDerivation.h"
@@ -216,7 +216,7 @@ NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
 		case TDMessageContentKindMessageExpiredVideo:
 		case TDMessageContentKindMessageExpiredVoiceNote:
 		case TDMessageContentKindMessageExpiredVideoNote:
-			return [[TGClient shared] placeholderTextForContentKind:ctype];
+			return TGMessagePlaceholderTextForContentKind(ctype);
 		case TDMessageContentKindUnknown: case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed:
 		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
 		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:

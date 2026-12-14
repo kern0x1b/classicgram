@@ -1,12 +1,12 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
-local LAYER_RANK = {Model = 0, ["Wire/Types"] = 0, Wire = 2, Stores = 1, Layout = 1, Theme = 1, Utilities = 1,
-    Views = 2, Media = 2, Storage = 2, Calls = 2, Services = 2, Companions = 2, App = 5}
+local LAYER_RANK = {Model = 0, ["Wire/Types"] = 0, Wire = 1, Calls = 1, Utilities = 1, Theme = 1, Layout = 1,
+    TDLibClient = 2, Stores = 3, Services = 3, Media = 3, Storage = 3, Views = 4, Companions = 4, App = 5}
 local SCREENS_RANK = 5
 local IMPORT = [==[#\s*import\s*"([^"]+)"]==]
 local ERROR_CHECK = [==[static\s+BOOL\s+(TG\w*IsError)\s*\(]==]
-local RULES = {"rank", "screen-wall", "tdlib-schema", "error-check"}
+local RULES = {"rank", "screen-wall", "tdlib-schema", "error-check", "update-routes"}
 local BASELINE_FLAGS = {["--baseline-rank"] = "rank", ["--baseline-screen-wall"] = "screen-wall", ["--baseline-tdlib-schema"] = "tdlib-schema"}
 local SCHEMA_MARKERS = {{'@"@type"', "names TDLib's own type discriminator"}, {"td_json_client", "reaches tdjson directly"},
     {"td_json", "reaches tdjson directly"}}
@@ -20,8 +20,13 @@ local function basename(relpath)
     return relpath:match("([^/]*)$")
 end
 
+local GENERATED_LAYER = {tdlib = "Wire", ["tdlib-senders"] = "TDLibClient", uigen_screens = "Screens",
+    strings = "Model", localization = "Model"}
+local GENERATED_PREFIX = "@generated"
+
 local function package_for(relpath)
     local first, second = relpath:match("^([^/]+)/([^/]+)")
+    if first == GENERATED_PREFIX then return GENERATED_LAYER[second] or relpath end
     if first == "Wire" and second == "Types" then return "Wire/Types" end
     if first == "Screens" then return second and "Screens/" .. second or "Screens" end
     return first or relpath
@@ -132,8 +137,59 @@ local function check_tdlib_schema(files)
     end)
 end
 
+local UPDATE_DISPATCH = "build/generated/tdlib/TGUpdateDispatch.inc"
+local UPDATE_DISPATCH_IMPORTER = "TDLibClient"
+local ROUTE_RECEIVER = "%[%s*(TG%u%w*)%s"
+
+local function route_violations(text, header_index, importer)
+    local violations = {}
+    local importer_rank = rank_for(importer)
+    local seen = {}
+    for class in text:gmatch(ROUTE_RECEIVER) do
+        if not seen[class] then
+            seen[class] = true
+            for _, header in ipairs(header_index[class .. ".h"] or {}) do
+                local imported_pkg = package_for(header)
+                local imported_rank = imported_pkg ~= importer and rank_for(imported_pkg)
+                if imported_rank and imported_rank > importer_rank then
+                    violations[#violations + 1] = {line = UPDATE_DISPATCH .. " -> " .. header,
+                        detail = string.format("%s [rank %d] routes to %s [rank %d]", importer, importer_rank, imported_pkg, imported_rank)}
+                end
+            end
+        end
+    end
+    return violations
+end
+
+local function check_update_routes(files, header_index)
+    local full = path.join(tree.root(), UPDATE_DISPATCH)
+    if not os.isfile(full) then
+        tree.die("layer-imports: " .. UPDATE_DISPATCH .. " is missing; build the project first")
+    end
+    return route_violations(io.readfile(full), header_index, UPDATE_DISPATCH_IMPORTER)
+end
+
+function self_test()
+    local index = {
+        ["TGCall.h"] = {"Services/TGCall.h"},
+        ["TGStrings.h"] = {"Utilities/TGStrings.h"},
+        ["TGClientCallUpdate.h"] = {"@generated/notifications/TGClientCallUpdate.h"},
+    }
+    local function expect(name, text, want)
+        local got = #route_violations(text, index, UPDATE_DISPATCH_IMPORTER)
+        if got ~= want then
+            raise(string.format("layer-imports self-test: %s: want %d violation(s), got %d", name, want, got))
+        end
+    end
+    expect("a route to a higher layer fails", "[[TGCall shared] handleUpdate:call];", 1)
+    expect("a route to a lower layer passes", "[TGStrings foo];", 0)
+    expect("a notification post is not a layer edge", "[TGClientCallUpdate postObject:self update:typed];", 0)
+    expect("a message to self is not a class", "[self handleUpdate:typed];", 0)
+end
+
 local CHECKS = {
     rank = check_rank,
+    ["update-routes"] = check_update_routes,
     ["screen-wall"] = check_screen_wall,
     ["tdlib-schema"] = check_tdlib_schema,
     ["error-check"] = check_error_checks,
@@ -178,7 +234,14 @@ function main(args)
     for _, file in ipairs(tree.walk(tree.src(), tree.all_sources(), {})) do
         files[#files + 1] = tree.relative(file):sub(#"src/" + 1)
     end
-    local header_index = build_header_index(files)
+    local generated_root = path.join(tree.root(), "build", "generated")
+    local generated = {}
+    if os.isdir(generated_root) then
+        for _, file in ipairs(tree.walk(generated_root, {".h"}, {})) do
+            generated[#generated + 1] = GENERATED_PREFIX .. "/" .. path.relative(file, generated_root)
+        end
+    end
+    local header_index = build_header_index(table.join(files, generated))
     local total_new = 0
     for _, rule in ipairs(options.rules) do
         local violations = CHECKS[rule](files, header_index)

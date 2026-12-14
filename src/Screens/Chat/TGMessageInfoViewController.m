@@ -187,7 +187,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 				return;
 			NSString *detail = TGStr_Chat_NotReadYet();
 			if ([status isEqualToString:@"read"] && when > 0)
-				detail = [NSDateFormatter
+				detail = [TGDateUtils
 					localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
 								  dateStyle:NSDateFormatterShortStyle
 								  timeStyle:NSDateFormatterShortStyle];

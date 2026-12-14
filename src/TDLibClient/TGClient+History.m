@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGOpenTiming.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"

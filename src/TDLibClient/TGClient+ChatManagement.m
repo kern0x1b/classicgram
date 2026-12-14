@@ -3,8 +3,6 @@
 #import "TGPreferences.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
-#import "TGGroupService.h"
-#import "TGSecretChatService.h"
 #import "TGClient+ChatStore.h"
 #import "TDLib.h"
 #import "TDRuntime.h"
@@ -829,7 +827,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 		}];
 }
 
-#pragma mark - send gate
+#pragma mark - slow mode
 
 - (void)canSendInChat:(int64_t)chatId
 		   completion:(void (^)(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error))completion {

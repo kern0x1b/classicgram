@@ -137,7 +137,7 @@ function spec()
             {"ChatActionBar", body = "dispatchChatActionBarUpdate"},
             {"ConnectionState", [==[[self handleUpdateConnectionState:(TDUpdateConnectionState *)typed];]==]},
             {"CallSignalingData", body = "dispatchCallSignalingDataUpdate"},
-            {"Call", [==[[[TGCall shared] handleUpdate:((TDUpdateCall *)typed).call];]==]},
+            {"Call", [==[[TGClientCallUpdate postObject:self update:(TDUpdateCall *)typed];]==]},
             {"GroupCall", body = "dispatchGroupCallUpdate"},
             {"GroupCallParticipant", body = "dispatchGroupCallParticipantUpdate"},
             {"FileDownloads", [==[[self handleUpdateDownloads];]==]},

@@ -7,9 +7,9 @@
 #import "TGClient+Calls.h"
 #import "TGClient+TDSenders.h"
 #import "TGCallRtcServer.h"
+#import "TGCallsEngineLoader.h"
 #import "TGCallsEngineSession.h"
 #import "TGVideoCapture.h"
-#import "TGVideoFrameView.h"
 #import "TDLib.h"
 #import "TGCallService.h"
 #import <AVFoundation/AVFoundation.h>
@@ -18,28 +18,6 @@
 NSString *const TGCallStateDidChangeNotification = @"TGCallStateDidChangeNotification";
 NSString *const TGCallVideoStateDidChangeNotification = @"TGCallVideoStateDidChangeNotification";
 NSString *const TGCallPeerMediaStateDidChangeNotification = @"TGCallPeerMediaStateDidChangeNotification";
-
-static NSString *const TGCallsEngineLibrary = @"Frameworks/libTGCallsEngine.dylib";
-static NSString *const TGCallsEngineClassName = @"TGCallsEngineSession";
-
-static NSString *TGCallsEnginePath(void) {
-	return [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:TGCallsEngineLibrary];
-}
-
-static Class TGCallsEngineClass(void) {
-	static Class engineClass = Nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		if (!dlopen(TGCallsEnginePath().fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL)) {
-			NSLog(@"TGCall: the calls engine did not load: %s", dlerror());
-			return;
-		}
-		Class candidate = NSClassFromString(TGCallsEngineClassName);
-		if ([candidate conformsToProtocol:@protocol(TGCallsEngineSession)])
-			engineClass = candidate;
-	});
-	return engineClass;
-}
 
 @interface TGCall ()
 @property (nonatomic, assign) TGCallState state;
@@ -62,7 +40,10 @@ static Class TGCallsEngineClass(void) {
 @property (nonatomic, strong) TGVideoCapture *videoCapture;
 @property (nonatomic, weak) UIView *localPreviewContainer;
 @property (nonatomic, weak) UIView *remoteVideoContainer;
-@property (nonatomic, strong) TGVideoFrameView *remoteVideoView;
+@property (nonatomic, strong) UIView<TGCallRemoteVideoSurface> *remoteVideoView;
+@property (nonatomic, strong) id signalingObserverToken;
+@property (nonatomic, strong) id callUpdateObserverToken;
+- (void)observeCallSignaling;
 @end
 
 @implementation TGCall
@@ -71,18 +52,13 @@ static Class TGCallsEngineClass(void) {
 	return [TGVideoCapture isCameraAvailable] && [[NSFileManager defaultManager] fileExistsAtPath:TGCallsEnginePath()];
 }
 
-+ (NSArray *)libraryVersions {
-	return [TGCallsEngineClass() libraryVersions] ?: @[];
-}
-
-+ (int32_t)maxLayer {
-	return [TGCallsEngineClass() maxLayer];
-}
-
 + (instancetype)shared {
 	static TGCall *s = nil;
 	static dispatch_once_t once;
-	dispatch_once(&once, ^{ s = [[TGCall alloc] init]; });
+	dispatch_once(&once, ^{
+		s = [[TGCall alloc] init];
+		[s observeCallSignaling];
+	});
 	return s;
 }
 
@@ -92,6 +68,21 @@ static Class TGCallsEngineClass(void) {
 		return nil;
 	_audioRoute = [[TGCallAudioRoute alloc] initWithCall:self];
 	return self;
+}
+
+- (void)observeCallSignaling {
+	__weak typeof(self) weakSelf = self;
+	self.signalingObserverToken = [TGClientCallSignalingReceived observe:^(TGClientCallSignalingReceivedPayload *payload) {
+		TGCall *call = weakSelf;
+		TDUpdateNewCallSignalingData *signaling = payload.update;
+		if (!call || signaling.callId != call.callId)
+			return;
+		[call handleSignalingData:signaling.data];
+	}];
+	self.callUpdateObserverToken = [TGClientCallUpdate observe:^(TGClientCallUpdatePayload *payload) {
+		TGCall *call = weakSelf;
+		[call handleUpdate:payload.update.call];
+	}];
 }
 
 - (NSTimeInterval)duration {
@@ -474,13 +465,9 @@ static Class TGCallsEngineClass(void) {
 		[self attachPreviewLayerToContainer:containerView];
 }
 
-- (void)attachRemoteVideoToView:(UIView *)containerView {
+- (void)attachRemoteVideoToView:(UIView *)containerView surface:(UIView<TGCallRemoteVideoSurface> *)surface {
 	self.remoteVideoContainer = containerView;
-	if (!self.remoteVideoView){
-		TGVideoFrameView *view = [[TGVideoFrameView alloc] initWithFrame:containerView.bounds];
-		view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-		self.remoteVideoView = view;
-	}
+	self.remoteVideoView = surface;
 	self.remoteVideoView.frame = containerView.bounds;
 	if (self.remoteVideoView.superview != containerView)
 		[containerView addSubview:self.remoteVideoView];

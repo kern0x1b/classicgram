@@ -43,8 +43,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (TGGroupMemberRow *)memberRowForChatMember:(TDChatMember *)member;
 
 
-- (void)groupMemberCount:(int64_t)chatId
-			  completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
 - (void)addMembers:(NSArray *)userIds
 		   toGroup:(int64_t)chatId

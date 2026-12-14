@@ -14,7 +14,6 @@
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadSettings.h"
 #import "TDLib.h"
-#import "TGAccountManager.h"
 #import "TGStoryDerivation.h"
 #import "TGStoryItem.h"
 #import "TGStoryAlbumItem.h"
@@ -768,13 +767,6 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}
 		send(settings);
 	}];
-}
-
-#pragma mark - account switch
-
-- (void)resetStoryPostCachesForAccountSwitch {
-	[TGStoryService cancelStoryPostsForAccountSwitch];
-	[TGStoryComposer cancelAllForAccountSwitch];
 }
 
 @end

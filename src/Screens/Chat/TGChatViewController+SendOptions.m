@@ -288,7 +288,7 @@
 	self.scheduleWhenOnline = NO;
 	self.scheduledSendDate = stamp;
 	NSString *whenText =
-		[NSDateFormatter localizedStringFromDate:when
+		[TGDateUtils localizedStringFromDate:when
 									   dateStyle:NSDateFormatterShortStyle
 									   timeStyle:NSDateFormatterShortStyle];
 	[self showComposeBanner:[self isRemindersChat] ? TGStr_Chat_ReminderForFormat(whenText) : TGStr_ScheduledMessages_ScheduledDate(whenText)];

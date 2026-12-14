@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGOpenTiming.h"
 #import "TGChatPreviewKind.h"
 #import "TDError.h"
 #import "TDLib.h"
@@ -29,7 +30,6 @@
 #import "TGSnackbar.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
 #import "TGLaunchTiming.h"

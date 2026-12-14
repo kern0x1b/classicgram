@@ -5,6 +5,7 @@
 #import "TGMessagePresentation.h"
 #import "TGFileState.h"
 #import "TGDatabaseEncryptionKey.h"
+#import "TGClientAccountStorage.h"
 
 @class TDFunction;
 @class TDChatFolderInfo;
@@ -73,6 +74,8 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @interface TGClient : NSObject
 
 + (instancetype)shared;
+
+@property (nonatomic, strong) id<TGClientAccountStorage> accountStorage;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
 + (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages;

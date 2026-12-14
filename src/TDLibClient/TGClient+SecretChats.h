@@ -22,8 +22,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 - (int64_t)secretChatUserIdForChat:(int64_t)chatId;
 
-- (void)secretChatStatusForChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(NSString *_Nullable status, TDError *_Nullable error))completion;
 
 #pragma mark - self-destruct timer
 

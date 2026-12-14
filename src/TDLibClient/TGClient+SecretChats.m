@@ -4,7 +4,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGSecretChatDerivation.h"
-#import "TGSecretChatService.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 #import "TDRuntime.h"
@@ -68,37 +67,6 @@ static NSMutableDictionary *TGSecretChatUserIds(void) {
 		return known.longLongValue;
 	[self tgSecretFetchChat:chatId completion:nil];
 	return 0;
-}
-
-- (void)secretChatStatusForChat:(int64_t)chatId
-					 completion:(void (^)(NSString *status, TDError *error))completion {
-	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		switch (TGSecretChatStatusForState(secret.state.kind, secret.isOutbound)) {
-			case TGSecretChatStatusNone:
-				completion(nil, nil);
-				return;
-			case TGSecretChatStatusRejected:
-				completion(TGStr_DialogList_EncryptionRejected(), nil);
-				return;
-			case TGSecretChatStatusAwaitingEncryption: {
-				NSString *name = [self nameForUserId:secret.userId];
-				completion(TGStr_DialogList_AwaitingEncryption(name.length ? name : TGStr_Notification_UnknownUserListLowercase()), nil);
-				return;
-			}
-			case TGSecretChatStatusProcessing:
-				completion(TGStr_DialogList_EncryptionProcessing(), nil);
-				return;
-			case TGSecretChatStatusUnknown:
-				completion(nil, TGSecretChatFailure());
-				return;
-		}
-	}];
 }
 
 #pragma mark - self-destruct timer

@@ -48,9 +48,6 @@
 #import "TGClient+Premium.h"
 #import "TGClient+TDSenders.h"
 #import "TGFlattenContext.h"
-#import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAccountManager.h"
 #import "TGRemoteImageView.h"
@@ -465,12 +462,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchCallSignalingDataUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	TDUpdateNewCallSignalingData *signaling = (TDUpdateNewCallSignalingData *)typed;
-	int32_t callId = signaling.callId;
-	if (callId != [TGCall shared].callId)
-		return;
-	NSData *data = signaling.data;
-	[[TGCall shared] handleSignalingData:data];
+	[TGClientCallSignalingReceived postObject:self update:(TDUpdateNewCallSignalingData *)typed];
 }
 
 - (void)dispatchGroupCallUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -975,7 +967,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 
 	self.connectionState = state;
 	if (state == TGConnectionStateReady)
-		[[TGBackgroundSession shared] noteConnectionReady];
+		[TGClientConnectionReady postObject:nil];
 
 	NSString *broadcastTitle = [self connectionStateTitleForState:state];
 	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:broadcastTitle];
@@ -1314,9 +1306,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[TGPreferences flush];
 		self.me = nil;
 		[self clearCachedChats];
-		if (![TGAccountManager shared].addingAccount)
-			[TGDiskCache clearImages];
-		[TGRemoteImageView tgPurgeMemoryCache];
+		[self.accountStorage clearImageCacheUnlessAddingAccount];
+		[TGClientDidLogOut postObject:nil];
 		[self invalidateAllChatActionTimers];
 		[self.chatsById removeAllObjects];
 		[self.chatsConfirmedByServer removeAllObjects];
@@ -1335,8 +1326,9 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)sendTdlibParameters {
-	NSString *scope = [TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot];
-	NSString *db = [TGDiskCache databaseDirectory];
+	TGAccountStorageLocation *location = [self.accountStorage currentAccountStorageLocation];
+	NSString *scope = location.scope;
+	NSString *db = location.databaseDirectory;
 
 	int SETUP_API_ID(apiId) char *SETUP_API_HASH(apiHash)
 

@@ -8,7 +8,6 @@
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGBase64.h"
-#import "TGClient+MessageContent.h"
 #import "TGChatDerivation.h"
 #import "TGPageBlocks.h"
 #import "TGPaymentsDerivation.h"

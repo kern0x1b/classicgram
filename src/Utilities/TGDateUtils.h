@@ -26,6 +26,8 @@
 + (NSString *)clockMarkerPm;
 + (NSString *)stringForDayDivider:(int)date;
 + (NSString *)stringForDayDivider:(int)date now:(time_t)now;
++ (NSString *)localizedStringFromDate:(NSDate *)date dateStyle:(NSDateFormatterStyle)dateStyle timeStyle:(NSDateFormatterStyle)timeStyle;
++ (NSString *)stringForFormat:(NSString *)format date:(NSDate *)date;
 
 @end
 

@@ -58,6 +58,9 @@
 
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+	TGOpenTimingSetFrameCapture(^(NSString *name) {
+		TGCaptureFrame(name);
+	});
 	TGMarkLaunchStage(@"didFinishLaunching");
 	[TGDecodeFault persistInCachesDirectory];
 	[TGTableKit setEnvironment:[[TGTableKitEnvironment alloc] init]];
@@ -148,7 +151,6 @@
 			AppDelegate *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGLaunchSnapshot restoreShippedImage:@"snapshot capture removed"];
 			if (![RootViewController iconBadgeWasPushed]) {
 				NSInteger lastKnownBadge = 0;
 				for (NSDictionary *account in [TGAccountManager shared].accounts)
@@ -184,6 +186,8 @@
 	}
 
 	[self installMusicPlayerBarHooks];
+	[self installAccountStateResetHooks];
+	[self installClientStorageHooks];
 	[self installCrossLayerProviders];
 
 	if ([self respondsToSelector:@selector(installHarnessCommandWatcher)])
