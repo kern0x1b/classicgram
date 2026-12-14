@@ -445,48 +445,51 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			[self showSlotActions:payload identifier:identifier];
 			break;
 		case TGPremiumListBusiness: {
-			NSString *type = TGPremiumBusinessFeatureTag(payload);
-			if ([type isEqualToString:@"greetingMessage"]) {
-				TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-					initWithKind:TGBusinessMessageGreeting];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"awayMessage"]) {
-				TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-					initWithKind:TGBusinessMessageAway];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"location"]) {
-				TGBusinessLocationController *editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"openingHours"]) {
-				TGBusinessOpeningHoursViewController *editor = [[TGBusinessOpeningHoursViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"accountLinks"]) {
-				TGBusinessChatLinksViewController *editor = [[TGBusinessChatLinksViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"startPage"]) {
-				TGBusinessStartPageController *editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"bots"]) {
-				TGBusinessConnectedBotViewController *editor = [[TGBusinessConnectedBotViewController alloc] init];
-				[self.navigationController pushViewController:editor animated:YES];
-				break;
-			}
-			if ([type isEqualToString:@"quickReplies"]) {
-				TGQuickReplyListViewController *list = [[TGQuickReplyListViewController alloc] initWithChatId:0];
-				[self.navigationController pushViewController:list animated:YES];
-				break;
+			if ([payload isKindOfClass:TDBusinessFeature.class]) {
+				switch (((TDBusinessFeature *)payload).kind) {
+					case TDBusinessFeatureKindBusinessFeatureGreetingMessage: {
+						TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
+							initWithKind:TGBusinessMessageGreeting];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureAwayMessage: {
+						TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
+							initWithKind:TGBusinessMessageAway];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureLocation: {
+						TGBusinessLocationController *editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureOpeningHours: {
+						TGBusinessOpeningHoursViewController *editor = [[TGBusinessOpeningHoursViewController alloc] init];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureAccountLinks: {
+						TGBusinessChatLinksViewController *editor = [[TGBusinessChatLinksViewController alloc] init];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureStartPage: {
+						TGBusinessStartPageController *editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureBots: {
+						TGBusinessConnectedBotViewController *editor = [[TGBusinessConnectedBotViewController alloc] init];
+						[self.navigationController pushViewController:editor animated:YES];
+						return;
+					}
+					case TDBusinessFeatureKindBusinessFeatureQuickReplies: {
+						TGQuickReplyListViewController *list = [[TGQuickReplyListViewController alloc] initWithChatId:0];
+						[self.navigationController pushViewController:list animated:YES];
+						return;
+					}
+				}
 			}
 			TGAlertView *alert = [TGAlertView alloc];
 			alert = [alert initWithTitle:row[@"title"]
@@ -558,29 +561,32 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 		return;
 	self.sheetChatId = slotChat;
 
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *statusAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stats_Boosts() action:nil];
+	statusAction.handler = ^{
+		[weakSelf showBoostStatusForChat:slotChat];
+	};
+	TGActionSheetAction *boostersAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Premium_WhoBoosted() action:nil];
+	boostersAction.handler = ^{
+		[weakSelf pushBoostersForChat:slotChat];
+	};
+	TGActionSheetAction *linkAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_ChannelBoost_CopyLink() action:nil];
+	linkAction.handler = ^{
+		[weakSelf copyBoostLinkForChat:slotChat];
+	};
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stats_Boosts() action:@"status"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Premium_WhoBoosted() action:@"boosters"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_ChannelBoost_CopyLink() action:@"link"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+		statusAction,
+		boostersAction,
+		linkAction,
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil
 											  type:TGActionSheetActionTypeCancel]
 	];
 
-	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
 		initWithTitle:nil
 			  actions:actions
-		  actionBlock:^(id target, NSString *action) {
-			  if (!weakSelf)
-				  return;
-			  if ([action isEqualToString:@"status"])
-				  [weakSelf showBoostStatusForChat:weakSelf.sheetChatId];
-			  else if ([action isEqualToString:@"boosters"])
-				  [weakSelf pushBoostersForChat:weakSelf.sheetChatId];
-			  else if ([action isEqualToString:@"link"])
-				  [weakSelf copyBoostLinkForChat:weakSelf.sheetChatId];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 }
 
