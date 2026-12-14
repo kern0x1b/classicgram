@@ -105,6 +105,10 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		containsPasteboardTypes:UIPasteboardTypeListImage];
 }
 
+- (CGRect)attachAnchorRect {
+	return CGRectMake(0, 0, 41, kInputHeight);
+}
+
 - (void)attachTapped {
 	if (self.composeMode == TGComposeModeEdit) {
 		[TGSnackbar showInView:self.view
@@ -155,7 +159,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[sheet addButtonWithTitle:title];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachSheetTag;
-	[self anchorSheetToRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
+	[self anchorSheetToRect:[self attachAnchorRect] inView:self.inputBar];
 	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 	if (startedAt > 0)
 		NSLog(@"PERF attach sheet up in %.0f ms",
@@ -485,6 +489,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		[sheet addButtonWithTitle:title];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachMoreSheetTag;
+	[self anchorSheetToRect:[self attachAnchorRect] inView:self.inputBar];
 	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 

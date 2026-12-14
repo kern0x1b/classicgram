@@ -28,6 +28,7 @@
 #import <CoreLocation/CoreLocation.h>
 #import "TGAssetPicker.h"
 #import "TGImageStaging.h"
+#import "TGImagePresenter.h"
 #import "TGMediaSendPreviewViewController.h"
 #import "TGLiveLocationService.h"
 #import "TGLiveLocationExpiry.h"
@@ -95,11 +96,13 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		}
 	}
 
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypeCamera;
-	picker.mediaTypes = @[ (NSString *)kUTTypeImage ];
-	picker.delegate = self;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypeCamera
+							 mediaTypes:@[ (NSString *)kUTTypeImage ] allowsEditing:NO
+							 anchorRect:CGRectZero inView:nil
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedMediaInfo:info];
+	}];
 }
 
 - (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion {
@@ -261,12 +264,13 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 				UIImagePickerControllerSourceTypePhotoLibrary])
 		return;
 
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-
-	picker.mediaTypes = @[ (NSString *)kUTTypeImage, (NSString *)kUTTypeMovie ];
-	picker.delegate = self;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary
+							 mediaTypes:@[ (NSString *)kUTTypeImage, (NSString *)kUTTypeMovie ] allowsEditing:NO
+							 anchorRect:[self attachAnchorRect] inView:self.inputBar
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedMediaInfo:info];
+	}];
 }
 
 - (BOOL)chatHasPendingLiveLocationCountdown {
@@ -525,9 +529,11 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	[picker dismissViewControllerAnimated:YES completion:nil];
+- (void)handlePickedMediaInfo:(NSDictionary *)info {
+	if (!info) {
+		self.attachMode = nil;
+		return;
+	}
 
 	NSURL *movie = info[UIImagePickerControllerMediaURL];
 	if (self.attachMode.length) {
@@ -641,11 +647,6 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		};
 	}
 	[self.navigationController pushViewController:preview animated:YES];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	self.attachMode = nil;
-	[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)finishSendingDocumentAtPath:(NSString *)path {

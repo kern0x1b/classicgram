@@ -17,6 +17,7 @@
 #import "TGAlertView.h"
 #import "TGImageRender.h"
 #import "TGImageStaging.h"
+#import "TGImagePresenter.h"
 
 static UIImage *TGCBWallpaperSizedImage(UIImage *image) {
 	CGSize size = image.size;
@@ -72,8 +73,7 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 	return image;
 }
 
-@interface TGChatBackgroundViewController () <UIActionSheetDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate, TGChatBackgroundListHandler>
+@interface TGChatBackgroundViewController () <UIActionSheetDelegate, TGChatBackgroundListHandler>
 @property (nonatomic, strong) TGChatBackgroundListBridge *list;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
@@ -287,28 +287,23 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 		TGCBComplain(TGStr_Chat_ThereIsNoPhotoLibraryOn());
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	[self presentViewController:picker animated:YES completion:nil];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
- 	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	UIImage *image = info[UIImagePickerControllerOriginalImage];
-	if (!image)
-		return;
-
-	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
-			[NSString stringWithFormat:@"chat-wallpaper-%.0f.jpg",
-				[[NSDate date] timeIntervalSince1970] * 1000]];
 	__weak typeof(self) weakSelf = self;
-	TGStageEncodedFile(^NSData * {
-		return UIImageJPEGRepresentation(TGCBWallpaperSizedImage(image), 0.8f);
-	}, path, ^(NSString *staged) {
-		[weakSelf applyPickedPhotoAtPath:staged];
-	});
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:NO
+							 anchorRect:[self rectForRowWithIdentifier:@"set_custom"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		UIImage *image = info[UIImagePickerControllerOriginalImage];
+		if (!image)
+			return;
+
+		NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+				[NSString stringWithFormat:@"chat-wallpaper-%.0f.jpg",
+					[[NSDate date] timeIntervalSince1970] * 1000]];
+		TGStageEncodedFile(^NSData * {
+			return UIImageJPEGRepresentation(TGCBWallpaperSizedImage(image), 0.8f);
+		}, path, ^(NSString *staged) {
+			[weakSelf applyPickedPhotoAtPath:staged];
+		});
+	}];
 }
 
 - (void)applyPickedPhotoAtPath:(NSString *)path {
@@ -333,10 +328,6 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 								  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
 		TGStr_Wallpaper_ApplyForBoth(), nil];
 	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"set_custom"] inView:self.tableView];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 @end

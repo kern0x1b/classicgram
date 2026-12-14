@@ -36,6 +36,7 @@
 #import "TGStoriesViewControllerInternal.h"
 #import "TGImageRender.h"
 #import "TGSettingsService.h"
+#import "TGImagePresenter.h"
 
 @implementation TGStoriesViewController (Actions)
 
@@ -738,24 +739,18 @@
 	}
 
 	[self setModalPaused:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	picker.delegate = self;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:_actionButton.bounds inView:_actionButton
+							 completion:^(NSDictionary *info) {
+		[weakSelf handleReplacedPhotoInfo:info];
+	}];
 }
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	(void)picker;
-	[self dismissViewControllerAnimated:YES completion:nil];
+- (void)handleReplacedPhotoInfo:(NSDictionary *)info {
 	[self setModalPaused:NO];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	(void)picker;
-	[self dismissViewControllerAnimated:YES completion:nil];
-	[self setModalPaused:NO];
+	if (!info)
+		return;
 
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)

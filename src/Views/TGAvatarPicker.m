@@ -1,8 +1,8 @@
 #import "TGAvatarPicker.h"
 #import "TGHexColour.h"
+#import "TGImagePresenter.h"
 #import "TGTableKit.h"
 #import "TGTopController.h"
-#import <objc/runtime.h>
 
 static const CGFloat kTGAvatarSide = 70;
 static const CGFloat kTGAvatarTop = 14;
@@ -15,31 +15,6 @@ static const CGFloat kTGAvatarFieldInset = 15;
 static const CGFloat kTGAvatarCaptionHeight = 17;
 static const unsigned int kTGAvatarCaptionShadow = 0x47586c;
 
-static char TGAvatarPickerImageDelegateKey;
-
-@interface TGAvatarPickerImageDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
-
-@property (nonatomic, copy) void (^completion)(UIImage *image);
-
-@end
-
-@implementation TGAvatarPickerImageDelegate
-
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(image);
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
-	if (self.completion)
-		self.completion(nil);
-}
-
-@end
-
 static UIImagePickerControllerSourceType TGAvatarPickerSourceType(TGAvatarPickerSource source) {
 	return source == TGAvatarPickerSourceCamera
 		? UIImagePickerControllerSourceTypeCamera : UIImagePickerControllerSourceTypePhotoLibrary;
@@ -47,17 +22,6 @@ static UIImagePickerControllerSourceType TGAvatarPickerSourceType(TGAvatarPicker
 
 static BOOL TGAvatarPickerSourceAvailable(TGAvatarPickerSource source) {
 	return [UIImagePickerController isSourceTypeAvailable:TGAvatarPickerSourceType(source)];
-}
-
-static void TGAvatarPickerPresentImagePicker(TGAvatarPickerSource source, void (^completion)(UIImage *image)) {
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = TGAvatarPickerSourceType(source);
-	picker.allowsEditing = YES;
-	TGAvatarPickerImageDelegate *delegate = [[TGAvatarPickerImageDelegate alloc] init];
-	delegate.completion = completion;
-	picker.delegate = delegate;
-	objc_setAssociatedObject(picker, &TGAvatarPickerImageDelegateKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-	[TGTopPresentedController() presentViewController:picker animated:YES completion:nil];
 }
 
 static CGFloat TGAvatarPickerInset(CGFloat width) {
@@ -284,10 +248,17 @@ static UIView *TGAvatarPickerBackground(BOOL top) {
 		fromRect:CGRectMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds), 1, 1) inView:self selected:^(NSInteger index) {
 		if (index < 0 || (NSUInteger)index >= types.count)
 			return;
-		TGAvatarPickerPresentImagePicker([types[index] integerValue], ^(UIImage *image) {
+		[TGImagePresenter presentPickerFrom:TGTopPresentedController()
+								 sourceType:TGAvatarPickerSourceType([types[index] integerValue])
+								 mediaTypes:nil
+							  allowsEditing:YES
+								 anchorRect:weakSelf.bounds
+									 inView:weakSelf
+								 completion:^(NSDictionary *info) {
+			UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
 			if (image && weakSelf.data.pickAction)
 				weakSelf.data.pickAction(image);
-		});
+		}];
 	}];
 }
 

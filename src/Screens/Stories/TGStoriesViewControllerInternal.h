@@ -24,8 +24,7 @@ typedef NS_ENUM(NSInteger, TGStoryMoreAction) {
 @class TDReportStoryResultOptionRequired;
 @class TGStoryPoster;
 
-@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
+@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate> {
 	int64_t _chatId;
 	NSArray *_storyIds;
 	NSInteger _index;
@@ -272,10 +271,7 @@ typedef NS_ENUM(NSInteger, TGStoryMoreAction) {
 
 - (void)replacePhoto;
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handleReplacedPhotoInfo:(NSDictionary *)info;
 
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId;
 
