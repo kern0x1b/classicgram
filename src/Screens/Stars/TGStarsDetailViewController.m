@@ -125,6 +125,11 @@
 	(void)model;
 }
 
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+	self.tappedRowRect = [tableView rectForRowAtIndexPath:indexPath];
+	[super tableView:tableView didSelectRowAtIndexPath:indexPath];
+}
+
 - (void)selectActionsModel:(TGStarsDetailRowModel *)model {
 	if (model.index < 0 || model.index >= (NSInteger)self.actions.count)
 		return;
