@@ -57,9 +57,7 @@ function main(...)
     local root = path.join(here, "..", "..")
     local host = "root@" .. ip
 
-    -- ssh reads the password through SSH_ASKPASS, as revenant's device tool does: no sshpass and no
-    -- password on the command line. The script holds no secret; it prints the variable it is given.
-    local askpass_dir = path.join(os.tmpdir(), string.format("tgdrive_%d_%d", os.time(), math.random(0, 32767)))
+    local askpass_dir = os.tmpfile()
     os.mkdir(askpass_dir)
     local askpass = path.join(askpass_dir, "askpass")
     io.writefile(askpass, "#!/bin/sh\nprintf '%s\\n' \"$TG_DEVICE_SECRET\"\n")
