@@ -1,0 +1,15 @@
+#ifndef TG_HOST_TESTS_EMPTY_STATE_VIEW_TESTS_H
+#define TG_HOST_TESTS_EMPTY_STATE_VIEW_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGEmptyStateViewTestNothingSetTakesNoHeightAndHidesEveryPart(void);
+TGTestOutcome TGEmptyStateViewTestTitleOnlyIsOneTitleLine(void);
+TGTestOutcome TGEmptyStateViewTestBodyAddsItsGapAndLine(void);
+TGTestOutcome TGEmptyStateViewTestButtonAddsItsGapAndFixedHeight(void);
+TGTestOutcome TGEmptyStateViewTestFullStackIsStackedInOrder(void);
+TGTestOutcome TGEmptyStateViewTestCenteringPlacesTheViewInTheMiddle(void);
+TGTestOutcome TGEmptyStateViewTestTextIsInsetAndButtonCapsAtTextWidth(void);
+TGTestOutcome TGEmptyStateViewTestButtonWidthFollowsItsTextPlusPadding(void);
+
+#endif

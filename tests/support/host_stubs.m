@@ -138,6 +138,18 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return TGHostThemeColour(@"serviceTextColour");
 }
 
+- (UIColor *)emptyStateColour {
+	return TGHostThemeColour(@"emptyStateColour");
+}
+
+- (UIFont *)emptyStateTitleFont {
+	return [UIFont systemFontOfSize:17.0f];
+}
+
+- (UIFont *)emptyStateBodyFont {
+	return [UIFont systemFontOfSize:15.0f];
+}
+
 - (CGFloat)mediaCornerRadius {
 	return [self bubbleCornerRadius];
 }
