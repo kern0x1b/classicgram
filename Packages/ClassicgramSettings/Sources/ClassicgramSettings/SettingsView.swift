@@ -152,7 +152,8 @@ public struct SettingsScreen: View {
                 .padding(.top, 10)
             }
             .padding(.leading, 9)
-            .frame(height: 86, alignment: .topLeading)
+            .padding(.top, 14)
+            .frame(height: 100, alignment: .topLeading)
             .task(id: content.profile?.photoUniqueId) {
                 await actions.refreshPhoto()
             }
@@ -194,6 +195,9 @@ public struct SettingsScreen: View {
             }
             .buttonStyle(ClassicRowButtonStyle(position: content.profile == nil ? .single : .bottom))
             .classicGroupedRow(content.profile == nil ? .single : .bottom)
+        } footer: {
+            Color.clear
+                .frame(height: 20)
         }
     }
 

@@ -58,12 +58,12 @@ public struct ClassicRowBackground: View {
     private var plate: some View {
         switch position {
         case .single:
-            ZStack {
-                Image(ClassicArt.groupedCellTop)
-                    .resizable(capInsets: EdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8))
-                Image(ClassicArt.groupedCellBottom)
-                    .resizable(capInsets: EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
-            }
+            RoundedRectangle(cornerRadius: ClassicMetrics.cornerRadius)
+                .fill(Color.white)
+                .overlay {
+                    RoundedRectangle(cornerRadius: ClassicMetrics.cornerRadius)
+                        .stroke(ClassicPalette.groupedHairline, lineWidth: 1)
+                }
         case .top:
             Image(ClassicArt.groupedCellTop)
                 .resizable(capInsets: EdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8))

@@ -33,14 +33,11 @@ struct ClassicSwitchKnob: View {
                 .overlay {
                     Capsule().stroke(ClassicPalette.switchStroke, lineWidth: 1)
                 }
-            HStack {
-                Text(verbatim: "ON")
-                Spacer(minLength: 0)
-                Text(verbatim: "OFF")
-            }
-            .font(ClassicFont.switchLabel)
-            .foregroundStyle(ClassicPalette.switchLabel)
-            .padding(.horizontal, 7)
+            Text(verbatim: isOn ? "ON" : "OFF")
+                .font(ClassicFont.switchLabel)
+                .foregroundStyle(ClassicPalette.switchLabel)
+                .frame(maxWidth: .infinity, alignment: isOn ? .leading : .trailing)
+                .padding(.horizontal, 9)
             Circle()
                 .fill(
                     LinearGradient(
