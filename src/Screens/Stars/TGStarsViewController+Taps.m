@@ -73,7 +73,6 @@
 			 failure:(NSString *)failureMessage {
 	controller.busy = NO;
 	if (!success) {
-		[controller.tableView reloadData];
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Stars_Intro_Title()
 							 message:failureMessage
@@ -255,7 +254,6 @@
 															   if (!sendSelf || !sendController)
 																   return;
 															   sendController.busy = YES;
-															   [sendController.tableView reloadData];
 																   [TGStarGiftService transferReceivedGiftWithId:giftId
 																							   toUserWithId:userId
 																								  starCount:transferPrice
@@ -294,7 +292,6 @@
 								   if (!innerSelf)
 									   return;
 								   strongController.busy = YES;
-								   [strongController.tableView reloadData];
 								   [TGStarGiftService sellGiftWithReceivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
 									   typeof(self) doneSelf = weakSelf;
 									   if (!doneSelf)
@@ -335,7 +332,6 @@
 								  action:TGStr_Gift_View_Upgrade()
 								   block:^{
 									   proceedController.busy = YES;
-									   [proceedController.tableView reloadData];
 									   [TGStarGiftService upgradeReceivedGiftWithId:giftId
 														keepOriginalDetails:YES
 																  starCount:effectiveUpgrade
@@ -385,7 +381,6 @@
 								   if (!innerSelf || !innerController)
 									   return;
 								   innerController.busy = YES;
-								   [innerController.tableView reloadData];
 								   [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
 										   price:nil
 												completion:^(__unused TDOk *result, TDError *error) {
@@ -503,7 +498,6 @@
 		if (!strongSelf || !strongController)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		[TGStarGiftService setUpgradedGiftColorsWithId:coloursId completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
@@ -533,7 +527,6 @@
 										   if (!innerSelf || !innerController)
 											   return;
 										   innerController.busy = YES;
-										   [innerController.tableView reloadData];
 										   [TGStarGiftService mintingUrlWithReceivedGiftId:giftId
 																					 password:password
 																				   completion:^(TDHttpUrl *result, TDError *error) {
@@ -542,7 +535,6 @@
 																			 if (!doneSelf || !doneController)
 																				 return;
 																			 doneController.busy = NO;
-																			 [doneController.tableView reloadData];
 																			 if (error != nil) {
 																				 [doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
 																				 return;
@@ -579,7 +571,6 @@
 					 if (price <= 0)
 						 return;
 					 strongController.busy = YES;
-					 [strongController.tableView reloadData];
 					 [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
 							price:[[TDGiftResalePriceStar alloc] initWithStarCount:price]
 								 completion:^(__unused TDOk *result, TDError *error) {
@@ -630,7 +621,6 @@
 		if (!strongSelf || !strongController)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		[TGStarsService reuseStarSubscriptionWithSubscriptionId:subscriptionId
 						   completion:^(__unused TDOk *result, TDError *error) {
 							   typeof(self) innerSelf = weakSelf;
@@ -658,7 +648,6 @@
 				return;
 			void (^apply)(void) = ^{
 				strongController.busy = YES;
-				[strongController.tableView reloadData];
 				[TGStarsService editStarSubscriptionWithSubscriptionId:subscriptionId
 								   isCanceled:!canceled
 								 completion:^(__unused TDOk *result, TDError *error) {
@@ -711,7 +700,6 @@
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
 		: nil;
-	[controller.tableView reloadData];
 }
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
