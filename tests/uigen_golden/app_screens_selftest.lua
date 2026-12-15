@@ -3,6 +3,7 @@ local uigen = import("tools.uigen", {rootdir = ROOT})
 local reader = uigen.reader()
 local checker = uigen.checker()
 local screen = uigen.screen()
+local registry = uigen.registry()
 
 local checks, failures = 0, 0
 
@@ -22,7 +23,7 @@ local function expect_has(text, piece, label)
     expect(has(text, piece), label, piece)
 end
 
-local catalog = checker.load_catalog(path.join(ROOT, "library", "uigen", "schema", "catalog.json"))
+local catalog = registry.catalog_with(checker.load_catalog(path.join(ROOT, "library", "uigen", "schema", "catalog.json")), path.join(ROOT, "screens", "plugins.json"))
 
 local start_page_text = io.readfile(path.join(ROOT, "screens", "business", "business_start_page.tsx"))
 local start_page_module = reader.parse_module(start_page_text, "business_start_page.tsx")

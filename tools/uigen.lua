@@ -25,6 +25,10 @@ function checker()
     return import("library.uigen.spec.checker", LIBRARY)
 end
 
+function registry()
+    return import("library.uigen.spec.registry", LIBRARY)
+end
+
 function neutral()
     return import("library.uigen.lint.neutral_names", LIBRARY)
 end

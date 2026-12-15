@@ -197,7 +197,7 @@ function self_test()
     end
     expect_outside("the table kit draws rows", 0, "a plain sentence points nowhere")
     expect_outside("see ../other/file.lua", 1, "a parent path is refused")
-    expect_outside("reads /Users/someone/project", 1, "an absolute home path is refused")
+    expect_outside("reads /srv/example/project", 1, "an absolute path is refused")
     expect_outside("the app's src/ folder", 1, "a path into the app's source is refused")
     expect_outside("output in build/generated/x", 1, "the app's generated folder is refused")
     expect_names("- (void)reloadRows {", nil, "a method is not a global")

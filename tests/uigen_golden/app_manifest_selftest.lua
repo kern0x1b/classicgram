@@ -21,7 +21,7 @@ local via_manifest = path.join(work, "manifest")
 generate.generate(generate.settings_for(ROOT, path.join(ROOT, "uigen.json"), {output = direct}))
 
 local settings, m, edges = generate.manifest_settings(path.join(ROOT, "uigen.app.json"))
-expect(#m.screens == 146, "the app manifest lists every .tsx screen", tostring(#m.screens))
+expect(#m.screens == #os.files(path.join(ROOT, "screens", "**.tsx")), "the app manifest lists every .tsx screen", tostring(#m.screens))
 expect(#edges == 2, "the app manifest has the two navigation edges to legacy pickers", tostring(#edges))
 settings.output_dir = via_manifest
 generate.generate(settings)
