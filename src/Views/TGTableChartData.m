@@ -1,7 +1,5 @@
 #import "TGTableChartData.h"
 
-#import "TGTableChartCell.h"
-
 static BOOL TGTableChartTextsEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
 }
@@ -19,10 +17,6 @@ static BOOL TGTableChartTextsEqual(NSString *first, NSString *second) {
 	data->_rightDate = [rightDate copy];
 	data->_inset = inset;
 	return data;
-}
-
-- (Class)slotCellClass {
-	return [TGTableChartCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {

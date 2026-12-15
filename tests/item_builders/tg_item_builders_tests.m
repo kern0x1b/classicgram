@@ -137,6 +137,32 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 	return outcome;
 }
 
+@interface TGItemBuildersTestCallsIcons : NSObject <TGCallsItemIcons>
+@end
+
+@implementation TGItemBuildersTestCallsIcons
+
+- (UIColor *)missedColour {
+	return [UIColor redColor];
+}
+
+- (UIImage *)arrowImageForOutgoing:(BOOL)outgoing missed:(BOOL)missed {
+	return nil;
+}
+
+- (UIImage *)avatarWithInitials:(NSString *)initials size:(CGFloat)size colourId:(int64_t)colourId {
+	return [UIImage tgHostUndecodableImage];
+}
+
+@end
+
+static id<TGCallsItemIcons> TGItemBuildersCallsIcons(void) {
+	static TGItemBuildersTestCallsIcons *icons = nil;
+	if (!icons)
+		icons = [[TGItemBuildersTestCallsIcons alloc] init];
+	return icons;
+}
+
 static TGCallHistoryItem *TGItemBuildersTestCall(BOOL outgoing, BOOL missed, BOOL declined, NSInteger duration) {
 	return [[TGCallHistoryItem alloc] initWithMessageId:1
 												 chatId:7
@@ -154,7 +180,7 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGCallHistoryGroup *single = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(YES, NO, NO, 21)];
-	TGCallsItem *singleItem = [TGCallsItemBuilder itemFromGroup:single photo:nil];
+	TGCallsItem *singleItem = [TGCallsItemBuilder itemFromGroup:single photo:nil icons:TGItemBuildersCallsIcons()];
 
 	TGTestExpectTrue(&outcome, singleItem.countText == nil,
 			"a group holding one call shows no count in brackets");
@@ -166,12 +192,12 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGCallHistoryGroup *grouped = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(YES, NO, NO, 21)];
 	[grouped appendItem:TGItemBuildersTestCall(YES, NO, NO, 0)];
 	[grouped appendItem:TGItemBuildersTestCall(YES, NO, NO, 0)];
-	TGCallsItem *groupedItem = [TGCallsItemBuilder itemFromGroup:grouped photo:nil];
+	TGCallsItem *groupedItem = [TGCallsItemBuilder itemFromGroup:grouped photo:nil icons:TGItemBuildersCallsIcons()];
 	TGTestExpectTrue(&outcome, [groupedItem.countText isEqualToString:@"(3)"],
 			"three calls to the same person collapse into one row counted as (3)");
 
 	TGCallHistoryGroup *missed = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(NO, YES, NO, 0)];
-	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed photo:nil];
+	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed photo:nil icons:TGItemBuildersCallsIcons()];
 	TGTestExpectTrue(&outcome, missedItem.nameColour != nil,
 			"a missed call still resolves a name colour rather than leaving it nil");
 
@@ -239,6 +265,32 @@ TGTestOutcome TGItemBuildersTestProfileDetailSongCarriesItsPlaybackGlyph(void) {
 	return outcome;
 }
 
+@interface TGItemBuildersTestSearchStyle : NSObject <TGSearchResultStyle>
+@end
+
+@implementation TGItemBuildersTestSearchStyle
+
+- (NSString *)reuseIdentifierForKind:(TGSearchRowKind)kind {
+	return kind == TGSearchRowKindMessage ? @"TGSearchRow.Message" : @"TGSearchRow.Generic";
+}
+
+- (Class)cellClassForKind:(TGSearchRowKind)kind {
+	return [NSObject class];
+}
+
+- (UIImage *)avatarWithInitials:(NSString *)initials size:(CGFloat)size colourId:(int64_t)colourId {
+	return [UIImage tgHostUndecodableImage];
+}
+
+@end
+
+static id<TGSearchResultStyle> TGItemBuildersSearchStyle(void) {
+	static TGItemBuildersTestSearchStyle *style = nil;
+	if (!style)
+		style = [[TGItemBuildersTestSearchStyle alloc] init];
+	return style;
+}
+
 TGTestOutcome TGItemBuildersTestSearchResultSplitsAContactName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -247,20 +299,20 @@ TGTestOutcome TGItemBuildersTestSearchResultSplitsAContactName(void) {
 			@"firstName" : @"Nikolai",
 			@"lastName" : @"Orlov",
 			@"userId" : @1001}
-		  isMessage:NO];
+		  isMessage:NO style:TGItemBuildersSearchStyle()];
 	TGTestExpectTrue(&outcome, [both.titleFirst isEqualToString:@"Nikolai"] && [both.titleSecond isEqualToString:@"Orlov"],
 		"a contact's two names are carried apart, so the cell can weight them differently");
 
 	TGSearchResultItem *lastOnly = [TGSearchResultItemBuilder
 		itemFromRow:@{@"title" : @"Orlov", @"lastName" : @"Orlov"}
-		  isMessage:NO];
+		  isMessage:NO style:TGItemBuildersSearchStyle()];
 	TGTestExpectTrue(&outcome, [lastOnly.titleFirst isEqualToString:@"Orlov"] && lastOnly.titleSecond == nil,
 		"a surname on its own becomes the first half rather than an empty first half");
 
 	TGSearchResultItem *chat = [TGSearchResultItemBuilder
 		itemFromRow:@{@"title" : @"Україна 24/7",
 			@"chatId" : @(-1001)}
-		  isMessage:NO];
+		  isMessage:NO style:TGItemBuildersSearchStyle()];
 	TGTestExpectTrue(&outcome, [chat.titleFirst isEqualToString:@"Україна 24/7"] && chat.titleSecond == nil,
 		"a chat has one title, not a split name");
 	TGTestExpectEqualLongLong(&outcome, chat.avatarColourId, -1001,
@@ -278,7 +330,7 @@ TGTestOutcome TGItemBuildersTestSearchResultMessageAndHashtagRows(void) {
 			@"subtitle" : @"При это такая шутка",
 			@"date" : @"4 Sep",
 			@"chatId" : @(-1001)}
-		  isMessage:YES];
+		  isMessage:YES style:TGItemBuildersSearchStyle()];
 	TGTestExpectTrue(&outcome, message.kind == TGSearchRowKindMessage,
 		"a message hit is its own row kind, since it is drawn by a taller cell");
 	TGTestExpectTrue(&outcome, [message.authorText isEqualToString:@"Nikolai Orlov"],
@@ -290,7 +342,7 @@ TGTestOutcome TGItemBuildersTestSearchResultMessageAndHashtagRows(void) {
 
 	TGSearchResultItem *hashtag = [TGSearchResultItemBuilder
 		itemFromRow:@{@"title" : @"#kyiv", @"hashtag" : @"#kyiv"}
-		  isMessage:NO];
+		  isMessage:NO style:TGItemBuildersSearchStyle()];
 	TGTestExpectTrue(&outcome, hashtag.avatarIsPrecomputed && hashtag.avatarPrecomputed != nil,
 		"a hashtag row draws its own initial, so it carries the image with it");
 	TGTestExpectEqualLongLong(&outcome, hashtag.avatarColourId, 0,

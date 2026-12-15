@@ -1,15 +1,5 @@
 #import "UIKit.h"
-#import "TGEmoji.h"
-#import <CoreText/CoreText.h>
 #import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
-#import "TGPluralRules.h"
-#import "TGReactionPickerView.h"
-
-@implementation TGEmojiLabel
-@synthesize richLayout = _richLayout;
-@end
 
 static UIColor *TGHostThemeColour(NSString *name) {
 	static NSMutableDictionary *colours = nil;
@@ -33,38 +23,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return shared;
 }
 
-- (CGFloat)bubbleCornerRadius {
-	return 10.0f;
-}
-
-- (UIColor *)barColour {
-	return TGHostThemeColour(@"barColour");
-}
-
-- (UIColor *)barTitleColour {
-	return TGHostThemeColour(@"barTitleColour");
-}
-
-- (UIColor *)accentColour {
-	return TGHostThemeColour(@"accentColour");
-}
-
-- (UIColor *)chatBackgroundColour {
-	return TGHostThemeColour(@"chatBackgroundColour");
-}
-
-- (UIColor *)bubbleMineColour {
-	return TGHostThemeColour(@"bubbleMineColour");
-}
-
-- (UIColor *)bubbleTheirsColour {
-	return TGHostThemeColour(@"bubbleTheirsColour");
-}
-
-- (UIColor *)bubbleBorderColour {
-	return TGHostThemeColour(@"bubbleBorderColour");
-}
-
 - (UIColor *)listBackgroundColour {
 	return TGHostThemeColour(@"listBackgroundColour");
 }
@@ -73,52 +31,8 @@ static UIColor *TGHostThemeColour(NSString *name) {
 	return TGHostThemeColour(@"primaryTextColour");
 }
 
-- (UIColor *)secondaryTextColour {
-	return TGHostThemeColour(@"secondaryTextColour");
-}
-
-- (UIColor *)cellDetailColour {
-	return TGHostThemeColour(@"cellDetailColour");
-}
-
-- (UIColor *)typingColour {
-	return TGHostThemeColour(@"typingColour");
-}
-
-- (UIColor *)onlineColour {
-	return TGHostThemeColour(@"onlineColour");
-}
-
-- (UIColor *)separatorColour {
-	return TGHostThemeColour(@"separatorColour");
-}
-
-- (UIColor *)groupedSeparatorColour {
-	return TGHostThemeColour(@"groupedSeparatorColour");
-}
-
-- (UIColor *)groupedTitleColour {
-	return TGHostThemeColour(@"groupedTitleColour");
-}
-
-- (UIColor *)groupedActionColour {
-	return TGHostThemeColour(@"groupedActionColour");
-}
-
-- (UIColor *)groupedDestructiveColour {
-	return TGHostThemeColour(@"groupedDestructiveColour");
-}
-
-- (UIColor *)groupedInfoColour {
-	return TGHostThemeColour(@"groupedInfoColour");
-}
-
-- (UIColor *)groupedDisabledColour {
-	return TGHostThemeColour(@"groupedDisabledColour");
-}
-
-- (UIColor *)serviceTextColour {
-	return TGHostThemeColour(@"serviceTextColour");
+- (UIColor *)accentColour {
+	return TGHostThemeColour(@"accentColour");
 }
 
 - (UIColor *)emptyStateColour {
@@ -131,35 +45,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 - (UIFont *)emptyStateBodyFont {
 	return [UIFont systemFontOfSize:15.0f];
-}
-
-- (CGFloat)mediaCornerRadius {
-	return [self bubbleCornerRadius];
-}
-
-- (CGFloat)bubbleBorderWidth {
-	return 1.0f;
-}
-
-@end
-
-@implementation TGIcons
-
-+ (UIImage *)messageChecksRead:(BOOL)read white:(BOOL)white {
-	TGHostSetNamedImageSize(@"TGHostChecks", CGSizeMake(16, 10));
-	return [UIImage imageNamed:@"TGHostChecks"];
-}
-
-+ (UIImage *)callArrowOutgoing:(BOOL)outgoing missed:(BOOL)missed {
-	NSString *name = [NSString stringWithFormat:@"TGHostCallArrow.%d.%d", outgoing ? 1 : 0, missed ? 1 : 0];
-	TGHostSetNamedImageSize(name, CGSizeMake(10, 10));
-	return [UIImage imageNamed:name];
-}
-
-+ (UIImage *)avatarWithInitials:(NSString *)initials size:(CGFloat)size colourId:(int64_t)colourId {
-	NSString *name = [NSString stringWithFormat:@"TGHostAvatar.%@.%.0f", initials ?: @"", size];
-	TGHostSetNamedImageSize(name, CGSizeMake(size, size));
-	return [UIImage imageNamed:name];
 }
 
 @end

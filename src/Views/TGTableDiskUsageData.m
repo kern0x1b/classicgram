@@ -1,7 +1,5 @@
 #import "TGTableDiskUsageData.h"
 
-#import "TGTableDiskUsageCell.h"
-
 @implementation TGTableDiskUsageData
 
 + (instancetype)dataWithTotal:(long long)total free:(long long)free telegramBytes:(NSNumber *)telegramBytes {
@@ -10,10 +8,6 @@
 	data->_free = free;
 	data->_telegramBytes = telegramBytes;
 	return data;
-}
-
-- (Class)slotCellClass {
-	return [TGTableDiskUsageCell class];
 }
 
 - (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {
