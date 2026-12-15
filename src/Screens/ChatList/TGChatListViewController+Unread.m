@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGFolderService.h"
 #import "TGNotificationCatalog.h"
 #import "TGUnreadSummary.h"
 #import "TDError.h"
@@ -54,7 +55,6 @@
 @implementation TGChatListViewController (Unread)
 
 - (void)refreshUnreadCounters {
-	TGClient *client = [TGClient shared];
 	BOOL includeMuted = [TGPreferences badgeIncludesMuted];
 	BOOL countChats = [TGPreferences badgeCountsUnreadChats];
 	if (![self.listUnreadIsNative containsObject:@(TGChatListMain)]) {
@@ -73,7 +73,7 @@
 	lastFolderSweep = now;
 
 	__weak typeof(self) weakSelf = self;
-	for (TDChatFolderInfo *folder in client.folders) {
+	for (TDChatFolderInfo *folder in [TGFolderService folders]) {
 		NSInteger listId = folder.identifier;
 		if (listId == 0)
 			continue;

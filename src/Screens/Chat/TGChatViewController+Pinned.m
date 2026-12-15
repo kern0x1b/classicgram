@@ -47,7 +47,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 			return;
 		NSMutableArray<TGMessagePresentation *> *pinned = [NSMutableArray array];
 		for (TDMessage *message in found.messages) {
-			TGMessagePresentation *presentation = [TGClient presentationOfMessage:message];
+			TGMessagePresentation *presentation = [TGMessageService presentationOfMessage:message];
 			if (presentation)
 				[pinned insertObject:presentation atIndex:0];
 		}
@@ -65,7 +65,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 			}
 			if (innerError || !message)
 				return;
-			[innerSelf adoptPinnedMessages:@[ [TGClient presentationOfMessage:message] ]];
+			[innerSelf adoptPinnedMessages:@[ [TGMessageService presentationOfMessage:message] ]];
 		}];
 	}];
 }
@@ -165,7 +165,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 								  messageId:messageId
 						  completion:^(TDMessage *message, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
-							  TGMessagePresentation *presented = error ? nil : [TGClient presentationOfMessage:message];
+							  TGMessagePresentation *presented = error ? nil : [TGMessageService presentationOfMessage:message];
 							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:presented])
 								  return;
 							  if (index < 0 || index >= (NSInteger)strongSelf.pinnedMessages.count)
@@ -384,7 +384,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 								 }
 								 if ([strongSelf scrollToMessageId:messageId])
 									 return;
-								 if ([strongSelf insertMessagePlaceholder:[TGClient presentationOfMessage:fetched]]) {
+								 if ([strongSelf insertMessagePlaceholder:[TGMessageService presentationOfMessage:fetched]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;

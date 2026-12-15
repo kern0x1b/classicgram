@@ -15,6 +15,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGProfileService.h"
+#import "TGAccountInfoService.h"
 #import "TGGroupService.h"
 #import "TGGroupsDerivation.h"
 #import "TGSettingsService.h"
@@ -275,7 +276,7 @@
 	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray<TDChatInviteLinkCount *> *counts, TDError *error) {
 		if (error || !counts)
 			return;
-		int64_t myId = [TGClient shared].me.identifier;
+		int64_t myId = [TGAccountInfoService me].identifier;
 		NSInteger total = 0;
 		for (TDChatInviteLinkCount *entry in counts) {
 			if (entry.userId == myId)

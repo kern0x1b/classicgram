@@ -76,7 +76,7 @@
 - (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title {
 	if (!targetId)
 		return;
-	[[TGClient shared] send:[[TDOpenChatSimilarChat alloc] initWithChatId:self.chatId openedChatId:targetId]];
+	[TGProfileService openSimilarChatFromChatId:self.chatId openedChatId:targetId];
 	[self openChatId:targetId title:title];
 }
 

@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGAutoDelete.h"
 #import "TGChatManagementService.h"
 #import "TGNotificationCatalog.h"
 #import "TGChatViewControllerInternal.h"
@@ -122,7 +123,7 @@
 												: TGStr_MediaPicker_Timer_ViewOnce();
 		addOption(viewOnce, TGChatSendOptionViewOnce);
 		NSString *timer = self.pendingSelfDestructSeconds > 0
-			? TGStr_Chat_SelfDestructTimer([TGClient autoDeleteTitleForSeconds:self.pendingSelfDestructSeconds])
+			? TGStr_Chat_SelfDestructTimer([TGAutoDelete autoDeleteTitleForSeconds:self.pendingSelfDestructSeconds])
 			: TGStr_Chat_SelfDestructTimerPlaceholder();
 		addOption(timer, TGChatSendOptionSelfDestructTimer);
 	}
@@ -227,7 +228,7 @@
 			strongSelf.sendMediaOnce = NO;
 		[TGSnackbar showInView:strongSelf.view
 						  text:(seconds > 0
-									   ? TGStr_Chat_TheNextPhotoOrVideoWillSelfDestruct([TGClient autoDeleteTitleForSeconds:seconds])
+									   ? TGStr_Chat_TheNextPhotoOrVideoWillSelfDestruct([TGAutoDelete autoDeleteTitleForSeconds:seconds])
 									   : TGStr_Chat_PhotosAndVideosStayInTheChat())
 					   seconds:3
 					  onCommit:nil];
@@ -236,7 +237,7 @@
 	for (NSUInteger i = 0; i < sizeof(kSelfDestructTimerLadder) / sizeof(kSelfDestructTimerLadder[0]); i++) {
 		NSInteger seconds = kSelfDestructTimerLadder[i];
 		TGActionSheetAction *action = [[TGActionSheetAction alloc]
-			initWithTitle:[TGClient autoDeleteTitleForSeconds:seconds]
+			initWithTitle:[TGAutoDelete autoDeleteTitleForSeconds:seconds]
 				   action:nil];
 		action.handler = ^{
 			applySelfDestructSeconds(seconds);

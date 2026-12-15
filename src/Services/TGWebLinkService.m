@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGClient+WebLinks.h"
+#import "TGLinkPreviewFactory.h"
 #import "TGStrings.h"
 #import "TGWebLinkService.h"
 
@@ -37,7 +38,7 @@ static TDError *TGWebLinkFailure(void) {
 		   forceLargeMedia:(BOOL)forceLargeMedia
 			 showAboveText:(BOOL)showAboveText
 				completion:(void (^)(TDLinkPreview *_Nullable preview, TDError *_Nullable error))completion {
-	TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO
+	TDLinkPreviewOptions *options = [TGLinkPreviewFactory linkPreviewOptionsDisabled:NO
 																	 url:url
 														 forceSmallMedia:forceSmallMedia
 														 forceLargeMedia:forceLargeMedia

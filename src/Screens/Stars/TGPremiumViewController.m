@@ -271,11 +271,10 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)applyTranscriptionTrialState {
-	TGClient *client = [TGClient shared];
-	self.trialKnown = client.speechRecognitionTrialKnown;
-	self.trialWeekly = client.speechRecognitionTrialWeeklyCount;
-	self.trialRemaining = client.speechRecognitionTrialLeftCount;
-	self.trialCooldownUntil = client.speechRecognitionTrialNextResetDate;
+	self.trialKnown = [TGPremiumService speechRecognitionTrialKnown];
+	self.trialWeekly = [TGPremiumService speechRecognitionTrialWeeklyCount];
+	self.trialRemaining = [TGPremiumService speechRecognitionTrialLeftCount];
+	self.trialCooldownUntil = [TGPremiumService speechRecognitionTrialNextResetDate];
 }
 
 - (BOOL)showsTranscriptionRow {

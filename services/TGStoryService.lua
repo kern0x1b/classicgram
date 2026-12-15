@@ -41,5 +41,6 @@ function facade()
         "setStoryPreloading:onNetwork:completion:",
         {"tdEditStoryCoverWithStoryPosterChatId:storyId:coverFrameTimestamp:completion:", as = "editStoryCoverWithStoryPosterChatId:storyId:coverFrameTimestamp:completion:"},
         {"tdGetStoryWithStoryPosterChatId:storyId:onlyLocal:completion:", as = "storyWithPosterChatId:storyId:completion:", pin = {onlyLocal = "NO"}},
+        "inputStoryAreaWithKind:xPercent:yPercent:widthPercent:heightPercent:latitude:longitude:url:chatId:messageId:reactionEmoji:",
     }
 end

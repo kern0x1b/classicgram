@@ -89,6 +89,8 @@
 			photoCountCompletion:(void (^)(NSInteger count))photoCountCompletion
 			 fileCountCompletion:(void (^)(NSInteger count))fileCountCompletion;
 
++ (void)openSimilarChatFromChatId:(int64_t)chatId openedChatId:(int64_t)openedChatId;
+
 @end
 
 #import "TGProfileService+Facade.h"

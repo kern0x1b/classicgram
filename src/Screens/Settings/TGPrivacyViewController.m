@@ -1,5 +1,6 @@
 #import "TGPasswordCheckOutcome.h"
 #import "TGActionSheet.h"
+#import "TGPrivacySettings.h"
 #import "TGAlertView.h"
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
@@ -76,7 +77,7 @@
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	self.sensitiveOn = [TGPrivacyService ignoresSensitiveContentRestrictions];
-	for (NSString *setting in [TGClient privacySettingNames]) {
+	for (NSString *setting in [TGPrivacySettings privacySettingNames]) {
 		[TGPrivacyService privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf || error)
@@ -141,7 +142,7 @@
 }
 
 - (NSArray *)settings {
-	return [TGClient privacySettingNames] ?: [NSArray array];
+	return [TGPrivacySettings privacySettingNames] ?: [NSArray array];
 }
 
 - (NSString *)shortTitleForValue:(NSNumber *)value {
@@ -162,7 +163,7 @@
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSString *setting in self.settings) {
 		[models addObject:[TGPrivacyRowModel ruleWithSetting:setting
-													   title:[TGClient titleForPrivacySetting:setting]
+													   title:[TGPrivacySettings titleForPrivacySetting:setting]
 													  detail:[self shortTitleForValue:self.ruleValues[setting]]]];
 	}
 	NSInteger newChatsCurrent = (self.newChatsLoaded && self.newChatsFromEverybody) ? 1 : 0;
@@ -325,7 +326,7 @@
 			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
 			return;
 		}
-		[TGClient shared].ignoresSensitiveContentRestrictions = on;
+		[TGPrivacyService setIgnoresSensitiveContentRestrictions:on];
 	}];
 }
 

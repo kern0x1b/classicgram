@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGLinkPreviewFactory.h"
 #import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -146,7 +147,7 @@
 	}
 
 	if (index == 2) {
-		TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
+		TDLinkPreviewOptions *options = [TGLinkPreviewFactory linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
 		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
 		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:options
 								   completion:^(TDLinkPreview *result, TDError *error) {

@@ -210,7 +210,7 @@
 				strongSelf.lastLimits = result.searchLimits;
 			strongSelf.limitsExceeded = result.areLimitsExceeded;
 			strongSelf.nextOffset = result.areLimitsExceeded ? offset : result.nextOffset;
-			[strongSelf.posts addObjectsFromArray:[TGClient presentationsOfMessages:result.messages]];
+			[strongSelf.posts addObjectsFromArray:[TGMessageService presentationsOfMessages:result.messages]];
 			[strongSelf refreshModels];
 			[strongSelf updateStatusAfterSearch];
 		}];

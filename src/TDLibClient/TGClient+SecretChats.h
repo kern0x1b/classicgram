@@ -25,9 +25,7 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 #pragma mark - self-destruct timer
 
-+ (NSArray *)autoDeleteLadder;
 
-+ (NSString *)autoDeleteTitleForSeconds:(NSInteger)seconds;
 
 #pragma mark - sessions
 

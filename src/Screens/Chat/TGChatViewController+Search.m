@@ -157,7 +157,7 @@ static const NSInteger kChatSearchPageSize = 50;
 				[strongSelf applyChatSearchMessages:@[] total:0 append:append];
 				return;
 			}
-			NSArray *found = [TGClient presentationsOfMessages:result.messages];
+			NSArray *found = [TGMessageService presentationsOfMessages:result.messages];
 			strongSelf.chatSearchNextOffset = result.nextOffset;
 			strongSelf.chatSearchExhausted = !result.nextOffset.length;
 			if (!found.count && !strongSelf.chatSearchExhausted) {
@@ -190,7 +190,7 @@ static const NSInteger kChatSearchPageSize = 50;
 			[strongSelf applyChatSearchMessages:@[] total:0 append:append];
 			return;
 		}
-		NSArray *found = [TGClient presentationsOfMessages:result.messages];
+		NSArray *found = [TGMessageService presentationsOfMessages:result.messages];
 		strongSelf.chatSearchNextFromMessageId = result.nextFromMessageId;
 		strongSelf.chatSearchExhausted = (result.nextFromMessageId == 0);
 		if (!found.count && !strongSelf.chatSearchExhausted) {

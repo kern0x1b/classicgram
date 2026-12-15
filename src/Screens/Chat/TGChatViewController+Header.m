@@ -450,9 +450,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	if (!self.backButtonView)
 		return;
 
-	TGClient *client = [TGClient shared];
-	NSInteger total = [self unreadCountExcludingCurrentChatInList:client.chats] +
-		[self unreadCountExcludingCurrentChatInList:client.archivedChats];
+	NSInteger total = [self unreadCountExcludingCurrentChatInList:[TGChatService chats]] +
+		[self unreadCountExcludingCurrentChatInList:[TGChatService archivedChats]];
 	if (total < 0)
 		total = 0;
 	[TGIcons setUnreadCount:total onBackButton:self.backButtonView];
