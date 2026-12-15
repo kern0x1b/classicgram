@@ -83,6 +83,8 @@ expect_problem({{name = "TGGammaNotification", fields = {{name = "n", type = "ob
 expect_problem({{name = "TGGammaNotification"}, {name = "TGGammaNotification"}}, {}, "declared twice")
 expect_problem({{name = "TGAlphaDidChangeNotification"}}, {TGAlphaDidChange = true}, "already exists in src")
 expect_problem({{name = "TGDeltaNotification", unsupported = ""}}, {}, "unsupported needs a reason")
+expect_problem({{name = "TGDeltaNotification", owner = ""}}, {}, "owner needs the component that declares it")
+expect_problem({{name = "TGDeltaNotification", owner = "the runtime", fields = {{name = "n", type = "bool"}}}}, {}, "owner takes no fields")
 expect_problem({{name = "UIKeyboardWillShowNotification", system = true}}, {}, "must start with TG")
 expect_problem({{name = "notAName"}}, {}, "a notification name is an identifier ending in Notification")
 expect_problem({{name = "TGDeltaNotification", colour = 1}}, {}, "TGDeltaNotification: unknown key colour")
