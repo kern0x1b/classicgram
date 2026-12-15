@@ -95,15 +95,14 @@ function main(...)
         print(string.format("  %s  (%s)", item.path, item.what))
     end
     local device = import("revenant.device", {anonymous = true})
-    local settings, unbound
+    local settings
     try {
         function () settings = device.bind(os.projectdir()) end,
-        catch { function (errors) unbound = errors end }
+        catch { function (errors) print("2 to 4: not listed (" .. tostring(errors) .. ").") end }
     }
-    if not settings or not device.held(settings) then
-        print("2 to 4: not listed (" .. tostring(unbound or "the phone is not claimed as holder") .. "). Claim the phone and run again to see them.")
+    if not settings then
         if delete then
-            raise("--delete needs the phone claimed as holder; nothing was removed")
+            raise("--delete needs the phone named in device.env; nothing was removed")
         end
         return
     end

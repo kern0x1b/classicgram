@@ -346,9 +346,6 @@ function main(...)
     end
     local device = import("revenant.device", {anonymous = true})
     local settings = device.bind(os.projectdir())
-    if not device.held(settings) then
-        raise("claim the phone as holder %s before swapping app files", device.holder_name() or "")
-    end
     local spec = parse_args(args)
     swap(spec, settings, device, device.scratch())
 end

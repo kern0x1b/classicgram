@@ -339,11 +339,11 @@ swap reports the free space on `/` before and after, and fails when `/` loses mo
 installs left behind; it is a dry run unless `--delete` is given, which removes only leftover `Telegram*.app` copies,
 and only with the owner's yes.
 
-To replace files of an already-installed copy, claim the phone and use only
+To replace files of an already-installed copy, use only
 `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> <remote>=<local> ...`
 from the project root, with each remote inside `/Applications/<Name>.app/`. The script downloads the
 installed file twice to the backup folder and compares the bytes, stages the new file in the
-holder's scratch folder and checks its size, and only then removes and moves each file onto a fresh
+phone's scratch folder and checks its size, and only then removes and moves each file onto a fresh
 inode — the kernel caches a Mach-O's code signature against the vnode, so copying over the same path
 silently keeps enforcing the *old* signature. Replace the binary, not the whole bundle, unless
 bundled resources changed too. The backup folder is kept until a separate check. The script does not
