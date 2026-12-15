@@ -6,6 +6,7 @@
 #import "TGStoryViewersModels.h"
 #import "TGStoryViewersFooter.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryViewer.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

@@ -608,6 +608,7 @@ local host_tests = {
     "story_album/tg_story_album_tests.m",
     "story_row/tg_story_row_tests.m",
     "story_forward/tg_story_forward_tests.m",
+    "story_viewer/tg_story_viewer_tests.m",
     "web_page_blocks/tg_page_blocks_typed_tests.m",
     "flatten_chat_management/tg_flatten_chat_management_tests.m",
     "flatten_account/tg_flatten_account_tests.m",
