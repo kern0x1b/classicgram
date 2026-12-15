@@ -5,7 +5,7 @@ set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
-add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git addon-index-0.8.26")
+add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git main")
 add_addons("toolchain 8ef4b86cf96f3c28d225c84c2b5f08cf45b5162d")
 includes("@addon/toolchain/toolchain")
 add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
