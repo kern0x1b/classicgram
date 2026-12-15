@@ -1,4 +1,5 @@
 #import "TGGroupCallInfo.h"
+#import "TGGroupCallFields.h"
 #import "TDLib.h"
 
 @implementation TGGroupCallSpeaker

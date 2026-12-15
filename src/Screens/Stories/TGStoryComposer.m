@@ -1,9 +1,10 @@
 #import "TGStoryComposer.h"
+#import "TGStoryPostTarget.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGStoryService.h"
 #import "TGImageStaging.h"
 #import "TDError.h"
@@ -17,10 +18,11 @@
 #import "TGStoryComposerPrivacyReset.h"
 #import "TGStoryHelpers.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
-@interface TGStoryComposer () <UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
+@interface TGStoryComposer () {
 	UIViewController *_host;
-	NSArray *_chats;
+	NSArray<TGStoryPostTarget *> *_chats;
 	int64_t _asChatId;
 	NSString *_path;
 	BOOL _isVideo;
@@ -30,6 +32,7 @@
 	TGStoryPostOptions *_options;
 	UINavigationController *_optionsNavigation;
 	void (^_completion)(BOOL posted);
+	CGRect _sheetAnchor;
 }
 @end
 
@@ -43,11 +46,13 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 @implementation TGStoryComposer
 
 + (void)presentFrom:(UIViewController *)controller
+			 anchor:(CGRect)anchor
 		 completion:(void (^)(BOOL posted))completion {
 	if (controller == nil)
 		return;
 	TGStoryComposer *composer = [[TGStoryComposer alloc] init];
 	composer->_host = controller;
+	composer->_sheetAnchor = anchor;
 	composer->_completion = [completion copy];
 	[TGStoryComposersInFlight() addObject:composer];
 	[composer chooseChat];
@@ -85,7 +90,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)chooseChat {
 	__weak TGStoryComposer *weakSelf = self;
-	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray<TGStoryPostTarget *> *chats, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -103,12 +108,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		strongSelf->_chats = chats;
 
 		if (chats.count == 1) {
-			id chat = [chats objectAtIndex:0];
-			if (![chat isKindOfClass:[NSDictionary class]]) {
-				[strongSelf finishPosted:NO];
-				return;
-			}
-			[strongSelf checkChat:TGStoryChatId(chat, @"id")];
+			[strongSelf checkChat:chats.firstObject.chatId];
 			return;
 		}
 
@@ -117,11 +117,9 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 }
 
 - (NSString *)titleForChat:(int64_t)chatId {
-	for (NSDictionary *chat in _chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		if (TGStoryChatId(chat, @"id") == chatId)
-			return TGStoryString(chat, @"title");
+	for (TGStoryPostTarget *chat in _chats) {
+		if (chat.chatId == chatId)
+			return chat.title;
 	}
 	return @"";
 }
@@ -129,13 +127,11 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 - (void)presentChatChooser {
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
-	for (NSDictionary *chat in _chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *title = TGStoryString(chat, @"title");
+	for (TGStoryPostTarget *chat in _chats) {
+		NSString *title = chat.title;
 		if (title.length == 0)
 			continue;
-		[byTitle setObject:[chat objectForKey:@"id"] forKey:title];
+		[byTitle setObject:@(chat.chatId) forKey:title];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
 	}
 	NSString *cancelTitle = TGStr_Common_Cancel();
@@ -163,7 +159,10 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 					  }
 						   target:self];
 	UIView *chooserAnchorView = (_options != nil ? _options.view : _host.view);
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(chooserAnchorView.bounds), CGRectGetMidY(chooserAnchorView.bounds), 1, 1) inView:chooserAnchorView];
+	CGRect chooserAnchor = _options != nil
+		? [chooserAnchorView convertRect:[_options rectForRowWithIdentifier:@"change_chat"] fromView:_options.tableView]
+		: [chooserAnchorView convertRect:_sheetAnchor fromView:nil];
+	[sheet tg_showFromRect:chooserAnchor inView:chooserAnchorView];
 }
 
 - (void)checkChat:(int64_t)chatId {
@@ -277,47 +276,43 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 							  [strongSelf finishPosted:NO];
 					  }
 						   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(_host.view.bounds), CGRectGetMidY(_host.view.bounds), 1, 1) inView:_host.view];
+	[sheet tg_showFromRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view];
 }
 
 - (void)openPickerWithSource:(UIImagePickerControllerSourceType)source video:(BOOL)video {
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	if (video) {
-		picker.mediaTypes = [NSArray arrayWithObject:(NSString *)kUTTypeMovie];
-		picker.videoQuality = UIImagePickerControllerQualityTypeMedium;
-		picker.videoMaximumDuration = 60.0;
-	} else {
-		picker.mediaTypes = [NSArray arrayWithObject:(NSString *)kUTTypeImage];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:_host sourceType:source mediaTypes:video ? @[ (NSString *)kUTTypeMovie ] : @[ (NSString *)kUTTypeImage ]
+						  allowsEditing:YES
+							 anchorRect:[_host.view convertRect:_sheetAnchor fromView:nil] inView:_host.view
+							  configure:^(UIImagePickerController *picker) {
+		if (video) {
+			picker.videoQuality = UIImagePickerControllerQualityTypeMedium;
+			picker.videoMaximumDuration = 60.0;
+		}
 	}
-	[_host presentViewController:picker animated:YES completion:nil];
+							 completion:^(NSDictionary *info) {
+		TGStoryComposer *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!info)
+			[strongSelf finishPosted:NO];
+		else
+			[strongSelf handlePickedMediaInfo:info];
+	}];
 }
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	(void)picker;
-	[_host dismissViewControllerAnimated:YES completion:nil];
-	[self finishPosted:NO];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	(void)picker;
-
+- (void)handlePickedMediaInfo:(NSDictionary *)info {
 	_stageFailure = nil;
 
 	NSURL *movie = [info objectForKey:UIImagePickerControllerMediaURL];
 	if ([movie isKindOfClass:[NSURL class]] && movie.path.length > 0) {
 		BOOL staged = [self stageVideoAtPath:movie.path];
-		[_host dismissViewControllerAnimated:YES completion:^{
-			if (![self isOpen])
-				return;
-			if (staged)
-				[self presentOptions];
-			else
-				[self failStaging:TGStr_Stories_CouldNotPrepareTheVideo()];
-		}];
+		if (![self isOpen])
+			return;
+		if (staged)
+			[self presentOptions];
+		else
+			[self failStaging:TGStr_Stories_CouldNotPrepareTheVideo()];
 		return;
 	}
 
@@ -326,14 +321,12 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		image = [info objectForKey:UIImagePickerControllerOriginalImage];
 
 	void (^finish)(BOOL) = ^(BOOL staged) {
-		[_host dismissViewControllerAnimated:YES completion:^{
-			if (![self isOpen])
-				return;
-			if (staged)
-				[self presentOptions];
-			else
-				[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
-		}];
+		if (![self isOpen])
+			return;
+		if (staged)
+			[self presentOptions];
+		else
+			[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
 	};
 	if ([image isKindOfClass:[UIImage class]])
 		[self stageImage:image completion:finish];
@@ -422,7 +415,7 @@ static BOOL TGVideoFrameLooksBlack(CGImageRef frame) {
 
 static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	AVAssetImageGenerator *generator =
-		[[TGAVClass(AVAssetImageGenerator) alloc] initWithAsset:asset];
+		[[AVAssetImageGenerator alloc] initWithAsset:asset];
 	generator.appliesPreferredTrackTransform = YES;
 	generator.maximumSize = maximumSize;
 
@@ -458,7 +451,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path])
 		return NO;
 
-	AVURLAsset *asset = [TGAVClass(AVURLAsset) URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
+	AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 	CMTime length = asset.duration;
 	double seconds = CMTIME_IS_NUMERIC(length) ? CMTimeGetSeconds(length) : 0.0;
 	if (seconds > 60.0) {
@@ -481,7 +474,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 - (void)presentOptions {
 	_options = [[TGStoryPostOptions alloc] init];
 	_options.preview = _preview;
-	_options.privacy = @"everyone";
+	_options.privacy = TGStoryPrivacyEveryone;
 	_options.period = TGStoryPeriodDay;
 	_options.toProfile = NO;
 	_options.premium = [TGAccountInfoService isPremiumAccount];
@@ -493,7 +486,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:NO];
 	};
 	_options.onChangeChat = ^{
@@ -515,6 +508,8 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 
 	_optionsNavigation = [[UINavigationController alloc] initWithRootViewController:_options];
 	[[TGTheme shared] styleNavigationBar:_optionsNavigation.navigationBar];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		_optionsNavigation.modalPresentationStyle = UIModalPresentationFormSheet;
 	[_host presentViewController:_optionsNavigation animated:YES completion:nil];
 }
 
@@ -534,7 +529,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	_options.chatTitle = (_chats.count > 1) ? [self titleForChat:_asChatId] : nil;
 	_options.showsPrivacy = TGStoryComposerShowsPrivacyForChat(_asChatId);
 	if (!_options.showsPrivacy) {
-		_options.privacy = @"everyone";
+		_options.privacy = TGStoryPrivacyEveryone;
 		_options.userIds = nil;
 	}
 	[_options refreshScreen];
@@ -564,7 +559,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 										  : TGStr_Stories_TheStoryCouldNotBePosted())];
 			return;
 		}
-		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf->_host tg_dismissListControllerAnimated:YES completion:nil];
 		[strongSelf finishPosted:YES];
 	};
 
@@ -573,7 +568,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 									duration:_duration
 									  asChat:_asChatId
 									 caption:(_options.caption)
-			privacy:(_options.privacy ?: @"everyone")
+			privacy:_options.privacy
 			userIds:_options.userIds
 								activePeriod:_options.period
 									   areas:_options.areas
@@ -586,7 +581,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	[TGStoryService postPhotoStoryAtPath:_path
 								  asChat:_asChatId
 								 caption:(_options.caption)
-		privacy:(_options.privacy ?: @"everyone")
+		privacy:_options.privacy
 		userIds:_options.userIds
 							activePeriod:_options.period
 								   areas:_options.areas

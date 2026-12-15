@@ -2,12 +2,19 @@
     __meta__ = {
         version = "1.0"
     },
-    charon = {
+    toolchain = {
         repo = {
             branch = "main",
-            commit = "b668c2286ff9084ce0d89e1756fde61553bb94a4",
-            url = "https://github.com/kern0x1b/charon.git"
+            commit = "40ab235746474293937c129f000cf6394b0af851",
+            url = "https://github.com/revenant-ios/toolchain.git"
         },
-        version = "v0.8.1"
+        version = "e39d9995"
+    },
+    ["xmake-luals"] = {
+        repo = {
+            commit = "03564d0a12829965317ce34ada021518531b2e5b",
+            url = "https://github.com/gabriel-andreescu/xmake-luals.git"
+        },
+        version = "0.1.1"
     }
 }

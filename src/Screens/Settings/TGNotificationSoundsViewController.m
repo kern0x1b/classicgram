@@ -1,10 +1,11 @@
 #import "TGNotificationSoundsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationSoundsListBridge.h"
+#import "TGNotificationSoundsModels.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGListLoadFailure.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 
@@ -27,17 +28,21 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGNotificationSoundsModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			completion(@[], [NSError errorWithDomain:@"TGNotificationSounds" code:error.code userInfo:nil]);
+			TGNotificationSoundsModels *container = [[TGNotificationSoundsModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGNotificationSounds" code:error.code userInfo:nil]);
 			return;
 		}
-		completion(sounds, nil);
+		TGNotificationSoundsModels *container = [[TGNotificationSoundsModels alloc] init];
+		container.models = sounds;
+		completion(container, nil);
 	}];
 }
 
@@ -99,10 +104,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 			return;
 		}
 		NSMutableArray *rest = [NSMutableArray array];

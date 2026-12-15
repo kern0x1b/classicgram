@@ -21,12 +21,6 @@
 #import "UGTitledButton.h"
 #import "UGBarSlot.h"
 {{/has_bar}}
-{{#has_avatar_picker}}
-#import "UGAvatarPicker.h"
-{{/has_avatar_picker}}
-{{#has_profile_header}}
-#import "UGProfileHeader.h"
-{{/has_profile_header}}
 {{#has_photo_viewer}}
 #import "UGPhotoViewer.h"
 {{/has_photo_viewer}}
@@ -39,6 +33,7 @@
 @property (nonatomic, strong) id<{{name}}Bridge> ownedBridge;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, copy) NSString *loadErrorText;
 @property (nonatomic, assign) BOOL saving;
 
 - (UGTableScreen *)buildScreen;

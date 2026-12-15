@@ -2,11 +2,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSDictionary * _Nullable TGMsgBrief(NSDictionary * _Nullable m);
-
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName);
 @class TDMessage;
 NSString * _Nullable TGMsgNotificationSoundPath(TDMessage *message);
+NSDictionary * _Nullable TGMsgBrief(TDMessage * _Nullable message);
 
 @class TDMessageSendOptions;
 @class TDTextEntity;
@@ -22,14 +21,15 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entit
 @class TGFlattenContext;
 @class TDPollVoter;
 @class TDPublicForwards;
+@class TGPublicForward;
 
-NSArray *TGFlattenPublicForwards(TDPublicForwards *result);
+NSArray<TGPublicForward *> *TGFlattenPublicForwards(TDPublicForwards *result);
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
 
 @class TDQuickReplyMessage;
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result);
+NSArray *TGFlattenQuickReplyMessages(NSArray<TDQuickReplyMessage *> *messages);
 TDQuickReplyMessage *TGQuickReplyMessageOf(NSDictionary *entry);
 
 BOOL TGPollVoterIsChat(TDPollVoter *voter);

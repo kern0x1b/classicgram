@@ -1,4 +1,5 @@
 #import "TGCallBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGEmoji.h"
@@ -7,7 +8,7 @@
 #import "TGMessage.h"
 #import "TGCallContent.h"
 
-extern UIColor *TGMessageBodyColour(void);
+#import "TGChatStyle.h"
 
 @interface TGCallBubbleCell ()
 

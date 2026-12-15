@@ -131,7 +131,7 @@ static CGFloat TGHeaderPlateLabelLift(void) {
 	label.textColor = [UIColor whiteColor];
 	label.shadowColor = bold
 		? [UIColor colorWithRed:0x04 / 255.0f green:0x26 / 255.0f blue:0x51 / 255.0f alpha:0.3f]
-		: [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f blue:0x4d / 255.0f alpha:0.4f];
+		: [[TGTheme shared] barButtonTitleShadowColour];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
 	label.backgroundColor = [UIColor clearColor];
@@ -171,9 +171,7 @@ static CGFloat TGHeaderPlateLabelLift(void) {
 			CGRectMake(kArrowInset, TGHeaderPlateLabelLift(), size.width, kHeaderPlateHeight)];
 	label.text = title;
 	label.textColor = [UIColor whiteColor];
-	label.shadowColor = [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f
-										 blue:0x4d / 255.0f
-										alpha:0.4f];
+	label.shadowColor = [[TGTheme shared] barButtonTitleShadowColour];
 	label.shadowOffset = CGSizeMake(0, -1);
 	label.textAlignment = NSTextAlignmentCenter;
 	label.backgroundColor = [UIColor clearColor];
@@ -250,8 +248,8 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 	container.hidden = false;
 
 	CGFloat textWidth = ceil([text sizeWithFont:label.font
-							   constrainedToSize:CGSizeMake(200, badgeHeight)
-								   lineBreakMode:NSLineBreakByTruncatingTail]
+							  constrainedToSize:CGSizeMake(200, badgeHeight)
+								  lineBreakMode:NSLineBreakByTruncatingTail]
 			.width);
 	CGFloat badgeWidth = MAX(badgeHeight, textWidth + 18);
 
@@ -405,6 +403,71 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 		image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 
 	sCache[key] = image;
+	return image;
+}
+
++ (UIImage *)plainConversationGlyph {
+	CGSize size = CGSizeMake(47, 39);
+	UIImage *image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetRGBStrokeColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetRGBFillColor(ctx, 1.0f, 1.0f, 1.0f, 1.0f);
+		CGContextSetLineWidth(ctx, 1.5f);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+
+		CGRect body = CGRectMake(1, 1, 45, 30);
+		CGFloat radius = 6;
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, CGRectGetMinX(body) + radius, CGRectGetMinY(body));
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMaxX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMaxY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMaxY(body),
+			CGRectGetMinX(body), CGRectGetMinY(body), radius);
+		CGContextAddArcToPoint(ctx, CGRectGetMinX(body), CGRectGetMinY(body),
+			CGRectGetMaxX(body), CGRectGetMinY(body), radius);
+		CGContextClosePath(ctx);
+		CGContextStrokePath(ctx);
+
+		CGContextBeginPath(ctx);
+		CGContextMoveToPoint(ctx, 11, 30.5f);
+		CGContextAddLineToPoint(ctx, 23, 30.5f);
+		CGContextAddLineToPoint(ctx, 12, 38.5f);
+		CGContextClosePath(ctx);
+		CGContextFillPath(ctx);
+	});
+	return image;
+}
+
++ (UIImage *)unreadDividerImage {
+	static UIImage *image = nil;
+	static BOOL looked = NO;
+	if (!looked) {
+		looked = YES;
+		UIImage *raw = [UIImage imageNamed:@"ConversationNewMessagesDivider"];
+		if (raw)
+			image = [raw stretchableImageWithLeftCapWidth:1 topCapHeight:0];
+	}
+	return image;
+}
+
++ (UIImage *)unreadArrowImage {
+	static UIImage *image = nil;
+	if (image)
+		return image;
+	CGSize size = CGSizeMake(11, 8);
+	image = TGRenderImage(size, NO, 0.0f, ^{
+		CGContextRef ctx = UIGraphicsGetCurrentContext();
+		CGContextSetLineWidth(ctx, 2.0f);
+		CGContextSetLineCap(ctx, kCGLineCapRound);
+		CGContextSetLineJoin(ctx, kCGLineJoinRound);
+		CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
+		CGContextMoveToPoint(ctx, 1.5f, 1.5f);
+		CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
+		CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
+		CGContextStrokePath(ctx);
+	});
 	return image;
 }
 

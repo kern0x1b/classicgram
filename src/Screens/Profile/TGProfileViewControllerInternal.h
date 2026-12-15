@@ -1,8 +1,15 @@
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGActionSheet.h"
+#import "TGStoryAudience.h"
+#import "TGProfileAction.h"
+#import "TGProfileMoreAction.h"
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
+#import "TGDiscussionCandidate.h"
+#import "TGProfileManageRow.h"
+#import "TGDiscussionIneligibility.h"
+#import "TDProfileTab.h"
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;
@@ -18,6 +25,7 @@ extern const CGFloat kOverlayPagerBottom;
 extern const CGFloat kOverlayPagerHeight;
 
 #import "TGProfileViewController.h"
+@class TDProfileTab;
 
 @class TGProfileListBridge;
 @class TGLottieView;
@@ -31,7 +39,6 @@ extern const CGFloat kOverlayPagerHeight;
 @class TGPeerBadges;
 
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate,
 	AVAudioPlayerDelegate>
 @property (nonatomic, strong) TGProfileListBridge *list;
 @property (nonatomic, assign) int64_t chatId;
@@ -39,14 +46,12 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) NSString *name;
 @property (nonatomic, strong) NSArray *details;
 @property (nonatomic, strong) TDBusinessOpeningHours *businessHours;
-@property (nonatomic, assign) CGFloat groupedInset;
 @property (nonatomic, assign) CGFloat laidOutWidth;
 @property (nonatomic, assign) NSInteger photoCount;
 @property (nonatomic, assign) NSInteger fileCount;
 @property (nonatomic, strong) NSArray *members;
 @property (nonatomic, strong) NSArray<TDReceivedGift *> *gifts;
 @property (nonatomic, assign) BOOL blocked;
-@property (nonatomic, strong) NSArray *actionNames;
 @property (nonatomic, assign) BOOL muted;
 @property (nonatomic, assign) BOOL translatable;
 @property (nonatomic, strong) NSString *phoneNumber;
@@ -60,6 +65,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) NSString *firstName;
 @property (nonatomic, strong) NSString *lastName;
 @property (nonatomic, strong) NSArray *manageRows;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, assign) BOOL canEditChat;
 @property (nonatomic, assign) BOOL chatAdmin;
 @property (nonatomic, strong) TDChatMemberStatus *myStatus;
@@ -77,7 +83,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) BOOL discussionKnown;
 @property (nonatomic, assign) int64_t discussionChatId;
 @property (nonatomic, strong) NSString *discussionTitle;
-@property (nonatomic, strong) NSArray *discussionCandidates;
+@property (nonatomic, strong) NSArray<TGDiscussionCandidate *> *discussionCandidates;
 @property (nonatomic, assign) BOOL historyAvailable;
 @property (nonatomic, assign) BOOL hiddenMembers;
 @property (nonatomic, assign) BOOL canHideMembers;
@@ -106,9 +112,8 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) UIView *headerBadgeAnimationValue;
 @property (nonatomic, assign) BOOL canPostStory;
 @property (nonatomic, assign) int64_t storyChatId;
-@property (nonatomic, assign) NSInteger pickerMode;
 @property (nonatomic, strong) NSString *storyPath;
-@property (nonatomic, strong) NSString *storyPrivacy;
+@property (nonatomic, assign) TGStoryPrivacy storyPrivacy;
 @property (nonatomic, strong) NSArray *baseDetailRows;
 @property (nonatomic, strong) NSString *profileBio;
 @property (nonatomic, strong) NSArray *profileBioEntities;
@@ -137,7 +142,6 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) id chatEmojiStatusObserverToken;
 @property (nonatomic, strong) id chatSlowModeDelayObserverToken;
 @property (nonatomic, strong) id chatPendingJoinRequestsObserverToken;
-@property (nonatomic, strong) NSString *botVerificationDetail;
 @property (nonatomic, strong) TDAudio *profileAudioInfo;
 @property (nonatomic, strong) AVAudioPlayer *songPlayer;
 @property (nonatomic, assign) long long songPlayerFileId;
@@ -167,7 +171,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) BOOL chatOwner;
 @property (nonatomic, assign) NSInteger unrestrictBoostCount;
 @property (nonatomic, assign) BOOL automaticTranslation;
-@property (nonatomic, copy) NSString *channelMainProfileTab;
+@property (nonatomic, assign) TDProfileTabKind channelMainProfileTab;
 @property (nonatomic, assign) int32_t videoChatGroupCallId;
 @property (nonatomic, assign) BOOL videoChatHasParticipants;
 @property (nonatomic, strong) NSArray *activeUsernames;
@@ -212,7 +216,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)photoRequested:(NSInteger)value;
 - (void)photoLongPressed:(NSInteger)value point:(CGPoint)point;
 - (NSArray *)actionItems;
-- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor;
+- (void)performAction:(TGProfileAction)action anchor:(UIView *)anchor;
 - (void)updateMuteButton;
 - (void)setNotificationsOn:(BOOL)on;
 - (void)openConversation;
@@ -221,13 +225,13 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)handleReportPhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
 - (void)sendReportChatPhoto:(long long)fileId reason:(NSString *)reason text:(NSString *)text;
 - (void)showMoreMenuFrom:(UIView *)tile;
-- (void)runMoreAction:(NSString *)title;
+- (void)runMoreAction:(TGProfileMoreAction)action anchor:(UIView *)anchor;
 - (void)promptToAddContact;
 - (void)pushContactFormEditing:(BOOL)editing;
 - (NSString *)setCustomPhotoTitle;
 - (void)showContactPhotoActions;
-- (void)confirmLeaveGroup;
-- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name;
+- (void)confirmLeaveGroupFromView:(UIView *)anchor;
+- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name fromView:(UIView *)anchor;
 - (void)pushContactForwardPicker;
 - (NSString *)autoDeleteMenuSubtitle;
 - (void)showAutoDeleteActions;
@@ -235,7 +239,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)presentSecretAutoDeleteLadder;
 - (void)applySecretAutoDeletePresetAtIndex:(NSInteger)index;
 - (void)toggleChatTranslatable;
-- (void)confirmClearHistory;
+- (void)confirmClearHistoryFromView:(UIView *)anchor;
 - (void)toggleBlockedState;
 
 - (void)confirmBlockUser;
@@ -252,10 +256,9 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)handleChatHistorySheetIndex:(NSInteger)index;
 - (void)handleDiscussionSheetIndex:(NSInteger)index;
 - (void)handleDiscussionCandidateSheetIndex:(NSInteger)index;
-- (NSString *)discussionCandidateIneligibilitySuffix:(NSString *)tag;
-- (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag;
+- (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility;
+- (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility;
 - (void)applyAutoDeletePresetAtIndex:(NSInteger)index;
-- (void)runInviteLinkAction:(NSString *)pressed;
 - (void)applySlowModePresetAtIndex:(NSInteger)index;
 - (NSString *)textFromAlert:(UIAlertView *)alert;
 - (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index;
@@ -288,7 +291,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (NSString *)forumRowValue;
 - (void)loadForumTopicCount;
 - (void)setForumMode:(BOOL)isForum;
-- (void)applyForumMode:(BOOL)isForum toSupergroup:(int64_t)supergroupId;
 - (void)openLinkJoins;
 - (void)openDiscussionGroup;
 - (void)linkDiscussionChat:(int64_t)discussionChatId;
@@ -296,9 +298,11 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)openSimilarChannelId:(int64_t)targetId title:(NSString *)title;
 - (void)openChatId:(int64_t)chatId title:(NSString *)title;
 - (NSString *)slowModeTitle:(NSInteger)seconds;
-- (void)openManageAction:(NSString *)action;
+- (void)openManageAction:(TGProfileManageRow)action;
 - (void)applyViewAsTopics:(BOOL)viewAsTopics;
 - (void)openManageRow:(NSInteger)row;
+- (void)anchorSheetToView:(UIView *)view;
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier;
 - (void)toggleAutomaticTranslation;
 - (void)openOrToggleDirectMessagesGroup;
 - (void)pushDirectMessagesTopics;
@@ -340,10 +344,8 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)reportGroupWithOption:(NSData *)optionId text:(NSString *)text;
 - (void)showReportOptionsSheet:(NSArray *)options title:(NSString *)title;
 - (void)promptForReportTextWithTitle:(NSString *)title optionId:(NSData *)optionId optional:(BOOL)optional;
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (NSString *)writeJpegOf:(UIImage *)image maxSide:(CGFloat)maxSide named:(NSString *)name;
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handlePickedProfilePhotoInfo:(NSDictionary *)info mode:(NSInteger)mode;
 - (void)applyPickedPersonalPhoto:(UIImage *)image suggest:(BOOL)suggest;
 - (void)applyPickedStoryPhoto:(UIImage *)image;
 - (void)applyPickedChatPhoto:(UIImage *)image;
@@ -361,18 +363,14 @@ extern const CGFloat kOverlayPagerHeight;
 - (NSString *)businessHoursText;
 - (void)loadFullUserProfile;
 - (void)rebuildDetailRows;
-- (void)loadNoteAndCommonGroups;
 - (void)editNote;
 - (void)openCommonGroups;
 - (void)loadMedia;
 - (void)showToast:(NSString *)text;
 - (void)viewWillAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex;
 - (void)openGiftsPageOpeningCatalogue:(BOOL)catalogue;
-- (void)adoptGroupedInsetFromCell:(UITableViewCell *)cell inTable:(UITableView *)tableView;
 - (void)openSharedMedia;
 - (void)deleteContactTapped;
 - (void)deleteContactConfirmed;

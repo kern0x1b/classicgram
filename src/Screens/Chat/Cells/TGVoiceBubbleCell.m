@@ -1,11 +1,12 @@
 #import "TGVoiceBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-extern UIColor *TGMessageBodyColour(void);
+#import "TGChatStyle.h"
 
 @interface TGVoiceBubbleCell ()
 

@@ -1,6 +1,8 @@
 #import "TGBubbleCellBase.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGQuoteBadgeView.h"
 #import "TGLinkPreviewView.h"
 #import "TGReactionPickerView.h"
@@ -18,9 +20,6 @@ extern UIColor *TGSenderColour(int64_t userId);
 extern UIColor *TGActiveChatThemeBubbleMineColour(int64_t chatId);
 extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
-static const CGFloat kBubbleCellArtworkTailOverhang = 6.0f;
-static const CGFloat kBubbleCellArtworkMinW = 40.0f;
-static const CGFloat kBubbleCellArtworkMinH = 31.0f;
 static const CGFloat kBubbleCellPlateFallbackCornerRadius = 10.5f;
 static const CGFloat kBubbleCellSenderAvatarCornerFactor = 0.5f;
 static UIColor *TGBubbleStampColour(void) {
@@ -97,6 +96,12 @@ static UIImage *TGBubbleFailedGlyph(void) {
 @property (nonatomic, strong) UIButton *commentsButtonStorage;
 @property (nonatomic, strong) UIView *commentsSeparatorStorage;
 
+@end
+
+@interface TGBubbleCellBase ()
+- (TGEmojiLabel *)forwardLabel;
+- (UIButton *)forwardJumpButton;
+- (UILabel *)signatureLabel;
 @end
 
 @implementation TGBubbleCellBase
@@ -203,10 +208,10 @@ static UIImage *TGBubbleFailedGlyph(void) {
 	self.bubbleArtwork.hidden = !hasBubbleArtwork;
 	if (hasBubbleArtwork) {
 		CGRect box = layout.row.bubble;
-		CGFloat artworkWidth = MAX(box.size.width + kBubbleCellArtworkTailOverhang, kBubbleCellArtworkMinW);
-		CGFloat artworkHeight = MAX(box.size.height, kBubbleCellArtworkMinH);
+		CGFloat artworkWidth = MAX(box.size.width + kMessageLayoutBubbleTailOverhang, kMessageLayoutBubbleMinW);
+		CGFloat artworkHeight = MAX(box.size.height, kMessageLayoutBubbleMinH);
 		self.bubbleArtwork.frame = CGRectMake(
-			layout.outgoing ? box.origin.x : box.origin.x - kBubbleCellArtworkTailOverhang,
+			layout.outgoing ? box.origin.x : box.origin.x - kMessageLayoutBubbleTailOverhang,
 			box.origin.y, artworkWidth, artworkHeight);
 		self.bubbleArtwork.image = TGMessageLayoutBubbleArtwork(box.size.height >= 48.0f,
 			layout.outgoing);

@@ -4,7 +4,6 @@
 #import "TGClient+AppSettings.h"
 #import "TDLib.h"
 #import "TDError.h"
-#import "TGTheme.h"
 #import "TGHexColour.h"
 #import "TGAppSettingsBackground.h"
 #import "TGChatService.h"

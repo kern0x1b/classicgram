@@ -1,5 +1,6 @@
 #import "TGBusinessMessageViewController.h"
 #import "TGBusinessMessageContent.h"
+#import "TGDateUtils.h"
 #import "TGBusinessMessageBridge.h"
 #import "TGNotificationCatalog.h"
 #import "TGFormSaveState.h"
@@ -8,8 +9,8 @@
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGActionSheet.h"
-#import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TGDatePickerSheet.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -35,6 +36,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, assign) TGBusinessMessageKind kind;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saveFailed;
 @property (nonatomic, assign) BOOL enabled;
 @property (nonatomic, assign) NSInteger shortcutId;
 @property (nonatomic, copy) NSString *shortcutName;
@@ -51,9 +53,6 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @property (nonatomic, assign) NSTimeInterval startDate;
 @property (nonatomic, assign) NSTimeInterval endDate;
 @property (nonatomic, assign) BOOL offlineOnly;
-@property (nonatomic, assign) NSInteger editingDateField;
-@property (nonatomic, strong) UIView *datePickerPanel;
-@property (nonatomic, strong) UIDatePicker *datePicker;
 @property (nonatomic, assign) BOOL shortcutsLoaded;
 @property (nonatomic, strong) id shortcutsChangedObserverToken;
 
@@ -154,8 +153,36 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		: TGStr_QuickReply_TitleAwayMessage();
 }
 
+- (BOOL)hasRecipients {
+	return self.recipientExistingChats || self.recipientNewChats || self.recipientContacts || self.recipientNonContacts;
+}
+
+- (BOOL)messageInvalid {
+	return self.enabled && !self.shortcutId;
+}
+
+- (NSString *)messageFooter {
+	return [self messageInvalid] ? TGStr_Business_ChooseAMessageFirst() : nil;
+}
+
+- (BOOL)recipientsInvalid {
+	return self.enabled && ![self hasRecipients];
+}
+
+- (NSString *)recipientsFooter {
+	return [self recipientsInvalid] ? TGStr_BusinessMessageSetup_Recipients_NoneSelected() : TGStr_BusinessMessageSetup_Recipients_AwayMessageFooter();
+}
+
+- (BOOL)scheduleInvalid {
+	return self.enabled && self.kind != TGBusinessMessageGreeting && self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom && (self.startDate <= 0 || self.endDate <= 0 || self.endDate <= self.startDate);
+}
+
+- (NSString *)scheduleFooter {
+	return [self scheduleInvalid] ? TGStr_BusinessMessageSetup_ScheduleCustomRangeInvalid() : nil;
+}
+
 - (BOOL)saveEnabled {
-	return TGFormCanSave(self.loaded, self.loadFailed, NO);
+	return TGFormCanSave(self.loaded, self.loadFailed, NO) && !self.messageInvalid && !self.recipientsInvalid && !self.scheduleInvalid;
 }
 
 - (NSString *)enabledTitle {
@@ -165,9 +192,15 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 }
 
 - (NSString *)enabledFooter {
+	if (self.saveFailed)
+		return TGStr_Toast_CouldNotSaveBusinessMessage();
 	return self.kind == TGBusinessMessageGreeting
 		? TGStr_BusinessMessageSetup_TextGreetingMessage()
 		: TGStr_BusinessMessageSetup_TextAwayMessage();
+}
+
+- (BOOL)formFailed {
+	return self.saveFailed;
 }
 
 - (NSString *)messageHeader {
@@ -226,26 +259,13 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 }
 
 - (void)save {
+	self.saveFailed = NO;
 	if (!self.enabled) {
 		if (self.kind == TGBusinessMessageGreeting)
 			[TGBusinessService setBusinessGreetingMessage:nil completion:[self saveCompletion]];
 		else
 			[TGBusinessService setBusinessAwayMessage:nil completion:[self saveCompletion]];
 		return;
-	}
-	if (!self.shortcutId) {
-		[self showAlert:TGStr_Business_ChooseAMessageFirst()];
-		return;
-	}
-	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
-		return;
-	}
-	if (self.kind != TGBusinessMessageGreeting && self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
-		if (self.startDate <= 0 || self.endDate <= 0 || self.endDate <= self.startDate) {
-			[self showAlert:TGStr_BusinessMessageSetup_ScheduleCustomRangeInvalid()];
-			return;
-		}
 	}
 	TDBusinessRecipients *recipients = [self recipientsForSave];
 	if (self.kind == TGBusinessMessageGreeting) {
@@ -301,10 +321,8 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotSaveBusinessMessage()
-						   seconds:2
-						  onCommit:nil];
+			strongSelf.saveFailed = YES;
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
@@ -315,29 +333,14 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 	};
 }
 
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
-}
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
 	if (stamp <= 0)
 		return TGStr_BusinessMessageSetup_ScheduleTimePlaceholder();
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:stamp];
-	return [NSDateFormatter localizedStringFromDate:date
+	return [TGDateUtils localizedStringFromDate:date
 										  dateStyle:NSDateFormatterMediumStyle
 										  timeStyle:NSDateFormatterShortStyle];
-}
-
-- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
-	CGRect rect = [self rectForRowWithIdentifier:identifier];
-	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
-		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	return rect;
 }
 
 - (void)openMessagePicker {
@@ -380,7 +383,7 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
 }
 
 - (void)openSchedulePicker {
@@ -406,88 +409,35 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"schedule"] inView:self.tableView];
 }
 
 - (void)openStartDatePicker {
-	[self openDatePickerForField:0 current:self.startDate];
+	[self openDatePickerForField:0 current:self.startDate anchor:[self rectForRowWithIdentifier:@"start"]];
 }
 
 - (void)openEndDatePicker {
-	[self openDatePickerForField:1 current:self.endDate];
+	[self openDatePickerForField:1 current:self.endDate anchor:[self rectForRowWithIdentifier:@"end"]];
 }
 
-- (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current {
-	if (self.datePickerPanel)
-		return;
-	self.editingDateField = field;
-
-	CGRect b = self.view.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor colorWithWhite:0.85f alpha:1.0f];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [UIBarButtonItem alloc];
-	cancel = [cancel initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-										  target:self
-										  action:@selector(dismissDatePicker)];
-	UIBarButtonItem *space = [UIBarButtonItem alloc];
-	space = [space initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-										target:nil
-										action:nil];
-	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-									  target:self
-									  action:@selector(commitDatePicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeDateAndTime;
-	picker.minuteInterval = 5;
-	picker.date = current > 0 ? [NSDate dateWithTimeIntervalSince1970:current]
-							  : [NSDate dateWithTimeIntervalSinceNow:3600];
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.datePicker = picker;
-	self.datePickerPanel = panel;
-
-	[self.view addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight, b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissDatePicker {
-	UIView *panel = self.datePickerPanel;
-	if (!panel)
-		return;
-	self.datePickerPanel = nil;
-	self.datePicker = nil;
-	CGRect gone = panel.frame;
-	gone.origin.y = self.view.bounds.size.height;
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = gone;
-	} completion:^(BOOL finished) {
-		[panel removeFromSuperview];
-	}];
-}
-
-- (void)commitDatePicker {
-	NSDate *when = self.datePicker.date;
-	NSInteger field = self.editingDateField;
-	[self dismissDatePicker];
-	if (!when)
-		return;
-	if (field == 0)
-		self.startDate = [when timeIntervalSince1970];
-	else
-		self.endDate = [when timeIntervalSince1970];
-	[self refreshScreen];
+- (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current anchor:(CGRect)anchor {
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDateAndTime];
+	sheet.minuteInterval = 5;
+	sheet.date = current > 0 ? [NSDate dateWithTimeIntervalSince1970:current]
+							 : [NSDate dateWithTimeIntervalSinceNow:3600];
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		TGBusinessMessageViewController *strongSelf = weakSelf;
+		if (!strongSelf || action != TGDatePickerSheetActionDone || !picked.date)
+			return;
+		NSTimeInterval when = [picked.date timeIntervalSince1970];
+		if (field == 0)
+			strongSelf.startDate = when;
+		else
+			strongSelf.endDate = when;
+		[strongSelf refreshScreen];
+	};
+	[sheet showFromRect:anchor inView:self.tableView];
 }
 
 @end

@@ -2,6 +2,7 @@ final class {{name}}Controller: UGTableScreenController {
     private let bridge: {{name}}Bridge
     private var loaded = false
     private var loadFailed = false
+    private var loadErrorText: String?
     private var saving = false
 {{#has_picks}}
     var onPick: (({{name}}Item) -> Void)?

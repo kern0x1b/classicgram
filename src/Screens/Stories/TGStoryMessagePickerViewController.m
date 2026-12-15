@@ -1,5 +1,6 @@
 #import "TGStoryMessagePickerViewController.h"
 #import "TGStoryMessagePickerListBridge.h"
+#import "TGStoryMessagePickerModels.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageService.h"
 #import "TGStoryService.h"
@@ -7,8 +8,9 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Notifications.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGChatService.h"
+#import "UIViewController+TGListPopover.h"
 
 static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
@@ -41,10 +43,10 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 }
 
 - (void)cancelPicker {
-	[self dismissViewControllerAnimated:YES completion:nil];
+	[self tg_dismissListControllerAnimated:YES completion:nil];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryMessagePickerModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
 						   completion:^(NSArray *found) {
@@ -54,7 +56,9 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 							   NSArray *messages = [found isKindOfClass:NSArray.class]
 								   ? [found reverseObjectEnumerator].allObjects
 								   : @[];
-							   completion(messages, nil);
+							   TGStoryMessagePickerModels *container = [[TGStoryMessagePickerModels alloc] init];
+							   container.models = messages;
+							   completion(container, nil);
 						   }];
 }
 
@@ -77,10 +81,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 											  return;
 										  strongSelf.checkingPick = NO;
 										  if (error != nil || !canShare) {
-											  [TGSnackbar showInView:strongSelf.view
-																 text:TGStr_Story_Areas_MessageNotShareable()
-															  seconds:3
-															 onCommit:nil];
+											  [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_ShareMessage() message:TGStr_Story_Areas_MessageNotShareable() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  return;
 										  }
 										  void (^picked)(int64_t) = strongSelf.onPicked;

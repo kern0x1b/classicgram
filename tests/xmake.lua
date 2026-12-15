@@ -1,12 +1,15 @@
+local uigen_runtime = path.join(os.projectdir(), "library", "uigen", "runtime")
+
 local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
     "../src/Screens/ChatList/Cells/TGChatCellWidths.m",
     "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandFields.m",
     "../src/Screens/Login/TGCountryRowModel.m",
+    "../src/Screens/Login/TGLoginSession.m",
     "../src/Screens/Contacts/TGInviteFriendFields.m",
     "../src/Screens/Chat/TGChatOpenAnchor.m",
-    "../src/Model/TGChatComposerState.m",
+    "../src/Wire/Flatten/TGChatComposerState.m",
     "../src/Layout/TGChatMessageLayout.m",
     "../src/Layout/TGMessageLayout.m",
     "../src/Wire/Flatten/TGUserDisplayName.m",
@@ -18,6 +21,11 @@ local host_sources = {
     "../src/TDLibClient/TGDirectMessagesDerivation.m",
     "../src/TDLibClient/TGHistoryDerivation.m",
     "../src/TDLibClient/TGStoryDerivation.m",
+    "../src/TDLibClient/TGStoryItem.m",
+    "../src/TDLibClient/TGBoost.m",
+    "../src/Model/TGPublicForward.m",
+    "../src/TDLibClient/TGStoryViewer.m",
+    "../src/TDLibClient/TGStoryAlbumItem.m",
     "../src/TDLibClient/TGPremiumDerivation.m",
     "../src/TDLibClient/TGBusinessDerivation.m",
     "../src/TDLibClient/TGContactDerivation.m",
@@ -27,20 +35,26 @@ local host_sources = {
     "../src/TDLibClient/TGBotStartLink.m",
     "../src/Views/TGInlineResultItem.m",
     "../src/TDLibClient/TGGroupsDerivation.m",
+    "../src/TDLibClient/TGChatFolderDerivation.m",
+    "../src/TDLibClient/TGChatListChoice.m",
     "../src/TDLibClient/TGChannelsDerivation.m",
-    "../src/TDLibClient/TGMessagesDerivation.m",
+    "../src/TDLibClient/TGStatisticsGraph.m",
+    "../src/Wire/Flatten/TGMessagesDerivation.m",
     "../src/TDLibClient/TGServiceNotificationAlert.m",
     "../src/Wire/Flatten/TGFlattenContext.m",
     "../src/Wire/Flatten/TGServiceLine.m",
     "../src/Wire/Flatten/TGMessagePreview.m",
     "../src/Wire/Message/TGMessageModel.m",
+    "../src/Wire/Message/TGMessageStamp.m",
+    "../src/Wire/Message/TGMessageBubbleRules.m",
     "../src/Wire/Message/TGPageBlocks.m",
     "../src/Wire/Message/TGLinkPreviewPresentation.m",
     "../src/Wire/Message/TGMessagePresentation.m",
+    "../src/Wire/Message/TGMessagePlaceholder.m",
     "../src/Wire/Message/TGMessageMedia.m",
     "../src/Wire/Flatten/TGDisappearingMedia.m",
     "../src/Wire/Flatten/TGFlattenFiles.m",
-    "../src/TDLibClient/TGForumsDerivation.m",
+    "../src/Wire/Flatten/TGForumsDerivation.m",
     "../src/Wire/Flatten/TGFlattenMessageContent.m",
     "../src/Wire/Flatten/TGFlattenMessages.m",
     "../src/TDLibClient/TGSearchDerivation.m",
@@ -48,6 +62,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGServiceSharedLine.m",
     "../src/App/TGLaunchScreenChoice.m",
     "../src/App/TGDebugHarnessRoute.m",
+    "../src/App/TGDebugScheme.m",
     "../src/Screens/Chat/TGChatHistoryMerge.m",
     "../src/Screens/Profile/TGBoosterPageMerge.m",
     "../src/Screens/Profile/TGProfileBoostsFields.m",
@@ -58,15 +73,16 @@ local host_sources = {
     "../src/Media/TGImageStaging.m",
     "../src/Utilities/TGPlainEmojiText.m",
     "../src/Utilities/TGEmojiPlaceholder.m",
+    "../src/Utilities/TGEmojiSubstitution.m",
     "../src/Utilities/TGSingleLinePreview.m",
-    "../src/Utilities/TGLazyFramework.m",
     "../src/TDLibClient/TGInternalLinkUsername.m",
-    "../src/TDLibClient/TGBase64.m",
+    "../src/Wire/Flatten/TGBase64.m",
     "../src/TDLibClient/TGResultIsError.m",
     "../src/TDLibClient/TGAuthorizationRoute.m",
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
     "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGPendingFunction.m",
     "../src/TDLibClient/TGUpdateDecode.m",
     "../src/TDLibClient/TGUpdateInbox.m",
     "../src/TDLibClient/TGFileState.m",
@@ -107,11 +123,11 @@ local host_sources = {
     "../src/Screens/Settings/TGCloseFriendsStatus.m",
     "../src/Screens/Settings/TGCloseFriendsScreenBridge.m",
     "../src/Screens/Profile/TGDirectMessagesSettingsDataSource.m",
-    "../library/uigen/runtime/UGGroupedMetrics.m",
-    "../library/uigen/runtime/UGTableRow.m",
-    "../library/uigen/runtime/UGTableScreen.m",
-    "../library/uigen/runtime/UGTableScreenLayout.m",
-    "../library/uigen/runtime/UGTableSection.m",
+    path.join(uigen_runtime, "UGGroupedMetrics.m"),
+    path.join(uigen_runtime, "UGTableRow.m"),
+    path.join(uigen_runtime, "UGTableScreen.m"),
+    path.join(uigen_runtime, "UGTableScreenLayout.m"),
+    path.join(uigen_runtime, "UGTableSection.m"),
     "../src/Services/TGChatService.m",
     "../src/Services/TGContactsService.m",
     "../src/Services/TGStickerCatalogService.m",
@@ -132,7 +148,7 @@ local host_sources = {
     "../src/Screens/Stickers/TGStickerCoverSource.m",
     "../src/Screens/Settings/TGWallpaperListText.m",
     "../src/Screens/Settings/TGWallpaperFields.m",
-    "../src/TDLibClient/TGFloodWaitMessage.m",
+    "../src/Utilities/TGFloodWaitMessage.m",
     "../src/TDLibClient/TGRedactedRequestForLogging.m",
     "../src/TDLibClient/TGDatabaseEncryptionKey.m",
     "../src/TDLibClient/TGClientLifecycle.m",
@@ -147,8 +163,8 @@ local host_sources = {
     "../src/Screens/Chat/TGWallpaperRevertEligibility.m",
     "../src/Screens/Chat/TGChatUpgradeMarkerFilter.m",
     "../src/Screens/Chat/TGLinkPreviewFetchDecision.m",
-    "../src/Screens/Chat/TGLiveLocationMessageIdRemap.m",
-    "../src/Screens/Chat/TGLiveLocationRehydration.m",
+    "../src/Services/TGLiveLocationMessageIdRemap.m",
+    "../src/Services/TGLiveLocationRehydration.m",
     "../src/Screens/Contacts/TGInviteLinkSubscriptionGuard.m",
     "../src/Screens/Settings/TGLoginLinkRecognition.m",
     "../src/Storage/TGPasscodeLockoutState.m",
@@ -168,19 +184,12 @@ local host_sources = {
     "../src/Views/TGSeenByStatusText.m",
     "../src/Wire/Flatten/TGChatListOutgoingState.m",
     "../src/Wire/Flatten/TGChatListPreviewAuthor.m",
-    "../src/Views/TGProfileChartView.m",
     "../src/Views/TGProfileSectionMetrics.m",
-    "../src/Views/TGTableChartCell.m",
     "../src/Views/TGTableChartData.m",
-    "../src/Views/TGTableDiskUsageCell.m",
     "../src/Views/TGTableDiskUsageData.m",
-    "../src/Views/TGTableProfileHeaderCell.m",
     "../src/Views/TGTableProfileHeaderData.m",
-    "../src/Views/TGTableCallSummaryCell.m",
     "../src/Views/TGTableCallSummaryData.m",
-    "../src/Views/TGTableStoryPreviewCell.m",
     "../src/Views/TGTableStoryPreviewData.m",
-    "../src/Views/TGTableLocationMapCell.m",
     "../src/Views/TGTableLocationMapData.m",
     "../src/Screens/Chat/TGChatTitleMute.m",
     "../src/Views/TGChatTitleCredibility.m",
@@ -192,7 +201,6 @@ local host_sources = {
     "../src/Utilities/TGQuickReplyTrigger.m",
     "../src/Utilities/TGPaidReactors.m",
     "../src/Model/TGReactionModels.m",
-    "../src/Utilities/TGBotAdminRights.m",
     "../src/Utilities/TGStoryAudience.m",
     "../src/Screens/Chat/TGBubbleReuseIdentifier.m",
     "../src/Screens/Chat/TGQuoteBodyText.m",
@@ -209,9 +217,10 @@ local host_sources = {
     "../src/App/TGMainThreadWatchdog.m",
     "../src/Utilities/TGDayWindow.m",
     "../src/Screens/Media/TGSharedMediaVisibility.m",
+    "../src/Screens/Media/TGMediaEntry.m",
+    "../src/Screens/Media/TGMediaViewItem.m",
     "../src/Screens/Media/TGMediaViewController+Items.m",
     "../src/TDLibClient/TGClient+Files.m",
-    "../src/Views/TGMediaTileView.m",
     "../src/Utilities/TGImageRender.m",
     "../src/Media/TGWebPDecode.m",
     "../src/Media/TGWebPCoverLoader.m",
@@ -222,11 +231,8 @@ local host_sources = {
     "../src/Screens/Settings/TGFolderEditorFields.m",
     "../src/Utilities/TGSettingValueText.m",
     "../src/Screens/Media/TGInstantViewRemeasure.m",
-    "../src/Screens/Search/Items/TGSearchResultCellCatalogue.m",
     "../src/Screens/Search/Items/TGSearchResultItem.m",
     "../src/Screens/Search/Items/TGSearchResultItemBuilder.m",
-    "../src/Screens/Search/TGSearchMessageCell.m",
-    "../src/Screens/Search/TGSearchResultCell.m",
     "../src/Screens/Search/TGSearchRowMetrics.m",
     "../src/Screens/Search/TGSearchChatHits.m",
     "../src/Screens/Profile/Items/TGProfileDetailItem.m",
@@ -235,9 +241,12 @@ local host_sources = {
     "../src/Screens/Chat/TGPendingRunShift.m",
     "../src/Screens/Chat/TGForwardChunking.m",
     "../src/Screens/Calls/TGCallEndText.m",
+    "../src/Views/TGEmptyStateView.m",
     "../src/Utilities/TGRichText.m",
+    "../src/Layout/TGRichTextLayout.m",
+    "../src/Theme/TGRichTextPalette.m",
     "../src/Screens/Media/TGPlayerClock.m",
-    "../src/Screens/Chat/TGLiveLocationFix.m",
+    "../src/Services/TGLiveLocationFix.m",
     "../src/Screens/Chat/TGDiceEmoji.m",
     "../src/Theme/TGThemeGeometry.m",
     "../src/Screens/Chat/TGChecklistTasks.m",
@@ -257,6 +266,11 @@ local host_sources = {
     "../src/Screens/Chat/Items/TGMessageItemResolvedInputs.m",
     "../src/Screens/Chat/Items/TGMessageItemBuilder.m",
     "../src/Screens/Chat/Layout/TGChatLayoutContext.m",
+    "../src/Screens/Chat/Layout/TGChatStackLayout.m",
+    "../src/Screens/Chat/Layout/TGChatComposerLayout.m",
+    "../src/Screens/Chat/Layout/TGChatOverlayLayout.m",
+    "../src/Screens/Chat/Layout/TGChatLayoutMetrics.m",
+    "support/tg_layout_test_metrics.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutBuilder+Generic.m",
     "../src/Screens/Chat/Layout/TGMessageLayoutCache.m",
@@ -293,46 +307,54 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenChatManagement.m",
     "../src/TDLibClient/TGAccountDerivation.m",
     "../src/Screens/Chat/TGTopicMuteText.m",
-    "../src/Screens/Chat/TGLiveLocationExpiry.m",
+    "../src/Services/TGLiveLocationExpiry.m",
     "../src/Screens/Chat/TGBurnLabelLine.m",
     "../src/Screens/Groups/TGOwnershipTransferWaitText.m",
+    "../src/TDLibClient/TGGroupMemberRow.m",
     "../src/Screens/Groups/TGMembersStatusText.m",
     "../src/Screens/Groups/TGSupergroupUsernameFields.m",
     "../src/Screens/Profile/TGProfileAutoDeleteSubtitle.m",
     "../src/Screens/Settings/TGProxyLinkInText.m",
     "../src/TDLibClient/TGUserStatusDerivation.m",
-    "../src/TDLibClient/TGChatDerivation.m",
+    "../src/Wire/Flatten/TGChatDerivation.m",
     "../src/TDLibClient/TGLanguagePackDerivation.m",
     "../src/TDLibClient/TGNetworkDerivation.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
-    "../src/TDLibClient/TGPaymentsDerivation.m",
+    "../src/Wire/Flatten/TGPaymentsDerivation.m",
     "../src/Model/TGBlockedSender.m",
-    "../src/Model/TGPrivacyRule.m",
-    "../src/Model/TGChatSummary.m",
+    "../src/Wire/Flatten/TGPrivacyRule.m",
+    "../src/Model/TGStoryAlbum.m",
+    "../src/Model/TGStoryRow.m",
+    "../src/TDLibClient/TGStoryForward.m",
+    "../src/Model/TGStoryArea.m",
+    "../src/Wire/Flatten/TGChatSummary.m",
     "../src/Wire/Flatten/TGFlattenChatList.m",
     "../src/Utilities/TGPhoneFormat.m",
     "../src/Wire/Flatten/TGFlattenChatState.m",
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",
     "../src/Calls/TGCallRtcServer.m",
+    "../src/Calls/TGCallsEngineLoader.m",
     "../src/Media/TGAnimatedStickerFormat.m",
     "../src/Stores/TGChatHistoryCache.m",
-    "../src/Stores/TGVersionedCache.m",
+    "../src/Utilities/TGVersionedCache.m",
     "../src/Storage/TGDiskCache.m",
     "../src/Storage/TGAccountManager.m",
     "../src/Utilities/TGChatActionPhraseComposer.m",
     "../src/Companions/TGStoryHelpers.m",
+    "../src/Companions/TGStoryPoster.m",
     "../src/TDLibClient/TGAuthErrorMessage.m",
     "../src/Screens/Calls/TGCallsRowText.m",
-    "../src/Screens/Calls/TGCallListCell.m",
+    "../src/Layout/TGCallListRowLayout.m",
     "../src/Screens/Calls/TGCallsRowModel.m",
     "../src/Screens/Calls/Items/TGCallsItem.m",
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
     "../src/Screens/Settings/TGConnectedWebsiteFields.m",
-    "../src/Screens/Settings/TGHiddenPosterFields.m",
+    "../src/TDLibClient/TGStoryPeer.m",
     "../src/Screens/Settings/TGBlockedUsersFields.m",
+    "../src/Model/TGNotificationException.m",
     "../src/Screens/Settings/TGNotificationExceptionFields.m",
     "../src/Screens/Settings/TGAgeVerificationDataSource.m",
     "../src/Views/TGSeenByFields.m",
@@ -350,8 +372,8 @@ local host_tests = {
     "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_shim/TGTableScreenControllerHost.m",
-    "support/host_stubs.m",
     "support/tg_table_environment_double.m",
+    "support/tg_test_row_image_source.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",
@@ -366,6 +388,7 @@ local host_tests = {
     "utilities/tg_text_selection_word_range_tests.m",
     "string_truncation/tg_string_truncation_tests.m",
     "sticker_tab_title/tg_sticker_tab_title_tests.m",
+    "layout_bridge/tg_bubble_rules_tests.m",
     "clock_marker/tg_clock_marker_tests.m",
     "poll_update_merge/tg_poll_update_merge_tests.m",
     "message_presentation/tg_message_presentation_tests.m",
@@ -410,7 +433,9 @@ local host_tests = {
     "archived_count/tg_archived_count_tests.m",
     "flood_wait_notice/tg_flood_wait_notice_tests.m",
     "call_end_text/tg_call_end_text_tests.m",
+    "empty_state_view/tg_empty_state_view_tests.m",
     "rich_text/tg_rich_text_tests.m",
+    "emoji_substitution/tg_emoji_substitution_tests.m",
     "pure_helpers/tg_pure_helpers_tests.m",
     "checklist_tasks/tg_checklist_tasks_tests.m",
     "search_chat_hits/tg_search_chat_hits_tests.m",
@@ -485,7 +510,7 @@ local host_tests = {
     "../src/Screens/ChatList/TGChatPreviewKind.m",
     "search_bar_pin/tg_search_bar_pin_tests.m",
     "unread_summary_key/tg_unread_summary_key_tests.m",
-    "../src/Screens/ChatList/TGUnreadSummaryKey.m",
+    "../src/TDLibClient/TGUnreadSummary.m",
     "../src/Screens/ChatList/TGSearchBarPin.m",
     "../src/Screens/ChatList/TGChatSwipeActions.m",
     "../src/Screens/ChatList/TGChatDateKind.m",
@@ -533,10 +558,14 @@ local host_tests = {
     "chat_title_mute/tg_chat_title_mute_tests.m",
     "instant_view_remeasure/tg_instant_view_remeasure_tests.m",
     "calls_row/tg_calls_row_tests.m",
+    "chat_stack_layout/tg_chat_stack_layout_tests.m",
+    "chat_composer_layout/tg_chat_composer_layout_tests.m",
+    "chat_overlay_layout/tg_chat_overlay_layout_tests.m",
     "base64/tg_base64_tests.m",
     "auth_error_message/tg_auth_error_message_tests.m",
     "launch_screen_choice/tg_launch_screen_choice_tests.m",
     "debug_harness_route/tg_debug_harness_route_tests.m",
+    "debug_scheme/tg_debug_scheme_tests.m",
     "chat_history_merge/tg_chat_history_merge_tests.m",
     "booster_page_merge/tg_booster_page_merge_tests.m",
     "joined_member_page_merge/tg_joined_member_page_merge_tests.m",
@@ -545,6 +574,8 @@ local host_tests = {
     "tdlib_strict/tg_tdlib_strict_tests.m",
     "decode_faults/tg_decode_fault_tests.m",
     "decode_fault_log/tg_decode_fault_log_tests.m",
+    "decode_object/tg_decode_object_tests.m",
+    "message_stamp/tg_message_stamp_tests.m",
     "groups_derivation/tg_groups_derivation_tests.m",
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
@@ -572,8 +603,14 @@ local host_tests = {
     "plain_emoji_text/tg_plain_emoji_text_tests.m",
     "single_line_preview/tg_single_line_preview_tests.m",
     "date_utils/tg_date_utils_tests.m",
+    "td_runtime/tg_td_runtime_tests.m",
     "plural_rules/tg_plural_rules_tests.m",
     "flatten_story/tg_flatten_story_tests.m",
+    "story_area/tg_story_area_tests.m",
+    "story_album/tg_story_album_tests.m",
+    "story_row/tg_story_row_tests.m",
+    "story_forward/tg_story_forward_tests.m",
+    "story_viewer/tg_story_viewer_tests.m",
     "web_page_blocks/tg_page_blocks_typed_tests.m",
     "flatten_chat_management/tg_flatten_chat_management_tests.m",
     "flatten_account/tg_flatten_account_tests.m",
@@ -623,6 +660,9 @@ local host_tests = {
     "notification_catalog/tg_notification_catalog_tests.m",
     "chat_row_reactions/tg_chat_row_reactions_tests.m",
     "disk_cache/tg_disk_cache_tests.m",
+    "account_storage/tg_account_storage_tests.m",
+    "../src/Storage/TGAccountStorage.m",
+    "../src/Model/TGAccountStorageLocation.m",
     "database_encryption_key/tg_database_encryption_key_tests.m",
     "client_lifecycle/tg_client_lifecycle_tests.m",
     "session_text/tg_session_text_tests.m",
@@ -647,6 +687,7 @@ local host_tests = {
     "chat_position_key/tg_chat_position_key_tests.m",
     "invite_link_subscription_guard/tg_invite_link_subscription_guard_tests.m",
     "login_link_recognition/tg_login_link_recognition_tests.m",
+    "login_session/tg_login_session_tests.m",
     "passcode_lockout_state/tg_passcode_lockout_state_tests.m",
     "recovery_email_code_confirmation/tg_recovery_email_code_confirmation_tests.m",
     "send_as_premium_guard/tg_send_as_premium_guard_tests.m",
@@ -666,6 +707,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_frozen_account_tests.m",
     "screen_schema/tg_screen_schema_device_tests.m",
     "screen_schema/tg_screen_schema_fidelity_tests.m",
+    "screen_schema/tg_screen_schema_runtime_contract_tests.m",
     "screen_schema/tg_screen_schema_collectible_info_tests.m",
     "screen_schema/tg_screen_schema_profile_permissions_tests.m",
     "screen_schema/tg_screen_schema_direct_messages_settings_tests.m",
@@ -702,7 +744,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
-    "../library/uigen/runtime",
+    uigen_runtime,
     "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",
@@ -710,7 +752,6 @@ local host_includes = {
     "../src/Utilities",
     "../src/Model",
     "../src/Views",
-    "../src/Views/Cells",
     "../src/Wire/Types",
     "../src/Wire/Background",
     "../src/Wire/Flatten",
@@ -773,108 +814,7 @@ target("host-tests")
     add_syslinks("c++", "z")
     add_tests("default")
     on_load(function (target)
-        local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
-        local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
-        local fixtures = path.join(os.projectdir(), "build", "generated", "tdlib-fixtures")
-        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), encode_all = true, senders_dir = senders, fixtures_dir = fixtures})
-        target:add("files", path.join(generated, "*.m"))
-        target:add("files", path.join(senders, "*.m"))
-        target:add("includedirs", generated)
-        target:add("files", path.join(senders, "*.m"))
-        target:add("includedirs", senders)
-        target:add("files", path.join(fixtures, "*.m"))
-        target:add("includedirs", fixtures)
-        local uigen_screens = path.join(os.projectdir(), "build", "generated", "uigen_screens")
-        local uigen_generate = import("library.uigen.generator.generate", {rootdir = os.projectdir()})
-        uigen_generate.generate(uigen_generate.settings_for(os.projectdir(), path.join(os.projectdir(), "uigen.json")))
-        target:add("files", path.join(uigen_screens, "TGCloseFriendsContent.m"))
-        target:add("files", path.join(uigen_screens, "TGChatLinksContent.m"))
-        target:add("files", path.join(uigen_screens, "TGBotSearchContent.m"))
-        target:add("files", path.join(uigen_screens, "TGDirectMessagesSettingsContent.m"))
-        target:add("files", path.join(uigen_screens, "TGAgeVerificationContent.m"))
-        target:add("files", path.join(uigen_screens, "TGPasscodeContent.m"))
-        target:add("files", path.join(uigen_screens, "TGPasscodeController.m"))
-        target:add("files", path.join(uigen_screens, "TGFrozenAccountContent.m"))
-        target:add("files", path.join(uigen_screens, "TGFrozenAccountController.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceContent.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceController.m"))
-        target:add("files", path.join(uigen_screens, "TGDeviceListBridge.m"))
-        target:add("includedirs", uigen_screens)
-        target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Settings"))
-        target:add("includedirs", path.join(os.projectdir(), "src", "Screens", "Stars"))
-        target:add("includedirs", path.join(os.projectdir(), "src", "Services"))
-        local services = path.join(os.projectdir(), "build", "generated", "services")
-        import("tools.services.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), services)
-        target:add("files", path.join(services, "TGContactsService+Facade.m"))
-        target:add("files", path.join(services, "TGLoginService+Facade.m"))
-        target:add("files", path.join(services, "TGStickerCatalogService+Facade.m"))
-        target:add("files", path.join(services, "TGStoryService+Facade.m"))
-        target:add("includedirs", services)
-        local gallery = path.join(os.projectdir(), "build", "generated", "gallery")
-        import("tools.screens.gallery", {rootdir = os.projectdir()}).generate(os.projectdir(), gallery)
-        target:add("files", path.join(gallery, "*.m"))
-        target:add("includedirs", gallery)
-        import("tools.tdlib.variants", {rootdir = os.projectdir()}).generate(os.projectdir())
-        target:add("includedirs", path.join(os.projectdir(), "build", "generated", "coverage"))
-        local notifications = path.join(os.projectdir(), "build", "generated", "notifications")
-        import("tools.notifications.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), notifications)
-        target:add("files", path.join(notifications, "*.m"))
-        target:add("includedirs", notifications)
-        local strings = path.join(os.projectdir(), "build", "generated", "strings")
-        import("tools.strings.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), strings)
-        target:add("includedirs", strings)
-        local localization = path.join(os.projectdir(), "build", "generated", "localization")
-        import("tools.localization.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), localization)
-        local chat_events = path.join(os.projectdir(), "build", "generated", "chat_events")
-        import("tools.chat_events.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), chat_events)
-        target:add("files", path.join(chat_events, "*.m"))
-        target:add("includedirs", chat_events)
-        local preferences = path.join(os.projectdir(), "build", "generated", "preferences")
-        import("tools.preferences.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), preferences)
-        target:add("files", path.join(preferences, "*.m"))
-        target:add("includedirs", preferences)
-        os.cp(path.join(localization, "*.lproj"), target:targetdir())
-        local home = path.absolute(path.join(target:targetdir(), "home"))
-        os.mkdir(path.join(home, "Library", "Caches"))
-        target:add("runenvs", "HOME", home)
-        local replay = path.join(os.projectdir(), "build", "generated", "update_replay")
-        import("update_replay.globals", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
-        import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
-        target:add("files", path.join(replay, "*.m"))
-        target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
-        local demo = path.join(os.projectdir(), "build", "generated", "demo")
-        import("tools.demo.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), demo)
-        target:add("files", path.join(demo, "TGDemoScenario.m"))
-        target:add("files", path.join(demo, "MANIFEST.m"))
-        target:add("files", path.join(demo, "tg_demo_responder.m"))
-        target:add("files", path.join(demo, "tg_demo_contract_cases.m"))
-        target:add("files", path.join(demo, "tg_demo_typed.m"))
-        target:add("files", path.join(demo, "tg_demo_catalog.m"))
-        target:add("files", path.join(os.projectdir(), "tools", "tdlib", "fake", "runtime", "tg_demo_query.m"))
-        target:add("includedirs", path.join(os.projectdir(), "demo", "mock"), path.join(os.projectdir(), "tools", "tdlib", "fake", "runtime"), demo, path.join(os.projectdir(), "tests", "demo"))
-        target:add("defines", 'TG_DEMO_MEDIA_DIRECTORY="' .. path.join(demo, "media") .. '"')
-        local chat_rows =path.join(os.projectdir(), "build", "generated", "chat_rows")
-        import("chat_rows.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), chat_rows)
-        target:add("files", path.join(chat_rows, "*.m"))
-        target:add("includedirs", chat_rows, path.join(os.projectdir(), "tests", "chat_rows"))
-        local roundtrip = path.join(os.projectdir(), "build", "generated", "notification_catalog")
-        import("notification_catalog.roundtrip", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), roundtrip)
-        target:add("files", path.join(roundtrip, "*.m"))
-        target:add("includedirs", roundtrip)
-        local uigen = path.join(os.projectdir(), "build", "generated", "uigen")
-        import("library.uigen.generator.copy", {rootdir = os.projectdir()}).copy(path.join(os.projectdir(), "library", "uigen", "runtime"), uigen, "TG")
-        for _, name in ipairs({"TGGroupedMetrics.m", "TGHexColour.m", "TGSegmentedMetrics.m", "TGTableBarItem.m", "TGTableFormat.m", "TGTableKit.m", "TGTableOption.m", "TGTableReloadCoalescer.m", "TGTableRow.m", "TGTableScreen.m", "TGTableScreenLayout.m", "TGTableSection.m"}) do
-            target:add("files", path.join(uigen, name))
-        end
-        target:add("includedirs", uigen)
-        local webp = find_package("pkgconfig::libwebp", {plat = "macosx", arch = os.arch()})
-        if not webp then
-            raise("host-tests need libwebp for the WebP cover decode cases")
-        end
-        target:add("linkdirs", table.unpack(webp.linkdirs))
-        target:add("links", table.unpack(webp.links))
-        target:add("includedirs", table.unpack(webp.includedirs))
-        target:add("defines", 'TG_WEBP_FIXTURE_DIR="' .. path.join(os.projectdir(), "tests", "webp_cover_decode", "fixtures") .. '"')
+        import("tools.build.host_tests", {rootdir = os.projectdir()}).configure(target, find_package("pkgconfig::libwebp", {plat = "macosx", arch = os.arch()}))
     end)
 target_end()
 

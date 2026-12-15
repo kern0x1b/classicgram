@@ -1,11 +1,11 @@
 #import "TGFlattenChatState.h"
 
-NSString *TGScopeForChatFlags(BOOL isChannel, BOOL isGroup) {
+TDNotificationSettingsScopeKind TGScopeForChatFlags(BOOL isChannel, BOOL isGroup) {
 	if (isChannel)
-		return @"channels";
+		return TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats;
 	if (isGroup)
-		return @"groups";
-	return @"private";
+		return TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats;
+	return TDNotificationSettingsScopeKindNotificationSettingsScopePrivateChats;
 }
 
 BOOL TGEffectiveChatMuted(BOOL useDefaultMuteFor, long long chatMuteFor, long long scopeDefaultMuteFor) {

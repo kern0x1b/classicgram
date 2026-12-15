@@ -6,8 +6,8 @@ export const contract: ScreenContract = {
   item: {position: "int64", chatId: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {isLoading: {bridge: "isLoading", args: []}, didFail: {bridge: "didFail", args: []}, canLoadMore: {bridge: "canLoadMore", args: []}},
-  list: {items: "forwards", model: "NSDictionary", access: "dictionary", imports: ["TGPublicForwardFields.h"],
-    fields: {position: {position: true}, chatId: {from: "chatId", via: "TGPublicForwardChatId"}, title: {from: "title", via: "TGPublicForwardTitle"}, subtitle: {from: "views", via: "TGPublicForwardViews"}}},
+  list: {items: "forwards", model: "TGPublicForward", access: "object", imports: ["TGPublicForward.h", "TGPublicForwardFields.h"],
+    fields: {position: {position: true}, chatId: {from: "chatId"}, title: {from: "self", via: "TGPublicForwardTitle"}, subtitle: {from: "self", via: "TGPublicForwardViews"}}},
 };
 
 export default (

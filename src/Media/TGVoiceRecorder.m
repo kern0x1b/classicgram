@@ -1,6 +1,5 @@
 #import "TGVoiceRecorder.h"
-#import "TGLazyFramework.h"
-#import "TGCall.h"
+#import "TGAudioSession.h"
 #import <AVFoundation/AVFoundation.h>
 #include <opusenc.h>
 #include <math.h>
@@ -77,14 +76,7 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 }
 
 - (void)deactivateSession {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	NSError *err = nil;
-	[session setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:&err];
-	TGCallState call = [TGCall shared].state;
-	if (call == TGCallStateNone || call == TGCallStateEnded || call == TGCallStateFailed) {
-		err = nil;
-		[session setActive:NO error:&err];
-	}
+	[[TGAudioSession shared] setMode:TGAudioSessionModeInactive forUser:self];
 }
 
 - (void)failWithCode:(TGVoiceRecorderErrorCode)code {
@@ -95,32 +87,31 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 }
 
 - (BOOL)microphoneAccessDenied {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![session respondsToSelector:@selector(recordPermission)])
+	TGAudioSession *audio = [TGAudioSession shared];
+	if (![audio recordPermissionSupported])
 		return NO;
-	return session.recordPermission == AVAudioSessionRecordPermissionDenied;
+	return [audio recordPermission] == AVAudioSessionRecordPermissionDenied;
 }
 
 - (BOOL)microphoneAccessUndetermined {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![session respondsToSelector:@selector(recordPermission)])
+	TGAudioSession *audio = [TGAudioSession shared];
+	if (![audio recordPermissionSupported])
 		return NO;
-	return session.recordPermission == AVAudioSessionRecordPermissionUndetermined;
+	return [audio recordPermission] == AVAudioSessionRecordPermissionUndetermined;
 }
 
 - (BOOL)microphoneAccessAllowedRequestingIfNeeded {
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![session respondsToSelector:@selector(recordPermission)])
+	TGAudioSession *audio = [TGAudioSession shared];
+	if (![audio recordPermissionSupported])
 		return YES;
 
-	AVAudioSessionRecordPermission permission = session.recordPermission;
+	AVAudioSessionRecordPermission permission = [audio recordPermission];
 	if (permission == AVAudioSessionRecordPermissionGranted)
 		return YES;
 
-	if (permission == AVAudioSessionRecordPermissionUndetermined &&
-		[session respondsToSelector:@selector(requestRecordPermission:)]) {
+	if (permission == AVAudioSessionRecordPermissionUndetermined) {
 		__weak typeof(self) weakSelf = self;
-		[session requestRecordPermission:^(BOOL granted) {
+		[audio requestRecordPermission:^(BOOL granted) {
 			if (granted)
 				return;
 			dispatch_async(dispatch_get_main_queue(), ^{
@@ -141,19 +132,12 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	if (![self microphoneAccessAllowedRequestingIfNeeded])
 		return NO;
 
-	NSError *err = nil;
-	AVAudioSession *session = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![session setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord) error:&err]) {
-		NSLog(@"TGVoiceRecorder: audio session category: %@", err);
-		return NO;
-	}
-	err = nil;
-	if (![session setActive:YES error:&err]) {
-		NSLog(@"TGVoiceRecorder: audio session activate: %@", err);
+	if (![[TGAudioSession shared] setMode:TGAudioSessionModeRecording forUser:self]) {
+		NSLog(@"TGVoiceRecorder: audio session activate failed");
 		return NO;
 	}
 
-	if ([session respondsToSelector:@selector(inputIsAvailable)] && !session.inputIsAvailable) {
+	if (![[TGAudioSession shared] inputIsAvailable]) {
 		NSLog(@"TGVoiceRecorder: no audio input available");
 		[self deactivateSession];
 		return NO;
@@ -163,17 +147,17 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	[[NSFileManager defaultManager] removeItemAtPath:self.pcmPath error:nil];
 
 	NSDictionary *settings = @{
-		TGAVString(AVFormatIDKey) : @(kAudioFormatLinearPCM),
-		TGAVString(AVSampleRateKey) : @(48000.0),
-		TGAVString(AVNumberOfChannelsKey) : @(1),
-		TGAVString(AVLinearPCMBitDepthKey) : @(16),
-		TGAVString(AVLinearPCMIsFloatKey) : @NO,
-		TGAVString(AVLinearPCMIsBigEndianKey) : @NO,
+		AVFormatIDKey : @(kAudioFormatLinearPCM),
+		AVSampleRateKey : @(48000.0),
+		AVNumberOfChannelsKey : @(1),
+		AVLinearPCMBitDepthKey : @(16),
+		AVLinearPCMIsFloatKey : @NO,
+		AVLinearPCMIsBigEndianKey : @NO,
 	};
 
-	err = nil;
+	NSError *err = nil;
 	NSURL *pcmURL = [NSURL fileURLWithPath:self.pcmPath];
-	self.recorder = [[TGAVClass(AVAudioRecorder) alloc] initWithURL:pcmURL settings:settings error:&err];
+	self.recorder = [[AVAudioRecorder alloc] initWithURL:pcmURL settings:settings error:&err];
 	if (!self.recorder || err) {
 		NSLog(@"TGVoiceRecorder: %@", err);
 		self.recorder = nil;
@@ -244,14 +228,8 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 	}
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		NSString *oga = nil;
 		self.pendingWaveform = nil;
-		@try {
-			oga = [self encodePCMAtPath:pcmPath];
-		} @catch (NSException *exception) {
-			NSLog(@"TGVoiceRecorder: encode exception %@", exception);
-			oga = nil;
-		}
+		NSString *oga = [self encodePCMAtPath:pcmPath];
 		NSData *waveform = self.pendingWaveform;
 		self.pendingWaveform = nil;
 		[[NSFileManager defaultManager] removeItemAtPath:pcmPath error:nil];

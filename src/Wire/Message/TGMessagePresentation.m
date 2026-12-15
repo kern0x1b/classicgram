@@ -3,13 +3,14 @@
 #import "TDLib.h"
 #import "TGStrings.h"
 #import "TGFlattenContext.h"
+#import "TGFlattenMessages.h"
 #import "TGServiceLine.h"
 #import "TGMessagePreview.h"
 #import "TGPageBlocks.h"
 #import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
 #import "TGChatDerivation.h"
-#import "TGClient+MessageContent.h"
+#import "TGMessagePlaceholder.h"
 #import "TGDurationText.h"
 #import <math.h>
 
@@ -417,7 +418,7 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 		case TDMessageContentKindMessageExpiredVideo:
 		case TDMessageContentKindMessageExpiredVoiceNote:
 		case TDMessageContentKindMessageExpiredVideoNote:
-			return [[TGClient shared] placeholderTextForContentKind:content.typeName];
+			return TGMessagePlaceholderTextForContentKind(content.typeName);
 		case TDMessageContentKindMessagePoll: {
 			TDPoll *poll = ((TDMessagePoll *)content).poll;
 			NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", poll.question.text ?: TGStr_Watch_Message_Poll()];
@@ -562,13 +563,28 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 	return message ? [[self alloc] initWithMessage:message flat:flat context:context] : nil;
 }
 
++ (nullable instancetype)presentationOfMessage:(nullable TDMessage *)message context:(TGFlattenContext *)context {
+	NSDictionary *flat = TGFlattenMessage(message.rawJSON, context);
+	return flat ? [[self alloc] initWithMessage:message flat:flat context:context] : nil;
+}
+
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages context:(TGFlattenContext *)context {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDMessage *message in messages) {
+		TGMessagePresentation *presentation = [self presentationOfMessage:message context:context];
+		if (presentation)
+			[out addObject:presentation];
+	}
+	return out;
+}
+
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context {
 	self = [super init];
 	if (self) {
 		_message = message;
 		_flat = [flat copy];
 		_messageId = @(message.identifier);
-		_kind = message.content.typeName ?: @"";
+		_kind = message.content.kind;
 		_date = @(message.date);
 		_destructAt = TGDestructDeadlineFromRemaining(message.selfDestructIn, context.now);
 		_liveExpiresAt = [message.content isKindOfClass:TDMessageLiveLocation.class]
@@ -694,7 +710,7 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 	BOOL namedActor = knownActor.length > 0;
 	NSString *actorName = namedActor ? knownActor : @"Someone";
 	TDChat *chat = context.chatsById[@(self.message.chatId)];
-	NSString *line = TGServiceLine(context, self.message, self.kind, actorName, namedActor,
+	NSString *line = TGServiceLine(context, self.message, actorName, namedActor,
 		self.message.isOutgoing, TGChatIsChannel(chat), TGChatIsSecret(chat));
 	_serviceNamesAuthor = line != nil;
 	_isService = line != nil && !self.restrictionReason.length;
@@ -720,7 +736,7 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 		text = @"";
 	else
 		text = TGMessagePreview(self.message, context);
-	if (!serviceLine && !hasPhoto && !hasDocOrLocation && !TGDrawableMessageKind(content.typeName))
+	if (!serviceLine && !hasPhoto && !hasDocOrLocation && !TGDrawableMessageKind(content.kind))
 		text = TGUnsupportedMessageTextValue();
 	if (!text.length && !hasPhoto && !hasDocOrLocation && content.kind != TDMessageContentKindMessageText)
 		text = TGUnsupportedMessageTextValue();
@@ -820,11 +836,11 @@ static NSString *TGPresentationBodyText(TDMessage *message, BOOL *hasPhoto, BOOL
 	return ((TDMessagePremiumGiftCode *)content).code ?: @"";
 }
 
-- (nullable NSDictionary *)linkPreviewOptions {
+- (nullable TDLinkPreviewOptions *)linkPreviewOptions {
 	TDMessageContent *content = self.message.content;
 	if (![content isKindOfClass:TDMessageText.class])
 		return nil;
-	return ((TDMessageText *)content).linkPreviewOptions.rawJSON;
+	return ((TDMessageText *)content).linkPreviewOptions;
 }
 
 - (NSString *)factCheckText {

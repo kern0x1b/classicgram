@@ -1,21 +1,20 @@
 #import "TGCallsItemBuilder.h"
 #import "TGCallHistoryGroup.h"
 #import "TGCallHistoryItem.h"
-#import "TGCallListCell.h"
+#import "TGCallListRowLayout.h"
 #import "TGCallsRowText.h"
 #import "TGDateUtils.h"
-#import "TGIcons.h"
 #import "TGLocalization.h"
 
 @implementation TGCallsItemBuilder
 
-+ (TGCallsItem *)itemFromGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo {
++ (TGCallsItem *)itemFromGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo icons:(id<TGCallsItemIcons>)icons {
 	NSString *name = TGCallsDisplayName(group.name);
 	NSInteger count = group.calls.count;
 	TGCallHistoryItem *newest = group.newest;
 
 	UIColor *nameColour = newest.wasMissedByMe
-		? TGCallsMissedColour()
+		? [icons missedColour]
 		: [UIColor blackColor];
 	NSString *countText = count > 1
 		? [NSString stringWithFormat:@"(%d)", (int)count]
@@ -24,14 +23,11 @@
 	NSString *subtitleText = count > 1
 		? TGCallsKindText(newest)
 		: TGCallsSubtitleText(newest);
-	UIImage *arrowImage = [TGIcons callArrowOutgoing:newest.outgoing
-											  missed:newest.wasMissedByMe];
+	UIImage *arrowImage = [icons arrowImageForOutgoing:newest.outgoing missed:newest.wasMissedByMe];
 
 	UIImage *avatarImage = photo
 		? photo
-		: [TGIcons avatarWithInitials:TGCallsInitials(name)
-								 size:kCallAvatarSide
-							 colourId:group.userId];
+		: [icons avatarWithInitials:TGCallsInitials(name) size:kCallAvatarSide colourId:group.userId];
 
 	return [[TGCallsItem alloc] initWithNameText:name
 									  nameColour:nameColour

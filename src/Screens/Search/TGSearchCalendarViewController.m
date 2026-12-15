@@ -1,11 +1,13 @@
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchCalendarListBridge.h"
+#import "TGSearchCalendarModels.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGClient+Search.h"
 #import "TDLib.h"
 #import "TGMessageCalendarService.h"
 #import "TGMessageService.h"
+#import "TGLoadFailureView.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarListHandler>
 @property (nonatomic, strong) TGSearchCalendarListBridge *list;
@@ -36,8 +38,7 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 }
 
 - (void)showCalendarLoadFailure {
-	[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil
-		cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGStr_Login_UnknownError()];
 }
 
 - (NSArray *)dayModels {
@@ -56,11 +57,11 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSearchCalendarModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageCalendarService messageCalendarForChat:_chatId
 										   topic:nil
-									   filter:_calendarFilterName
+									   filter:_calendarFilter
 								fromMessageId:0
 								   completion:^(TDMessageCalendar *calendar, TDError *error) {
 									   TGSearchCalendarViewController *strongSelf = weakSelf;
@@ -78,11 +79,13 @@ static NSInteger TGSearchCalendarDayStart(int32_t date) {
 										   [clean addObject:day];
 									   }
 									   strongSelf->_days = clean;
-									   completion([strongSelf dayModels], nil);
+									   TGSearchCalendarModels *container = [[TGSearchCalendarModels alloc] init];
+									   container.models = [strongSelf dayModels];
+									   completion(container, nil);
 								   }];
 
 	[TGMessageService sparseMessagePositionsInChat:_chatId
-								  filter:_positionsFilterName
+								  filter:_positionsFilter
 						   fromMessageId:0
 									limit:100
 							  completion:^(TDMessagePositions *positions, TDError *error) {

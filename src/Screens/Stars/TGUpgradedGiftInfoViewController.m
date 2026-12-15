@@ -1,5 +1,7 @@
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGUpgradedGiftInfoListBridge.h"
+#import "TGDateUtils.h"
+#import "TGUpgradedGiftInfoModels.h"
 #import "TGUpgradedGiftInfoFields.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
@@ -8,7 +10,7 @@
 #import "TGStarGiftService.h"
 #import "TGPaymentsDerivation.h"
 #import "TGFriendlyError.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TDError.h"
 
 static NSString *const kTGGiftValueRowKind = @"value";
@@ -54,16 +56,18 @@ static NSString *const kTGGiftValueRowKind = @"value";
 - (NSString *)formattedDate:(long long)timestamp {
 	if (timestamp <= 0)
 		return nil;
-	return [NSDateFormatter localizedStringFromDate:
+	return [TGDateUtils localizedStringFromDate:
 			[NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)timestamp]
 										  dateStyle:NSDateFormatterMediumStyle
 										  timeStyle:NSDateFormatterNoStyle];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGUpgradedGiftInfoModels *container, NSError *error))completion {
 	if (!self.giftName.length) {
 		[self applyResults];
-		completion([self giftModels], nil);
+		TGUpgradedGiftInfoModels *container = [[TGUpgradedGiftInfoModels alloc] init];
+		container.models = [self giftModels];
+		completion(container, nil);
 		return;
 	}
 	self.pendingRequests = 2;
@@ -73,7 +77,9 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf || --strongSelf.pendingRequests > 0)
 			return;
 		[strongSelf applyResults];
-		completion([strongSelf giftModels], nil);
+		TGUpgradedGiftInfoModels *container = [[TGUpgradedGiftInfoModels alloc] init];
+		container.models = [strongSelf giftModels];
+		completion(container, nil);
 	};
 
 	[TGStarGiftService upgradedGiftInfoWithName:self.giftName completion:^(TDUpgradedGift *gift, TDError *error) {
@@ -81,7 +87,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed())];
 		strongSelf.giftInfo = gift;
 		received();
 	}];
@@ -91,7 +97,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed())];
 		strongSelf.valueInfo = valueInfo;
 		received();
 	}];

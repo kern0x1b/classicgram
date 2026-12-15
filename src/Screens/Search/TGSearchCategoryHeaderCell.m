@@ -1,21 +1,21 @@
 #import "TGSearchCategoryHeaderCell.h"
 #import "TGSearchChromeDelegate.h"
-#import "TGTableCategoryHeaderData.h"
+#import "TGSearchCategoryHeaderData.h"
 
 @implementation TGSearchCategoryHeaderCell {
-	NSString *_title;
+	TGSearchClear _clear;
 }
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
 	[super configureWithSlotData:slotData];
-	_title = ((TGTableCategoryHeaderData *)slotData).title;
+	_clear = ((TGSearchCategoryHeaderData *)slotData).clear;
 }
 
 - (void)actionTapped {
 	UIResponder *responder = self.nextResponder;
 	while (responder) {
 		if ([responder conformsToProtocol:@protocol(TGSearchChromeDelegate)]) {
-			[(id<TGSearchChromeDelegate>)responder searchCategoryHeaderDidTapClear:_title];
+			[(id<TGSearchChromeDelegate>)responder searchCategoryHeaderDidTapClear:_clear];
 			return;
 		}
 		responder = responder.nextResponder;

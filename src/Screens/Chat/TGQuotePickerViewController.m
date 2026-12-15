@@ -1,9 +1,9 @@
 #import "TGQuotePickerViewController.h"
+#import "TGQuoteEntitySelection.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
-#import "TGQuoteEntitySelection.h"
 
 static const NSInteger kQuoteLengthLimit = 1024;
 

@@ -9,11 +9,9 @@
 #import "TGContactsViewController.h"
 #import "TGRootSettingsViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGTabBar.h"
-#import "TGHacks.h"
-#import "TGTabsContainerViewDelegate.h"
+#import "TGPreferences.h"
+#import "TGTabNavigationController.h"
 #import "TGAccountManager.h"
-#import "UIView+SafeTint.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGSettingsService.h"
@@ -21,90 +19,46 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+TDSenders.h"
 #import "TGLoginService.h"
-#import "TGServiceNotificationAlert.h"
 #import "TGFrozenAccountViewController.h"
 #import "TGAgeVerificationViewController.h"
 #import "TGTermsOfServiceUpdateViewController.h"
 #import "TGCapabilities.h"
-#import "AppDelegate.h"
 #import "TGAlertView.h"
+#import "TGMusicPlayerBar.h"
+#import "TGDetailPlaceholderView.h"
+#import "TGMusicPlayerViewController.h"
+#import "TGTopController.h"
 
-static const CGFloat kTabBarHeight = 49.0f;
+const int kTabIndexContacts = 0;
+const int kTabIndexCalls = 1;
+const int kTabIndexChats = 2;
+const int kTabIndexSettings = 3;
+
 static const NSInteger kRootServiceNotificationAlertTag = 941;
 
-@interface TGDetailPlaceholderViewController : UIViewController
-@property (nonatomic, strong) UIImageView *wallpaperView;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, strong) id themeObserver;
-@end
-
-@implementation TGDetailPlaceholderViewController
-
-- (void)loadView {
-	[super loadView];
-
-	UIImageView *wallpaperView = [[UIImageView alloc] initWithFrame:self.view.bounds];
-	wallpaperView.contentMode = UIViewContentModeScaleAspectFill;
-	wallpaperView.clipsToBounds = YES;
-	wallpaperView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	[self.view addSubview:wallpaperView];
-	self.wallpaperView = wallpaperView;
-
-	UILabel *label = [[UILabel alloc] initWithFrame:self.view.bounds];
-	label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	label.backgroundColor = [UIColor clearColor];
-	label.textAlignment = NSTextAlignmentCenter;
-	label.numberOfLines = 0;
-	label.font = [UIFont systemFontOfSize:22];
-	label.text = TGStr_ChatList_StartMessaging();
-	[self.view addSubview:label];
-	self.emptyLabel = label;
-
-	[self applyTheme];
+static NSString *TGTabBadgeText(NSInteger count) {
+	if (count <= 0)
+		return nil;
+	if (count < 1000)
+		return [NSString stringWithFormat:@"%ld", (long)count];
+	if (count < 1000000)
+		return [NSString stringWithFormat:@"%ldK", (long)(count / 1000)];
+	return [NSString stringWithFormat:@"%ldM", (long)(count / 1000000)];
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	__weak typeof(self) weakSelf = self;
-	self.themeObserver = [TGThemeChanged observeOnMainQueue:^{
-		[weakSelf applyTheme];
-	}];
+static UIViewController *TGDetailPlaceholderController(void) {
+	UIViewController *controller = [[UIViewController alloc] init];
+	controller.view = [[TGDetailPlaceholderView alloc] initWithFrame:[UIScreen mainScreen].bounds];
+	return controller;
 }
 
-- (void)dealloc {
-	if (self.themeObserver)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.themeObserver];
+static BOOL TGIsDetailPlaceholder(UIViewController *controller) {
+	return controller.isViewLoaded && [controller.view isKindOfClass:[TGDetailPlaceholderView class]];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[self applyTheme];
-}
-
-- (void)viewDidAppear:(BOOL)animated {
-	[super viewDidAppear:animated];
-	[self applyTheme];
-}
-
-- (void)applyTheme {
-	TGTheme *theme = [TGTheme shared];
-	[theme restyleNavigationBar:self.navigationController.navigationBar];
-
-	self.view.backgroundColor = [theme chatBackgroundColour];
-	self.wallpaperView.image = [TGCapabilities canShowWallpaper] ? [theme wallpaper] : nil;
-	self.emptyLabel.textColor = [UIColor colorWithWhite:0.55f alpha:1.0f];
-	self.emptyLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.7f];
-	self.emptyLabel.shadowOffset = CGSizeMake(0, 1);
-}
-
-@end
-
-@interface RootViewController () <TGTabBarDelegate, UINavigationControllerDelegate,
+@interface RootViewController () <UITabBarControllerDelegate, UINavigationControllerDelegate,
 	UISplitViewControllerDelegate, UIPopoverControllerDelegate, UIAlertViewDelegate>
-@property (nonatomic, strong) TGTabBar *customTabBar;
-@property (nonatomic, strong) id layoutDelegate;
-@property (nonatomic, strong) NSMutableIndexSet *insetTabs;
-@property (nonatomic, assign) BOOL attachingTabs;
+@property (nonatomic, strong) NSArray *tabControllers;
 @property (nonatomic, strong) NSMutableIndexSet *builtTabs;
 @property (nonatomic, assign) BOOL isSplitMaster;
 @property (nonatomic, strong) UISplitViewController *splitController;
@@ -132,12 +86,43 @@ static BOOL gFrozenScreenPresented = NO;
 static BOOL gAgeVerificationScreenPresented = NO;
 static BOOL gTermsOfServiceScreenPresented = NO;
 
+static const NSTimeInterval kIconBadgePushDelay = 1.5;
+
+@interface RootViewController ()
++ (RootViewController *)splitRootController;
+@end
+
 @implementation RootViewController
+
++ (void)installMusicPlayerBarHooks {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		[TGMusicPlayerBar startObservingPlayback];
+		[TGMusicPlayerBar setHostProvider:^UIView * {
+			UINavigationController *detail = [RootViewController detailNavigationController];
+			if (detail && detail.isViewLoaded && detail.view.window)
+				return detail.view;
+			return nil;
+		}];
+
+		[TGMusicPlayerBar setFullPlayerPresenter:^{
+			UIViewController *host = TGTopPresentedController();
+			if (!host)
+				return;
+
+			TGMusicPlayerViewController *screen = [[TGMusicPlayerViewController alloc] init];
+			UINavigationController *navigation =
+				[[UINavigationController alloc] initWithRootViewController:screen];
+			[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
+			navigation.modalTransitionStyle = UIModalTransitionStyleCoverVertical;
+			[host presentViewController:navigation animated:YES completion:nil];
+		}];
+	});
+}
 
 - (void)loadView {
 	[super loadView];
-	self.layoutDelegate = [[TGTabsContainerViewDelegate alloc] init];
-	[TGHacks setLayoutDelegateForContainerView:self.view layoutDelegate:self.layoutDelegate];
+	[RootViewController installMusicPlayerBarHooks];
 }
 
 - (void)viewDidLoad {
@@ -145,25 +130,22 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	if (gSplitRoot != nil && gSplitRoot != self)
 		self.isSplitMaster = YES;
 
-	if ([TGDevice isPadIdiom] && !self.isSplitMaster) {
-		UISplitViewController *split = [self splitLayoutController];
-		self.tabBar.hidden = true;
-		dispatch_async(dispatch_get_main_queue(), ^{
-			UIWindow *window = [UIApplication sharedApplication].keyWindow;
-			if (window.rootViewController == self)
-				window.rootViewController = split;
-		});
-		return;
-	}
-
+	[self styleTabBar];
 	[self buildTabs];
+}
+
+- (void)styleTabBar {
+	self.tabBar.backgroundImage = [UIImage imageNamed:@"TabBarBackground"];
+	UIImage *selected = [UIImage imageNamed:@"TabBarSelected"];
+	self.tabBar.selectionIndicatorImage =
+		[selected stretchableImageWithLeftCapWidth:(int)(selected.size.width / 2) topCapHeight:0];
 }
 
 - (UINavigationController *)placeholderTab {
 	UIViewController *blank = [[UIViewController alloc] init];
 	blank.view.backgroundColor = [UIColor colorWithRed:0.84f green:0.85f blue:0.87f alpha:1.0f];
 	UINavigationController *nav =
-		[[UINavigationController alloc] initWithRootViewController:blank];
+		[[TGTabNavigationController alloc] initWithRootViewController:blank];
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
 	return nav;
 }
@@ -176,23 +158,50 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	return [[TGRootSettingsViewController alloc] init];
 }
 
-- (void)materialiseTab:(NSUInteger)index {
-	if (index == (NSUInteger)kTabIndexChats || [self.builtTabs containsIndex:index])
+- (void)materialiseTab:(int)index {
+	if (index == kTabIndexChats || [self.builtTabs containsIndex:index])
 		return;
-	NSMutableArray *tabs = [[super viewControllers] mutableCopy];
-	if (index >= tabs.count)
+	if (index < 0 || (NSUInteger)index >= self.tabControllers.count)
 		return;
-	UIViewController *root = [self rootControllerForTab:index];
-	UINavigationController *nc =
-		[[UINavigationController alloc] initWithRootViewController:root];
-	nc.delegate = self;
-	tabs[index] = nc;
 	[self.builtTabs addIndex:index];
-	NSInteger selected = [super selectedIndex];
-	[super setViewControllers:tabs animated:NO];
-	[super setSelectedIndex:selected];
-	[self.insetTabs removeIndex:index];
-	[self applyTabBarInsetForIndex:index];
+	UINavigationController *nc = self.tabControllers[index];
+	[nc setViewControllers:@[ [self rootControllerForTab:(NSUInteger)index] ] animated:NO];
+}
+
+- (void)materialiseController:(UIViewController *)controller {
+	if (!self.tabControllers)
+		return;
+	NSUInteger index = [self.tabControllers indexOfObjectIdenticalTo:controller];
+	if (index != NSNotFound)
+		[self materialiseTab:(int)index];
+}
+
+- (int)tabIndexOfController:(UIViewController *)controller {
+	if (!self.tabControllers)
+		return kTabIndexChats;
+	NSUInteger index = [self.tabControllers indexOfObjectIdenticalTo:controller];
+	return index == NSNotFound ? kTabIndexChats : (int)index;
+}
+
+- (UITabBarItem *)tabBarItemForTab:(int)tab {
+	NSArray *names = @[ TGStr_Contacts_Title(), TGStr_Calls_TabTitle(),
+		TGStr_DialogList_TabTitle(), TGStr_Settings_Title() ];
+	NSArray *icons = @[ @"TabIconContacts", @"TabIconCalls", @"TabIconMessages", @"TabIconSettings" ];
+	UIImage *unselected = [UIImage imageNamed:icons[tab]];
+	UIImage *selected = [UIImage imageNamed:[icons[tab] stringByAppendingString:@"_Highlighted"]];
+
+	UITabBarItem *item = [[UITabBarItem alloc] initWithTitle:names[tab] image:nil tag:tab];
+	[item setFinishedSelectedImage:selected withFinishedUnselectedImage:unselected];
+	UIFont *font = [UIFont boldSystemFontOfSize:10.0f];
+	[item setTitleTextAttributes:@{
+		UITextAttributeTextColor : [UIColor colorWithRed:0x99 / 255.0f green:0x99 / 255.0f blue:0x99 / 255.0f alpha:1.0f],
+		UITextAttributeFont : font
+	} forState:UIControlStateNormal];
+	[item setTitleTextAttributes:@{
+		UITextAttributeTextColor : [UIColor whiteColor],
+		UITextAttributeFont : font
+	} forState:UIControlStateSelected];
+	return item;
 }
 
 - (void)buildTabs {
@@ -223,32 +232,24 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.builtTabs = [NSMutableIndexSet indexSet];
 
 	TGChatListViewController *chats = [[TGChatListViewController alloc] init];
-	UINavigationController *chatsNC =
-		[[UINavigationController alloc] initWithRootViewController:chats];
-	UINavigationController *contactsNC = [self placeholderTab];
-	UINavigationController *callsNC = [self placeholderTab];
-	UINavigationController *settingsNC = [self placeholderTab];
-	self.attachingTabs = YES;
-	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
-	self.attachingTabs = NO;
-	[self setSelectedIndex:kTabIndexChats];
+	TGTabNavigationController *chatsNC =
+		[[TGTabNavigationController alloc] initWithRootViewController:chats];
+	self.tabControllers = @[ [self placeholderTab], [self placeholderTab], chatsNC, [self placeholderTab] ];
+	[self.builtTabs addIndex:kTabIndexChats];
+	for (int tab = 0; tab < 4; tab++) {
+		UINavigationController *nc = self.tabControllers[tab];
+		nc.tabBarItem = [self tabBarItemForTab:tab];
+		nc.delegate = self;
+	}
+	self.delegate = self;
+	[self setViewControllers:[self visibleTabControllers] animated:NO];
+	[self selectTab:kTabIndexChats];
 	if ([TGDevice isPadIdiom]) {
 		__weak RootViewController *weakSelf = self;
 		dispatch_async(dispatch_get_main_queue(), ^{
-			RootViewController *strongSelf = weakSelf;
-			[strongSelf setSelectedIndex:kTabIndexChats];
-			strongSelf.customTabBar.selectedIndex = kTabIndexChats;
+			[weakSelf selectTab:kTabIndexChats];
 		});
 	}
-
-	self.customTabBar = [[TGTabBar alloc] initWithFrame:
-			CGRectMake(0, self.view.bounds.size.height - kTabBarHeight,
-				self.view.bounds.size.width, kTabBarHeight)];
-	self.customTabBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
-	self.customTabBar.tabDelegate = self;
-	self.customTabBar.selectedIndex = kTabIndexChats;
-	self.customTabBar.visibleTabs = [TGTabBar defaultVisibleTabs];
-	[self.view insertSubview:self.customTabBar aboveSubview:self.tabBar];
 
 	__weak typeof(self) weakSelf = self;
 	self.callsTabVisibilityObserverToken = [TGCallsTabVisibilityChanged observe:^{
@@ -295,12 +296,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		[self termsOfServiceUpdateChanged];
 	});
 
-	self.tabBar.hidden = true;
-
-	for (UINavigationController *nc in @[ contactsNC, callsNC, chatsNC, settingsNC ])
-		nc.delegate = self;
-
-	[self applyTabBarInsetForIndex:self.selectedIndex];
 }
 
 #pragma mark - split layout (iPad only)
@@ -323,7 +318,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.splitMaster = master;
 
 	self.detailNav = [[UINavigationController alloc]
-		initWithRootViewController:[[TGDetailPlaceholderViewController alloc] init]];
+		initWithRootViewController:TGDetailPlaceholderController()];
 	self.detailNav.delegate = self;
 	[[TGTheme shared] styleNavigationBar:self.detailNav.navigationBar];
 
@@ -413,7 +408,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (BOOL)detailRootNeedsCloseButton:(UIViewController *)controller {
-	if (!controller || [controller isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (!controller || TGIsDetailPlaceholder(controller))
 		return NO;
 	return [self.detailNav.viewControllers firstObject] == controller;
 }
@@ -464,6 +459,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[self.detailNav setViewControllers:@[ controller ] animated:NO];
 	[self applyDetailChromeTo:controller];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 	return YES;
 }
 
@@ -478,7 +474,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return NO;
 	[self dismissMasterPopover];
 	UIViewController *root = [self.detailNav.viewControllers firstObject];
-	if ([root isKindOfClass:[TGDetailPlaceholderViewController class]])
+	if (TGIsDetailPlaceholder(root))
 		return [self presentInDetail:controller];
 	[self.detailNav pushViewController:controller animated:YES];
 	[self restyleDetailNavigationBar];
@@ -496,7 +492,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (!self.splitController)
 		return;
-	[self presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+	[self presentInDetail:TGDetailPlaceholderController()];
 }
 
 + (void)showDetailEmptyState {
@@ -534,6 +530,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	self.masterPopover = nil;
 	[self applyDetailChromeTo:[self.detailNav.viewControllers firstObject]];
 	[self restyleDetailNavigationBar];
+	[TGMusicPlayerBar reanchor];
 }
 
 - (void)splitViewController:(UISplitViewController *)svc
@@ -564,104 +561,96 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 #pragma mark - tabs
 
-- (CGFloat)tabBarInsetForController:(UIViewController *)controller {
-	if (!self.customTabBar || !controller)
-		return 0;
-	UINavigationController *nav = controller.navigationController;
-	if (!nav || [nav.viewControllers firstObject] != controller)
-		return 0;
-	if (![[super viewControllers] containsObject:nav])
-		return 0;
-	return kTabBarHeight;
++ (BOOL)callsTabEnabled {
+	return [TGPreferences callsTabEnabled];
 }
 
-- (void)applyTabBarInsetForIndex:(NSUInteger)index {
++ (void)setCallsTabEnabled:(BOOL)enabled {
+	if (enabled == [RootViewController callsTabEnabled])
+		return;
+	[TGPreferences setCallsTabEnabled:enabled];
+	[TGCallsTabVisibilityChanged postObject:nil];
+}
+
++ (NSArray *)defaultVisibleTabs {
+	if ([RootViewController callsTabEnabled])
+		return @[ @(kTabIndexContacts), @(kTabIndexCalls), @(kTabIndexChats), @(kTabIndexSettings) ];
+	return @[ @(kTabIndexContacts), @(kTabIndexChats), @(kTabIndexSettings) ];
+}
+
+- (NSArray *)visibleTabControllers {
+	NSMutableArray *controllers = [NSMutableArray array];
+	for (NSNumber *tab in [RootViewController defaultVisibleTabs])
+		[controllers addObject:self.tabControllers[tab.intValue]];
+	return controllers;
+}
+
+- (UINavigationController *)navigationControllerForTab:(int)tab {
+	if (self.splitMaster)
+		return [self.splitMaster navigationControllerForTab:tab];
+	if (tab < 0 || (NSUInteger)tab >= self.tabControllers.count)
+		return nil;
+	return self.tabControllers[tab];
+}
+
+- (void)selectTab:(int)tab {
 	if (self.splitMaster) {
-		[self.splitMaster applyTabBarInsetForIndex:index];
+		[self.splitMaster selectTab:tab];
 		return;
 	}
-	if (index >= self.viewControllers.count)
+	UINavigationController *controller = [self navigationControllerForTab:tab];
+	if (!controller)
 		return;
-	id controller = self.viewControllers[index];
-	if (![controller isKindOfClass:[UINavigationController class]])
-		return;
-	UIViewController *top = [[(UINavigationController *)controller viewControllers] firstObject];
-	if (![top isKindOfClass:[UITableViewController class]])
-		return;
-	if (!top.isViewLoaded && index != [super selectedIndex])
-		return;
-	UITableView *tableView = ((UITableViewController *)top).tableView;
-	CGFloat bottom = [self tabBarInsetForController:top];
-	UIEdgeInsets insets = tableView.contentInset;
-	if (insets.bottom == bottom && tableView.scrollIndicatorInsets.bottom == bottom)
-		return;
-	insets.bottom = bottom;
-	tableView.contentInset = insets;
-	tableView.scrollIndicatorInsets = insets;
+	if (![[super viewControllers] containsObject:controller])
+		controller = [self navigationControllerForTab:kTabIndexChats];
+	[self setSelectedViewController:controller];
 }
 
-- (void)applyTabBarInsetsToAllTabs {
-	for (NSInteger i = 0; i < self.viewControllers.count; i++)
-		[self applyTabBarInsetForIndex:i];
+- (BOOL)tabBarController:(UITabBarController *)tabBarController
+	shouldSelectViewController:(UIViewController *)viewController {
+	[self materialiseController:viewController];
+	return YES;
 }
 
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
-	[self applyTabBarInsetsToAllTabs];
 	[self updateUnreadBadge];
-}
-
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	[self applyTabBarInsetsToAllTabs];
 }
 
 - (void)navigationController:(UINavigationController *)navigationController
 	  willShowViewController:(UIViewController *)viewController
 					animated:(BOOL)animated {
 	[[TGTheme shared] styleNavigationBar:navigationController.navigationBar];
-	if (navigationController == self.detailNav)
-		return;
-	self.customTabBar.hidden = viewController != navigationController.viewControllers.firstObject;
-	if (!self.customTabBar.hidden)
-		[self applyTabBarInsetForIndex:[[self viewControllers] indexOfObject:navigationController]];
 }
 
 - (void)navigationController:(UINavigationController *)navigationController
 	   didShowViewController:(UIViewController *)viewController
 					animated:(BOOL)animated {
-	if (navigationController == self.detailNav)
-		return;
-	NSUInteger index = [[self viewControllers] indexOfObject:navigationController];
-	if (index != NSNotFound)
-		[self applyTabBarInsetForIndex:index];
+	[TGMusicPlayerBar reanchor];
 }
 
 - (void)callsTabVisibilityChanged {
-	NSArray *tabs = [TGTabBar defaultVisibleTabs];
-	self.customTabBar.visibleTabs = tabs;
-	if (![tabs containsObject:@(kTabIndexCalls)] && (int)self.selectedIndex == kTabIndexCalls)
-		[self setSelectedIndex:kTabIndexChats];
-	else
-		[self.customTabBar setSelectedIndex:(int)self.selectedIndex];
+	if (!self.tabControllers)
+		return;
+	int selected = [self tabIndexOfController:[super selectedViewController]];
+	[super setViewControllers:[self visibleTabControllers] animated:NO];
+	[self selectTab:selected];
 }
 
 - (void)localizationChanged {
 	if ([super viewControllers].count == 0)
 		return;
 
-	NSInteger selected = [super selectedIndex];
+	int selected = [self tabIndexOfController:[super selectedViewController]];
 	NSMutableIndexSet *wasBuilt = [self.builtTabs mutableCopy];
 	[self buildTabs];
 	for (NSInteger index = [wasBuilt firstIndex]; index != NSNotFound;
 		 index = [wasBuilt indexGreaterThanIndex:index])
-		[self materialiseTab:index];
-	[self setSelectedIndex:selected];
-	self.customTabBar.selectedIndex = (int)selected;
-	[self applyTabBarInsetsToAllTabs];
+		[self materialiseTab:(int)index];
+	[self selectTab:selected];
 
 	if ([TGDevice isPadIdiom] && [RootViewController detailNavigationController])
-		[RootViewController presentInDetail:[[TGDetailPlaceholderViewController alloc] init]];
+		[RootViewController presentInDetail:TGDetailPlaceholderController()];
 }
 
 - (void)freezeStateChanged {
@@ -695,7 +684,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (void)termsOfServiceUpdateChanged {
-	if (![TGSettingsService hasPendingTermsOfServiceUpdate]) {
+	if (![TGClient shared].pendingTermsOfServiceId.length) {
 		gTermsOfServiceScreenPresented = NO;
 		return;
 	}
@@ -733,13 +722,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[TGLoginService logOutWithCompletion:nil];
 }
 
-- (void)tabBarSelectedItem:(int)index {
-	if (index >= 0)
-		[self materialiseTab:(NSUInteger)index];
-	if ((int)self.selectedIndex != index)
-		[self setSelectedIndex:index];
-}
-
 - (NSArray *)viewControllers {
 	if (self.splitMaster)
 		return self.splitMaster.viewControllers;
@@ -759,14 +741,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (selectedIndex >= [super viewControllers].count)
 		return;
-	if (self.attachingTabs) {
-		[super setSelectedIndex:selectedIndex];
-		return;
-	}
-	[self materialiseTab:selectedIndex];
-	[super setSelectedIndex:selectedIndex];
-	[self applyTabBarInsetForIndex:selectedIndex];
-	[self.customTabBar setSelectedIndex:(int)selectedIndex];
+	[self setSelectedViewController:[super viewControllers][selectedIndex]];
 }
 
 - (UIViewController *)selectedViewController {
@@ -780,15 +755,8 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		[self.splitMaster setSelectedViewController:selectedViewController];
 		return;
 	}
-	NSInteger index = [[super viewControllers] indexOfObject:selectedViewController];
-	if (index != NSNotFound) {
-		[self materialiseTab:index];
-		[self applyTabBarInsetForIndex:index];
-		selectedViewController = [super viewControllers][index];
-	}
+	[self materialiseController:selectedViewController];
 	[super setSelectedViewController:selectedViewController];
-	if (index != NSNotFound)
-		[self.customTabBar setSelectedIndex:(int)index];
 }
 
 - (int)unreadInChats:(NSArray *)chats {
@@ -815,13 +783,13 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		[self.splitMaster updateUnreadBadge];
 		return;
 	}
-	if (!self.customTabBar)
+	if (!self.tabControllers)
 		return;
 	NSInteger total = [self unreadInChats:[TGSettingsService chats]];
 	total += [self unreadInChats:[TGSettingsService archivedChats]];
 	if (total < 0)
 		total = 0;
-	[self.customTabBar setUnreadCount:total];
+	[self navigationControllerForTab:kTabIndexChats].tabBarItem.badgeValue = TGTabBadgeText(total);
 	[[TGAccountManager shared] noteUnreadCount:total];
 
 	NSInteger badgeTotal = [TGSettingsService totalUnreadBadgeCount];
@@ -832,7 +800,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(pushIconBadge)
 											   object:nil];
-	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:1.5];
+	[self performSelector:@selector(pushIconBadge) withObject:nil afterDelay:kIconBadgePushDelay];
 }
 
 @end

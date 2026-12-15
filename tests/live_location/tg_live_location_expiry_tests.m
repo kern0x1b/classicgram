@@ -1,5 +1,5 @@
 #import "tg_live_location_expiry_tests.h"
-#import "../../src/Screens/Chat/TGLiveLocationExpiry.h"
+#import "../../src/Services/TGLiveLocationExpiry.h"
 
 TGTestOutcome TGLiveLocationExpiryTestZeroPeriodNeverExpires(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;

@@ -1,8 +1,12 @@
 #import <UIKit/UIKit.h>
 
+@class TGChatLayoutBridge;
+
 @interface TGChatViewController : UIViewController <UITextFieldDelegate,
-									  UIImagePickerControllerDelegate, UINavigationControllerDelegate,
-									  UIActionSheetDelegate>
+									  UINavigationControllerDelegate>
+
+@property (nonatomic, strong, readonly) UITableView *table;
+@property (nonatomic, strong, readonly) TGChatLayoutBridge *layoutBridge;
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, copy) NSString *chatTitle;
@@ -25,6 +29,11 @@
 - (void)simulateTapOnDayPlate;
 
 - (void)showPinnedBannerMenu;
+- (void)showGifPicker;
+- (void)showActionsForRow:(NSInteger)row;
+- (void)openProfile;
+- (BOOL)postingBlocked;
+- (void)recomputeComposerState;
 
 - (void)simulateComposerText:(NSString *)text;
 

@@ -1,4 +1,5 @@
 #import "TGChecklistBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
@@ -11,6 +12,12 @@
 @property (nonatomic, strong, readwrite) UIButton *addButton;
 @property (nonatomic, strong) NSMutableArray<TGChecklistTaskRowView *> *tasks;
 
+@end
+
+@interface TGChecklistBubbleCell ()
+@property (nonatomic, assign) int64_t checklistMessageId;
+@property (nonatomic, copy) NSArray *checklistTaskIds;
+- (TGChecklistTaskRowView *)taskAtIndex:(NSUInteger)index;
 @end
 
 @implementation TGChecklistBubbleCell
@@ -46,8 +53,6 @@
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.checklistMessageId = 0;
-	self.checklistTaskIds = nil;
 	self.body.richLayout = nil;
 }
 
@@ -74,7 +79,6 @@
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
 	[super applyItem:item layout:layout];
 
-	self.checklistMessageId = item.messageId;
 
 	self.body.hidden = !(layout.parts & TGMessageLayoutPartBody);
 	if (layout.parts & TGMessageLayoutPartBody) {

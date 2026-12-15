@@ -1,5 +1,6 @@
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerSetEditorListBridge.h"
+#import "TGStickerSetEditorModels.h"
 #import "TGStickerSetEditorRowModel.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
@@ -8,25 +9,30 @@
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
+#import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGImagePresenter.h"
 
 static const NSInteger kAlertEmoji = 1;
 static const NSInteger kAlertKeywords = 2;
 static const NSInteger kAlertRename = 3;
-static const NSInteger kAlertDeleteConfirm = 4;
 static const NSInteger kAlertChooseName = 5;
 static const NSInteger kAlertChooseLink = 6;
 
 static const NSInteger kSheetNavActions = 10;
 static const NSInteger kSheetStickerActions = 20;
 
+typedef NS_ENUM(NSInteger, TGStickerAction) {
+	TGStickerActionChangeEmoji,
+	TGStickerActionSetKeywords,
+	TGStickerActionRemove,
+};
+
 @interface TGStickerSetEditorViewController () <TGStickerSetEditorListHandler,
-	UIAlertViewDelegate, UIActionSheetDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+	UIAlertViewDelegate, UIActionSheetDelegate>
 
 @property (nonatomic, strong) TGStickerSetEditorListBridge *list;
 @property (nonatomic, strong) NSMutableArray *stickers;
@@ -34,6 +40,7 @@ static const NSInteger kSheetStickerActions = 20;
 @property (nonatomic, strong) NSString *pendingName;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, strong) NSIndexPath *actionIndexPath;
+@property (nonatomic, copy) NSArray *stickerActions;
 @property (nonatomic, strong) NSString *pendingStickerPath;
 @property (nonatomic, assign) BOOL promptingNewStickerEmoji;
 @property (nonatomic, assign) BOOL pickingThumbnail;
@@ -85,12 +92,15 @@ static long long TGStickerSetEditorFileId(id item) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStickerSetEditorModels *container, NSError *error))completion {
 	if ([self isCreated] && self.set.stickers.count && self.stickers.count == 0)
 		[self.stickers addObjectsFromArray:self.set.stickers];
 	if ([self isCreated])
 		[self refreshFromServer];
-	completion(@{@"fields": [self builtFieldModels], @"stickers": [self builtStickerModels]}, nil);
+	TGStickerSetEditorModels *container = [[TGStickerSetEditorModels alloc] init];
+	container.fields = [self builtFieldModels];
+	container.stickers = [self builtStickerModels];
+	completion(container, nil);
 }
 
 - (NSString *)screenTitle {
@@ -345,16 +355,6 @@ static long long TGStickerSetEditorFileId(id item) {
 	[self showSheet:sheet];
 }
 
-- (void)beginReordering {
-	self.tableView.editing = YES;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-		target:self action:@selector(finishReordering)];
-}
-
-- (void)finishReordering {
-	self.tableView.editing = NO;
-}
-
 - (void)promptRename {
 	UIAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_PeerInfo_Gifts_RenameCollection()
@@ -369,14 +369,14 @@ static long long TGStickerSetEditorFileId(id item) {
 }
 
 - (void)promptDelete {
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_StickerPack_Delete_Title()
-				  message:TGStr_StickerPack_Delete_Text()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Common_Delete(), nil];
-	alert.tag = kAlertDeleteConfirm;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_StickerPack_Delete_Text()
+							destructiveTitle:TGStr_Common_Delete()
+									  fromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view
+								  completion:^{
+									  [weakSelf confirmedDeleteSet];
+								  }
+								   cancelled:nil];
 }
 
 #pragma mark - stickers
@@ -386,11 +386,12 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	self.pickingThumbnail = NO;
 	[self.view endEditing:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:[self rectForRowWithIdentifier:@"stickers_add"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedStickerInfo:info];
+	}];
 }
 
 - (void)pickThumbnailTapped {
@@ -398,16 +399,16 @@ static long long TGStickerSetEditorFileId(id item) {
 		return;
 	self.pickingThumbnail = YES;
 	[self.view endEditing:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+						  barButtonItem:self.navigationItem.rightBarButtonItem
+							 completion:^(NSDictionary *info) {
+		[weakSelf handlePickedStickerInfo:info];
+	}];
 }
 
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info {
+- (void)handlePickedStickerInfo:(NSDictionary *)info {
 	UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
-	[picker dismissViewControllerAnimated:YES completion:nil];
 	if (!image) {
 		self.pickingThumbnail = NO;
 		return;
@@ -455,10 +456,6 @@ static long long TGStickerSetEditorFileId(id item) {
 									NSString *failed = TGStr_Stickers_CouldNotSetThumbnail();
 									[strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								}];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)promptEmojiForNewStickerAtPath:(NSString *)path {
@@ -510,10 +507,23 @@ static long long TGStickerSetEditorFileId(id item) {
 	self.actionIndexPath = indexPath;
 	BOOL pending = TGStickerSetEditorIsPending(self.stickers[indexPath.row]);
 
-	NSArray *titles = pending
-		? @[ TGStr_Stickers_ChangeEmoji(), TGStr_PeerInfo_Gifts_RemoveCollectionAction() ]
-		: @[ TGStr_Stickers_ChangeEmoji(), TGStr_Stickers_SetKeywords(),
-			  TGStr_PeerInfo_Gifts_RemoveCollectionAction() ];
+	self.stickerActions = pending
+		? @[ @(TGStickerActionChangeEmoji), @(TGStickerActionRemove) ]
+		: @[ @(TGStickerActionChangeEmoji), @(TGStickerActionSetKeywords), @(TGStickerActionRemove) ];
+	NSMutableArray *titles = [NSMutableArray array];
+	for (NSNumber *action in self.stickerActions) {
+		switch ((TGStickerAction)action.integerValue) {
+			case TGStickerActionChangeEmoji:
+				[titles addObject:TGStr_Stickers_ChangeEmoji()];
+				break;
+			case TGStickerActionSetKeywords:
+				[titles addObject:TGStr_Stickers_SetKeywords()];
+				break;
+			case TGStickerActionRemove:
+				[titles addObject:TGStr_PeerInfo_Gifts_RemoveCollectionAction()];
+				break;
+		}
+	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
@@ -717,25 +727,25 @@ static long long TGStickerSetEditorFileId(id item) {
 		}];
 		return;
 	}
+}
 
-	if (alertView.tag == kAlertDeleteConfirm) {
-		if (self.busy)
+- (void)confirmedDeleteSet {
+	if (self.busy)
+		return;
+	self.busy = YES;
+	NSString *name = [self currentSetName];
+	__weak typeof(self) weakSelf = self;
+	[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
 			return;
-		self.busy = YES;
-		NSString *name = [self currentSetName];
-		__weak typeof(self) weakSelf = self;
-		[TGStickerCatalogService deleteStickerSetWithName:name completion:^(__unused TDOk *ok, TDError *error) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			strongSelf.busy = NO;
-			if (error) {
-				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
-				return;
-			}
-			[strongSelf.navigationController popViewControllerAnimated:YES];
-		}];
-	}
+		strongSelf.busy = NO;
+		if (error) {
+			[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
+			return;
+		}
+		[strongSelf.navigationController popViewControllerAnimated:YES];
+	}];
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
@@ -744,7 +754,7 @@ static long long TGStickerSetEditorFileId(id item) {
 
 	if (actionSheet.tag == kSheetNavActions) {
 		if (buttonIndex == self.navReorderIndex)
-			[self beginReordering];
+			[self setEditing:YES animated:YES];
 		else if (buttonIndex == self.navThumbnailIndex)
 			[self pickThumbnailTapped];
 		else if (buttonIndex == self.navDeleteIndex)
@@ -758,15 +768,19 @@ static long long TGStickerSetEditorFileId(id item) {
 		NSIndexPath *indexPath = self.actionIndexPath;
 		if (!indexPath)
 			return;
-		if (buttonIndex == actionSheet.destructiveButtonIndex) {
-			[self removeStickerAtIndexPath:indexPath];
+		if (buttonIndex < 0 || buttonIndex >= (NSInteger)self.stickerActions.count)
 			return;
+		switch ((TGStickerAction)[self.stickerActions[(NSUInteger)buttonIndex] integerValue]) {
+			case TGStickerActionChangeEmoji:
+				[self promptEmojiForExistingStickerAtIndexPath:indexPath];
+				break;
+			case TGStickerActionSetKeywords:
+				[self promptKeywordsAtIndexPath:indexPath];
+				break;
+			case TGStickerActionRemove:
+				[self removeStickerAtIndexPath:indexPath];
+				break;
 		}
-		NSString *title = [actionSheet buttonTitleAtIndex:buttonIndex];
-		if ([title isEqualToString:TGStr_Stickers_ChangeEmoji()])
-			[self promptEmojiForExistingStickerAtIndexPath:indexPath];
-		else if ([title isEqualToString:TGStr_Stickers_SetKeywords()])
-			[self promptKeywordsAtIndexPath:indexPath];
 	}
 }
 

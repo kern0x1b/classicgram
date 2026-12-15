@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDBotMenuButton;
+@class TDChatAdministratorRights;
 @class TDError;
 @class TDMessage;
 
@@ -46,7 +47,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)addBot:(int64_t)botUserId
 			toChat:(int64_t)chatId
-	administratorRights:(nullable NSDictionary *)rights
+	administratorRights:(nullable TDChatAdministratorRights *)rights
 		 parameter:(nullable NSString *)parameter
 		completion:(nullable void (^)(int64_t chatId, TDError *_Nullable error))completion;
 

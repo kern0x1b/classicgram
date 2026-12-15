@@ -19,9 +19,7 @@ UIImage *TGQRCodeImage(NSString *text, CGFloat maximumSide) {
 		return nil;
 	int size = qrcodegen_getSize(code);
 
-	CGFloat screenScale = 1.0f;
-	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
-		screenScale = [UIScreen mainScreen].scale;
+	CGFloat screenScale = [UIScreen mainScreen].scale;
 	if (screenScale < 1.0f)
 		screenScale = 1.0f;
 

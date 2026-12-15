@@ -1,6 +1,9 @@
 #import "TGChatEventsViewController.h"
+#import "TGSearchDebounce.h"
+#import "TGChatManagementService.h"
 
 #import "TGChatEventsListBridge.h"
+#import "TGChatEventsModels.h"
 #import "TGChatEventRowModel.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -26,6 +29,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGChatService.h"
 #import "TDLib.h"
+#import "UIViewController+TGListPopover.h"
 
 static const CGFloat kTGChatEventsInfoSide = 36.0f;
 static const CGFloat kTGChatEventsInfoInset = 14.0f;
@@ -33,8 +37,6 @@ static const CGFloat kTGChatEventsEmptyInset = 88.0f;
 static const CGFloat kTGChatEventsEmptyMinimumHeight = 160.0f;
 static const CGFloat kTGChatEventsRetryRowHeight = 44.0f;
 static const NSInteger kTGChatEventsPageSize = 50;
-static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
-
 static NSString *TGChatEventsInitials(NSString *name) {
 	if (![name isKindOfClass:[NSString class]] || !name.length)
 		return @"?";
@@ -150,24 +152,10 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)buildInfoButton {
-	self.infoButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	self.infoButton = [UIButton buttonWithType:UIButtonTypeInfoLight];
 	self.infoButton.frame = CGRectMake(0, 0, kTGChatEventsInfoSide, kTGChatEventsInfoSide);
 	self.infoButton.autoresizingMask =
 		UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin;
-	self.infoButton.backgroundColor = [UIColor whiteColor];
-	self.infoButton.layer.cornerRadius = kTGChatEventsInfoSide / 2;
-	self.infoButton.layer.masksToBounds = YES;
-	self.infoButton.layer.borderWidth = 1.0f / [UIScreen mainScreen].scale;
-	self.infoButton.layer.borderColor = TGColourFromHex(0xd9dde2).CGColor;
-
-	UIImage *icon = [UIImage imageNamed:@"EventsInfo.png"];
-	if (icon) {
-		[self.infoButton setImage:icon forState:UIControlStateNormal];
-	} else {
-		[self.infoButton setTitle:@"i" forState:UIControlStateNormal];
-		self.infoButton.titleLabel.font = [UIFont boldSystemFontOfSize:18];
-		[self.infoButton setTitleColor:TGColourFromHex(0x337acc) forState:UIControlStateNormal];
-	}
 	[self.infoButton addTarget:self action:@selector(infoButtonPressed)
 			  forControlEvents:UIControlEventTouchUpInside];
 }
@@ -200,9 +188,11 @@ static NSString *TGChatEventsDayTitle(int date) {
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsModels *container, NSError *error))completion {
 	self.rowWidth = self.isViewLoaded ? self.tableView.bounds.size.width : 0;
-	completion([self builtRows], nil);
+	TGChatEventsModels *container = [[TGChatEventsModels alloc] init];
+	container.models = [self builtRows];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
@@ -478,7 +468,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	if (self.chatId == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService administratorsForChat:self.chatId
+	[TGChatManagementService administratorsForChat:self.chatId
 								  completion:^(NSArray *administrators, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf)
@@ -526,7 +516,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	NSInteger generation = self.loadGeneration;
 	long long from = self.oldestEventId;
 	__weak typeof(self) weakSelf = self;
-	[TGChatService eventLogForChat:self.chatId
+	[TGChatManagementService eventLogForChat:self.chatId
 								 query:self.searchQuery
 						   fromEventId:from
 								 limit:kTGChatEventsPageSize
@@ -573,9 +563,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)searchQueryChanged:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 
 	NSString *query = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -586,7 +574,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	}
 
 	self.searchQuery = query;
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:kTGChatEventsSearchDelay];
+	[self tg_scheduleSearch:@selector(runSearch)];
 }
 
 - (void)runSearch {
@@ -596,9 +584,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 }
 
 - (void)runSearchNow {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	[self runSearch];
 }
 
@@ -714,8 +700,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 
 - (void)reportNotSpamForMessage:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client
+	[TGChatManagementService
 		reportAntiSpamFalsePositiveForMessage:messageId
 									   inChat:self.chatId
 								   completion:^(TDError *error) {
@@ -784,7 +769,7 @@ static NSString *TGChatEventsDayTitle(int date) {
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:controller];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromBarButtonItem:self.navigationItem.rightBarButtonItem];
 }
 
 @end

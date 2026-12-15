@@ -1,5 +1,6 @@
 #import "TGTopicInfoViewController.h"
 #import "TGTopicInfoListBridge.h"
+#import "TGTopicInfoModels.h"
 #import "TGTopicInfoFields.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
@@ -14,12 +15,14 @@
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TDLib.h"
+#import "TGAlertView.h"
 #import "TGSnackbar.h"
 
 @interface TGTopicInfoViewController () <TGTopicInfoListHandler>
 @property (nonatomic, strong) TGTopicInfoListBridge *list;
 @property (nonatomic, strong) TDForumTopic *topic;
 @property (nonatomic, strong) NSArray<TDMessage *> *recent;
+@property (nonatomic, copy) NSString *recentErrorText;
 @property (nonatomic, strong) id forumTopicObserverToken;
 @end
 
@@ -61,18 +64,22 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.forumTopicObserverToken];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGTopicInfoModels *container, NSError *error))completion {
+	TGTopicInfoModels *container = [self modelsContainer];
+	completion(container, nil);
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"detailRows": [self detailModels], @"recentRows": [self recentModels]};
+- (TGTopicInfoModels *)modelsContainer {
+	TGTopicInfoModels *container = [[TGTopicInfoModels alloc] init];
+	container.detailRows = [self detailModels];
+	container.recentRows = [self recentModels];
+	return container;
 }
 
 - (void)applyModels {
-	NSDictionary *models = [self modelsByList];
-	self.list.detailRowsModels = models[@"detailRows"];
-	self.list.recentRowsModels = models[@"recentRows"];
+	TGTopicInfoModels *models = [self modelsContainer];
+	self.list.detailRowsModels = models.detailRows;
+	self.list.recentRowsModels = models.recentRows;
 	[self refreshScreen];
 }
 
@@ -117,6 +124,9 @@
 }
 
 - (NSArray *)recentModels {
+	if (self.recentErrorText.length) {
+		return @[@{@"title": self.recentErrorText, @"isEmpty": @YES, @"isRecent": @NO}];
+	}
 	if (!self.recent.count) {
 		return @[@{@"title": TGStr_Conversation_EmptyPlaceholder(), @"isEmpty": @YES, @"isRecent": @NO}];
 	}
@@ -145,10 +155,7 @@
 						   if (!strongSelf)
 							   return;
 						   if (error) {
-							   [TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-								   seconds:2
-								   onCommit:nil];
+							   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Topic_CouldNotLoad() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 							   return;
 						   }
 						   strongSelf.topic = topic;
@@ -166,12 +173,11 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-				text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-				seconds:2
-				onCommit:nil];
+			strongSelf.recentErrorText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+			[strongSelf applyModels];
 			return;
 		}
+		strongSelf.recentErrorText = nil;
 		strongSelf.recent = [[result.messages reverseObjectEnumerator] allObjects];
 		[strongSelf applyModels];
 	}];
@@ -191,10 +197,7 @@
 					   if (!strongSelf)
 						   return;
 					   if (error) {
-						   [TGSnackbar showInView:strongSelf.navigationController.view
-										text:TGStr_Chat_CouldNotUnpinAllMessages()
-									 seconds:2
-									onCommit:nil];
+						   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Topic_CouldNotUnpinAll() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						   return;
 					   }
 					   [strongSelf loadTopic];

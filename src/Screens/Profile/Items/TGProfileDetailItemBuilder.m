@@ -3,6 +3,10 @@
 #import "TGStrings.h"
 #import "TGHexColour.h"
 
+@interface TGProfileDetailItemBuilder ()
++ (NSString *)displayLabelForKind:(NSString *)kind;
+@end
+
 @implementation TGProfileDetailItemBuilder
 
 + (NSString *)displayLabelForKind:(NSString *)kind {

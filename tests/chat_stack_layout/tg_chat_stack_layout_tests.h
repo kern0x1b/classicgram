@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_CHAT_STACK_LAYOUT_TESTS_H
+#define TG_HOST_TESTS_CHAT_STACK_LAYOUT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChatStackLayoutTestInputBarSitsOnTheKeyboardAndTheTableFillsTheRest(void);
+TGTestOutcome TGChatStackLayoutTestShownStripsStackAboveTheBarAndHiddenOnesTakeNoRoom(void);
+TGTestOutcome TGChatStackLayoutTestAFullWidthStripStretchesKeepingItsX(void);
+TGTestOutcome TGChatStackLayoutTestTheStickerPanelSitsOverTheKeyboardOrInTheDock(void);
+TGTestOutcome TGChatStackLayoutTestSelectionAndRecordPanelsSitOnTheBarTop(void);
+
+#endif

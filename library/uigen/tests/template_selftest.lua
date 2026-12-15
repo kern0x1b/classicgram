@@ -77,7 +77,7 @@ refuses("{{> part}}", {}, "partial 'part' at line 1 is not in the template chain
     return nil
 end)
 
-local override = path.join(os.tmpdir(), "uigen-template-selftest")
+local override = os.tmpfile()
 os.tryrm(override)
 os.mkdir(override)
 io.writefile(path.join(override, "content.m.tmpl"), "replaced {{name}}\n", {encoding = "binary"})

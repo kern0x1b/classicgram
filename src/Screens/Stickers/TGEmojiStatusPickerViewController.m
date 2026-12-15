@@ -2,6 +2,7 @@
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGEmojiStatusPickerListBridge.h"
+#import "TGEmojiStatusPickerModels.h"
 #import "TGEmojiStatusPickerFields.h"
 #import "TGTableScreen.h"
 #import "TGTableSection.h"
@@ -79,7 +80,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 		TGEmojiStatusPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.chatId)
 			return;
-		int64_t myUserId = [[TGSettingsService me][@"id"] longLongValue];
+		int64_t myUserId = [TGSettingsService me].identifier;
 		if (!myUserId || payload.userId != myUserId)
 			return;
 		[strongSelf reload];
@@ -91,7 +92,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGEmojiStatusPickerModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	void (^fail)(NSString *, NSInteger) = ^(NSString *message, NSInteger code) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -114,7 +115,9 @@ static void TGEmojiStatusComplain(NSString *message) {
 		strongSelf.loadError = nil;
 		strongSelf.icons = stickers;
 		strongSelf.loaded = YES;
-		completion([strongSelf iconModels], nil);
+		TGEmojiStatusPickerModels *container = [[TGEmojiStatusPickerModels alloc] init];
+		container.models = [strongSelf iconModels];
+		completion(container, nil);
 	};
 	void (^afterStatus)(TDEmojiStatus *, TDError *) = ^(TDEmojiStatus *current, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -262,9 +265,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 			[strongSelf clearRecentStatuses];
 	}
 												   target:self];
-	UIView *host = self.navigationController.view ?: self.view;
-	[self.clearSheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-							  inView:host];
+	[self.clearSheet tg_showFromRect:[self rectForRowWithIdentifier:@"clear_recent"] inView:self.tableView];
 }
 
 - (void)clearRecentStatuses {

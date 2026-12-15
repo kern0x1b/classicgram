@@ -40,6 +40,10 @@ UIImage *TGMediaTilePlaceholder(void) {
 	return placeholder;
 }
 
+@interface TGMediaTileView ()
+@property (nonatomic, strong) UIImageView *playView;
+@end
+
 @implementation TGMediaTileView
 
 - (id)initWithFrame:(CGRect)frame {

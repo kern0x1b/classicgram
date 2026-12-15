@@ -9,10 +9,10 @@
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGTheme.h"
 #import "TGPlateMetrics.h"
 #import "TGSnackbar.h"
-#import "TGLazyFramework.h"
 #import "TGReactionPickerView.h"
 #import "TDLib.h"
 
@@ -118,7 +118,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 			return;
 		if (error != nil) {
 			strongSelf->_linkAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[strongSelf showMessage:strongSelf->_linkAreaCountFailure];
+			[strongSelf showRefusalWithTitle:TGStr_Error_Story_AddArea() message:strongSelf->_linkAreaCountFailure];
 			[strongSelf updateCountControls];
 			return;
 		}
@@ -137,7 +137,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 			return;
 		if (error != nil) {
 			strongSelf->_reactionAreaCountFailure = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
-			[strongSelf showMessage:strongSelf->_reactionAreaCountFailure];
+			[strongSelf showRefusalWithTitle:TGStr_Error_Story_AddArea() message:strongSelf->_reactionAreaCountFailure];
 			[strongSelf updateCountControls];
 			return;
 		}
@@ -166,7 +166,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		initWithTitle:@"\U0001F4AC"
 				style:UIBarButtonItemStylePlain
 			   target:self
-			   action:@selector(addMessageArea)];
+			   action:@selector(addMessageArea:)];
 	_reactionButton = [[UIBarButtonItem alloc]
 		initWithTitle:@"\U00002764"
 				style:UIBarButtonItemStylePlain
@@ -318,17 +318,12 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)addLocationArea {
 	if ([self countOfKind:@"location"] >= kTGStoryAreaMaxLocations) {
-		[self showMessage:TGStr_Story_Areas_TooManyLocations()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Areas_TooManyLocations()];
 		return;
 	}
 
-	Class managerClass = TGCLClass(CLLocationManager);
-	if (!managerClass) {
-		[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
-		return;
-	}
 	if (_locationManager == nil) {
-		_locationManager = [[managerClass alloc] init];
+		_locationManager = [[CLLocationManager alloc] init];
 		_locationManager.delegate = self;
 	}
 	[self showMessage:TGStr_Map_Locating()];
@@ -346,7 +341,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
 	(void)error;
 	[manager stopUpdatingLocation];
-	[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
+	[self showRefusalWithTitle:TGStr_Error_Story_Location() message:nil];
 }
 
 - (void)placeLocationChipWithLatitude:(double)latitude longitude:(double)longitude {
@@ -360,12 +355,12 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 
 - (void)addLinkArea {
 	if (!self.premium) {
-		[self showMessage:TGStr_Story_Editor_TooltipPremiumExpiration()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Editor_TooltipPremiumExpiration()];
 		return;
 	}
 	if ([self countOfKind:@"link"] >= _linkAreaCountMax) {
 		NSString *value = TGStr_Story_Editor_TooltipLinkLimitValue(_linkAreaCountMax);
-		[self showMessage:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
 		return;
 	}
 	UIAlertView *alert = [[TGAlertView alloc]
@@ -381,33 +376,34 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	[alert show];
 }
 
-- (void)addMessageArea {
+- (void)addMessageArea:(UIBarButtonItem *)sender {
 	if ([self countOfKind:@"message"] >= kTGStoryAreaMaxMessages) {
-		[self showMessage:TGStr_Story_Areas_OnlyOneMessage()];
+		[self showRefusalWithTitle:TGStr_Error_Story_AddArea() message:TGStr_Story_Areas_OnlyOneMessage()];
 		return;
 	}
 	TGForwardPicker *picker = [[TGForwardPicker alloc] init];
 	picker.allowsMultiplePicks = NO;
 	picker.requiredKind = @"channel";
 	__weak typeof(self) weakSelf = self;
+	UIBarButtonItem *anchorItem = sender;
 	picker.onPicked = ^(NSArray *chatIds) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil || chatIds.count == 0)
 			return;
 		int64_t chatId = [[chatIds objectAtIndex:0] longLongValue];
-		[strongSelf dismissViewControllerAnimated:YES completion:^{
+		[strongSelf tg_dismissListControllerAnimated:YES completion:^{
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf == nil)
 				return;
-			[innerSelf presentMessagePickerForChat:chatId];
+			[innerSelf presentMessagePickerForChat:chatId fromBarButtonItem:anchorItem];
 		}];
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
-	[self presentViewController:nav animated:YES completion:nil];
+	[self tg_presentListController:nav fromBarButtonItem:sender];
 }
 
-- (void)presentMessagePickerForChat:(int64_t)chatId {
+- (void)presentMessagePickerForChat:(int64_t)chatId fromBarButtonItem:(UIBarButtonItem *)item {
 	TGStoryMessagePickerViewController *picker = [[TGStoryMessagePickerViewController alloc] init];
 	picker.chatId = chatId;
 	__weak typeof(self) weakSelf = self;
@@ -415,7 +411,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		[strongSelf dismissViewControllerAnimated:YES completion:^{
+		[strongSelf tg_dismissListControllerAnimated:YES completion:^{
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf == nil)
 				return;
@@ -428,7 +424,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
-	[self presentViewController:nav animated:YES completion:nil];
+	[self tg_presentListController:nav fromBarButtonItem:item];
 }
 
 - (void)addReactionArea {
@@ -436,7 +432,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		NSString *value = TGStr_Story_Editor_TooltipPremiumReactionLimitValue(_reactionAreaCountMax);
 		NSString *text = TGStr_Story_Editor_TooltipReachedReactionLimitText(value);
 		NSString *title = TGStr_Story_Editor_TooltipReachedReactionLimitTitle();
-		[self showMessage:[NSString stringWithFormat:@"%@ %@", title, text]];
+		[self showRefusalWithTitle:title message:text];
 		return;
 	}
 
@@ -604,6 +600,10 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 	[TGSnackbar showInView:self.view text:message seconds:3 onCommit:nil];
 }
 
+- (void)showRefusalWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+}
+
 - (void)donePressed {
 	_finished = YES;
 	[self finishWithAreas:[self buildAreas]];
@@ -621,9 +621,7 @@ static const NSInteger kTGStoryAreaMaxMessages = 1;
 		double widthPct = (chip.bounds.size.width / frame.size.width) * 100.0;
 		double heightPct = (chip.bounds.size.height / frame.size.height) * 100.0;
 
-		TGClient *client = [TGClient shared];
-		TDInputStoryArea *area = [client
-			inputStoryAreaWithKind:chip.kind
+		TDInputStoryArea *area = [TGStoryService inputStoryAreaWithKind:chip.kind
 						  xPercent:xPct
 						  yPercent:yPct
 					  widthPercent:widthPct

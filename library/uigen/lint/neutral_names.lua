@@ -98,6 +98,54 @@ function scan(library_root, app_source, rules)
             end
         end
     end
+    for _, offence in ipairs(scan_text(library_root, rules)) do
+        table.insert(found, offence)
+    end
+    return found
+end
+
+local TEXT_SUFFIXES = {".md", ".json", ".tsx", ".ts", ".tmpl", ".lua", ".h", ".m", ".swift", ".txt"}
+local OUTSIDE_PATHS = {"../", "/Users/", "~/", "src/", "build/generated"}
+
+local function is_text(file)
+    for _, suffix in ipairs(TEXT_SUFFIXES) do
+        if file:sub(-#suffix) == suffix then
+            return true
+        end
+    end
+    return false
+end
+
+function outside_paths(name, text)
+    local found = {}
+    local number = 0
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        number = number + 1
+        for _, fragment in ipairs(OUTSIDE_PATHS) do
+            if line:find(fragment, 1, true) then
+                table.insert(found, name .. ":" .. number .. ": '" .. fragment .. "' points outside library/; uigen reads nothing outside itself")
+            end
+        end
+    end
+    return found
+end
+
+function scan_text(library_root, rules)
+    local found = {}
+    local files = os.files(path.join(library_root, "**"))
+    table.sort(files)
+    for _, file in ipairs(files) do
+        local relative = path.relative(file, library_root)
+        if is_text(file) and relative ~= EXEMPT then
+            local text = io.readfile(file)
+            for _, offence in ipairs(offences(relative, text, nil, rules)) do
+                table.insert(found, offence)
+            end
+            for _, offence in ipairs(outside_paths(relative, text)) do
+                table.insert(found, offence)
+            end
+        end
+    end
     return found
 end
 
@@ -141,6 +189,17 @@ function self_test()
     expect_names("CGFloat ACActionRowHeight(void) {", "ACActionRowHeight", "a function definition names its function")
     expect_names("const CGFloat kContactRowHeight = 51.0f;", "kContactRowHeight", "a constant definition names its constant")
     expect_names("extern const CGFloat kContactAvatarCorner;", "kContactAvatarCorner", "an extern constant names its constant")
+    local function expect_outside(text, count, label)
+        if #outside_paths("case", text) ~= count then
+            failures = failures + 1
+            io.write("FAIL " .. label .. "\n")
+        end
+    end
+    expect_outside("the table kit draws rows", 0, "a plain sentence points nowhere")
+    expect_outside("see ../other/file.lua", 1, "a parent path is refused")
+    expect_outside("reads /srv/example/project", 1, "an absolute path is refused")
+    expect_outside("the app's src/ folder", 1, "a path into the app's source is refused")
+    expect_outside("output in build/generated/x", 1, "the app's generated folder is refused")
     expect_names("- (void)reloadRows {", nil, "a method is not a global")
     expect_names("static CGFloat ACHidden(void) {", nil, "a static function is not a global")
     expect_names("typedef NS_ENUM(NSInteger, ACRow) {", nil, "a typedef is not a global")

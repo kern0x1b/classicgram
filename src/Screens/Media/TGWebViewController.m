@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGWebViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -37,11 +35,7 @@
 		NSURL *url = [NSURL URLWithString:urlString];
 		if (!url)
 			return NO;
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		[[UIApplication sharedApplication] openURL:url];
-#endif
+		TGOutwardOpenURL(url);
 		return YES;
 	}
 
@@ -52,7 +46,8 @@
 		browser.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:browser
 									   action:@selector(closeTapped)];
-		[viewController presentModalViewController:nav animated:YES];
+		nav.modalPresentationStyle = UIModalPresentationFullScreen;
+		[viewController presentViewController:nav animated:YES completion:nil];
 	}
 	return YES;
 }
@@ -89,17 +84,18 @@
 	self.spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
 	[self.view addSubview:self.spinner];
 
-#ifdef TG_DEMO
-	[self webView:self.webView didFailLoadWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil]];
-#else
+	NSError *blocked = TGOutwardWebLoadError();
+	if (blocked) {
+		[self webView:self.webView didFailLoadWithError:blocked];
+		return;
+	}
 	NSURL *url = [NSURL URLWithString:self.urlString];
 	if (url)
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
-#endif
 }
 
 - (void)closeTapped {
-	[self dismissModalViewControllerAnimated:YES];
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)openInSafari {
@@ -108,11 +104,7 @@
 	if (!url)
 		url = [NSURL URLWithString:self.urlString];
 	if (url)
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		[[UIApplication sharedApplication] openURL:url];
-#endif
+		TGOutwardOpenURL(url);
 }
 
 - (BOOL)webView:(UIWebView *)webView
@@ -121,11 +113,7 @@
 	if (TGURLSchemeIsWeb(request.URL.scheme))
 		return YES;
 	if (request.URL && navigationType == UIWebViewNavigationTypeLinkClicked)
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		[[UIApplication sharedApplication] openURL:request.URL];
-#endif
+		TGOutwardOpenURL(request.URL);
 	return NO;
 }
 

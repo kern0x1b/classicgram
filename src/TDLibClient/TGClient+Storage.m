@@ -8,7 +8,6 @@
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
 #import "TGStorageCachePolicyLimits.h"
-#import "TGAccountManager.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
@@ -21,8 +20,8 @@ static NSString *const TGStorageAutoDownloadSettingsDefaultsKey = @"TGStorageAut
 
 static NSString *const TGStorageLegacyAutoDownloadMirrorDefaultsKey = @"TGStorageAutoDownloadMirror";
 
-static NSString *TGStorageCachePolicyDefaultsKey(void) {
-	return [TGAccountManager defaultsKey:@"TGStorageCachePolicy"];
+static NSString *TGStorageCachePolicyDefaultsKey(id<TGClientAccountStorage> storage) {
+	return [storage defaultsKey:@"TGStorageCachePolicy"];
 }
 
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
@@ -212,8 +211,8 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 	return [TDAutoDownloadSettings objectWithJSON:mirror[name]];
 }
 
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^_Nullable)(TDAutoDownloadSettings *_Nullable settings, TDError *_Nullable error))completion {
+- (void)autoDownloadPreset:(TGAutoDownloadPreset)preset
+				completion:(void (^_Nullable)(TDAutoDownloadSettings *_Nullable settings, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetAutoDownloadSettingsPresets alloc] init]
 		typedCompletion:^(TDAutoDownloadSettingsPresets *presets, TDError *error) {
 			if (!completion)
@@ -222,16 +221,16 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 				completion(nil, error);
 				return;
 			}
-			TDAutoDownloadSettings *settings = TGAutoDownloadPresetNamed(presets, name);
-			completion(settings, settings ? nil : TGAutoDownloadMissingPresetError(name));
+			TDAutoDownloadSettings *settings = TGAutoDownloadPresetSettings(presets, preset);
+			completion(settings, settings ? nil : TGAutoDownloadMissingPresetError(preset));
 		}];
 }
 
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
-						  toNetworks:(NSArray<TDNetworkType *> *)types
-						  completion:(void (^_Nullable)(TDError *_Nullable error))completion {
+- (void)applyAutoDownloadPreset:(TGAutoDownloadPreset)preset
+					 toNetworks:(NSArray<TDNetworkType *> *)types
+					 completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self autoDownloadPresetNamed:name completion:^(TDAutoDownloadSettings *settings, TDError *error) {
+	[self autoDownloadPreset:preset completion:^(TDAutoDownloadSettings *settings, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -265,13 +264,13 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 #pragma mark - cache policy
 
 - (TGStorageCachePolicy *)cachePolicy {
-	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey()];
+	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey(self.accountStorage)];
 	return [TGStorageCachePolicy policyFromStoredValue:stored];
 }
 
 - (void)setCachePolicy:(TGStorageCachePolicy *)policy {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey()];
+	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey(self.accountStorage)];
 	[defaults synchronize];
 }
 

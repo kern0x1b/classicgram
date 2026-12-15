@@ -1,6 +1,7 @@
 #import "TGNotificationCatalog.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesTagsListBridge.h"
+#import "TGSavedMessagesTagsModels.h"
 #import "TGSavedMessagesTagRow.h"
 #import "TGSavedMessagesTagFields.h"
 #import "TGSavedMessagesTagFilterViewController.h"
@@ -8,7 +9,6 @@
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
 #import "TGSettingsService.h"
@@ -25,6 +25,10 @@
 @property (nonatomic, strong) id customEmojiObserverToken;
 @property (nonatomic, assign) BOOL loading;
 
+@end
+
+@interface TGSavedMessagesTagsViewController ()
+@property (nonatomic, copy) NSString *topicTitle;
 @end
 
 @implementation TGSavedMessagesTagsViewController
@@ -100,9 +104,11 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSavedMessagesTagsModels *container, NSError *error))completion {
 	if (self.loading) {
-		completion(self.models, nil);
+		TGSavedMessagesTagsModels *container = [[TGSavedMessagesTagsModels alloc] init];
+		container.models = self.models;
+		completion(container, nil);
 		return;
 	}
 
@@ -143,7 +149,9 @@
 
 		strongSelf.models = [models copy];
 		strongSelf.loading = NO;
-		completion(strongSelf.models, nil);
+		TGSavedMessagesTagsModels *container = [[TGSavedMessagesTagsModels alloc] init];
+		container.models = strongSelf.models;
+		completion(container, nil);
 	}];
 }
 
@@ -231,7 +239,7 @@
 - (void)askRenameForTagKey:(NSString *)key {
 	if (![TGSettingsService isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
-		premiumAlert = [premiumAlert initWithTitle:nil
+		premiumAlert = [premiumAlert initWithTitle:TGStr_Alert_Title_Chat_SendAsNeedsPremium()
 											message:TGStr_Chat_RenameTagRequiresPremium()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
@@ -243,20 +251,18 @@
 	self.pendingRenameKey = key;
 
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil
+	alert = [alert initWithTitle:TGStr_Chat_EditTagTitle_TitleEdit()
 						 message:TGStr_Chat_EditTagTitle_Text()
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Common_Done(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		UITextField *field = [alert textFieldAtIndex:0];
-		field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
-		field.delegate = self;
-		NSString *label = [self rowForKey:key].label;
-		if ([label isKindOfClass:[NSString class]])
-			field.text = label;
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	UITextField *field = [alert textFieldAtIndex:0];
+	field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
+	field.delegate = self;
+	NSString *label = [self rowForKey:key].label;
+	if ([label isKindOfClass:[NSString class]])
+		field.text = label;
 	[alert show];
 }
 
@@ -282,12 +288,10 @@
 		return;
 
 	NSString *label = @"";
-	if ([alertView respondsToSelector:@selector(textFieldAtIndex:)]) {
-		UITextField *field = [alertView textFieldAtIndex:0];
-		if (field.text)
-			label = [field.text stringByTrimmingCharactersInSet:
-					[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	}
+	UITextField *field = [alertView textFieldAtIndex:0];
+	if (field.text)
+		label = [field.text stringByTrimmingCharactersInSet:
+				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
 	__weak typeof(self) weakSelf = self;
 	NSString *chosen = key;
@@ -298,11 +302,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			UIView *host = strongSelf.navigationController.view ? strongSelf.navigationController.view : strongSelf.view;
-			[TGSnackbar showInView:host
-							  text:TGStr_Chat_CouldNotRenameTag()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Tags_CouldNotRename() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (newLabel.length)

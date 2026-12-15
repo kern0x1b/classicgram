@@ -1,6 +1,13 @@
 #import "TGUpdateDecode.h"
+#import "TGUpdateInbox.h"
 #import "TDLib.h"
 #import "TDObject+Decode.h"
+#import "TDRuntime.h"
+#import "TGUpdateRoutes.h"
+
+@interface TGInboxItem ()
+- (instancetype)initWithRaw:(NSDictionary *)raw typed:(nullable TDUpdate *)typed prepared:(BOOL)prepared;
+@end
 
 @implementation TGInboxItem {
 	NSDictionary *_raw;
@@ -21,16 +28,12 @@
 @end
 
 TDUpdate *TGUpdateForRouting(NSDictionary *obj, BOOL *isUpdate) {
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class]) {
-		*isUpdate = NO;
+	*isUpdate = NO;
+	if (TDExtraOf(obj))
 		return nil;
-	}
-	NSString *type = obj[@"@type"];
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUnknown) {
-		*isUpdate = NO;
+	TDUpdateKind kind = TDUpdateKindForTypeName(TDTypeNameOf(obj));
+	if (kind == TDUpdateKindUnknown || TGUpdateGroupForKind(kind) == TGUpdateGroupIgnored)
 		return nil;
-	}
 	*isUpdate = YES;
 	return [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 }

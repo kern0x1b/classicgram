@@ -4,6 +4,7 @@
 #import "TGStickerCoverSource.h"
 #import "TGActionSheet.h"
 #import "TGStickerCatalogService.h"
+#import "TDLib.h"
 @class TDStickerType;
 @class TGInstalledStickerSetsDidChangePayload;
 @class TGTrendingStickerSetsDidChangePayload;
@@ -57,7 +58,6 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @property (nonatomic, assign) NSInteger favouriteCount;
 @property (nonatomic, assign) NSInteger archivedCount;
 @property (nonatomic, assign) NSInteger trendingNewCount;
-@property (nonatomic, assign) NSInteger totalRemote;
 @property (nonatomic, assign) NSInteger trendingOffset;
 @property (nonatomic, assign) NSInteger maskCount;
 @property (nonatomic, assign) NSInteger recentCount;
@@ -74,6 +74,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) TDStickerSetInfo *actionSheetSet;
+@property (nonatomic, assign) CGRect actionSheetAnchor;
 @property (nonatomic, strong) TDSticker *actionSheetSticker;
 
 @property (nonatomic, strong) NSString *searchText;
@@ -100,12 +101,12 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (BOOL)currentSetInstalled;
 - (BOOL)currentSetIsEditable;
 - (NSInteger)setStickerCount;
-- (NSString *)archiveCheckStickerType;
-- (TGStickersPage)archivedPageForStickerType:(NSString *)stickerType;
-- (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
+- (TDStickerTypeKind)archiveCheckStickerType;
+- (TGStickersPage)archivedPageForStickerType:(TDStickerTypeKind)stickerType;
+- (void)fetchArchivedSnapshotOfType:(TDStickerTypeKind)stickerType
 						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
-- (void)checkAutoArchivedSets;
+- (void)checkAutoArchivedSetsWithAnchor:(CGRect)anchor;
 - (BOOL)stickerTypeMatchesTrendingDisplay:(TDStickerType *)stickerType;
 - (BOOL)installedStickerSetsChangeAffectsThisPage:(TDStickerType *)stickerType;
 - (void)installedStickerSetsChanged:(TGInstalledStickerSetsDidChangePayload *)payload;
@@ -152,11 +153,13 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @end
 
 @interface TGStickersViewController (Actions)
-- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions;
+- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions anchor:(CGRect)anchor;
+- (CGRect)sheetAnchorForRowWithIdentifier:(NSString *)identifier;
+- (CGRect)sheetAnchorForSetRow:(TDStickerSetInfo *)set;
 - (void)performAction:(NSString *)action;
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message;
 - (void)copyLinkForSetWithId:(int64_t)identifier;
-- (void)shareLinkForSetWithId:(int64_t)identifier;
+- (void)shareLinkForSetWithId:(int64_t)identifier anchor:(CGRect)anchor;
 - (void)setCurrentStickerFavourite:(BOOL)favourite;
 - (void)removeCurrentRecent;
 - (void)applySuggestMode:(TGStickerSuggestMode)mode;
@@ -165,22 +168,23 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)largeEmojiChanged:(BOOL)on;
 - (void)archiveSet:(TDStickerSetInfo *)set;
 - (void)uninstallSet:(TDStickerSetInfo *)set;
-- (void)installSet:(TDStickerSetInfo *)set;
+- (void)installSet:(TDStickerSetInfo *)set anchor:(CGRect)anchor;
 - (void)removeArchivedRow:(NSInteger)row;
 - (void)restoreArchivedSet:(TDStickerSetInfo *)set;
 - (void)applyCurrentSetInstalled:(BOOL)installed;
-- (void)toggleCurrentSet;
-- (void)shareCurrentSet;
+- (void)toggleCurrentSetWithAnchor:(CGRect)anchor;
+- (void)shareCurrentSetWithAnchor:(CGRect)anchor;
 - (void)editCurrentSet;
 - (void)presentSetSheetAtIndex:(NSInteger)index;
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to;
-- (void)presentTileSheetForFileId:(long long)fileId;
+- (void)presentTileSheetForFileId:(long long)fileId anchor:(CGRect)anchor;
 - (void)clearRecentTapped;
 - (void)clearRecent;
 - (void)clearRecentReactionsTapped;
 - (void)clearRecentReactions;
 - (void)removeCurrentFavourite;
 - (void)toggleEditing;
+- (void)editingEnded;
 - (void)commitOrder;
 - (void)searchTextChanged:(NSString *)text;
 - (NSString *)trimmedQuery;

@@ -1,5 +1,6 @@
 #import "TDError.h"
-#import "TGMessageModel.h"
+#import "TGEmojiLabel.h"
+#import "TGRichTextRenderer.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -60,10 +61,9 @@
 #import "TGProfileService.h"
 
 @implementation TGChatViewController (Links)
-
 #pragma mark - links
 
-- (void)openLink:(NSString *)url {
+- (void)openLink:(NSString *)url anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -72,7 +72,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 			return;
 		}
 		TGBotStartLink *startLink = [TGBotStartLink linkForType:type];
@@ -82,22 +82,27 @@
 			return;
 		}
 		if (startLink.kind != TGBotStartLinkKindPrivate) {
-			[strongSelf addBotFromLink:url];
+			[strongSelf addBotFromLink:url anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		if (startLink.autostart) {
-			[strongSelf startPendingBotLink:url];
+			[strongSelf startPendingBotLink:url anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		strongSelf.pendingBotStartLink = url;
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:botTitle
-						 message:TGStr_Chat_StartAChatWithThisBot()
-						delegate:strongSelf
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
-		ask.tag = kBotStartAlertTag;
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:botTitle
+													  message:TGStr_Chat_StartAChatWithThisBot()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_UserInfo_StartSecretChatStart()
+											  completionBlock:^(bool okButtonPressed) {
+												  NSString *pendingLink = weakMe.pendingBotStartLink;
+												  weakMe.pendingBotStartLink = nil;
+												  if (!okButtonPressed || !pendingLink.length)
+													  return;
+												  [weakMe startPendingBotLink:pendingLink anchorRect:anchorRect anchorView:anchorView];
+											  }];
 		[ask show];
 	}];
 }
@@ -123,10 +128,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotProcessText() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		NSMutableArray *targets = [NSMutableArray array];
@@ -168,22 +170,22 @@
 			return;
 		}
 		if (targets.count == 1) {
-			[strongSelf followTextTarget:[targets objectAtIndex:0]];
+			[strongSelf followTextTarget:[targets objectAtIndex:0] anchorRect:strongSelf.sheetAnchorRect anchorView:strongSelf.view];
 			return;
 		}
 		strongSelf.tappedLinkTargets = targets;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:nil];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSMutableArray *actions = [NSMutableArray array];
 		NSInteger shown = MIN((NSUInteger)8, targets.count);
-		for (NSInteger i = 0; i < shown; i++)
-			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kTextLinksSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		for (NSInteger i = 0; i < shown; i++) {
+			NSDictionary *linkTarget = [targets objectAtIndex:i];
+			[actions addObject:[TGActionSheetAction actionWithTitle:linkTarget[@"label"] handler:^{
+				[weakMe followTextTarget:linkTarget anchorRect:weakMe.sheetAnchorRect anchorView:weakMe.view];
+				weakMe.tappedLinkTargets = nil;
+			}]];
+		}
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_PeerInfo_PaneLinks() actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
@@ -200,7 +202,8 @@
 	}
 }
 
-- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row {
+- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
+	[self anchorSheetToRow:row];
 	NSString *kind = link[TGRichLinkKindKey];
 	NSString *value = link[TGRichLinkValueKey];
 	if (![kind isKindOfClass:NSString.class] || ![value isKindOfClass:NSString.class])
@@ -211,11 +214,11 @@
 			[self followBankCardNumber:value];
 			return;
 		}
-		[self openLink:value];
+		[self openLink:value anchorRect:anchorRect anchorView:anchorView];
 		return;
 	}
 	if ([kind isEqualToString:@"phone"]) {
-		[self openLink:[@"tel:" stringByAppendingString:value]];
+		[self openLink:[@"tel:" stringByAppendingString:value] anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	if ([kind isEqualToString:@"hashtag"]) {
@@ -225,7 +228,9 @@
 	if ([kind isEqualToString:@"mention"]) {
 		[self followTextTarget:@{@"mention" : (value.length > 1
 									   ? [value substringFromIndex:1]
-									   : value)}];
+									   : value)}
+					anchorRect:anchorRect
+					anchorView:anchorView];
 		return;
 	}
 	if ([kind isEqualToString:@"user"]) {
@@ -238,8 +243,8 @@
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
 			TGMessagePresentation *m = [self messageAtRow:row];
-			if ([m.kind isEqualToString:@"messageVoiceNote"] ||
-				[m.kind isEqualToString:@"messageAudio"])
+			if (m.kind == TDMessageContentKindMessageVoiceNote ||
+				m.kind == TDMessageContentKindMessageAudio)
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -267,22 +272,24 @@
 	TGMessagePresentation *m = [self messageAtRow:row];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 
-	NSDictionary *link = [layout linkAtPoint:point inRect:box];
+	TGRichTextRenderer *renderer = [TGRichTextRenderer rendererWithLayout:layout];
+	NSDictionary *link = [renderer linkAtPoint:point inRect:box];
 	if (link) {
-		[self followRichLink:link inRow:row];
+		CGRect tapRect = [body convertRect:CGRectMake(point.x, point.y, 1, 1) toView:self.table];
+		[self followRichLink:link inRow:row anchorRect:tapRect anchorView:self.table];
 		return YES;
 	}
 
 	if (layout.carriesSpoilers && messageId &&
 		![self.revealedSpoilers containsObject:messageId] &&
-		[layout spoilerAtPoint:point inRect:box]) {
+		[renderer spoilerAtPoint:point inRect:box]) {
 		[self.revealedSpoilers addObject:messageId];
 		[self forgetLayoutOfMessage:messageId];
 		[self reloadRow:row];
 		return YES;
 	}
 
-	NSNumber *block = [layout collapsibleBlockAtPoint:point inRect:box];
+	NSNumber *block = [renderer collapsibleBlockAtPoint:point inRect:box];
 	if (block && messageId) {
 		NSMutableSet *open = [(self.expandedQuotes[messageId] ?: [NSSet set]) mutableCopy];
 		if ([open containsObject:block])
@@ -303,10 +310,10 @@
 					  withRowAnimation:UITableViewRowAnimationNone];
 }
 
-- (void)followTextTarget:(NSDictionary *)target {
+- (void)followTextTarget:(NSDictionary *)target anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	NSString *url = target[@"url"];
 	if ([url isKindOfClass:NSString.class] && url.length) {
-		[self openLink:url];
+		[self openLink:url anchorRect:anchorRect anchorView:anchorView];
 		return;
 	}
 	NSString *hashtag = target[@"hashtag"];
@@ -334,421 +341,10 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-					   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 			return;
 		}
-		[strongSelf openLink:link];
-	}];
-}
-
-- (void)resolveAndOpenLink:(NSString *)url {
-	__weak typeof(self) weakSelf = self;
-	[TGBotService internalLinkTypeWithLink:url completion:^(TDInternalLinkType *link, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
-			return;
-		}
-		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
-			[TGMessageService messageLinkInfoWithUrl:url completion:^(TDMessageLinkInfo *info, TDError *error) {
-				TGChatViewController *innerSelf = weakSelf;
-				if (!innerSelf)
-					return;
-				if (error) {
-					[TGSnackbar showInView:innerSelf.view text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink()) seconds:2 onCommit:nil];
-					return;
-				}
-				int64_t messageId = info.message ? info.message.identifier : 0;
-				if (messageId && info.chatId == innerSelf.chatId &&
-					[innerSelf scrollToMessageId:messageId])
-					return;
-				[innerSelf confirmExternalLink:url];
-			}];
-			return;
-		}
-		if ([strongSelf routeInternalLink:link originalUrl:url])
-			return;
-		if (link && !TGWebLinkTypeSupported(link)) {
-			[strongSelf explainUnsupportedLink:url];
-			return;
-		}
-		[strongSelf confirmExternalLink:url];
-	}];
-}
-
-- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl {
-	if (!link)
-		return NO;
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypePublicChat) {
-		NSString *username = ((TDInternalLinkTypePublicChat *)link).chatUsername;
-		if (!username.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGSettingsService publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
-				return;
-			}
-			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeUserToken) {
-		NSString *token = ((TDInternalLinkTypeUserToken *)link).token;
-		if (!token.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGContactsService userForToken:token completion:^(TDUser *user, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error || !user.identifier) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
-				return;
-			}
-			[strongSelf openProfileForUserId:user.identifier];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatInvite) {
-		NSString *invite = ((TDInternalLinkTypeChatInvite *)link).inviteLink;
-		if (!invite.length)
-			invite = originalUrl;
-		if (!invite.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGInviteLinkService checkChatInviteLinkWithInviteLink:invite completion:^(TDChatInviteLinkInfo *info, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error || !info) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_InviteLinks_InviteLinkExpired())];
-				return;
-			}
-			int64_t known = info.chatId;
-			if (known) {
-				[strongSelf openChatId:known
-								 title:info.title
-							   isGroup:YES];
-				return;
-			}
-			[strongSelf confirmJoinChatByInviteLink:invite info:info];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeLanguagePack) {
-		NSString *packId = ((TDInternalLinkTypeLanguagePack *)link).languagePackId;
-		if (!packId.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGSettingsService languagePackInfoWithLanguagePackId:packId completion:^(TDLanguagePackInfo *pack, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_ApplyLanguage_LanguageNotSupportedError())];
-				return;
-			}
-			NSString *name = pack.nativeName;
-			if (!pack.identifier.length || !name.length) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
-				return;
-			}
-			strongSelf.pendingLanguagePackId = packId;
-			TGAlertView *ask = [TGAlertView alloc];
-			ask = [ask initWithTitle:name
-							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
-							delegate:strongSelf
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Conversation_ApplyLocalization(), nil];
-			ask.tag = kAddLanguagePackAlertTag;
-			[ask show];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatAffiliateProgram) {
-		NSString *username = ((TDInternalLinkTypeChatAffiliateProgram *)link).username;
-		if (!username.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		NSString *referrer = ((TDInternalLinkTypeChatAffiliateProgram *)link).referrer;
-		[TGProfileService chatAffiliateProgramWithUsername:username referrer:referrer completion:^(TGChatSummary *chat, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
-				return;
-			}
-			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeStickerSet) {
-		NSString *name = ((TDInternalLinkTypeStickerSet *)link).stickerSetName;
-		if (!name.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGStickerCatalogService stickerSetWithName:name completion:^(TDStickerSet *set) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (!set) {
-				[strongSelf showAlertTitle:@"" message:TGStr_StickerPack_ErrorNotFound()];
-				return;
-			}
-			TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
-			preview.set = set;
-			preview.setId = set.identifier;
-			[strongSelf.navigationController pushViewController:preview animated:YES];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeOauth) {
-		NSString *url = ((TDInternalLinkTypeOauth *)link).url;
-		if (!url.length)
-			return NO;
-		[self presentOauthLoginForUrl:url];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypePremiumGiftCode) {
-		NSString *code = ((TDInternalLinkTypePremiumGiftCode *)link).code;
-		if (!code.length)
-			return NO;
-		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
-		[self.navigationController pushViewController:premium animated:YES];
-		[premium checkCode:code];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatBoost) {
-		NSString *url = ((TDInternalLinkTypeChatBoost *)link).url;
-		if (!url.length)
-			url = originalUrl;
-		if (!url.length)
-			return NO;
-		__weak typeof(self) weakSelf = self;
-		[TGWebLinkService chatBoostLinkInfoWithUrl:url completion:^(TDChatBoostLinkInfo *info, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Resolve_ChannelErrorNotFound())];
-				return;
-			}
-			int64_t resolvedChatId = info.chatId;
-			if (!resolvedChatId) {
-				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
-				return;
-			}
-			[TGChatService chatWithChatId:resolvedChatId completion:^(TDChat *chat, TDError *chatError) {
-				TGChatViewController *innerSelf = weakSelf;
-				if (!innerSelf)
-					return;
-				if (chatError) {
-					[innerSelf showAlertTitle:@""
-									  message:TGFriendlyErrorText(chatError.message, TGStr_Resolve_ChannelErrorNotFound())];
-					return;
-				}
-				TGProfileBoostsViewController *boosts = [[TGProfileBoostsViewController alloc] init];
-				boosts.chatId = resolvedChatId;
-				boosts.channel = TGChatIsChannel(chat);
-				[innerSelf.navigationController pushViewController:boosts animated:YES];
-			}];
-		}];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeInstantView) {
-		NSString *articleUrl = ((TDInternalLinkTypeInstantView *)link).url;
-		if (!articleUrl.length)
-			return NO;
-		[self openInstantView:articleUrl fallbackURL:((TDInternalLinkTypeInstantView *)link).fallbackUrl];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeInvoice) {
-		NSString *name = ((TDInternalLinkTypeInvoice *)link).invoiceName;
-		if (!name.length)
-			return NO;
-		[TGStarsViewController presentInvoiceNamed:name fromViewController:self];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeUpgradedGift) {
-		NSString *name = ((TDInternalLinkTypeUpgradedGift *)link).name;
-		if (!name.length)
-			return NO;
-		TGUpgradedGiftInfoViewController *info = [[TGUpgradedGiftInfoViewController alloc]
-			initWithGiftName:name
-					   title:nil];
-		[self.navigationController pushViewController:info animated:YES];
-		return YES;
-	}
-
-	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeSettings)
-		return [self routeSettingsLink:((TDInternalLinkTypeSettings *)link).section];
-
-	return NO;
-}
-
-- (BOOL)routeSettingsLink:(TDSettingsSection *)section {
-	if (!section)
-		return NO;
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionDevices) {
-		[self.navigationController pushViewController:[[TGSessionsViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionPrivacyAndSecurity) {
-		[self.navigationController pushViewController:[[TGPrivacyViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionChatFolders) {
-		TGFolderListViewController *folders = [[TGFolderListViewController alloc] init];
-		[self.navigationController pushViewController:folders animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionEditProfile) {
-		[self.navigationController pushViewController:[[TGEditProfileViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionPremium) {
-		[self.navigationController pushViewController:[[TGPremiumViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionMyStars) {
-		[self.navigationController pushViewController:[[TGStarsViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionSendGift) {
-		TGStarsViewController *gifts = [[TGStarsViewController alloc] init];
-		gifts.opensGiftCatalogue = YES;
-		[self.navigationController pushViewController:gifts animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionDataAndStorage) {
-		[self.navigationController pushViewController:[[TGDataViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionAppearance) {
-		[self.navigationController pushViewController:[[TGAppearanceViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionNotifications) {
-		[self.navigationController pushViewController:[[TGNotificationSettingsViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionLanguage) {
-		TGAppLanguageViewController *settings = [[TGAppLanguageViewController alloc] init];
-		[self.navigationController pushViewController:settings animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionInAppBrowser) {
-		[self.navigationController pushViewController:[[TGWebBrowserSettingsViewController alloc] init] animated:YES];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionFaq || section.kind == TDSettingsSectionKindSettingsSectionPrivacyPolicy) {
-		NSString *url = section.kind == TDSettingsSectionKindSettingsSectionFaq
-			? @"https://telegram.org/faq"
-			: @"https://telegram.org/privacy";
-		UIViewController *browser = [TGWebViewController controllerForURLString:url];
-		if (browser)
-			[self.navigationController pushViewController:browser animated:YES];
-		else
-			[TGWebViewController openURLString:url fromViewController:self];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionAskQuestion) {
-		__weak typeof(self) weakSelf = self;
-		[TGChatService supportChatWithCompletion:^(int64_t chatId, NSString *title, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Settings_TheSupportChatCouldNotBe())];
-				return;
-			}
-			[strongSelf openChatId:chatId title:title isGroup:NO];
-		}];
-		return YES;
-	}
-
-	if (section.kind == TDSettingsSectionKindSettingsSectionQrCode) {
-		__weak typeof(self) weakSelf = self;
-		[TGAccountInfoService publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error || !url.length) {
-				[strongSelf showAlertTitle:@""
-								   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-				return;
-			}
-			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
-				initWithLink:url
-					 caption:nil];
-			[strongSelf.navigationController pushViewController:code animated:YES];
-		}];
-		return YES;
-	}
-
-	return NO;
-}
-
-- (void)presentOauthLoginForUrl:(NSString *)url {
-	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService oauthLinkInfoWithUrl:url completion:^(TDOauthLinkInfo *info, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error || !info) {
-			[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
-							   message:TGFriendlyErrorText(error.message, TGStr_AuthConfirmation_LoginFail_TextUnknown())];
-			return;
-		}
-		NSMutableArray *codes = [NSMutableArray array];
-		for (NSString *code in info.matchCodes) {
-			if (code.length)
-				[codes addObject:code];
-		}
-		if (info.matchCodeFirst && codes.count > 0) {
-			[strongSelf presentOauthMatchCodePickerForUrl:url info:info codes:codes];
-			return;
-		}
-		[strongSelf presentOauthConfirmForUrl:url info:info matchCode:@""];
+		[strongSelf openLink:link anchorRect:anchorRect anchorView:anchorView];
 	}];
 }
 
@@ -790,186 +386,47 @@
 			  }];
 		  }
 			   target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
-}
-
-- (void)declineOauthRequestForUrl:(NSString *)url {
-	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService declineOauthRequestWithUrl:url completion:^(TDOk *result, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !error)
-			return;
-		[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
-						   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-	}];
-}
-
-- (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode {
-	NSString *domain = info.domain.length
-		? info.domain
-		: url;
-	NSString *appName = info.verifiedAppName;
-	NSMutableString *message = [NSMutableString string];
-	if ([appName isKindOfClass:[NSString class]] && appName.length) {
-		[message appendString:TGStr_Conversation_OpenBotLinkLogin(domain, appName)];
-	} else {
-		[message appendString:TGStr_AuthConfirmation_Title(domain)];
-	}
-	NSString *platform = info.platform;
-	NSString *location = info.location;
-	if ([platform isKindOfClass:[NSString class]] && platform.length) {
-		[message appendFormat:@"\n\n%@", platform];
-		if ([location isKindOfClass:[NSString class]] && location.length)
-			[message appendFormat:@", %@", location];
-	}
-
-	__weak typeof(self) weakSelf = self;
-	BOOL allowWrite = info.requestWriteAccess;
-	BOOL allowPhone = info.requestPhoneNumberAccess;
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_AuthConfirmation_LogIn()
-				  message:message
-		cancelButtonTitle:TGStr_Common_Cancel()
-			okButtonTitle:TGStr_AuthConfirmation_LogIn()
-		  completionBlock:^(bool okButtonPressed) {
-			  TGChatViewController *strongSelf = weakSelf;
-			  if (!strongSelf)
-				  return;
-			  if (!okButtonPressed) {
-				  [strongSelf declineOauthRequestForUrl:url];
-				  return;
-			  }
-			  [TGWebLinkService acceptOauthRequestWithUrl:url
-												matchCode:matchCode
-										 allowWriteAccess:allowWrite
-								   allowPhoneNumberAccess:allowPhone
-									tonConnectConnectData:nil
-											   completion:^(TDHttpUrl *result, TDError *error) {
-												   TGChatViewController *innerSelf = weakSelf;
-												   if (!innerSelf)
-													   return;
-												   if (error) {
-													   [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title()
-																		 message:TGFriendlyErrorText(error.message, TGStr_AuthConfirmation_LoginFail_TextUnknown())];
-													   return;
-												   }
-												   if (result.url.length)
-													   [TGWebViewController openURLString:result.url fromViewController:innerSelf];
-												   else
-													   [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginSuccess_Title() message:TGStr_AuthConfirmation_LoginSuccess_Text(domain)];
-											   }];
-		  }];
-	[alert show];
-}
-
-- (void)explainUnsupportedLink:(NSString *)url {
-	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService deepLinkInfoWithLink:url completion:^(TDDeepLinkInfo *info, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
-			return;
-		}
-		NSString *text = TGWebLinkDeepLinkText(info);
-		if (!text.length) {
-			[strongSelf openExternalLink:url];
-			return;
-		}
-		[strongSelf showAlertTitle:@"" message:text];
-	}];
-}
-
-- (void)openChatId:(int64_t)targetChatId title:(NSString *)title isGroup:(BOOL)isGroup {
-	[self openChatId:targetChatId title:title isGroup:isGroup focusMessage:0];
-}
-
-- (void)openChatId:(int64_t)targetChatId
-			 title:(NSString *)title
-		   isGroup:(BOOL)isGroup
-	  focusMessage:(int64_t)messageId {
-	[self openChatId:targetChatId title:title isGroup:isGroup focusMessage:messageId completion:nil];
-}
-
-- (void)openChatId:(int64_t)targetChatId
-			 title:(NSString *)title
-		   isGroup:(BOOL)isGroup
-	  focusMessage:(int64_t)messageId
-		completion:(void (^)(TGChatViewController *chat))completion {
-	if (targetChatId == self.chatId) {
-		if (messageId && ![self scrollToMessageId:messageId])
-			[self loadDeeperHistoryAndScrollTo:messageId];
-		if (completion)
-			completion(self);
-		return;
-	}
-	for (UIViewController *existing in self.navigationController.viewControllers) {
-		if (![existing isKindOfClass:TGChatViewController.class])
-			continue;
-		TGChatViewController *open = (TGChatViewController *)existing;
-		if (open.chatId != targetChatId)
-			continue;
-		open.focusMessageId = messageId;
-		[self.navigationController popToViewController:existing animated:YES];
-		if (messageId && ![open scrollToMessageId:messageId])
-			[open loadDeeperHistoryAndScrollTo:messageId];
-		if (completion)
-			completion(open);
-		return;
-	}
-	TGChatViewController *controller = [[TGChatViewController alloc] init];
-	controller.chatId = targetChatId;
-	controller.chatTitle = title.length ? title : @"Chat";
-	controller.group = isGroup;
-	controller.focusMessageId = messageId;
-	[self.navigationController pushViewController:controller animated:YES];
-	if (completion)
-		completion(controller);
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService externalLinkInfoWithLink:url completion:^(TDLoginUrlInfo *info, TDError *error) {
+	[TGWebLinkService openExternalLinkWithUrl:url confirmation:^(NSString *target, NSString *domain) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (error || !info) {
-			[strongSelf showAlertTitle:@""
-							   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
-			return;
-		}
-		NSString *target = url;
-		BOOL needsConfirmation = YES;
-		NSString *domain = nil;
-		if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen) {
-			TDLoginUrlInfoOpen *open = (TDLoginUrlInfoOpen *)info;
-			target = open.url.length ? open.url : url;
-			needsConfirmation = !open.skipConfirmation;
-		} else if (info.kind == TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation) {
-			TDLoginUrlInfoRequestConfirmation *confirmation = (TDLoginUrlInfoRequestConfirmation *)info;
-			target = confirmation.url.length ? confirmation.url : url;
-			domain = confirmation.domain;
-		}
-		if (!needsConfirmation) {
-			[strongSelf openExternalLink:target];
-			return;
-		}
 		if (!domain.length)
 			domain = [[NSURL URLWithString:url] host] ?: url;
 
 		strongSelf.pendingLinkURL = target;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:domain
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Web_OpenExternal(),
-			TGStr_GroupInfo_InviteLink_CopyLink(), nil];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kLinkSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSArray *actions = @[
+			[TGActionSheetAction actionWithTitle:TGStr_Web_OpenExternal() handler:^{
+				NSString *link = weakMe.pendingLinkURL;
+				weakMe.pendingLinkURL = nil;
+				if (!link.length)
+					return;
+				[weakMe openExternalLink:link];
+			}],
+			[TGActionSheetAction actionWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() handler:^{
+				NSString *link = weakMe.pendingLinkURL;
+				weakMe.pendingLinkURL = nil;
+				if (!link.length)
+					return;
+				[UIPasteboard generalPasteboard].string = link;
+			}]
+		];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:domain actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
+	} completion:^(TDHttpUrl *opened, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error || !opened.url.length) {
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+			return;
+		}
+		[TGWebViewController openURLString:opened.url fromViewController:strongSelf];
 	}];
 }
 
@@ -981,113 +438,11 @@
 								   if (!strongSelf)
 									   return;
 								   if (error || !opened.url.length) {
-									   [strongSelf showAlertTitle:@""
-														  message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotOpenLink())];
 									   return;
 								   }
 								   [TGWebViewController openURLString:opened.url fromViewController:strongSelf];
 							   }];
-}
-
-- (void)openInstantView:(NSString *)url {
-	[self openInstantView:url fallbackURL:nil];
-}
-
-- (void)openInstantView:(NSString *)url fallbackURL:(NSString *)fallbackURL {
-	if (!url.length)
-		return;
-	TGInstantViewController *reader = [[TGInstantViewController alloc] init];
-	reader.url = url;
-	reader.fallbackUrl = fallbackURL;
-	[self.navigationController pushViewController:reader animated:YES];
-}
-
-- (void)pushRichMessageReaderWithBlocks:(NSArray *)blocks title:(NSString *)title {
-	TGInstantViewController *reader = [[TGInstantViewController alloc] init];
-	reader.presetBlocks = blocks;
-	reader.readerTitle = title.length ? title : TGStr_Attachment_Article();
-	[self.navigationController pushViewController:reader animated:YES];
-}
-
-- (void)openRichMessage:(TGMessagePresentation *)m {
-	NSArray *blocks = m.richMessageBlocks;
-	NSString *title = m.richTitle;
-
-	if (m.richMessageIsFull || ![m.messageId isKindOfClass:NSNumber.class]) {
-		[self pushRichMessageReaderWithBlocks:blocks title:title];
-		return;
-	}
-
-	int64_t messageId = m.message.identifier;
-	__weak typeof(self) weakSelf = self;
-	[TGWebLinkService fullRichMessageWithChatId:self.chatId messageId:messageId
-									  completion:^(TDRichMessage *full, TDError *error) {
-										  TGChatViewController *strongSelf = weakSelf;
-										  if (!strongSelf)
-											  return;
-										  if (error)
-											  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
-										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
-									  }];
-}
-
-- (NSTimeInterval)mediaTimestampInMessage:(TGMessagePresentation *)m {
-	NSString *text = [self textOf:m];
-	if (!text.length)
-		return -1;
-
-	NSScanner *scanner = [NSScanner scannerWithString:text];
-	NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
-	while (![scanner isAtEnd]) {
-		[scanner scanUpToCharactersFromSet:digits intoString:NULL];
-		NSInteger first = 0;
-		NSInteger mark = scanner.scanLocation;
-		if (![scanner scanInteger:&first])
-			break;
-		if (scanner.scanLocation >= text.length ||
-			[text characterAtIndex:scanner.scanLocation] != ':') {
-			if (scanner.scanLocation == mark)
-				scanner.scanLocation = mark + 1;
-			continue;
-		}
-		scanner.scanLocation += 1;
-		NSInteger second = 0;
-		if (![scanner scanInteger:&second])
-			continue;
-		if (scanner.scanLocation < text.length &&
-			[text characterAtIndex:scanner.scanLocation] == ':') {
-			scanner.scanLocation += 1;
-			NSInteger third = 0;
-			if ([scanner scanInteger:&third])
-				return first * 3600 + second * 60 + third;
-			continue;
-		}
-		return first * 60 + second;
-	}
-	return -1;
-}
-
-- (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row {
-	TGMessagePresentation *m = [self messageAtRow:row];
-	TGMessagePresentation *target = nil;
-
-	NSNumber *replyTo = m.replyId;
-	int64_t replyChatId = m.replyChatId;
-	if (replyTo && (!replyChatId || replyChatId == self.chatId)) {
-		for (TGMessagePresentation *candidate in self.messages)
-			if ([candidate.messageId isEqual:replyTo])
-				target = candidate;
-	}
-	if (!target)
-		return NO;
-
-	NSString *kind = target.kind;
-	if (![@"messageVoiceNote" isEqualToString:kind] &&
-		![@"messageAudio" isEqualToString:kind])
-		return NO;
-
-	[self playAudioMessage:target fromSeconds:seconds];
-	return YES;
 }
 
 @end

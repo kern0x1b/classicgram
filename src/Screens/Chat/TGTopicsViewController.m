@@ -1,10 +1,12 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGEmojiLabel.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGForumTopicService.h"
 #import "TGTopicsListBridge.h"
+#import "TGTopicsModels.h"
 #import "TGTopicRowModel.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -34,8 +36,11 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"pinned": self.pinnedRowList ?: @[], @"topics": self.topicRowList ?: @[]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGTopicsModels *container, NSError *error))completion {
+	TGTopicsModels *container = [[TGTopicsModels alloc] init];
+	container.pinned = self.pinnedRowList ?: @[];
+	container.topics = self.topicRowList ?: @[];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
@@ -54,18 +59,20 @@
 }
 
 - (void)removePinnedModel:(TGTopicRowModel *)model {
-	[self confirmDeleteTopic:model.topic];
+	[self confirmDeleteTopic:model.topic fromRect:[self rectForRowWithIdentifier:model.identifier]];
 }
 
 - (void)removeTopicsModel:(TGTopicRowModel *)model {
-	[self confirmDeleteTopic:model.topic];
+	[self confirmDeleteTopic:model.topic fromRect:[self rectForRowWithIdentifier:model.identifier]];
 }
 
 - (void)longPressPinnedModel:(TGTopicRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"section1_" stringByAppendingString:model.identifier]];
 	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 
 - (void)longPressTopicsModel:(TGTopicRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"section2_" stringByAppendingString:model.identifier]];
 	[self showMenuForTopic:model.topic topicId:model.topic.info.forumTopicId];
 }
 
@@ -118,7 +125,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (payload.chatId != self.chatId)
+		if (payload.chatId != strongSelf.chatId)
 			return;
 		[strongSelf loadFirstPage];
 	}];
@@ -182,19 +189,15 @@
 }
 
 - (BOOL)showsNewTopicButton {
-	return self.canCreateTopics && !self.reordering;
-}
-
-- (BOOL)isReordering {
-	return self.reordering;
+	return self.canCreateTopics && !self.isEditing;
 }
 
 - (void)newTopicPressed {
 	[self beginCreatingTopic];
 }
 
-- (void)finishReordering {
-	[self endReordering];
+- (BOOL)canReorder {
+	return [self pinnedCount] >= 2;
 }
 
 #pragma mark - chrome
@@ -204,21 +207,15 @@
 	background.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	background.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 
-	UIColor *ink = TGColourFromHex(0x8b97a5);
-
-	self.emptyContainer = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
+	self.emptyContainer = [[TGEmptyStateView alloc] initWithFrame:CGRectMake(0, 0, 250, 0)];
 	self.emptyContainer.userInteractionEnabled = NO;
 	self.emptyContainer.hidden = YES;
 	[background addSubview:self.emptyContainer];
 
 	self.emptyContainer.iconView.image = [UIImage imageNamed:@"NoMessages.png"];
 
-	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.emptyContainer.titleLabel.textColor = ink;
 	self.emptyContainer.titleLabel.text = TGStr_ChatList_EmptyTopicsTitle();
 
-	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
-	self.emptyContainer.bodyLabel.textColor = ink;
 	self.emptyContainer.bodyLabel.text = TGStr_ChatList_EmptyTopicsText();
 
 	self.spinner = [[UIActivityIndicatorView alloc]
@@ -297,13 +294,9 @@
 }
 
 - (void)layoutEmptyContent {
-	CGFloat width = 250;
-	CGFloat height = [self.emptyContainer layoutContentWidth:width];
-
 	UIView *background = self.tableView.backgroundView;
 	CGRect bounds = background ? background.bounds : self.tableView.bounds;
-	self.emptyContainer.frame = CGRectMake((int)((bounds.size.width - width) / 2),
-		(int)((bounds.size.height - height) / 2), width, height);
+	[self.emptyContainer centerInBounds:bounds width:250];
 }
 
 - (void)themeChanged {

@@ -2,25 +2,20 @@
 #import "TGContactsViewController.h"
 #import "TGStringTruncation.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGContactsModels.h"
 #import "TGContactRowData.h"
 #import "TGFlatActionCell.h"
-#import "TGContactRowCell.h"
-#import "TGInviteFriendsViewController.h"
 #import "TGSecretChatViewController.h"
 #import "TGContactsService.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
-#import "UIView+SafeTint.h"
-#import "TGEmoji.h"
 #import <QuartzCore/QuartzCore.h>
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
-#import "TGAlertView.h"
 #import "TGImageRender.h"
 
 const NSUInteger kContactPhotoCacheCount = 80;
@@ -49,10 +44,6 @@ BOOL TGContactsShowInDetailPane(UIViewController *sender,
 	if (!target || !TGContactsTabletLayout())
 		return NO;
 	return [RootViewController pushInDetail:target];
-}
-
-CGFloat TGContactsScreenWidth(void) {
-	return [UIScreen mainScreen].bounds.size.width;
 }
 
 UIImage *TGContactsScaledImage(NSString *name, CGFloat side) {
@@ -110,8 +101,10 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self contactModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGContactsModels *container, NSError *error))completion {
+	TGContactsModels *container = [[TGContactsModels alloc] init];
+	container.models = [self contactModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGContactRowData *)model {

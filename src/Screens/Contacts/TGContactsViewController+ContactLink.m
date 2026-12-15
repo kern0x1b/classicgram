@@ -1,27 +1,16 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
+#import "TGFlavorHooks.h"
 #import "TDError.h"
 #import "TGContactsViewController.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGFlatActionCell.h"
-#import "TGContactRowCell.h"
-#import "TGInviteFriendsViewController.h"
 #import "TGContactsService.h"
-#import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
-#import "RootViewController.h"
 #import "UIView+SafeTint.h"
-#import "TGEmoji.h"
 #import <QuartzCore/QuartzCore.h>
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
-#import "TGAlertView.h"
 #import "TGQRCodeViewController.h"
 #import "TGActionSheet.h"
 #import "TGWebLinkService.h"
@@ -160,29 +149,7 @@
 	if (tabBar) {
 		[sheet showFromTabBar:tabBar];
 	} else {
-		UIView *presentationHost = self.navigationController.view;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-						 inView:presentationHost];
-	}
-}
-
-- (void)handleLinkSheetAtIndex:(NSInteger)index {
-	NSString *link = [self shareableLink];
-	if (!link.length)
-		return;
-	if (index == 0) {
-		[UIPasteboard generalPasteboard].string = link;
-		return;
-	}
-	if (index == 1) {
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		UIActivityViewController *share = [[UIActivityViewController alloc]
-			initWithActivityItems:@[ link ]
-			applicationActivities:nil];
-		[self presentViewController:share animated:YES completion:nil];
-#endif
+		[sheet showInView:self.navigationController.view];
 	}
 }
 

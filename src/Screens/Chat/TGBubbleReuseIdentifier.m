@@ -1,113 +1,80 @@
 #import "TGBubbleReuseIdentifier.h"
 
-static NSString *const TGBubbleReuseKinds[] = {
-	nil,
-	@"messageRichMessage",
-	@"messagePoll",
-	@"messageChecklist",
-	@"messageCall",
-	@"messageGroupCall",
-	@"messageDocument",
-	@"messageAudio",
-	@"messageContact",
-	@"messageVideoNote",
-	@"messageSticker",
-	@"messageAnimatedEmoji",
-	@"messageDice",
-	@"messageVoiceNote",
-	@"messageText",
-	@"messagePhoto",
-	@"messageVideo",
-	@"messageAnimation",
-	@"messageLocation",
-	@"messageVenue",
-	@"messageLiveLocation",
-};
-
-static const NSUInteger TGBubbleReuseKindCount = sizeof(TGBubbleReuseKinds) / sizeof(TGBubbleReuseKinds[0]);
-
-static NSString *TGBubbleReuseIdentifierCompute(NSString *name,
+TGBubbleCellKind TGBubbleCellKindForMessage(TDMessageContentKind kind,
 	BOOL isAlbum,
 	BOOL isService,
 	BOOL isAnimatedSticker,
 	BOOL rendersAsSticker,
 	BOOL burnsOnOpening) {
 	if (isAlbum)
-		return @"TGBubbleCell.Album";
+		return TGBubbleCellKindAlbum;
 	if (isService)
-		return @"TGBubbleCell.Service";
-	if ([name isEqualToString:@"messageRichMessage"])
-		return @"TGBubbleCell.RichMessage";
-	if ([name isEqualToString:@"messagePoll"])
-		return @"TGBubbleCell.Poll";
-	if ([name isEqualToString:@"messageChecklist"])
-		return @"TGBubbleCell.Checklist";
-	if ([name isEqualToString:@"messageCall"] || [name isEqualToString:@"messageGroupCall"])
-		return @"TGBubbleCell.Call";
-	if ([name isEqualToString:@"messageDocument"] || [name isEqualToString:@"messageAudio"] ||
-		[name isEqualToString:@"messageContact"])
-		return @"TGBubbleCell.File";
-	if ([name isEqualToString:@"messageVideoNote"])
-		return burnsOnOpening ? @"TGBubbleCell.Text" : @"TGBubbleCell.VideoNote";
+		return TGBubbleCellKindService;
+	if (kind == TDMessageContentKindMessageRichMessage)
+		return TGBubbleCellKindRichMessage;
+	if (kind == TDMessageContentKindMessagePoll)
+		return TGBubbleCellKindPoll;
+	if (kind == TDMessageContentKindMessageChecklist)
+		return TGBubbleCellKindChecklist;
+	if (kind == TDMessageContentKindMessageCall || kind == TDMessageContentKindMessageGroupCall)
+		return TGBubbleCellKindCall;
+	if (kind == TDMessageContentKindMessageDocument || kind == TDMessageContentKindMessageAudio ||
+		kind == TDMessageContentKindMessageContact)
+		return TGBubbleCellKindFile;
+	if (kind == TDMessageContentKindMessageVideoNote)
+		return burnsOnOpening ? TGBubbleCellKindText : TGBubbleCellKindVideoNote;
 	if (isAnimatedSticker)
-		return @"TGBubbleCell.AnimatedSticker";
-	if ([name isEqualToString:@"messageSticker"])
-		return @"TGBubbleCell.Sticker";
-	if ([name isEqualToString:@"messageAnimatedEmoji"] || [name isEqualToString:@"messageDice"])
-		return rendersAsSticker ? @"TGBubbleCell.Sticker" : @"TGBubbleCell.BareEmoji";
-	if ([name isEqualToString:@"messageVoiceNote"])
-		return @"TGBubbleCell.Voice";
-	if ([name isEqualToString:@"messageText"])
-		return @"TGBubbleCell.Text";
-	if ([name isEqualToString:@"messagePhoto"] || [name isEqualToString:@"messageVideo"] ||
-		[name isEqualToString:@"messageAnimation"])
-		return burnsOnOpening ? @"TGBubbleCell.Text" : @"TGBubbleCell.Photo";
-	if ([name isEqualToString:@"messageLocation"] || [name isEqualToString:@"messageVenue"] ||
-		[name isEqualToString:@"messageLiveLocation"])
-		return @"TGBubbleCell.Location";
-	return @"TGBubbleCell.Text";
+		return TGBubbleCellKindAnimatedSticker;
+	if (kind == TDMessageContentKindMessageSticker)
+		return TGBubbleCellKindSticker;
+	if (kind == TDMessageContentKindMessageAnimatedEmoji || kind == TDMessageContentKindMessageDice)
+		return rendersAsSticker ? TGBubbleCellKindSticker : TGBubbleCellKindBareEmoji;
+	if (kind == TDMessageContentKindMessageVoiceNote)
+		return TGBubbleCellKindVoice;
+	if (kind == TDMessageContentKindMessageText)
+		return TGBubbleCellKindText;
+	if (kind == TDMessageContentKindMessagePhoto || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation)
+		return burnsOnOpening ? TGBubbleCellKindText : TGBubbleCellKindPhoto;
+	if (kind == TDMessageContentKindMessageLocation || kind == TDMessageContentKindMessageVenue ||
+		kind == TDMessageContentKindMessageLiveLocation)
+		return TGBubbleCellKindLocation;
+	return TGBubbleCellKindText;
 }
 
-NSString *TGBubbleReuseIdentifierForKind(NSString *kind,
-	BOOL isAlbum,
-	BOOL isService,
-	BOOL isAnimatedSticker,
-	BOOL rendersAsSticker,
-	BOOL burnsOnOpening) {
-	static NSString *results[TGBubbleReuseKindCount][32];
-	static NSDictionary<NSString *, NSNumber *> *indices;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		NSMutableDictionary<NSString *, NSNumber *> *byName = [[NSMutableDictionary alloc] init];
-		for (NSUInteger i = 1; i < TGBubbleReuseKindCount; i++)
-			byName[TGBubbleReuseKinds[i]] = @(i);
-		indices = [byName copy];
-		for (NSUInteger i = 0; i < TGBubbleReuseKindCount; i++) {
-			for (NSUInteger flags = 0; flags < 32; flags++) {
-				results[i][flags] = TGBubbleReuseIdentifierCompute(TGBubbleReuseKinds[i],
-					(flags & 1) != 0,
-					(flags & 2) != 0,
-					(flags & 4) != 0,
-					(flags & 8) != 0,
-					(flags & 16) != 0);
-			}
-		}
-	});
-
-	NSUInteger index = 0;
-	if (kind) {
-		for (NSUInteger i = 1; i < TGBubbleReuseKindCount; i++) {
-			if (TGBubbleReuseKinds[i] == kind) {
-				index = i;
-				break;
-			}
-		}
-		if (index == 0)
-			index = [indices[kind] unsignedIntegerValue];
+NSString *TGBubbleReuseIdentifierForCellKind(TGBubbleCellKind cellKind) {
+	switch (cellKind) {
+		case TGBubbleCellKindEmpty:
+			return @"TGBubbleCell.Empty";
+		case TGBubbleCellKindService:
+			return @"TGBubbleCell.Service";
+		case TGBubbleCellKindText:
+			return @"TGBubbleCell.Text";
+		case TGBubbleCellKindPhoto:
+			return @"TGBubbleCell.Photo";
+		case TGBubbleCellKindFile:
+			return @"TGBubbleCell.File";
+		case TGBubbleCellKindVoice:
+			return @"TGBubbleCell.Voice";
+		case TGBubbleCellKindSticker:
+			return @"TGBubbleCell.Sticker";
+		case TGBubbleCellKindAnimatedSticker:
+			return @"TGBubbleCell.AnimatedSticker";
+		case TGBubbleCellKindBareEmoji:
+			return @"TGBubbleCell.BareEmoji";
+		case TGBubbleCellKindVideoNote:
+			return @"TGBubbleCell.VideoNote";
+		case TGBubbleCellKindAlbum:
+			return @"TGBubbleCell.Album";
+		case TGBubbleCellKindPoll:
+			return @"TGBubbleCell.Poll";
+		case TGBubbleCellKindChecklist:
+			return @"TGBubbleCell.Checklist";
+		case TGBubbleCellKindCall:
+			return @"TGBubbleCell.Call";
+		case TGBubbleCellKindRichMessage:
+			return @"TGBubbleCell.RichMessage";
+		case TGBubbleCellKindLocation:
+			return @"TGBubbleCell.Location";
 	}
-
-	NSUInteger flags = (isAlbum ? 1 : 0) | (isService ? 2 : 0) |
-		(isAnimatedSticker ? 4 : 0) | (rendersAsSticker ? 8 : 0) |
-		(burnsOnOpening ? 16 : 0);
-	return results[index][flags];
 }

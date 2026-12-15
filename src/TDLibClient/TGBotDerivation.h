@@ -10,8 +10,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSArray *TGBotCommandsFromList(NSArray<TDBotCommand *> *_Nullable commands);
-NSDictionary *_Nullable TGBotAdminRightsDictionary(TDChatAdministratorRights *_Nullable rights);
-TDChatAdministratorRights *_Nullable TGBotAdminRightsRequest(NSDictionary *_Nullable rights);
+BOOL TGBotAdminRightsRequested(TDChatAdministratorRights *_Nullable rights);
+TDChatAdministratorRights *_Nullable TGBotAdminRightsRequest(TDChatAdministratorRights *_Nullable rights);
 NSDictionary *TGBotUserSummary(TDUser *user);
 NSString *_Nullable TGBotUsername(TDUser *user);
 TDMessageSender *TGBotVerifiedSender(int64_t targetId, BOOL isChat);

@@ -1,6 +1,5 @@
 #import "TGTextFieldStyle.h"
 #import "TGHexColour.h"
-#import "TGTheme.h"
 
 UIColor *TGTextFieldPlaceholderColour(void) {
 	return TGColourFromHex(0x8d98a6);
@@ -23,10 +22,10 @@ static void TGPaintPlaceholder(UITextField *field, UIColor *colour) {
 				attributes:attributes];
 }
 
-void TGStyleTextField(UITextField *field) {
+void TGStyleTextFieldWithTextColour(UITextField *field, UIColor *textColour) {
 	if (![field isKindOfClass:[UITextField class]])
 		return;
-	field.textColor = [[TGTheme shared] primaryTextColour];
+	field.textColor = textColour;
 	field.borderStyle = UITextBorderStyleNone;
 	TGPaintPlaceholder(field, TGTextFieldPlaceholderColour());
 }

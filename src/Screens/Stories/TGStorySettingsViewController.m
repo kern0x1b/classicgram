@@ -3,6 +3,7 @@
 #import "TGStoryService.h"
 #import "TGPreferences.h"
 #import "TDError.h"
+#import "TDNetworkType.h"
 #import "TGStorySettingsViewController.h"
 #import "TGStoryListViewController.h"
 #import "TGAccountManager.h"
@@ -14,24 +15,49 @@
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
 #import "TGLocalization.h"
-#import "TGSnackbar.h"
 #import "TGStoryContactPicker.h"
-#import "TGStoryHelpers.h"
 #import "TGStrings.h"
+
+typedef NS_ENUM(NSInteger, TGStoryReactionSource) {
+	TGStoryReactionSourceAll,
+	TGStoryReactionSourceContacts,
+	TGStoryReactionSourceNone,
+};
 
 @interface TGStorySettingsViewController () <TGStorySettingsBridge>
 @property (nonatomic, assign) NSInteger closeFriendsCount;
 @property (nonatomic, assign) NSInteger hiddenCount;
 @property (nonatomic, assign) NSInteger exceptionCount;
 - (void)loadCounts;
-- (NSString *)reactionSource;
-- (BOOL)preloadOnNetwork:(NSString *)type;
-- (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion;
+- (TGStoryReactionSource)reactionSource;
+- (void)setReactionSource:(TGStoryReactionSource)source;
+- (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind;
+- (void)setPreloadOnNetwork:(TDNetworkTypeKind)kind on:(BOOL)on completion:(void (^)(BOOL success))completion;
 - (void)showMessage:(NSString *)message;
 @end
 
-static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
-	if ([type isEqualToString:@"mobile"])
+static TGStoryReactionSource TGStoryReactionSourceNamed(NSString *name) {
+	if ([name isEqualToString:@"contacts"])
+		return TGStoryReactionSourceContacts;
+	if ([name isEqualToString:@"none"])
+		return TGStoryReactionSourceNone;
+	return TGStoryReactionSourceAll;
+}
+
+static NSString *TGStoryReactionSourceName(TGStoryReactionSource source) {
+	switch (source) {
+		case TGStoryReactionSourceAll:
+			return @"all";
+		case TGStoryReactionSourceContacts:
+			return @"contacts";
+		case TGStoryReactionSourceNone:
+			return @"none";
+	}
+	return nil;
+}
+
+static void TGStorePreloadOnNetwork(BOOL on, TDNetworkTypeKind kind) {
+	if (kind == TDNetworkTypeKindNetworkTypeMobile)
 		[TGPreferences setStoryPreloadOnMobile:on];
 	else
 		[TGPreferences setStoryPreloadOnWifi:on];
@@ -57,8 +83,8 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 	content.closeFriendsText = [NSString stringWithFormat:@"%d", (int)self.closeFriendsCount];
 	content.exceptionCountText = [NSString stringWithFormat:@"%d", (int)self.exceptionCount];
 	content.hiddenCountText = [NSString stringWithFormat:@"%d", (int)self.hiddenCount];
-	content.preloadOnMobile = [self preloadOnNetwork:@"mobile"];
-	content.preloadOnWifi = [self preloadOnNetwork:@"wifi"];
+	content.preloadOnMobile = [self preloadOnNetwork:TDNetworkTypeKindNetworkTypeMobile];
+	content.preloadOnWifi = [self preloadOnNetwork:TDNetworkTypeKindNetworkTypeWiFi];
 	content.reactionSourceTitle = [self reactionSourceTitle];
 	return content;
 }
@@ -96,35 +122,53 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 						completionBlock:nil] show];
 }
 
-- (NSString *)reactionSource {
+- (TGStoryReactionSource)reactionSource {
 	NSString *value = [[NSUserDefaults standardUserDefaults]
 		stringForKey:[TGAccountManager defaultsKey:@"TGStoryReactionSource"]];
-	return value.length > 0 ? value : @"all";
+	return TGStoryReactionSourceNamed(value);
+}
+
+- (void)setReactionSource:(TGStoryReactionSource)source {
+	__weak TGStorySettingsViewController *weakSelf = self;
+	NSString *name = TGStoryReactionSourceName(source);
+	NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
+	[TGStoryService setStoryReactionNotificationSource:name completion:^(TDError *error) {
+		if (error != nil) {
+			[weakSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
+			return;
+		}
+		[[NSUserDefaults standardUserDefaults] setObject:name forKey:defaultsKey];
+		[[NSUserDefaults standardUserDefaults] synchronize];
+		[weakSelf refreshScreen];
+	}];
 }
 
 - (NSString *)reactionSourceTitle {
-	NSString *value = [self reactionSource];
-	if ([value isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([value isEqualToString:@"none"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
+	switch ([self reactionSource]) {
+		case TGStoryReactionSourceAll:
+			return TGStr_PrivacySettings_LastSeenEverybody();
+		case TGStoryReactionSourceContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGStoryReactionSourceNone:
+			return TGStr_PrivacySettings_LastSeenNobody();
+	}
+	return nil;
 }
 
-- (BOOL)preloadOnNetwork:(NSString *)type {
-	if ([type isEqualToString:@"mobile"])
+- (BOOL)preloadOnNetwork:(TDNetworkTypeKind)kind {
+	if (kind == TDNetworkTypeKindNetworkTypeMobile)
 		return [TGPreferences storyPreloadOnMobile];
 	return [TGPreferences storyPreloadOnWifi];
 }
 
-- (void)setPreloadOnNetwork:(NSString *)type on:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[TGStoryService setStoryPreloading:on onNetwork:type completion:^(TDError *error) {
+- (void)setPreloadOnNetwork:(TDNetworkTypeKind)kind on:(BOOL)on completion:(void (^)(BOOL success))completion {
+	[TGStoryService setStoryPreloading:on onNetwork:kind completion:^(TDError *error) {
 		if (error == nil) {
-			TGStorePreloadOnNetwork(on, type);
+			TGStorePreloadOnNetwork(on, kind);
 			completion(YES);
 			return;
 		}
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Setting_Change()
 					message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotChangeStoryPreload())
 					cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
@@ -134,50 +178,34 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 }
 
 - (void)setPreloadOnMobile:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[self setPreloadOnNetwork:@"mobile" on:on completion:completion];
+	[self setPreloadOnNetwork:TDNetworkTypeKindNetworkTypeMobile on:on completion:completion];
 }
 
 - (void)setPreloadOnWifi:(BOOL)on completion:(void (^)(BOOL success))completion {
-	[self setPreloadOnNetwork:@"wifi" on:on completion:completion];
+	[self setPreloadOnNetwork:TDNetworkTypeKindNetworkTypeWiFi on:on completion:completion];
+}
+
+- (TGActionSheetAction *)reactionSourceActionWithTitle:(NSString *)title source:(TGStoryReactionSource)source {
+	__weak TGStorySettingsViewController *weakSelf = self;
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:TGActionSheetActionTypeGeneric];
+	action.handler = ^{
+		[weakSelf setReactionSource:source];
+	};
+	return action;
 }
 
 - (void)askReactionSource {
-	NSArray *titles = [NSArray arrayWithObjects:
-			TGStr_PrivacySettings_LastSeenEverybody(),
-			TGStr_PrivacySettings_LastSeenContacts(),
-			TGStr_PrivacySettings_LastSeenNobody(), nil];
-	NSArray *values = [NSArray arrayWithObjects:@"all", @"contacts", @"none", nil];
+	NSArray *actions = [NSArray arrayWithObjects:
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenEverybody() source:TGStoryReactionSourceAll],
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenContacts() source:TGStoryReactionSourceContacts],
+			[self reactionSourceActionWithTitle:TGStr_PrivacySettings_LastSeenNobody() source:TGStoryReactionSourceNone],
+			nil];
 
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
-
-	__weak TGStorySettingsViewController *weakSelf = self;
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
-						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStorySettingsViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (index == NSNotFound)
-							 return;
-						 NSString *source = [values objectAtIndex:index];
-						 NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
-						[TGStoryService setStoryReactionNotificationSource:source completion:^(TDError *error) {
-							if (error != nil) {
-								[weakSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
-								return;
-							}
-							[[NSUserDefaults standardUserDefaults] setObject:source forKey:defaultsKey];
-							[[NSUserDefaults standardUserDefaults] synchronize];
-							[weakSelf refreshScreen];
-						}];
-					 }
-						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
+														 actions:actions
+													 actionBlock:nil
+														  target:nil];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"reaction_source"] inView:self.tableView];
 }
 
 - (void)editCloseFriends {
@@ -187,10 +215,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 		if (strongSelf == nil)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadCloseFriends()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Load() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 
@@ -199,6 +224,8 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 			[current addObject:@(user.identifier)];
 
 		[TGStoryContactPicker presentFrom:strongSelf
+							   anchorRect:[strongSelf rectForRowWithIdentifier:@"close_friends"]
+							   anchorView:strongSelf.tableView
 									title:TGStr_PrivacySettings_LastSeenCloseFriends()
 							  preselected:current
 								   picked:^(NSArray *userIds) {
@@ -210,10 +237,7 @@ static void TGStorePreloadOnNetwork(BOOL on, NSString *type) {
 										   if (doneSelf == nil)
 											   return;
 										   if (error != nil) {
-											   [TGSnackbar showInView:doneSelf.navigationController.view
-																  text:TGStr_Toast_CouldNotSaveCloseFriends()
-															   seconds:2
-															  onCommit:nil];
+											   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_CloseFriends_Save() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											   return;
 										   }
 										   doneSelf.closeFriendsCount = (NSInteger)userIds.count;

@@ -2,6 +2,8 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGForumTopicService.h"
+#import "TGActionSheet.h"
+#import "TGAlertView.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
@@ -22,7 +24,7 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 	if (![colours isKindOfClass:[NSArray class]])
 		colours = @[];
 
-	TGTopicComposeController *compose = [[TGTopicComposeController alloc] init];
+	TGTopicComposeViewController *compose = [[TGTopicComposeViewController alloc] init];
 	compose.colours = colours;
 	compose.selectedColour = colours.count ? [colours[0] integerValue] : 0;
 
@@ -49,23 +51,14 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kTopicNameAlertEdit;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = topic.info.name;
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = topic.info.name;
 	[alert show];
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (buttonIndex == alertView.cancelButtonIndex) {
 		self.actionTopic = nil;
-		return;
-	}
-
-	if (alertView.tag == kTopicDeleteAlert) {
-		TDForumTopic *t = self.actionTopic;
-		self.actionTopic = nil;
-		[self deleteTopic:[self topicIdOf:t]];
 		return;
 	}
 
@@ -160,8 +153,10 @@ static int64_t TGTopicsIconEmojiId(TDSticker *sticker) {
 						  target:self];
 	self.currentActionSheet = sheet;
 
-	UIView *view = self.navigationController.view;
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	if (editing)
+		[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	else
+		[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItems.firstObject inView:self.view];
 }
 
 - (NSInteger)iconColourForName:(NSString *)name {

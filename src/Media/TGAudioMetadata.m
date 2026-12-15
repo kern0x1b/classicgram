@@ -1,6 +1,5 @@
 #import "TGAudioMetadata.h"
 #import "TGNotificationCatalog.h"
-#import "TGLazyFramework.h"
 #import "TGFileDownloadService.h"
 #import <AVFoundation/AVFoundation.h>
 #import "TGImageRender.h"
@@ -12,6 +11,7 @@ static NSMutableDictionary *sCache = nil;
 static NSMutableSet *sPending = nil;
 static NSMutableSet *sRequested = nil;
 static NSMutableDictionary *sTiles = nil;
+static NSUInteger sGeneration = 0;
 
 static NSString *TGAudioMetadataTrim(id value) {
 	if (![value isKindOfClass:NSString.class])
@@ -31,10 +31,9 @@ static NSData *TGAudioMetadataImageData(id value) {
 	return nil;
 }
 
-static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback) {
-	NSString *value = TGAVString(symbol);
-	return value.length ? value : fallback;
-}
+@interface TGAudioMetadata ()
++ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path;
+@end
 
 @implementation TGAudioMetadata
 
@@ -47,83 +46,79 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	sTiles = [NSMutableDictionary dictionary];
 }
 
-+ (TGAudioMetadata *)cachedForFileId:(int64_t)fileId {
-	if (fileId == 0)
++ (TGAudioMetadata *)cachedForUniqueId:(NSString *)uniqueId {
+	if (!uniqueId.length)
 		return nil;
 	@synchronized(sCache) {
-		return sCache[[NSNumber numberWithLongLong:fileId]];
+		return sCache[uniqueId];
 	}
 }
 
-+ (void)readForFileId:(int64_t)fileId path:(NSString *)path {
-	if (fileId == 0 || !path.length)
++ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path {
+	if (!uniqueId.length || !path.length)
 		return;
-	NSNumber *key = [NSNumber numberWithLongLong:fileId];
+	NSUInteger generation;
 	@synchronized(sCache) {
-		if (sCache[key] || [sPending containsObject:key])
+		if (sCache[uniqueId] || [sPending containsObject:uniqueId])
 			return;
-		[sPending addObject:key];
+		[sPending addObject:uniqueId];
+		generation = sGeneration;
 	}
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
 		TGAudioMetadata *parsed = [self parseFileAtPath:path];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			@synchronized(sCache) {
-				[sPending removeObject:key];
+				if (generation != sGeneration)
+					return;
+				[sPending removeObject:uniqueId];
 				if (!parsed)
 					return;
-				sCache[key] = parsed;
+				parsed.uniqueId = uniqueId;
+				sCache[uniqueId] = parsed;
 			}
 			[TGAudioMetadataChanged postObject:nil fileId:fileId];
 		});
 	});
 }
 
-+ (void)requestForFileId:(int64_t)fileId {
-	if (fileId == 0)
++ (void)requestForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId {
+	if (fileId == 0 || !uniqueId.length)
 		return;
-	NSNumber *key = [NSNumber numberWithLongLong:fileId];
 	@synchronized(sCache) {
-		if (sCache[key] || [sRequested containsObject:key])
+		if (sCache[uniqueId] || [sRequested containsObject:uniqueId])
 			return;
-		[sRequested addObject:key];
+		[sRequested addObject:uniqueId];
+	}
+	NSUInteger generation;
+	@synchronized(sCache) {
+		generation = sGeneration;
 	}
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
+		@synchronized(sCache) {
+			if (generation != sGeneration)
+				return;
+		}
 		if (path.length)
-			[self readForFileId:fileId path:path];
+			[self readForFileId:fileId uniqueId:uniqueId path:path];
 	}];
 }
 
 + (TGAudioMetadata *)parseFileAtPath:(NSString *)path {
-	Class assetClass = TGAVClass(AVURLAsset);
-	if (!assetClass)
-		return nil;
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path])
 		return nil;
 
-	AVURLAsset *asset = nil;
-	@try {
-		asset = [assetClass URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
-	} @catch (NSException *exception) {
-		return nil;
-	}
-	if (!asset)
-		return nil;
+	AVURLAsset *asset = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:path] options:nil];
 
-	NSString *titleKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyTitle", @"title");
-	NSString *artistKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyArtist", @"artist");
-	NSString *albumKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyAlbumName", @"albumName");
-	NSString *artworkKey = TGAudioMetadataCommonKey("AVMetadataCommonKeyArtwork", @"artwork");
+	NSString *titleKey = AVMetadataCommonKeyTitle;
+	NSString *artistKey = AVMetadataCommonKeyArtist;
+	NSString *albumKey = AVMetadataCommonKeyAlbumName;
+	NSString *artworkKey = AVMetadataCommonKeyArtwork;
 
 	TGAudioMetadata *parsed = [[TGAudioMetadata alloc] init];
 	NSData *artworkData = nil;
 
-	NSArray *items = nil;
-	@try {
-		items = asset.commonMetadata;
-	} @catch (NSException *exception) {
-		return nil;
-	}
+	NSArray *items = asset.commonMetadata;
 
 	for (AVMetadataItem *item in items) {
 		NSString *common = item.commonKey;
@@ -159,9 +154,11 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 	if (!source || side <= 0)
 		return nil;
 
-	NSString *key = [NSString stringWithFormat:@"%p-%.0f-%.0f-%d",
-		source, side, cornerRadius, scrim ? 1 : 0];
-	UIImage *cached = sTiles[key];
+	NSString *identity = metadata.uniqueId;
+	NSString *key = identity.length
+		? [NSString stringWithFormat:@"%@-%.0f-%.0f-%d", identity, side, cornerRadius, scrim ? 1 : 0]
+		: nil;
+	UIImage *cached = key ? sTiles[key] : nil;
 	if (cached)
 		return cached;
 
@@ -182,18 +179,19 @@ static NSString *TGAudioMetadataCommonKey(const char *symbol, NSString *fallback
 		}
 	});
 
-	if (tile && sTiles.count < 48)
+	if (tile && key && sTiles.count < 48)
 		sTiles[key] = tile;
 	return tile;
 }
 
 + (void)flush {
 	@synchronized(sCache) {
+		sGeneration++;
 		[sCache removeAllObjects];
 		[sPending removeAllObjects];
 		[sRequested removeAllObjects];
+		[sTiles removeAllObjects];
 	}
-	[sTiles removeAllObjects];
 }
 
 @end

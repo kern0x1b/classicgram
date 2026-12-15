@@ -1,5 +1,6 @@
 #import "TGContactsViewController.h"
 #import "TGContactsViewControllerInternal.h"
+#import "TGEmojiLabel.h"
 #import "TDFile.h"
 #import "TDProfilePhoto.h"
 #import "TDRemoteFile.h"

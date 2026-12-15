@@ -1,7 +1,6 @@
 #import "TGSettingsService.h"
 #import "TDLib.h"
 #import "TGClient.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatList.h"
@@ -33,10 +32,6 @@
 	}
 
 	return total < 0 ? 0 : total;
-}
-
-+ (BOOL)hasPendingTermsOfServiceUpdate {
-	return [TGClient shared].pendingTermsOfServiceId.length > 0;
 }
 
 + (void)setReactionNotificationsSource:(NSString *)source

@@ -4,7 +4,7 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsKnownKinds(void);
-TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsUnknownOrNilToOther(void);
+TGTestOutcome TGFlattenNetworkTestNetworkTypeForKindMapsOtherAndUnknownToOther(void);
 TGTestOutcome TGFlattenNetworkTestOptionNumberReadsBooleanAndIntegerOnly(void);
 TGTestOutcome TGFlattenNetworkTestProxyFormBuildsMtproto(void);
 TGTestOutcome TGFlattenNetworkTestProxyFormBuildsHttpAndSocks5WithCredentials(void);

@@ -16,27 +16,29 @@
 #import "TDMessageSenderUser.h"
 #import "TDStoryList.h"
 #import "../../src/TDLibClient/TGStoryDerivation.h"
+#import "../../src/TDLibClient/TGStatisticsGraph.h"
+#import "../../src/TDLibClient/TGChannelsDerivation.h"
 
 TGTestOutcome TGStoriesTestPrivacySettingsKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDStoryPrivacySettings *closeFriends = TGStoryPrivacySettingsFor(@"closeFriends", nil);
+	TDStoryPrivacySettings *closeFriends = TGStoryPrivacySettingsFor(TGStoryPrivacyCloseFriends, nil);
 	TGTestExpectTrue(&outcome, closeFriends.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends,
 			"the close friends choice builds the close friends settings");
 
-	TDStoryPrivacySettings *selected = TGStoryPrivacySettingsFor(@"selected", @[@1001, @1002]);
+	TDStoryPrivacySettings *selected = TGStoryPrivacySettingsFor(TGStoryPrivacySelected, @[@1001, @1002]);
 	TGTestExpectTrue(&outcome, selected.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers,
 			"the selected choice builds the selected users settings");
 	TGTestExpectEqualInteger(&outcome, ((TDStoryPrivacySettingsSelectedUsers *)selected).userIds.count, 2,
 			"the selected choice carries the given user ids");
 
-	TDStoryPrivacySettings *contacts = TGStoryPrivacySettingsFor(@"contacts", @[@1003]);
+	TDStoryPrivacySettings *contacts = TGStoryPrivacySettingsFor(TGStoryPrivacyContacts, @[@1003]);
 	TGTestExpectTrue(&outcome, contacts.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsContacts,
 			"the contacts choice builds the contacts settings");
 	TGTestExpectEqualInteger(&outcome, ((TDStoryPrivacySettingsContacts *)contacts).exceptUserIds.count, 1,
 			"the contacts choice carries the given user ids as exceptions");
 
-	TDStoryPrivacySettings *everyone = TGStoryPrivacySettingsFor(@"everyone", nil);
+	TDStoryPrivacySettings *everyone = TGStoryPrivacySettingsFor(TGStoryPrivacyEveryone, nil);
 	TGTestExpectTrue(&outcome, everyone.kind == TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone,
 			"the everyone choice builds the everyone settings");
 
@@ -113,17 +115,19 @@ TGTestOutcome TGStoriesTestGraphEntries(void) {
 	TDStatisticalGraph *data = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphData", @{
 		@"json_data" : @"{\"x\":1}",
 	})];
-	NSDictionary *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
-	TGTestExpectTrue(&outcome, [fromData[@"json"] isEqualToString:@"{\"x\":1}"],
-			"a data graph keeps its json");
-	TGTestExpectTrue(&outcome, [fromData[@"key"] isEqualToString:@"story_interaction_graph"],
+	TGStatisticsGraph *fromData = TGStoryGraphEntry(@"story_interaction_graph", @"Views", data);
+	TGTestExpectTrue(&outcome, fromData.graph == data,
+			"a data graph keeps its graph");
+	TGTestExpectTrue(&outcome, [fromData.key isEqualToString:@"story_interaction_graph"],
 			"a data graph keeps its key");
+	TGTestExpectTrue(&outcome, [fromData.title isEqualToString:@"Views"],
+			"a data graph keeps its title");
 
 	TDStatisticalGraph *async = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphAsync", @{
 		@"token" : @"abc",
 	})];
-	NSDictionary *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
-	TGTestExpectTrue(&outcome, [fromAsync[@"token"] isEqualToString:@"abc"],
+	TGStatisticsGraph *fromAsync = TGStoryGraphEntry(@"story_reaction_graph", @"Reactions", async);
+	TGTestExpectTrue(&outcome, [TGChannelsGraphToken(fromAsync.graph) isEqualToString:@"abc"],
 			"an async graph keeps its token");
 
 	TDStatisticalGraph *failed = [TDStatisticalGraph objectWithJSON:TDFixtureJSON(@"statisticalGraphError", @{

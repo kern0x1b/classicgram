@@ -67,17 +67,11 @@ local function lines_of(device, settings, command)
 end
 
 local function size_of(device, settings, file)
-    local bytes = 0
-    for line in tostring(device.run(settings, "ls -lR " .. shell_quote(file .. "/"), {capture = true})):gmatch("[^\r\n]+") do
-        local fields = {}
-        for field in line:gmatch("%S+") do
-            fields[#fields + 1] = field
-        end
-        if line:sub(1, 1) == "-" and tonumber(fields[5]) then
-            bytes = bytes + tonumber(fields[5])
-        end
+    local kilobytes = tostring(device.run(settings, "du -sk " .. shell_quote(file), {capture = true})):match("^%s*(%d+)")
+    if not kilobytes then
+        raise("du gave no size for %s", file)
     end
-    return string.format("%d KB", math.ceil(bytes / 1024))
+    return kilobytes .. " KB"
 end
 
 function main(...)
@@ -94,21 +88,15 @@ function main(...)
     for _, item in ipairs(LIVE) do
         print(string.format("  %s  (%s)", item.path, item.what))
     end
-    local revenant = os.getenv("REVENANT_PATH")
-    local device, settings, unbound
-    if revenant and revenant ~= "" then
-        device = import("device", {rootdir = path.join(revenant, "toolchain", "modules")})
-        try {
-            function () settings = device.bind(path.absolute(revenant)) end,
-            catch { function (errors) unbound = errors end }
-        }
-    else
-        unbound = "REVENANT_PATH is unset"
-    end
-    if not settings or not device.held(settings) then
-        print("2 to 4: not listed (" .. tostring(unbound or "the phone is not claimed as holder") .. "). Claim the phone and run again to see them.")
+    local device = import("revenant.device", {anonymous = true})
+    local settings
+    try {
+        function () settings = device.bind(os.projectdir()) end,
+        catch { function (errors) print("2 to 4: not listed (" .. tostring(errors) .. ").") end }
+    }
+    if not settings then
         if delete then
-            raise("--delete needs the phone claimed as holder; nothing was removed")
+            raise("--delete needs the phone named in device.env; nothing was removed")
         end
         return
     end

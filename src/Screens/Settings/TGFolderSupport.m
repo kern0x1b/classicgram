@@ -2,12 +2,11 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
 #import "TGFolderSupport.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGFolderService.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -23,7 +22,7 @@
 	return symbol.length ? symbol : nil;
 }
 
-+ (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
++ (void)offerToLeaveChatsForFolder:(NSInteger)identifier fromRect:(CGRect)rect inView:(UIView *)view completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
 	[TGFolderService chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
 		if (error) {
 			if (completion)
@@ -41,26 +40,24 @@
 			return;
 		}
 		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
-		TGAlertView *sheet = [TGAlertView alloc];
-		sheet = [sheet initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats()
-							 message:message
-				   cancelButtonTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder()
-				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
-					 completionBlock:^(bool leave) {
-						 if (completion)
-							 completion(leave ? chatIds : nil, nil);
-					 }];
-		[sheet show];
+		TGActionSheetAction *removeFolder = [[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder() action:nil];
+		removeFolder.handler = ^{
+			if (completion)
+				completion(nil, nil);
+		};
+		TGActionSheetAction *removeFolderAndChats = [[TGActionSheetAction alloc] initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() action:nil type:TGActionSheetActionTypeDestructive];
+		removeFolderAndChats.handler = ^{
+			if (completion)
+				completion(chatIds, nil);
+		};
+		TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:message actions:@[ removeFolder, removeFolderAndChats, cancel ] actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:rect inView:view];
 	}];
 }
 
-+ (void)showFolderErrorAlert:(TDError *)error {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-										  cancelButtonTitle:TGStr_Common_OK()
-											  okButtonTitle:nil
-											completionBlock:nil];
-	[alert show];
++ (void)showFolderError:(TDError *)error title:(NSString *)title {
+	[[[TGAlertView alloc] initWithTitle:title message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 + (void)showFolderLimitAlertForLimit:(NSInteger)limit {

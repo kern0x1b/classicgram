@@ -13,11 +13,11 @@
 | `build/generated/chat_events` (`TGCMEventText`, coverage rows) | no | `tools/chat_events`, at build time |
 | `tools/notifications/spec.lua` | yes | you |
 | `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
-| `scripts/baselines/notification-catalog.txt` | yes | `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua notification-catalog --counts`, then review |
+| `scripts/baselines/notification-catalog.txt` | yes | `xmake l -P . tools/lint/lint.lua notification-catalog --counts`, then review |
 | `tools/preferences/spec.lua` | yes | you |
 | `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 | `screens/<area>/<name>.tsx`, `uigen.json`, `uigen.app.json` | yes | you; `tools/screens/register.lua` adds the manifest entry |
-| `build/generated/uigen_screens` (`TG<Name>Content`, `TG<Name>Bridge`, `TG<Name>Controller`) | no | `library/uigen/generator/generate.lua`, at build time |
+| `build/generated/uigen_screens/app` and `build/generated/uigen_screens/host` (`TG<Name>Content`, `TG<Name>Bridge`, `TG<Name>Controller`) | no | `library/uigen/generator/generate.lua`, at build time: `app` from `uigen.app.json`, `host` from every screen |
 
 ## Notifications
 
@@ -33,7 +33,7 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 
 - A name the app does not model yet is declared `unsupported = "<reason>"`; a system name the app observes is declared
   `system = true` with its own `class`.
-- `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
+- `xmake l -P . tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
 
@@ -44,7 +44,7 @@ Every screen is one uigen TSX spec and one hand-written controller. The split ho
 - The spec, `screens/<area>/<name>.tsx`, is the structure: sections, rows, titles, footers, status footers, bar items,
   and the getter or action each binding names. The subset it may use is described in `library/uigen/docs/parity.md`.
   The app's screen list is `uigen.app.json`; `uigen.json` holds the prefix (`TG`) and the output directory.
-- uigen generates the rest at build time into `build/generated/uigen_screens`: `TG<Name>Content`, the protocol
+- uigen generates the rest at build time into `build/generated/uigen_screens/app` and `.../host`: `TG<Name>Content`, the protocol
   `TG<Name>Bridge` that the controller implements, and the generated `TG<Name>Controller` that owns the table. Nothing
   generated is committed. `library/uigen/docs/design.md` describes the generator.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
@@ -61,22 +61,42 @@ Rules for the logic:
 How to add a screen:
 
 1. Write the spec `screens/<area>/<name>.tsx`, starting from a spec of the same shape in `screens/<area>/`.
-2. Register it: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
-   To check the one spec alone: `"$REVENANT_PATH/xmakew" l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
-3. Build the harness once, `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, and read
-   `build/generated/uigen_screens/TG<Name>Bridge.h` for the protocol.
+2. Register it: `xmake l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
+   To check the one spec alone: `xmake l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
+3. Build the harness once, `xmake build -P . -y Telegram-harness`, and read
+   `build/generated/uigen_screens/app/TG<Name>Bridge.h` for the protocol.
 4. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry. Keep pure rules in a
    Foundation-only helper and host-test it under `tests/`.
-5. Run the gates: `"$REVENANT_PATH/xmakew" build -P . -y host-tests`, `"$REVENANT_PATH/xmakew" run -P . -y host-tests`,
-   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
+5. Run the gates: `xmake build -P . -y host-tests`, `xmake run -P . -y host-tests`,
+   `xmake build -P . -y Telegram-harness`, `xmake check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
+
+## Hand-made screens
+
+`tools/screens/screen_spec_gate.lua` refuses a view controller that is not a subclass of a generated controller, a
+direct subclass of a UIKit view controller or one that owns a `UITableView` (creates it, or conforms to its data source or delegate; a weak reference is not ownership), unless it is listed here with the reason it
+stays hand-made. A list, a form or a settings page is a spec; what is listed here is not one.
+
+### Hand-made screens, on purpose
+
+A table or form screen has a spec. These screens keep a hand-written controller because what they show is custom, not
+table structure:
+
+- `TGQuotePickerViewController`: selects a text range in a `UITextView` to quote; no table.
+- `TGQuickReplyPreviewViewController`: renders a chat bubble through a layout host, not a table row.
+- `TGLoginViewController` and the QR screens (`TGQRCodeViewController`, `TGQRViewController`): the login flow is a
+  sequence of forms, each a spec in a later batch; the QR display and scanner stay custom.
+- `TGMessageStatisticsViewController`, `TGStoryStatisticsViewController`: the charts are custom; the screen around them
+  is a spec with the chart as a registered component (planned in a later batch).
+- Camera, video capture, web view, call, fullscreen media, music player, story canvas and chat transcript: custom, and
+  moved to system components where a component covers the function (owner decision; see #41).
 
 ## Chat event text
 
 `TGCMEventText` is generated from `tools/chat_events/spec.lua`. Every `chatEventAction` class of the schema
 is either covered there (a string key with the actor, target or field arguments it needs, a `choose` pair
 on a field, or a named hand-written helper in `src/Wire/Flatten/TGFlattenChatManagement.m`) or listed under
-`unsupported` with a reason. `"$REVENANT_PATH/xmakew" l -P . tools/chat_events/generate.lua --check` fails for a new action that is
+`unsupported` with a reason. `xmake l -P . tools/chat_events/generate.lua --check` fails for a new action that is
 in neither list, for a key whose arguments do not match `en.lproj`, and for a field the schema lacks.
 Unsupported and unknown actions render the declared `ChatEvents.UnknownAction` text. A target that TDLib does
 not resolve to a name renders the declared `ChatEvents.UnknownMemberName` text in its place; nothing is
@@ -84,7 +104,7 @@ substituted silently.
 
 ## From schema to coverage
 
-1. `tdlib/td_api.tl` is TDLib's own schema. `tools/tdlib/schema.lua` parses it and `model.lua` names
+1. `tdlib/td_api.tl` is TDLib's own schema. `tools/lib/tdlib_schema.lua` parses it and `tdlib_model.lua` names
    every class: `TDGetChat` for a function, `TDMessagePhoto` for a constructor, `TDMessageContentKindMessagePhoto`
    for its enum member, `tdGetChatWithChatId` for its generated sender.
 2. `src` uses those names. `tools/coverage/coverage.lua` reads the same schema and the same naming
@@ -123,8 +143,8 @@ generated class `TGPreferences`, which the build makes in `build/generated/prefe
   in `exceptions` with the files that read it and a reason. The reason is required.
 
 ```
-xmakew lua -P . tools/preferences/generate.lua --check   # validates the spec
-xmakew lua -P . tools/lint/lint.lua preferences          # the check; also run by `xmakew check -P .`
+xmake lua -P . tools/preferences/generate.lua --check   # validates the spec
+xmake lua -P . tools/lint/lint.lua preferences          # the check; also run by `xmake check -P .`
 ```
 
 The lint fails on: an `NSUserDefaults` call in a file that no exception lists; a literal defaults
@@ -137,14 +157,14 @@ exceptions.
 
 ## Checks
 
-`xmakew check -P .` runs `feature-coverage`. It fails for every item that is neither used nor listed
+`xmake check -P .` runs `feature-coverage`. It fails for every item that is neither used nor listed
 in `tools/coverage/allowlist.txt` with a reason. Each run rewrites `build/coverage/COVERAGE.md`
 with per-area totals and percentages, and the list of entries no longer needed.
 
 ```
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua          # print totals and write the report
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua --check  # the gate: fails on missing items
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua --adopt  # append reasons for current gaps, then review them
+xmake l -P . tools/coverage/coverage.lua          # print totals and write the report
+xmake l -P . tools/coverage/coverage.lua --check  # the gate: fails on missing items
+xmake l -P . tools/coverage/coverage.lua --adopt  # append reasons for current gaps, then review them
 ```
 
 `--adopt` writes `name | not implemented: <area>` for each gap (sponsored items get the
@@ -158,7 +178,7 @@ reviewed.
    answers (`tdlib/README.md`). Name the class or sender in `src`, which marks it used.
 3. For an update, add its kind to a group in `tools/tdlib/route_spec.lua`, not to `Ignored`.
 4. Delete its line from `allowlist.txt` if it was listed. Stale lines are reported, not failed.
-5. Run `xmakew check -P .`.
+5. Run `xmake check -P .`.
 
 ## Declaring a gap on purpose
 
@@ -168,11 +188,11 @@ a gap, not a decision; leave it missing until someone decides.
 
 ## Updating TDLib
 
-1. `"$REVENANT_PATH/xmakew" l -P . tools/tdlib/update.lua <40-digit commit>` rewrites `tdlib/td_api.tl` and `tdlib/PIN`.
+1. `xmake l -P . tools/tdlib/update.lua <40-digit commit>` rewrites `tdlib/td_api.tl` and `tdlib/PIN`.
 2. Point the `tdlib` package in `xmake.lua` at the same commit and rebuild; generation refuses
    to run while the three disagree.
 3. `git diff tdlib/td_api.tl` is the list of what Telegram changed.
-4. `xmakew check -P .` fails on each new function, update or type. Implement it, or allowlist it
+4. `xmake check -P .` fails on each new function, update or type. Implement it, or allowlist it
    with a reason. `tools/tdlib/variants.lua` lists new variants no flatten file names.
 5. Commit the schema, the package pin and the allowlist change together.
 
@@ -180,10 +200,32 @@ a gap, not a decision; leave it missing until someone decides.
 
 Two scanners are run by hand. No check gates on them.
 
-- `"$REVENANT_PATH/xmakew" l -P . tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
+- `xmake l -P . tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
   windows of 40, 60 and 100 lines, then the largest classes of 60 lines. `selftest` checks the scanner.
-- `"$REVENANT_PATH/xmakew" l -P . tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
+- `xmake l -P . tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
   `symbols` prints the symbol sites it scans. `selftest` checks its rules.
+
+## Source layout
+
+Nothing generated is committed to `src`. Build-time output is in `build/generated`, from the specs in the table
+above and `tdlib/td_api.tl`. The folders in `src` and what they may import (`tools/lint/layer_imports.lua`, rank in
+brackets; a file may import only the same or a lower rank):
+
+| Folder | Holds | Rank |
+|---|---|---|
+| `src/Model`, `src/Wire/Types` | immutable `TG*` models | 0 |
+| `src/Stores`, `src/Layout`, `src/Theme`, `src/Utilities` | state caches, geometry helpers, theme, helpers | 1 |
+| `src/Wire` (`TD`, `Flatten`, `Message`, `Background`) | TDLib runtime, TD to view-model text, message presentation | 2 |
+| `src/Views` | UIKit views and the table kit | 2 |
+| `src/Media`, `src/Storage`, `src/Calls`, `src/Services`, `src/Companions` | media, storage, call state, TDLib service facades | 2 |
+| `src/TDLibClient` | `TGClient`, category senders, TD to app derivations | not ranked |
+| `src/CallsEngine` | WebRTC session (`.mm`) | not ranked |
+| `src/Screens/<area>` | one folder per `screens/<area>`: controllers, cells, items | 5 |
+| `src/App` | entry point, coordinators, debug harness | 5 |
+| `src/Resources` | config, images, localisation | none |
+
+Where new code goes: a UIKit view in `Views`; a screen controller in its `Screens/<area>`; a TD mapping in
+`TDLibClient` or `Wire`; a pure value in `Wire/Types` or `Model`; a geometry rule in `Screens/Chat/Layout`.
 
 ## Limits
 

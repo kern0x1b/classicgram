@@ -12,7 +12,7 @@ declare module "uigen" {
   export interface ScreenContract {
     content?: Record<string, ContentType | { list: "item" }>;
     item?: Record<string, ContentType>;
-    load?: { bridge: string; failed?: unknown };
+    load?: { bridge: string };
     save?: { args?: string[]; bridge: string; failure?: unknown; guard?: unknown; success?: unknown };
     derived?: Record<string, { args?: string[]; bridge: string }>;
     sheets?: Record<string, { args?: string[]; bridge: string }>;
@@ -23,15 +23,6 @@ declare module "uigen" {
   }
   export interface ActivityIndicatorProps extends CommonProps {
     animating?: boolean;
-  }
-  export interface AvatarPickerProps extends CommonProps {
-    addCaption?: TextValue;
-    height?: number;
-    image: unknown;
-    onPick: EventValue;
-    photoCaption?: TextValue;
-    placeholder?: "profile" | "generic";
-    sources: Record<string, unknown>;
   }
   export interface BarProps extends CommonProps {
     height: number;
@@ -44,15 +35,16 @@ declare module "uigen" {
   }
   export interface CellProps extends CommonProps {
     accessory?: "none" | "disclosure" | "switch" | "checkmark" | "avatar" | "link" | "choice";
+    align?: "center";
     badge?: number;
     busy?: boolean;
-    chatId?: number;
+    hiddenWhen?: boolean;
     copy?: boolean;
     current?: number;
     destructive?: boolean;
     detail?: TextValue;
     detailLines?: number;
-    detailStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
+    detailStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     detailTone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     disclosed?: boolean;
     enabled?: boolean;
@@ -72,10 +64,9 @@ declare module "uigen" {
     subtitle?: TextValue;
     title: TextValue;
     titleLines?: number;
-    titleStyle?: "default" | "system" | "bold17" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
+    titleStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
     trailing?: TextValue;
-    userId?: number;
     value?: boolean;
   }
   export interface CheckmarkProps extends CommonProps {
@@ -125,31 +116,15 @@ declare module "uigen" {
     onLongPress?: EventValue;
     onPress?: EventValue;
   }
-  export interface ProfileHeaderProps extends CommonProps {
-    badge?: TextValue;
-    badgeAnimation?: unknown;
-    badgeImage?: unknown;
-    badgeTone?: "normal" | "accent" | "danger";
-    chat?: boolean;
-    chatId?: number;
-    detail?: TextValue;
-    height?: number;
-    onAvatarPress?: EventValue;
-    onPhotoOpen?: EventValue;
-    onStatusPress?: EventValue;
-    ring?: boolean;
-    status?: TextValue;
-    statusDate?: number;
-    title: TextValue;
-    userId?: number;
-    variant: "user" | "group";
-  }
   export interface ScreenProps extends CommonProps {
+    background?: "clear";
+    rebuildsOnWidthChange?: boolean;
     bottomButton?: Record<string, unknown>;
     closesWithDone?: boolean;
     copied?: TextValue;
     editable?: boolean;
     editableLeft?: boolean;
+    editableEnabled?: boolean;
     emptyState?: Record<string, unknown>;
     fidelity?: TextValue;
     footerHeight?: number;
@@ -157,11 +132,14 @@ declare module "uigen" {
     leftItem?: Record<string, unknown>;
     leftItems?: ReadonlyArray<Record<string, unknown>>;
     onRefresh?: EventValue;
+    onEditingEnd?: EventValue;
+    busy?: boolean;
     plainWhen?: boolean;
     revealsChecked?: boolean;
     rightItem?: Record<string, unknown>;
     rightItems?: ReadonlyArray<Record<string, unknown>>;
     tableHeader?: Record<string, unknown>;
+    tableFooter?: Record<string, unknown>;
     tableStyle?: "grouped" | "plain";
     title: TextValue;
   }
@@ -177,7 +155,9 @@ declare module "uigen" {
     editingHeaderGap?: number;
     footer?: TextValue;
     footerPositive?: boolean;
+    footerNegative?: boolean;
     hasMore?: boolean;
+    retryWhen?: boolean;
     header?: TextValue;
     headerSlot?: Record<string, unknown>;
     id?: string;
@@ -223,6 +203,7 @@ declare module "uigen" {
     numberOfLines?: number;
   }
   export interface TextInputProps extends CommonProps {
+    capitalization?: "none" | "words" | "sentences" | "all";
     debounce?: number;
     disabled?: boolean;
     email?: boolean;
@@ -234,6 +215,7 @@ declare module "uigen" {
     maxLength?: number;
     multiline?: boolean;
     numeric?: boolean;
+    onBlur?: EventValue;
     onChangeText?: EventValue;
     onDebounce?: EventValue;
     onFocus?: EventValue;
@@ -250,6 +232,7 @@ declare module "uigen" {
     returns?: "next" | "done";
     sanitize?: "username" | "phone";
     secure?: boolean;
+    textStyle?: "default" | "system" | "bold17" | "bold15" | "bold14" | "regular15" | "regular12" | "regular16" | "regular24" | "regular28";
     title?: TextValue;
     titleColumn?: boolean;
     tone?: "normal" | "primary" | "muted" | "accent" | "info" | "destructive" | "disabled";
@@ -258,7 +241,6 @@ declare module "uigen" {
   export interface ViewProps extends CommonProps {
   }
   export const ActivityIndicator: (props: ActivityIndicatorProps) => JSX.Element;
-  export const AvatarPicker: (props: AvatarPickerProps) => JSX.Element;
   export const Bar: (props: BarProps) => JSX.Element;
   export const Button: (props: ButtonProps) => JSX.Element;
   export const Cell: (props: CellProps) => JSX.Element;
@@ -270,7 +252,6 @@ declare module "uigen" {
   export const Map: (props: MapProps) => JSX.Element;
   export const PhotoViewer: (props: PhotoViewerProps) => JSX.Element;
   export const Pressable: (props: PressableProps) => JSX.Element;
-  export const ProfileHeader: (props: ProfileHeaderProps) => JSX.Element;
   export const Screen: (props: ScreenProps) => JSX.Element;
   export const ScrollView: (props: ScrollViewProps) => JSX.Element;
   export const SearchBar: (props: SearchBarProps) => JSX.Element;
@@ -286,7 +267,6 @@ declare module "uigen" {
     export interface Element {}
     export interface IntrinsicElements {
       ActivityIndicator: ActivityIndicatorProps;
-      AvatarPicker: AvatarPickerProps;
       Bar: BarProps;
       Button: ButtonProps;
       Cell: CellProps;
@@ -298,7 +278,6 @@ declare module "uigen" {
       Map: MapProps;
       PhotoViewer: PhotoViewerProps;
       Pressable: PressableProps;
-      ProfileHeader: ProfileHeaderProps;
       Screen: ScreenProps;
       ScrollView: ScrollViewProps;
       SearchBar: SearchBarProps;

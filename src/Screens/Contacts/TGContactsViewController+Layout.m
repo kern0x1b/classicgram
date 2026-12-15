@@ -21,32 +21,10 @@
 	background.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	self.tableView.backgroundView = background;
 
-	self.emptyPlaceholder = [[UIView alloc] initWithFrame:
+	self.emptyPlaceholder = [[TGEmptyStateView alloc] initWithFrame:
 			CGRectMake(0, 0, background.bounds.size.width, 70)];
 	self.emptyPlaceholder.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
-	self.emptyPlaceholder.backgroundColor = [UIColor clearColor];
 	self.emptyPlaceholder.hidden = YES;
-
-	UIColor *placeholderColour = [[TGTheme shared] emptyStateColour];
-
-	self.emptyTitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyTitleLabel.backgroundColor = [UIColor clearColor];
-	self.emptyTitleLabel.font = [UIFont boldSystemFontOfSize:14];
-	self.emptyTitleLabel.textColor = placeholderColour;
-	self.emptyTitleLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyTitleLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.5f];
-	self.emptyTitleLabel.shadowOffset = CGSizeMake(0, 1);
-	[self.emptyPlaceholder addSubview:self.emptyTitleLabel];
-
-	self.emptyHelpLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyHelpLabel.backgroundColor = [UIColor clearColor];
-	self.emptyHelpLabel.font = [UIFont systemFontOfSize:14];
-	self.emptyHelpLabel.textColor = placeholderColour;
-	self.emptyHelpLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyHelpLabel.numberOfLines = 0;
-	self.emptyHelpLabel.shadowColor = [UIColor colorWithWhite:1.0f alpha:0.5f];
-	self.emptyHelpLabel.shadowOffset = CGSizeMake(0, 1);
-	[self.emptyPlaceholder addSubview:self.emptyHelpLabel];
 
 	[background addSubview:self.emptyPlaceholder];
 }
@@ -65,29 +43,14 @@
 	}
 
 	CGFloat width = self.emptyPlaceholder.bounds.size.width;
-	CGFloat helpWidth = MIN(260.0f, MAX(160.0f, width - 40.0f));
-
-	self.emptyTitleLabel.text = TGStr_ChatList_Search_NoResults();
-	CGSize titleSize = [self.emptyTitleLabel.text sizeWithFont:self.emptyTitleLabel.font];
-	self.emptyTitleLabel.frame = CGRectMake(0, 0, width, titleSize.height);
-
-	self.emptyHelpLabel.text = TGStr_Contacts_Search_NoResults();
-	CGSize helpSize = [self.emptyHelpLabel.text sizeWithFont:self.emptyHelpLabel.font
-										   constrainedToSize:CGSizeMake(helpWidth, 1000)
-											   lineBreakMode:NSLineBreakByWordWrapping];
-	self.emptyHelpLabel.frame = CGRectMake((CGFloat)(int)((width - helpWidth) / 2), 26,
-		helpWidth, helpSize.height);
+	self.emptyPlaceholder.titleLabel.text = TGStr_ChatList_Search_NoResults();
+	self.emptyPlaceholder.bodyLabel.text = TGStr_Contacts_Search_NoResults();
 
 	self.tableView.scrollEnabled = noResults;
-	CGFloat totalHeight = 26 + helpSize.height;
 	UIView *host = self.emptyPlaceholder.superview;
-	CGFloat hostHeight = host ? host.bounds.size.height : totalHeight;
-	CGRect frame = self.emptyPlaceholder.frame;
-	frame.size.height = totalHeight;
-	frame.origin.y = (CGFloat)(int)((hostHeight - totalHeight) / 2) - 40;
-	if (frame.origin.y < 0)
-		frame.origin.y = 0;
-	self.emptyPlaceholder.frame = frame;
+	CGRect bounds = host ? host.bounds : self.emptyPlaceholder.bounds;
+	bounds.origin.y -= 40;
+	[self.emptyPlaceholder centerInBounds:bounds width:width];
 	self.emptyPlaceholder.hidden = NO;
 }
 
@@ -101,32 +64,36 @@
 	UIButton *allowButton = (UIButton *)[self.phonebookAccessOverlay viewWithTag:500];
 
 	CGSize overlaySize = self.phonebookAccessOverlay.bounds.size;
-	container.frame = CGRectMake((CGFloat)(int)((overlaySize.width - 40) / 2),
-		(CGFloat)(int)((overlaySize.height - 4) / 2), 40, 4);
-	CGFloat containerWidth = container.frame.size.width;
-	CGFloat additionalOffset = ([UIScreen mainScreen].bounds.size.height > 480.5f) ? -20 : -15;
+	CGFloat iconTop = 0;
+	CGFloat titleTop = 103;
+	CGFloat subtitleTop = 154;
 
 	CGSize iconSize = iconView.image ? iconView.image.size : CGSizeZero;
-	iconView.frame = CGRectMake((CGFloat)(int)((containerWidth - iconSize.width) / 2),
-		-113 + additionalOffset, iconSize.width, iconSize.height);
-
 	CGFloat textLimit = MAX(200.0f, overlaySize.width - 55.0f);
 	CGSize titleSize = [titleLabel sizeThatFits:CGSizeMake(MIN(420.0f, textLimit), 1000)];
-	titleLabel.frame = CGRectMake((CGFloat)(int)((containerWidth - titleSize.width) / 2),
-		-10 + additionalOffset, titleSize.width, titleSize.height);
-
 	CGSize subtitleSize = [subtitleLabel sizeThatFits:
 			CGSizeMake(MIN(340.0f, textLimit * 210.0f / 265.0f), 1000)];
-	subtitleLabel.frame = CGRectMake((CGFloat)(int)((containerWidth - subtitleSize.width) / 2),
-		41 + additionalOffset, subtitleSize.width, subtitleSize.height);
-
+	CGFloat blockHeight = subtitleTop + subtitleSize.height;
+	CGSize buttonSize = CGSizeZero;
 	if (allowButton) {
 		CGSize buttonTextSize = [[allowButton titleForState:UIControlStateNormal]
 			sizeWithFont:allowButton.titleLabel.font];
-		CGFloat buttonWidth = buttonTextSize.width + 40;
-		allowButton.frame = CGRectMake((CGFloat)(int)((containerWidth - buttonWidth) / 2),
-			CGRectGetMaxY(subtitleLabel.frame) + 20, buttonWidth, 40);
+		buttonSize = CGSizeMake(buttonTextSize.width + 40, 40);
+		blockHeight += 20 + buttonSize.height;
 	}
+
+	container.frame = CGRectMake(0, (CGFloat)(int)((overlaySize.height - blockHeight) / 2),
+		overlaySize.width, blockHeight);
+	CGFloat width = overlaySize.width;
+	iconView.frame = CGRectMake((CGFloat)(int)((width - iconSize.width) / 2),
+		iconTop, iconSize.width, iconSize.height);
+	titleLabel.frame = CGRectMake((CGFloat)(int)((width - titleSize.width) / 2),
+		titleTop, titleSize.width, titleSize.height);
+	subtitleLabel.frame = CGRectMake((CGFloat)(int)((width - subtitleSize.width) / 2),
+		subtitleTop, subtitleSize.width, subtitleSize.height);
+	if (allowButton)
+		allowButton.frame = CGRectMake((CGFloat)(int)((width - buttonSize.width) / 2),
+			CGRectGetMaxY(subtitleLabel.frame) + 20, buttonSize.width, buttonSize.height);
 }
 
 - (UILabel *)buildPhonebookAccessSubtitleLabelAskingForAccess:(BOOL)askingForAccess {
@@ -143,7 +110,7 @@
 	subtitleLabel.shadowOffset = CGSizeMake(0, 1);
 	subtitleLabel.numberOfLines = 0;
 	subtitleLabel.textAlignment = NSTextAlignmentCenter;
-	if (!askingForAccess && [UILabel instancesRespondToSelector:@selector(setAttributedText:)]) {
+	if (!askingForAccess) {
 		NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
 			initWithString:body
 				attributes:@{NSFontAttributeName : [UIFont systemFontOfSize:bodySize],

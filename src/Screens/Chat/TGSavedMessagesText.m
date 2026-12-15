@@ -7,23 +7,26 @@
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
 
-NSString *TGSavedFilterForScope(NSInteger scope) {
+TDSearchMessagesFilter *TGSavedFilterForScope(NSInteger scope) {
 	switch (scope) {
-		case 1:
-			return @"searchMessagesFilterPhotoAndVideo";
-		case 2:
-			return @"searchMessagesFilterDocument";
-		case 3:
-			return @"searchMessagesFilterAudio";
-		case 4:
-			return @"searchMessagesFilterUrl";
-		default:
+		case 0:
 			return nil;
+		case 1:
+			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
+		case 2:
+			return [[TDSearchMessagesFilterDocument alloc] init];
+		case 3:
+			return [[TDSearchMessagesFilterAudio alloc] init];
+		case 4:
+			return [[TDSearchMessagesFilterUrl alloc] init];
 	}
+	return nil;
 }
 
 NSString *TGSavedEmptyTitleForScope(NSInteger scope) {
 	switch (scope) {
+		case 0:
+			return TGStr_Chat_SavedMessages_NoSavedMessages();
 		case 1:
 			return TGStr_Chat_SavedMessages_NoMedia();
 		case 2:
@@ -32,13 +35,14 @@ NSString *TGSavedEmptyTitleForScope(NSInteger scope) {
 			return TGStr_Chat_SavedMessages_NoMusic();
 		case 4:
 			return TGStr_Chat_SavedMessages_NoLinks();
-		default:
-			return TGStr_Chat_SavedMessages_NoSavedMessages();
 	}
+	return TGStr_Chat_SavedMessages_NoSavedMessages();
 }
 
 NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 	switch (scope) {
+		case 0:
+			return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 		case 1:
 			return TGStr_Chat_SavedMessages_NoMediaText();
 		case 2:
@@ -47,29 +51,26 @@ NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 			return TGStr_Chat_SavedMessages_NoMusicText();
 		case 4:
 			return TGStr_Chat_SavedMessages_NoLinksText();
-		default:
-			return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 	}
+	return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 }
 
-NSString *TGSavedKindLabel(NSString *kind) {
-	if (![kind isKindOfClass:NSString.class])
-		return nil;
-	if ([kind isEqualToString:@"messagePhoto"])
+NSString *TGSavedKindLabel(TDMessageContentKind kind) {
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return TGStr_Message_VideoMessage();
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"messageAudio"])
+	if (kind == TDMessageContentKindMessageAudio)
 		return TGStr_SharedMedia_CategoryOther();
-	if ([kind isEqualToString:@"messageDocument"])
+	if (kind == TDMessageContentKindMessageDocument)
 		return TGStr_Message_File();
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"messageSticker"])
+	if (kind == TDMessageContentKindMessageSticker)
 		return TGStr_Message_Sticker();
 	return TGMessageKindLabel(kind);
 }

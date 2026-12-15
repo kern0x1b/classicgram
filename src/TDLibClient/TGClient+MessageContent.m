@@ -15,22 +15,17 @@
 #import "TGStringTruncation.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGClient+TDSenders.h"
-
-static NSArray *TGMCArray(id value) {
-	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
 
 static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }
 
 TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId]);
 }
 
 TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
-	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId].jsonRepresentation);
+	return TGTypedEntityMake(offset, length, [[TDTextEntityTypeMentionName alloc] initWithUserId:userId]);
 }
 
 @implementation TGClient (MessageContent)
@@ -185,7 +180,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)editMessageWithMarkdown:(int64_t)messageId
 						 inChat:(int64_t)chatId
 						   text:(NSString *)text
-			 linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+			 linkPreviewOptions:(TDLinkPreviewOptions *)linkPreviewOptions
 					 completion:(void (^)(BOOL))completion {
 	__weak TGClient *weakSelf = self;
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
@@ -195,7 +190,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				completion(NO);
 			return;
 		}
-		TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMCDefaultLinkPreviewOptions();
+		TDLinkPreviewOptions *preview = linkPreviewOptions ?: TGMCDefaultLinkPreviewOptions();
 		TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:formatted
 															linkPreviewOptions:preview
 																	clearDraft:NO];
@@ -239,130 +234,11 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					inChat:(int64_t)chatId
 				completion:(void (^)(BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
-		completion:^(NSDictionary *result) {
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
 				return;
-			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
+			completion(!error && TGMCHasMediaInfo(message));
 		}];
-}
-
-- (NSString *)placeholderTextForContentKind:(NSString *)kind {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
-		case TDMessageContentKindMessageExpiredPhoto:
-			return TGStr_Message_ImageExpired();
-		case TDMessageContentKindMessageExpiredVideo:
-			return TGStr_Message_VideoExpired();
-		case TDMessageContentKindMessageExpiredVoiceNote:
-			return TGStr_Message_VoiceMessageExpired();
-		case TDMessageContentKindMessageExpiredVideoNote:
-			return TGStr_Message_VideoMessageExpired();
-		case TDMessageContentKindMessageBotInvite: case TDMessageContentKindMessageTonConnectRequest: case TDMessageContentKindMessageTonWalletTransfer: case TDMessageContentKindMessageUnpaidMessagesAllowedByLink: case TDMessageContentKindMessageUpgradedGiftOnChainPurchaseOffer: case TDMessageContentKindMessageWidget: case TDMessageContentKindMessageUnsupported:
-			return TGStr_Conversation_UnsupportedMediaPlaceholder();
-		case TDMessageContentKindMessageText:
-		case TDMessageContentKindMessageRichMessage:
-		case TDMessageContentKindMessageAnimation:
-		case TDMessageContentKindMessageAudio:
-		case TDMessageContentKindMessageDocument:
-		case TDMessageContentKindMessagePaidMedia:
-		case TDMessageContentKindMessagePhoto:
-		case TDMessageContentKindMessageSticker:
-		case TDMessageContentKindMessageVideo:
-		case TDMessageContentKindMessageVideoNote:
-		case TDMessageContentKindMessageVoiceNote:
-		case TDMessageContentKindMessageLiveLocation:
-		case TDMessageContentKindMessageLocation:
-		case TDMessageContentKindMessageVenue:
-		case TDMessageContentKindMessageContact:
-		case TDMessageContentKindMessageAnimatedEmoji:
-		case TDMessageContentKindMessageDice:
-		case TDMessageContentKindMessageGame:
-		case TDMessageContentKindMessagePoll:
-		case TDMessageContentKindMessageStakeDice:
-		case TDMessageContentKindMessageStory:
-		case TDMessageContentKindMessageChecklist:
-		case TDMessageContentKindMessageInvoice:
-		case TDMessageContentKindMessageCall:
-		case TDMessageContentKindMessageGroupCall:
-		case TDMessageContentKindMessageVideoChatScheduled:
-		case TDMessageContentKindMessageVideoChatStarted:
-		case TDMessageContentKindMessageVideoChatEnded:
-		case TDMessageContentKindMessageInviteVideoChatParticipants:
-		case TDMessageContentKindMessagePollOptionAdded:
-		case TDMessageContentKindMessagePollOptionDeleted:
-		case TDMessageContentKindMessageBasicGroupChatCreate:
-		case TDMessageContentKindMessageSupergroupChatCreate:
-		case TDMessageContentKindMessageChatChangeTitle:
-		case TDMessageContentKindMessageChatChangePhoto:
-		case TDMessageContentKindMessageChatDeletePhoto:
-		case TDMessageContentKindMessageChatOwnerLeft:
-		case TDMessageContentKindMessageChatOwnerChanged:
-		case TDMessageContentKindMessageChatHasProtectedContentToggled:
-		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
-		case TDMessageContentKindMessageChatAddMembers:
-		case TDMessageContentKindMessageChatJoinByLink:
-		case TDMessageContentKindMessageChatJoinByRequest:
-		case TDMessageContentKindMessageChatJoinFromCommunity:
-		case TDMessageContentKindMessageChatDeleteMember:
-		case TDMessageContentKindMessageChatAddedToCommunity:
-		case TDMessageContentKindMessageChatRemovedFromCommunity:
-		case TDMessageContentKindMessageChatUpgradeTo:
-		case TDMessageContentKindMessageChatUpgradeFrom:
-		case TDMessageContentKindMessagePinMessage:
-		case TDMessageContentKindMessageScreenshotTaken:
-		case TDMessageContentKindMessageChatSetBackground:
-		case TDMessageContentKindMessageChatSetTheme:
-		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
-		case TDMessageContentKindMessageChatBoost:
-		case TDMessageContentKindMessageForumTopicCreated:
-		case TDMessageContentKindMessageForumTopicEdited:
-		case TDMessageContentKindMessageForumTopicIsClosedToggled:
-		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
-		case TDMessageContentKindMessageSuggestProfilePhoto:
-		case TDMessageContentKindMessageSuggestBirthdate:
-		case TDMessageContentKindMessageCustomServiceAction:
-		case TDMessageContentKindMessageGameScore:
-		case TDMessageContentKindMessageManagedBotCreated:
-		case TDMessageContentKindMessagePaymentSuccessful:
-		case TDMessageContentKindMessagePaymentSuccessfulBot:
-		case TDMessageContentKindMessagePaymentRefunded:
-		case TDMessageContentKindMessageGiftedPremium:
-		case TDMessageContentKindMessagePremiumGiftCode:
-		case TDMessageContentKindMessageGiveawayCreated:
-		case TDMessageContentKindMessageGiveaway:
-		case TDMessageContentKindMessageGiveawayCompleted:
-		case TDMessageContentKindMessageGiveawayWinners:
-		case TDMessageContentKindMessageGiftedStars:
-		case TDMessageContentKindMessageGiftedGrams:
-		case TDMessageContentKindMessageGiveawayPrizeStars:
-		case TDMessageContentKindMessageGift:
-		case TDMessageContentKindMessageUpgradedGift:
-		case TDMessageContentKindMessageRefundedUpgradedGift:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
-		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
-		case TDMessageContentKindMessagePaidMessagesRefunded:
-		case TDMessageContentKindMessagePaidMessagePriceChanged:
-		case TDMessageContentKindMessageDirectMessagePriceChanged:
-		case TDMessageContentKindMessageChecklistTasksDone:
-		case TDMessageContentKindMessageChecklistTasksAdded:
-		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
-		case TDMessageContentKindMessageSuggestedPostApproved:
-		case TDMessageContentKindMessageSuggestedPostDeclined:
-		case TDMessageContentKindMessageSuggestedPostPaid:
-		case TDMessageContentKindMessageSuggestedPostRefunded:
-		case TDMessageContentKindMessageContactRegistered:
-		case TDMessageContentKindMessageUsersShared:
-		case TDMessageContentKindMessageChatShared:
-		case TDMessageContentKindMessageBotWriteAccessAllowed:
-		case TDMessageContentKindMessageWebAppDataSent:
-		case TDMessageContentKindMessageWebAppDataReceived:
-		case TDMessageContentKindMessagePassportDataSent:
-		case TDMessageContentKindMessagePassportDataReceived:
-		case TDMessageContentKindMessageProximityAlertTriggered:
-		case TDMessageContentKindUnknown:
-			break;
-	}
-	return nil;
 }
 
 #pragma mark - sending media
@@ -373,7 +249,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				 longitude:(double)longitude
 					toChat:(int64_t)chatId
 				   replyTo:(int64_t)replyToId
-				   options:(NSDictionary *)options {
+				   options:(NSDictionary *)options
+				completion:(void (^)(TDMessage *message, TDError *error))completion {
 	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
 	TDVenue *venue = [[TDVenue alloc] initWithLocation:location
 												 title:title
@@ -388,7 +265,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				 savedTopic:0
 					replyTo:replyToId
 					options:options
-				 completion:nil];
+				 completion:completion];
 }
 
 - (void)sendLiveLocationWithLatitude:(double)latitude

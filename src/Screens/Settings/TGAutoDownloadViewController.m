@@ -1,13 +1,13 @@
 #import "TGAutoDownloadViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAutoDownloadListBridge.h"
-#import "TGAutoDownloadFields.h"
+#import "TGAutoDownloadRow.h"
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
 #import "TGPreferences.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 
 static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDownloadSettings *settings, BOOL useLess) {
@@ -35,14 +35,14 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 }
 
 - (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([TGAutoDownloadPresets networkKinds], nil);
+	completion([TGAutoDownloadRow rowsForNetworkKinds:[TGAutoDownloadPresets networkKinds]], nil);
 }
 
-- (void)selectModel:(NSString *)kind {
-	[self openNetworkKind:kind];
+- (void)selectModel:(TGAutoDownloadRow *)row {
+	[self openNetworkKind:row.networkKind];
 }
 
-- (void)openNetworkKind:(NSString *)kind {
+- (void)openNetworkKind:(TDNetworkTypeKind)kind {
 	[self.navigationController pushViewController:[[TGAutoDownloadKindViewController alloc] initWithNetworkKind:kind] animated:YES];
 }
 
@@ -63,15 +63,13 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 			return;
 		[TGPreferences setUseLessDataForCalls:previous];
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), nil);
 	}];
 }
 
 - (void)writeLessCallData:(BOOL)useLess completion:(void (^)(TDError *error))completion {
-	NSArray *kinds = @[ @"wifi", @"mobile", @"roaming", @"other" ];
+	NSArray *kinds = @[ @(TDNetworkTypeKindNetworkTypeWiFi), @(TDNetworkTypeKindNetworkTypeMobile),
+			@(TDNetworkTypeKindNetworkTypeMobileRoaming), @(TDNetworkTypeKindNetworkTypeOther) ];
 	__block NSUInteger remaining = kinds.count;
 	__block TDError *firstError = nil;
 	void (^finishOne)(TDError *) = ^(TDError *error) {
@@ -84,8 +82,8 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 			completion(firstError);
 	};
 
-	for (NSString *kind in kinds) {
-		TDNetworkType *type = TGAutoDownloadNetworkTypeNamed(kind);
+	for (NSNumber *kind in kinds) {
+		TDNetworkType *type = TGAutoDownloadNetworkType((TDNetworkTypeKind)kind.integerValue);
 		TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:type];
 		if (stored) {
 			[TGSettingsService setAutoDownloadSettings:TGAutoDownloadSettingsWithLessCallData(stored, useLess)
@@ -93,7 +91,7 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 											completion:finishOne];
 			continue;
 		}
-		[TGSettingsService autoDownloadPresetNamed:@"medium"
+		[TGSettingsService autoDownloadPreset:TGAutoDownloadPresetMedium
 										completion:^(TDAutoDownloadSettings *preset, TDError *error) {
 			if (!preset) {
 				finishOne(error);

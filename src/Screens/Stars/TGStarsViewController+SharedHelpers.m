@@ -5,7 +5,6 @@
 #import "TGLocalization.h"
 #import "TDError.h"
 #import "TGFriendlyError.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGContactsService.h"
 #import "TGStarsService.h"
@@ -85,10 +84,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Stars_Balance() message:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (balance < price) {
@@ -122,8 +118,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 									   return;
 								   handler(text);
 							   }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	UITextField *field = [alert textFieldAtIndex:0];
 	if (numeric)
 		field.keyboardType = UIKeyboardTypeNumberPad;
@@ -155,8 +150,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 									   return;
 								   handler(password);
 							   }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStyleSecureTextInput;
+	alert.alertViewStyle = UIAlertViewStyleSecureTextInput;
 	[alert show];
 }
 

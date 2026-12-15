@@ -1,0 +1,18 @@
+#import "{{name}}Models.h"
+{{#imports}}
+#import "{{.}}"
+{{/imports}}
+
+@implementation {{name}}Models
+{{#properties}}
+
+@synthesize {{name}} = _{{name}};
+
+- (void)set{{Name}}:(NSArray *)value {
+	for (id item in value)
+		NSAssert([item isKindOfClass:[{{model}} class]], @"{{name}} takes {{model}} models");
+	_{{name}} = [value copy];
+}
+{{/properties}}
+
+@end

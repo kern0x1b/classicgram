@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TGAutoDownloadSettings.h", "TGArchiveChatListSettings.h", "TGAuthState.h", "TGClient.h"},
         "addSavedNotificationSoundAtPath:completion:",
         "authState",
         "available",
@@ -68,8 +69,8 @@ function facade()
         "setAutoDownloadSettings:forNetwork:completion:",
         "autoDownloadSettingsForNetwork:",
         "forgetAutoDownloadSettingsMirror",
-        "autoDownloadPresetNamed:completion:",
-        "applyAutoDownloadPresetNamed:toNetworks:completion:",
+        "autoDownloadPreset:completion:",
+        "applyAutoDownloadPreset:toNetworks:completion:",
         "installedBackgroundsForDarkTheme:completion:",
         "setDefaultBackgroundId:blurred:moving:forDarkTheme:completion:",
         "setDefaultBackground:blurred:forDarkTheme:completion:",

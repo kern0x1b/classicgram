@@ -1,127 +1,7 @@
 #import "TGLottieView.h"
 #import "TGPerfLogging.h"
 #import "TGNotificationCatalog.h"
-#include <zlib.h>
-
-#pragma mark - gunzip
-
-static NSData *TGGunzip(NSData *input) {
-	if (!input.length)
-		return nil;
-
-	z_stream stream;
-	memset(&stream, 0, sizeof(stream));
-	stream.next_in = (Bytef *)input.bytes;
-	stream.avail_in = (uInt)input.length;
-
-	if (inflateInit2(&stream, 15 + 32) != Z_OK)
-		return nil;
-
-	NSMutableData *out = [NSMutableData dataWithLength:input.length * 8];
-	int status;
-	do {
-		if (stream.total_out >= out.length)
-			[out increaseLengthBy:input.length * 4];
-		stream.next_out = (Bytef *)out.mutableBytes + stream.total_out;
-		stream.avail_out = (uInt)(out.length - stream.total_out);
-		status = inflate(&stream, Z_SYNC_FLUSH);
-	} while (status == Z_OK);
-
-	inflateEnd(&stream);
-	if (status != Z_STREAM_END)
-		return nil;
-
-	[out setLength:stream.total_out];
-	return out;
-}
-
-#pragma mark - keyframed values
-
-static NSArray *TGNumbers(id v) {
-	if ([v isKindOfClass:NSArray.class])
-		return v;
-	if ([v isKindOfClass:NSNumber.class])
-		return @[ v ];
-	return nil;
-}
-
-static NSArray *TGValueAt(NSDictionary *prop, double frame, NSMapTable *cursors) {
-	if (![prop isKindOfClass:NSDictionary.class])
-		return nil;
-
-	id k = prop[@"k"];
-	if (!k)
-		return nil;
-
-	if (![k isKindOfClass:NSArray.class] ||
-		![[k firstObject] isKindOfClass:NSDictionary.class])
-		return TGNumbers(k);
-
-	NSArray *keys = k;
-	NSInteger count = keys.count;
-	NSInteger start = 0;
-
-	NSNumber *cached = cursors ? [cursors objectForKey:prop] : nil;
-	if (cached) {
-		NSInteger idx = cached.unsignedIntegerValue;
-		if (idx < count) {
-			NSDictionary *kf = keys[idx];
-			if ([kf isKindOfClass:NSDictionary.class] && [kf[@"t"] doubleValue] <= frame)
-				start = idx;
-		}
-	}
-
-	NSDictionary *before = nil, *after = nil;
-	NSInteger beforeIdx = 0;
-
-	for (NSInteger i = start; i < count; i++) {
-		NSDictionary *kf = keys[i];
-		if (![kf isKindOfClass:NSDictionary.class])
-			continue;
-		double t = [kf[@"t"] doubleValue];
-		if (t <= frame) {
-			before = kf;
-			beforeIdx = i;
-		} else {
-			after = kf;
-			break;
-		}
-	}
-
-	if (cursors && before)
-		[cursors setObject:@(beforeIdx) forKey:prop];
-
-	if (!before)
-		return TGNumbers([[keys firstObject] objectForKey:@"s"]);
-	if (!after)
-		return TGNumbers(before[@"s"] ?: before[@"e"]);
-
-	NSArray *from = TGNumbers(before[@"s"]);
-	NSArray *to = TGNumbers(before[@"e"] ?: after[@"s"]);
-	if (!from || !to)
-		return from ?: to;
-
-	double t0 = [before[@"t"] doubleValue];
-	double t1 = [after[@"t"] doubleValue];
-	double p = (t1 > t0) ? (frame - t0) / (t1 - t0) : 0.0;
-	if (p < 0)
-		p = 0;
-	if (p > 1)
-		p = 1;
-
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:from.count];
-	for (NSInteger i = 0; i < from.count; i++) {
-		double a = [from[i] doubleValue];
-		double b = (i < to.count) ? [to[i] doubleValue] : a;
-		[out addObject:@(a + (b - a) * p)];
-	}
-	return out;
-}
-
-static double TGScalarAt(NSDictionary *prop, double frame, double fallback, NSMapTable *cursors) {
-	NSArray *v = TGValueAt(prop, frame, cursors);
-	return v.count ? [v[0] doubleValue] : fallback;
-}
+#import "TGLottieAnimation.h"
 
 #pragma mark - view
 
@@ -132,6 +12,8 @@ static double TGScalarAt(NSDictionary *prop, double frame, double fallback, NSMa
 @interface TGLottieTimerProxy : NSObject
 @property (nonatomic, weak) TGLottieView *target;
 @end
+
+static const NSTimeInterval kLottieFrameInterval = 1.0 / 20.0;
 
 @implementation TGLottieTimerProxy
 - (void)tick:(NSTimer *)timer {
@@ -160,108 +42,6 @@ static double TGScalarAt(NSDictionary *prop, double frame, double fallback, NSMa
 @property (nonatomic, strong) id didEnterBackgroundObserverToken;
 @property (nonatomic, strong) id willEnterForegroundObserverToken;
 @end
-
-static dispatch_queue_t TGLottieParseQueue(void) {
-	static dispatch_queue_t queue = NULL;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		queue = dispatch_queue_create("com.kern0x1b.telegram.lottie.parse", DISPATCH_QUEUE_SERIAL);
-	});
-	return queue;
-}
-
-static NSDictionary *TGLottieParseFile(NSString *path) {
-	NSData *raw = [NSData dataWithContentsOfFile:path];
-	if (!raw.length)
-		return nil;
-
-	NSData *json = TGGunzip(raw);
-	if (!json.length)
-		json = raw;
-
-	NSError *err = nil;
-	id parsed = [NSJSONSerialization JSONObjectWithData:json options:0 error:&err];
-	if (![parsed isKindOfClass:NSDictionary.class]) {
-		NSLog(@"TGLottie: bad JSON: %@", err);
-		return nil;
-	}
-	NSDictionary *anim = parsed;
-
-	NSArray *layers = anim[@"layers"];
-	if (![layers isKindOfClass:NSArray.class])
-		layers = nil;
-
-	CGSize canvas = CGSizeMake([anim[@"w"] doubleValue], [anim[@"h"] doubleValue]);
-	if (layers.count == 0 || canvas.width <= 0 || canvas.height <= 0)
-		return nil;
-
-	NSMutableDictionary *byIndex = [NSMutableDictionary dictionary];
-	for (NSDictionary *layer in layers) {
-		if (![layer isKindOfClass:NSDictionary.class])
-			continue;
-		id ind = layer[@"ind"];
-		if ([ind isKindOfClass:NSNumber.class])
-			byIndex[ind] = layer;
-	}
-
-	return @{@"reversed" : [[layers reverseObjectEnumerator] allObjects],
-		@"byIndex" : byIndex,
-		@"ip" : @([anim[@"ip"] doubleValue]),
-		@"op" : @([anim[@"op"] doubleValue]),
-		@"fr" : @([anim[@"fr"] doubleValue]),
-		@"w" : @(canvas.width),
-		@"h" : @(canvas.height)};
-}
-
-static void TGLottieGradientColourAt(NSArray *stops, NSInteger stopCount,
-	CGFloat at, CGFloat *out) {
-	CGFloat firstAt = [stops[0] doubleValue];
-	if (at <= firstAt) {
-		for (NSInteger c = 0; c < 3; c++)
-			out[c] = [stops[1 + c] doubleValue];
-		return;
-	}
-	for (NSInteger i = 1; i < stopCount; i++) {
-		CGFloat here = [stops[i * 4] doubleValue];
-		if (at > here)
-			continue;
-		CGFloat before = [stops[(i - 1) * 4] doubleValue];
-		CGFloat span = here - before;
-		CGFloat t = span > 0.0001 ? (at - before) / span : 0;
-		for (NSInteger c = 0; c < 3; c++) {
-			CGFloat from = [stops[(i - 1) * 4 + 1 + c] doubleValue];
-			CGFloat to = [stops[i * 4 + 1 + c] doubleValue];
-			out[c] = from + (to - from) * t;
-		}
-		return;
-	}
-	for (NSInteger c = 0; c < 3; c++)
-		out[c] = [stops[(stopCount - 1) * 4 + 1 + c] doubleValue];
-}
-
-static CGFloat TGLottieGradientAlphaAt(NSArray *stops, NSInteger stopCount,
-	NSInteger transparencyStops, CGFloat at) {
-	if (transparencyStops <= 0)
-		return 1.0;
-
-	NSInteger base = stopCount * 4;
-	CGFloat firstAt = [stops[base] doubleValue];
-	if (at <= firstAt)
-		return [stops[base + 1] doubleValue];
-
-	for (NSInteger i = 1; i < transparencyStops; i++) {
-		CGFloat here = [stops[base + i * 2] doubleValue];
-		if (at > here)
-			continue;
-		CGFloat before = [stops[base + (i - 1) * 2] doubleValue];
-		CGFloat span = here - before;
-		CGFloat t = span > 0.0001 ? (at - before) / span : 0;
-		CGFloat from = [stops[base + (i - 1) * 2 + 1] doubleValue];
-		CGFloat to = [stops[base + i * 2 + 1] doubleValue];
-		return from + (to - from) * t;
-	}
-	return [stops[base + (transparencyStops - 1) * 2 + 1] doubleValue];
-}
 
 enum { kLottieGradientMaxStops = 16 };
 static const CFIndex kLottieBezierCacheLimit = 2048;
@@ -401,16 +181,13 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 	self.pendingPath = wanted;
 
 	__weak TGLottieView *weakSelf = self;
-	dispatch_async(TGLottieParseQueue(), ^{
-		NSDictionary *animation = TGLottieParseFile(wanted);
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGLottieView *strongSelf = weakSelf;
-			if (!strongSelf || ![wanted isEqualToString:strongSelf.pendingPath])
-				return;
-			strongSelf.pendingPath = nil;
-			[strongSelf applyAnimation:animation path:wanted];
-		});
-	});
+	[TGLottieAnimation loadFileAtPath:wanted completion:^(TGLottieAnimation *animation) {
+		TGLottieView *strongSelf = weakSelf;
+		if (!strongSelf || ![wanted isEqualToString:strongSelf.pendingPath])
+			return;
+		strongSelf.pendingPath = nil;
+		[strongSelf applyAnimation:animation path:wanted];
+	}];
 
 	[self clearContents];
 	return YES;
@@ -421,24 +198,19 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 	self.layer.contents = nil;
 }
 
-- (void)applyAnimation:(NSDictionary *)animation path:(NSString *)path {
+- (void)applyAnimation:(TGLottieAnimation *)animation path:(NSString *)path {
 	if (!animation) {
 		[self clearContents];
 		return;
 	}
 
-	double ip = [animation[@"ip"] doubleValue];
-	double op = [animation[@"op"] doubleValue];
-	double fr = [animation[@"fr"] doubleValue];
-
-	self.reversedLayers = animation[@"reversed"];
-	self.layersByIndex = animation[@"byIndex"];
-	self.inPoint = ip;
-	self.outPoint = (op > ip) ? op : (ip + 1.0);
-	self.frameRate = (fr > 0.0) ? fr : 60.0;
-	self.canvas = CGSizeMake([animation[@"w"] doubleValue],
-		[animation[@"h"] doubleValue]);
-	self.currentFrame = ip;
+	self.reversedLayers = animation.reversedLayers;
+	self.layersByIndex = animation.layersByIndex;
+	self.inPoint = animation.inPoint;
+	self.outPoint = animation.outPoint;
+	self.frameRate = animation.frameRate;
+	self.canvas = animation.canvas;
+	self.currentFrame = animation.inPoint;
 	self.loaded = YES;
 	_frameIndex = 0;
 	_frameCount = (NSInteger)ceil((self.outPoint - self.inPoint) / [self frameStep]);
@@ -476,7 +248,7 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 		TGLottieTimerProxy *proxy = [[TGLottieTimerProxy alloc] init];
 		proxy.target = self;
 
-		self.timer = [NSTimer timerWithTimeInterval:1.0 / 20.0
+		self.timer = [NSTimer timerWithTimeInterval:kLottieFrameInterval
 											 target:proxy
 										   selector:@selector(tick:)
 										   userInfo:nil
@@ -712,11 +484,11 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 	if (![ks isKindOfClass:NSDictionary.class])
 		return;
 
-	NSArray *pos = TGValueAt(ks[@"p"], frame, _kfCursors);
-	NSArray *anchor = TGValueAt(ks[@"a"], frame, _kfCursors);
-	NSArray *scale = TGValueAt(ks[@"s"], frame, _kfCursors);
-	double rotation = TGScalarAt(ks[@"r"], frame, 0, _kfCursors);
-	double opacity = TGScalarAt(ks[@"o"], frame, 100, _kfCursors);
+	NSArray *pos = TGLottieValueAt(ks[@"p"], frame, _kfCursors);
+	NSArray *anchor = TGLottieValueAt(ks[@"a"], frame, _kfCursors);
+	NSArray *scale = TGLottieValueAt(ks[@"s"], frame, _kfCursors);
+	double rotation = TGLottieScalarAt(ks[@"r"], frame, 0, _kfCursors);
+	double opacity = TGLottieScalarAt(ks[@"o"], frame, 100, _kfCursors);
 
 	if (pos.count >= 2)
 		CGContextTranslateCTM(ctx, [pos[0] doubleValue], [pos[1] doubleValue]);
@@ -787,8 +559,8 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 			[self appendBezier:shape[@"ks"] atFrame:frame toPath:path];
 
 		} else if ([ty isEqualToString:@"el"]) {
-			NSArray *p = TGValueAt(shape[@"p"], frame, _kfCursors);
-			NSArray *s = TGValueAt(shape[@"s"], frame, _kfCursors);
+			NSArray *p = TGLottieValueAt(shape[@"p"], frame, _kfCursors);
+			NSArray *s = TGLottieValueAt(shape[@"s"], frame, _kfCursors);
 			if (p.count >= 2 && s.count >= 2) {
 				CGRect r = CGRectMake([p[0] doubleValue] - [s[0] doubleValue] / 2,
 					[p[1] doubleValue] - [s[1] doubleValue] / 2,
@@ -797,9 +569,9 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 			}
 
 		} else if ([ty isEqualToString:@"rc"]) {
-			NSArray *p = TGValueAt(shape[@"p"], frame, _kfCursors);
-			NSArray *s = TGValueAt(shape[@"s"], frame, _kfCursors);
-			double radius = TGScalarAt(shape[@"r"], frame, 0, _kfCursors);
+			NSArray *p = TGLottieValueAt(shape[@"p"], frame, _kfCursors);
+			NSArray *s = TGLottieValueAt(shape[@"s"], frame, _kfCursors);
+			double radius = TGLottieScalarAt(shape[@"r"], frame, 0, _kfCursors);
 			if (p.count >= 2 && s.count >= 2) {
 				CGRect r = CGRectMake([p[0] doubleValue] - [s[0] doubleValue] / 2,
 					[p[1] doubleValue] - [s[1] doubleValue] / 2,
@@ -924,11 +696,11 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 - (void)fillPath:(CGPathRef)path withShape:(NSDictionary *)shape
 		 atFrame:(double)frame
 	   inContext:(CGContextRef)ctx {
-	NSArray *c = TGValueAt(shape[@"c"], frame, _kfCursors);
+	NSArray *c = TGLottieValueAt(shape[@"c"], frame, _kfCursors);
 	if (c.count < 3 || CGPathIsEmpty(path))
 		return;
 
-	double alpha = TGScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
+	double alpha = TGLottieScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
 	if (alpha <= 0.0)
 		return;
 	if (alpha > 1.0)
@@ -956,16 +728,16 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 		return;
 
 	NSInteger stopCount = [gradient[@"p"] integerValue];
-	NSArray *stops = TGValueAt(gradient[@"k"], frame, _kfCursors);
+	NSArray *stops = TGLottieValueAt(gradient[@"k"], frame, _kfCursors);
 	if (stopCount < 2 || stops.count < (NSUInteger)(stopCount * 4))
 		return;
 
-	NSArray *start = TGValueAt(shape[@"s"], frame, _kfCursors);
-	NSArray *end = TGValueAt(shape[@"e"], frame, _kfCursors);
+	NSArray *start = TGLottieValueAt(shape[@"s"], frame, _kfCursors);
+	NSArray *end = TGLottieValueAt(shape[@"e"], frame, _kfCursors);
 	if (start.count < 2 || end.count < 2)
 		return;
 
-	double alpha = TGScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
+	double alpha = TGLottieScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
 	if (alpha <= 0.0)
 		return;
 	if (alpha > 1.0)
@@ -1033,12 +805,12 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 - (void)strokePath:(CGPathRef)path withShape:(NSDictionary *)shape
 		   atFrame:(double)frame
 		 inContext:(CGContextRef)ctx {
-	NSArray *c = TGValueAt(shape[@"c"], frame, _kfCursors);
+	NSArray *c = TGLottieValueAt(shape[@"c"], frame, _kfCursors);
 	if (c.count < 3 || CGPathIsEmpty(path))
 		return;
 
-	double alpha = TGScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
-	double width = TGScalarAt(shape[@"w"], frame, 1, _kfCursors);
+	double alpha = TGLottieScalarAt(shape[@"o"], frame, 100, _kfCursors) / 100.0;
+	double width = TGLottieScalarAt(shape[@"w"], frame, 1, _kfCursors);
 	if (alpha <= 0.0 || width <= 0.0)
 		return;
 	if (alpha > 1.0)
@@ -1070,7 +842,7 @@ static void TGLottieFrameCacheGiveBack(size_t bytes) {
 			CGContextSetLineJoin(ctx, kCGLineJoinMiter);
 			break;
 	}
-	double miter = TGScalarAt(shape[@"ml"], frame, 0, _kfCursors);
+	double miter = TGLottieScalarAt(shape[@"ml"], frame, 0, _kfCursors);
 	if (miter > 0)
 		CGContextSetMiterLimit(ctx, miter);
 	CGContextAddPath(ctx, path);

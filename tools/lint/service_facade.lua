@@ -20,6 +20,7 @@ local CLIENT = [==[
 
 @property (nonatomic, readonly) NSDictionary *me;
 @property (nonatomic, readonly, getter=isFrozen) BOOL isFrozen;
+@property (nonatomic, assign) BOOL hasLiveShare;
 
 @end
 ]==]
@@ -115,6 +116,25 @@ function self_test()
     tree.ensure(option, "a generated sender resolves through as: " .. (problem or ""))
     tree.ensure(render(option):find("[[TGClient shared] tdGetOptionWithName:name completion:completion];", 1, true),
         "a generated sender is forwarded under its own selector")
+
+    local live = methods_of({{"hasLiveShare", writable = true}})
+    tree.ensure(#live == 2 and live[1].selector == "hasLiveShare" and live[2].selector == "setHasLiveShare:",
+        "a writable property is exposed as its getter and a setter, in that order")
+    local live_text = render(live)
+    tree.ensure(live_text:find("+ (BOOL)hasLiveShare {\n\treturn [[TGClient shared] hasLiveShare];\n}", 1, true),
+        "the getter of a writable property is forwarded as a read")
+    tree.ensure(live_text:find("+ (void)setHasLiveShare:(BOOL)value {\n\t[TGClient shared].hasLiveShare = value;\n}", 1, true),
+        "the setter of a writable property is forwarded as an assignment to the shared client")
+    tree.ensure(refusal({{"me", writable = true}}):find("read-only", 1, true),
+        "a writable entry on a read-only property is refused")
+    tree.ensure(refusal({{"isFrozen", writable = true}}):find("custom getter", 1, true),
+        "a writable entry on a property with a custom getter is refused")
+    tree.ensure(refusal({{"savedMessagesChatId", writable = true}}):find("needs a property", 1, true),
+        "a writable entry on a method is refused")
+    tree.ensure(refusal({{"hasLiveShare", writable = true, as = "live:"}}):find("neither pin nor as", 1, true),
+        "a writable entry takes no as, so the setter name cannot be chosen twice")
+    tree.ensure(refusal({"hasLiveShare", {"hasLiveShare", writable = true}}):find("exposed twice", 1, true),
+        "a writable property that is also listed as a getter is refused as exposed twice")
 
     print("lint-service-facade: self-test passed")
 end

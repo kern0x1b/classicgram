@@ -5,7 +5,6 @@
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -16,12 +15,10 @@
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
 #import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
-#import "TGStoryTextViewController.h"
 
 #import "TGStoryContactPicker.h"
 #import "TGStoryViewersViewController.h"
@@ -69,11 +66,11 @@
 }
 
 + (UIViewController *)myStoriesController {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return nil;
 	TGStoryMenuViewController *menu = [[TGStoryMenuViewController alloc] init];
-	menu.chatId = TGStoryChatId(me, @"id");
+	menu.chatId = me.identifier;
 	menu.title = TGStr_Settings_MyStories();
 	return menu;
 }
@@ -141,10 +138,10 @@
 }
 
 - (BOOL)isOwnStory {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return NO;
-	return TGStoryChatId(me, @"id") == _chatId;
+	return me.identifier == _chatId;
 }
 
 - (TDStory *)currentStory {

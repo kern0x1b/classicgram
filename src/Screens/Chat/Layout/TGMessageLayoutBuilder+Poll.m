@@ -1,12 +1,11 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGPollContent.h"
 #import "TGPollOption.h"
-#import "TGTheme.h"
 
-static const CGFloat kPollRow = 30.0f;
 static const CGFloat kPollBottomPad = 18.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
@@ -53,19 +52,19 @@ TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
 	NSInteger optionCount = MIN(options.count, (NSInteger)kMessageLayoutMaxRows);
 	for (NSInteger i = 0; i < optionCount; i++) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kPollRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutPollRow),
 			.index = (uint16_t)i,
 			.kind = TGMessageLayoutRowPollOption,
 		};
-		y += kPollRow;
+		y += kMessageLayoutPollRow;
 	}
 	if (canAdd && computed.repeatedRowCount < kMessageLayoutMaxRows) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
-			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kPollRow),
+			.frame = CGRectMake(kMessageLayoutPadH, y, width - 2 * kMessageLayoutPadH, kMessageLayoutPollRow),
 			.index = 0,
 			.kind = TGMessageLayoutRowPollAdd,
 		};
-		y += kPollRow;
+		y += kMessageLayoutPollRow;
 	}
 	if (canRetract && computed.repeatedRowCount < kMessageLayoutMaxRows) {
 		computed.repeatedRows[computed.repeatedRowCount++] = (TGMessageLayoutRepeatedRow){
@@ -92,7 +91,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, y, width, kMessageLayoutPadH, NO, NO);
+		item, context, y, width, kMessageLayoutPadH, NO, NO);
 	CGFloat bottomPad = reactions.present ? reactions.height : kPollBottomPad;
 	CGFloat bubbleH = y + bottomPad;
 
@@ -108,8 +107,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildPoll(TGMessageItem *item,
 		computed.bubbleCornerRadius = 0;
 		computed.bubbleBorderWidth = 0;
 	} else {
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 		computed.parts |= TGMessageLayoutPartTail;
 		computed.row.tail = outgoing
 			? CGRectMake(x + width - 1, bubbleH - 10, 6, 10)

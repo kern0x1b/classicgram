@@ -1,6 +1,6 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Calls.h"
-#import "TGCall.h"
+#import "TGCallRtcServer.h"
 #import "TGCallHistoryItem.h"
 #import "TGCallProblem.h"
 #import "TGClient+Private.h"
@@ -8,7 +8,7 @@
 #import "TDLib.h"
 
 static TDCallProtocol *TGCallProtocolObject(void) {
-	return [[TDCallProtocol alloc] initWithUdpP2p:YES udpReflector:YES minLayer:65 maxLayer:[TGCall maxLayer] libraryVersions:[TGCall libraryVersions]];
+	return [[TDCallProtocol alloc] initWithUdpP2p:YES udpReflector:YES minLayer:65 maxLayer:[TGCallRtcServer maxLayer] libraryVersions:[TGCallRtcServer libraryVersions]];
 }
 
 @implementation TGClient (Calls)
@@ -93,11 +93,8 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 		  problems:(NSArray *)problems
 		completion:(void (^)(TDError *error))completion {
 	NSMutableArray *encoded = [NSMutableArray array];
-	for (NSString *name in problems) {
-		TDCallProblem *problem = TGCallProblemForName(name);
-		if (problem)
-			[encoded addObject:problem];
-	}
+	for (NSNumber *kind in problems)
+		[encoded addObject:TGCallProblemForKind((TGCallProblemKind)kind.integerValue)];
 	NSInteger clamped = rating < 1 ? 1 : (rating > 5 ? 5 : rating);
 
 	[self sendFunction:[[TDSendCallRating alloc] initWithCallId:[[TDInputCallDiscarded alloc] initWithCallId:callId]

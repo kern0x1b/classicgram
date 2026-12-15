@@ -1,12 +1,15 @@
 #import "TDLib.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGGroupPublicLinkListBridge.h"
+#import "TGGroupPublicLinkModels.h"
 #import "TGPublicChatRowModel.h"
+#import "TGPublicChatEntry.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
 #import "TGGroupService.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGChatService.h"
 
@@ -20,6 +23,7 @@
 @property (nonatomic, copy) NSString *checkedUsername;
 @property (nonatomic, assign) BOOL channel;
 @property (nonatomic, assign) BOOL checkOk;
+@property (nonatomic, assign) BOOL statusFailed;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, assign) NSInteger checkGeneration;
 @property (nonatomic, strong) NSArray *publicChats;
@@ -45,16 +49,15 @@
 
 - (NSArray *)publicChatModels {
 	NSMutableArray *models = [NSMutableArray arrayWithCapacity:self.publicChats.count];
-	for (id entry in self.publicChats) {
-		NSDictionary *chat = [entry isKindOfClass:[NSDictionary class]] ? entry : nil;
-		if (chat)
-			[models addObject:[TGPublicChatRowModel modelWithChat:chat]];
-	}
+	for (TGPublicChatEntry *entry in self.publicChats)
+		[models addObject:[TGPublicChatRowModel modelWithChat:entry]];
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self publicChatModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGGroupPublicLinkModels *container, NSError *error))completion {
+	TGGroupPublicLinkModels *container = [[TGGroupPublicLinkModels alloc] init];
+	container.models = [self publicChatModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGPublicChatRowModel *)model {
@@ -99,6 +102,7 @@
 - (void)setLinkName:(NSString *)name {
 	_linkName = [name copy];
 	self.checkOk = NO;
+	self.statusFailed = NO;
 	self.checkedUsername = nil;
 	if (name.length == 0)
 		self.statusText = [self helpText];
@@ -128,6 +132,7 @@
 	TDCheckChatUsernameResultKind kind = error ? TDCheckChatUsernameResultKindUnknown : result.kind;
 	if (![name isEqualToString:self.linkName])
 		return;
+	self.statusFailed = NO;
 	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultOk) {
 		self.checkOk = YES;
 		self.checkedUsername = name;
@@ -161,7 +166,7 @@
 
 - (void)loadCreatedPublicChats {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatService createdPublicChatsWithCompletion:^(NSArray<TGPublicChatEntry *> *chats, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf || error)
 			return;
@@ -200,12 +205,11 @@
 - (void)confirmRevokeUsernameForOtherChatAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.publicChats.count)
 		return;
-	id entry = [self.publicChats objectAtIndex:(NSUInteger)row];
-	NSDictionary *chat = [entry isKindOfClass:NSDictionary.class] ? entry : nil;
-	int64_t otherChatId = [chat[@"id"] longLongValue];
+	TGPublicChatEntry *chat = [self.publicChats objectAtIndex:(NSUInteger)row];
+	int64_t otherChatId = chat.chatId;
 	if (!otherChatId)
 		return;
-	NSString *title = TGMembersString(chat, @"title");
+	NSString *title = chat.title;
 
 	[self.tableView endEditing:YES];
 	__weak typeof(self) weakSelf = self;
@@ -230,11 +234,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[strongSelf showFormError:error];
 			return;
 		}
 		NSMutableArray *chats = [strongSelf.publicChats mutableCopy];
@@ -249,6 +249,14 @@
 			[strongSelf refreshModels];
 		}
 	}];
+}
+
+- (void)showFormError:(TDError *)error {
+	self.checkOk = NO;
+	self.checkedUsername = nil;
+	self.statusFailed = YES;
+	self.statusText = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+	[self refreshScreen];
 }
 
 - (void)save {
@@ -270,12 +278,7 @@
 			return;
 		strongSelf.saving = NO;
 		if (error) {
-			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGStr_Login_UnknownError()
-									   delegate:nil
-							  cancelButtonTitle:TGStr_Common_OK()
-							  otherButtonTitles:nil] show];
+			[strongSelf showFormError:error];
 			return;
 		}
 		if (strongSelf.onChanged)

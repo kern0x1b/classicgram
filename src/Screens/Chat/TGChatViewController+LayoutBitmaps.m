@@ -1,7 +1,9 @@
 #import "TGChatViewController.h"
+#import "TDLib.h"
+#import "TGEmojiLabel.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatRowText.h"
 #import "TGMessageRowCell.h"
-#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGBubbleCellBase.h"
 #import "TGQuoteBadgeView.h"
@@ -43,7 +45,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m {
 	TGLinkPreviewPresentation *preview = [self previewFor:m];
-	BOOL isRichMessage = [m.message.content.typeName isEqualToString:@"messageRichMessage"];
+	BOOL isRichMessage = [m.message.content isKindOfClass:TDMessageRichMessage.class];
 	if (!preview)
 		return;
 	if (!isRichMessage && !preview.url.length)
@@ -69,7 +71,11 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.linkPreview.onOpenMedia = nil;
 	} else {
 		TGLinkPreviewPresentation *capturedPreview = preview;
-		cell.linkPreview.onOpen = ^(NSString *url) { [weakSelf openLink:url]; };
+		__weak UIView *weakPreview = cell.linkPreview;
+		cell.linkPreview.onOpen = ^(NSString *url) {
+			UIView *preview = weakPreview;
+			[weakSelf openLink:url anchorRect:preview.bounds anchorView:preview];
+		};
 		cell.linkPreview.onInstantView = ^(NSString *url) { [weakSelf openInstantView:url]; };
 		cell.linkPreview.onOpenMedia = capturedPreview.photoFileId
 			? ^(NSString *unusedUrl) {
@@ -111,7 +117,7 @@ static UIColor *TGBitmapDiscColour(void) {
 		cell.fileStatus.discColour = TGBitmapDiscColour();
 		cell.fileStatus.glyphColour = [UIColor whiteColor];
 		cell.fileStatus.extensionText = nil;
-		[cell.fileStatus setKind:[self mediaStatusKindFor:m state:state]
+		[cell.fileStatus setKind:TGMediaStatusKindForMessage(m, state)
 						progress:[state[@"progress"] floatValue]];
 	}
 }
@@ -133,9 +139,9 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureFileBitmapsForCell:(TGFileBubbleCell *)cell message:(TGMessagePresentation *)m {
 	TGTheme *theme = [TGTheme shared];
-	NSString *kind = m.kind;
-	BOOL isContact = [kind isEqualToString:@"messageContact"];
-	BOOL isAudio = [kind isEqualToString:@"messageAudio"];
+	TDMessageContentKind kind = m.kind;
+	BOOL isContact = kind == TDMessageContentKindMessageContact;
+	BOOL isAudio = kind == TDMessageContentKindMessageAudio;
 	BOOL mine = m.message.isOutgoing;
 	BOOL hasThumb = [self fileCellShowsThumbnailFor:m];
 

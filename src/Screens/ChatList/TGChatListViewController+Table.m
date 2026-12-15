@@ -1,10 +1,15 @@
+#import "TGDatePickerSheet.h"
 #import "TGClient+ChatState.h"
+#import "TGChatManagementService.h"
 #import "TGClient+TDSenders.h"
 #import "TGChatDerivation.h"
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
+#import "TGChatListChoice.h"
 #import "TGClient+ChatManagement.h"
 #import "TDError.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+Table.h"
 #import "RootViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -20,9 +25,6 @@
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
-#import "TGSwipeGestureRecognizer.h"
-#import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGAlertView.h"
@@ -45,6 +47,7 @@
 }
 
 - (void)showActionsForChatAtIndexPath:(NSIndexPath *)path {
+	[self anchorSheetToRowAtIndexPath:path];
 	if (self.searchResults || self.tableView.editing || self.multiSelecting)
 		return;
 
@@ -59,10 +62,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsUnread() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:marked];
@@ -100,6 +100,7 @@
 										  toView:self.navigationController.view];
 
 	self.menuPoint = where;
+	self.menuRowRect = [self.tableView convertRect:rect toView:self.navigationController.view];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger choice, NSString *title) {
@@ -191,15 +192,11 @@
 		}
 		NSMutableArray *items = [NSMutableArray array];
 		NSMutableArray *ids = [NSMutableArray array];
-		for (id entry in (TGReplyArray(reply))) {
-			NSDictionary *list = TGReplyDictionary(entry);
-			if (![list[@"list"] isKindOfClass:[NSNumber class]])
-				continue;
-			NSInteger listId = [list[@"list"] integerValue];
+		for (TGChatListChoice *choice in reply) {
+			TGChatListId listId = choice.listId;
 			if (listId == TGChatListMain || listId == TGChatListArchive)
 				continue;
-			[items addObject:@{@"title" : (TGReplyString(list[@"title"])
-									   ?: TGStr_ChatListFolder_DefaultTitle()),
+			[items addObject:@{@"title" : choice.title,
 				@"icon" : @"folder"}];
 			[ids addObject:@(listId)];
 		}
@@ -221,10 +218,7 @@
 								  return;
 							  tail.actionChat = nil;
 							  if (error) {
-								  [TGSnackbar showInView:tail.navigationController.view
-													text:TGStr_ChatList_Context_AddToFolderFailed()
-												 seconds:2
-												onCommit:nil];
+								  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_AddToFolder() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								  return;
 							  }
 							  [tail reload];
@@ -242,13 +236,11 @@
 
 	NSMutableArray *items = [NSMutableArray array];
 	NSMutableArray *ids = [NSMutableArray array];
-	for (id entry in folders) {
-		NSDictionary *folder = TGReplyDictionary(entry);
-		NSInteger listId = [folder[@"id"] integerValue];
+	for (TDChatFolderInfo *folder in folders) {
+		NSInteger listId = folder.identifier;
 		if (!listId)
 			continue;
-		[items addObject:@{@"title" : (TGReplyString(folder[@"title"])
-								   ?: TGStr_ChatListFolder_DefaultTitle()),
+		[items addObject:@{@"title" : TGChatFolderTitle(folder),
 			@"icon" : @"folder"}];
 		[ids addObject:@(listId)];
 	}
@@ -290,10 +282,7 @@
 			if (!innerSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:innerSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-						   seconds:2
-						  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_SaveFolder() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[innerSelf reload];
@@ -310,10 +299,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_ChatList_Context_PinFailed()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -325,10 +311,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_MarkAsReadFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MarkAsRead() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -510,79 +493,19 @@
 }
 
 - (void)askCustomMuteForChat:(int64_t)chatId {
-	if (self.mutePickerPanel)
-		return;
-	self.chatPendingCustomMute = chatId;
-
-	UIView *rootView = self.navigationController.view;
-	CGRect b = rootView.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor colorWithWhite:0.85f alpha:1.0f];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth |
-		UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissMutePicker)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-							 target:self
-							 action:@selector(commitMutePicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeCountDownTimer;
-	picker.minuteInterval = 5;
-	picker.countDownDuration = 12 * 3600;
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.mutePicker = picker;
-	self.mutePickerPanel = panel;
-
-	[rootView addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight,
-			b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissMutePicker {
-	UIView *panel = self.mutePickerPanel;
-	self.chatPendingCustomMute = 0;
-	if (!panel)
-		return;
-	self.mutePickerPanel = nil;
-	self.mutePicker = nil;
-	CGRect gone = panel.frame;
-	gone.origin.y = panel.superview.bounds.size.height;
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = gone;
-	} completion:^(BOOL finished) {
-		[panel removeFromSuperview];
-	}];
-}
-
-- (void)commitMutePicker {
-	int64_t chatId = self.chatPendingCustomMute;
-	NSInteger value = (NSInteger)self.mutePicker.countDownDuration;
-	[self dismissMutePicker];
-	if (!chatId || value <= 0)
-		return;
-	self.actionChat = nil;
-	[self setChat:chatId muteForSeconds:value];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeCountDownTimer];
+	sheet.minuteInterval = 5;
+	sheet.countDownDuration = 12 * 3600;
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		NSInteger value = (NSInteger)picked.countDownDuration;
+		TGChatListViewController *strongSelf = weakSelf;
+		if (action != TGDatePickerSheetActionDone || !strongSelf || !chatId || value <= 0)
+			return;
+		strongSelf.actionChat = nil;
+		[strongSelf setChat:chatId muteForSeconds:value];
+	};
+	[sheet showFromRect:self.menuRowRect inView:self.navigationController.view];
 }
 
 - (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {
@@ -626,10 +549,7 @@
 			if (!strongSelf)
 				return;
 			if (error) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_ChatList_Context_ArchiveFailed()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Archive() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf reload];
@@ -674,10 +594,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_PinFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -742,29 +659,24 @@
 		seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [TGChatService deleteChat:chatId revoke:revoke completion:^(TDError *error) {
+					  [TGChatManagementService deleteChat:chatId revoke:revoke completion:^(TDError *error) {
 						  TGChatListViewController *innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;
 						  [innerSelf.chatsPendingDeletion removeObject:pendingId];
 						  [innerSelf reload];
 						  if (error) {
-							  [TGSnackbar showInView:innerSelf.navigationController.view
-												text:TGStr_Login_UnknownError()
-											 seconds:2
-											onCommit:nil];
+							  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_DeleteChat() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 						  }
 					  }];
+				  }
+				  onUndo:^{
+					  TGChatListViewController *strongSelf = weakSelf;
+					  if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
+						  [strongSelf.chatsPendingDeletion removeObject:pendingId];
+						  [strongSelf refreshScreen];
+					  }
 				  }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatListViewController *strongSelf = weakSelf;
-			if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
-				[strongSelf.chatsPendingDeletion removeObject:pendingId];
-				[strongSelf refreshScreen];
-			}
-		});
 }
 
 @end

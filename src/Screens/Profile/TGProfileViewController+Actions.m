@@ -1,4 +1,6 @@
 #import "TDLib.h"
+#import "TGAutoDelete.h"
+#import "TGChatManagementService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"
@@ -14,7 +16,6 @@
 #import "TGProfileService.h"
 #import "TGChatService.h"
 #import "TGPrivacyService.h"
-#import "TGSnackbar.h"
 #import "TGFriendlyError.h"
 #import "TGContactsService.h"
 #import "TGSecretChatService.h"
@@ -32,7 +33,6 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>
@@ -47,49 +47,58 @@
 
 @implementation TGProfileViewController (Actions)
 
+- (void)anchorSheetToView:(UIView *)view {
+	self.sheetAnchorRect = [view convertRect:view.bounds toView:self.view];
+}
+
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier {
+	self.sheetAnchorRect = [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:self.view];
+}
+
 - (void)showMoreMenuFrom:(UIView *)tile {
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
 		if (!self.chatId || ![TGContactsService isSecretChat:self.chatId])
-			[items addObject:@{@"title" : TGStr_UserInfo_StartSecretChat(), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_StartSecretChat(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionStartSecretChat)}];
 		else
-			[items addObject:@{@"title" : TGStr_Profile_EncryptionKey(), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_Profile_EncryptionKey(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionEncryptionKey)}];
 	}
 	if (self.userId && self.contact) {
-		[items addObject:@{@"title" : TGStr_Profile_EditContact(), @"icon" : @"privacy"}];
-		[items addObject:@{@"title" : [self setCustomPhotoTitle], @"icon" : @"privacy"}];
-		[items addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Profile_EditContact(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionEditContact)}];
+		[items addObject:@{@"title" : [self setCustomPhotoTitle], @"icon" : @"privacy", @"action" : @(TGProfileMoreActionSetCustomPhoto)}];
+		[items addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionShareMyPhoneNumber)}];
 	}
 	if (!self.userId && self.chatId)
-		[items addObject:@{@"title" : TGStr_Report_Title_Group(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Report_Title_Group(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionReportGroup)}];
 	if (!self.userId && self.chatId && self.channelChat)
-		[items addObject:@{@"title" : TGStr_Premium_Limit_SimilarChatCount_Title(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Premium_Limit_SimilarChatCount_Title(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionSimilarChannels)}];
 	if (self.userId && [TGPreferenceFlags storiesEnabled])
-		[items addObject:@{@"title" : TGStr_PeerInfo_PaneStories(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_PaneStories(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionStories)}];
 	if (self.userId && self.recipientAcceptsGifts)
-		[items addObject:@{@"title" : TGStr_PeerInfo_Gifts_SendGift(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_Gifts_SendGift(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionSendGift)}];
 	if (self.userId && self.recipientAcceptsPremiumGift)
-		[items addObject:@{@"title" : TGStr_PeerInfo_GiftPremium(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_GiftPremium(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionGiftPremium)}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGStr_Profile_ExportVCard(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Profile_ExportVCard(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionExportVCard)}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGStr_ReportPeer_Report(), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_ReportPeer_Report(), @"icon" : @"privacy", @"action" : @(TGProfileMoreActionReportUser)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGStr_UserInfo_ChangeWallpaper(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_UserInfo_ChangeWallpaper(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionChangeWallpaper)}];
 	if (self.userId && self.chatId)
-		[items addObject:@{@"title" : TGStr_Conversation_Theme(), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Conversation_Theme(), @"icon" : @"chat", @"action" : @(TGProfileMoreActionTheme)}];
 	if (self.chatId && (self.userId || self.canEditChat))
 		[items addObject:@{@"title" : [NSString stringWithFormat:@"%@ (%@)",
 			TGStr_PeerInfo_AutoremoveMessages(),
-			[self autoDeleteMenuSubtitle]], @"icon" : @"delete"}];
+			[self autoDeleteMenuSubtitle]], @"icon" : @"delete", @"action" : @(TGProfileMoreActionAutoRemove)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : (self.translatable ? TGStr_PeerInfo_DisableAutoTranslate() : TGStr_PeerInfo_EnableAutoTranslate()), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : (self.translatable ? TGStr_PeerInfo_DisableAutoTranslate() : TGStr_PeerInfo_EnableAutoTranslate()), @"icon" : @"chat", @"action" : @(TGProfileMoreActionAutoTranslate)}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGStr_DialogList_ClearHistoryConfirmation(), @"icon" : @"delete"}];
+		[items addObject:@{@"title" : TGStr_DialogList_ClearHistoryConfirmation(), @"icon" : @"delete", @"action" : @(TGProfileMoreActionClearHistory)}];
 	if (self.userId)
 		[items addObject:@{@"title" : (self.blocked ? TGStr_Conversation_UnblockUser() : TGStr_Conversation_BlockUser()),
 			@"icon" : @"privacy",
-			@"destructive" : @YES}];
+			@"destructive" : @YES,
+			@"action" : @(TGProfileMoreActionBlockToggle)}];
 	if (!items.count)
 		return;
 
@@ -99,124 +108,90 @@
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
 				  onChoice:^(NSInteger index, NSString *title) {
-					  [weakSelf runMoreAction:title];
+					  if (index < 0 || index >= (NSInteger)items.count)
+						  return;
+					  [weakSelf runMoreAction:[items[(NSUInteger)index][@"action"] integerValue] anchor:tile];
 				  }];
 }
 
-- (void)runMoreAction:(NSString *)title {
-	if ([title isEqualToString:@"Add to contacts"]) {
-		if (!self.userId)
+- (void)runMoreAction:(TGProfileMoreAction)action anchor:(UIView *)anchor {
+	switch (action) {
+		case TGProfileMoreActionAddContact:
+			if (!self.userId)
+				return;
+			[self promptToAddContact];
 			return;
-		[self promptToAddContact];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Profile_EditContact()]) {
-		if (!self.userId)
+		case TGProfileMoreActionEditContact:
+			if (!self.userId)
+				return;
+			[self pushContactFormEditing:YES];
 			return;
-		[self pushContactFormEditing:YES];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Conversation_ShareMyPhoneNumber()]) {
-		if (!self.userId)
+		case TGProfileMoreActionShareMyPhoneNumber:
+			if (!self.userId)
+				return;
+			[self confirmShareMyPhoneNumber];
 			return;
-		[self confirmShareMyPhoneNumber];
-		return;
-	}
-
-	if ([title isEqualToString:[self setCustomPhotoTitle]]) {
-		[self showContactPhotoActions];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Report_Title_Group()]) {
-		self.reportChatId = self.chatId;
-		[self reportGroupWithOption:nil text:nil];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Premium_Limit_SimilarChatCount_Title()]) {
-		[self showSimilarChannels];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_ReportPeer_Report()]) {
-		[self reportUser];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_Gifts_SendGift()]) {
-		[self openGiftsPageOpeningCatalogue:YES];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_GiftPremium()]) {
-		if (!self.userId)
+		case TGProfileMoreActionSetCustomPhoto:
+			[self showContactPhotoActions];
 			return;
-		TGGiftPremiumViewController *gift = [[TGGiftPremiumViewController alloc]
-			initWithUserId:self.userId
-					  name:self.name];
-		[self.navigationController pushViewController:gift animated:YES];
-		return;
+		case TGProfileMoreActionReportGroup:
+			self.reportChatId = self.chatId;
+			[self reportGroupWithOption:nil text:nil];
+			return;
+		case TGProfileMoreActionSimilarChannels:
+			[self showSimilarChannels];
+			return;
+		case TGProfileMoreActionReportUser:
+			[self reportUser];
+			return;
+		case TGProfileMoreActionSendGift:
+			[self openGiftsPageOpeningCatalogue:YES];
+			return;
+		case TGProfileMoreActionGiftPremium: {
+			if (!self.userId)
+				return;
+			TGGiftPremiumViewController *gift = [[TGGiftPremiumViewController alloc]
+				initWithUserId:self.userId
+						  name:self.name];
+			[self.navigationController pushViewController:gift animated:YES];
+			return;
+		}
+		case TGProfileMoreActionStartSecretChat:
+			[self startSecretChat];
+			return;
+		case TGProfileMoreActionEncryptionKey:
+			[self openSecretChatInfo];
+			return;
+		case TGProfileMoreActionStories:
+			[self openStoriesList];
+			return;
+		case TGProfileMoreActionShareContact:
+			[self pushContactForwardPicker];
+			return;
+		case TGProfileMoreActionExportVCard:
+			[self exportContactVCard];
+			return;
+		case TGProfileMoreActionChangeWallpaper:
+			[self openChatBackground];
+			return;
+		case TGProfileMoreActionTheme:
+			[self openChatTheme];
+			return;
+		case TGProfileMoreActionAutoRemove:
+			[self showAutoDeleteActions];
+			return;
+		case TGProfileMoreActionAutoTranslate:
+			[self toggleChatTranslatable];
+			return;
+		case TGProfileMoreActionClearHistory:
+			[self confirmClearHistoryFromView:anchor];
+			return;
+		case TGProfileMoreActionBlockToggle:
+			if (!self.userId)
+				return;
+			[self toggleBlockedState];
+			return;
 	}
-
-	if ([title isEqualToString:TGStr_UserInfo_StartSecretChat()]) {
-		[self startSecretChat];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Profile_EncryptionKey()]) {
-		[self openSecretChatInfo];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_PaneStories()]) {
-		[self openStoriesList];
-		return;
-	}
-
-	if ([title isEqualToString:@"Share contact"]) {
-		[self pushContactForwardPicker];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Profile_ExportVCard()]) {
-		[self exportContactVCard];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_UserInfo_ChangeWallpaper()]) {
-		[self openChatBackground];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_Conversation_Theme()]) {
-		[self openChatTheme];
-		return;
-	}
-
-	if ([title hasPrefix:TGStr_PeerInfo_AutoremoveMessages()]) {
-		[self showAutoDeleteActions];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_PeerInfo_EnableAutoTranslate()] ||
-		[title isEqualToString:TGStr_PeerInfo_DisableAutoTranslate()]) {
-		[self toggleChatTranslatable];
-		return;
-	}
-
-	if ([title isEqualToString:TGStr_DialogList_ClearHistoryConfirmation()]) {
-		[self confirmClearHistory];
-		return;
-	}
-
-	if (!self.userId)
-		return;
-	if (![title isEqualToString:TGStr_Conversation_BlockUser()] && ![title isEqualToString:TGStr_Conversation_UnblockUser()])
-		return;
-	[self toggleBlockedState];
 }
 
 - (void)promptToAddContact {
@@ -292,10 +267,10 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 84;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
-- (void)confirmLeaveGroup {
+- (void)confirmLeaveGroupFromView:(UIView *)anchor {
 	if (self.chatOwner && self.chatId) {
 		__weak typeof(self) weakSelf = self;
 		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name, TDError *error) {
@@ -303,27 +278,27 @@
 				[weakSelf showToast:TGStr_Login_UnknownError()];
 				return;
 			}
-			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name];
+			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name fromView:anchor];
 		}];
 		return;
 	}
-	[self presentLeaveGroupConfirmationWithSuccessorName:nil];
+	[self presentLeaveGroupConfirmationWithSuccessorName:nil fromView:anchor];
 }
 
-- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name {
+- (void)presentLeaveGroupConfirmationWithSuccessorName:(NSString *)name fromView:(UIView *)anchor {
 	if (!name.length) {
 		[self leaveGroupConfirmed];
 		return;
 	}
-	NSString *message = TGStr_LeaveGroup_Text(name);
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
-	confirm.tag = 72;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_LeaveGroup_Text(name)
+							  destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+									fromRect:[anchor convertRect:anchor.bounds toView:self.view]
+										inView:self.view
+									completion:^{
+										[weakSelf leaveGroupConfirmed];
+									}
+									 cancelled:nil];
 }
 
 - (void)exportContactVCard {
@@ -401,7 +376,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 70;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showSecretAutoDeleteActions {
@@ -426,7 +401,7 @@
 }
 
 - (void)presentSecretAutoDeleteLadder {
-	NSArray *ladder = [TGClient autoDeleteLadder];
+	NSArray *ladder = [TGAutoDelete autoDeleteLadder];
 	NSMutableArray *titles = [NSMutableArray arrayWithCapacity:ladder.count];
 	for (NSDictionary *entry in ladder) {
 		NSString *title = [entry isKindOfClass:NSDictionary.class] ? entry[@"title"] : nil;
@@ -443,7 +418,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 106;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)toggleChatTranslatable {
@@ -460,7 +435,7 @@
 					}];
 }
 
-- (void)confirmClearHistory {
+- (void)confirmClearHistoryFromView:(UIView *)anchor {
 	BOOL isPrivate = self.chatId && [TGProfileService isChatPrivate:self.chatId];
 	BOOL isSecret = self.chatId && [TGContactsService isSecretChat:self.chatId];
 	int64_t savedMessagesChatId = [TGSettingsService savedMessagesChatId];
@@ -480,21 +455,22 @@
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 103;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:[anchor convertRect:anchor.bounds toView:self.view] inView:self.view];
 		return;
 	}
 
 	NSString *message = isSecret
 		? TGStr_PeerInfo_ClearConfirmationSecret()
 		: TGStr_PeerInfo_ClearConfirmationGroup();
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
-							 message:message
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 71;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:message
+							  destructiveTitle:TGStr_WebSearch_RecentSectionClear()
+									fromRect:[anchor convertRect:anchor.bounds toView:self.view]
+										inView:self.view
+									completion:^{
+										[weakSelf clearHistoryConfirmed:NO];
+									}
+									 cancelled:nil];
 }
 
 - (void)toggleBlockedState {
@@ -517,7 +493,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 101;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)confirmUnblockUser {
@@ -526,8 +502,8 @@
 	confirm = [confirm initWithTitle:nil
 							 message:TGStr_UserInfo_UnblockConfirmation(name)
 							delegate:self
-				   cancelButtonTitle:TGStr_Common_No()
-				   otherButtonTitles:TGStr_Common_Yes(), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_BlockedUsers_Unblock(), nil];
 	confirm.tag = 102;
 	[confirm show];
 }
@@ -545,34 +521,6 @@
 			[strongSelf showToast:(blocked ? TGStr_Toast_CouldNotBlockUser() : TGStr_Toast_CouldNotUnblockUser())];
 		}
 		[strongSelf refreshScreen];
-	}];
-}
-
-- (void)loadContactFlags {
-	if (!self.userId)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGContactsService userWithUserId:self.userId completion:^(TDUser *user, TDError *error) {
-		TGProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
-			return;
-		}
-		BOOL contact = user.isContact || user.isMutualContact;
-		NSString *note = nil;
-		if (user.isCloseFriend)
-			note = TGStr_Profile_ContactCloseFriend();
-		else if (user.isMutualContact)
-			note = TGStr_Profile_ContactMutualContact();
-		else if (user.isSupport)
-			note = TGStr_Profile_ContactTelegramSupport();
-		strongSelf.contact = contact;
-		strongSelf.contactRelation = note;
-		strongSelf.isBot = user.type.kind == TDUserTypeKindUserTypeBot;
-		strongSelf.restrictionReason = user.restrictionInfo.restrictionReason;
-		[strongSelf rebuildDetailRows];
 	}];
 }
 
@@ -609,11 +557,6 @@
 	if (sheet.tag == 89) {
 		if (index == 0)
 			[self convertToBroadcastGroup];
-		return;
-	}
-
-	if (sheet.tag == 92) {
-		[self runInviteLinkAction:[sheet buttonTitleAtIndex:index]];
 		return;
 	}
 
@@ -705,8 +648,8 @@
 }
 
 - (void)handleStoryPrivacySheetIndex:(NSInteger)index {
-	NSArray *values = @[ @"everyone", @"contacts", @"closeFriends" ];
-	if (index < 0 || index >= (NSInteger)values.count)
+	const TGStoryPrivacy values[] = { TGStoryPrivacyEveryone, TGStoryPrivacyContacts, TGStoryPrivacyCloseFriends };
+	if (index < 0 || index >= (NSInteger)(sizeof(values) / sizeof(values[0])))
 		return;
 	self.storyPrivacy = values[index];
 	[self askStoryCaption];
@@ -730,13 +673,12 @@
 - (void)handleDiscussionCandidateSheetIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.discussionCandidates.count)
 		return;
-	NSDictionary *chat = self.discussionCandidates[index];
-	NSString *ineligibility = chat[@"ineligibility"];
-	if ([ineligibility isKindOfClass:NSString.class] && ineligibility.length) {
-		[self showToast:[self discussionCandidateIneligibilityToast:ineligibility]];
+	TGDiscussionCandidate *chat = self.discussionCandidates[index];
+	if (chat.ineligibility != TGDiscussionIneligibilityNone) {
+		[self showToast:[self discussionCandidateIneligibilityToast:chat.ineligibility]];
 		return;
 	}
-	[self linkDiscussionChat:TGProfileInt64(chat[@"id"])];
+	[self linkDiscussionChat:chat.chatId];
 }
 
 - (void)applyAutoDeletePresetAtIndex:(NSInteger)index {
@@ -766,7 +708,7 @@
 }
 
 - (void)applySecretAutoDeletePresetAtIndex:(NSInteger)index {
-	NSArray *ladder = [TGClient autoDeleteLadder];
+	NSArray *ladder = [TGAutoDelete autoDeleteLadder];
 	if (index < 0 || index >= (NSInteger)ladder.count)
 		return;
 	NSDictionary *entry = ladder[(NSUInteger)index];
@@ -792,26 +734,12 @@
 			[strongSelf showToast:TGStr_Notification_MessageLifetimeRemovedOutgoing()];
 			return;
 		}
-		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGClient autoDeleteTitleForSeconds:seconds])];
+		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGAutoDelete autoDeleteTitleForSeconds:seconds])];
 	}];
 }
 
-- (void)runInviteLinkAction:(NSString *)pressed {
-	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
-		[UIPasteboard generalPasteboard].string = self.primaryInviteLink;
-		[self showToast:TGStr_InviteLink_InviteLinkCopiedText()];
-		return;
-	}
-	if ([pressed isEqualToString:TGStr_Profile_WhoJoined()]) {
-		[self openLinkJoins];
-		return;
-	}
-	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_RevokeLink()] && self.chatAdmin)
-		[self replacePrimaryInviteLink];
-}
-
 - (void)applySlowModePresetAtIndex:(NSInteger)index {
-	NSArray *presets = [TGProfileService slowModePresets];
+	NSArray *presets = [TGChatManagementService slowModePresets];
 	if (index < 0 || index >= (NSInteger)presets.count)
 		return;
 	id preset = presets[index];
@@ -819,7 +747,7 @@
 		? [preset integerValue]
 		: 0;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
+	[TGChatManagementService setSlowModeDelay:seconds forChat:self.chatId
 							completion:^(TDError *error) {
 								if (!error) {
 									weakSelf.slowModeDelayKnown = YES;
@@ -831,8 +759,6 @@
 }
 
 - (NSString *)textFromAlert:(UIAlertView *)alert {
-	if (![alert respondsToSelector:@selector(textFieldAtIndex:)])
-		return nil;
 	return TGProfileText([alert textFieldAtIndex:0].text);
 }
 
@@ -888,18 +814,12 @@
 		[self performShareMyPhoneNumber];
 		return;
 	}
-
-	if (alert.tag == 71 && self.chatId) {
-		[self clearHistoryConfirmed:NO];
-	} else if (alert.tag == 72 && self.chatId) {
-		[self leaveGroupConfirmed];
-	}
 }
 
 - (void)clearHistoryConfirmed:(BOOL)revoke {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
+	[TGChatManagementService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -916,7 +836,7 @@
 
 - (void)leaveGroupConfirmed {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:NO completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:NO completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -945,7 +865,7 @@
 	if (!title.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setTitle:title forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.name = title;
 			[weakSelf refreshScreen];

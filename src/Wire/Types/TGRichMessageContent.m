@@ -1,5 +1,11 @@
 #import "TGRichMessageContent.h"
 
+@interface TGRichMessageContent ()
+@property (nonatomic, readonly, copy) NSArray *rawBlocks;
+@property (nonatomic, readonly) BOOL fullView;
+@property (nonatomic, readonly) BOOL rightToLeft;
+@end
+
 @implementation TGRichMessageContent
 
 - (instancetype)initWithRawBlocks:(NSArray *)rawBlocks

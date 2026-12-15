@@ -1,5 +1,5 @@
 #import "tg_base64_tests.h"
-#import "../../src/TDLibClient/TGBase64.h"
+#import "../../src/Wire/Flatten/TGBase64.h"
 
 static NSData *TGBase64TestData(const char *text) {
 	return [NSData dataWithBytes:text length:strlen(text)];

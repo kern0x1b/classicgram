@@ -8,7 +8,6 @@
 
 @property (nonatomic, copy) void (^onPixelBuffer)(CVPixelBufferRef pixelBuffer, int64_t presentationTimeUs);
 @property (nonatomic, readonly) AVCaptureVideoPreviewLayer *previewLayer;
-@property (nonatomic, readonly, getter=isFrontFacing) BOOL frontFacing;
 @property (nonatomic, readonly) BOOL isRunning;
 
 + (BOOL)isCameraAvailable;

@@ -1,9 +1,14 @@
 #import "TGFlatActionCell.h"
 #import "TGContactActionData.h"
-#import "TGContactRowMetrics.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGHexColour.h"
+
+@interface TGFlatActionCell ()
+@property (nonatomic, strong) UIImageView *disclosureIndicator;
+- (void)setIconNamed:(NSString *)name at:(CGPoint)origin;
+@end
 
 @implementation TGFlatActionCell
 

@@ -1,6 +1,7 @@
 #import "TGBusinessStartPageStickerPickerViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerPanelView.h"
 #import "TGSnackbar.h"
@@ -41,10 +42,11 @@
 		if (!strongSelf)
 			return;
 		if (TGStickerCustomEmojiId(sticker) != 0) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Business_Intro_StickerMustNotBeEmoji()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_InvalidSticker()
+										 message:TGStr_Business_Intro_StickerMustNotBeEmoji()
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		void (^picked)(TDSticker *) = strongSelf.onPicked;

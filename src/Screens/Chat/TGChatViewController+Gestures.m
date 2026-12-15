@@ -2,7 +2,6 @@
 #import "TDLib.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TDSenders.h"
-#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -24,33 +23,18 @@
 #import "TGTextSelectionOverlay.h"
 #import "TGQuotePickerViewController.h"
 #import "TGAlertView.h"
+#import "TGMessagePreview.h"
+#import "TGEmojiLabel.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
 #import "TGImageRender.h"
+#import "TGChatReplySwipeLayout.h"
 
 @implementation TGChatViewController (Gestures)
 
 static const CGFloat kInputSwipeDismissDistance = 18.0f;
 static const CGFloat kInputSwipeDismissVelocity = 260.0f;
-
-static const CGFloat kReplySwipeIconSize = 33.0f;
-static const CGFloat kReplySwipeIncomingTrigger = 45.0f;
-static const CGFloat kReplySwipeOutgoingTrigger = 60.0f;
-static const CGFloat kReplySwipeIncomingInset = -24.0f;
-static const CGFloat kReplySwipeOutgoingInset = 10.0f;
-static const CGFloat kReplySwipeBandRange = 100.0f;
-static const CGFloat kReplySwipeBandCoefficient = 0.4f;
-static const CGFloat kReplySwipeMaxOffset = 180.0f;
-
-static CGFloat TGReplySwipeBandedOffset(CGFloat offset, CGFloat bandingStart) {
-	if (offset < bandingStart)
-		return offset;
-	CGFloat banded = offset - bandingStart;
-	CGFloat eased = 1.0f - (1.0f / ((banded * kReplySwipeBandCoefficient / kReplySwipeBandRange) + 1.0f));
-	return bandingStart + eased * kReplySwipeBandRange;
-}
 
 static UIImage *TGReplySwipeArrowImage(void) {
 	static UIImage *image = nil;
@@ -81,20 +65,28 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return;
 	self.peerMenuUserId = userId;
 	self.peerMenuName = [TGContactsService nameForUserId:userId];
-	UIActionSheet *sheet =
-		[[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil)
-									delegate:self
-						   cancelButtonTitle:nil
-					  destructiveButtonTitle:nil
-						   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuOpenProfile()];
-	[sheet addButtonWithTitle:TGStr_UserInfo_SendMessage()];
-	if (!self.postingBlocked)
-		[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuMention()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kPeerMenuSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuOpenProfile() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuOpenProfile()];
+	}]];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_UserInfo_SendMessage() handler:^{
+		[weakSelf runPeerMenuOption:TGStr_UserInfo_SendMessage()];
+	}]];
+	if (!self.postingBlocked) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_ContextMenuMention() handler:^{
+			[weakSelf runPeerMenuOption:TGStr_Conversation_ContextMenuMention()];
+		}]];
+	}
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.peerMenuUserId = 0;
+		weakSelf.peerMenuName = nil;
+	};
+	[actions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:(self.peerMenuName.length ? self.peerMenuName : nil) actions:actions actionBlock:nil target:nil];
 	UIView *anchor = view ?: self.view;
-	[sheet tg_showFromRect:anchor.bounds inView:anchor];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:anchor.bounds inView:anchor];
 }
 
 - (void)runPeerMenuOption:(NSString *)chosen {
@@ -285,14 +277,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (CGFloat)replySwipeTriggerForRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	return m.message.isOutgoing ? kReplySwipeOutgoingTrigger
-										: kReplySwipeIncomingTrigger;
+	return TGChatReplySwipeTrigger(m.message.isOutgoing);
 }
 
 - (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row {
 	TGMessagePresentation *m = [self messageAtRow:row];
-	return m.message.isOutgoing ? kReplySwipeOutgoingInset
-										: kReplySwipeIncomingInset;
+	return TGChatReplySwipeArrowInset(m.message.isOutgoing);
 }
 
 - (void)placeReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell forRow:(NSInteger)row {
@@ -303,11 +293,11 @@ static UIImage *TGReplySwipeArrowImage(void) {
 			carrier = [[UIView alloc] init];
 		carrier.backgroundColor = [UIColor clearColor];
 		carrier.userInteractionEnabled = NO;
-		carrier.bounds = CGRectMake(0, 0, kReplySwipeIconSize, kReplySwipeIconSize);
+		carrier.bounds = TGChatReplySwipeIconFrame();
 
 		UIView *plate = [[UIView alloc] initWithFrame:carrier.bounds];
 		plate.backgroundColor = TGSystemPlateColour();
-		plate.layer.cornerRadius = kReplySwipeIconSize / 2.0f;
+		plate.layer.cornerRadius = TGChatReplySwipeIconSide / 2.0f;
 		plate.userInteractionEnabled = NO;
 
 		UIImageView *glyph = [[UIImageView alloc] initWithFrame:plate.bounds];
@@ -326,10 +316,8 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 	CGRect box = cell.contentView.bounds;
 	cell.replyArrow.transform = CGAffineTransformIdentity;
-	cell.replyArrow.center = CGPointMake(
-		box.size.width + [self replySwipeArrowInsetForRow:row] +
-			kReplySwipeIconSize / 2.0f,
-		(box.size.height + box.origin.y) / 2.0f);
+	cell.replyArrow.center = TGChatReplySwipeArrowCentre(box,
+		[self replySwipeArrowInsetForRow:row]);
 	cell.replyArrowPlate.transform = CGAffineTransformMakeScale(0.65f, 0.65f);
 	cell.replyArrowPlate.alpha = 0.0f;
 	cell.replyArrow.hidden = NO;
@@ -431,8 +419,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	CGFloat dragged = MAX(0.0f, -[pan translationInView:cell].x);
 
 	if (pan.state == UIGestureRecognizerStateChanged) {
-		CGFloat offset = MIN(kReplySwipeMaxOffset,
-			TGReplySwipeBandedOffset(dragged, trigger));
+		CGFloat offset = TGChatReplySwipeOffset(dragged, trigger);
 		self.swipeOffset = offset;
 		[self applyReplySwipeOffset:offset toCell:cell];
 		[self updateReplyArrowInCell:cell progress:offset / trigger];
@@ -464,7 +451,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	[self setComposeMode:TGComposeModeReply messageId:m.message.identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
@@ -476,7 +463,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		NSString *username = TGBotUsername(user);
 		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
-		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m.kind ?: @"message"))];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	}];
 }
 
@@ -493,8 +480,6 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	return self.table;
 }
 
-static const NSInteger kPeerTapTag = 0x9300;
-
 - (UILongPressGestureRecognizer *)peerHoldRecognizer {
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
 		initWithTarget:self
@@ -505,13 +490,17 @@ static const NSInteger kPeerTapTag = 0x9300;
 }
 
 - (void)attachPeerGesturesTo:(UIView *)view {
-	if (!view || view.tag == kPeerTapTag)
+	if (!view)
 		return;
+	if (!self.peerGestureViews)
+		self.peerGestureViews = [NSHashTable weakObjectsHashTable];
+	if ([self.peerGestureViews containsObject:view])
+		return;
+	[self.peerGestureViews addObject:view];
 	[view addGestureRecognizer:[[UITapGestureRecognizer alloc]
 								   initWithTarget:self
 										   action:@selector(peerTapped:)]];
 	[view addGestureRecognizer:[self peerHoldRecognizer]];
-	view.tag = kPeerTapTag;
 }
 
 - (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell {

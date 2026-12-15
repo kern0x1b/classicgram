@@ -34,10 +34,9 @@ local DERIVED_KEYS = keys_of(GRAMMAR.sections.derived)
 local SHEETS_KEYS = keys_of(GRAMMAR.sections.sheet)
 local LIST_KEYS = keys_of(GRAMMAR.sections.list)
 local GENERATED = GRAMMAR.generated
-local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true}
+local PAYLOADS = {none = true, string = true, bool = true, number = true, point = true, move = true, link = true, image = true, interval = true, url = true}
 local CHILDREN = {none = true, elements = true, text = true, template = true}
-local PROP_KINDS = {text = true, bool = true, number = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true, headerVariant = true, badgeTone = true}
-local BADGE_VIEW_KINDS = {badgeImage = "a UIImage", badgeAnimation = "an animation view"}
+local PROP_KINDS = {text = true, bool = true, number = true, int64 = true, float = true, string = true, style = true, list = true, object = true, objects = true, path = true, status = true, binding = true, sheet = true}
 local STATUS_KEYS = {loading = true, failed = true, empty = true}
 local STATUS_FLAG_KEYS = {loadingWhen = true, failedWhen = true}
 local EVENT_KEYS = keys_of(GRAMMAR.events)
@@ -81,7 +80,13 @@ function prop_type_valid(ptype)
     if type(ptype) ~= "string" then
         return false
     end
-    if ptype:match("^enum:[%w%-]+[|%w%-]*$") then
+    if ptype:match("^enum:[%w%-]+[|%w%-]*$") or ptype:match("^choice:[%w%-]+[|%w%-]*$") then
+        return true
+    end
+    if ptype:match("^object:%u[%w]*$") then
+        return true
+    end
+    if ptype:match("^keyed:[%w%-]+[|%w%-]*$") then
         return true
     end
     local payload = ptype:match("^event:(%a+)$")
@@ -930,7 +935,10 @@ end
 
 function check_prop(value, ptype, ctx, at)
     local report = ctx.report
-    local base = ptype:match("^enum") and "enum" or ptype:match("^event") and "event" or ptype
+    local base = ptype:match("^enum") and "enum" or ptype:match("^choice") and "choice" or ptype:match("^keyed:") and "keyed" or ptype:match("^event") and "event" or ptype:match("^object:") and "view" or ptype
+    if base == "float" then
+        base = "number"
+    end
     if base == "bool" then
         if value.kind == "bool" then
             return
@@ -971,6 +979,15 @@ function check_prop(value, ptype, ctx, at)
             return
         end
         complain(report, value, "expects a number or a number binding")
+    elseif base == "int64" then
+        if value.kind ~= "path" then
+            complain(report, value, "expects a binding: dto.<field> of kind int64")
+            return
+        end
+        local kind = resolve(value, ctx)
+        if kind and kind ~= "int64" then
+            complain(report, value, value.text .. " is " .. kind .. ", expected an int64 field")
+        end
     elseif base == "string" then
         if value.kind ~= "string" then
             complain(report, value, "expects a string")
@@ -980,31 +997,36 @@ function check_prop(value, ptype, ctx, at)
         if value.kind ~= "string" or not ("|" .. options .. "|"):find("|" .. value.value .. "|", 1, true) then
             complain(report, value, "expects one of " .. options:gsub("|", ", "))
         end
-    elseif base == "headerVariant" then
+    elseif base == "choice" then
+        local options = ptype:sub(8)
         if value.kind == "string" then
-            if value.value ~= "user" and value.value ~= "group" then
-                complain(report, value, "expects one of user, group")
+            if not ("|" .. options .. "|"):find("|" .. value.value .. "|", 1, true) then
+                complain(report, value, "expects one of " .. options:gsub("|", ", "))
             end
-        elseif value.kind == "path" then
-            local kind = resolve(value, ctx)
-            if kind and kind ~= "bool" then
-                complain(report, value, value.text .. " is " .. kind .. ", expected a bool binding")
-            end
-        else
-            complain(report, value, "expects user, group, or a bool binding")
+        elseif value.kind ~= "path" then
+            complain(report, value, "expects one of " .. options:gsub("|", ", ") .. ", or a binding")
         end
-    elseif base == "badgeTone" then
-        if value.kind == "string" then
-            if value.value ~= "normal" and value.value ~= "accent" and value.value ~= "danger" then
-                complain(report, value, "expects one of normal, accent, danger")
+    elseif base == "keyed" then
+        if value.kind ~= "object" then
+            complain(report, value, "expects a list of " .. ptype:sub(7):gsub("|", " and ") .. " titles, as {key: {key: \"...\"}}")
+            return
+        end
+        local options = ptype:sub(7)
+        for _, item in ipairs(value.entries) do
+            if not ("|" .. options .. "|"):find("|" .. item.key .. "|", 1, true) then
+                complain(report, value, "has no option " .. tostring(item.key) .. "; use " .. options:gsub("|", ", "))
+            else
+                check_prop(item.value, "text", ctx, at)
             end
-        elseif value.kind == "path" then
-            local kind = resolve(value, ctx)
-            if kind and kind ~= "text" then
-                complain(report, value, value.text .. " is " .. kind .. ", expected a text binding")
-            end
-        else
-            complain(report, value, "expects normal, accent, danger, or a text binding")
+        end
+    elseif base == "view" then
+        if value.kind ~= "path" then
+            complain(report, value, "expects a binding: dto.<field>")
+            return
+        end
+        local kind = resolve(value, ctx)
+        if kind and kind ~= "object" then
+            complain(report, value, value.text .. " is " .. kind .. ", expected an object holding " .. ptype:sub(8))
         end
     elseif base == "style" then
         if value.kind == "path" then
@@ -1135,8 +1157,8 @@ function check_children(element, kind, ctx)
     elseif rule == "elements" then
         for _, child in ipairs(element.children) do
             if child.kind == "element" then
-                if element.name == "AvatarPicker" and child.name ~= "TextInput" then
-                    complain(report, child, "an AvatarPicker takes TextInput children, not <" .. child.name .. ">")
+                if kind.childElement and child.name ~= kind.childElement then
+                    complain(report, child, "<" .. element.name .. "> takes <" .. kind.childElement .. "> children, not <" .. child.name .. ">")
                 end
                 check_element(child, {report = report, catalog = ctx.catalog, contract = ctx.contract, in_item = ctx.in_item, parent = element.name})
             else
@@ -1225,19 +1247,18 @@ function check_element(element, ctx)
     if element.name == "AvatarPicker" and ctx.parent ~= "Screen" then
         complain(report, element, "an AvatarPicker fills a Screen's table header slot; it is a direct child of Screen")
     end
-    if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
-        complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
-    end
-    if element.name == "ProfileHeader" then
-        for _, attribute in ipairs(element.attributes) do
-            local wanted = BADGE_VIEW_KINDS[attribute.name]
-            if wanted and attribute.value.kind == "path" then
-                local kind = resolve(attribute.value, ctx)
-                if kind and kind ~= "object" then
-                    complain(report, attribute.value, attribute.value.text .. " is " .. kind .. ", expected an object holding " .. wanted)
-                end
+    if element.name == "TextInput" and seen.multiline then
+        local refused = {"title", "prefill", "fill", "prefix", "titleColumn", "secure", "numeric", "email", "maxLength", "exact",
+            "sanitize", "returns", "focus", "onFocus", "onSubmit", "onPress", "debounce", "onDebounce", "tone",
+            "removable", "removeTitle", "onRemove", "removeControl", "marked", "onMark"}
+        for _, name in ipairs(refused) do
+            if seen[name] then
+                complain(report, element, "a multiline TextInput takes no '" .. name .. "'; it is a text view with no title, options or debounce")
             end
         end
+    end
+    if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
+        complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
     end
     if element.name == "PhotoViewer" and ctx.parent ~= "Screen" then
         complain(report, element, "a PhotoViewer is a Screen-wide presentation; it is a direct child of Screen")

@@ -1,6 +1,7 @@
 #import "tg_chat_rows_run.h"
 #import "TDFixtures.h"
 #import "tg_chat_rows_tests.h"
+#import "../support/tg_layout_test_metrics.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -224,29 +225,29 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 	return resolved;
 }
 
-static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
-	NSString *kind = TGMessageModel(flat).content.typeName ?: @"";
+static TGBubbleCellKind TGChatRowsCellKind(NSDictionary *flat, TGMessagePresentation *presentation, BOOL isAlbum) {
+	TDMessageContentKind kind = TGMessageModel(flat).content.kind;
 	BOOL isService = presentation.isService;
 	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
-	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
+	BOOL rendersAsSticker = kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji || kind == TDMessageContentKindMessageDice;
 	BOOL burns = TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
-	return TGBubbleReuseIdentifierForKind(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burns);
+	return TGBubbleCellKindForMessage(kind, isAlbum, isService, isAnimatedSticker, rendersAsSticker, burns);
 }
 
 static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentation *presentation,
 	TGMessageItemResolvedInputs *resolved, NSDictionary *flat) {
 	__block TGMessageItem *item = nil;
 	BOOL isAlbum = presentation.albumId.length > 0;
-	NSString *reuse = TGChatRowsReuseIdentifier(flat, presentation, isAlbum);
+	TGBubbleCellKind cellKind = TGChatRowsCellKind(flat, presentation, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-			reuseIdentifier:reuse albumMembers:@[] resolved:resolved];
+			cellKind:cellKind cellClass:[NSObject class] albumMembers:@[] resolved:resolved];
 	}];
 	if (isAlbum && item) {
 		[run guardStage:@"item" key:@"itemFromPresentation(album)" work:^{
 			item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
-				reuseIdentifier:reuse albumMembers:@[item.message] resolved:resolved];
+				cellKind:cellKind cellClass:[NSObject class] albumMembers:@[item.message] resolved:resolved];
 		}];
 	}
 	return item;
@@ -272,7 +273,8 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	}
 	[run walkObject:item path:@"item"];
 	TGChatLayoutContext *context = [[TGChatLayoutContext alloc] initWithTableWidth:360 baseFontSize:16
-		screenScale:2 isGroup:run.group isWideLayout:NO isSelecting:NO generation:1];
+		screenScale:2 isGroup:run.group isWideLayout:NO isSelecting:NO generation:1
+		metrics:TGChatLayoutTestMetrics()];
 	__block TGMessageLayout *layout = nil;
 	[run guardStage:@"layout" key:@"layoutForItem" work:^{
 		TGMessageLayoutCache *cache = [[TGMessageLayoutCache alloc] initWithCapacity:8];
@@ -327,6 +329,12 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 		}];
 		TGChatRowsCheckPresentation(run, historyPresentation);
 	}
+
+	__block TGMessagePresentation *direct = nil;
+	[run guardStage:@"presentation" key:@"presentationOfMessage:context:" work:^{
+		direct = [TGMessagePresentation presentationOfMessage:typed context:TGFlattenMessageFixtureContext()];
+	}];
+	TGChatRowsCheckPresentation(run, direct);
 
 	run.source = @"update";
 	NSMutableArray *changes = [NSMutableArray array];

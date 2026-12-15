@@ -1,6 +1,7 @@
 #import "TGPrepaidGiveawayViewController.h"
 #import "TGPrepaidGiveawayEditorViewController.h"
 #import "TGPrepaidGiveawaysListBridge.h"
+#import "TGPrepaidGiveawaysModels.h"
 #import "TDLib.h"
 
 @interface TGPrepaidGiveawayViewController () <TGPrepaidGiveawaysListHandler>
@@ -25,8 +26,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(_giveaways, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPrepaidGiveawaysModels *container, NSError *error))completion {
+	TGPrepaidGiveawaysModels *container = [[TGPrepaidGiveawaysModels alloc] init];
+	container.models = _giveaways;
+	completion(container, nil);
 }
 
 - (void)selectModel:(TDPrepaidGiveaway *)giveaway {

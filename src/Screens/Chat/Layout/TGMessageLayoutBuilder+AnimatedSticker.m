@@ -26,7 +26,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAnimatedSticker(TGMessageItem *item,
 	CGFloat quoteH = hasQuote ? 38 : 0;
 	CGFloat headerH = forwardH + quoteH;
 
-	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, YES);
+	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, context, YES);
 	CGFloat boxH = senderH + headerH + side + tailH;
 
 	computed.messageHeight = boxH + 3;
@@ -75,11 +75,11 @@ TGMessageLayoutComputed TGMessageLayoutBuildAnimatedSticker(TGMessageItem *item,
 
 	CGFloat contentBottom = senderH + headerH + side;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, contentBottom, boxW, 0, outgoing, YES);
+		item, context, contentBottom, boxW, 0, outgoing, YES);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + artX, senderH + headerH, side,
-		TGMessageLayoutBareStampBoxHeight(item, side, YES));
+		TGMessageLayoutBareStampBoxHeight(item, context, side, YES));
 	return TGMessageLayoutWithBesideStamp(computed, item, context, stampBox, outgoing);
 }

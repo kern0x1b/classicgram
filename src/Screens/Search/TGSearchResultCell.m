@@ -1,4 +1,5 @@
 #import "TGSearchResultCell.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGSearchRowMetrics.h"
 #import "TGSearchResultItem.h"
@@ -9,6 +10,11 @@ static const CGFloat kSearchAvatarLeft = 5.0f;
 static const CGFloat kSearchAvatarTop = 5.0f;
 static const CGFloat kSearchTextLeft = 54.0f;
 static const CGFloat kSearchTextRight = 5.0f;
+
+@interface TGSearchResultCell ()
+@property (nonatomic, strong) UILabel *titleLabelSecond;
+- (void)setTitleFirst:(NSString *)first second:(NSString *)second;
+@end
 
 @implementation TGSearchResultCell
 

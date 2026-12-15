@@ -1,5 +1,5 @@
 #import "TGChatViewController.h"
-#import "TGMessageModel.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TGDayWindow.h"
 #import "TGIcons.h"
 #import "TGChatViewControllerInternal.h"
@@ -7,10 +7,12 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGDayCalendarView.h"
-#import "TGPopupMenu.h"
 #import "TGMosaicLayout.h"
 #import "TGClient+Search.h"
 #import "TGMessageService.h"
+
+static const NSInteger kDayJumpContextRows = 12;
+static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 
 @implementation TGChatViewController (Albums)
 
@@ -22,10 +24,10 @@
 		return NO;
 	if (![m.messageId isKindOfClass:NSNumber.class])
 		return NO;
-	NSString *kind = m.kind;
-	return [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"];
+	TDMessageContentKind kind = m.kind;
+	return kind == TDMessageContentKindMessagePhoto ||
+		kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation;
 }
 
 - (NSInteger)displayRowCount {
@@ -61,9 +63,9 @@
 - (CGSize)mosaicBoundsFor:(TGMessagePresentation *)m {
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
-	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kPadH;
-	if (budget < kMosaicMinTileSide)
-		budget = kMosaicMinTileSide;
+	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kMessageLayoutPadH;
+	if (budget < kMessageLayoutMosaicMinTileSide)
+		budget = kMessageLayoutMosaicMinTileSide;
 	CGFloat scale = MIN(1.0f, budget / MAX(1.0f, maxDimensions.width));
 	return CGSizeMake(floor(maxDimensions.width * scale),
 		floor(maxDimensions.height * scale));
@@ -94,7 +96,7 @@
 	CGSize total = CGSizeZero;
 	NSUInteger laid = TGMosaicLayoutTiles(sizes, count,
 		[self mosaicBoundsFor:album[0]],
-		kAlbumGap, NO,
+		kMessageLayoutAlbumGap, NO, [UIScreen mainScreen].scale,
 		tiles, kMosaicMaxItems, &total);
 	if (laid < 2)
 		return nil;
@@ -142,21 +144,26 @@
 	[self.table scrollToRowAtIndexPath:path
 					  atScrollPosition:UITableViewScrollPositionMiddle
 							  animated:YES];
+	self.albumHighlightPending = @(row);
+	return YES;
+}
+
+- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView {
+	NSNumber *pending = self.albumHighlightPending;
+	if (scrollView != self.table || !pending)
+		return;
+	self.albumHighlightPending = nil;
+	if (self.actionsSheet)
+		return;
+	NSInteger row = pending.integerValue;
+	[self setPressedRow:row];
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatJumpHighlightDuration * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.actionsSheet)
-				return;
-			[strongSelf setPressedRow:row];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.65 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{
-					TGChatViewController *innerSelf = weakSelf;
-					if (innerSelf && innerSelf.pressedRow == row)
-						[innerSelf setPressedRow:-1];
-				});
+			if (strongSelf && strongSelf.pressedRow == row)
+				[strongSelf setPressedRow:-1];
 		});
-	return YES;
 }
 
 - (BOOL)dayHeadersOpenTheCalendar {
@@ -164,7 +171,7 @@
 		!self.selecting && self.messagesBeforePinnedList == nil;
 }
 
-- (void)openDayCalendarAroundDate:(NSTimeInterval)date {
+- (void)openDayCalendarAroundDate:(NSTimeInterval)date fromRow:(NSInteger)row {
 	if (![self dayHeadersOpenTheCalendar] || date <= 0)
 		return;
 
@@ -179,6 +186,9 @@
 			[loadedDates addObject:when];
 	}
 
+	CGRect anchor = [self.table convertRect:[self.table rectForRowAtIndexPath:
+		[NSIndexPath indexPathForRow:row inSection:0]] toView:self.view];
+
 	__weak typeof(self) weakSelf = self;
 	[TGDayCalendarView showForChat:self.chatId
 					  savedTopicId:self.savedTopicId
@@ -186,6 +196,9 @@
 						aroundDate:date
 					   loadedDates:loadedDates
 					reachesPresent:[self historyWindowHoldsTheNewest]
+							inView:self.view
+						 asPopover:TGChatIsPad()
+						anchorRect:anchor
 						 onPickDay:^(NSTimeInterval seek, NSTimeInterval dayStart) {
 							 [weakSelf jumpToDayFrom:seek dayStart:dayStart];
 						 }];
@@ -238,7 +251,6 @@
 			return;
 		if (messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];

@@ -1,33 +1,36 @@
 #import "TGServiceLine.h"
 #import "TGFlattenContext.h"
 #import "TGDisappearingMedia.h"
-#import "TGStringTruncation.h"
 #import "TGDurationText.h"
 #import "TGDateUtils.h"
-#import "TGTDLibInt64.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGBase64.h"
-#import "TGClient+MessageContent.h"
 #import "TGChatDerivation.h"
-#import "TGPageBlocks.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 #import "TGFlattenValues.h"
-#import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
 #import "TGMessagesDerivation.h"
+
+typedef NS_ENUM(NSInteger, TGServiceCountedUnit) {
+	TGServiceCountedUnitSecond,
+	TGServiceCountedUnitMinute,
+	TGServiceCountedUnitHour,
+	TGServiceCountedUnitDay,
+	TGServiceCountedUnitWeek,
+	TGServiceCountedUnitMonth,
+	TGServiceCountedUnitTask,
+	TGServiceCountedUnitWinner
+};
 
 NSString *TGUnsupportedMessageTextValue(void) {
 	return TGStr_Conversation_UnsupportedMediaPlaceholder();
 }
 
-BOOL TGDrawableMessageKind(NSString *ctype) {
-	if (!TGFlattenLength(ctype))
-		return NO;
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+BOOL TGDrawableMessageKind(TDMessageContentKind contentKind) {
 	switch (contentKind) {
 		case TDMessageContentKindMessageText:
 		case TDMessageContentKindMessagePhoto:
@@ -113,40 +116,42 @@ static NSString *TGServiceUserList(TGFlattenContext *context, NSArray<NSNumber *
 	return names.count ? [names componentsJoinedByString:@", "] : TGStr_Notification_UnknownUserListLowercase();
 }
 
-static NSString *TGServiceCountedWord(NSInteger count, NSString *singular) {
-	if ([TGFlattenStringOf(singular) isEqualToString:@"second"])
-		return TGStr_MessageTimer_Seconds(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"minute"])
-		return TGStr_MessageTimer_Minutes(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"hour"])
-		return TGStr_MessageTimer_Hours(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"day"])
-		return TGStr_MessageTimer_Days(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"week"])
-		return TGStr_MessageTimer_Weeks(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"month"])
-		return TGStr_MessageTimer_Months(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"task"])
-		return TGStr_Notification_TodoTasks(count);
-	if ([TGFlattenStringOf(singular) isEqualToString:@"winner"])
-		return TGStr_Notification_GiveawayWinnersCount(count);
-	return TGStr_Notification_PaidMessage_Messages(count);
+static NSString *TGServiceCountedWord(NSInteger count, TGServiceCountedUnit unit) {
+	switch (unit) {
+		case TGServiceCountedUnitSecond:
+			return TGStr_MessageTimer_Seconds(count);
+		case TGServiceCountedUnitMinute:
+			return TGStr_MessageTimer_Minutes(count);
+		case TGServiceCountedUnitHour:
+			return TGStr_MessageTimer_Hours(count);
+		case TGServiceCountedUnitDay:
+			return TGStr_MessageTimer_Days(count);
+		case TGServiceCountedUnitWeek:
+			return TGStr_MessageTimer_Weeks(count);
+		case TGServiceCountedUnitMonth:
+			return TGStr_MessageTimer_Months(count);
+		case TGServiceCountedUnitTask:
+			return TGStr_Notification_TodoTasks(count);
+		case TGServiceCountedUnitWinner:
+			return TGStr_Notification_GiveawayWinnersCount(count);
+	}
+	return nil;
 }
 
 NSString *TGServiceTimeWords(NSInteger seconds) {
 	if (seconds < 1)
-		return TGServiceCountedWord(0, @"second");
+		return TGServiceCountedWord(0, TGServiceCountedUnitSecond);
 	if (seconds < 60)
-		return TGServiceCountedWord(seconds, @"second");
+		return TGServiceCountedWord(seconds, TGServiceCountedUnitSecond);
 	if (seconds < 3600)
-		return TGServiceCountedWord(seconds / 60, @"minute");
+		return TGServiceCountedWord(seconds / 60, TGServiceCountedUnitMinute);
 	if (seconds < 86400)
-		return TGServiceCountedWord(seconds / 3600, @"hour");
+		return TGServiceCountedWord(seconds / 3600, TGServiceCountedUnitHour);
 	if (seconds < 7 * 86400)
-		return TGServiceCountedWord(seconds / 86400, @"day");
+		return TGServiceCountedWord(seconds / 86400, TGServiceCountedUnitDay);
 	if (seconds < 31 * 86400)
-		return TGServiceCountedWord(seconds / (7 * 86400), @"week");
-	return TGServiceCountedWord(seconds / (30 * 86400), @"month");
+		return TGServiceCountedWord(seconds / (7 * 86400), TGServiceCountedUnitWeek);
+	return TGServiceCountedWord(seconds / (30 * 86400), TGServiceCountedUnitMonth);
 }
 
 static NSString *TGServiceClockLength(NSInteger seconds) {
@@ -173,9 +178,9 @@ static NSString *TGServiceDateWords(NSTimeInterval stamp) {
 
 static NSString *TGServicePremiumLength(int32_t months, int32_t days) {
 	if (months > 0)
-		return TGServiceCountedWord(months, @"month");
+		return TGServiceCountedWord(months, TGServiceCountedUnitMonth);
 	if (days > 0)
-		return TGServiceCountedWord(days, @"day");
+		return TGServiceCountedWord(days, TGServiceCountedUnitDay);
 	return TGStr_Notification_PremiumGift_Title();
 }
 
@@ -394,8 +399,7 @@ static NSString *TGServiceGiftLine(TGFlattenContext *context, TDMessageContent *
 	return nil;
 }
 
-NSString *TGPinnedDescriptorForContentKind(NSString *kind) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
+NSString *TGPinnedDescriptorForContentKind(TDMessageContentKind contentKind) {
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Chat_PinnedDescriptor_Photo();
@@ -467,16 +471,16 @@ NSString *TGComposePinnedNotice(NSString *actor, NSString *descriptor) {
 	return TGStr_Chat_PinnedNoticeFormat(actor, descriptor);
 }
 
-NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString *ctype,
+NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message,
 	NSString *actor, BOOL named, BOOL mine,
 	BOOL isChannel, BOOL isSecretChat) {
-	if (!TGFlattenLength(ctype) || TGDrawableMessageKind(ctype))
+	TDMessageContent *typed = message.content;
+	TDMessageContentKind contentKind = typed.kind;
+	if (contentKind == TDMessageContentKindUnknown || TGDrawableMessageKind(contentKind))
 		return nil;
 
 	NSString *line = nil;
 
-	TDMessageContent *typed = message.content;
-	TDMessageContentKind contentKind = typed.kind;
 	switch (contentKind) {
 		case TDMessageContentKindMessageBasicGroupChatCreate:
 		case TDMessageContentKindMessageSupergroupChatCreate: {
@@ -791,9 +795,9 @@ NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString 
 			if (winners < 1)
 				line = TGStr_Notification_GiveawayCompletedNoWinners();
 			else if (unclaimed > 0)
-				line = TGStr_Notification_GiveawayCompletedPartial(TGServiceCountedWord(winners, @"winner"), (long)unclaimed);
+				line = TGStr_Notification_GiveawayCompletedPartial(TGServiceCountedWord(winners, TGServiceCountedUnitWinner), (long)unclaimed);
 			else
-				line = TGStr_Notification_GiveawayCompletedAllClaimed(TGServiceCountedWord(winners, @"winner"));
+				line = TGStr_Notification_GiveawayCompletedAllClaimed(TGServiceCountedWord(winners, TGServiceCountedUnitWinner));
 			break;
 		}
 		case TDMessageContentKindMessageProximityAlertTriggered: {
@@ -836,13 +840,13 @@ NSString *TGServiceLine(TGFlattenContext *context, TDMessage *message, NSString 
 			NSInteger done = ((TDMessageChecklistTasksDone *)typed).markedAsDoneTaskIds.count;
 			NSInteger undone = ((TDMessageChecklistTasksDone *)typed).markedAsNotDoneTaskIds.count;
 			if (done)
-				line = TGStr_Notification_TodoMultipleCompleted(actor, TGServiceCountedWord(done, @"task"));
+				line = TGStr_Notification_TodoMultipleCompleted(actor, TGServiceCountedWord(done, TGServiceCountedUnitTask));
 			else if (undone)
-				line = TGStr_Notification_TodoMultipleIncompleted(actor, TGServiceCountedWord(undone, @"task"));
+				line = TGStr_Notification_TodoMultipleIncompleted(actor, TGServiceCountedWord(undone, TGServiceCountedUnitTask));
 			break;
 		}
 		case TDMessageContentKindMessageChecklistTasksAdded: {
-			line = TGStr_Notification_ChecklistTasksAdded(actor, TGServiceCountedWord(((TDMessageChecklistTasksAdded *)typed).tasks.count, @"task"));
+			line = TGStr_Notification_ChecklistTasksAdded(actor, TGServiceCountedWord(((TDMessageChecklistTasksAdded *)typed).tasks.count, TGServiceCountedUnitTask));
 			break;
 		}
 		case TDMessageContentKindMessageSuggestedPostApproved: {

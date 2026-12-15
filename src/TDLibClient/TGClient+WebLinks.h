@@ -40,11 +40,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - link previews
 
-+ (TDLinkPreviewOptions *)linkPreviewOptionsDisabled:(BOOL)disabled
-												 url:(NSString *)url
-									 forceSmallMedia:(BOOL)forceSmall
-									 forceLargeMedia:(BOOL)forceLarge
-									   showAboveText:(BOOL)showAboveText;
 
 #pragma mark - instant view
 

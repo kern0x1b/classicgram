@@ -1,10 +1,11 @@
 #import "TGPremiumViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGPremiumOverviewListBridge.h"
+#import "TGPremiumOverviewModels.h"
 #import "TGPremiumRow.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TDError.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGPremiumGiftCode.h"
 #import "TGPremiumListViewController.h"
 #import "TGDateUtils.h"
@@ -83,10 +84,14 @@ NSString *TGPremiumDateText(id value) {
 	[super refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"accountRows": [self accountModels], @"limitRows": [self limitModels],
-		@"featureRows": [self featureModels], @"boostRows": [self boostModels],
-		@"giftCodeRows": [self giftCodeModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPremiumOverviewModels *container, NSError *error))completion {
+	TGPremiumOverviewModels *container = [[TGPremiumOverviewModels alloc] init];
+	container.accountRows = [self accountModels];
+	container.limitRows = [self limitModels];
+	container.featureRows = [self featureModels];
+	container.boostRows = [self boostModels];
+	container.giftCodeRows = [self giftCodeModels];
+	completion(container, nil);
 }
 
 - (void)dealloc {
@@ -97,7 +102,7 @@ NSString *TGPremiumDateText(id value) {
 #pragma mark - header
 
 - (void)buildHeader {
-	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
+	CGFloat width = self.view.bounds.size.width;
 	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, kPremiumHeaderHeight)];
 	header.backgroundColor = [UIColor clearColor];
 	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -211,10 +216,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)showLoadFailure:(TDError *)error {
-	[TGSnackbar showInView:self.view
-					  text:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())
-				   seconds:2
-				  onCommit:nil];
+	[TGLoadFailureView showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
 }
 
 - (void)loadHeaderSticker {
@@ -269,11 +271,10 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)applyTranscriptionTrialState {
-	TGClient *client = [TGClient shared];
-	self.trialKnown = client.speechRecognitionTrialKnown;
-	self.trialWeekly = client.speechRecognitionTrialWeeklyCount;
-	self.trialRemaining = client.speechRecognitionTrialLeftCount;
-	self.trialCooldownUntil = client.speechRecognitionTrialNextResetDate;
+	self.trialKnown = [TGPremiumService speechRecognitionTrialKnown];
+	self.trialWeekly = [TGPremiumService speechRecognitionTrialWeeklyCount];
+	self.trialRemaining = [TGPremiumService speechRecognitionTrialLeftCount];
+	self.trialCooldownUntil = [TGPremiumService speechRecognitionTrialNextResetDate];
 }
 
 - (BOOL)showsTranscriptionRow {
@@ -343,7 +344,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (BOOL)featureIsSupported:(TDPremiumFeature *)feature {
-	return TGPremiumFeatureSupported(TGPremiumFeatureTag(feature));
+	return TGPremiumFeatureSupported(feature);
 }
 
 - (TGPremiumRow *)plainValueModelWithTitle:(NSString *)title detail:(NSString *)detail {
@@ -386,13 +387,11 @@ NSString *TGPremiumDateText(id value) {
 		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDPremiumLimit *limit in self.limits) {
-		NSString *tag = TGPremiumLimitTag(limit);
-		NSString *title = TGPremiumLimitTitle(tag);
-		NSString *name = title.length ? title : tag;
+		NSString *title = TGPremiumLimitTitle(limit.type);
 		NSString *comparison = [NSString stringWithFormat:@"%@ → %@",
 			[self formattedNumber:@(limit.defaultValue)],
 			[self formattedNumber:@(limit.premiumValue)]];
-		[rows addObject:[self actionValueModelWithTitle:name detail:comparison payload:limit]];
+		[rows addObject:[self actionValueModelWithTitle:title detail:comparison payload:limit]];
 	}
 	return rows;
 }
@@ -402,9 +401,7 @@ NSString *TGPremiumDateText(id value) {
 		return @[[self loadingModel]];
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDPremiumFeature *feature in self.features) {
-		NSString *tag = TGPremiumFeatureTag(feature);
-		NSString *title = TGPremiumFeatureTitle(tag);
-		NSString *name = title.length ? title : tag;
+		NSString *name = TGPremiumFeatureTitle(feature);
 		if (![self featureIsSupported:feature]) {
 			TGPremiumRow *row = [[TGPremiumRow alloc] init];
 			row.title = name;
@@ -415,7 +412,7 @@ NSString *TGPremiumDateText(id value) {
 		}
 		TGPremiumRow *row = [[TGPremiumRow alloc] init];
 		row.title = name;
-		row.detail = TGPremiumFeatureSubtitle(tag);
+		row.detail = TGPremiumFeatureSubtitle(feature);
 		row.isActionSubtitle = YES;
 		row.payload = feature;
 		[rows addObject:row];
@@ -487,17 +484,13 @@ NSString *TGPremiumDateText(id value) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || error == nil)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Premium_Feature() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
-	NSString *tag = TGPremiumFeatureTag(feature);
-	NSString *subtitle = TGPremiumFeatureSubtitle(tag);
+	NSString *subtitle = TGPremiumFeatureSubtitle(feature);
 	if (!subtitle.length)
 		return;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGPremiumFeatureTitle(tag)
+	alert = [alert initWithTitle:TGPremiumFeatureTitle(feature)
 						 message:subtitle
 			   cancelButtonTitle:TGStr_Common_OK()
 				   okButtonTitle:nil
@@ -539,12 +532,7 @@ NSString *TGPremiumDateText(id value) {
 }
 
 - (void)showLimitDetail:(TDPremiumLimit *)limit {
-	NSString *type = TGPremiumLimitTag(limit);
-	NSString *title = TGPremiumLimitTitle(type);
-	if (!title.length)
-		title = type;
-	if (!type.length)
-		return;
+	NSString *title = TGPremiumLimitTitle(limit.type);
 	BOOL premium = [TGSettingsService isPremiumAccount];
 	[TGPremiumService premiumLimitWithLimitType:limit.type completion:^(TDPremiumLimit *fresh, TDError *error) {
 		TDPremiumLimit *shown = error == nil ? fresh : limit;

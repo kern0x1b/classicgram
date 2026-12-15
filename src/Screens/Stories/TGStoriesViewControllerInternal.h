@@ -2,13 +2,29 @@
 #import "TGStoriesViewController.h"
 #import "TGReactionPickerView.h"
 
+typedef NS_ENUM(NSInteger, TGStoryMoreAction) {
+	TGStoryMoreActionSave,
+	TGStoryMoreActionHashtag,
+	TGStoryMoreActionMarkRead,
+	TGStoryMoreActionStealth,
+	TGStoryMoreActionHide,
+	TGStoryMoreActionReport,
+	TGStoryMoreActionReplace,
+	TGStoryMoreActionCover,
+	TGStoryMoreActionStatistics,
+	TGStoryMoreActionMyStories,
+	TGStoryMoreActionProfile,
+	TGStoryMoreActionPrivacy,
+	TGStoryMoreActionDelete
+};
+
 @class TGStoryPage;
 @class TDStory;
 @class TDReportStoryResult;
 @class TDReportStoryResultOptionRequired;
+@class TGStoryPoster;
 
-@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate> {
+@interface TGStoriesViewController () <UIScrollViewDelegate, UIGestureRecognizerDelegate> {
 	int64_t _chatId;
 	NSArray *_storyIds;
 	NSInteger _index;
@@ -160,7 +176,7 @@
 
 - (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate;
 
-- (NSDictionary *)posterEntryForCurrentChat;
+- (TGStoryPoster *)posterEntryForCurrentChat;
 
 - (void)discoverPosters;
 
@@ -194,7 +210,8 @@
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude
 									  title:(NSString *)title
 								   provider:(NSString *)provider
-									venueId:(NSString *)venueId;
+									venueId:(NSString *)venueId
+									 anchor:(CGRect)anchor;
 
 - (void)openAreaMessageInChat:(int64_t)chatId messageId:(int64_t)messageId;
 
@@ -226,7 +243,7 @@
 							  exceptUserIds:(NSArray *)exceptUserIds
 							selectedUserIds:(NSArray *)selectedUserIds;
 
-- (void)performMoreAction:(NSString *)action;
+- (void)performMoreAction:(TGStoryMoreAction)action;
 
 - (void)activateStealthMode;
 
@@ -240,7 +257,7 @@
 
 - (void)toggleOnProfileForStoryId:(NSInteger)storyId;
 
-- (void)confirmDeleteStoryId:(NSInteger)storyId;
+- (void)confirmDeleteStoryId:(NSInteger)storyId fromView:(UIView *)source;
 
 - (void)openHashtagSearch;
 
@@ -254,10 +271,7 @@
 
 - (void)replacePhoto;
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info;
+- (void)handleReplacedPhotoInfo:(NSDictionary *)info;
 
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId;
 

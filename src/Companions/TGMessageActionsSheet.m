@@ -1,10 +1,12 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPreferences.h"
 #import "TGPopupMenu.h"
+#import "TGNotificationCatalog.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGClient+Messages.h"
@@ -46,7 +48,7 @@ NSString *const TGMessageActionSetNotificationSound = @"setNotificationSound";
 static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 
 static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
-	NSString *text = TGMessageDisappears(message.rawJSON)
+	NSString *text = TGMessageDisappearsTyped(message)
 		? TGDisappearingMediaLabel(message.content)
 		: (TGMessageContentText(message.content).text ?: TGMessageContentCaption(message.content).text);
 	return text.length > 0;
@@ -58,6 +60,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, weak) UIView *hostView;
 @property (nonatomic, copy) void (^completion)(NSString *action);
 @property (nonatomic, assign) BOOL presenting;
+@property (nonatomic, assign) CGPoint menuPoint;
 @property (nonatomic, assign) BOOL finished;
 @property (nonatomic, assign) BOOL canDeleteForMe;
 @property (nonatomic, assign) BOOL canDeleteForEveryone;
@@ -67,6 +70,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 @property (nonatomic, assign, readwrite) BOOL canGetViewers;
 @property (nonatomic, assign, readwrite) BOOL canGetReadDate;
 @property (nonatomic, weak) UIView *menuView;
+@property (nonatomic, strong) id menuDismissToken;
 @end
 
 @implementation TGMessageActionsSheet
@@ -86,7 +90,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 }
 
 - (void)dealloc {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+	[self stopDismissalWatch];
 }
 
 #pragma mark - presenting
@@ -180,6 +184,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 		return;
 
 	self.presenting = NO;
+	self.menuPoint = point;
 
 	UIView *host = self.hostView;
 	if (host == nil || host.window == nil) {
@@ -218,40 +223,37 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 }
 
 - (UIView *)openMenuViewInHost:(UIView *)host {
-	Class menuClass = NSClassFromString(@"TGPopupMenu");
-	if (menuClass == Nil)
-		return nil;
 	for (UIView *view in [host.subviews reverseObjectEnumerator]) {
-		if ([view isKindOfClass:menuClass])
+		if ([view isKindOfClass:[TGPopupMenu class]])
 			return view;
 	}
 	return nil;
 }
 
 - (void)scheduleDismissalWatch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
-	[self performSelector:@selector(checkMenuStillOpen) withObject:nil afterDelay:0.2];
+	if (self.menuDismissToken)
+		return;
+	__weak typeof(self) weakSelf = self;
+	self.menuDismissToken = [TGPopupMenuDidDismiss observeObject:self.menuView queue:nil block:^(TGPopupMenuDidDismissPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		[strongSelf menuDidDismissByChoice:payload.dismissedByChoice];
+	}];
 }
 
-- (void)checkMenuStillOpen {
+- (void)menuDidDismissByChoice:(BOOL)dismissedByChoice {
 	if (self.finished || self.confirming)
 		return;
-	UIView *menu = self.menuView;
-	if (menu != nil && menu.superview != nil && menu.window != nil) {
-		[self scheduleDismissalWatch];
+	if (dismissedByChoice)
 		return;
-	}
-	self.menuView = nil;
 	[self finishWithAction:nil];
 }
 
 - (void)stopDismissalWatch {
 	self.menuView = nil;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(checkMenuStillOpen)
-											   object:nil];
+	if (self.menuDismissToken) {
+		[[NSNotificationCenter defaultCenter] removeObserver:self.menuDismissToken];
+		self.menuDismissToken = nil;
+	}
 }
 
 - (void)add:(NSMutableArray *)items
@@ -526,7 +528,7 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 		  }
 			   target:self];
 	UIView *sheetHost = (host.window != nil ? host.window : host);
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(sheetHost.bounds), CGRectGetMidY(sheetHost.bounds), 1, 1) inView:sheetHost];
+	[self.currentActionSheet tg_showFromRect:[sheetHost convertRect:CGRectMake(self.menuPoint.x, self.menuPoint.y, 1, 1) fromView:host] inView:sheetHost];
 }
 
 #pragma mark - states

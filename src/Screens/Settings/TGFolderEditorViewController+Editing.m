@@ -1,4 +1,5 @@
 #import "TGFolderEditorInternal.h"
+#import "TGActionSheet.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGFlattenChatList.h"
@@ -110,7 +111,7 @@
 
 - (void)loadChosenChatLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderChosenChatCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderChosenChatCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  if (error == nil && value > 0)
 										  weakSelf.chosenChatLimit = value;
@@ -119,7 +120,7 @@
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  if (weakSelf && error == nil && value > 0)
 										  weakSelf.folderLimit = value;
@@ -170,7 +171,7 @@
 - (void)setFlag:(TGChatFolderFlagKey)flag on:(BOOL)on {
 	if (on && self.draft.isShareable) {
 		[self showInviteLinkFiltersUnsupportedAlert];
-		[self.tableView reloadData];
+		[self refreshScreen];
 		return;
 	}
 	self.draft = TGChatFolderWithFlag(self.draft, flag, on);
@@ -282,26 +283,22 @@
 
 - (void)confirmDeleteFolder {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChatList_AlertDeleteFolderTitle()
-				  message:TGStr_ChatList_RemoveFolderConfirmation()
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:@[ TGStr_Common_Delete() ]
-		  completionBlock:^(bool okPressed) {
-			  TGFolderEditorViewController *strongSelf = weakSelf;
-			  if (!okPressed || !strongSelf)
-				  return;
-			  [strongSelf offerToLeaveChatsThenDelete];
-		  }];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_ChatList_RemoveFolderConfirmation()
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:[self rectForRowWithIdentifier:@"delete"]
+										inView:self.tableView
+									completion:^{
+										[weakSelf offerToLeaveChatsThenDelete];
+									}
+									 cancelled:nil];
 }
 
 - (void)offerToLeaveChatsThenDelete {
 	NSInteger identifier = self.folderId;
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds, TDError *error) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier fromRect:[self rectForRowWithIdentifier:@"delete"] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *error) {
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[weakSelf finishDeletingFolder:identifier leavingChats:leaveChatIds];
@@ -315,7 +312,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[strongSelf.navigationController popViewControllerAnimated:YES];

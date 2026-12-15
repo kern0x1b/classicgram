@@ -33,7 +33,7 @@ export default (
         <Cell title={item.title} detail={item.detail} />
       </FlatList>
     </Section>
-    <Section>
+    <Section id="actions">
       <FlatList data={dto.actionRows} keyExtractor="identifier">
         <Cell when={item.isLink} title={item.title} accessory="link" tone="normal" onPress={{select: true}} />
         <Cell when={item.isDisclosure} title={item.title} accessory="disclosure" onPress={{select: true}} />

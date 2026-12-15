@@ -5,11 +5,12 @@
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
-#import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
+#import "TGGroupMemberRow.h"
 #import "TGSearchListBridge.h"
+#import "TGSearchModels.h"
 #import "TGSearchRowModel.h"
 #import "TGSearchChromeDelegate.h"
 #import "TGStrings.h"
@@ -50,17 +51,18 @@ const NSInteger kSheetRowActions = 0;
 		TGStr_AutoDownloadSettings_Channels() ];
 }
 
-+ (NSString *)chatTypeForIndex:(NSInteger)index {
++ (TDSearchMessagesChatTypeFilter *)chatTypeForIndex:(NSInteger)index {
 	switch (index) {
-		case 1:
-			return @"private";
-		case 2:
-			return @"group";
-		case 3:
-			return @"channel";
-		default:
+		case 0:
 			return nil;
+		case 1:
+			return [[TDSearchMessagesChatTypeFilterPrivate alloc] init];
+		case 2:
+			return [[TDSearchMessagesChatTypeFilterGroup alloc] init];
+		case 3:
+			return [[TDSearchMessagesChatTypeFilterChannel alloc] init];
 	}
+	return nil;
 }
 
 + (NSArray *)scopeTitles {
@@ -72,21 +74,22 @@ const NSInteger kSheetRowActions = 0;
 		TGStr_PeerInfo_PaneVoiceAndVideo() ];
 }
 
-+ (NSString *)filterForScope:(NSInteger)scope {
++ (TDSearchMessagesFilter *)filterForScope:(NSInteger)scope {
 	switch (scope) {
-		case 1:
-			return @"searchMessagesFilterPhotoAndVideo";
-		case 2:
-			return @"searchMessagesFilterUrl";
-		case 3:
-			return @"searchMessagesFilterDocument";
-		case 4:
-			return @"searchMessagesFilterAudio";
-		case 5:
-			return @"searchMessagesFilterVoiceAndVideoNote";
-		default:
+		case 0:
 			return nil;
+		case 1:
+			return [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
+		case 2:
+			return [[TDSearchMessagesFilterUrl alloc] init];
+		case 3:
+			return [[TDSearchMessagesFilterDocument alloc] init];
+		case 4:
+			return [[TDSearchMessagesFilterAudio alloc] init];
+		case 5:
+			return [[TDSearchMessagesFilterVoiceAndVideoNote alloc] init];
 	}
+	return nil;
 }
 
 + (BOOL)isTagQuery:(NSString *)query {
@@ -188,8 +191,11 @@ const NSInteger kSheetRowActions = 0;
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"rows" : [self buildRowModels], @"tags" : [self buildTagModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGSearchModels *container, NSError *error))completion {
+	TGSearchModels *container = [[TGSearchModels alloc] init];
+	container.rows = [self buildRowModels];
+	container.tags = [self buildTagModels];
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedRowsModel:(TGSearchRowModel *)model {
@@ -307,8 +313,8 @@ const NSInteger kSheetRowActions = 0;
 	NSUInteger candidateIndex = (NSUInteger)(value - 1);
 	if (candidateIndex >= self.senderCandidates.count)
 		return;
-	NSDictionary *person = self.senderCandidates[candidateIndex];
-	[self applySender:[person[@"userId"] longLongValue] name:person[@"name"]];
+	TGGroupMemberRow *person = self.senderCandidates[candidateIndex];
+	[self applySender:person.identifier name:person.name];
 	[self focusSearchField];
 }
 
@@ -321,11 +327,17 @@ const NSInteger kSheetRowActions = 0;
 	[self loadMoreIfPossible];
 }
 
-- (void)searchCategoryHeaderDidTapClear:(NSString *)title {
-	if ([title isEqualToString:TGStr_DialogList_SearchSectionRecent()])
-		[self clearRecents];
-	else if ([title isEqualToString:TGStr_Search_RecentHashtags()])
-		[self clearRecentTags];
+- (void)searchCategoryHeaderDidTapClear:(TGSearchClear)clear {
+	switch (clear) {
+		case TGSearchClearNone:
+			break;
+		case TGSearchClearRecents:
+			[self clearRecents];
+			break;
+		case TGSearchClearRecentTags:
+			[self clearRecentTags];
+			break;
+	}
 }
 
 #pragma mark - modes

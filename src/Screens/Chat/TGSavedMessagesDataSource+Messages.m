@@ -1,6 +1,7 @@
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGChatViewController.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
@@ -14,15 +15,17 @@
 
 static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	switch (savedScope) {
+		case 0:
+		case 1:
+			return TGMediaScopeMedia;
 		case 2:
 			return TGMediaScopeFiles;
 		case 3:
 			return TGMediaScopeMusic;
 		case 4:
 			return TGMediaScopeLinks;
-		default:
-			return TGMediaScopeMedia;
 	}
+	return TGMediaScopeMedia;
 }
 
 @implementation TGSavedMessagesDataSource (Messages)

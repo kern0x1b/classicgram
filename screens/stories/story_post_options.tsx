@@ -17,14 +17,14 @@ export default (
       <TextInput value={dto.caption} placeholder={{key: "MediaPicker.AddCaption"}} onChangeText={delegate.changeCaption} />
     </Section>
     <Section when={dto.showsChat}>
-      <Cell title={{key: "Story.Privacy.PostStoryAs"}} detail={dto.chatTitle} accessory="disclosure" onPress={delegate.changeChat} />
+      <Cell id="change_chat" title={{key: "Story.Privacy.PostStoryAs"}} detail={dto.chatTitle} accessory="disclosure" onPress={delegate.changeChat} />
     </Section>
     <Section when={dto.showsPrivacy}>
-      <Cell title={{key: "Story.Context.Privacy"}} detail={dto.privacyDetail} accessory="disclosure" onPress={delegate.changePrivacy} />
-      <Cell when={dto.showsPrivacyExceptions} title={{key: "Story.Privacy.HideFrom"}} detail={dto.privacyExceptDetail} accessory="disclosure" onPress={delegate.changePrivacyExceptions} />
+      <Cell id="privacy" title={{key: "Story.Context.Privacy"}} detail={dto.privacyDetail} accessory="disclosure" onPress={delegate.changePrivacy} />
+      <Cell id="hide_from" when={dto.showsPrivacyExceptions} title={{key: "Story.Privacy.HideFrom"}} detail={dto.privacyExceptDetail} accessory="disclosure" onPress={delegate.changePrivacyExceptions} />
     </Section>
     <Section footer={dto.periodFooter}>
-      <Cell title={{key: "Stories.ExpiresIn"}} detail={dto.periodDetail} accessory="disclosure" onPress={delegate.changePeriod} />
+      <Cell id="period" title={{key: "Stories.ExpiresIn"}} detail={dto.periodDetail} accessory="disclosure" onPress={delegate.changePeriod} />
     </Section>
     <Section footer={dto.areasFooter}>
       <Cell title={{key: "Story.Areas.Title"}} detail={dto.areasDetail} accessory="disclosure" onPress={delegate.editAreas} />

@@ -1,15 +1,12 @@
 #import "TGMessageRowCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 
-extern const CGFloat kSystemPlateHeight;
-extern const CGFloat kDayRowHeight;
-extern const CGFloat kUnreadRowHeight;
-extern const CGFloat kRetinaPixel;
-extern UIColor *TGSystemPlateColour(void);
-extern UIImage *TGUnreadDividerImage(void);
-extern UIImage *TGUnreadArrowImage(void);
+#import "TGChatStyle.h"
+#import "TGIcons.h"
 
 @interface TGMessageRowCell ()
 
@@ -23,9 +20,12 @@ extern UIImage *TGUnreadArrowImage(void);
 @property (nonatomic, strong, readwrite) UIImageView *unreadArrow;
 @property (nonatomic, strong, readwrite) UIImageView *selectionCheck;
 
-@property (nonatomic, assign, readwrite) int64_t appliedMessageId;
 @property (nonatomic, assign) CGRect lastSelectionCheckFrame;
 
+@end
+
+@interface TGMessageRowCell ()
+@property (nonatomic, assign, readonly) int64_t appliedMessageId;
 @end
 
 @implementation TGMessageRowCell
@@ -33,7 +33,7 @@ extern UIImage *TGUnreadArrowImage(void);
 - (void)buildDayPlateViews {
 	self.dayPlate = [[UIView alloc] init];
 	self.dayPlate.backgroundColor = TGSystemPlateColour();
-	self.dayPlate.layer.cornerRadius = kSystemPlateHeight / 2;
+	self.dayPlate.layer.cornerRadius = kMessageLayoutSystemPlateHeight / 2;
 	self.dayPlate.userInteractionEnabled = NO;
 	self.dayPlate.hidden = YES;
 	[self addSubview:self.dayPlate];
@@ -56,7 +56,7 @@ extern UIImage *TGUnreadArrowImage(void);
 }
 
 - (void)buildUnreadViews {
-	UIImage *dividerArt = TGUnreadDividerImage();
+	UIImage *dividerArt = [TGIcons unreadDividerImage];
 	if (dividerArt) {
 		UIImageView *plate = [[UIImageView alloc] initWithImage:dividerArt];
 		plate.userInteractionEnabled = NO;
@@ -106,7 +106,7 @@ extern UIImage *TGUnreadArrowImage(void);
 	self.unreadLabel.hidden = YES;
 	[self addSubview:self.unreadLabel];
 
-	self.unreadArrow = [[UIImageView alloc] initWithImage:TGUnreadArrowImage()];
+	self.unreadArrow = [[UIImageView alloc] initWithImage:[TGIcons unreadArrowImage]];
 	self.unreadArrow.hidden = YES;
 	[self addSubview:self.unreadArrow];
 }
@@ -132,7 +132,6 @@ extern UIImage *TGUnreadArrowImage(void);
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.appliedMessageId = 0;
 	self.appliedRow = 0;
 	self.lastSelectionCheckFrame = CGRectZero;
 	self.lastTouchKnown = NO;
@@ -173,11 +172,11 @@ extern UIImage *TGUnreadArrowImage(void);
 		[self.dayLabel sizeToFit];
 		CGRect label = self.dayLabel.frame;
 		label.origin = CGPointMake(floorf((width - label.size.width) / 2),
-			floorf((kDayRowHeight - label.size.height) / 2) - 1);
+			floorf((kMessageLayoutDayRowHeight - label.size.height) / 2) - 1);
 		self.dayLabel.frame = label;
 		self.dayPlate.frame = CGRectMake(label.origin.x - 10,
 			label.origin.y - 2,
-			label.size.width + 20, kSystemPlateHeight);
+			label.size.width + 20, kMessageLayoutSystemPlateHeight);
 		[self bringSubviewToFront:self.dayPlate];
 		[self bringSubviewToFront:self.dayLabel];
 		if (!self.dayHit.hidden) {
@@ -187,9 +186,9 @@ extern UIImage *TGUnreadArrowImage(void);
 	}
 
 	if (!self.unreadStrip.hidden) {
-		CGFloat top = _headerHeight - kUnreadRowHeight;
-		CGFloat stripH = TGUnreadDividerImage()
-			? TGUnreadDividerImage().size.height
+		CGFloat top = _headerHeight - kMessageLayoutUnreadRowHeight;
+		CGFloat stripH = [TGIcons unreadDividerImage]
+			? [TGIcons unreadDividerImage].size.height
 			: 27.0f;
 		self.unreadStrip.frame = CGRectMake(0, top + 3, width, stripH);
 		if (self.unreadTopLine) {
@@ -197,19 +196,19 @@ extern UIImage *TGUnreadArrowImage(void);
 				? [self.unreadStrip.layer.sublayers objectAtIndex:0]
 				: nil;
 			strip.frame = self.unreadStrip.bounds;
-			self.unreadTopLine.frame = CGRectMake(0, 0, width, kRetinaPixel);
+			self.unreadTopLine.frame = CGRectMake(0, 0, width, kMessageLayoutRetinaPixel);
 			self.unreadBottomLine.frame =
-				CGRectMake(0, stripH - kRetinaPixel, width, kRetinaPixel);
+				CGRectMake(0, stripH - kMessageLayoutRetinaPixel, width, kMessageLayoutRetinaPixel);
 		}
 
 		[self.unreadLabel sizeToFit];
 		CGRect label = self.unreadLabel.frame;
 		label.origin = CGPointMake(floorf((width - label.size.width) / 2),
-			top + floorf((kUnreadRowHeight - label.size.height) / 2) - 1);
+			top + floorf((kMessageLayoutUnreadRowHeight - label.size.height) / 2) - 1);
 		self.unreadLabel.frame = label;
 
 		CGRect arrow = self.unreadArrow.frame;
-		arrow.origin = CGPointMake(width - arrow.size.width - 7, top + 13 + kRetinaPixel);
+		arrow.origin = CGPointMake(width - arrow.size.width - 7, top + 13 + kMessageLayoutRetinaPixel);
 		self.unreadArrow.frame = arrow;
 
 		[self bringSubviewToFront:self.unreadStrip];
@@ -219,7 +218,6 @@ extern UIImage *TGUnreadArrowImage(void);
 }
 
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
-	self.appliedMessageId = item.messageId;
 	self.headerHeight = layout.headerHeight;
 
 	BOOL opensDay = item.opensNewDay;

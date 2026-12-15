@@ -1,4 +1,5 @@
 #import "TGChecklistTaskRowView.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGTheme.h"
 

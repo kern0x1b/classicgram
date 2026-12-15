@@ -7,22 +7,15 @@
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
-#import "TGFileDownloadService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGPopupMenu.h"
 #import "TGActionSheet.h"
 #import "TGForwardPicker.h"
-#import "UIView+SafeTint.h"
-#import "TGImageDecode.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
-#import "TGEmoji.h"
-#import "TGDateLabel.h"
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 

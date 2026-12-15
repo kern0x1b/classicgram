@@ -1,5 +1,6 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGGiftPremiumListBridge.h"
+#import "TGGiftPremiumModels.h"
 #import "TDError.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
@@ -8,6 +9,7 @@
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGAlertView.h"
+#import "TGLoadFailureView.h"
 #import "TGSnackbar.h"
 #import "TGStarsViewController.h"
 
@@ -43,7 +45,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGiftPremiumModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGPremiumService premiumGiftPaymentOptionsWithCompletion:^(TDPremiumGiftPaymentOptions *result, TDError *error) {
 		TGGiftPremiumViewController *strongSelf = weakSelf;
@@ -59,13 +61,12 @@
 		strongSelf.options = options;
 		strongSelf.loading = NO;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Premium_GiftOptionsLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Premium_GiftOptionsLoadFailed())];
 		if (options.count)
 			strongSelf.selectedIndex = 0;
-		completion(options, nil);
+		TGGiftPremiumModels *container = [[TGGiftPremiumModels alloc] init];
+		container.models = options;
+		completion(container, nil);
 	}];
 }
 
@@ -121,10 +122,7 @@
 		if (error != nil) {
 			strongSelf.sending = NO;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Stars_Balance() message:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (balance < stars) {
@@ -165,7 +163,7 @@
 			[strongSelf refreshScreen];
 			NSString *failText = TGFriendlyErrorText(error.message, TGStr_Premium_GiftCouldNotBeSent());
 			TGAlertView *fail = [TGAlertView alloc];
-			fail = [fail initWithTitle:nil
+			fail = [fail initWithTitle:TGStr_Error_Gift_Send()
 							   message:failText
 					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil

@@ -1,5 +1,5 @@
 #import "TGBubbleCellBase.h"
-#import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 
 @interface TGBareEmojiBubbleCell : TGBubbleCellBase
 

@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGLinkPreviewFactory.h"
 #import "TDLib.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -27,25 +28,26 @@
 #pragma mark - text tools
 
 - (void)showTextTools {
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Paint_Text()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
 	NSString *markdownToggle = TGStr_Chat_SendAsMarkdown();
 	if (self.markdownComposing)
 		markdownToggle = TGStr_Chat_SendAsPlainText();
-	[sheet addButtonWithTitle:markdownToggle];
-	[sheet addButtonWithTitle:TGStr_Chat_PreviewFormatting()];
-	[sheet addButtonWithTitle:TGStr_Chat_PreviewLink()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabTranslate()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabFix()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabStylize()];
-	[sheet addButtonWithTitle:TGStr_Chat_SaveAsQuickReply()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kTextToolsSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	NSArray *titles = @[ markdownToggle,
+						 TGStr_Chat_PreviewFormatting(),
+						 TGStr_Chat_PreviewLink(),
+						 TGStr_TextProcessing_TabTranslate(),
+						 TGStr_TextProcessing_TabFix(),
+						 TGStr_TextProcessing_TabStylize(),
+						 TGStr_Chat_SaveAsQuickReply() ];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSInteger i = 0; i < (NSInteger)titles.count; i++) {
+		NSInteger index = i;
+		[actions addObject:[TGActionSheetAction actionWithTitle:[titles objectAtIndex:i] handler:^{
+			[weakSelf runTextToolAtIndex:index];
+		}]];
+	}
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Paint_Text() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showAiRewriteStylePicker {
@@ -54,30 +56,27 @@
 		return;
 	NSArray *styles = [TGTextService cachedTextCompositionStyles];
 	if (!styles.count) {
-		[self showAlertTitle:@""
-					 message:TGStr_Chat_NoAiRewriteStyles()];
+		[self showAlertTitle:TGStr_Alert_Title_Chat_NoAiRewriteStyles() message:TGStr_Chat_NoAiRewriteStyles()];
 		return;
 	}
 
 	NSMutableArray *names = [NSMutableArray array];
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_TextProcessing_TabStylize()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
 	for (NSDictionary *style in styles) {
 		NSString *name = style[@"name"];
 		if (!name.length)
 			continue;
 		[names addObject:name];
 		NSString *title = style[@"title"];
-		[sheet addButtonWithTitle:(title.length ? title : name)];
+		NSInteger index = (NSInteger)actions.count;
+		[actions addObject:[TGActionSheetAction actionWithTitle:(title.length ? title : name) handler:^{
+			[weakSelf runAiRewriteStyleAtIndex:index];
+		}]];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	self.pendingAiRewriteStyleNames = names;
-	sheet.tag = kAiRewriteStyleSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_TextProcessing_TabStylize() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runAiRewriteStyleAtIndex:(NSInteger)index {
@@ -108,7 +107,7 @@
 											  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 														 message:TGStr_TextProcessing_LimitToast_Text()];
 										  else
-											  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRewriteText()];
+											  [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotRewriteText() message:nil];
 										  return;
 									  }
 									  [strongSelf presentAiSuggestion:result.text original:text title:TGStr_TextProcessing_TitleEdit()];
@@ -148,7 +147,7 @@
 	}
 
 	if (index == 2) {
-		TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
+		TDLinkPreviewOptions *options = [TGLinkPreviewFactory linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
 		TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
 		[TGWebLinkService linkPreviewWithText:formatted linkPreviewOptions:options
 								   completion:^(TDLinkPreview *result, TDError *error) {
@@ -156,7 +155,7 @@
 									   if (!strongSelf)
 										   return;
 									   if (error != nil) {
-									       [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									       [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotLoadPreview() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									       return;
 									   }
 									   TGLinkPreviewPresentation *preview = [TGLinkPreviewPresentation presentationWithLinkPreview:result];
@@ -184,13 +183,13 @@
 
 	if (index == 3) {
 		if ([TGContactsService isSecretChat:self.chatId]) {
-			[self showAlertTitle:@"" message:TGStr_Chat_TranslateUnavailableSecretChat()];
+			[self showAlertTitle:TGStr_Alert_Title_Chat_TranslateUnavailableSecretChat() message:TGStr_Chat_TranslateUnavailableSecretChat()];
 			return;
 		}
 		NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 		NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 		if (!language.length) {
-			[self showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+			[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotTranslateMessage() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		void (^performTranslate)(NSString *, NSArray *) = ^(NSString *sourceText, NSArray *sourceEntities) {
@@ -230,7 +229,7 @@
 					[strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 							   message:TGStr_TextProcessing_LimitToast_Text()];
 				else
-					[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotFixText()];
+					[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotFixText() message:nil];
 				return;
 			}
 			[strongSelf presentAiSuggestion:fixed original:text title:TGStr_TextProcessing_TitleEdit()];
@@ -274,10 +273,34 @@
 }
 
 - (NSString *)entityKindNameOf:(TDTextEntity *)entity {
-	NSString *name = entity.type.typeName;
-	if ([name hasPrefix:@"textEntityType"])
-		name = [name substringFromIndex:14];
-	return name.length ? name : @"text";
+	switch (entity.type.kind) {
+		case TDTextEntityTypeKindTextEntityTypeBankCardNumber: return @"BankCardNumber";
+		case TDTextEntityTypeKindTextEntityTypeBlockQuote: return @"BlockQuote";
+		case TDTextEntityTypeKindTextEntityTypeBold: return @"Bold";
+		case TDTextEntityTypeKindTextEntityTypeBotCommand: return @"BotCommand";
+		case TDTextEntityTypeKindTextEntityTypeCashtag: return @"Cashtag";
+		case TDTextEntityTypeKindTextEntityTypeCode: return @"Code";
+		case TDTextEntityTypeKindTextEntityTypeCustomEmoji: return @"CustomEmoji";
+		case TDTextEntityTypeKindTextEntityTypeDateTime: return @"DateTime";
+		case TDTextEntityTypeKindTextEntityTypeEmailAddress: return @"EmailAddress";
+		case TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote: return @"ExpandableBlockQuote";
+		case TDTextEntityTypeKindTextEntityTypeHashtag: return @"Hashtag";
+		case TDTextEntityTypeKindTextEntityTypeItalic: return @"Italic";
+		case TDTextEntityTypeKindTextEntityTypeMediaTimestamp: return @"MediaTimestamp";
+		case TDTextEntityTypeKindTextEntityTypeMention: return @"Mention";
+		case TDTextEntityTypeKindTextEntityTypeMentionName: return @"MentionName";
+		case TDTextEntityTypeKindTextEntityTypePhoneNumber: return @"PhoneNumber";
+		case TDTextEntityTypeKindTextEntityTypePre: return @"Pre";
+		case TDTextEntityTypeKindTextEntityTypePreCode: return @"PreCode";
+		case TDTextEntityTypeKindTextEntityTypeSpoiler: return @"Spoiler";
+		case TDTextEntityTypeKindTextEntityTypeStrikethrough: return @"Strikethrough";
+		case TDTextEntityTypeKindTextEntityTypeTextUrl: return @"TextUrl";
+		case TDTextEntityTypeKindTextEntityTypeTonAddress: return @"TonAddress";
+		case TDTextEntityTypeKindTextEntityTypeUnderline: return @"Underline";
+		case TDTextEntityTypeKindTextEntityTypeUrl: return @"Url";
+		case TDTextEntityTypeKindUnknown: return @"text";
+	}
+	return @"text";
 }
 
 - (NSString *)fragmentOf:(NSString *)text entity:(TDTextEntity *)entity {

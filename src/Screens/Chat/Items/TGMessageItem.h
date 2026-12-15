@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import "TGMessage.h"
+#import "TGBubbleReuseIdentifier.h"
 
 @class TGLinkPreviewPresentation;
 @class TGRichTextLayout;
@@ -33,6 +34,7 @@ static inline TGMessageFingerprint TGMessageFingerprintWithContextGeneration(
 @property (nonatomic, readonly) int64_t senderChatId;
 @property (nonatomic, readonly, strong) TGMessage *message;
 @property (nonatomic, readonly, copy) NSArray<TGMessage *> *albumMembers;
+@property (nonatomic, readonly) TGBubbleCellKind cellKind;
 @property (nonatomic, readonly, copy) NSString *reuseIdentifier;
 @property (nonatomic, readonly) Class cellClass;
 @property (nonatomic, readonly) BOOL opensNewDay;
@@ -104,7 +106,7 @@ static inline TGMessageFingerprint TGMessageFingerprintWithContextGeneration(
 					 senderChatId:(int64_t)senderChatId
 						  message:(TGMessage *)message
 					 albumMembers:(NSArray<TGMessage *> *)albumMembers
-				  reuseIdentifier:(NSString *)reuseIdentifier
+				  cellKind:(TGBubbleCellKind)cellKind
 						cellClass:(Class)cellClass
 					  opensNewDay:(BOOL)opensNewDay
 				carriesUnreadBand:(BOOL)carriesUnreadBand

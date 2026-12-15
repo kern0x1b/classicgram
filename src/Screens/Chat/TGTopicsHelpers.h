@@ -6,14 +6,12 @@ extern const CGFloat kTopicAvatarLeft;
 extern const CGFloat kTopicTextLeft;
 extern NSMutableDictionary *TGTopicAvatarCache;
 extern const NSInteger kTopicNameAlertEdit;
-extern const NSInteger kTopicDeleteAlert;
 extern const NSInteger kTopicUnpinAllAlert;
 
 UIImage *TGTopicBadgeImage(void);
 UIImage *TGTopicBadgeHighlightedImage(void);
 NSString *TGTopicDate(NSTimeInterval unix);
 NSString *TGTopicInitial(NSString *name);
-UIImage *TGTopicPlateImage(void);
 CGFloat TGTopicAvatarCornerRadius(CGFloat side);
 UIImage *TGTopicDrawAvatar(NSString *initials, CGFloat size, NSInteger rgb);
 void TGTopicFlushAvatarCache(void);

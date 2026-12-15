@@ -1,4 +1,6 @@
 #import "TGAlertView.h"
+#import "TGVisiblePanels.h"
+#import "TGTopController.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -45,15 +47,6 @@ static const CGFloat kAlertPanelScreenMargin = 20.0f;
 static const CGFloat kAlertPanelButtonLabelPadding = 24.0f;
 static const CGFloat kAlertPanelDimAlpha = 0.485f;
 
-static NSMutableSet *TGAlertViewVisiblePanels(void) {
-	static NSMutableSet *panels = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		panels = [[NSMutableSet alloc] init];
-	});
-
-	return panels;
-}
 
 static UIFont *TGAlertPanelTitleFont(void) {
 	return [UIFont boldSystemFontOfSize:17.0f];
@@ -95,9 +88,19 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 }
 
 @interface TGAlertPanelButton : UIButton
+
+@property (nonatomic, assign) BOOL light;
+
 @end
 
 @implementation TGAlertPanelButton
+
+- (void)setLight:(BOOL)light {
+	_light = light;
+	[self setTitleColor:(light ? [UIColor colorWithRed:0.184f green:0.227f blue:0.318f alpha:1.0f] : [UIColor whiteColor]) forState:UIControlStateNormal];
+	[self setTitleShadowColor:(light ? [UIColor colorWithWhite:1.0f alpha:0.6f] : [UIColor colorWithWhite:0.0f alpha:0.4f]) forState:UIControlStateNormal];
+	[self setNeedsDisplay];
+}
 
 - (id)initWithFrame:(CGRect)frame {
 	self = [super initWithFrame:frame];
@@ -132,7 +135,17 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	CGRect upper = CGRectMake(CGRectGetMinX(bounds), top, CGRectGetWidth(bounds), height / 2.0f);
 	CGRect lower = CGRectMake(CGRectGetMinX(bounds), top + height / 2.0f, CGRectGetWidth(bounds), height / 2.0f);
 
-	if (self.highlighted) {
+	if (self.light) {
+		CGFloat lightUpper[8] = {0.976f, 0.980f, 0.988f, 1.0f, 0.890f, 0.910f, 0.945f, 1.0f};
+		CGFloat lightLower[8] = {0.835f, 0.862f, 0.918f, 1.0f, 0.800f, 0.832f, 0.900f, 1.0f};
+		CGFloat pressedUpper[8] = {0.780f, 0.820f, 0.900f, 1.0f, 0.700f, 0.750f, 0.860f, 1.0f};
+		CGFloat pressedLower[8] = {0.700f, 0.750f, 0.860f, 1.0f, 0.660f, 0.720f, 0.840f, 1.0f};
+		CGFloat locations[2] = {0.0f, 1.0f};
+		CGFloat *upperColours = self.highlighted ? pressedUpper : lightUpper;
+		CGFloat *lowerColours = self.highlighted ? pressedLower : lightLower;
+		TGAlertPanelDrawGradient(context, upper, upperColours, locations, 2);
+		TGAlertPanelDrawGradient(context, lower, lowerColours, locations, 2);
+	} else if (self.highlighted) {
 		CGFloat pressedUpper[8] = {0.35f, 0.55f, 0.85f, 1.0f, 0.15f, 0.32f, 0.66f, 1.0f};
 		CGFloat pressedLower[8] = {0.10f, 0.25f, 0.58f, 1.0f, 0.20f, 0.38f, 0.72f, 1.0f};
 		CGFloat locations[2] = {0.0f, 1.0f};
@@ -225,7 +238,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 @end
 
-@interface TGAlertView () <UIAlertViewDelegate> {
+@interface TGAlertView () <UIAlertViewDelegate, TGVisiblePanel> {
 	UIAlertViewStyle _requestedStyle;
 	UIView *_panelHost;
 	TGAlertPanelView *_panel;
@@ -308,9 +321,6 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	if (TGAlertViewSystemVersionComponent(0) >= 7)
 		return NO;
 
-	if (![self respondsToSelector:@selector(setAlertViewStyle:)])
-		return NO;
-
 	if (style == UIAlertViewStyleDefault)
 		return NO;
 
@@ -364,6 +374,11 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	return [super textFieldAtIndex:index];
 }
 
+- (void)closeWithoutAction {
+	self.delegate = nil;
+	[self dismissWithClickedButtonIndex:self.cancelButtonIndex animated:NO];
+}
+
 - (void)show {
 	if (![self usesOwnLayout]) {
 		if ([NSThread isMainThread])
@@ -386,17 +401,8 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 }
 
 - (UIView *)hostViewForPanel {
-	UIWindow *window = [[UIApplication sharedApplication] keyWindow];
-	if (window == nil) {
-		NSArray *windows = [[UIApplication sharedApplication] windows];
-		window = windows.count != 0 ? [windows objectAtIndex:0] : nil;
-	}
-
-	UIViewController *controller = window.rootViewController;
-	while (controller.presentedViewController != nil)
-		controller = controller.presentedViewController;
-
-	return controller.view != nil ? controller.view : window;
+	UIViewController *controller = TGTopPresentedController();
+	return controller.view != nil ? controller.view : TGMainWindow();
 }
 
 - (void)presentPanel {
@@ -409,7 +415,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 
 	_panelVisible = YES;
 	_panelKeyboardHeight = 0.0f;
-	[TGAlertViewVisiblePanels() addObject:self];
+	TGVisiblePanelRegister(self);
 
 	_panelHost = [[UIView alloc] initWithFrame:host.bounds];
 	_panelHost.backgroundColor = [UIColor colorWithWhite:0.0f alpha:kAlertPanelDimAlpha];
@@ -635,7 +641,8 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 	top = CGRectGetMaxY(_panelField.frame) + fieldToButtons;
 
 	if (stacked) {
-		for (UIButton *button in _panelButtons) {
+		for (TGAlertPanelButton *button in _panelButtons) {
+			button.light = _panelButtons.count == 1;
 			button.frame = CGRectMake(kAlertPanelSideInset, top, contentWidth, buttonHeight);
 			top = CGRectGetMaxY(button.frame) + buttonGap;
 		}
@@ -643,10 +650,14 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 			top -= buttonGap;
 	} else {
 		CGFloat half = (contentWidth - buttonGap) / 2.0f;
-		UIButton *first = [_panelButtons objectAtIndex:0];
-		UIButton *second = [_panelButtons objectAtIndex:1];
-		second.frame = CGRectMake(kAlertPanelSideInset, top, half, buttonHeight);
-		first.frame = CGRectMake(kAlertPanelSideInset + half + buttonGap, top, half, buttonHeight);
+		TGAlertPanelButton *first = [_panelButtons objectAtIndex:0];
+		TGAlertPanelButton *second = [_panelButtons objectAtIndex:1];
+		TGAlertPanelButton *left = self.destructive ? first : second;
+		TGAlertPanelButton *right = self.destructive ? second : first;
+		left.light = NO;
+		right.light = YES;
+		left.frame = CGRectMake(kAlertPanelSideInset, top, half, buttonHeight);
+		right.frame = CGRectMake(kAlertPanelSideInset + half + buttonGap, top, half, buttonHeight);
 		top += buttonHeight;
 	}
 
@@ -724,7 +735,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 		[delegate alertView:self didDismissWithButtonIndex:index];
 
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[TGAlertViewVisiblePanels() removeObject:self];
+		TGVisiblePanelUnregister(self);
 	});
 }
 
@@ -756,6 +767,11 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 - (void)alertViewCancel:(UIAlertView *)alertView {
 	(void)alertView;
 	[self invokeCompletionWithResult:false];
+}
+
++ (void)presentErrorWithTitle:(NSString *)title message:(NSString *)message {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK() okButtonTitle:nil completionBlock:nil];
+	[alert show];
 }
 
 @end

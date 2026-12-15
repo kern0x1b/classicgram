@@ -1,5 +1,6 @@
 #import "TGVideoRecorder.h"
-#import "TGLazyFramework.h"
+#import "TGAudioSession.h"
+#import <AVFoundation/AVFoundation.h>
 #import "TGNotificationCatalog.h"
 #import <CoreMedia/CoreMedia.h>
 
@@ -96,7 +97,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 }
 
 - (BOOL)canSwitchCamera {
-	return [TGAVClass(AVCaptureDevice) devicesWithMediaType:TGAVString(AVMediaTypeVideo)].count > 1;
+	return [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo].count > 1;
 }
 
 #pragma mark - errors
@@ -131,20 +132,19 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 #pragma mark - permissions
 
 - (BOOL)cameraAccessAllowedRequestingIfNeeded {
-	if (![TGAVClass(AVCaptureDevice) respondsToSelector:@selector(authorizationStatusForMediaType:)])
+	if (![AVCaptureDevice respondsToSelector:@selector(authorizationStatusForMediaType:)])
 		return YES;
 
 	AVAuthorizationStatus status =
-		[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
+		[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
 	if (status == AVAuthorizationStatusAuthorized)
 		return YES;
 
 	if (status == AVAuthorizationStatusNotDetermined) {
 		__weak typeof(self) weakSelf = self;
 		NSUInteger generation = self.teardownGeneration;
-		Class captureDeviceClass = TGAVClass(AVCaptureDevice);
-		NSString *videoType = TGAVString(AVMediaTypeVideo);
-		[captureDeviceClass requestAccessForMediaType:videoType completionHandler:^(BOOL granted) {
+		NSString *videoType = AVMediaTypeVideo;
+		[AVCaptureDevice requestAccessForMediaType:videoType completionHandler:^(BOOL granted) {
 			dispatch_async(dispatch_get_main_queue(), ^{
 				TGVideoRecorder *strongSelf = weakSelf;
 				if (!strongSelf || strongSelf.teardownGeneration != generation)
@@ -163,8 +163,8 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 }
 
 - (void)requestMicrophoneAccess {
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	if (![audio respondsToSelector:@selector(requestRecordPermission:)])
+	TGAudioSession *audio = [TGAudioSession shared];
+	if (![audio recordPermissionSupported])
 		return;
 	__weak typeof(self) weakSelf = self;
 	NSUInteger generation = self.teardownGeneration;
@@ -185,23 +185,23 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 #pragma mark - setup
 
 - (AVCaptureDevice *)cameraAtPosition:(AVCaptureDevicePosition)position {
-	NSArray *devices = [TGAVClass(AVCaptureDevice) devicesWithMediaType:TGAVString(AVMediaTypeVideo)];
+	NSArray *devices = [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo];
 	for (AVCaptureDevice *device in devices) {
 		if (device.position == position)
 			return device;
 	}
-	return [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeVideo)];
+	return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
 }
 
 - (NSString *)preferredPresetForSession:(AVCaptureSession *)session {
 	NSArray *candidates = (self.mode == TGVideoRecorderModeNote)
-		? @[ TGAVString(AVCaptureSessionPreset640x480), TGAVString(AVCaptureSessionPresetMedium), TGAVString(AVCaptureSessionPresetLow) ]
-		: @[ TGAVString(AVCaptureSessionPreset1280x720), TGAVString(AVCaptureSessionPreset640x480), TGAVString(AVCaptureSessionPresetMedium) ];
+		? @[ AVCaptureSessionPreset640x480, AVCaptureSessionPresetMedium, AVCaptureSessionPresetLow ]
+		: @[ AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480, AVCaptureSessionPresetMedium ];
 	for (NSString *preset in candidates) {
 		if ([session canSetSessionPreset:preset])
 			return preset;
 	}
-	return TGAVString(AVCaptureSessionPresetMedium);
+	return AVCaptureSessionPresetMedium;
 }
 
 - (void)configureDevice:(AVCaptureDevice *)device {
@@ -220,7 +220,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 }
 
 - (void)applyConnectionSettings {
-	AVCaptureConnection *video = [self.movieOutput connectionWithMediaType:TGAVString(AVMediaTypeVideo)];
+	AVCaptureConnection *video = [self.movieOutput connectionWithMediaType:AVMediaTypeVideo];
 	if (!video)
 		return;
 	if (video.isVideoOrientationSupported)
@@ -246,25 +246,21 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	self.cameraPosition = camera.position;
 
 	NSError *error = nil;
-	Class deviceInputClass = TGAVClass(AVCaptureDeviceInput);
-	AVCaptureDeviceInput *videoInput = [deviceInputClass deviceInputWithDevice:camera error:&error];
+	AVCaptureDeviceInput *videoInput = [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error];
 	if (!videoInput) {
 		NSLog(@"TGVideoRecorder: video input: %@", error);
 		[self failWithCode:TGVideoRecorderErrorNoCamera];
 		return;
 	}
 
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	NSError *audioError = nil;
-	[audio setCategory:TGAVString(AVAudioSessionCategoryPlayAndRecord) error:&audioError];
-	[audio setActive:YES error:&audioError];
+	[[TGAudioSession shared] setMode:TGAudioSessionModeRecording forUser:self];
 
-	AVCaptureDevice *microphone = [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeAudio)];
+	AVCaptureDevice *microphone = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeAudio];
 	AVCaptureDeviceInput *audioInput = microphone
-		? [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:microphone error:nil]
+		? [AVCaptureDeviceInput deviceInputWithDevice:microphone error:nil]
 		: nil;
 
-	AVCaptureSession *session = [[TGAVClass(AVCaptureSession) alloc] init];
+	AVCaptureSession *session = [[AVCaptureSession alloc] init];
 	[session beginConfiguration];
 
 	if ([session canAddInput:videoInput])
@@ -279,7 +275,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	else
 		audioInput = nil;
 
-	AVCaptureMovieFileOutput *output = [[TGAVClass(AVCaptureMovieFileOutput) alloc] init];
+	AVCaptureMovieFileOutput *output = [[AVCaptureMovieFileOutput alloc] init];
 	output.maxRecordedDuration = CMTimeMakeWithSeconds(self.maximumDuration, 30);
 	output.maxRecordedFileSize = [self maximumFileSize];
 	output.minFreeDiskSpaceLimit = [self diskFloor] / 2;
@@ -301,8 +297,8 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	[self configureDevice:camera];
 	[self applyConnectionSettings];
 
-	AVCaptureVideoPreviewLayer *preview = [TGAVClass(AVCaptureVideoPreviewLayer) layerWithSession:session];
-	preview.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	AVCaptureVideoPreviewLayer *preview = [AVCaptureVideoPreviewLayer layerWithSession:session];
+	preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.previewLayer = preview;
 
 	[self startObserving];
@@ -327,7 +323,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	if (!camera || camera.position == self.cameraPosition)
 		return;
 
-	AVCaptureDeviceInput *input = [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:nil];
+	AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:camera error:nil];
 	if (!input)
 		return;
 
@@ -574,7 +570,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 
 	BOOL usable = (error == nil);
 	if (error) {
-		NSNumber *finished = error.userInfo[TGAVString(AVErrorRecordingSuccessfullyFinishedKey)];
+		NSNumber *finished = error.userInfo[AVErrorRecordingSuccessfullyFinishedKey];
 		usable = finished ? [finished boolValue] : NO;
 		if (!usable)
 			NSLog(@"TGVideoRecorder: recording error %@", error);
@@ -617,14 +613,13 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 		CGSize dimensions = CGSizeZero;
 
 		@autoreleasepool {
-			Class assetClass = TGAVClass(AVURLAsset);
 			NSURL *url = [NSURL fileURLWithPath:path];
-			AVURLAsset *asset = [assetClass URLAssetWithURL:url options:nil];
+			AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
 			CMTime assetDuration = asset.duration;
 			if (CMTIME_IS_NUMERIC(assetDuration))
 				seconds = CMTimeGetSeconds(assetDuration);
 
-			NSArray *tracks = [asset tracksWithMediaType:TGAVString(AVMediaTypeVideo)];
+			NSArray *tracks = [asset tracksWithMediaType:AVMediaTypeVideo];
 			if (tracks.count > 0) {
 				AVAssetTrack *track = tracks[0];
 				CGSize natural = CGSizeApplyAffineTransform(track.naturalSize,
@@ -701,10 +696,7 @@ static const long long TGVideoRecorderNoteDiskFloor = 12ll * 1024ll * 1024ll;
 	self.session = nil;
 	self.startedAt = nil;
 
-	AVAudioSession *audio = [TGAVClass(AVAudioSession) sharedInstance];
-	NSError *audioError = nil;
-	[audio setCategory:TGAVString(AVAudioSessionCategoryPlayback) error:&audioError];
-	[audio setActive:YES error:&audioError];
+	[[TGAudioSession shared] setMode:TGAudioSessionModeInactive forUser:self];
 }
 
 @end

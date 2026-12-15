@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
 #import "TGBotService.h"
 #import "TGContactsService.h"
@@ -11,12 +12,11 @@
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGInlineQueryResultStrip.h"
+#import "TGInlineQueryResultsViewController.h"
+#import "TGTheme.h"
 #import "TGInlineResultItem.h"
 #import "TGMentionTrigger.h"
 #import "TGMessageService.h"
-
-static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 @implementation TGChatViewController (InlineBotAutocomplete)
 
@@ -67,7 +67,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	self.inlineQueryActiveUsername = username;
 	self.inlineQueryActiveQuery = query;
 	self.inlineQueryBotId = botId;
-	[self scheduleInlineQueryForBot:botId query:query];
+	[self scheduleInlineQueryForBot];
 	return YES;
 }
 
@@ -117,16 +117,13 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	}];
 }
 
-- (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query {
-	NSInteger generation = ++self.inlineQueryGeneration;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kInlineBotQueryDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || generation != strongSelf.inlineQueryGeneration)
-				return;
-			[strongSelf runInlineQueryForBot:botId query:query offset:@""];
-		});
+- (void)scheduleInlineQueryForBot {
+	self.inlineQueryGeneration++;
+	[self tg_scheduleSearch:@selector(runScheduledInlineQuery)];
+}
+
+- (void)runScheduledInlineQuery {
+	[self runInlineQueryForBot:self.inlineQueryBotId query:self.inlineQueryActiveQuery offset:@""];
 }
 
 - (void)showInlineQueryResults:(NSArray *)results buttonText:(NSString *)buttonText {
@@ -140,10 +137,11 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		[self buildInlineQueryStrip];
 	}
 	NSUInteger rowCount = results.count + (buttonText.length ? 1 : 0);
-	CGFloat height = [TGInlineQueryResultStrip heightForResultCount:rowCount];
-	CGRect frame = self.inlineQueryStrip.frame;
+	CGFloat height = [self.inlineQueryStrip heightForResultCount:rowCount];
+	CGRect frame = self.inlineQueryStrip.view.frame;
 	frame.size.height = height;
-	self.inlineQueryStrip.frame = frame;
+	self.inlineQueryStrip.view.frame = frame;
+	[self updateInlineQueryStripRule];
 	[self.inlineQueryStrip setButtonText:buttonText];
 	[self.inlineQueryStrip showResults:results];
 	[self layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
@@ -167,12 +165,25 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 - (void)buildInlineQueryStrip {
 	CGRect b = self.view.bounds;
-	CGFloat height = [TGInlineQueryResultStrip heightForResultCount:1];
-	TGInlineQueryResultStrip *strip = [[TGInlineQueryResultStrip alloc]
-		initWithFrame:CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
-						  b.size.width, height)];
-	strip.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+	TGInlineQueryResultsViewController *strip = [[TGInlineQueryResultsViewController alloc] init];
+	CGFloat height = [strip heightForResultCount:1];
+	[self addChildViewController:strip];
+	strip.view.frame = CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - height,
+		b.size.width, height);
+	strip.view.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
+	strip.view.hidden = YES;
+	[self.view addSubview:strip.view];
+	[strip didMoveToParentViewController:self];
+
+	UIView *rule = [[UIView alloc] initWithFrame:CGRectZero];
+	rule.backgroundColor = [[TGTheme shared] separatorColour];
+	rule.autoresizingMask = UIViewAutoresizingFlexibleWidth |
+		UIViewAutoresizingFlexibleTopMargin;
+	rule.hidden = YES;
+	[self.view addSubview:rule];
+	self.inlineQueryStripRule = rule;
+	self.inlineQueryStrip = strip;
 
 	__weak typeof(self) weakSelf = self;
 	strip.onResultPicked = ^(TGInlineResultItem *result) {
@@ -185,6 +196,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		[strongSelf updateInlineQueryStripRule];
 		[strongSelf layoutChatStackAnimated:NO duration:0 curve:UIViewAnimationCurveEaseInOut];
 	};
 	strip.onButtonPicked = ^{
@@ -208,9 +220,15 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 			return;
 		[strongSelf loadMoreInlineQueryResults];
 	};
+}
 
-	[self.view addSubview:strip];
-	self.inlineQueryStrip = strip;
+- (void)updateInlineQueryStripRule {
+	UIView *view = self.inlineQueryStrip.view;
+	CGFloat pixel = 1.0f / [UIScreen mainScreen].scale;
+	self.inlineQueryStripRule.frame = CGRectMake(view.frame.origin.x, view.frame.origin.y - pixel,
+		view.frame.size.width, pixel);
+	self.inlineQueryStripRule.hidden = view.hidden;
+	[self.view bringSubviewToFront:self.inlineQueryStripRule];
 }
 
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result {
@@ -237,13 +255,11 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 	self.input.text = @"";
 	[self inputChanged];
 	[self clearInlineBotQuery];
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 }
 
 - (void)clearInlineBotQuery {
 	self.inlineQueryGeneration++;
+	[self tg_cancelSearch:@selector(runScheduledInlineQuery)];
 	self.inlineQueryActiveUsername = nil;
 	self.inlineQueryActiveQuery = nil;
 	self.inlineQueryBotId = 0;

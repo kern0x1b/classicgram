@@ -1,6 +1,9 @@
 #import "TGNewContactViewController.h"
+#import "TGSearchDebounce.h"
 #import "TGNewContactListBridge.h"
+#import "TGNewContactModels.h"
 #import "TGNewContactPhoneRow.h"
+#import "UIViewController+TGListPopover.h"
 #import "TGPhoneLabelController.h"
 #import "TGPhoneLabelScreenBridge.h"
 #import "TGContactsService.h"
@@ -11,6 +14,7 @@
 #import "TDError.h"
 #import "TDUser.h"
 #import <AddressBook/AddressBook.h>
+#import "TGFlavorHooks.h"
 
 @interface TGNewContactPhoneEntry : NSObject
 
@@ -320,9 +324,7 @@
 - (void)schedulePhoneLookup {
 	if ([self hasKnownPeer])
 		return;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runPhoneLookup)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runPhoneLookup)];
 	NSString *phone = [self primaryPhone];
 	if ([phone isEqualToString:self.resolvedForPhone])
 		return;
@@ -336,7 +338,7 @@
 	}
 	if ([self digitsOf:phone].length < 5)
 		return;
-	[self performSelector:@selector(runPhoneLookup) withObject:nil afterDelay:1.0];
+	[self tg_scheduleSearch:@selector(runPhoneLookup)];
 }
 
 - (void)runPhoneLookup {
@@ -369,7 +371,7 @@
 	}];
 }
 
-- (void)presentLabelPickerForEntry:(TGNewContactPhoneEntry *)entry {
+- (void)presentLabelPickerForEntry:(TGNewContactPhoneEntry *)entry fromRect:(CGRect)rect {
 	__weak typeof(self) weakSelf = self;
 	[self.view endEditing:YES];
 	TGPhoneLabelController *picker = [[TGPhoneLabelController alloc]
@@ -379,11 +381,11 @@
 		if (item.title.length)
 			entry.label = item.title;
 		[strongSelf refreshModels];
-		[strongSelf dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 	};
 	UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromRect:rect inView:self.tableView];
 }
 
 - (void)closeSelf {
@@ -402,11 +404,7 @@
 }
 
 - (void)saveToAddressBookFirst:(NSString *)first last:(NSString *)last phones:(NSArray *)phones {
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	UIImage *photo = self.avatarImage;
@@ -449,11 +447,7 @@
 	NSString *targetDigits = [self digitsOf:phone];
 	if (!targetDigits.length)
 		return;
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {
@@ -506,7 +500,7 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGNewContactModels *container, NSError *error))completion {
 	self.phoneEntries = [NSMutableArray array];
 	self.firstNameText = self.prefillFirstName ?: @"";
 	self.lastNameText = self.prefillLastName ?: @"";
@@ -523,13 +517,15 @@
 				: [@"+" stringByAppendingString:self.prefillPhone];
 		}
 	}
-	completion([self phoneRows], nil);
+	TGNewContactModels *container = [[TGNewContactModels alloc] init];
+	container.models = [self phoneRows];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGNewContactPhoneRow *)model {
 	TGNewContactPhoneEntry *entry = [self entryForKey:model.key];
 	if (entry)
-		[self presentLabelPickerForEntry:entry];
+		[self presentLabelPickerForEntry:entry fromRect:[self rectForRowWithIdentifier:[@"phones_" stringByAppendingString:model.rowId]]];
 }
 
 - (void)changeModel:(TGNewContactPhoneRow *)model text:(NSString *)text {

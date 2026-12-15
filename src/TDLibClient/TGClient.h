@@ -5,11 +5,15 @@
 #import "TGMessagePresentation.h"
 #import "TGFileState.h"
 #import "TGDatabaseEncryptionKey.h"
+#import "TGClientAccountStorage.h"
 
 @class TDFunction;
+@class TDChatFolderInfo;
 @class TDChat;
 @class TDMessage;
+@class TDUser;
 @class TDTextEntity;
+@class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -60,8 +64,6 @@ NSString *TGSavedMessagesTitle(void);
 extern "C" {
 #endif
 
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message);
-NSString *TGTDLibTypeOf(id _Nullable object);
 NSInteger TGResultErrorCode(NSDictionary *result);
 NSString *TGResultErrorMessage(NSDictionary *result);
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
@@ -74,8 +76,9 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 + (instancetype)shared;
 
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
-+ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages;
+@property (nonatomic, strong) id<TGClientAccountStorage> accountStorage;
+
++ (TGFlattenContext *)flattenContext;
 
 + (void)setSharedInstanceForTesting:(nullable TGClient *)override;
 
@@ -87,7 +90,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) NSInteger pinnedForumTopicCountMax;
 @property (nonatomic, assign) NSInteger pinnedChatCountMax;
 @property (nonatomic, assign) NSInteger pinnedArchivedChatCountMax;
-@property (nonatomic, assign) BOOL hasActiveLiveLocationShare;
 
 @property (nonatomic, assign) BOOL frozen;
 @property (nonatomic, assign) long long freezingDate;
@@ -97,7 +99,8 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) BOOL ageVerificationRequired;
 @property (nonatomic, assign) NSInteger ageVerificationMinAge;
 @property (nonatomic, copy, nullable) NSString *ageVerificationBotUsername;
-@property (nonatomic, copy, nullable) NSString *ageVerificationCountry;
+
+@property (nonatomic, copy, nullable) BOOL (^isTrackingUserInteraction)(void);
 
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceId;
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceText;
@@ -105,7 +108,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @property (nonatomic, assign) NSInteger pendingTermsOfServiceMinAge;
 
 @property (nonatomic, assign) BOOL speechRecognitionTrialKnown;
-@property (nonatomic, assign) NSInteger speechRecognitionTrialMaxMediaDuration;
 @property (nonatomic, assign) NSInteger speechRecognitionTrialWeeklyCount;
 @property (nonatomic, assign) NSInteger speechRecognitionTrialLeftCount;
 @property (nonatomic, assign) long long speechRecognitionTrialNextResetDate;
@@ -116,7 +118,6 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 @property (nonatomic, copy) NSString *pendingEmailAddressPattern;
 @property (nonatomic, copy) NSString *pendingPasswordHint;
-@property (nonatomic, assign) BOOL pendingHasRecoveryEmail;
 @property (nonatomic, copy) NSString *pendingRecoveryEmailPattern;
 
 typedef NS_ENUM(NSInteger, TGConnectionState) {
@@ -132,7 +133,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *archivedChats;
 
-@property (nonatomic, readonly) NSArray *folders;
+@property (nonatomic, readonly) NSArray<TDChatFolderInfo *> *folders;
 
 @property (nonatomic, readonly) BOOL folderTagsEnabled;
 
@@ -140,7 +141,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSArray<TDChat *> *chats;
 
-@property (nonatomic, readonly, nullable) NSDictionary *me;
+@property (nonatomic, readonly, nullable) TDUser *me;
 
 @property (nonatomic, readonly) NSArray *closeBirthdayUsers;
 
@@ -153,8 +154,6 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)saveCachedChats;
 - (void)clearCachedChats;
 
-- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *result))completion;
-- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
 
 #pragma mark - files
 
@@ -169,7 +168,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)sendPhoneNumber:(NSString *)phoneNumber;
 - (void)setTdlibLogVerbosity:(NSInteger)level;
 
-- (void)send:(NSDictionary *)request;
+- (void)send:(TDFunction *)function;
 
 - (void)resetBridgeCounts;
 - (void)logBridgeCounts;
@@ -230,7 +229,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 								   newer:(NSInteger)newerWanted
 								   limit:(NSInteger)limit
 							  completion:(void (^_Nullable)(NSArray *messages))completion;
-- (void)resetHistoryPrefetchCachesForAccountSwitch;
+- (void)resetHistoryPrefetchCaches;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGNotificationCatalog.h"
+#import "TGLiveLocationService.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
@@ -111,15 +112,8 @@
 	[self.actionsSheet dismiss];
 	self.actionsSheet = nil;
 	BOOL reallyLeaving = !self.navigationController || self.isMovingFromParentViewController;
-	if (self.locationManager && (reallyLeaving || !self.liveLocationMessageId))
-		[self.locationManager stopUpdatingLocation];
-	if (self.liveLocationMessageId && reallyLeaving) {
-		self.liveLocationMessageId = 0;
-		self.locationMode = nil;
-		[self stopLiveLocationTrackingCleanup];
-	}
-	[self.liveLocationRefreshTimer invalidate];
-	self.liveLocationRefreshTimer = nil;
+	[self.locationManager stopUpdatingLocation];
+	[[TGLiveLocationService shared] setCountdownWatched:NO forChat:self.chatId];
 	if (reallyLeaving)
 		[[TGMusicPlayer shared] chatClosed:self.chatId];
 }
@@ -276,14 +270,16 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.mentionsUpdateObserverToken];
 	if (self.reactionsUpdateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.reactionsUpdateObserverToken];
+	if (self.liveLocationDidChangeObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.liveLocationDidChangeObserverToken];
+	if (self.liveLocationShareFailedObserverToken)
+		[[NSNotificationCenter defaultCenter] removeObserver:self.liveLocationShareFailedObserverToken];
 	[self.recordTimer invalidate];
 	self.recordTimer = nil;
 	[self.videoNoteTicker invalidate];
 	self.videoNoteTicker = nil;
 	[self.userStatusExpiryTimer invalidate];
 	self.userStatusExpiryTimer = nil;
-	[self.liveLocationRefreshTimer invalidate];
-	self.liveLocationRefreshTimer = nil;
 }
 
 - (void)reloadForCustomEmojiArrival {

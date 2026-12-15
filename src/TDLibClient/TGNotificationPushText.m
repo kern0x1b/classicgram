@@ -117,31 +117,31 @@ static BOOL TGPushContentIsPinned(TDPushMessageContent *content) {
 static NSString *TGPushPinnedDescriptor(TDPushMessageContent *content) {
 	switch (content.kind) {
 		case TDPushMessageContentKindPushMessageContentPhoto:
-			return TGPinnedDescriptorForContentKind(@"messagePhoto");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessagePhoto);
 		case TDPushMessageContentKindPushMessageContentVideo:
-			return TGPinnedDescriptorForContentKind(@"messageVideo");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageVideo);
 		case TDPushMessageContentKindPushMessageContentAnimation:
-			return TGPinnedDescriptorForContentKind(@"messageAnimation");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageAnimation);
 		case TDPushMessageContentKindPushMessageContentVoiceNote:
-			return TGPinnedDescriptorForContentKind(@"messageVoiceNote");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageVoiceNote);
 		case TDPushMessageContentKindPushMessageContentVideoNote:
-			return TGPinnedDescriptorForContentKind(@"messageVideoNote");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageVideoNote);
 		case TDPushMessageContentKindPushMessageContentAudio:
-			return TGPinnedDescriptorForContentKind(@"messageAudio");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageAudio);
 		case TDPushMessageContentKindPushMessageContentDocument:
-			return TGPinnedDescriptorForContentKind(@"messageDocument");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageDocument);
 		case TDPushMessageContentKindPushMessageContentSticker:
-			return TGPinnedDescriptorForContentKind(@"messageSticker");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageSticker);
 		case TDPushMessageContentKindPushMessageContentContact:
-			return TGPinnedDescriptorForContentKind(@"messageContact");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageContact);
 		case TDPushMessageContentKindPushMessageContentLocation:
-			return TGPinnedDescriptorForContentKind(@"messageLocation");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageLocation);
 		case TDPushMessageContentKindPushMessageContentPoll:
-			return TGPinnedDescriptorForContentKind(@"messagePoll");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessagePoll);
 		case TDPushMessageContentKindPushMessageContentGame:
-			return TGPinnedDescriptorForContentKind(@"messageGame");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageGame);
 		case TDPushMessageContentKindPushMessageContentChecklist:
-			return TGPinnedDescriptorForContentKind(@"messageChecklist");
+			return TGPinnedDescriptorForContentKind(TDMessageContentKindMessageChecklist);
 		case TDPushMessageContentKindPushMessageContentHidden:
 		case TDPushMessageContentKindPushMessageContentContactRegistered:
 		case TDPushMessageContentKindPushMessageContentGameScore:

@@ -1,7 +1,9 @@
 #import "TGChatListViewController+RowModels.h"
+#import "TGChatActionService.h"
 #import "TGChatListRowModel.h"
 #import "TGChatListRowData.h"
 #import "TGChatListListBridge.h"
+#import "TGChatListModels.h"
 #import "TGChatListHelpers.h"
 #import "TGChatPreviewKind.h"
 #import "TGChatListOutgoingState.h"
@@ -31,7 +33,7 @@ static NSString *TGChatListPreviewText(TDChat *chat) {
 }
 
 static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChatListViewController *controller, BOOL plain) {
-	NSString *action = [TGChatService chatActionPhraseForChatId:chat.identifier];
+	NSString *action = [TGChatActionService chatActionPhraseForChatId:chat.identifier];
 	NSString *draft = TGChatDraftText(chat);
 	NSString *handshake = [controller secretHandshakeTextForChat:chat];
 	TGChatPreviewKind previewKind = TGChatPreviewKindForRow(action.length > 0,
@@ -134,7 +136,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	}
 
 	NSString *avatarKey = TGAvatarKeyForChat(chat);
-	UIImage *photo = avatarKey.length ? self.avatars[avatarKey] : nil;
+	UIImage *photo = avatarKey.length ? self.avatarCache.images[avatarKey] : nil;
 	if (isSaved)
 		photo = [TGIcons savedMessagesAvatarOfSide:kAvatar];
 	if (!photo)
@@ -204,8 +206,10 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self rowModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatListModels *container, NSError *error))completion {
+	TGChatListModels *container = [[TGChatListModels alloc] init];
+	container.models = [self rowModels];
+	completion(container, nil);
 }
 
 - (void)selectModel:(TGChatListRowModel *)model {
@@ -216,6 +220,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, TDChat *chat, TGChat
 }
 
 - (void)removeModel:(TGChatListRowModel *)model {
+	[self anchorSheetToRowWithIdentifier:[@"pinned_" stringByAppendingString:model.identifier]];
 	if (model.chat)
 		[self confirmDeleteChat:model.chat];
 }

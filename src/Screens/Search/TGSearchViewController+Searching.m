@@ -2,20 +2,17 @@
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
-#import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
+#import "TGSearchDebounce.h"
 #import "TGClient+ChatState.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchAuthorLine.h"
+#import "TGLoadFailureView.h"
 #import "TGSearchChatHits.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
-#import "TGSearchMessageCell.h"
-#import "AppDelegate.h"
-#import "TGImageDecode.h"
+#import "TGPerfLogging.h"
 #import "TGClient+Search.h"
 #import "TGMessageModel.h"
 #import "TGSearchDerivation.h"
@@ -31,7 +28,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGStringTruncation.h"
 #import "TGAccountManager.h"
 #import "TGContactsService.h"
@@ -158,7 +154,7 @@
 }
 
 - (void)showSearchFailure:(TDError *)error {
-	[[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 }
 
 #pragma mark - searching
@@ -171,6 +167,7 @@
 
 	_query = trimmed;
 	_generation++;
+	[self tg_cancelSearch:@selector(runDebouncedServerSearch)];
 	_pending = 0;
 	_loadingMore = NO;
 	_messagesOffset = @"";
@@ -189,18 +186,12 @@
 	if (!_debouncing)
 		return;
 
-	NSInteger generation = _generation;
-	NSString *query_ = _query;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGSearchViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (generation == strongSelf->_generation)
-				strongSelf->_debouncing = NO;
-			[strongSelf runServerSearch:query_ generation:generation];
-		});
+	[self tg_scheduleSearch:@selector(runDebouncedServerSearch)];
+}
+
+- (void)runDebouncedServerSearch {
+	_debouncing = NO;
+	[self runServerSearch:_query generation:_generation];
 }
 
 - (void)rebuildContactKeys {
@@ -523,7 +514,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 		[strongSelf rebuildSections];
 	};
 
-	NSString *chatType = [[self class] chatTypeForIndex:_chatTypeIndex];
+	TDSearchMessagesChatTypeFilter *chatType = [[self class] chatTypeForIndex:_chatTypeIndex];
 	NSInteger minDate = 0;
 	if (chatType || minDate || self.archiveOnly) {
 		[TGMessageService searchMessagesWithQuery:query

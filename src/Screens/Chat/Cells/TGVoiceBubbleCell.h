@@ -1,6 +1,8 @@
 #import "TGBubbleCellBase.h"
 #import "TGFileStatusView.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGVoiceBubbleCell : TGBubbleCellBase
 
 @property (nonatomic, strong, readonly) TGFileStatusView *disc;

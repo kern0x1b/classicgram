@@ -3,8 +3,8 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGCallProblemTestEveryNameMapsToItsKind(void);
-TGTestOutcome TGCallProblemTestUnknownAndNilNamesGiveNoProblem(void);
+TGTestOutcome TGCallProblemTestEveryKindMapsToItsTDLibKind(void);
+TGTestOutcome TGCallProblemTestEveryKindHasItsWireName(void);
 TGTestOutcome TGCallProblemTestWrittenJSONCarriesTheTDLibType(void);
 
 #endif

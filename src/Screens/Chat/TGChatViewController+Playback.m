@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGEmojiLabel.h"
 #import "TGMusicPlayer.h"
 #import "TGMessageMedia.h"
 #import "TGVoiceBubbleCell.h"

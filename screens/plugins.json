@@ -1,0 +1,145 @@
+{
+  "plugins": [
+    {
+      "kind": "InstantBlock",
+      "class": "TGInstantViewBlockData",
+      "factory": "dataWithView:photo:source:linkAction:",
+      "args": ["view", "photo", "source"],
+      "placement": "row",
+      "rowEvents": ["onLink"],
+      "props": {
+        "view": "object:TGInstantViewItem",
+        "photo": "object:UIImage",
+        "source": "object:TDPageBlock",
+        "height": "number",
+        "onLink": "event:link"
+      },
+      "children": "none"
+    },
+    {
+      "kind": "ProfileHeader",
+      "class": "TGProfileHeaderData",
+      "factory": "profileHeaderWithVariant:",
+      "args": ["variant"],
+      "placement": "tableHeader",
+      "required": ["variant", "title"],
+      "props": {
+        "variant": "choice:user|group",
+        "userId": "int64",
+        "chatId": "int64",
+        "chat": "bool",
+        "title": "text",
+        "badge": "text",
+        "badgeTone": "choice:normal|accent|danger",
+        "badgeImage": "object:UIImage",
+        "badgeAnimation": "object:UIView",
+        "detail": "text",
+        "status": "text",
+        "statusDate": "number",
+        "height": "float",
+        "ring": "bool",
+        "onAvatarPress": "event:none",
+        "onPhotoOpen": "event:none",
+        "onStatusPress": "event:none"
+      },
+      "events": {
+        "onAvatarPress": {"property": "avatarAction", "presents": "photoViewer", "unless": "onPhotoOpen"},
+        "onPhotoOpen": {"property": "photoAction", "presents": "photoViewer"},
+        "onStatusPress": {"property": "statusAction"}
+      },
+      "eventOrder": ["onAvatarPress", "onPhotoOpen", "onStatusPress"],
+      "enums": {
+        "variant": {
+          "values": {"user": "TGProfileHeaderVariantUser", "group": "TGProfileHeaderVariantGroup"},
+          "fromBool": {"true": "TGProfileHeaderVariantGroup", "false": "TGProfileHeaderVariantUser"}
+        },
+        "badgeTone": {
+          "values": {"normal": "TGProfileBadgeToneNormal", "accent": "TGProfileBadgeToneAccent", "danger": "TGProfileBadgeToneDanger"},
+          "fromText": "TGProfileBadgeToneFromText"
+        }
+      },
+      "exactlyOne": [{"props": ["userId", "chatId"], "unless": "chat"}],
+      "requires": {"chat": ["userId", "chatId"]},
+      "children": "none"
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "userId",
+      "class": "TGAvatarRowImage",
+      "factory": "userAvatarWithUserId:",
+      "args": ["userId"],
+      "props": {"userId": "number"}
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "chatId",
+      "class": "TGAvatarRowImage",
+      "factory": "chatAvatarWithChatId:",
+      "args": ["chatId"],
+      "props": {"chatId": "number"}
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "result",
+      "class": "TGInlineResultImageSource",
+      "factory": "sourceWithResult:",
+      "args": ["result"],
+      "props": {"result": "object:TGInlineResultItem"}
+    },
+    {
+      "kind": "AvatarPicker",
+      "class": "TGAvatarPicker",
+      "factory": "avatarPicker",
+      "args": [],
+      "placement": "tableHeader",
+      "children": "elements",
+      "childKind": "AvatarPickerField",
+      "required": ["image", "onPick", "sources"],
+      "props": {
+        "placeholder": "choice:profile|generic",
+        "image": "object:UIImage",
+        "onPick": "event:image",
+        "sources": "keyed:camera|library",
+        "addCaption": "text",
+        "photoCaption": "text",
+        "height": "float"
+      },
+      "events": {"onPick": {"property": "pickAction"}},
+      "eventOrder": ["onPick"],
+      "enums": {
+        "placeholder": {"values": {"profile": "TGAvatarPickerPlaceholderProfile", "generic": "TGAvatarPickerPlaceholderGeneric"}}
+      },
+      "keyed": {
+        "sources": {"values": {"camera": "TGAvatarPickerSourceCamera", "library": "TGAvatarPickerSourceLibrary"}, "titles": "sourceTitles", "types": "sourceTypes"}
+      }
+    },
+    {
+      "kind": "AvatarPickerField",
+      "class": "TGAvatarPickerField",
+      "factory": "fieldWithIdentifier:",
+      "args": ["id"],
+      "placement": "child",
+      "element": "TextInput",
+      "into": "fields",
+      "children": "none",
+      "required": ["value"],
+      "props": {
+        "id": "string",
+        "value": "text",
+        "placeholder": "text",
+        "maxLength": "number",
+        "returns": "choice:next|done",
+        "onChangeText": "event:string"
+      },
+      "events": {"onChangeText": {"property": "valueChanged"}},
+      "eventOrder": ["onChangeText"],
+      "enums": {
+        "returns": {"values": {"next": "TGAvatarPickerReturnKeyNext", "done": "TGAvatarPickerReturnKeyDone"}}
+      },
+      "properties": {"returns": "returnKey"}
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 #import "TGWallpaperViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGWallpaperListBridge.h"
+#import "TGWallpaperModels.h"
 #import "TGWallpaperFields.h"
 #import "TGTableSection.h"
 #import "TGWallpaperGradientViewController.h"
@@ -27,6 +28,7 @@
 #import "TGAppSettingsBackground.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -40,7 +42,7 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	return [NSString stringWithFormat:@"builtin-wallpaper-%d", (int)index];
 }
 
-@interface TGWallpaperViewController () <TGWallpaperListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGWallpaperViewController () <TGWallpaperListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) TGWallpaperListBridge *list;
 @property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
@@ -51,7 +53,6 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
 @property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
 @property (nonatomic, strong) TDBackground *pressedBackground;
-@property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) id defaultBackgroundObserverToken;
 
 @end
@@ -137,18 +138,20 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGWallpaperModels *container, NSError *error))completion {
 	[self loadWallpaperPage];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGWallpaperModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"chooserRows": [self chooserModels],
-		@"builtinRows": [self builtinModels],
-		@"accountRows": [self accountModels]
-	};
+- (TGWallpaperModels *)modelsContainer {
+	TGWallpaperModels *container = [[TGWallpaperModels alloc] init];
+	container.chooserRows = [self chooserModels];
+	container.builtinRows = [self builtinModels];
+	container.accountRows = [self accountModels];
+	return container;
 }
 
 - (void)refreshScreen {
@@ -253,14 +256,14 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 }
 
 - (void)confirmClearBackgroundList {
-	TGAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Wallpaper_ResetWallpapers()
-				  message:TGStr_Wallpaper_ResetWallpapersInfo()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Wallpaper_ResetWallpapersConfirmation(), nil];
-	confirm.tag = 406;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Wallpaper_ResetWallpapersInfo()
+							destructiveTitle:TGStr_Wallpaper_ResetWallpapersConfirmation()
+									  fromRect:[self rectForRowWithIdentifier:@"reset"] inView:self.tableView
+								  completion:^{
+									  [weakSelf confirmedResetInstalledBackgrounds];
+								  }
+								   cancelled:nil];
 }
 
 - (void)applyBuiltinWallpaperAtRow:(NSInteger)row {
@@ -557,33 +560,23 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		[alert show];
 		return;
 	}
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.delegate = self;
-	[self showPicker:picker];
-}
-
-- (void)showPicker:(UIImagePickerController *)picker {
-	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
-		[self presentViewController:picker animated:YES completion:nil];
-		return;
-	}
-	[self dismissPickerPopover];
-	UIPopoverController *popover =
-		[[UIPopoverController alloc] initWithContentViewController:picker];
-	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self rectForRowWithIdentifier:@"chooser.custom"]
-							 inView:self.tableView
-		   permittedArrowDirections:UIPopoverArrowDirectionAny
-						   animated:YES];
-}
-
-- (BOOL)dismissPickerPopover {
-	if (!self.pickerPopover)
-		return NO;
-	[self.pickerPopover dismissPopoverAnimated:YES];
-	self.pickerPopover = nil;
-	return YES;
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:NO
+							 anchorRect:[self rectForRowWithIdentifier:@"chooser.custom"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		UIImage *image = info[UIImagePickerControllerOriginalImage];
+		if (!image)
+			return;
+		TGWallpaperViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.wallpaperBackgroundId = nil;
+		[TGTheme shared].defaultBackgroundId = nil;
+		strongSelf.wallpaperOriginal = [strongSelf wallpaperSizedImage:image];
+		[strongSelf installWallpaperFromOriginal];
+		[strongSelf uploadWallpaperFromOriginal];
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
@@ -593,26 +586,6 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		return;
 	}
 	[sheet showFromRect:rect inView:self.tableView animated:YES];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
-	UIImage *image = info[UIImagePickerControllerOriginalImage];
-	if (image) {
-		self.wallpaperBackgroundId = nil;
-		[TGTheme shared].defaultBackgroundId = nil;
-		self.wallpaperOriginal = [self wallpaperSizedImage:image];
-		[self installWallpaperFromOriginal];
-		[self uploadWallpaperFromOriginal];
-	}
-	[self refreshScreen];
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)uploadWallpaperFromOriginal {
@@ -689,13 +662,6 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 		[image drawInRect:CGRectMake(0, 0, target.width, target.height)];
 	});
 	return scaled ?: image;
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 406)
-		[self confirmedResetInstalledBackgrounds];
 }
 
 - (void)confirmedResetInstalledBackgrounds {

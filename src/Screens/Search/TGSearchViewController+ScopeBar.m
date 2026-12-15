@@ -7,24 +7,22 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "AppDelegate.h"
 #import "TGClient+Search.h"
 #import "TGClient+SavedMessages.h"
+#import "TGGroupMemberRow.h"
 #import "TGClient+Groups.h"
-#import "TGCustomEmojiCache.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
-#import "UIButton+TGScopeButtonStyle.h"
 #import "TDLib.h"
 #import "TGSavedMessagesText.h"
 #import "TGAlertView.h"
 #import "TGSettingsService.h"
 #import "TGMessageService.h"
 #import "TGGroupService.h"
+#import "TGLoadFailureView.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -57,8 +55,8 @@
 
 - (NSArray *)senderOptionTitles {
 	NSMutableArray *options = [NSMutableArray arrayWithObject:TGStr_Search_SenderAnyone()];
-	for (NSDictionary *person in self.senderCandidates)
-		[options addObject:person[@"name"]];
+	for (TGGroupMemberRow *person in self.senderCandidates)
+		[options addObject:person.name];
 	return options;
 }
 
@@ -73,7 +71,7 @@
 	}
 	__weak typeof(self) weakSelf = self;
 	[TGGroupService membersInGroup:_scopedChatId
-						   filter:@"recent"
+						   filter:TGGroupMembersFilterRecent
 						   offset:0
 							limit:20
 					   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
@@ -81,22 +79,17 @@
 						   if (!strongSelf)
 							   return;
 						   if (error) {
-							   [[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+							   [TGLoadFailureView showInView:strongSelf.view text:TGStr_Login_UnknownError()];
 							   completion(@[]);
 							   return;
 						   }
 						   NSMutableArray *people = [NSMutableArray array];
-						   for (NSDictionary *member in members) {
-							   if (![member isKindOfClass:NSDictionary.class])
-								   continue;
-							   int64_t userId = [member[@"id"] longLongValue];
-							   NSString *name = [member[@"name"] isKindOfClass:NSString.class]
-								   ? member[@"name"]
-								   : nil;
+						   for (TGGroupMemberRow *member in members) {
+							   int64_t userId = member.identifier;
+							   NSString *name = member.name;
 							   if (!userId || !name.length)
 								   continue;
-							   [people addObject:@{@"userId" : @(userId),
-								   @"name" : name}];
+							   [people addObject:member];
 							   if (people.count >= 12)
 								   break;
 						   }
@@ -179,10 +172,10 @@
 		[[TGSearchCalendarViewController alloc] initWithStyle:UITableViewStylePlain];
 	calendar.chatId = chatId;
 	calendar.chatTitle = title;
-	NSString *scopeFilter = [[self class] filterForScope:_scope];
+	TDSearchMessagesFilter *scopeFilter = [[self class] filterForScope:_scope];
 	BOOL scoped = _scopedChatId == chatId && scopeFilter != nil;
-	calendar.calendarFilterName = scoped ? scopeFilter : @"searchMessagesFilterPhotoAndVideo";
-	calendar.positionsFilterName = scoped ? scopeFilter : @"searchMessagesFilterEmpty";
+	calendar.calendarFilter = scoped ? scopeFilter : [[TDSearchMessagesFilterPhotoAndVideo alloc] init];
+	calendar.positionsFilter = scoped ? scopeFilter : [[TDSearchMessagesFilterEmpty alloc] init];
 
 	NSString *name = title;
 	__weak typeof(self) weakSelf = self;
@@ -327,7 +320,7 @@
 											 TGSearchViewController *strongSelf = weakSelf;
 											 if (!strongSelf || generation != strongSelf->_generation)
 												 return;
-											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[TGClient presentationsOfMessages:messages] inChat:YES saved:YES]];
+											 [strongSelf appendMessageRows:[strongSelf rowsForMessages:[TGMessageService presentationsOfMessages:messages] inChat:YES saved:YES]];
 											 strongSelf->_messagesFromId = nextFromMessageId;
 											 if (messages.count < 40)
 												 strongSelf->_messagesFromId = 0;

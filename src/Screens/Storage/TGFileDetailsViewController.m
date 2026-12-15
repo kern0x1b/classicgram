@@ -1,5 +1,6 @@
 #import "TGFileDetailsViewController.h"
 #import "TGFileDetailsListBridge.h"
+#import "TGFileDetailsModels.h"
 #import "TGFileDetailsFields.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -17,6 +18,14 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 @interface TGFileDetailsViewController () <TGFileDetailsListHandler>
 @property (nonatomic, strong) TGFileDetailsListBridge *list;
+@end
+
+@interface TGFileDetailsViewController ()
+@property (nonatomic, assign) long long prefixSize;
+@property (nonatomic, copy) NSString *exportPath;
+@property (nonatomic, strong) NSFileHandle *exportHandle;
+@property (nonatomic, assign) long long exportOffset;
+@property (nonatomic, assign) long long exportTotal;
 @end
 
 @implementation TGFileDetailsViewController
@@ -63,10 +72,11 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFileDetailsModels *container, NSError *error))completion {
 	if (self.fileId <= 0) {
 		[self rebuildInfoRows];
-		completion([self modelsByList], nil);
+		TGFileDetailsModels *container = [self modelsContainer];
+		completion(container, nil);
 		return;
 	}
 
@@ -80,19 +90,24 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		if (!file) {
 			[strongSelf rebuildInfoRows];
 			[strongSelf showAlert:TGStr_Media_FileNoLongerAvailable()];
-			completion([strongSelf modelsByList], nil);
+			TGFileDetailsModels *container = [strongSelf modelsContainer];
+			completion(container, nil);
 			return;
 		}
 		strongSelf.file = file;
 		[strongSelf rebuildInfoRows];
 		[strongSelf loadPrefixSize];
 		[strongSelf loadExtension];
-		completion([strongSelf modelsByList], nil);
+		TGFileDetailsModels *container = [strongSelf modelsContainer];
+		completion(container, nil);
 	}];
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"infoRows": [self infoModels], @"actionRows": [self actionModels]};
+- (TGFileDetailsModels *)modelsContainer {
+	TGFileDetailsModels *container = [[TGFileDetailsModels alloc] init];
+	container.infoRows = [self infoModels];
+	container.actionRows = [self actionModels];
+	return container;
 }
 
 - (NSArray *)infoModels {
@@ -221,7 +236,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 			[self exportCopy];
 	} else if ([identifier isEqualToString:@"action_priority"]) {
 		if (self.fileId > 0 && !self.busy)
-			[self askPriority];
+			[self askPriorityWithAnchor:[self rectForRowWithIdentifier:[@"actions_" stringByAppendingString:identifier]]];
 	} else if ([identifier isEqualToString:@"action_fetch"]) {
 		if (self.fileId > 0 && !self.busy)
 			[self fetchAgain];
@@ -256,7 +271,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 #pragma mark - priority
 
-- (void)askPriority {
+- (void)askPriorityWithAnchor:(CGRect)anchor {
 	self.sheetActions = @[ @(32), @(16), @(1) ];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -267,7 +282,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {

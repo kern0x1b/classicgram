@@ -1,4 +1,5 @@
 #import "TGReactionStripButton.h"
+#import "TGEmojiLabel.h"
 #import "TGReactionPickerViewInternal.h"
 
 @implementation TGReactionStripButton

@@ -6,7 +6,7 @@ export const contract: ScreenContract = {
   item: {position: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {screenTitle: {bridge: "screenTitle", args: []}, canLoadMore: {bridge: "canLoadMore", args: []}},
-  list: {items: "messages", model: "TDMessage", access: "object", imports: ["TGSavedMessagesTagFilterFields.h"],
+  list: {items: "messages", model: "TDMessage", access: "object", imports: ["TDMessage.h", "TGSavedMessagesTagFilterFields.h"],
     fields: {position: {position: true}, title: {from: "self", via: "TGSavedTagFilterTitle"}, subtitle: {from: "self", via: "TGSavedTagFilterSubtitle"}}},
 };
 

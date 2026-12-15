@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import "TGThemeGeometry.h"
 #import "TGHexColour.h"
+#import "TGTableEnvironment.h"
 
 UIImage *TGBoxBlurredImage(UIImage *image);
 
@@ -15,7 +16,6 @@ extern NSString *const TGThemeChangedNotification;
 @property (nonatomic, assign) CGFloat messageFontSize;
 
 + (NSArray *)messageFontSizes;
-+ (CGFloat)defaultMessageFontSize;
 + (UIColor *)folderTagColourForColourId:(NSInteger)colourId;
 
 @property (nonatomic, assign) NSUInteger messageFontStep;
@@ -41,6 +41,7 @@ extern NSString *const TGThemeChangedNotification;
 - (UIColor *)barColour;
 - (UIColor *)barTitleColour;
 - (UIColor *)barTitleShadowColour;
+- (UIColor *)barButtonTitleShadowColour;
 - (UIColor *)accentColour;
 - (UIColor *)chatBackgroundColour;
 - (UIColor *)bubbleMineColour;
@@ -71,8 +72,8 @@ extern NSString *const TGThemeChangedNotification;
 
 - (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width;
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width;
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive;
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view;
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone;
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view;
 
 #pragma mark - grouped section headers
 
@@ -86,6 +87,8 @@ extern NSString *const TGThemeChangedNotification;
 - (UIColor *)groupedInfoColour;
 - (UIColor *)groupedDisabledColour;
 - (UIColor *)emptyStateColour;
+- (UIFont *)emptyStateTitleFont;
+- (UIFont *)emptyStateBodyFont;
 
 #pragma mark - service messages
 

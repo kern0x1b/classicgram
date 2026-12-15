@@ -1,17 +1,27 @@
 #import <Foundation/Foundation.h>
+#import "TDNetworkType.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDAutoDownloadSettings;
 @class TDAutoDownloadSettingsPresets;
 @class TDError;
-@class TDNetworkType;
 
+NSString *_Nullable TGAutoDownloadNetworkNameForKind(TDNetworkTypeKind kind);
 NSString *_Nullable TGAutoDownloadNetworkName(TDNetworkType *_Nullable type);
-TDNetworkType *_Nullable TGAutoDownloadNetworkTypeNamed(NSString *_Nullable name);
-TDAutoDownloadSettings *_Nullable TGAutoDownloadPresetNamed(TDAutoDownloadSettingsPresets *_Nullable presets,
-		NSString *_Nullable name);
-TDError *TGAutoDownloadMissingPresetError(NSString *name);
+TDNetworkType *_Nullable TGAutoDownloadNetworkType(TDNetworkTypeKind kind);
+typedef NS_ENUM(NSInteger, TGAutoDownloadPreset) {
+	TGAutoDownloadPresetNone,
+	TGAutoDownloadPresetLow,
+	TGAutoDownloadPresetMedium,
+	TGAutoDownloadPresetHigh,
+};
+
+NSString *_Nullable TGAutoDownloadPresetName(TGAutoDownloadPreset preset);
+TGAutoDownloadPreset TGAutoDownloadPresetNamed(NSString *_Nullable name);
+TDAutoDownloadSettings *_Nullable TGAutoDownloadPresetSettings(TDAutoDownloadSettingsPresets *_Nullable presets,
+		TGAutoDownloadPreset preset);
+TDError *TGAutoDownloadMissingPresetError(TGAutoDownloadPreset preset);
 TDAutoDownloadSettings *_Nullable TGAutoDownloadSettingsFromLegacyMirror(NSDictionary *_Nullable legacy);
 TDAutoDownloadSettings *_Nullable TGAutoDownloadSettingsFromStored(NSDictionary *_Nullable stored);
 NSDictionary *TGAutoDownloadMirrorAfterLegacyMigration(NSDictionary *_Nullable stored, NSDictionary *legacy);

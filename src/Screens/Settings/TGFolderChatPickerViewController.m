@@ -4,7 +4,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGFolderChatPickerViewController.h"
 #import "TGFolderChatPickerListBridge.h"
-#import "TGFolderChatPickerFields.h"
 #import "TDError.h"
 #import "TGAlertView.h"
 #import "TGChatListId.h"
@@ -12,6 +11,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
+
+static const NSInteger kTDErrorCodeNoMoreChats = 404;
 
 @interface TGFolderChatPickerViewController () <TGFolderChatPickerListHandler>
 @property (nonatomic, copy) NSString *titleText;
@@ -26,8 +27,9 @@
 @property (nonatomic, assign) NSInteger archiveLimit;
 @property (nonatomic, assign) BOOL mainExhausted;
 @property (nonatomic, assign) BOOL archiveExhausted;
+@property (nonatomic, assign) BOOL loadMoreFailed;
 @property (nonatomic, strong) TGFolderChatPickerListBridge *list;
-@property (nonatomic, copy) void (^loadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^loadCompletion)(TGFolderChatPickerModels *container, NSError *error);
 @end
 
 @implementation TGFolderChatPickerViewController
@@ -52,7 +54,7 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGFolderChatPickerModels *container, NSError *error))completion {
 	self.loadCompletion = completion;
 	if (self.fixedChats) {
 		self.mainExhausted = YES;
@@ -116,9 +118,11 @@
 	self.loadingMore = NO;
 	self.list.models = [self.pickerChats copy];
 	if (self.loadCompletion) {
-		void (^completion)(NSArray *, NSError *) = self.loadCompletion;
+		void (^completion)(TGFolderChatPickerModels *, NSError *) = self.loadCompletion;
 		self.loadCompletion = nil;
-		completion(self.pickerChats, nil);
+		TGFolderChatPickerModels *container = [[TGFolderChatPickerModels alloc] init];
+		container.models = self.pickerChats;
+		completion(container, nil);
 		return;
 	}
 	[self refreshScreen];
@@ -140,19 +144,47 @@
 	if (!self.hasMoreChats || self.loadingMore)
 		return;
 	self.loadingMore = YES;
+	self.loadMoreFailed = NO;
+	dispatch_group_t group = dispatch_group_create();
+	__block BOOL failed = NO;
 	if (!self.mainExhausted) {
 		self.mainLimit += 200;
-		[TGChatService loadMoreChatsInList:TGChatListMain limit:200];
+		dispatch_group_enter(group);
+		[TGChatService loadMoreChatsInList:TGChatListMain limit:200 completion:^(TDError *error) {
+			if (error && error.code != kTDErrorCodeNoMoreChats)
+				failed = YES;
+			dispatch_group_leave(group);
+		}];
 	}
 	if (!self.archiveExhausted) {
 		self.archiveLimit += 100;
-		[TGChatService loadMoreChatsInList:TGChatListArchive limit:100];
+		dispatch_group_enter(group);
+		[TGChatService loadMoreChatsInList:TGChatListArchive limit:100 completion:^(TDError *error) {
+			if (error && error.code != kTDErrorCodeNoMoreChats)
+				failed = YES;
+			dispatch_group_leave(group);
+		}];
 	}
 	__weak typeof(self) weakSelf = self;
+	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
+		TGFolderChatPickerViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loadMoreFailed = failed;
+		[strongSelf refreshScreen];
+	});
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			[weakSelf refreshChats];
 		});
+}
+
+- (void)retryLoadMore {
+	[self loadMoreChats];
+}
+
+- (BOOL)loadMoreFailedNotice {
+	return self.loadMoreFailed;
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {

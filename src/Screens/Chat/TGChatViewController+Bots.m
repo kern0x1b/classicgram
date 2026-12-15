@@ -1,15 +1,13 @@
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+ChatStore.h"
-#import "TDLib.h"
-#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
-#import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -210,20 +208,27 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_Attachment_Bot()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Chat_Commands(),
-			TGStr_Bot_DescriptionTitle(),
-			TGStr_Chat_BotMenuButton(),
-			TGStr_Chat_StartBot(),
-			TGStr_PeerInfo_PaneRecommendedBots(), nil];
+		NSMutableArray *actions = [NSMutableArray array];
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_Commands() handler:^{
+			[strongSelf runBotMenu:TGStr_Chat_Commands()];
+		}]];
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Bot_DescriptionTitle() handler:^{
+			[strongSelf runBotMenu:TGStr_Bot_DescriptionTitle()];
+		}]];
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_BotMenuButton() handler:^{
+			[strongSelf runBotMenu:TGStr_Chat_BotMenuButton()];
+		}]];
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_StartBot() handler:^{
+			[strongSelf runBotMenu:TGStr_Chat_StartBot()];
+		}]];
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_PeerInfo_PaneRecommendedBots() handler:^{
+			[strongSelf runBotMenu:TGStr_PeerInfo_PaneRecommendedBots()];
+		}]];
 		if (error)
-			[sheet addButtonWithTitle:TGStr_Chat_AllowMessagesFromThisBot()];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kBotMenuSheetTag;
+			[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_AllowMessagesFromThisBot() handler:^{
+				[strongSelf runBotMenu:TGStr_Chat_AllowMessagesFromThisBot()];
+			}]];
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Attachment_Bot() actions:actions actionBlock:nil target:nil];
 		[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:strongSelf.inputBar];
 	}];
 }
@@ -241,7 +246,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf tgb_presentBotCommandsList:commands];
@@ -260,7 +265,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			TDBotInfo *info = full.botInfo;
@@ -285,7 +290,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 			if (!strongSelf)
 				return;
 			if (error) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			NSString *url = button.url;
@@ -305,11 +310,9 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 							 if (!strongSelf)
 								 return;
 							 if (error) {
-								 [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+								 [strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 								 return;
 							 }
-							 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-								 dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 						 }];
 		return;
 	}
@@ -325,13 +328,15 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 
 	if ([chosen isEqualToString:TGStr_Chat_AllowMessagesFromThisBot()]) {
 		NSString *botTitle = self.chatTitle ?: TGStr_Attachment_Bot();
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:botTitle
-						 message:TGStr_WebApp_AllowWriteConfirmation(botTitle)
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_WebApp_EmojiPermission_Allow(), nil];
-		ask.tag = kAllowBotAlertTag;
+		__block __weak TGAlertView *weakAlert = nil;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:botTitle
+													  message:TGStr_WebApp_AllowWriteConfirmation(botTitle)
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_WebApp_EmojiPermission_Allow()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleAllowBotAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
 		[ask show];
 	}
 }
@@ -348,7 +353,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (!openedChatId) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 			return;
 		}
 		[strongSelf openChatId:openedChatId title:name isGroup:NO];
@@ -378,16 +383,14 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		[self tgb_presentBotCommandsList:bots.firstObject[@"commands"]];
 		return;
 	}
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Chat_Commands()
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:nil];
-	for (NSDictionary *bot in bots)
-		[sheet addButtonWithTitle:(bot[@"name"] ?: TGStr_Attachment_Bot())];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kGroupBotCommandsPickSheetTag;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSInteger i = 0; i < (NSInteger)bots.count; i++) {
+		NSString *name = bots[i][@"name"] ?: TGStr_Attachment_Bot();
+		[actions addObject:[TGActionSheetAction actionWithTitle:name handler:^{
+			[self runGroupBotCommandsPick:i];
+		}]];
+	}
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Chat_Commands() actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
 }
 
@@ -419,7 +422,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.kind ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (TGMessageKindLabel(m.kind) ?: TGStr_Message_Generic()))];
 	NSString *placeholder = TGBotForceReplyPlaceholder(m.message.replyMarkup);
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;
@@ -442,20 +445,18 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		((TDMessageInvoice *)m.message.content).receiptMessageId != 0;
 	self.botButtonsRow = row;
 
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Chat_BotButtons()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
+	NSMutableArray *actions = [NSMutableArray array];
 	NSInteger shown = MIN((NSUInteger)8, buttons.count);
 	for (NSInteger i = 0; i < shown; i++) {
 		NSString *text = buttons[i][@"text"];
-		[sheet addButtonWithTitle:(text.length ? text : TGStr_Chat_Button())];
+		[actions addObject:[TGActionSheetAction actionWithTitle:(text.length ? text : TGStr_Chat_Button()) handler:^{
+			[self runBotButtonAtIndex:i];
+		}]];
 	}
-	[sheet addButtonWithTitle:TGStr_Chat_MessageActions()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kBotButtonsSheetTag;
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_MessageActions() handler:^{
+		[self runBotButtonAtIndex:shown];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Chat_BotButtons() actions:actions actionBlock:nil target:nil];
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 	[sheet tg_showFromRect:cell.frame inView:self.table];
@@ -472,11 +473,11 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotOpenWebApp() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf
-								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString anchorRect:CGRectZero anchorView:nil]; }];
 	}];
 }
 
@@ -491,11 +492,11 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotOpenWebApp() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf
-								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString anchorRect:CGRectZero anchorView:nil]; }];
 	}];
 }
 
@@ -516,7 +517,8 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"url"]) {
-		[self openLink:button[@"url"]];
+		CGRect buttonRowRect = [self.table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:self.botButtonsRow inSection:0]];
+		[self openLink:button[@"url"] anchorRect:buttonRowRect anchorView:self.table];
 		return;
 	}
 
@@ -574,21 +576,22 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 
 	if ([kind isEqualToString:@"callbackWithPassword"]) {
 		self.pendingCallbackButton = button;
-		UIAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:(button[@"text"] ?: TGStr_LoginPassword_PasswordPlaceholder())
-						 message:TGStr_OwnershipTransfer_EnterPasswordText()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_MediaPicker_Send(), nil];
-		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-			ask.alertViewStyle = UIAlertViewStyleSecureTextInput;
-		ask.tag = kBotPasswordAlertTag;
+		__block __weak TGAlertView *weakAlert = nil;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:(button[@"text"] ?: TGStr_LoginPassword_PasswordPlaceholder())
+													  message:TGStr_OwnershipTransfer_EnterPasswordText()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_MediaPicker_Send()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleBotPasswordAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
+		ask.alertViewStyle = UIAlertViewStyleSecureTextInput;
 		[ask show];
 		return;
 	}
 
 	if ([kind isEqualToString:@"callbackGame"]) {
-		[TGSnackbar showInView:self.view text:TGStr_Chat_GameButtonUnsupported() seconds:3 onCommit:nil];
+		[self showAlertTitle:TGStr_Alert_Title_GamesNotSupported() message:nil];
 		return;
 	}
 
@@ -601,7 +604,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 								   if (!strongSelf)
 									   return;
 								   if (!answer) {
-									   [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   [strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotRunAction() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 									   return;
 								   }
 								   [strongSelf showCallbackAnswer:answer];
@@ -631,11 +634,11 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 									  if (!strongSelf)
 										  return;
 									  if (!info) {
-										  [strongSelf openLink:fallbackUrl];
+										  [strongSelf openLink:fallbackUrl anchorRect:CGRectZero anchorView:nil];
 										  return;
 									  }
 									  if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen && ((TDLoginUrlInfoOpen *)info).skipConfirmation) {
-										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url];
+										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url anchorRect:CGRectZero anchorView:nil];
 										  return;
 									  }
 									  [strongSelf tgb_confirmLoginUrl:info
@@ -685,7 +688,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 											TGChatViewController *innerSelf = weakSelf;
 											if (!innerSelf)
 												return;
-											[innerSelf openLink:url.length ? url : fallbackUrl];
+											[innerSelf openLink:url.length ? url : fallbackUrl anchorRect:CGRectZero anchorView:nil];
 										}];
 		  }];
 	[alert show];
@@ -726,7 +729,7 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		return;
 	NSString *url = answer.url;
 	if (url.length) {
-		[self openLink:url];
+		[self openLink:url anchorRect:CGRectZero anchorView:nil];
 		return;
 	}
 	NSString *text = answer.text;
@@ -734,9 +737,10 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		[TGSnackbar showInView:self.view text:TGStr_Common_Done() seconds:2 onCommit:nil];
 		return;
 	}
-	if (answer.showAlert)
-		[self showAlertTitle:@"" message:text];
-	else
+	if (answer.showAlert) {
+		NSString *botName = [TGContactsService nameForUserId:self.botButtonsBotUserId] ?: TGStr_Attachment_Bot();
+		[self showAlertTitle:botName message:text];
+	} else
 		[TGSnackbar showInView:self.view text:text seconds:3 onCommit:nil];
 }
 
@@ -754,25 +758,31 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 	}
 
 	if ([kind isEqualToString:@"requestLocation"]) {
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:TGStr_Conversation_ShareBotLocationConfirmationTitle()
-						 message:TGStr_Conversation_ShareBotLocationConfirmation()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Common_OK(), nil];
-		ask.tag = kBotRequestLocationAlertTag;
+		__weak typeof(self) weakSelf = self;
+		__block __weak TGAlertView *weakAlert = nil;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ShareBotLocationConfirmationTitle()
+													  message:TGStr_Conversation_ShareBotLocationConfirmation()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_Common_OK()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleBotRequestLocationAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
 		[ask show];
 		return;
 	}
 
 	if ([kind isEqualToString:@"requestPhoneNumber"]) {
-		TGAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:TGStr_Conversation_ShareBotContactConfirmationTitle()
-						 message:TGStr_Conversation_ShareBotContactConfirmation()
-						delegate:self
-			   cancelButtonTitle:TGStr_Common_Cancel()
-			   otherButtonTitles:TGStr_Conversation_ShareMyPhoneNumber(), nil];
-		ask.tag = kBotRequestPhoneAlertTag;
+		__weak typeof(self) weakSelf = self;
+		__block __weak TGAlertView *weakAlert = nil;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ShareBotContactConfirmationTitle()
+													  message:TGStr_Conversation_ShareBotContactConfirmation()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_Conversation_ShareMyPhoneNumber()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleBotRequestPhoneAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
 		[ask show];
 		return;
 	}
@@ -817,11 +827,9 @@ static NSArray *TGBotReplyKeyboardRows(TDReplyMarkup *markup) {
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotShare() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [weakSelf reload]; });
 	};
 
 	if ([kind isEqualToString:@"requestUsers"]) {

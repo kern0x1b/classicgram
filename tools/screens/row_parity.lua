@@ -1,12 +1,12 @@
-local KINDS = {
-    action = "actionRow", action_row = "actionRow",
-    destructive = "destructiveRow", destructive_row = "destructiveRow",
-    value = "valueRow", value_row = "valueRow",
-    switch = "switchRow", switch_row = "switchRow",
-    link = "linkRow", link_row = "linkRow",
-    disclosure = "disclosureRow",
-    text = "textRow",
-}
+local row_kinds = import("tools.screens.row_kinds", {rootdir = os.projectdir()})
+
+local KINDS = {}
+for _, kind in ipairs(row_kinds.hand_written()) do
+    KINDS[kind] = row_kinds.ctors()[kind]
+end
+for word, kind in pairs(row_kinds.legacy()) do
+    KINDS[word] = row_kinds.ctors()[kind]
+end
 
 local function tables_of(text)
     local found = {}

@@ -1,9 +1,11 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 
 @implementation TGInviteLinksViewController (Creation)
@@ -29,11 +31,7 @@
 			 cancelButtonIndex:&cancelIndex];
 	self.createSheet = sheet;
 
-	UIBarButtonItem *item = self.navigationItem.rightBarButtonItem;
-	if (item && UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
-		[sheet showFromBarButtonItem:item animated:YES];
-	else
-		[sheet showInView:[self sheetHostView]];
+	[sheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:[self sheetHostView]];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
@@ -71,11 +69,9 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Create(), nil];
 	alert.tag = kInviteSubscriptionPriceAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
-		[alert textFieldAtIndex:0].placeholder = TGStr_InviteLink_Create_Subscription_Placeholder();
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
+	[alert textFieldAtIndex:0].placeholder = TGStr_InviteLink_Create_Subscription_Placeholder();
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});
@@ -85,7 +81,7 @@
 	if (self.busy)
 		return;
 	if (starCount <= 0) {
-		[self failedWithMessage:TGStr_InviteLink_Create_Subscription_InvalidAmount()];
+		[self failedWithTitle:TGStr_Contacts_Error_InvalidAmount() message:TGStr_InviteLink_Create_Subscription_InvalidAmount()];
 		return;
 	}
 	self.busy = YES;
@@ -94,12 +90,12 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotCreateSubscription() message:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
 			return;
 		}
 		[strongSelf reload];
 	};
-	[TGInviteLinkService createSubscriptionInviteLinkForChat:self.chatId name:@"" starCount:starCount completion:created];
+	[TGChatManagementService createSubscriptionInviteLinkForChat:self.chatId name:@"" starCount:starCount completion:created];
 }
 
 - (void)createLinkExpiring:(NSInteger)expirationDate limit:(NSInteger)memberLimit
@@ -110,7 +106,7 @@
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService createInviteLinkForChat:self.chatId
+	[TGChatManagementService createInviteLinkForChat:self.chatId
 											name:@""
 								  expirationDate:expirationDate
 									 memberLimit:limit
@@ -119,7 +115,7 @@
 										  __strong typeof(weakSelf) strongSelf = weakSelf;
 										  strongSelf.busy = NO;
 										  if (error) {
-											  [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeCreated()];
+											  [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotCreateLink() message:TGStr_InviteLink_CouldNotBeCreated()];
 											  return;
 										  }
 										  [strongSelf reload];

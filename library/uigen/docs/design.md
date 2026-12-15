@@ -1,45 +1,67 @@
-# uigen: a generic UI generator for iOS 6 apps
+# uigen: design
 
-Status: approved at the go; built in phases P1 to P3 (section 12), where P3 is the styles, PNG, emitter and registry part and the layout part (section 6) waits for the Revenant Yoga package; the mapper add-on P3b (section 10) is a documented option, not built; the 10-screen proof (P4) follows P3 and the layout part. Measurements come from the worktree `screenspec2` at main `6e6eee2b`, read in the session that wrote this revision; each measured value names its file and lines. "Estimate" marks a projection, not a measurement. Code lines are `.h` plus `.m` unless stated otherwise; spec lines are file lines.
-
-## 0. Summary
-
-- uigen generates native iOS 6 UIKit code at build time from data. Nothing runs as script and no JavaScript engine ships in the app.
-- The data uses React Native and React names where they exist: spec files are a static subset of TSX (JSX with literal props, no code); styles are `StyleSheet.create` objects in `.ts` files, with a small set of named extensions (states, scale variants, slot styles, path values).
-- One parser (about 450 Lua lines, estimate) reads both kinds of file, and it refuses anything outside the subset with a line and column. TypeScript and editors see the same types, from a generated `.d.ts`.
-- Layout: Yoga, React Native's flexbox engine, behind a layout interface; we write no layout engine (section 6). Yoga is 11,789 source lines (19 `.cpp`, 59 headers, tests excluded) and about 96 KB of armv7 `__text`, measured in the paseo-app reference copy. Its package in Revenant is pending.
-- Appearance lives only in style files. Hand-written Objective-C carries no look; the per-chat bubble colour is a runtime override of a token, not code.
-- Custom components (chat bubble, media viewer, CGContext icons) are plugins: an ObjC class registered by name with a catalog entry that lists properties, events and style slots.
-- Hand code per screen is one bridge: it calls the app's library, maps library models to UI DTOs and performs business actions. It holds no UIKit, no navigation and no knowledge of the caller.
-- Accounting is unchanged: marginal per screen = bridge lines after − controller and data-source lines before + spec lines after − before. One-time cost is new lines in `uigen/` and app glue. The stop rule reads the marginal average only.
+uigen generates native iOS 6 UIKit screens at build time from data. Nothing runs as a script inside the app and no
+JavaScript engine ships in it. An app supplies its configuration, screen specs, style files, plugins and bridges; uigen
+writes the rest. The library knows no app: its names are the neutral prefix `UG` and whatever prefix the config gives.
 
 ## 1. Boundary
 
-uigen knows nothing about the app: no TDLib, no TGClient, no `TG`/`TD` names, no Telegram look. The app supplies a configuration, screen files, style files, plugins and bridges. A bridge is hand-written code that calls the app's own library, maps library models to UI DTOs and performs business actions. It contains no UIKit and no navigation, and it does not know which screen called it.
+- The library generates what every app shares: the spec reader and checker, the style resolver, the screen emitters,
+  the table runtime (`UG*`), the lint mechanism and the UIKit shim for host tests.
+- An app supplies, outside the library: the config file (`prefix`, `output`, `fidelityModule`, options), the screen
+  specs (`screens/<group>/<name>.tsx`), the style files, the plugin registry, the bridge classes and the strings.
+- A bridge is hand-written code that calls the app's own model layer, maps it to the screen's content and performs the
+  screen's actions. It holds no UIKit and no navigation, and it does not know which screen called it.
+- The library reads the app through its public inputs only (section 6). It never opens a file by an app path, and it
+  has no app name in its source, tests, docs or examples. A check (`tools/lint/library_neutral.lua`) enforces this.
 
 ## 2. Layout
 
 ```
-uigen/                          generic; extractable as is
-  spec/*.lua                    reader, checker, .d.ts emitter (xmake runs their selftests)
-  generator/*.lua               prefix rewrite at copy time
-  schema/catalog.json           component kinds: props, value types, events, style slots, children
-  runtime/UG*.{h,m}             iOS 6 kit: table, cells, text, image, buttons, switch, Yoga frame applier, path drawing
-  tests/lua/, tests/host/       generator selftests with golden output; ObjC host tests of pure logic
-  lint/*.lua                    no-app-identifiers, sdk-ceiling
-<app>/ui/                       app-specific
-  app.json                      prefix, targets, accessor templates, plugin registrations
-  styles/*.ts                   tokens and StyleSheet.create objects
-  screens/<area>/<name>.tsx     one screen: contract + view tree
-  plugins/<Name>.{h,m}          hand-written plugin components (custom drawing)
-  bridges/<Name>Bridge.{h,m}    hand-written bridges, one per screen
+library/uigen/
+  spec/         reader (a literal subset of TSX and TS), checker, styles, plugin registry, PNG, .d.ts emitter
+  generator/    generate (the entry point), manifest, screen (Objective-C emitter), screen_swift (Swift emitter),
+                template_render, copy (runtime copy with the prefix rewrite)
+  template/     template engine (a Mustache subset)
+  templates/    template sets per target: objc/ and swift/ under screen/
+  runtime/      UG* table kit, copied with the app prefix at build
+  schema/       options.json (config options), catalog.json (components), contract.json, manifest.json
+  editor/       emitted editor files (uigen.d.ts, JSON schemas) and their validator
+  scaffold/     new-app and new-screen commands and their templates
+  host/UIKit/   a UIKit shim for host tests
+  lint/         neutral_names: the mechanism of the library-neutral check
+  tests/        self-tests and their fixtures; examples/toy/ is a second, complete app
+  docs/         this document, and parity.md (what the grammar expresses)
 ```
 
-Prefix. The runtime uses the neutral prefix `UG`, so `uigen/` holds no app identifier. At build the generator copies `runtime/` to `build/generated/uigen/` and rewrites `UG` followed by an uppercase letter to the app prefix. Rejected: a macro alias per symbol (doubles the symbol table, makes crash logs unreadable). Enforcement: lint `no-app-identifiers` fails on `TG`, `TD`, `Telegram` or `tdjson` as whole words under `uigen/`.
+## 3. Inputs
 
-## 3. Spec formats
+### 3.1 Spec files
 
-### 3.1 Decision
+A screen is one `.tsx` file: a static subset of TSX with one `export const contract` object and one `export default`
+element tree. The subset is what the checker accepts: literal attributes, bindings rooted at `dto`, `item`,
+`delegate`, `actions`, `styles` and `tokens`, and no code (no calls, arrows, spreads or operators). Anything else fails
+with a file, line, column and the construct's name. TypeScript reads the same files through the emitted `.d.ts`.
+
+The element names are catalog kinds: `Screen`, `Section`, `FlatList`, `Cell`, `TextInput`, `Segmented`, `SearchBar`,
+`Chips`, `Bar`, `PhotoViewer` and `Component`. An element the app registers (`ProfileHeader`, for one) is
+a plugin, described in section 3.6. `parity.md` lists the features each element takes.
+
+A `TextInput` with `multiline={true}` is a multi-line text area: its row grows with the text between a minimum and a
+maximum height and scrolls past the maximum, the table is updated without a reload so the field keeps focus. The same
+attributes as a single-line field apply (`maxLength`, `sanitize`, `placeholder`, `debounce`). `multiline` takes only
+`true`; a `false` or a non-literal value is refused.
+
+A link `Cell` (`accessory="link"`) is a plate-less row: its title is accent by default and `tone` sets another tone. With
+`align="center"` the title is centred, which is the button row of a grouped table (a row that only performs an action,
+without a plate). `align` takes only `center` and is accepted by a link Cell only.
+
+A screen with a `load` shows its failure state when the load fails and no row is left: the environment's failure view
+(`failureViewWithText:retry:`, text from the error) with a retry that runs the load again. A load has no failure toast;
+a success clears an earlier failure. A `Section` with `onLoadMore` and `retryWhen={dto.<bool>}` shows a centred accent
+Retry row at its end while the flag is set; tapping it repeats `onLoadMore`, the page that failed.
+
+### 3.2 Contract
 
 - Screens: `.tsx`, a static subset of JSX. One file per screen, holding the contract object and one element tree.
 - Styles: `.ts`, `export const tokens = {...}` and `export const styles = StyleSheet.create({...})`, the RN style objects with the extensions in section 5.
@@ -83,7 +105,7 @@ These forms carry the features of the legacy Lua specs (see `parity.md`). Each o
 
 - Rows: a `Cell` with `onPress` and no accessory is a plain action row; one with `value` and no accessory is a plain value row. Both take `busy` and `enabled` (a bool binding), `titleStyle`, `detailStyle` and `detailLines` (whole numbers 1 to the emitter's limit). A checkmark `Cell` takes any title style (`regular24` included). A subtitle or title-only `Cell` takes `titleLines` (1 to 3), the number of lines its title wraps to. An avatar or checkmark `Cell` takes `value` as its checked state. A `Cell` takes `onAccessoryPress={{accessory: true}}` in a FlatList: the list bridge hands the model and the row's index path to the handler's `accessoryModel:atIndexPath:` (`accessory<Name>Model:atIndexPath:` with several lists). `<Component data={{type, factory, args}} height onPress>` is a row drawn by a hand-written slot cell: its data is `[Type factory...]` built from item or dto bindings, true, false and numbers, and the controller imports `Type.h`. A `Cell` in a FlatList takes `onLongPress={{longPress: true}}` (handler `longPressModel:`; `long press` on a `Component` too), `tone` and `detailTone` (`normal`, `primary`, `muted`, `accent`, `info`, `destructive`, `disabled`: the title and detail colours), `trailing` (a text drawn at the right edge, apart from `detail`), and a swipe removal of its own row: `removeTitle`, `onRemove={{remove: true}}` (handler `removeModel:`) and optionally `removable={binding}` that decides per row whether it can be removed. Title styles also include `bold14` and `regular28`. These do not apply to switch, link or destructive Cells. `<SectionList data={dto.rows} keyExtractor="id" sectionExtractor="initial">` stands where a `Section` stands and takes the same row templates as a FlatList: consecutive items with the same text in the `sectionExtractor` item field make one section titled by it (no title when it is empty), so the handler orders and filters the models. A Screen takes `indexTitles={dto.field}` for a `texts` content field (an array of strings from a derived getter) as the section index. A Screen takes `onRefresh={delegate.name}` for pull to refresh (the bridge method runs, then the screen redraws). A `Segmented` with `placement="bar"` takes `background` (`plate`, `list` or `scope`), `inset` and optionally `shownAbove`; `divided` is for `scopePlates`. A Screen takes `tableHeader` and a Section `headerSlot`, each `{type, factory, args, height}`: slot data built by a class factory from dto bindings, true, false and numbers, drawn by its slot cell. A `SearchBar` takes `onSubmit={delegate.name}` for the return key. A Screen takes `bottomButton={{title, onPress, enabled?, visible?, destructive?, positive?}}`, the bar under the table (`title` a localized text or a dto text, the flags bool bindings). A Section takes `onReorder={delegate.name}`: the bridge method `name:(NSInteger)from to:(NSInteger)to` is called when a row is moved. A Screen takes `editable`, `editableLeft` and `closesWithDone`, each `{true}`, the edit mode flags of the table`<SectionList data={dto.rows} keyExtractor="id" sectionExtractor="initial">` stands where a `Section` stands and takes the same row templates as a FlatList: consecutive items with the same text in the `sectionExtractor` item field make one section titled by it (no title when it is empty), so the handler orders and filters the models. A Screen takes `indexTitles={dto.field}` for a `texts` content field (an array of strings from a derived getter) as the section index. A Screen takes `onRefresh={delegate.name}` for pull to refresh (the bridge method runs, then the screen redraws). A `Segmented` with `placement="bar"` takes `background` (`plate`, `list` or `scope`), `inset` and optionally `shownAbove`; `divided` is for `scopePlates`. A Screen takes `tableHeader` and a Section `headerSlot`, each `{type, factory, args, height}`: slot data built by a class factory from dto bindings, true, false and numbers, drawn by its slot cell. A `SearchBar` takes `onSubmit={delegate.name}` for the return key. A Screen takes `bottomButton={{title, onPress, enabled?, visible?, destructive?, positive?}}`, the bar under the table (`title` a localized text or a dto text, the flags bool bindings). A Section takes `onReorder={delegate.name}`: the bridge method `name:(NSInteger)from to:(NSInteger)to` is called when a row is moved. A Screen takes `editable`, `editableLeft` and `closesWithDone`, each `{true}`, the edit mode flags of the table. A SectionList takes `headerSlot={{type, factory, args, height}}`: its args may be item bindings (read from the first item of each section) and the slot is set only when the section text is not empty. A SectionList takes `hasMore={binding}` and `onLoadMore={delegate.name}` together: they are set on its last section, so scrolling near the bottom pages in the next batch. A Screen takes `plainWhen={dto.field}` (a derived bool field with no args): the table is plain when the bridge getter answers true when the controller is created, and `tableStyle` otherwise. A bar item takes `bold` as a literal or a bool binding. A disclosure `Cell` takes `busy={binding}`: a spinner stands in for the arrow and the detail while it is true. A Section's `untitledHeader` and `untitledFooter`, a slot's `height` (`tableHeader`, `headerSlot`) and a `Component`'s `height` take a number binding (an int field or derived getter) as well as a literal. A bar `Segmented` takes `edge="bottom"` to stand under the table as a 44-point bar instead of above it (no hairline; the table ends above it). A Screen takes `emptyState={{title, text?, image?, buttonTitle?, onButtonPress?}}`: the centred empty view shown when the table has no rows (`title` and `text` localized or dto texts, `image` a dto object field holding a `UIImage`). `accessory="avatar"` takes `disclosed` (a disclosure on the avatar). A `subtitle` makes a subtitle row (a plain or disclosure Cell, with `onPress`, `titleStyle`, `detailStyle`, `detailLines`), or it is the avatar's second line.
 - Bar items: `rightItem` and `leftItem` take `title` (a text or a `dto` binding), `onPress`, `enabled`, `busy`, `visible` (a bool binding, shown as `hidden`) and `bold` (a literal bool; a binding is refused, because it would silently become NO). Other keys are refused. `rightItems` and `leftItems` take a list of two or more of those literals, emitted in order as one array; a list of one is refused (`rightItem` or `leftItem` takes it), and a single prop together with its list is refused.
-- Text fields (P11): `TextInput` takes `secure`, `numeric`, `email`, `disabled` (bool bindings or literals), `exact` and `focus` (only `true`), and `onSubmit` (an event with no payload, the return action). `numeric` and `secure` are the row constructor's flags, `email` and `disabled` chain `emailKeyboardWhen:` and `disabledWhen:`, `exact` chains `withoutCorrection`, `focus` chains `focusingOnShow`, `onSubmit` chains `submittingWith:`. The runtime already had each one.
+- Text fields (P11): `TextInput` takes `secure`, `numeric`, `email`, `disabled` (bool bindings or literals), `exact` and `focus` (only `true`), and `onSubmit` (an event with no payload, the return action) and `onBlur` (an event with no payload, fired when the field ends editing, whichever way the user leaves it). `numeric` and `secure` are the row constructor's flags, `email` and `disabled` chain `emailKeyboardWhen:` and `disabledWhen:`, `exact` chains `withoutCorrection`, `focus` chains `focusingOnShow`, `onSubmit` chains `submittingWith:`, `onBlur` chains `blurredWith:` and runs from `textFieldDidEndEditing:`. The runtime already had each one except `onBlur`, which this change adds. `capitalization` (`none`, `words`, `sentences` or `all`) chains `capitalizedAs:` with the row's `UGTableTextCapitalization` (the controller maps it to the keyboard, as the row header stays UIKit-free); a field with no `capitalization` keeps the keyboard's default, so existing screens are unchanged. The runtime also has `shakeTextFields`, which swings every text field on the screen to show that input was refused; a screen's delegate calls it on the controller.
 - Status: `status` takes `loading`, `failed`, `empty` (localized or a text binding) and the flags `loadingWhen` and `failedWhen` (bool bindings). Without a flag, the loading state is `!loaded && !loadFailed` and the failed state is `loadFailed`; a section that leaves either flag out needs a `load` in the contract, and a section that gives both flags does not.
 - `SearchBar` (a child of `Screen`, at most one): `placeholder` (text) and `onChangeText` (required, a delegate that takes a string).
 - `Segmented` (a child of `Screen`, at most one): `items` (a `dto` binding of an `object` field, or of a `texts` field, which a list screen derives with a getter returning an array of strings), `selected` (a `dto` binding of an `int` field), `onChange` (a delegate that takes a number), `placement` (`top` or `header`), `style` (`buttonGroup`, `scopePlates` or `pillTabs`), and `touch` (`up` or `down`). A binding of the wrong type is refused by the emitter, so an `items` of text or a `selected` of text never reaches the generated code.
@@ -136,6 +158,8 @@ The contract is an object literal in the same file as the view tree. It declares
 - `derived`: bridge getters called with named generator state, returning text, bool or int.
 - `observe`: notification names from the app's catalog; each one triggers `load`.
 - `navigate`: targets are screen names with typed `params`; a result is delivered to a named bridge method. Unmigrated controllers are declared as legacy targets with their class and init selector.
+- The generated state `isEditing` (bool) is read as `dto.isEditing` in a bool position: the table is rebuilt when its edit mode changes, so `<Cell hiddenWhen={dto.isEditing} ...>` hides the row while the table is editing and shows it again when editing ends. `hiddenWhen` is the inverse of `when` and is accepted by a Cell only.
+- The table's background and separator colours come from the environment by role (`UGTableColourRole`) and table style, read once when the table is built. The spec does not know the theme.
 
 Naming follows React Navigation (`navigate(to, params)`) and React (`onPress`, `onValueChange`, `value`, `keyExtractor`, `data`).
 
@@ -680,7 +704,7 @@ The rest of the smaller design is deliberate. The element owns the placeholder a
 - A sheet title, a destructive option or a sheet kind. The old sheet has no title and offers only camera and photo library; the source list is the two title bindings, in that order, with unavailable sources dropped.
 - Group or channel photo art. Only `profile` and `generic` placeholders exist in the resource bundle; a screen that adds new art adds a placeholder case and a selftest rather than a new prop shape.
 
-The environment gains `isImageSourceAvailable:` and `presentImagePickerForSource:completion:`. The app implements them once in `TGTableKitEnvironment.m` using `UIImagePickerController` with `allowsEditing = YES` and `EditedImage ?: OriginalImage`, the same convention the old data source used; no screen changes are needed. The bridge stores the image in an `object` content field, which the next refresh binds back to `AvatarPicker.image`.
+The environment gains `isImageSourceAvailable:` and `presentImagePickerForSource:anchorRect:inView:completion:`. The app implements them once in `TGTableKitEnvironment.m` using `UIImagePickerController` with `allowsEditing = YES` and `EditedImage ?: OriginalImage`, the same convention the old data source used; no screen changes are needed. The bridge stores the image in an `object` content field, which the next refresh binds back to `AvatarPicker.image`.
 ### 13.4 Profile header
 
 The grammar element is named `ProfileHeader` rather than `AvatarHeader` or `IdentityHeader`: it is the header of a profile screen, occupies that screen's `tableHeader` slot, and its props are exactly the fields that header renders (identity, name, the badge forms and their detail line, status, variant, and the three taps). A more general name would promise a reusable component the grammar does not yet have, so the narrow name keeps the contract honest.
@@ -846,7 +870,7 @@ Moved lines are not cost. The one-time cost is the new library code: the templat
 
 ### 17.7 Standalone library: the split and the vendor manifest
 
-`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `"$REVENANT_PATH/xmakew" l -P . tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
+`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `xmake l -P . tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
 
 The split is the owner's decision and is not done. `git subtree split --prefix=library -b uigen-standalone` writes a branch whose root is `library/`, with the history of the commits that touched `library/`. The owner creates the external repository and pushes that branch as its `main`. Classicgram then vendors the result as `vendor/uigen/` (P6). The license is also the owner's decision; no LICENSE file is written.
 
@@ -963,9 +987,9 @@ The root is the project directory, or `--root`. The entry point is `library/uige
 Command-line examples:
 
 ```
-xmakew lua -P . library/uigen/generator/generate.lua --config-help
-xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --out build/generated/uigen_screens
-xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
+xmake lua -P . library/uigen/generator/generate.lua --config-help
+xmake lua -P . library/uigen/generator/generate.lua --config uigen.json --out build/generated/uigen_screens
+xmake lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
 ```
 
 Not built, kept as the design for later steps: `artifacts` (writing only some files), `protocols`, `baseClass`, `stringsPrefix`, `fileLayout`, `vendorExtensions`, a `--set key=value` flag, and `--dump-config`.

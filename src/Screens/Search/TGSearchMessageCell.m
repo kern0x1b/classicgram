@@ -1,4 +1,5 @@
 #import "TGSearchMessageCell.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGSearchRowMetrics.h"
 #import "TGSearchResultItem.h"
@@ -6,6 +7,10 @@
 #import "TGIcons.h"
 
 static const CGFloat kSearchMessageTextLeft = 73.0f;
+
+@interface TGSearchMessageCell ()
+@property (nonatomic, strong) UILabel *textLabel_;
+@end
 
 @implementation TGSearchMessageCell
 

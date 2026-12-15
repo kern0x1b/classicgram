@@ -1,12 +1,15 @@
 #import "TDLib.h"
+#import "TGDiscussionIneligibility.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+TDSenders.h"
 #import "TGClient+Search.h"
 #import "TGClient+Channels.h"
-#import "TGClient+TDSenders.h"
 #import "TGChannelsDerivation.h"
+#import "TGDiscussionCandidate.h"
+#import "TGBoost.h"
+#import "TGPublicForward.h"
 #import "TGChatSummary.h"
 #import "TGFlattenMessages.h"
 #import "TGLocalization.h"
@@ -93,7 +96,7 @@ static TDError *TGChFailure(NSString *message) {
 }
 
 - (void)tgch_discussionCandidateForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *entry, TDError *error))completion {
+							 completion:(void (^)(TGDiscussionCandidate *candidate, TDError *error))completion {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
 		if (error) {
 			completion(nil, error);
@@ -101,31 +104,27 @@ static TDError *TGChFailure(NSString *message) {
 		}
 		TDChatType *type = chat.type;
 		if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
-			completion(@{@"id" : @(chatId), @"title" : chat.title, @"ineligibility" : @"needsUpgrade"}, nil);
+			completion([TGDiscussionCandidate candidateWithChatId:chatId title:chat.title ineligibility:TGDiscussionIneligibilityNeedsUpgrade], nil);
 			return;
 		}
 		if (type.kind != TDChatTypeKindChatTypeSupergroup) {
 			completion(nil, nil);
 			return;
 		}
-		NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"id" : @(chatId),
-			@"title" : chat.title,
-		}];
+		NSString *title = chat.title;
 		[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId]
 			typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
 				if (fullError) {
 					completion(nil, fullError);
 					return;
 				}
-				if (!full.isAllHistoryAvailable)
-					entry[@"ineligibility"] = @"needsHistoryToggle";
-				completion(entry, nil);
+				TGDiscussionIneligibility ineligibility = full.isAllHistoryAvailable ? TGDiscussionIneligibilityNone : TGDiscussionIneligibilityNeedsHistoryToggle;
+				completion([TGDiscussionCandidate candidateWithChatId:chatId title:title ineligibility:ineligibility], nil);
 			}];
 	}];
 }
 
-- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
+- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray<TGDiscussionCandidate *> *chats, TDError *error))completion {
 	[self sendFunction:[[TDGetSuitableDiscussionChats alloc] init] typedCompletion:^(TDChats *result, TDError *error) {
 		if (error) {
 			if (completion)
@@ -146,20 +145,20 @@ static TDError *TGChFailure(NSString *message) {
 		for (NSUInteger i = 0; i < ids.count; i++) {
 			NSUInteger index = i;
 			[self tgch_discussionCandidateForChat:ids[i].longLongValue
-									   completion:^(NSDictionary *entry, TDError *candidateError) {
+									   completion:^(TGDiscussionCandidate *candidate, TDError *candidateError) {
 				if (candidateError)
 					firstError = firstError ?: candidateError;
-				else if (entry)
-					candidates[index] = entry;
+				else if (candidate)
+					candidates[index] = candidate;
 				if (--pending > 0 || !completion)
 					return;
 				if (firstError) {
 					completion(nil, firstError);
 					return;
 				}
-				NSMutableArray *out = [NSMutableArray array];
+				NSMutableArray<TGDiscussionCandidate *> *out = [NSMutableArray array];
 				for (id entry in candidates)
-					if ([entry isKindOfClass:NSDictionary.class])
+					if ([entry isKindOfClass:TGDiscussionCandidate.class])
 						[out addObject:entry];
 				completion(out, nil);
 			}];
@@ -243,7 +242,7 @@ static TDError *TGChFailure(NSString *message) {
 						 inChat:(int64_t)chatId
 						 offset:(NSString *)offset
 						  limit:(NSInteger)limit
-					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, TDError *error))completion {
+					 completion:(void (^)(NSArray<TGPublicForward *> *forwards, NSString *nextOffset, TDError *error))completion {
 	[self tdGetMessagePublicForwardsWithChatId:chatId
 										   messageId:messageId
 											  offset:offset
@@ -255,34 +254,34 @@ static TDError *TGChFailure(NSString *message) {
 			completion(nil, nil, error);
 			return;
 		}
-		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray *titled) {
+		[self tgch_titledPublicForwards:TGFlattenPublicForwards(result) completion:^(NSArray<TGPublicForward *> *titled) {
 			completion(titled, result.nextOffset, nil);
 		}];
 	}];
 }
 
-- (void)tgch_titledPublicForwards:(NSArray *)forwards completion:(void (^)(NSArray *titled))completion {
-	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
+- (void)tgch_titledPublicForwards:(NSArray<TGPublicForward *> *)forwards completion:(void (^)(NSArray<TGPublicForward *> *titled))completion {
+	NSMutableDictionary<NSNumber *, NSString *> *titles = [NSMutableDictionary dictionary];
 	dispatch_group_t group = dispatch_group_create();
-	for (NSDictionary *forward in forwards) {
-		NSNumber *chatId = forward[@"chatId"];
+	for (TGPublicForward *forward in forwards) {
+		NSNumber *chatId = @(forward.chatId);
 		if (titles[chatId])
 			continue;
 		titles[chatId] = TGStr_Contacts_UnknownName();
 		dispatch_group_enter(group);
-		[self chatSummaryForChatId:chatId.longLongValue completion:^(TGChatSummary *chat, TDError *error) {
+		[self chatSummaryForChatId:forward.chatId completion:^(TGChatSummary *chat, TDError *error) {
 			if (chat.title.length)
 				titles[chatId] = chat.title;
 			dispatch_group_leave(group);
 		}];
 	}
 	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-		NSMutableArray *titled = [NSMutableArray arrayWithCapacity:forwards.count];
-		for (NSDictionary *forward in forwards) {
-			NSMutableDictionary *row = [forward mutableCopy];
-			row[@"title"] = titles[forward[@"chatId"]];
-			[titled addObject:row];
-		}
+		NSMutableArray<TGPublicForward *> *titled = [NSMutableArray arrayWithCapacity:forwards.count];
+		for (TGPublicForward *forward in forwards)
+			[titled addObject:[TGPublicForward forwardWithChatId:forward.chatId
+															date:forward.date
+														   views:forward.views
+														   title:titles[@(forward.chatId)]]];
 		completion(titled);
 	});
 }
@@ -367,44 +366,31 @@ static TDError *TGChFailure(NSString *message) {
 	}];
 }
 
-- (NSArray *)tgch_flattenBoosts:(NSArray<TDChatBoost *> *)boosts {
-	NSMutableArray *out = [NSMutableArray array];
+- (NSArray<TGBoost *> *)tgch_boostsFromTDBoosts:(NSArray<TDChatBoost *> *)boosts {
+	NSMutableArray<TGBoost *> *out = [NSMutableArray array];
 	for (TDChatBoost *boost in boosts) {
 		TDChatBoostSource *source = boost.source;
-		NSString *kind = @"premium";
+		TGBoostSourceKind kind = TGBoostSourcePremium;
 		int64_t userId = 0;
-		NSString *giftCode = @"";
-		int64_t starCount = 0;
-		int64_t giveawayMessageId = 0;
 		BOOL isUnclaimed = NO;
 		if ([source isKindOfClass:TDChatBoostSourceGiftCode.class]) {
-			kind = @"gift_code";
+			kind = TGBoostSourceGiftCode;
 			userId = ((TDChatBoostSourceGiftCode *)source).userId;
-			giftCode = ((TDChatBoostSourceGiftCode *)source).giftCode;
 		} else if ([source isKindOfClass:TDChatBoostSourceGiveaway.class]) {
 			TDChatBoostSourceGiveaway *giveaway = (TDChatBoostSourceGiveaway *)source;
-			kind = @"giveaway";
+			kind = TGBoostSourceGiveaway;
 			userId = giveaway.userId;
-			giftCode = giveaway.giftCode;
-			starCount = giveaway.starCount;
-			giveawayMessageId = giveaway.giveawayMessageId;
 			isUnclaimed = giveaway.isUnclaimed;
 		} else if ([source isKindOfClass:TDChatBoostSourcePremium.class]) {
 			userId = ((TDChatBoostSourcePremium *)source).userId;
 		}
-		[out addObject:@{
-			@"id" : boost.identifier,
-			@"count" : @(boost.countValue),
-			@"source" : kind,
-			@"user_id" : @(userId),
-			@"name" : [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
-			@"gift_code" : giftCode,
-			@"star_count" : @(starCount),
-			@"giveaway_message_id" : @(giveawayMessageId),
-			@"is_unclaimed" : @(isUnclaimed),
-			@"start_date" : @(boost.startDate),
-			@"expiration_date" : @(boost.expirationDate),
-		}];
+		NSString *name = [self nameForUserId:userId] ?: TGStr_Contacts_UnknownName();
+		[out addObject:[TGBoost boostWithIdentifier:boost.identifier
+											  count:boost.countValue
+											 source:kind
+											 userId:userId
+											   name:name
+										isUnclaimed:isUnclaimed]];
 	}
 	return out;
 }
@@ -413,7 +399,7 @@ static TDError *TGChFailure(NSString *message) {
 		onlyGiftCodes:(BOOL)onlyGiftCodes
 			   offset:(NSString *)offset
 				limit:(NSInteger)limit
-		   completion:(void (^)(NSArray *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error))completion {
+		   completion:(void (^)(NSArray<TGBoost *> *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error))completion {
 	NSString *from = [offset isKindOfClass:NSString.class] ? offset : @"";
 	[self sendFunction:[[TDGetChatBoosts alloc] initWithChatId:chatId
 												 onlyGiftCodes:onlyGiftCodes
@@ -426,7 +412,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion([self tgch_flattenBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
+			completion([self tgch_boostsFromTDBoosts:result.boosts], result.nextOffset, result.totalCount, nil);
 		}];
 }
 
@@ -448,7 +434,7 @@ static TDError *TGChFailure(NSString *message) {
 #pragma mark - similar channels
 
 - (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion {
+				 completion:(void (^)(NSArray<TDChat *> *chats, NSInteger totalCount, TDError *error))completion {
 	[self sendFunction:[[TDGetChatSimilarChats alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChats *result, TDError *error) {
 			if (error) {
@@ -463,7 +449,7 @@ static TDError *TGChFailure(NSString *message) {
 					completion(@[], total, nil);
 				return;
 			}
-			NSMutableArray *chats = [NSMutableArray arrayWithCapacity:ids.count];
+			NSMutableArray<TDChat *> *chats = [NSMutableArray arrayWithCapacity:ids.count];
 			for (NSUInteger i = 0; i < ids.count; i++)
 				[chats addObject:[NSNull null]];
 			__block NSUInteger remaining = ids.count;
@@ -475,7 +461,7 @@ static TDError *TGChFailure(NSString *message) {
 						if (chatError)
 							firstError = firstError ?: chatError;
 						else
-							chats[index] = TGChannelsSimilarChatEntry(chat);
+							chats[index] = chat;
 						if (--remaining > 0 || !completion)
 							return;
 						if (firstError) {

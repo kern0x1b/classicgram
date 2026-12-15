@@ -63,7 +63,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isGridPage} fidelity="settings_grouped_lines"
+  <Screen title={dto.pageTitle} tableStyle="grouped" plainWhen={dto.isGridPage} onEditingEnd={delegate.editingEnded} fidelity="settings_grouped_lines"
     rightItems={[
       {title: dto.shareTitle, onPress: delegate.sharePressed, visible: dto.shareVisible, bold: false},
       {title: dto.addTitle, onPress: delegate.togglePressed, enabled: dto.toggleEnabled, visible: dto.addVisible, bold: true},
@@ -97,8 +97,8 @@ export default (
       </FlatList>
     </Section>
     <Section when={dto.showsRecent} id="recent">
-      <Cell title={{key: "Stickers.ClearRecent"}} destructive onPress={delegate.clearRecentRows} />
-      <Cell title={{key: "Stickers.ClearRecentReactions"}} destructive onPress={delegate.clearRecentReactionsRows} />
+      <Cell id="recent.clear_recent" title={{key: "Stickers.ClearRecent"}} destructive onPress={delegate.clearRecentRows} />
+      <Cell id="recent.clear_reactions" title={{key: "Stickers.ClearRecentReactions"}} destructive onPress={delegate.clearRecentReactionsRows} />
     </Section>
     <Section when={dto.showsSubpages} id="subpages">
       <FlatList data={dto.subpageRows} keyExtractor="identifier">

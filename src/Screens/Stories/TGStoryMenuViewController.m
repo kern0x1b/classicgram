@@ -4,11 +4,12 @@
 #import "TGStorySettingsViewController.h"
 #import "TGClient+Stories.h"
 #import "TGBusinessLocationPickerViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGStoryMenuListBridge.h"
+#import "TGStoryMenuModels.h"
 #import "TGStoryMenuRowModel.h"
 
 #import <CoreLocation/CoreLocation.h>
@@ -116,9 +117,12 @@
 	];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryMenuModels *container, NSError *error))completion {
 	[self loadCounts];
-	completion(@{@"library": [self builtLibraryModels], @"settings": [self builtSettingsModels]}, nil);
+	TGStoryMenuModels *container = [[TGStoryMenuModels alloc] init];
+	container.library = [self builtLibraryModels];
+	container.settings = [self builtSettingsModels];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
@@ -196,10 +200,7 @@
 			return;
 		CLPlacemark *placemark = placemarks.count ? [placemarks objectAtIndex:0] : nil;
 		if (error != nil || placemark == nil || !placemark.locality.length) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Chat_LocationIsNotAvailable()
-							seconds:3
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Location() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];

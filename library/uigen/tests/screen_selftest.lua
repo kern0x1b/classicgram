@@ -2,6 +2,7 @@ local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local reader = import("spec.reader", {rootdir = path.join(ROOT, "uigen")})
 local checker = import("spec.checker", {rootdir = path.join(ROOT, "uigen")})
 local screen = import("generator.screen", {rootdir = path.join(ROOT, "uigen")})
+local registry = import("spec.registry", {rootdir = path.join(ROOT, "uigen")})
 
 local checks, failures = 0, 0
 
@@ -39,10 +40,19 @@ local function refused(fn)
     return failure ~= nil
 end
 
-local catalog = checker.load_catalog(path.join(ROOT, "uigen", "schema", "catalog.json"))
+local function refused_with(fn, piece)
+    local failure = nil
+    try {
+        function () fn() end,
+        catch { function (errors) failure = tostring(errors) end }
+    }
+    return failure ~= nil and has(failure, piece)
+end
+
+local catalog, plugins = registry.catalog_with(checker.load_catalog(path.join(ROOT, "uigen", "schema", "catalog.json")), path.join(ROOT, "uigen", "tests", "fixtures", "plugins_header.json"))
 local fixture = path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx")
 local source = io.readfile(fixture)
-local options = {fidelity = {settings_grouped_reload = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44}}}
+local options = {fidelity = {settings_grouped_reload = {separator = "system", alignment = "system", link_highlight = "system", appear = "reload", untitled_header = 8, untitled_footer = 1, row_height = 44}}, plugins = plugins}
 
 local function check_and_emit(text)
     local module = reader.parse_module(text, "venue.tsx")
@@ -102,7 +112,20 @@ expect_has(controller_m, 'destructiveRowWithIdentifier:@"section3_row1" title:UG
 expect_has(controller_m, "- (BOOL)canSave {\n\treturn !self.saving && self.loaded && !self.loadFailed;\n}", "canSave reads the load state and the saving flag")
 
 expect_has(controller_m, "- (void)loadContent {", "the controller loads the content")
-expect_has(controller_m, "[[UGTableKit environment] presentToastText:UGStr_Toast_CouldNotLoadVenueSettings() inView:strongSelf.navigationController.view];", "a failed load shows its toast")
+expect(not has(controller_m, "presentToastText"), "a failed load shows no toast, it shows the failure state")
+local failed_load_report, failed_load_emit = check_and_emit(replace(mapped_text, 'load: {bridge: "loadWithCompletion"}', 'load: {bridge: "loadWithCompletion", failed: {toast: {key: "Venue.Title"}}}'))
+expect(#failed_load_report.errors > 0 or refused(failed_load_emit), "a load with a failure toast is refused")
+expect_has(controller_m, "strongSelf.loadErrorText = error.localizedDescription;", "a failed load keeps its error text for the failure state")
+expect_has(controller_m, "strongSelf.loadFailed = NO;", "a successful load clears an earlier failure")
+expect_has(controller_m, "screen.loadFailed = self.loadFailed;", "a screen with a load passes its failed state to the runtime")
+expect_has(controller_m, "screen.loadRetryAction = ^{ [weakSelf loadContent]; };", "a screen with a load retries that load from the failure state")
+local retry_report, retry_emit = check_and_emit(replace(mapped_text, 'failedWhen: dto.noticeShown}}>', 'failedWhen: dto.noticeShown}} hasMore={dto.isLoading} onLoadMore={delegate.loadNextPage} retryWhen={dto.noticeShown}>'))
+expect(#retry_report.errors == 0, "a section with a retry row passes the checker", table.concat(retry_report.errors, "; "))
+local retry_files = retry_emit()
+expect_has(retry_files["UGVenueController.m"], "if (content.noticeShown) {", "a retry row is shown when the flag is set")
+expect_has(retry_files["UGVenueController.m"], '[[UGTableRow linkRowWithIdentifier:@"section1_retry" title:[[UGTableKit environment] localizedRetry] tone:UGTableRowToneAccent action:^{ [weakSelf.bridge loadNextPage]; }] centred]];', "the retry row is a centred accent link that repeats the next page")
+local retry_bad_report, retry_bad_emit = check_and_emit(replace(mapped_text, 'failedWhen: dto.noticeShown}}>', 'failedWhen: dto.noticeShown}} retryWhen={dto.noticeShown}>'))
+expect(#retry_bad_report.errors > 0 or refused(retry_bad_emit), "a retry row without onLoadMore is refused")
 expect_has(controller_m, "NSString *trimmedAddressText = [content.addressText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];", "the save trims the guarded text")
 expect_has(controller_m, "if (!trimmedAddressText.length && content.hasPoint) {", "the guard checks the trimmed text and the flag")
 expect_has(controller_m, "[[UGTableKit environment] presentAlertText:UGStr_VenueSetup_ErrorAddressEmpty_Text()];", "the guard alert is the alert text")
@@ -149,6 +172,7 @@ expect(#failure_report.errors == 0 and refused(failure_emit), "a save failure wi
 local image_report, image_emit = variant('<Section footer={{key: "VenueSetup.Text"}}>', '<Section footer={{key: "VenueSetup.Text"}}><Image source="x" />')
 expect(#image_report.errors == 0 and refused(image_emit), "an element outside the table rows is refused by the emitter")
 
+
 local returns_report, returns_emit = variant("maxLength={96} fill />", 'maxLength={96} fill returns="next" />')
 expect(#returns_report.errors == 0, "a next return key passes the checker", table.concat(returns_report.errors, "; "))
 expect_has(returns_emit()["UGVenueController.m"], "returningToNext]", "a next return key is a row property")
@@ -156,8 +180,29 @@ expect_has(returns_emit()["UGVenueController.m"], "returningToNext]", "a next re
 local bad_returns_report = variant("maxLength={96} fill />", 'maxLength={96} fill returns="later" />')
 expect(#bad_returns_report.errors > 0, "an unknown return key is a checker error")
 
+do
+	local capitalization_report, capitalization_emit = variant("maxLength={96} fill />", 'maxLength={96} fill capitalization="words" />')
+	expect(#capitalization_report.errors == 0, "a capitalization passes the checker", table.concat(capitalization_report.errors, "; "))
+	expect_has(capitalization_emit()["UGVenueController.m"], "capitalizedAs:UGTableTextCapitalizationWords]", "a capitalization is a row property")
+
+	local bad_capitalization_report = variant("maxLength={96} fill />", 'maxLength={96} fill capitalization="loud" />')
+	expect(#bad_capitalization_report.errors > 0, "an unknown capitalization is a checker error")
+
+	local text_style_report, text_style_emit = variant("maxLength={96} fill />", 'maxLength={96} fill textStyle="bold15" />')
+	expect(#text_style_report.errors == 0, "a text style passes the checker", table.concat(text_style_report.errors, "; "))
+	expect_has(text_style_emit()["UGVenueController.m"], "styledTextWith:UGTableTextStyleBold15]", "a text style is a row property")
+
+	local bad_text_style_report = variant("maxLength={96} fill />", 'maxLength={96} fill textStyle="bold99" />')
+	expect(#bad_text_style_report.errors > 0, "an unknown text style is a checker error")
+end
+
 local input_report, input_emit = variant("maxLength={96} fill />", "maxLength={96} fill secure={dto.hasPoint} numeric={dto.hasPoint} email={dto.hasPoint} exact disabled={dto.hasPoint} focus onSubmit={delegate.clearLocation} />")
 expect(#input_report.errors == 0, "the text field options pass the checker", table.concat(input_report.errors, "; "))
+do
+	local blur_report, blur_emit = variant("maxLength={96} fill />", "maxLength={96} fill onBlur={delegate.clearLocation} />")
+	expect(#blur_report.errors == 0, "a text field with onBlur passes the checker", table.concat(blur_report.errors, "; "))
+	expect_has(blur_emit()["UGVenueController.m"], "blurredWith:", "a text field's onBlur chains blurredWith:")
+end
 local input_controller = input_emit()["UGVenueController.m"]
 expect_has(input_controller, "numeric:content.hasPoint secure:content.hasPoint changed:", "the text field takes its numeric and secure flags from the content")
 expect_has(input_controller, "emailKeyboardWhen:content.hasPoint]", "the text field takes its email keyboard from the content")
@@ -165,6 +210,19 @@ expect_has(input_controller, "disabledWhen:content.hasPoint]", "the text field i
 expect_has(input_controller, "withoutCorrection]", "an exact text field turns autocorrection off")
 expect_has(input_controller, "focusingOnShow]", "a focused text field takes the focus on show")
 expect_has(input_controller, "submittingWith:^{", "the submit event is the text field's return action")
+
+do
+    local multiline_report, multiline_emit = variant("maxLength={96} fill />", "multiline />")
+    expect(#multiline_report.errors == 0, "a multiline text field passes the checker", table.concat(multiline_report.errors, "; "))
+    expect_has(multiline_emit()["UGVenueController.m"], "] multiline]", "a multiline text field is a multiline row")
+
+    local multiline_bind_report, multiline_bind_emit = variant("maxLength={96} fill />", "multiline={dto.hasPoint} />")
+    expect(#multiline_bind_report.errors == 0, "a multiline flag from the content passes the checker", table.concat(multiline_bind_report.errors, "; "))
+    expect_has(multiline_bind_emit()["UGVenueController.m"], "multilineWhen:content.hasPoint]", "a multiline flag can come from the content")
+
+    local multiline_refused_report = variant("maxLength={96} fill />", "multiline maxLength={96} />")
+    expect(#multiline_refused_report.errors > 0, "a multiline text field refuses a maxLength it would ignore")
+end
 
 local binding_report, binding_emit = variant('placeholder={{key: "VenueSetup.AddressPlaceholder"}}', "placeholder={dto.addressText}")
 expect(#binding_report.errors == 0 and has(binding_emit()["UGVenueController.m"], "placeholder:content.addressText "), "a text field placeholder can be a text binding")
@@ -189,7 +247,7 @@ import { Screen, Section, Cell, FlatList } from "uigen";
 export const contract: ScreenContract = {
   content: {rows: {list: "item"}},
   item: {key: "text", title: "text", userId: "int64", flag: "bool"},
-  load: {bridge: "loadWithCompletion", failed: {toast: {key: "Toast.CouldNotLoadVenueSettings"}}},
+  load: {bridge: "loadWithCompletion"},
   save: {bridge: "saveRows", args: [], success: {pop: true}, failure: {toast: {key: "Toast.CouldNotSaveVenue"}}},
 };
 
@@ -237,7 +295,7 @@ expect_has(status_controller, "section1.emptyFooter = UGStr_Common_Empty();", "a
 local avatar_row = '<Cell title={item.title} subtitle={item.key} accessory="avatar" userId={item.userId} onPress={{select: true}} />'
 local avatar_report, avatar_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', avatar_row))
 expect(#avatar_report.errors == 0, "an avatar row passes the checker", table.concat(avatar_report.errors, "; "))
-expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[UGTableRow avatarRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key userId:item.userId action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }]];]=], "an avatar row takes its subtitle and user id")
+expect_has(avatar_emit()["UGVenueController.m"], [=[[section1 addRow:[[UGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"section1_%lld", (long long)item.userId] title:item.title subtitle:item.key action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] withImageSource:[AcmeAvatarRowImage userAvatarWithUserId:item.userId]]];]=], "an avatar row takes its subtitle and a user image source")
 do
 local copy_report, copy_emit = check_and_emit(replace(replace(list_text, '<Screen title={{key: "Venue.Title"}}', '<Screen copied={{key: "Venue.Title"}} title={{key: "Venue.Title"}}'), '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} copy />'))
 expect(#copy_report.errors == 0, "a copying value Cell passes the checker", table.concat(copy_report.errors, "; "))
@@ -263,7 +321,7 @@ expect_has(gap_emit()["UGVenueController.m"], "section1.editingHeaderGap = 18;",
 end
 local chat_report, chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} onPress={{select: true}} />'))
 expect(#chat_report.errors == 0, "a chat avatar row passes the checker", table.concat(chat_report.errors, "; "))
-expect_has(chat_emit()["UGVenueController.m"], "chatAvatarRowWithIdentifier:", "an avatar row bound to a chat id is a chat avatar row")
+expect_has(chat_emit()["UGVenueController.m"], "withImageSource:[AcmeAvatarRowImage chatAvatarWithChatId:item.userId]", "an avatar row bound to a chat id takes a chat image source")
 local both_report, both_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" userId={item.userId} chatId={item.userId} onPress={{select: true}} />'))
 expect(#both_report.errors == 0 and refused(both_emit), "an avatar row with both a user and a chat id is refused by the emitter")
 local stray_report, stray_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} subtitle={item.key} accessory="switch" value={item.selected} onValueChange={delegate.tapRow} />'))
@@ -500,7 +558,12 @@ local mapped_h = mapped_files["UGVenueListBridge.h"]
 local mapped_m = mapped_files["UGVenueListBridge.m"]
 expect(mapped_h ~= nil and mapped_m ~= nil, "a list screen gets a list bridge")
 expect_has(mapped_h, "@protocol UGVenueListHandler <NSObject>", "the list bridge declares what the app supplies")
-expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion;", "the handler loads the models")
+expect_has(mapped_h, "- (void)loadModelsWithCompletion:(void (^)(UGVenueModels *container, NSError *error))completion;", "the handler loads the models into a typed container")
+local mapped_models_h = mapped_files["UGVenueModels.h"]
+local mapped_models_m = mapped_files["UGVenueModels.m"]
+expect(mapped_models_h ~= nil and mapped_models_m ~= nil, "a list screen gets a models container")
+expect_has(mapped_models_h, "@property (nonatomic, copy) NSArray *models;", "the container holds the models of its list")
+expect_has(mapped_models_m, "NSAssert([item isKindOfClass:[AcmeRecord class]]", "the container checks each model's class")
 expect_has(mapped_h, "- (void)selectModel:(AcmeRecord *)model;", "the handler receives the selected model")
 expect_has(mapped_h, "- (BOOL)noticeShown;", "a derived getter is the handler's")
 expect_has(mapped_h, "@class AcmeRecord;", "the list bridge header declares the model class")
@@ -536,7 +599,7 @@ expect_has(chosen_files["UGVenueController.m"], "action:^{ [weakSelf.bridge sele
 do
 local checked_chat_report, checked_chat_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} accessory="avatar" chatId={item.userId} value={item.selected} onPress={{select: true}} />'))
 expect(#checked_chat_report.errors == 0, "an avatar Cell with value passes the checker", table.concat(checked_chat_report.errors, "; "))
-expect_has(checked_chat_emit()["UGVenueController.m"], "action:^{ [weakSelf.bridge selectItem:item]; [weakSelf refreshScreen]; }] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
+expect_has(checked_chat_emit()["UGVenueController.m"], "withImageSource:[AcmeAvatarRowImage chatAvatarWithChatId:item.userId]] checkedWhen:item.selected]", "an avatar Cell's value is its checked state")
 local stray_value_report, stray_value_emit = check_and_emit(replace(list_text, '<Cell title={item.title} detail={item.key} accessory="disclosure" onPress={delegate.tapRow} />', '<Cell title={item.title} detail={item.key} value={item.selected} accessory="disclosure" onPress={{select: true}} />'))
 expect(#stray_value_report.errors == 0 and refused(stray_value_emit), "a value on a disclosure Cell is refused by the emitter")
 end
@@ -642,6 +705,13 @@ local slot_controller = slot_emit()["UGVenueController.m"]
 expect_has(slot_controller, "screen.tableHeaderSlotData = [AcmeHeaderData dataWithTitle:heading];\n\tscreen.tableHeaderSlotHeight = 76;", "a table header is slot data with a height")
 expect_has(slot_controller, "section1.headerSlotData = [AcmeSectionData dataWithCount:3 flag:YES];\n\tsection1.headerSlotHeight = 40;", "a section header slot is slot data with a height")
 expect_has(slot_controller, "#import \"AcmeHeaderData.h\"", "the slot data class is imported")
+local footer_slot_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" tableFooter={{type: "AcmeFooterData", factory: "dataWithTitle:", args: [dto.heading], height: 44}}>')
+local footer_slot_report, footer_slot_emit = check_and_emit(footer_slot_text)
+expect(#footer_slot_report.errors == 0, "a table footer slot passes the checker", table.concat(footer_slot_report.errors, "; "))
+local footer_slot_controller = footer_slot_emit()["UGVenueController.m"]
+expect_has(footer_slot_controller, "screen.tableFooterSlotData = [AcmeFooterData dataWithTitle:heading];\n\tscreen.tableFooterSlotHeight = 44;", "a table footer is slot data with a height")
+local footer_both_report, footer_both_emit = check_and_emit(replace(footer_slot_text, 'fidelity="settings_grouped_reload"', 'fidelity="settings_grouped_reload" footerHeight={20}'))
+expect(#footer_both_report.errors == 0 and refused(footer_both_emit), "a table footer and a footer height are refused together")
 local slot_bad_report, slot_bad_emit = check_and_emit(replace(slot_text, ', height: 76', ''))
 expect(#slot_bad_report.errors == 0 and refused(slot_bad_emit), "a header slot without a height is refused by the emitter")
 end
@@ -661,8 +731,16 @@ do
 local tone_report, tone_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" detailStyle="default" detailLines={1} tone="muted" />'))
 expect(#tone_report.errors == 0, "a muted bold14 title passes the checker", table.concat(tone_report.errors, "; "))
 expect_has(tone_emit()["UGVenueController.m"], "styledWithTitleStyle:UGTableTextStyleBold14 detailStyle:UGTableTextStyleDefault detailLines:1 disclosed:NO] withTitleTone:UGTableRowToneMuted]", "a subtitle row takes its title tone after its styles")
-local tone_bad_report, tone_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
-expect(#tone_bad_report.errors == 0 and refused(tone_bad_emit), "a tone on a link Cell is refused by the emitter")
+local tone_link_report, tone_link_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" tone="muted" onPress={{select: true}} />'))
+expect(#tone_link_report.errors == 0, "a link Cell passes the checker with a tone", table.concat(tone_link_report.errors, "; "))
+expect_has(tone_link_emit()["UGVenueController.m"], "tone:UGTableRowToneMuted", "a link Cell takes its tone")
+local centred_report, centred_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" align="center" onPress={{select: true}} />'))
+expect(#centred_report.errors == 0, "a centred link Cell passes the checker", table.concat(centred_report.errors, "; "))
+expect_has(centred_emit()["UGVenueController.m"], "] centred]", "a link Cell takes a centred title")
+local align_word_report, align_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="link" align="left" onPress={{select: true}} />'))
+expect(#align_word_report.errors > 0 or refused(align_word_emit), "an align other than center is refused")
+local align_disclosure_report, align_disclosure_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="disclosure" align="center" onPress={{select: true}} />'))
+expect(#align_disclosure_report.errors == 0 and refused(align_disclosure_emit), "align on a Cell that is not a link is refused by the emitter")
 local trailing_bad_report, trailing_bad_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'accessory="switch" value={item.selected} trailing={item.title} onValueChange={{toggle: true}} />'))
 expect(#trailing_bad_report.errors == 0 and refused(trailing_bad_emit), "trailing text on a switch Cell is refused by the emitter")
 local tone_word_report, tone_word_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress={{select: true}} />', 'titleStyle="bold14" tone="purple" />'))
@@ -750,10 +828,10 @@ export const contract: ScreenContract = {
 export default (
   <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload" rightItem={{busy: dto.busy}}>
     <SearchBar placeholder={{key: "Venue.Title"}} onChangeText={delegate.find} status={dto.heading} when={dto.flag} />
-    <Section footerPositive={dto.on} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
+    <Section footerPositive={dto.on} footerNegative={dto.flag} footer={{key: "Venue.Title", args: [{format: "count", source: dto.minAge}, {format: "date", source: dto.stamp, missing: {key: "Venue.Title"}}]}}>
       <Cell title={{key: "Venue.Title"}} accessory="switch" value={dto.on} detail={dto.pairs} enabled={dto.flag} titleLines={0} titleStyle="bold17" id="venue.switch" onValueChange={delegate.flip} onPress={delegate.open} />
-      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} onPress={delegate.open} />
-      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
+      <Cell title={{key: "Venue.Title"}} accessory="link" tone="normal" detail={dto.pairs} enabled={dto.flag} hiddenWhen={dto.isEditing} onPress={delegate.open} />
+      <TextInput value={dto.name} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} sanitize="username" prefix={{key: "Venue.Title"}} debounce={0.5} onDebounce={delegate.check} />
     </Section>
   </Screen>
 );
@@ -767,8 +845,13 @@ expect_has(pack_controller, "#import \"UGTableFormat.h\"", "a date argument impo
 expect_has(pack_controller, "UGTableBarItem *rightBarItem = [UGTableBarItem barItem];\n\trightBarItem.busy = content.busy;", "a bar item with only busy is a spinner")
 expect_has(pack_controller, "withDetail:content.pairs] tappedWith:^{ [weakSelf.bridge open]; [weakSelf refreshScreen]; }] enabledWhen:content.flag] wrappingTitleToLines:0]", "a switch Cell takes detail, a tap and enabled, and titleLines 0")
 expect_has(pack_controller, "linkRowWithIdentifier:@\"section1_row2\" title:UGStr_Venue_Title() tone:UGTableRowToneNormal", "a link Cell takes a tone")
+expect_has(pack_controller, "if (!(self.isEditing)) [section1 addRow:", "a Cell is hidden while the table is editing, from the generated edit state")
 expect_has(pack_controller, "sanitizedWith:UGTableTextSanitizerUsername] prefixedWith:UGStr_Venue_Title()] debouncedWithDelay:0.5 action:", "a text input sanitizes, prefixes and debounces")
+expect_has(pack_controller, "] multiline", "a text input can take several lines")
+local multiline_bad_report, multiline_bad_emit = check_and_emit(replace(pack_text, 'multiline={true}', 'multiline={false}'))
+expect(#multiline_bad_report.errors == 0 and refused(multiline_bad_emit), "a multiline text input that is not true is refused by the emitter")
 expect_has(pack_controller, "section1.footerPositive = content.on;", "a section footer can be positive")
+expect_has(pack_controller, "section1.footerNegative = content.flag;", "a section footer can be negative, as a form error")
 expect_has(pack_controller, "screen.searchStatus = content.heading;", "a search bar can show a status text")
 expect_has(pack_controller, "screen.searchHidden = !(content.flag);", "a search bar can be hidden by a bool field")
 expect_has(pack_controller, "styledWithTitleStyle:UGTableTextStyleBold17", "a switch Cell takes a title style")
@@ -850,6 +933,12 @@ expect_has(reorder_files["UGVenueBridge.h"], "- (void)moveRow:(NSInteger)from to
 expect_has(reorder_files["UGVenueListBridge.m"], "[self.handler moveRow:from to:to];", "the list bridge forwards the move to the handler")
 local reorder_bad_report, reorder_bad_emit = check_and_emit(replace(reorder_text, 'editable={true}', 'editable={false}'))
 expect(#reorder_bad_report.errors == 0 and refused(reorder_bad_emit), "editable false is refused by the emitter")
+local edit_enabled_text = replace(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editable={true} editableEnabled={dto.isLoading}>')
+local edit_enabled_report, edit_enabled_emit = check_and_emit(edit_enabled_text)
+expect(#edit_enabled_report.errors == 0, "an Edit button enabled by a bool field passes the checker", table.concat(edit_enabled_report.errors, "; "))
+expect_has(edit_enabled_emit()["UGVenueController.m"], "screen.editableDisabled = !(content.isLoading);", "the Edit button is disabled while the bool field is false")
+local edit_alone_report, edit_alone_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" editableEnabled={dto.isLoading}>'))
+expect(#edit_alone_report.errors == 0 and refused(edit_alone_emit), "editableEnabled without editable is refused by the emitter")
 end
 do
 local button_text = replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" bottomButton={{title: {key: "Venue.Title"}, onPress: delegate.finish, enabled: dto.noticeShown, visible: dto.isLoading, destructive: true}}>')
@@ -862,6 +951,12 @@ expect_has(button_controller, "screen.bottomButtonHidden = !content.isLoading;",
 expect_has(button_controller, "screen.bottomButtonDestructive = YES;", "a destructive bottom button is marked")
 local button_bad_report, button_bad_emit = check_and_emit(replace(button_text, ', destructive: true', ', tint: true'))
 expect(#button_bad_report.errors == 0 and refused(button_bad_emit), "a bottom button with an unknown key is refused by the emitter")
+local button_confirm_text = replace(button_text, 'onPress: delegate.finish', 'onPress: {request: {call: delegate.finish, confirm: {message: {key: "Venue.Title"}, button: {key: "Venue.Title"}}}}')
+local button_confirm_report, button_confirm_emit = check_and_emit(button_confirm_text)
+expect(#button_confirm_report.errors == 0 and refused_with(button_confirm_emit, "confirm supports row actions only"), "a confirm on a bottom button is refused with the row-only message")
+local bar_confirm_text = replace(mapped_text, 'onPress: actions.save, enabled: dto.canSave', 'onPress: {request: {call: delegate.finish, confirm: {message: {key: "Venue.Title"}, button: {key: "Venue.Title"}}}}, enabled: dto.canSave')
+local bar_confirm_report, bar_confirm_emit = check_and_emit(bar_confirm_text)
+expect(#bar_confirm_report.errors == 0 and refused_with(bar_confirm_emit, "confirm supports row actions only"), "a confirm on a right bar item is refused with the row-only message")
 local submit_report, submit_emit = check_and_emit(replace(mapped_text, '    <Section status=', '    <SearchBar onChangeText={delegate.query} onSubmit={delegate.submitQuery} />\n    <Section status='))
 expect(#submit_report.errors == 0, "a search with onSubmit passes the checker", table.concat(submit_report.errors, "; "))
 expect_has(submit_emit()["UGVenueController.m"], "screen.searchSubmitted = ^{ [weakSelf.bridge submitQuery]; [weakSelf refreshScreen]; };", "the search submit goes to the bridge")
@@ -872,6 +967,19 @@ expect(#refresh_report.errors == 0, "a Screen with onRefresh passes the checker"
 local refresh_files = refresh_emit()
 expect_has(refresh_files["UGVenueController.m"], "screen.refreshAction = ^{ [weakSelf.bridge reloadAll]; [weakSelf refreshScreen]; };", "pull to refresh calls the bridge")
 expect_has(refresh_files["UGVenueBridge.h"], "- (void)reloadAll;", "the bridge protocol has the refresh method")
+end
+do
+local editing_report, editing_emit = check_and_emit(replace(mapped_text, 'fidelity="settings_grouped_reload">', 'fidelity="settings_grouped_reload" onEditingEnd={delegate.editingDone}>'))
+expect(#editing_report.errors == 0, "a Screen with onEditingEnd passes the checker", table.concat(editing_report.errors, "; "))
+local editing_files = editing_emit()
+expect_has(editing_files["UGVenueController.m"], "screen.editingEnded = ^{ [weakSelf.bridge editingDone]; };", "leaving edit mode calls the bridge")
+local busy_report, busy_emit = check_and_emit(replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, saving: "bool"},'), bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" busy={dto.saving}>'))
+expect(#busy_report.errors == 0, "a Screen with a busy binding passes the checker", table.concat(busy_report.errors, "; "))
+expect_has(busy_emit()["UGVenueController.m"], "screen.busy = content.saving;", "a busy binding is read from the contract")
+local footer_bound_report, footer_bound_emit = check_and_emit(replace(replace(list_text, 'content: {rows: {list: "item"}},', 'content: {rows: {list: "item"}, error: "text"},'), "<Section>", "<Section footer={dto.error}>"))
+expect(#footer_bound_report.errors == 0, "a section footer bound to a field passes the checker", table.concat(footer_bound_report.errors, "; "))
+local footer_bound_controller = footer_bound_emit()["UGVenueController.m"]
+expect(has(footer_bound_controller, "footer:") and has(footer_bound_controller, "content.error"), "a section footer bound to a field reads that field when the screen is built")
 end
 do
 local wrapped_report, wrapped_emit = check_and_emit(replace(mapped_text, 'accessory="disclosure" onPress', 'accessory="disclosure" titleLines={2} onPress'))
@@ -952,7 +1060,9 @@ local multi_files = multi_emit()
 local multi_h = multi_files["UGVenueListBridge.h"]
 local multi_m = multi_files["UGVenueListBridge.m"]
 expect(multi_h ~= nil and multi_m ~= nil, "a screen with two lists gets a list bridge")
-expect_has(multi_h, "- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion;", "the handler loads every list in one call")
+expect_has(multi_h, "- (void)loadModelsWithCompletion:(void (^)(UGVenueModels *container, NSError *error))completion;", "the handler loads every list in one call into a typed container")
+expect_has(multi_files["UGVenueModels.h"], "@property (nonatomic, copy) NSArray *first;", "the container holds the models of the first list")
+expect_has(multi_files["UGVenueModels.h"], "@property (nonatomic, copy) NSArray *second;", "the container holds the models of the second list")
 expect_has(multi_h, "- (void)selectFirstModel:(AcmeRecord *)model;", "the handler selects a model of the first list")
 expect_has(multi_h, "- (void)selectSecondModel:(AcmeOther *)model;", "the handler selects a model of the second list")
 expect_has(multi_h, "@property (nonatomic, copy) NSArray *firstModels;", "the bridge holds the models of each list")
@@ -960,7 +1070,7 @@ expect_has(multi_h, "@property (nonatomic, assign) NSUInteger listIndex;", "an i
 expect_has(multi_m, "item.userId = AcmeInt64(model[@\"id\"]);", "the first list reads a dictionary")
 expect_has(multi_m, "item.userId = model.identifier;", "the second list reads an object")
 expect_has(multi_m, "content.isLoading = !self.loaded;", "the loading flag is shared")
-expect_has(multi_m, "strongSelf.secondModels = error ? nil : modelsByList[@\"second\"];", "each list takes its models from the load result")
+expect_has(multi_m, "strongSelf.secondModels = error ? nil : container.second;", "each list takes its models from the typed container")
 expect_has(multi_m, "[self.handler selectSecondModel:(AcmeOther *)listItem.model];", "a selection goes to its list's handler method")
 do
 local change_multi_report, change_multi_emit = check_and_emit(replace(multi_text, '<Cell title={item.title} accessory="disclosure" onPress={{select: true}} />\n      </FlatList>\n    </Section>\n  </Screen>', '<Component data={{type: "AcmeRowData", factory: "dataWithTitle:changed:", args: [item.title]}} height={52} onChange={{change: true}} />\n      </FlatList>\n    </Section>\n  </Screen>'))
@@ -1091,114 +1201,116 @@ expect(#bar_height.errors > 0, "a bar height that is not a number is refused by 
 end
 
 PICKER = {}
-PICKER.source = io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "avatar_picker.tsx"))
+PICKER.source = io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "photo_chooser.tsx"))
 function PICKER.check(text)
-    local module = reader.parse_module(text, "avatar_picker.tsx")
-    local report = checker.check_module(module, catalog, "avatar_picker.tsx")
+    local module = reader.parse_module(text, "photo_chooser.tsx")
+    local report = checker.check_module(module, catalog, "photo_chooser.tsx")
     return report, function ()
-        return screen.emit_screen(module, report, "AvatarPicker", options)
+        return screen.emit_screen(module, report, "PhotoChooser", options)
     end
 end
 function PICKER.variant(old, new)
     local text = replace(PICKER.source, old, new)
     local report, emit = PICKER.check(text)
-    return {report = report, emit = emit, controller = function () return emit()["UGAvatarPickerController.m"] end}
+    return {report = report, emit = emit, controller = function () return emit()["UGPhotoChooserController.m"] end}
 end
 
 do
 local base = PICKER.variant("import type", "import type")
-expect(#base.report.errors == 0, "the avatar picker fixture passes the checker", table.concat(base.report.errors, "; "))
+expect(#base.report.errors == 0, "the image picker fixture passes the checker", table.concat(base.report.errors, "; "))
 local picker_files = base.emit()
-local picker_controller = picker_files["UGAvatarPickerController.m"]
-expect_has(picker_controller, '#import "UGAvatarPicker.h"', "an avatar picker imports its runtime view")
-expect_has(picker_controller, "UGAvatarPickerData *avatarPicker = [UGAvatarPickerData avatarPickerWithPlaceholder:UGAvatarPickerPlaceholderProfile];", "an avatar picker is built with its placeholder art")
-expect_has(picker_controller, "avatarPicker.image = content.photo;", "an avatar picker takes its image from an object field")
-expect_has(picker_controller, "avatarPicker.pickAction = ^(UIImage *image) { [weakSelf.bridge photoPicked:image]; [weakSelf refreshScreen]; };", "the picked image goes back to the bridge")
-expect_has(picker_files["UGAvatarPickerBridge.h"], "- (void)photoPicked:(UIImage *)image;", "the pick delegate takes a UIImage")
-expect_has(picker_controller, "avatarPicker.sourceTitles = @[UGStr_Common_TakePhoto(), UGStr_Media_ChooseFromGallery()];", "the source sheet takes localized titles")
-expect_has(picker_controller, "avatarPicker.sourceTypes = @[@(UGAvatarImageSourceCamera), @(UGAvatarImageSourceLibrary)];", "the source sheet takes the source kinds")
-expect_has(picker_controller, "avatarPicker.addCaption = UGStr_NewContact_PhotoAdd();", "the add caption reaches the header")
-expect_has(picker_controller, "avatarPicker.photoCaption = UGStr_NewContact_PhotoPhoto();", "the photo caption reaches the header")
-expect_has(picker_controller, "avatarPicker.height = 112;", "the header height defaults to the old header's height")
-expect_has(picker_controller, 'UGAvatarPickerField *avatarPickerField1 = [UGAvatarPickerField fieldWithIdentifier:@"first" value:content.firstName placeholder:UGStr_Login_InfoFirstNamePlaceholder()];', "a name field is a descriptor inside the header")
-expect_has(picker_controller, "avatarPickerField1.valueChanged = ^(NSString *text) { [weakSelf.bridge setFirstName:text]; };", "a name field sends its edited text to the bridge")
-expect_has(picker_controller, "avatarPickerField1.returnKey = UGAvatarPickerReturnKeyNext;", "a name field chains the return key")
-expect_has(picker_controller, "avatarPickerField1.maxLength = 64;", "a name field takes a maximum length")
-expect_has(picker_controller, "avatarPicker.fields = @[avatarPickerField1, avatarPickerField2];", "both name fields go into the header")
-expect_has(picker_controller, "avatarPicker.hidden = !(content.showsPicker);", "a visibility binding hides the avatar picker")
-expect_has(picker_controller, "screen.tableHeaderSlotData = avatarPicker;", "an avatar picker fills the table header slot")
-expect_has(picker_controller, "screen.tableHeaderSlotHeight = avatarPicker.hidden ? 0 : avatarPicker.height;", "a hidden avatar picker takes no slot height")
+local picker_controller = picker_files["UGPhotoChooserController.m"]
+expect_has(picker_controller, '#import "AcmeImagePicker.h"', "an image picker imports its runtime view")
+expect_has(picker_controller, "AcmeImagePicker *imagePicker = [AcmeImagePicker imagePicker];", "an image picker is built by its registered factory")
+expect_has(picker_controller, "imagePicker.placeholder = AcmeImagePickerPlaceholderProfile;", "an image picker takes its placeholder art from the registration")
+expect_has(picker_controller, "imagePicker.image = (UIImage *)content.photo;", "an image picker takes its image from an object field with its type")
+expect_has(picker_controller, "imagePicker.pickAction = ^(UIImage *image) { [weakSelf.bridge photoPicked:image]; [weakSelf refreshScreen]; };", "the picked image goes back to the bridge")
+expect_has(picker_files["UGPhotoChooserBridge.h"], "- (void)photoPicked:(UIImage *)image;", "the pick delegate takes a UIImage")
+expect_has(picker_controller, "imagePicker.sourceTitles = @[UGStr_Acme_TakePhoto(), UGStr_Acme_ChooseFromGallery()];", "the source sheet takes localized titles")
+expect_has(picker_controller, "imagePicker.sourceTypes = @[@(AcmeImageSourceCamera), @(AcmeImageSourceLibrary)];", "the source sheet takes the source kinds")
+expect_has(picker_controller, "imagePicker.addCaption = UGStr_Acme_PhotoAdd();", "the add caption reaches the header")
+expect_has(picker_controller, "imagePicker.photoCaption = UGStr_Acme_PhotoPhoto();", "the photo caption reaches the header")
+expect_has(picker_controller, "imagePicker.height = 112;", "the header height defaults to the old header's height")
+expect_has(picker_controller, 'AcmeImagePickerField *imagePickerChild1 = [AcmeImagePickerField fieldWithIdentifier:@"first"];', "a name field is a registered descriptor inside the header")
+expect_has(picker_controller, "imagePickerChild1.value = content.firstName;", "a name field takes its value from the contract")
+expect_has(picker_controller, "imagePickerChild1.valueChanged = ^(NSString *text) { [weakSelf.bridge setFirstName:text]; [weakSelf refreshScreen]; };", "a name field sends its edited text to the bridge")
+expect_has(picker_controller, "imagePickerChild1.returnKey = AcmeFieldReturnKeyNext;", "a name field chains the return key")
+expect_has(picker_controller, "imagePickerChild1.maxLength = 64;", "a name field takes a maximum length")
+expect_has(picker_controller, "imagePicker.fields = @[imagePickerChild1, imagePickerChild2];", "both name fields go into the header")
+expect_has(picker_controller, "imagePicker.hidden = !(content.showsPicker);", "a visibility binding hides the image picker")
+expect_has(picker_controller, "screen.tableHeaderSlotData = imagePicker;", "an image picker fills the table header slot")
+expect_has(picker_controller, "screen.tableHeaderSlotHeight = imagePicker.hidden ? 0 : imagePicker.height;", "a hidden image picker takes no slot height")
 expect_has(picker_controller, "[screen addSection:section1];", "the following section is still emitted")
-expect(not has(picker_controller, "section1.headerSlotData"), "an avatar picker does not touch a section's header slot")
+expect(not has(picker_controller, "section1.headerSlotData"), "an image picker does not touch a section's header slot")
 for name, text in pairs(picker_files) do
-    expect(not has(text, "//") and not has(text, "/*"), "avatar picker generated " .. name .. " has no comments")
+    expect(not has(text, "//") and not has(text, "/*"), "image picker generated " .. name .. " has no comments")
 end
 local generic = PICKER.variant('placeholder="profile"', 'placeholder="generic"')
 expect(#generic.report.errors == 0 and not refused(generic.emit), "the generic placeholder is accepted", table.concat(generic.report.errors, "; "))
-expect_has(generic.controller(), "avatarPickerWithPlaceholder:UGAvatarPickerPlaceholderGeneric", "the generic placeholder reaches the header data")
+expect_has(generic.controller(), "imagePicker.placeholder = AcmeImagePickerPlaceholderGeneric;", "the generic placeholder reaches the header data")
 local bound_height = PICKER.variant("height={112}", "height={dto.headerHeight}")
 expect(#bound_height.report.errors == 0 and not refused(bound_height.emit), "a bound header height is accepted", table.concat(bound_height.report.errors, "; "))
-expect_has(bound_height.controller(), "avatarPicker.height = (CGFloat)content.headerHeight;", "the header height can be a binding")
+expect_has(bound_height.controller(), "imagePicker.height = (CGFloat)content.headerHeight;", "the header height can be a binding")
 local shown = PICKER.variant(' when={dto.showsPicker}', '')
-expect(#shown.report.errors == 0 and not refused(shown.emit), "an avatar picker without a visibility binding is accepted", table.concat(shown.report.errors, "; "))
-expect_has(shown.controller(), "screen.tableHeaderSlotHeight = avatarPicker.height;", "a shown avatar picker always takes its full height")
-local no_captions = PICKER.variant(' addCaption={{key: "NewContact.PhotoAdd"}} photoCaption={{key: "NewContact.PhotoPhoto"}}', '')
-expect(#no_captions.report.errors == 0 and not refused(no_captions.emit), "an avatar picker without captions is accepted", table.concat(no_captions.report.errors, "; "))
-expect(not has(no_captions.controller(), "avatarPicker.addCaption"), "captions are not emitted when they are left out")
+expect(#shown.report.errors == 0 and not refused(shown.emit), "an image picker without a visibility binding is accepted", table.concat(shown.report.errors, "; "))
+expect_has(shown.controller(), "screen.tableHeaderSlotHeight = imagePicker.height;", "a shown image picker always takes its full height")
+local no_captions = PICKER.variant(' addCaption={{key: "Acme.PhotoAdd"}} photoCaption={{key: "Acme.PhotoPhoto"}}', '')
+expect(#no_captions.report.errors == 0 and not refused(no_captions.emit), "an image picker without captions is accepted", table.concat(no_captions.report.errors, "; "))
+expect(not has(no_captions.controller(), "imagePicker.addCaption"), "captions are not emitted when they are left out")
 end
 
 do
-local no_fields = replace(PICKER.source, '      <TextInput id="first" value={dto.firstName} placeholder={{key: "Login.InfoFirstNamePlaceholder"}}\n        onChangeText={delegate.setFirstName} returns="next" maxLength={64} />\n      <TextInput id="last" value={dto.lastName} placeholder={{key: "Login.InfoLastNamePlaceholder"}}\n        onChangeText={delegate.setLastName} />\n', '')
+local no_fields = replace(PICKER.source, '      <TextInput id="first" value={dto.firstName} placeholder={{key: "Acme.FirstNamePlaceholder"}}\n        onChangeText={delegate.setFirstName} returns="next" maxLength={64} />\n      <TextInput id="last" value={dto.lastName} placeholder={{key: "Acme.LastNamePlaceholder"}}\n        onChangeText={delegate.setLastName} />\n', '')
 local no_fields_report, no_fields_emit = PICKER.check(no_fields)
-expect(#no_fields_report.errors == 0 and not refused(no_fields_emit), "an avatar picker with no name fields is accepted", table.concat(no_fields_report.errors, "; "))
-expect(not has(no_fields_emit()["UGAvatarPickerController.m"], "avatarPicker.fields"), "no field array is emitted when the header has no name fields")
+expect(#no_fields_report.errors == 0 and not refused(no_fields_emit), "an image picker with no name fields is accepted", table.concat(no_fields_report.errors, "; "))
+expect(not has(no_fields_emit()["UGPhotoChooserController.m"], "imagePicker.fields"), "no field array is emitted when the header has no name fields")
 local missing_image = PICKER.variant("image={dto.photo} ", "")
-expect(#missing_image.report.errors > 0, "an avatar picker without an image is refused by the checker", table.concat(missing_image.report.errors, "; "))
+expect(#missing_image.report.errors > 0, "an image picker without an image is refused by the checker", table.concat(missing_image.report.errors, "; "))
 local image_type = PICKER.variant('photo: "object"', 'photo: "text"')
 expect(#image_type.report.errors == 0 and refused(image_type.emit), "an image field that is not an object is refused by the emitter")
 local image_literal = PICKER.variant("image={dto.photo}", 'image="profile"')
 expect(#image_literal.report.errors > 0, "an image that is not a binding is refused by the checker", table.concat(image_literal.report.errors, "; "))
 local missing_pick = PICKER.variant("onPick={delegate.photoPicked} ", "")
-expect(#missing_pick.report.errors > 0, "an avatar picker without a pick delegate is refused by the checker", table.concat(missing_pick.report.errors, "; "))
+expect(#missing_pick.report.errors > 0, "an image picker without a pick delegate is refused by the checker", table.concat(missing_pick.report.errors, "; "))
 local wrong_pick = PICKER.variant("onPick={delegate.photoPicked}", "onPick={delegate.openDetail}")
 expect(#wrong_pick.report.errors > 0, "a pick delegate that takes no image is refused by the checker", table.concat(wrong_pick.report.errors, "; "))
 local bad_pick = PICKER.variant("onPick={delegate.photoPicked}", "onPick={3}")
 expect(#bad_pick.report.errors > 0, "a pick event that is not a delegate is refused by the checker", table.concat(bad_pick.report.errors, "; "))
-local missing_sources = PICKER.variant(' sources={{camera: {key: "Common.TakePhoto"}, library: {key: "Media.ChooseFromGallery"}}}', '')
-expect(#missing_sources.report.errors > 0, "an avatar picker without sources is refused by the checker", table.concat(missing_sources.report.errors, "; "))
-local empty_sources = PICKER.variant('sources={{camera: {key: "Common.TakePhoto"}, library: {key: "Media.ChooseFromGallery"}}}', 'sources={{}}')
-expect(#empty_sources.report.errors == 0 and refused(empty_sources.emit), "an avatar picker with no source is refused by the emitter")
+local missing_sources = PICKER.variant(' sources={{camera: {key: "Acme.TakePhoto"}, library: {key: "Acme.ChooseFromGallery"}}}', '')
+expect(#missing_sources.report.errors > 0, "an image picker without sources is refused by the checker", table.concat(missing_sources.report.errors, "; "))
+local empty_sources = PICKER.variant('sources={{camera: {key: "Acme.TakePhoto"}, library: {key: "Acme.ChooseFromGallery"}}}', 'sources={{}}')
+expect(#empty_sources.report.errors == 0 and refused(empty_sources.emit), "an image picker with no source is refused by the emitter")
 end
 
 do
-local unknown_source = PICKER.variant('sources={{camera: {key: "Common.TakePhoto"}, library: {key: "Media.ChooseFromGallery"}}}', 'sources={{saved: {key: "Common.TakePhoto"}}}')
+local unknown_source = PICKER.variant('sources={{camera: {key: "Acme.TakePhoto"}, library: {key: "Acme.ChooseFromGallery"}}}', 'sources={{saved: {key: "Acme.TakePhoto"}}}')
 expect(#unknown_source.report.errors == 0 and refused(unknown_source.emit), "an unknown photo source is refused by the emitter")
-local bad_source_title = PICKER.variant('camera: {key: "Common.TakePhoto"}', "camera: dto.photo")
+local bad_source_title = PICKER.variant('camera: {key: "Acme.TakePhoto"}', "camera: dto.photo")
 expect(#bad_source_title.report.errors == 0 and refused(bad_source_title.emit), "a source title that is not text is refused by the emitter")
 local bad_placeholder = PICKER.variant('placeholder="profile"', 'placeholder="round"')
 expect(#bad_placeholder.report.errors > 0, "an unknown placeholder art is refused by the checker", table.concat(bad_placeholder.report.errors, "; "))
 local bad_height = PICKER.variant("height={112}", 'height="112"')
 expect(#bad_height.report.errors > 0, "a header height that is not a number is refused by the checker", table.concat(bad_height.report.errors, "; "))
-local bad_caption = PICKER.variant('addCaption={{key: "NewContact.PhotoAdd"}}', "addCaption={dto.photo}")
+local bad_caption = PICKER.variant('addCaption={{key: "Acme.PhotoAdd"}}', "addCaption={dto.photo}")
 expect(#bad_caption.report.errors > 0, "a caption that is not text is refused by the checker", table.concat(bad_caption.report.errors, "; "))
-local nested = replace(PICKER.source, '    <AvatarPicker image=', '    <Section>\n      <AvatarPicker image=')
-nested = replace(nested, '    </AvatarPicker>', '      </AvatarPicker>\n    </Section>')
+local nested = replace(PICKER.source, '    <ImagePicker image=', '    <Section>\n      <ImagePicker image=')
+nested = replace(nested, '    </ImagePicker>', '      </ImagePicker>\n    </Section>')
 local nested_report = PICKER.check(nested)
-expect(#nested_report.errors > 0, "an avatar picker inside a section is refused by the checker", table.concat(nested_report.errors, "; "))
-local two = replace(PICKER.source, '    <Section header=', '    <AvatarPicker image={dto.photo} onPick={delegate.photoPicked} sources={{camera: {key: "Common.TakePhoto"}}} />\n    <Section header=')
+expect(#nested_report.errors > 0, "an image picker inside a section is refused by the checker", table.concat(nested_report.errors, "; "))
+local two = replace(PICKER.source, '    <Section header=', '    <ImagePicker image={dto.photo} onPick={delegate.photoPicked} sources={{camera: {key: "Acme.TakePhoto"}}} />\n    <Section header=')
 local two_report = PICKER.check(two)
-expect(#two_report.errors == 0 and refused(function () return two_report[2]() end), "two avatar pickers are refused by the emitter")
-local with_table_header = replace(PICKER.source, '<Screen title={{key: "NewContact.Title"}}', '<Screen title={{key: "NewContact.Title"}} tableHeader={{type: "AcmeData", factory: "data", args: [], height: 34}}')
+expect(#two_report.errors == 0 and refused(function () return two_report[2]() end), "two image pickers are refused by the emitter")
+local with_table_header = replace(PICKER.source, '<Screen title={{key: "Acme.Title"}}', '<Screen title={{key: "Acme.Title"}} tableHeader={{type: "AcmeData", factory: "data", args: [], height: 34}}')
 local with_table_header_report = PICKER.check(with_table_header)
-expect(#with_table_header_report.errors == 0 and refused(function () return with_table_header_report[2]() end), "a tableHeader and an avatar picker are refused together")
+expect(#with_table_header_report.errors == 0 and refused(function () return with_table_header_report[2]() end), "a tableHeader and an image picker are refused together")
 end
 
 do
 local with_bar = replace(PICKER.source, '    <Section header=', '    <Bar height={34} />\n    <Section header=')
 local with_bar_report = PICKER.check(with_bar)
-expect(#with_bar_report.errors == 0 and refused(function () return with_bar_report[2]() end), "a bar and an avatar picker are refused together")
+expect(#with_bar_report.errors == 0 and refused(function () return with_bar_report[2]() end), "a bar and an image picker are refused together")
 local wrong_child = PICKER.variant('<TextInput id="first"', '<Cell title={dto.detail}')
-expect(#wrong_child.report.errors > 0, "an avatar picker with a row child is refused by the checker", table.concat(wrong_child.report.errors, "; "))
+expect(#wrong_child.report.errors > 0, "an image picker with a row child is refused by the checker", table.concat(wrong_child.report.errors, "; "))
 local field_no_id = PICKER.variant('id="first" ', '')
 expect(#field_no_id.report.errors == 0 and refused(field_no_id.emit), "a name field without an id is refused by the emitter")
 local field_no_value = PICKER.variant("value={dto.firstName} ", "")
@@ -1227,12 +1339,12 @@ local base = profile_variant("import type", "import type")
 expect(#base.report.errors == 0, "the profile header fixture passes the checker", table.concat(base.report.errors, "; "))
 local profile_files = base.emit()
 local profile_controller = profile_files["UGProfileHeaderController.m"]
-expect_has(profile_controller, '#import "UGProfileHeader.h"', "a profile header imports its runtime view")
-expect_has(profile_controller, "UGProfileHeaderData *profileHeader = [UGProfileHeaderData profileHeaderWithVariant:UGProfileHeaderVariantUser];", "a profile header is built with its variant")
+expect_has(profile_controller, '#import "AcmeProfileHeaderData.h"', "a profile header imports its registered class")
+expect_has(profile_controller, "AcmeProfileHeaderData *profileHeader = [AcmeProfileHeaderData profileHeaderWithVariant:AcmeProfileHeaderVariantUser];", "a profile header is built with its variant")
 expect_has(profile_controller, "profileHeader.userId = content.peerId;", "a user profile header takes its userId from an int64 field")
 expect_has(profile_controller, "profileHeader.title = content.name;", "a profile header takes its title from a text field")
 expect_has(profile_controller, "profileHeader.badge = content.badgeGlyph;", "a profile header takes its badge glyph from a text field")
-expect_has(profile_controller, "profileHeader.badgeTone = UGProfileBadgeToneAccent;", "a badge tone reaches the header data")
+expect_has(profile_controller, "profileHeader.badgeTone = AcmeProfileBadgeToneAccent;", "a badge tone reaches the header data")
 expect_has(profile_controller, "profileHeader.badgeImage = (UIImage *)content.badgeImage;", "a profile header takes its badge image from an object field")
 expect_has(profile_controller, "profileHeader.detail = content.badgeDetail;", "a profile header takes its detail line from a text field")
 expect(not has(profile_controller, "profileHeader.badgeAnimation"), "an image badge does not emit an animation field")
@@ -1248,7 +1360,7 @@ for name, text in pairs(profile_files) do
 end
 local group = profile_variant('variant="user"', 'variant="group"')
 expect(#group.report.errors == 0 and not refused(group.emit), "the group variant is accepted", table.concat(group.report.errors, "; "))
-expect_has(group.controller(), "profileHeaderWithVariant:UGProfileHeaderVariantGroup", "a group profile header uses the group variant")
+expect_has(group.controller(), "profileHeaderWithVariant:AcmeProfileHeaderVariantGroup", "a group profile header uses the group variant")
 local chat = profile_variant("userId={dto.peerId}", "chatId={dto.chatPeerId}")
 expect(#chat.report.errors == 0 and not refused(chat.emit), "a chat profile header is accepted", table.concat(chat.report.errors, "; "))
 expect_has(chat.controller(), "profileHeader.chatId = content.chatPeerId;", "a chat profile header takes its chatId from an int64 field")
@@ -1267,7 +1379,7 @@ local no_tone = profile_variant(' badgeTone="accent"', '')
 expect(#no_tone.report.errors == 0 and not refused(no_tone.emit), "a profile header without a badge tone is accepted", table.concat(no_tone.report.errors, "; "))
 expect(not has(no_tone.controller(), "profileHeader.badgeTone"), "a badge tone is not emitted when it is left out")
 local danger = profile_variant('badgeTone="accent"', 'badgeTone="danger"')
-expect_has(danger.controller(), "profileHeader.badgeTone = UGProfileBadgeToneDanger;", "a danger badge tone reaches the header data")
+expect_has(danger.controller(), "profileHeader.badgeTone = AcmeProfileBadgeToneDanger;", "a danger badge tone reaches the header data")
 local no_identity = profile_variant("userId={dto.peerId} ", "")
 expect(#no_identity.report.errors == 0 and refused(no_identity.emit), "a profile header without an identity is refused by the emitter")
 local both_identity = profile_variant("userId={dto.peerId}", "userId={dto.peerId} chatId={dto.chatPeerId}")
@@ -1305,11 +1417,11 @@ nested = replace(nested, 'onStatusPress={delegate.statusTapped} />', 'onStatusPr
 local nested_report = profile_check(nested)
 expect(#nested_report.errors > 0, "a profile header inside a section is refused by the checker", table.concat(nested_report.errors, "; "))
 local two = replace(profile_source, '    <Section header=', '    <ProfileHeader variant="group" chatId={dto.chatPeerId} title={dto.name} />\n    <Section header=')
-local two_report = profile_check(two)
-expect(#two_report.errors == 0 and refused(function () return two_report[2]() end), "two profile headers are refused by the emitter")
+local two_report, two_emit = profile_check(two)
+expect(#two_report.errors == 0 and refused(two_emit), "two profile headers are refused by the emitter")
 local with_table_header = replace(profile_source, '<Screen title={{key: "Profile.Title"}}', '<Screen title={{key: "Profile.Title"}} tableHeader={{type: "AcmeData", factory: "data", args: [], height: 34}}')
-local with_table_header_report = profile_check(with_table_header)
-expect(#with_table_header_report.errors == 0 and refused(function () return with_table_header_report[2]() end), "a tableHeader and a profile header are refused together")
+local with_table_header_report, with_table_header_emit = profile_check(with_table_header)
+expect(#with_table_header_report.errors == 0 and refused(with_table_header_emit), "a tableHeader and a profile header are refused together")
 local function check_profile_extras()
 local footer = profile_variant('<Screen title={{key: "Profile.Title"}}', '<Screen title={{key: "Profile.Title"}} footerHeight={7}')
 expect(#footer.report.errors == 0 and not refused(footer.emit), "a screen footer height is accepted", table.concat(footer.report.errors, "; "))
@@ -1329,19 +1441,23 @@ local no_ring = profile_variant('status={dto.status}', 'status={dto.status} ring
 expect_has(no_ring.controller(), "profileHeader.ring = NO;", "a ring can be turned off")
 local bound_variant = profile_variant('variant="user"', 'variant={dto.showsHeader}')
 expect(#bound_variant.report.errors == 0 and not refused(bound_variant.emit), "a bound profile header variant is accepted", table.concat(bound_variant.report.errors, "; "))
-expect_has(bound_variant.controller(), "profileHeaderWithVariant:(content.showsHeader ? UGProfileHeaderVariantGroup : UGProfileHeaderVariantUser)", "a bound variant selects group when the bool is set")
+expect_has(bound_variant.controller(), "profileHeaderWithVariant:(content.showsHeader ? AcmeProfileHeaderVariantGroup : AcmeProfileHeaderVariantUser)", "a bound variant selects group when the bool is set")
 local bad_variant_binding = profile_variant('variant="user"', 'variant={dto.name}')
-expect(#bad_variant_binding.report.errors > 0, "a variant bound to a text field is refused by the checker", table.concat(bad_variant_binding.report.errors, "; "))
+expect(#bad_variant_binding.report.errors == 0 and refused(bad_variant_binding.emit), "a variant bound to a text field is refused by the emitter", table.concat(bad_variant_binding.report.errors, "; "))
 local bound_tone = profile_variant('badgeTone="accent"', 'badgeTone={dto.status}')
 expect(#bound_tone.report.errors == 0 and not refused(bound_tone.emit), "a bound badge tone is accepted", table.concat(bound_tone.report.errors, "; "))
-expect_has(bound_tone.controller(), "profileHeader.badgeTone = UGProfileBadgeToneFromText(content.status);", "a bound badge tone resolves at runtime")
+expect_has(bound_tone.controller(), "profileHeader.badgeTone = AcmeProfileBadgeToneFromText(content.status);", "a bound badge tone resolves at runtime")
 local bad_tone_binding = profile_variant('badgeTone="accent"', 'badgeTone={dto.headerHeight}')
-expect(#bad_tone_binding.report.errors > 0, "a badge tone bound to a number field is refused by the checker", table.concat(bad_tone_binding.report.errors, "; "))
+expect(#bad_tone_binding.report.errors == 0 and refused(bad_tone_binding.emit), "a badge tone bound to a number field is refused by the emitter", table.concat(bad_tone_binding.report.errors, "; "))
 local both_with_chat = profile_variant("userId={dto.peerId}", "userId={dto.peerId} chatId={dto.chatPeerId} chat={dto.showsHeader}")
 expect(#both_with_chat.report.errors == 0 and not refused(both_with_chat.emit), "both identities with a chat binding are accepted", table.concat(both_with_chat.report.errors, "; "))
 expect_has(both_with_chat.controller(), "profileHeader.chat = content.showsHeader;", "a chat binding reaches the header data")
 local half_chat = profile_variant("userId={dto.peerId}", "userId={dto.peerId} chat={dto.showsHeader}")
 expect(#half_chat.report.errors == 0 and refused(half_chat.emit), "a chat binding without both identities is refused by the emitter")
+local text_identity = profile_variant("userId={dto.peerId}", "userId={dto.name}")
+expect(#text_identity.report.errors > 0, "a user identity bound to a text field is refused by the checker", table.concat(text_identity.report.errors, "; "))
+local literal_identity = profile_variant("userId={dto.peerId}", "userId={42}")
+expect(#literal_identity.report.errors > 0, "a literal user identity is refused by the checker", table.concat(literal_identity.report.errors, "; "))
 end
 check_profile_extras()
 end
@@ -1428,6 +1544,93 @@ local no_opener_report = viewer_check(no_opener)
 expect(#no_opener_report.errors == 0 and refused(function () return no_opener_report[2]() end), "a photo viewer with neither an avatar nor a photo button opener is refused by the emitter")
 end
 
+do
+local clear_report, clear_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" background="clear">'))
+expect(#clear_report.errors == 0, "a clear background passes the checker", table.concat(clear_report.errors, "; "))
+local clear_controller = clear_emit()["UGVenueController.m"]
+expect_has(clear_controller, "screen.background = [UIColor clearColor];", "a clear background is set on the screen")
+local created = clear_controller:find("UGTableScreen *screen = [UGTableScreen screenWithTitle:", 1, true)
+local painted = clear_controller:find("screen.background = [UIColor clearColor];", 1, true)
+expect(created ~= nil and painted ~= nil and painted > created, "the background is set after the fidelity preset built the screen, so the preset does not reset it")
+local other_report = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" background="red">'))
+expect(#other_report.errors > 0, "a background other than clear is refused by the checker")
+local plain_report, plain_emit = check_and_emit(list_text)
+expect(#plain_report.errors == 0 and not has(plain_emit()["UGVenueController.m"], "screen.background"), "a screen without a background sets none")
+end
+
+do
+local width_report, width_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" rebuildsOnWidthChange>'))
+expect(#width_report.errors == 0, "a screen that rebuilds on width change passes the checker", table.concat(width_report.errors, "; "))
+expect_has(width_emit()["UGVenueController.m"], "screen.rebuildsOnWidthChange = YES;", "a screen that rebuilds on width change sets the flag")
+local width_off_report, width_off_emit = check_and_emit(replace(list_text, bar_screen, '<Screen title={{key: "Venue.Title"}} tableStyle="grouped" fidelity="settings_grouped_reload" rebuildsOnWidthChange={false}>'))
+expect(refused(width_off_emit), "a rebuildsOnWidthChange that is not true is refused by the emitter")
+local width_plain_report, width_plain_emit = check_and_emit(list_text)
+expect(#width_plain_report.errors == 0 and not has(width_plain_emit()["UGVenueController.m"], "rebuildsOnWidthChange"), "a screen without the flag does not set it")
+end
+
+local swift_screen = import("generator.screen_swift", {rootdir = path.join(ROOT, "uigen")})
+swift_screen.set_swift_types(swift_screen.swift_types({}))
+local swift_text = [[
+export const contract: ScreenContract = {
+  content: {heading: "text", flag: "bool"},
+  load: {bridge: "loadWithCompletion"},
+};
+
+export default (
+  <Screen title={dto.heading} tableStyle="grouped" fidelity="settings_grouped_reload">
+    <Section>
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} hiddenWhen={dto.isEditing} />
+      <Cell title={{key: "Venue.Title"}} onPress={delegate.open} when={dto.flag} hiddenWhen={dto.isEditing} />
+      <TextInput value={dto.heading} placeholder={{key: "Venue.Title"}} onChangeText={delegate.rename} multiline={true} />
+    </Section>
+  </Screen>
+);
+]]
+local swift_module = reader.parse_module(swift_text, "venue.tsx")
+local swift_report = checker.check_module(swift_module, catalog, "venue.tsx")
+expect(#swift_report.errors == 0, "a Swift screen with a hidden-while-editing Cell passes the checker", table.concat(swift_report.errors, "; "))
+local swift_controller = swift_screen.emit_swift_screen(swift_module, swift_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_controller, "if !(isEditing) { ", "a Cell is hidden while the table is editing in the Swift target")
+expect_has(swift_controller, "if content.flag && !(isEditing) { ", "a Cell with when and hiddenWhen takes both conditions in the Swift target")
+local swift_edit_text = replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editable={true} editableLeft={true} editableEnabled={dto.flag}>')
+local swift_edit_module = reader.parse_module(swift_edit_text, "venue.tsx")
+local swift_edit_report = checker.check_module(swift_edit_module, catalog, "venue.tsx")
+expect(#swift_edit_report.errors == 0, "a Swift screen with an Edit button passes the checker", table.concat(swift_edit_report.errors, "; "))
+local swift_edit_controller = swift_screen.emit_swift_screen(swift_edit_module, swift_edit_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_edit_controller, "screen.editable = true", "a Swift screen is editable")
+expect_has(swift_edit_controller, "screen.editableLeft = true", "a Swift screen is editable on the left")
+expect_has(swift_edit_controller, "screen.editableDisabled = !(content.flag)", "a Swift Edit button is disabled while the bool field is false")
+local swift_alone_module = reader.parse_module(replace(swift_text, 'tableStyle="grouped" fidelity="settings_grouped_reload">', 'tableStyle="grouped" fidelity="settings_grouped_reload" editableEnabled={dto.flag}>'), "venue.tsx")
+local swift_alone_report = checker.check_module(swift_alone_module, catalog, "venue.tsx")
+expect(refused(function () return swift_screen.emit_swift_screen(swift_alone_module, swift_alone_report, "Venue", options) end), "editableEnabled without editable is refused by the Swift emitter")
+local swift_retry_text = replace(swift_text, '<Section>', '<Section onLoadMore={delegate.open} retryWhen={dto.flag}>')
+local swift_retry_module = reader.parse_module(swift_retry_text, "venue.tsx")
+local swift_retry_report = checker.check_module(swift_retry_module, catalog, "venue.tsx")
+expect(#swift_retry_report.errors == 0, "a Swift section with a retry row passes the checker", table.concat(swift_retry_report.errors, "; "))
+local swift_retry_controller = swift_screen.emit_swift_screen(swift_retry_module, swift_retry_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_retry_controller, 'if content.flag { section1.addRow(UGTableRow.linkRow(withIdentifier: "section1_retry", title: UGStr_Common_Retry(), tone: .accent, action:', "a Swift section shows a retry row while the flag is set")
+expect_has(swift_retry_controller, ".centred()) }", "a Swift retry row is a centred link row")
+local swift_retry_bad_module = reader.parse_module(replace(swift_text, '<Section>', '<Section retryWhen={dto.flag}>'), "venue.tsx")
+local swift_retry_bad_report = checker.check_module(swift_retry_bad_module, catalog, "venue.tsx")
+expect(#swift_retry_bad_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_retry_bad_module, swift_retry_bad_report, "Venue", options) end), "a Swift retry row without onLoadMore is refused")
+expect_has(swift_controller, "screen.loadFailed = loadFailed", "a Swift screen passes its failed load to the runtime")
+expect_has(swift_controller, "screen.loadRetryAction = { [weak self] in self?.loadContent() }", "a Swift screen retries its load from the failure state")
+expect_has(swift_controller, "strongSelf.loadErrorText = error?.localizedDescription", "a Swift failed load keeps its error text")
+expect_has(swift_controller, ".multiline()", "a multiline text input is a multiline row in the Swift target")
+local swift_multiline_module = reader.parse_module(replace(swift_text, 'multiline={true}', 'multiline={false}'), "venue.tsx")
+local swift_multiline_report = checker.check_module(swift_multiline_module, catalog, "venue.tsx")
+expect(#swift_multiline_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_multiline_module, swift_multiline_report, "Venue", options) end), "a multiline text input that is not true is refused by the Swift emitter")
+local swift_link_text = replace(swift_text, 'onPress={delegate.open} hiddenWhen={dto.isEditing} />', 'accessory="link" tone="muted" align="center" onPress={delegate.open} />')
+local swift_link_module = reader.parse_module(swift_link_text, "venue.tsx")
+local swift_link_report = checker.check_module(swift_link_module, catalog, "venue.tsx")
+expect(#swift_link_report.errors == 0, "a Swift link Cell with a tone and a centred title passes the checker", table.concat(swift_link_report.errors, "; "))
+local swift_link_controller = swift_screen.emit_swift_screen(swift_link_module, swift_link_report, "Venue", options)["UGVenueController.swift"]
+expect_has(swift_link_controller, "UGTableRow.linkRow(withIdentifier: ", "a Swift link Cell is a link row")
+expect_has(swift_link_controller, "tone: .muted", "a Swift link Cell takes its tone")
+expect_has(swift_link_controller, ".centred()", "a Swift link Cell takes a centred title")
+local swift_align_module = reader.parse_module(replace(swift_text, 'onPress={delegate.open} hiddenWhen={dto.isEditing} />', 'accessory="disclosure" align="center" onPress={delegate.open} />'), "venue.tsx")
+local swift_align_report = checker.check_module(swift_align_module, catalog, "venue.tsx")
+expect(#swift_align_report.errors == 0 and refused(function () return swift_screen.emit_swift_screen(swift_align_module, swift_align_report, "Venue", options) end), "align on a Cell that is not a link is refused by the Swift emitter")
 io.write(string.format("screen self-test: %d checks, %d failures\n", checks, failures))
 if failures > 0 then
     raise("screen self-test failed")

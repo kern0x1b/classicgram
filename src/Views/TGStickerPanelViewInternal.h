@@ -61,6 +61,13 @@ extern NSMutableArray *TGStickerPanelSectionSnapshot;
 extern NSTimeInterval TGStickerPanelSnapshotTaken;
 extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
+typedef NS_ENUM(NSInteger, TGStickerMenuAction) {
+	TGStickerMenuActionSend,
+	TGStickerMenuActionFavourite,
+	TGStickerMenuActionViewPack,
+	TGStickerMenuActionRemoveRecent
+};
+
 @interface TGStickerPanelView () <UIScrollViewDelegate, UISearchBarDelegate> {
 	BOOL _searchVisible;
 }
@@ -281,7 +288,7 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 				 sectionIndex:(NSInteger)sectionIndex
 					favourite:(BOOL)favourite;
 
-- (void)performStickerMenuAction:(NSString *)action;
+- (void)performStickerMenuAction:(TGStickerMenuAction)action;
 
 - (void)removeRecentSticker:(TDSticker *)sticker;
 

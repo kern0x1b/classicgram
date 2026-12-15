@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TDError.h"
+#import "TGFlavorHooks.h"
 #import "TDLib.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
@@ -34,7 +32,6 @@
 #import "TGCollectibleInfoViewController.h"
 #import "TGMediaViewController.h"
 #import "TGStarsViewController.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
@@ -47,34 +44,6 @@
 #import "TGHexColour.h"
 
 @implementation TGProfileViewController (Table)
-
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
-	TGTableSection *section = self.screen.sections[indexPath.section];
-	if ([section.identifier isEqualToString:@"details"] || [section.identifier isEqualToString:@"manage"])
-		[self adoptGroupedInsetFromCell:cell inTable:tableView];
-}
-
-- (void)adoptGroupedInsetFromCell:(UITableViewCell *)cell inTable:(UITableView *)tableView {
-	CGFloat width = tableView.bounds.size.width;
-	if (width < 1)
-		return;
-	CGFloat inset = cell.frame.origin.x;
-	if (inset < 1) {
-		CGFloat content = cell.contentView.bounds.size.width;
-		if (content < 1)
-			return;
-		inset = MAX(0, floor((width - content) / 2) - 1);
-	}
-	if (inset < 0 || fabs(inset - self.groupedInset) < 0.5f)
-		return;
-	self.groupedInset = inset;
-	__weak typeof(self) weakSelf = self;
-	dispatch_async(dispatch_get_main_queue(), ^{
-		[weakSelf refreshScreen];
-	});
-}
 
 - (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex {
 	TDReceivedGift *received = giftIndex < (NSInteger)self.gifts.count ? self.gifts[giftIndex] : nil;
@@ -126,7 +95,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 82;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)deleteContactConfirmed {
@@ -184,13 +153,8 @@
 	if (![application canOpenURL:[NSURL URLWithString:@"tel://"]])
 		scheme = @"facetime:";
 	NSURL *url = [NSURL URLWithString:[scheme stringByAppendingString:digits]];
-#ifdef TG_DEMO
 	if (url)
-		TGDemoRefuseOutwardAction();
-#else
-	if (url)
-		[application openURL:url];
-#endif
+		TGOutwardOpenURL(url);
 }
 
 - (void)showCollectibleInfoForUsername:(NSString *)username {

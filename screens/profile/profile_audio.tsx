@@ -6,7 +6,7 @@ export const contract: ScreenContract = {
   item: {identifier: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {songsFooter: {bridge: "songsFooter", args: []}},
-  list: {items: "songs", model: "TDAudio", access: "object", imports: ["TGProfileAudioFields.h"],
+  list: {items: "songs", model: "TDAudio", access: "object", imports: ["TDAudio.h", "TGProfileAudioFields.h"],
     fields: {
       identifier: {position: true},
       title: {from: "self", via: "TGProfileAudioTitle"},

@@ -1,10 +1,7 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGStoriesViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -12,12 +9,12 @@
 #import "TGClient+Stories.h"
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryArea.h"
 #import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
 #import "TGChatViewController.h"
 #import "TGWebViewController.h"
@@ -229,11 +226,11 @@
 	CGRect caption = [page captionFrame];
 	if (page != nil && !CGRectIsEmpty(caption) &&
 		CGRectContainsPoint([self.view convertRect:caption fromView:page], point)) {
-		NSString *text = [self currentStory].caption.text;
-		if (text.length > 0) {
-			TGStoryTextViewController *reader = [[TGStoryTextViewController alloc] init];
-			reader.text = text;
-			reader.title = [self resolvedPosterName];
+		TDFormattedText *caption = [self currentStory].caption;
+		if (caption.text.length > 0) {
+			TGStoryTextViewController *reader = [[TGStoryTextViewController alloc]
+				initWithCaption:caption
+						  title:[self resolvedPosterName]];
 			[self.navigationController pushViewController:reader animated:YES];
 		}
 		return;
@@ -255,7 +252,7 @@
 
 - (BOOL)handleAreaTapOnPage:(TGStoryPage *)page atPoint:(CGPoint)point {
 	CGPoint local = [self.view convertPoint:point toView:page];
-	TDStoryArea *area = [page areaAtPoint:local];
+	TGStoryArea *area = [page areaAtPoint:local];
 	if (area == nil)
 		return NO;
 
@@ -290,7 +287,8 @@
 		if (venueProvider.length > 0 && venueId.length > 0) {
 			[self presentVenueAreaOptionsWithLatitude:latitude longitude:longitude title:title
 											 provider:venueProvider
-											  venueId:venueId];
+											  venueId:venueId
+											   anchor:[page convertRect:CGRectMake(point.x, point.y, 1, 1) toView:self.view]];
 		} else {
 			[self openAreaMapAtLatitude:latitude longitude:longitude title:title];
 		}
@@ -325,36 +323,32 @@
 		latitude, longitude, query];
 	NSURL *url = [NSURL URLWithString:mapsUrl];
 	if (url != nil)
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		[[UIApplication sharedApplication] openURL:url];
-#endif
+		TGOutwardOpenURL(url);
 }
 
 - (void)presentVenueAreaOptionsWithLatitude:(double)latitude longitude:(double)longitude
 									  title:(NSString *)title
 								   provider:(NSString *)provider
-									venueId:(NSString *)venueId {
+									venueId:(NSString *)venueId
+									 anchor:(CGRect)anchor {
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *mapsAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:nil];
+	mapsAction.handler = ^{
+		[weakSelf openAreaMapAtLatitude:latitude longitude:longitude title:title];
+	};
+	TGActionSheetAction *searchAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:nil];
+	searchAction.handler = ^{
+		[weakSelf openVenueSearchWithProvider:provider venueId:venueId title:title];
+	};
 	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:@"maps"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:@"search"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+			mapsAction,
+		searchAction,
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil
 											  type:TGActionSheetActionTypeCancel],
 		nil];
-	__weak typeof(self) weakSelf = self;
-	void (^chosen)(id, NSString *) = ^(__unused id target, NSString *action) {
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if ([action isEqualToString:@"maps"])
-			[strongSelf openAreaMapAtLatitude:latitude longitude:longitude title:title];
-		else if ([action isEqualToString:@"search"])
-			[strongSelf openVenueSearchWithProvider:provider venueId:venueId title:title];
-	};
 	NSString *sheetTitle = title.length > 0 ? title : nil;
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:sheetTitle actions:actions actionBlock:chosen target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:sheetTitle actions:actions actionBlock:nil target:nil];
+	[sheet tg_showFromRect:anchor inView:self.view];
 }
 
 - (void)openAreaMessageInChat:(int64_t)chatId messageId:(int64_t)messageId {

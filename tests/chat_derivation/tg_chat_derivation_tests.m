@@ -3,7 +3,7 @@
 #import "TDLib.h"
 #import "TDObject+Decode.h"
 #import "TGDecodeFault.h"
-#import "../../src/TDLibClient/TGChatDerivation.h"
+#import "../../src/Wire/Flatten/TGChatDerivation.h"
 #import "TGStrings.h"
 
 static TDChat *TGChatDerivationTestChat(NSString *type, NSDictionary *extra) {
@@ -25,7 +25,7 @@ TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void) {
 		"a supergroup that is not a channel must be a group");
 	TGTestExpectEqualLongLong(&outcome, TGChatSupergroupId(group), 9,
 		"a supergroup must report its supergroup id");
-	TGTestExpectTrue(&outcome, [TGChatNotificationScope(group) isEqualToString:@"groups"],
+	TGTestExpectTrue(&outcome, TGChatNotificationScope(group) == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats,
 		"a group must use the groups notification scope");
 
 	TDChat *channelType = [TDChat objectWithJSON:TDFixtureJSON(@"chat", @{
@@ -36,13 +36,13 @@ TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void) {
 	})];
 	TGTestExpectTrue(&outcome, TGChatIsChannel(channelType),
 		"a supergroup marked as channel must be a channel");
-	TGTestExpectTrue(&outcome, [TGChatNotificationScope(channelType) isEqualToString:@"channels"],
+	TGTestExpectTrue(&outcome, TGChatNotificationScope(channelType) == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats,
 		"a channel must use the channels notification scope");
 
 	TDChat *priv = TGChatDerivationTestChat(@"chatTypePrivate", @{});
 	TGTestExpectTrue(&outcome, TGChatIsPrivate(priv) && !TGChatIsGroup(priv),
 		"a private chat must be private and not a group");
-	TGTestExpectTrue(&outcome, [TGChatNotificationScope(priv) isEqualToString:@"private"],
+	TGTestExpectTrue(&outcome, TGChatNotificationScope(priv) == TDNotificationSettingsScopeKindNotificationSettingsScopePrivateChats,
 		"a private chat must use the private notification scope");
 
 	TDChat *secret = TGChatDerivationTestChat(@"chatTypeSecret", @{});

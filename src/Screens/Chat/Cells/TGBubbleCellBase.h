@@ -2,6 +2,7 @@
 #import "TGEmoji.h"
 #import "TGReplySwipeRecognizer.h"
 
+#import "TGEmojiLabel.h"
 @class TGQuoteBadgeView;
 @class TGLinkPreviewView;
 @class TGReactionChipsView;
@@ -29,10 +30,7 @@
 @property (nonatomic, assign) int64_t forwardUserId;
 
 - (TGQuoteBadgeView *)quoteBadge;
-- (TGEmojiLabel *)forwardLabel;
-- (UIButton *)forwardJumpButton;
 - (TGLinkPreviewView *)linkPreview;
-- (UILabel *)signatureLabel;
 - (TGReactionChipsView *)reactionChips;
 
 - (NSString *)tg_accessibilityLabelWithParts:(NSArray *)parts;

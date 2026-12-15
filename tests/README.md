@@ -1,23 +1,23 @@
 # Host tests
 
 No test framework is used — none is available for this project and adding one is out of scope.
-This is a plain C/Objective-C binary built by `"$REVENANT_PATH/xmakew" build -P . -y host-tests` against the Mac's own Foundation
+This is a plain C/Objective-C binary built by `xmake build -P . -y host-tests` against the Mac's own Foundation
 and CoreGraphics frameworks, no iOS SDK involved, that runs a table of test-case functions and
 prints one `RUN`/`OK`/`FAIL` line per case.
 
 ## Run it
 
 ```
-"$REVENANT_PATH/xmakew" build -P . -y host-tests
-"$REVENANT_PATH/xmakew" run -P . host-tests
+xmake build -P . -y host-tests
+xmake run -P . host-tests
 ```
 
 ## Expect
 
-1815 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1873 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1815 test case(s), 122928 check(s), 0 failure(s)
+PASSED: 1873 test case(s), 122928 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -54,7 +54,7 @@ Host cases for inputs that used to raise, such as a JSON null where an object wa
 message with the field absent, and requires the same result.
 
 ```
-"$REVENANT_PATH/xmakew" l -P . tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv
+xmake l -P . tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv
 ```
 
 Recompile the changed sources into the object directory first, under the same names the host build
@@ -123,17 +123,16 @@ impure file the same way the flatten code was split out of `TGClient.m` original
   `TGFlattenMessage` and moved out the same way, as `TGFlatten<Area>.h/.m`. The remaining
   `TGClient+*.m` category files almost certainly hold more of this same shape — see a prior
   inventory pass for the specific candidates not yet extracted.
-- `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
-  names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
+- `tests/call_problem/` (3 cases) exercises `TGCallProblemForKind`, which maps the call-feedback problem
+  kind onto typed `TDCallProblem` objects, and `TGCallProblemName`, the wire name written into the debug text;
+  the written-JSON case pins the TDLib `@type` each one carries.
 - `tests/group_call_info/` (5 cases) decodes a TDLib `groupCall` and derives `TGGroupCallInfo` from it with
   stub name resolvers: user and chat speakers keep their own ids, an unknown name stays nil, and a speaker
   with no participant is dropped.
-- `tests/call_end_text/` (7 cases) exercises `TGCallEndText`, extracted from
-  `TGCallViewController.m`'s `endText:`. The call screen's end-of-call status maps five known
-  backend reason strings onto localized statuses; the reason itself can also be a raw TDLib error
-  message (`TGCall.mm` stores `error.message` verbatim for `callStateError`), so the case that
-  matters most is the last one: an unrecognized reason must render as the caller's localized
-  fallback rather than reaching the user as backend English.
+- `tests/call_end_text/` (6 cases) exercises `TGCallEndText`, which maps the typed `TGCallEndReason`
+  that `TGCall` sets from TDLib's discard reason onto the call screen's localized end-of-call status.
+  A call with no reason or a failed call, including a TDLib call error, shows the caller's
+  localized text for its state. The error message is kept apart for the call report only.
 - `tests/topic_mute_text/` (7 cases) exercises `TGTopicMuteText`, extracted from
   `TGTopicInfoController.m` (a view controller, not otherwise host-compilable) into its own small
   pure file next to it.
@@ -225,7 +224,7 @@ One duplication this pass did fix at the root rather than baseline around it:
 `TGClient.m`'s `TGResultIsError` was the only non-`static`, genuinely pure function in that file, so
 it moved into its own `src/TDLibClient/TGResultIsError.h/.m` — `TGClient.h` now gets the declaration
 by importing it, and `TGFlattenMessages.m` calls the real function instead of carrying its own
-`static` copy. `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua layer-imports --rule error-check` exists precisely to catch a
+`static` copy. `xmake l -P . tools/lint/lint.lua layer-imports --rule error-check` exists precisely to catch a
 `TGXxxIsError` reimplementation like the one this would otherwise have left behind.
 
 - `tests/wallpaper_row_text/` (6 cases) covers `TGWallpaperRowText`, lifted out of
@@ -267,15 +266,17 @@ Drawing calls are no-ops and text measurement is a deterministic `0.55 * pointSi
 (`TGHostTextWidthPerPoint`), which is exactly why the layout tests can assert exact geometry.
 
 That means a source file is host-testable even when it imports UIKit, as long as what you assert
-does not depend on real glyph metrics. `src/Utilities/TGRichText.m` was brought in this way for
+does not depend on real glyph metrics. `src/Utilities/TGRichText.m` and `src/Layout/TGRichTextLayout.m` were brought in this way for
 `tests/rich_text/` (12 cases over `TGRichTextBuild`: link/spoiler/custom-emoji attribute mapping,
 UTF-16 entity offsets, clamping and malformed-entity handling) — its CoreText use links against the
-real framework on the host, and only `TGEmojiSubstituteInString`/`TGEmojiDrawImagesInLine` stay
-stubbed in `tests/support/host_stubs.m`.
+real framework on the host. The emoji matcher lives in `src/Utilities/TGEmojiSubstitution.m` and is
+compiled in for real; the system glyph probe is an explicit `TGEmojiGlyphs` input, so
+`tests/emoji_substitution/` drives it with a fixed probe.
 
-`src/Utilities/TGEmoji.m` itself is deliberately *not* compiled in: it owns `TGEmojiTextSize`, which
-the layout tests need to be the deterministic stub rather than real CoreText measurement. Any file
-that needs real text metrics has the same constraint.
+`src/Utilities/TGEmoji.m` itself is deliberately *not* compiled in: it owns `TGEmojiTextSize`, the real
+CoreText measurement. Host code that needs text metrics takes a measurer as a parameter
+(`TGChatCellMeasure`, `TGCallListRowLayoutMake`), and the tests pass a deterministic one instead of
+stubbing the function.
 
 Roughly 236 of the 725 sources carry no impurity marker at all (no `[TGClient shared]`, no RPC, no
 `NSUserDefaults`, no `dispatch_async`, not a view controller) — the biggest clusters are
@@ -291,8 +292,8 @@ with well-formed input; the fuzzer's job is to throw malformed and adversarial i
 and let AddressSanitizer/UndefinedBehaviorSanitizer catch what `isKindOfClass:` guards miss.
 
 ```
-"$REVENANT_PATH/xmakew" build -P . -y fuzz-flatten-message
-"$REVENANT_PATH/xmakew" run -P . fuzz-flatten-message
+xmake build -P . -y fuzz-flatten-message
+xmake run -P . fuzz-flatten-message
 ```
 
 Apple's `clang` doesn't ship a libFuzzer runtime on macOS, so the target builds with Homebrew's
@@ -312,7 +313,7 @@ by the default branch without a warning. `tools/tdlib/variants.lua` runs in the 
 `unmentioned.txt` (every variant no file under `src/Wire/Flatten` names). The case
 `flatten_variant_coverage_added_variants_are_named` fails for each variant added to `tdlib/td_api.tl` since the
 pin recorded on line 1 of `tdlib/KNOWN`, and only for those. Name the variant in `src/Wire/Flatten`, or once it
-is handled elsewhere run `"$REVENANT_PATH/xmakew" l -P . tools/tdlib/variants.lua known` to record it in `tdlib/KNOWN`.
+is handled elsewhere run `xmake l -P . tools/tdlib/variants.lua known` to record it in `tdlib/KNOWN`.
 
 ## Extending this for Stage 2
 

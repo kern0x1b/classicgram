@@ -1,6 +1,6 @@
 #import "TGNotificationToneScreenBridge.h"
 #import "TGNotificationToneContent.h"
-#import "TGNotificationManager.h"
+#import "TGInAppFeedback.h"
 #import "TGNotificationTone.h"
 #import "TGStrings.h"
 
@@ -54,7 +54,7 @@
 	}
 	long long toneId = [item.toneId longLongValue];
 	[TGNotificationTone setSelectedToneId:toneId];
-	[TGNotificationManager previewToneId:toneId];
+	[TGInAppFeedback previewToneId:toneId];
 }
 
 @end

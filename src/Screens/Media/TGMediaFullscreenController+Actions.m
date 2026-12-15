@@ -2,7 +2,6 @@
 #import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGMediaFullscreenControllerInternal.h"
-#import "TGMediaPageView.h"
 #import "TGClient+Messages.h"
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
@@ -16,6 +15,18 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "UIImage+WebP.h"
 #import "TGAlertView.h"
+#import "UIViewController+TGListPopover.h"
+#import "TGSnackbar.h"
+
+typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
+	TGMediaFullscreenActionForward,
+	TGMediaFullscreenActionSave,
+	TGMediaFullscreenActionShowInChat,
+	TGMediaFullscreenActionWhichSticker,
+	TGMediaFullscreenActionDelete,
+	TGMediaFullscreenActionDeleteForEveryone,
+	TGMediaFullscreenActionDeleteForMe,
+};
 
 @implementation TGMediaFullscreenController (Actions)
 
@@ -25,25 +36,18 @@
 	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
-- (void)showMessage:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:@""
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 }
 
 - (void)actionsTapped {
-	NSDictionary *item = [self currentItem];
+	TGMediaViewItem *item = [self currentItem];
 	if (!item)
 		return;
 
-	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
-	NSNumber *fileId = item[@"fullId"];
-	BOOL hasFile = [fileId isKindOfClass:[NSNumber class]] && [fileId longLongValue] > 0;
+	BOOL burns = item.burns;
+	BOOL hasMessage = self.chatId != 0 && item.message.identifier != 0;
+	BOOL hasFile = item.fullFileId > 0;
 
 	if (!hasMessage || burns) {
 		[self presentActionsSheetWithItem:item canForward:NO canSave:YES hasFile:hasFile];
@@ -51,7 +55,7 @@
 	}
 
 	int64_t chatId = self.chatId;
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	int64_t messageId = item.message.identifier;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService messagePropertiesWithChatId:chatId
 									 messageId:messageId
@@ -60,9 +64,9 @@
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
-										 NSDictionary *stillItem = [strongSelf currentItem];
+										 TGMediaViewItem *stillItem = [strongSelf currentItem];
 										 if (
-											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
+											 stillItem.message.identifier != messageId)
 											 return;
 										 BOOL canForward = !error &&
 											 properties.canBeForwarded;
@@ -73,33 +77,43 @@
 								 }];
 }
 
-- (void)presentActionsSheetWithItem:(NSDictionary *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile {
-	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
+- (void)presentActionsSheetWithItem:(TGMediaViewItem *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile {
+	BOOL burns = item.burns;
+	BOOL hasMessage = self.chatId != 0 && item.message.identifier != 0;
 
 	NSMutableArray *actions = [NSMutableArray array];
 	if (hasMessage && !burns && canForward)
-		[actions addObject:@"forward"];
+		[actions addObject:@(TGMediaFullscreenActionForward)];
 	if (!burns && canSave)
-		[actions addObject:@"save"];
+		[actions addObject:@(TGMediaFullscreenActionSave)];
 	if (hasMessage && self.onShowInChat)
-		[actions addObject:@"showInChat"];
+		[actions addObject:@(TGMediaFullscreenActionShowInChat)];
 	if (hasFile && self.onOpenStickerSet)
-		[actions addObject:@"whichSticker"];
+		[actions addObject:@(TGMediaFullscreenActionWhichSticker)];
 	if (actions.count == 0)
 		return;
 	self.sheetActions = actions;
 
 	NSMutableArray *otherTitles = [NSMutableArray array];
-	for (NSString *action in actions) {
-		if ([action isEqualToString:@"save"])
+	for (NSNumber *value in actions) {
+		switch ((TGMediaFullscreenAction)value.integerValue) {
+		case TGMediaFullscreenActionSave:
 			[otherTitles addObject:TGStr_Preview_SaveToCameraRoll()];
-		else if ([action isEqualToString:@"showInChat"])
+			break;
+		case TGMediaFullscreenActionShowInChat:
 			[otherTitles addObject:TGStr_MediaPlayer_ContextMenu_ShowInChat()];
-		else if ([action isEqualToString:@"forward"])
+			break;
+		case TGMediaFullscreenActionForward:
 			[otherTitles addObject:TGStr_Conversation_ContextMenuForward()];
-		else if ([action isEqualToString:@"whichSticker"])
+			break;
+		case TGMediaFullscreenActionWhichSticker:
 			[otherTitles addObject:TGStr_StickerPack_ViewPack()];
+			break;
+		case TGMediaFullscreenActionDelete:
+		case TGMediaFullscreenActionDeleteForEveryone:
+		case TGMediaFullscreenActionDeleteForMe:
+			break;
+		}
 	}
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -115,11 +129,11 @@
 }
 
 - (void)deleteTapped {
-	NSDictionary *item = [self currentItem];
+	TGMediaViewItem *item = [self currentItem];
 	if (!item)
 		return;
 	int64_t chatId = self.chatId;
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	int64_t messageId = item.message.identifier;
 	if (chatId == 0 || messageId == 0)
 		return;
 
@@ -131,9 +145,9 @@
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
-										 NSDictionary *stillItem = [strongSelf currentItem];
+										 TGMediaViewItem *stillItem = [strongSelf currentItem];
 										 if (
-											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
+											 stillItem.message.identifier != messageId)
 											 return;
 										 BOOL canDeleteForEveryone = !error &&
 											 properties.canBeDeletedForAllUsers;
@@ -142,21 +156,21 @@
 								 }];
 }
 
-- (void)presentDeleteSheetForItem:(NSDictionary *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone {
+- (void)presentDeleteSheetForItem:(TGMediaViewItem *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone {
 	BOOL secret = [TGContactsService isSecretChat:self.chatId];
 	BOOL offerForEveryone = !secret && canDeleteForEveryone;
 
-	NSString *singleTitle = [item[@"isVideo"] boolValue]
+	NSString *singleTitle = item.isVideo
 		? TGStr_Preview_DeleteVideo()
 		: TGStr_Preview_DeletePhoto();
 
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (offerForEveryone) {
-		self.sheetActions = @[ @"deleteForEveryone", @"deleteForMe" ];
+		self.sheetActions = @[ @(TGMediaFullscreenActionDeleteForEveryone), @(TGMediaFullscreenActionDeleteForMe) ];
 		[otherTitles addObject:TGStr_Stickers_Delete_ForEveryone()];
 		[otherTitles addObject:TGStr_ChatList_DeleteForMe()];
 	} else {
-		self.sheetActions = @[ @"delete" ];
+		self.sheetActions = @[ @(TGMediaFullscreenActionDelete) ];
 		[otherTitles addObject:singleTitle];
 	}
 
@@ -193,32 +207,39 @@
 	if (index < 0 || index >= (NSInteger)self.sheetActions.count)
 		return;
 
-	NSString *action = self.sheetActions[index];
-	if ([action isEqualToString:@"save"])
+	switch ((TGMediaFullscreenAction)[self.sheetActions[index] integerValue]) {
+	case TGMediaFullscreenActionSave:
 		[self saveCurrentItem];
-	else if ([action isEqualToString:@"forward"])
+		break;
+	case TGMediaFullscreenActionForward:
 		[self forwardCurrentItem];
-	else if ([action isEqualToString:@"delete"])
+		break;
+	case TGMediaFullscreenActionDelete:
 		[self deleteCurrentItemForEveryone:[TGContactsService isSecretChat:self.chatId]];
-	else if ([action isEqualToString:@"deleteForEveryone"])
+		break;
+	case TGMediaFullscreenActionDeleteForEveryone:
 		[self deleteCurrentItemForEveryone:YES];
-	else if ([action isEqualToString:@"deleteForMe"])
+		break;
+	case TGMediaFullscreenActionDeleteForMe:
 		[self deleteCurrentItemForEveryone:NO];
-	else if ([action isEqualToString:@"showInChat"])
+		break;
+	case TGMediaFullscreenActionShowInChat:
 		[self showCurrentItemInChat];
-	else if ([action isEqualToString:@"whichSticker"])
+		break;
+	case TGMediaFullscreenActionWhichSticker:
 		[self lookupStickerForCurrentItem];
+		break;
+	}
 }
 
 - (void)lookupStickerForCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:[NSNumber class]] || [fileId longLongValue] <= 0)
+	TGMediaViewItem *item = [self currentItem];
+	if (item.fullFileId <= 0)
 		return;
 
 	[_spinner startAnimating];
 	__weak typeof(self) weakSelf = self;
-	[TGStickerCatalogService attachedStickerSetsForFileId:[fileId longLongValue] completion:^(TDStickerSets *result, TDError *error) {
+	[TGStickerCatalogService attachedStickerSetsForFileId:item.fullFileId completion:^(TDStickerSets *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -261,8 +282,8 @@
 }
 
 - (void)showCurrentItemInChat {
-	NSDictionary *item = [self currentItem];
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	TGMediaViewItem *item = [self currentItem];
+	int64_t messageId = item.message.identifier;
 	if (messageId == 0 || !self.onShowInChat)
 		return;
 
@@ -273,19 +294,18 @@
 }
 
 - (void)saveCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:NSNumber.class] || [fileId longLongValue] <= 0)
+	TGMediaViewItem *item = [self currentItem];
+	if (item.fullFileId <= 0)
 		return;
 
-	BOOL isVideo = [item[@"isVideo"] boolValue];
+	BOOL isVideo = item.isVideo;
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:item.fullFileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -295,12 +315,12 @@
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
+			[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
 			return;
 		}
 		if (isVideo) {
 			if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-				[strongSelf showMessage:TGStr_Chat_ThisVideoCannotBeSaved()];
+				[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveVideo() message:TGStr_Chat_ThisVideoCannotBeSaved()];
 				return;
 			}
 			UISaveVideoAtPathToSavedPhotosAlbum(path, strongSelf,
@@ -316,7 +336,7 @@
 				if (!innerSelf)
 					return;
 				if (!decoded) {
-					[innerSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
+					[innerSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
 					return;
 				}
 				UIImageWriteToSavedPhotosAlbum(decoded, innerSelf,
@@ -327,14 +347,15 @@
 }
 
 - (void)media:(id)item didFinishSavingWithError:(NSError *)error contextInfo:(void *)contextInfo {
-	[self showMessage:error
-		? TGStr_Toast_CouldNotSaveMedia()
-		: TGStr_WebApp_Download_SavedToPhotos()];
+	if (error)
+		[self showAlertWithTitle:TGStr_Alert_Title_CouldNotSaveMedia() message:nil];
+	else
+		[TGSnackbar showInView:self.view text:TGStr_WebApp_Download_SavedToPhotos() seconds:2 onCommit:nil];
 }
 
 - (void)forwardCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	TGMediaViewItem *item = [self currentItem];
+	NSNumber *messageId = @(item.message.identifier);
 	if ([messageId longLongValue] == 0)
 		return;
 
@@ -374,18 +395,18 @@
 										TGMediaFullscreenController *strongSelf = weakSelf;
 										if (!strongSelf || (!error && forwarded.messages.count))
 											return;
-										[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
+										[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotForwardMessages() message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotForwardMessages())];
 									}];
 	};
 
 	UINavigationController *wrapper = [[UINavigationController alloc]
 		initWithRootViewController:picker];
-	[self presentViewController:wrapper animated:YES completion:nil];
+	[self tg_presentListController:wrapper fromRect:_actionButton.bounds inView:_actionButton];
 }
 
 - (void)deleteCurrentItemForEveryone:(BOOL)forEveryone {
-	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	TGMediaViewItem *item = [self currentItem];
+	NSNumber *messageId = @(item.message.identifier);
 	if ([messageId longLongValue] == 0)
 		return;
 
@@ -401,7 +422,7 @@
 							   if (!strongSelf)
 								   return;
 							   if (error) {
-								   [strongSelf showMessage:TGStr_Toast_CouldNotDeleteMessages()];
+								   [strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotDeleteMessages() message:nil];
 								   return;
 							   }
 							   if (strongSelf.onMessageDeleted)

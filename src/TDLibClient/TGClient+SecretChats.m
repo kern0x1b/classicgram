@@ -1,12 +1,13 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
+#import "TGAutoDelete.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGSecretChatDerivation.h"
-#import "TGSecretChatService.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 
 NSString *const TGSecretChatStateDidChangeNotification = @"TGSecretChatStateDidChangeNotification";
 
@@ -24,34 +25,9 @@ static NSMutableDictionary *TGSecretChatUserIds(void) {
 	return map;
 }
 
-static NSDictionary *TGScDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGScString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGScNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @(0);
-}
-
 @implementation TGClient (SecretChats)
 
 #pragma mark - internals
-
-- (void)tgSecretRemember:(NSDictionary *)chat {
-	NSDictionary *type = TGScDict(chat[@"type"]);
-	NSNumber *chatId = TGScNumber(chat[@"id"]);
-	if (!type || chatId.longLongValue == 0)
-		return;
-	if (TDChatTypeKindForTypeName(TGScString(type[@"@type"])) != TDChatTypeKindChatTypeSecret) {
-		TGSecretChatIds()[chatId] = @(0);
-		return;
-	}
-	TGSecretChatIds()[chatId] = TGScNumber(type[@"secret_chat_id"]);
-	TGSecretChatUserIds()[chatId] = TGScNumber(type[@"user_id"]);
-}
 
 - (void)rememberSecretChatType:(TDChatType *)type chatId:(int64_t)chatId {
 	TGSecretChatIds()[@(chatId)] = @(TGSecretChatSecretIdForType(type));
@@ -94,73 +70,7 @@ static NSNumber *TGScNumber(id value) {
 	return 0;
 }
 
-- (void)secretChatStatusForChat:(int64_t)chatId
-					 completion:(void (^)(NSString *status, TDError *error))completion {
-	[TGSecretChatService secretChatForChatId:chatId completion:^(TDSecretChat *secret, TDError *error) {
-		if (!completion)
-			return;
-		if (error != nil) {
-			completion(nil, error);
-			return;
-		}
-		switch (TGSecretChatStatusForState(secret.state.kind, secret.isOutbound)) {
-			case TGSecretChatStatusNone:
-				completion(nil, nil);
-				return;
-			case TGSecretChatStatusRejected:
-				completion(TGStr_DialogList_EncryptionRejected(), nil);
-				return;
-			case TGSecretChatStatusAwaitingEncryption: {
-				NSString *name = [self nameForUserId:secret.userId];
-				completion(TGStr_DialogList_AwaitingEncryption(name.length ? name : TGStr_Notification_UnknownUserListLowercase()), nil);
-				return;
-			}
-			case TGSecretChatStatusProcessing:
-				completion(TGStr_DialogList_EncryptionProcessing(), nil);
-				return;
-			case TGSecretChatStatusUnknown:
-				completion(nil, TGSecretChatFailure());
-				return;
-		}
-	}];
-}
-
 #pragma mark - self-destruct timer
-
-+ (NSArray *)autoDeleteLadder {
-	NSArray *values = @[ @(0), @(1), @(2), @(5), @(10), @(30),
-		@(60), @(3600), @(86400), @(604800) ];
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:values.count];
-	for (NSNumber *value in values) {
-		[out addObject:@{
-			@"seconds" : value,
-			@"title" : [self autoDeleteTitleForSeconds:[value integerValue]],
-		}];
-	}
-	return out;
-}
-
-+ (NSString *)autoDeleteTitleForSeconds:(NSInteger)seconds {
-	if (seconds <= 0)
-		return TGStr_Profile_MessageLifetimeForever();
-	if (seconds < 60) {
-		return TGStr_MessageTimer_Seconds(seconds);
-	}
-	if (seconds < 3600) {
-		NSInteger minutes = seconds / 60;
-		return TGStr_MessageTimer_Minutes(minutes);
-	}
-	if (seconds < 86400) {
-		NSInteger hours = seconds / 3600;
-		return TGStr_MessageTimer_Hours(hours);
-	}
-	if (seconds < 604800) {
-		NSInteger days = seconds / 86400;
-		return TGStr_MessageTimer_Days(days);
-	}
-	NSInteger weeks = seconds / 604800;
-	return TGStr_MessageTimer_Weeks(weeks);
-}
 
 #pragma mark - sessions
 
@@ -183,7 +93,7 @@ static NSNumber *TGScNumber(id value) {
 	if (content.kind == TDMessageContentKindMessageChatSetMessageAutoDeleteTime) {
 		NSInteger seconds = ((TDMessageChatSetMessageAutoDeleteTime *)content).messageAutoDeleteTime;
 		int64_t fromUser = ((TDMessageChatSetMessageAutoDeleteTime *)content).fromUserId;
-		NSString *duration = [[self class] autoDeleteTitleForSeconds:seconds];
+		NSString *duration = [TGAutoDelete autoDeleteTitleForSeconds:seconds];
 		if (message.isOutgoing) {
 			if (seconds <= 0)
 				return TGStr_Notification_MessageLifetimeRemovedOutgoing();

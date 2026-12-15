@@ -2,6 +2,7 @@
 #import "TGClient+TDSenders.h"
 
 @class TDError;
+@class TDLinkPreviewOptions;
 @class TDQuickReplyShortcut;
 @class TDUpdate;
 @class TGMessagePresentation;
@@ -162,7 +163,7 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
 			entities:(NSArray *)entities
-  linkPreviewOptions:(nullable NSDictionary *)linkPreviewOptions
+  linkPreviewOptions:(nullable TDLinkPreviewOptions *)linkPreviewOptions
 		  completion:(void (^ _Nullable)(BOOL ok))completion;
 - (void)setFactCheck:(NSString *)text
 		  forMessage:(int64_t)messageId

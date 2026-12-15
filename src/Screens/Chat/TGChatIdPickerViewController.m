@@ -1,11 +1,13 @@
 #import "TGChatIdPickerViewController.h"
 #import "TGChatIdPickerListBridge.h"
+#import "TGChatIdPickerModels.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatListHelpers.h"
 #import "TGStorageService.h"
 #import "TGChatService.h"
+#import "UIViewController+TGListPopover.h"
 
 @interface TGChatIdPickerViewController () <TGChatIdPickerListHandler> {
 	NSMutableSet *_selected;
@@ -45,8 +47,10 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self pickerModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatIdPickerModels *container, NSError *error))completion {
+	TGChatIdPickerModels *container = [[TGChatIdPickerModels alloc] init];
+	container.models = [self pickerModels];
+	completion(container, nil);
 	if (!self.titles.count && self.chatIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[TGStorageService titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {
@@ -118,6 +122,10 @@
 		confirm(picked);
 }
 
+- (void)cancelPicker {
+	[self dismissPicker];
+}
+
 - (void)dismissPicker {
 	UINavigationController *navigation = self.navigationController;
 	if (navigation.viewControllers.count > 1) {
@@ -125,10 +133,7 @@
 		return;
 	}
 	UIViewController *presented = navigation ?: self;
-	if ([presented respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
-		[presented dismissViewControllerAnimated:YES completion:nil];
-	else
-		[presented dismissModalViewControllerAnimated:YES];
+	[presented tg_dismissListControllerAnimated:YES completion:nil];
 }
 
 @end

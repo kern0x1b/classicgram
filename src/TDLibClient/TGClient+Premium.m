@@ -6,17 +6,10 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Payments.h"
 #import "TGClient+TDSenders.h"
-#import "TGPremiumDerivation.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
-
-static const int32_t TGPremiumFailureCode = 500;
-
-static TDError *TGPremiumFailure(NSString *message) {
-	return [[TDError alloc] initWithCode:TGPremiumFailureCode message:message];
-}
 
 NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecognitionTrialDidChangeNotification";
 
@@ -25,23 +18,14 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 #pragma mark - account state
 
 - (BOOL)isPremiumAccount {
-	NSDictionary *me = self.me;
-	return [me isKindOfClass:[NSDictionary class]] &&
-		[me[@"is_premium"] boolValue];
+	return self.me.isPremium;
 }
 
 #pragma mark - limits
 
-- (void)premiumLimit:(NSString *)limitType
+- (void)premiumLimit:(TDPremiumLimitType *)limitType
 		  completion:(void (^)(TDPremiumLimit *, TDError *))completion {
-	NSString *type = TGPremiumFullType(limitType, @"premiumLimitType");
-	if (!type) {
-		if (completion)
-			completion(nil, TGPremiumFailure(TGStr_Login_UnknownError()));
-		return;
-	}
-	TDPremiumLimitType *limitTypeObject = [TDPremiumLimitType objectWithTypeName:type];
-	[self sendFunction:[[TDGetPremiumLimit alloc] initWithLimitType:limitTypeObject] typedCompletion:^(TDPremiumLimit *result, TDError *error) {
+	[self sendFunction:[[TDGetPremiumLimit alloc] initWithLimitType:limitType] typedCompletion:^(TDPremiumLimit *result, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {
@@ -52,7 +36,7 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 	}];
 }
 
-- (void)effectivePremiumLimit:(NSString *)limitType
+- (void)effectivePremiumLimit:(TDPremiumLimitType *)limitType
 				   completion:(void (^)(NSInteger, TDError *))completion {
 	BOOL premium = [self isPremiumAccount];
 	[self premiumLimit:limitType completion:^(TDPremiumLimit *limit, TDError *error) {
@@ -94,7 +78,6 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 
 - (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update {
 	self.speechRecognitionTrialKnown = YES;
-	self.speechRecognitionTrialMaxMediaDuration = update.maxMediaDuration;
 	self.speechRecognitionTrialWeeklyCount = update.weeklyCount;
 	self.speechRecognitionTrialLeftCount = update.leftCount;
 	self.speechRecognitionTrialNextResetDate = update.nextResetDate;
@@ -103,7 +86,6 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 
 - (void)clearSpeechRecognitionTrialForAccountSwitch {
 	self.speechRecognitionTrialKnown = NO;
-	self.speechRecognitionTrialMaxMediaDuration = 0;
 	self.speechRecognitionTrialWeeklyCount = 0;
 	self.speechRecognitionTrialLeftCount = 0;
 	self.speechRecognitionTrialNextResetDate = 0;

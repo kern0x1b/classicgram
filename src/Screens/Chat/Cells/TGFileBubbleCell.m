@@ -1,4 +1,5 @@
 #import "TGFileBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGMessage.h"
@@ -6,8 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-extern CGFloat TGMessageBaseFontSize(void);
-extern UIColor *TGMessageBodyColour(void);
+#import "TGChatStyle.h"
 
 @interface TGFileBubbleCell ()
 

@@ -73,7 +73,6 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 									   if (!innerSelf || strongController.busy)
 										   return;
 									   strongController.busy = YES;
-									   [strongController.tableView reloadData];
 									   [TGStarsService payStarsPaymentFormWithInputInvoice:invoice formId:form.identifier completion:^(TDError *error) {
 										   typeof(self) doneSelf = weakSelf;
 										   if (doneSelf)
@@ -134,7 +133,6 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 		if (!strongController || strongController.busy)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		TGPaymentWebViewController *web =
 			[[TGPaymentWebViewController alloc] initWithURLString:url];
 		[strongController.navigationController pushViewController:web animated:YES];
@@ -166,7 +164,7 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 	[TGStarsService paymentFormWithInputInvoice:invoice theme:nil completion:^(TDPaymentForm *form, TDError *error) {
 		if (error != nil) {
 			NSString *message = TGFriendlyErrorText(error.message, TGStr_Chat_ErrorInvoiceNotFound());
-			TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+			TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_Invoice_Open()
 															message:message
 												  cancelButtonTitle:nil
 													  okButtonTitle:TGStr_Common_OK()
@@ -189,7 +187,7 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 	[TGStarsService paymentReceiptWithChatId:chatId messageId:messageId completion:^(TDPaymentReceipt *receipt, TDError *error) {
 		if (error != nil) {
 			NSString *message = TGStr_Stars_TheReceiptIsNotAvailable();
-			TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+			TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_Invoice_Receipt()
 															message:message
 												  cancelButtonTitle:nil
 													  okButtonTitle:TGStr_Common_OK()
@@ -236,7 +234,7 @@ static NSString *TGPaidMediaUnlockKey(int64_t chatId, int64_t messageId) {
 														   if (error == nil)
 															   return;
 														   NSString *message = TGStr_Stars_MediaCouldNotBeUnlocked();
-														   TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+														   TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_Error_Invoice_Unlock()
 																										   message:message
 																								 cancelButtonTitle:nil
 																									 okButtonTitle:TGStr_Common_OK()

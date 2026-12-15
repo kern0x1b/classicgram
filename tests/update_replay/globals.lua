@@ -22,6 +22,8 @@ local IMPORTS = {
     "#import \"TGFlattenFiles.h\"",
     "#import \"TGFloodWaitMessage.h\"",
     "#import \"TGResultIsError.h\"",
+    "#import \"TGTDLibErrorCodes.h\"",
+    "#import \"TDRuntime.h\"",
     "#import \"TGLocalization.h\"",
     "#import \"TGStrings.h\"",
     "#import \"TGAccountManager.h\"",
@@ -36,7 +38,6 @@ local FUNCTIONS = {
 }
 
 local METHODS = {
-    "+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {",
     "- (void)capUserRegistriesIfNeeded {",
     "- (void)capSupergroupFlagRegistriesIfNeeded {",
 }

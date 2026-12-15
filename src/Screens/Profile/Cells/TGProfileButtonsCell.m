@@ -55,7 +55,7 @@
 	self.rowData = row;
 	[self configureButton:self.leftButton title:row.leftTitle enabled:row.leftEnabled hidden:NO];
 	[self configureButton:self.rightButton title:row.rightTitle enabled:row.rightEnabled
-		hidden:row.rightKey.length == 0];
+		hidden:row.rightAction == TGProfileActionNone];
 	[self setNeedsLayout];
 }
 
@@ -67,11 +67,11 @@
 }
 
 - (void)leftTapped:(UIButton *)button {
-	self.rowData.tapped(self.rowData.leftKey, button);
+	self.rowData.tapped(self.rowData.leftAction, button);
 }
 
 - (void)rightTapped:(UIButton *)button {
-	self.rowData.tapped(self.rowData.rightKey, button);
+	self.rowData.tapped(self.rowData.rightAction, button);
 }
 
 - (void)layoutSubviews {

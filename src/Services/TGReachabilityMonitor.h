@@ -7,7 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
-@property (nonatomic, copy, readonly) NSString *currentNetworkTypeKind;
+@property (nonatomic, assign, readonly) TDNetworkTypeKind currentNetworkTypeKind;
 
 - (void)start;
 

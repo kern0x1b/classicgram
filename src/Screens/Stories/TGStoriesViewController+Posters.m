@@ -4,7 +4,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -15,12 +14,10 @@
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
-#import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
-#import "TGStoryTextViewController.h"
+#import "TGStoryPoster.h"
 
 #import "TGStoryContactPicker.h"
 #import "TGStoryViewersViewController.h"
@@ -28,7 +25,6 @@
 
 #import "TGStoryPage.h"
 #import "TGStoryPostOptions.h"
-#import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 #import "TGSettingsService.h"
@@ -37,11 +33,10 @@
 
 #pragma mark - posters
 
-- (NSDictionary *)posterEntryForCurrentChat {
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			[NSNumber numberWithLongLong:_chatId], @"chatId",
-		[self resolvedPosterName], @"title",
-		_storyIds, @"ids", nil];
+- (TGStoryPoster *)posterEntryForCurrentChat {
+	return [TGStoryPoster currentChatPosterWithChatId:_chatId
+												title:[self resolvedPosterName]
+											 storyIds:_storyIds];
 }
 
 - (void)discoverPosters {
@@ -59,7 +54,7 @@
 	if (chats.count > 25)
 		chats = [chats subarrayWithRange:NSMakeRange(0, 25)];
 
-	NSMutableArray *found = [[NSMutableArray alloc] init];
+	NSMutableArray<TGStoryPoster *> *found = [[NSMutableArray alloc] init];
 	__block NSInteger pending = 0;
 	__weak TGStoriesViewController *weakSelf = self;
 
@@ -76,7 +71,7 @@
 			if (strongSelf == nil)
 				return;
 
-			NSDictionary *entry = error == nil ? TGStoryPosterEntry(chatId, title, active) : nil;
+			TGStoryPoster *entry = error == nil ? [TGStoryPoster posterForChatId:chatId title:title active:active] : nil;
 			if (entry != nil)
 				[found addObject:entry];
 
@@ -88,10 +83,10 @@
 	}
 }
 
-- (void)appendDiscoveredPosters:(NSMutableArray *)found {
-	[found sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-		long long left = [[a objectForKey:@"order"] longLongValue];
-		long long right = [[b objectForKey:@"order"] longLongValue];
+- (void)appendDiscoveredPosters:(NSMutableArray<TGStoryPoster *> *)found {
+	[found sortUsingComparator:^NSComparisonResult(TGStoryPoster *a, TGStoryPoster *b) {
+		int64_t left = a.order;
+		int64_t right = b.order;
 		if (left == right)
 			return NSOrderedSame;
 		return left > right ? NSOrderedAscending : NSOrderedDescending;
@@ -107,16 +102,16 @@
 		return;
 	}
 
-	NSDictionary *poster = [_posterList objectAtIndex:(NSUInteger)target];
-	NSArray *ids = [poster objectForKey:@"ids"];
-	if (![ids isKindOfClass:[NSArray class]] || ids.count == 0)
+	TGStoryPoster *poster = [_posterList objectAtIndex:(NSUInteger)target];
+	NSArray *ids = poster.storyIds;
+	if (ids.count == 0)
 		return;
 
 	[self closeCurrent];
 
 	_posterIndex = target;
-	_chatId = TGStoryChatId(poster, @"chatId");
-	self.posterName = TGStoryString(poster, @"title");
+	_chatId = poster.chatId;
+	self.posterName = poster.title;
 	_storyIds = [ids copy];
 	[_stories removeAllObjects];
 	[_seen removeAllObjects];

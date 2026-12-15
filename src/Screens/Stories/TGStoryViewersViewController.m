@@ -1,9 +1,13 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStoryService.h"
+#import "TGStoryViewer.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersListBridge.h"
+#import "TGStoryViewersModels.h"
 #import "TGStoryViewersFooter.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryViewer.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -34,7 +38,7 @@
 
 - (BOOL)isChannelInteractions {
 	return self.chatId != 0 && [TGSettingsService me] != nil &&
-		self.chatId != TGStoryChatId([TGSettingsService me], @"id");
+		self.chatId != [TGSettingsService me].identifier;
 }
 
 - (NSString *)footerText {
@@ -49,7 +53,7 @@
 	return self.list.loadFailed;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStoryViewersModels *container, NSError *error))completion {
 	self.sortMode = [self isChannelInteractions] ? TGStoryViewerSortRecent : TGStoryViewerSortReactions;
 	self.nextOffset = nil;
 	self.exhausted = NO;
@@ -70,7 +74,9 @@
 		}
 		strongSelf.nextOffset = nextOffset;
 		strongSelf.exhausted = (nextOffset.length == 0);
-		completion(page, nil);
+		TGStoryViewersModels *container = [[TGStoryViewersModels alloc] init];
+		container.models = page;
+		completion(container, nil);
 	};
 	if ([self isChannelInteractions]) {
 		[TGStoryService viewersOfStory:self.storyId
@@ -146,29 +152,26 @@
 		? TGStr_Story_ViewList_ContextSortChannelInfo()
 		: TGStr_Story_ViewList_ContextSortInfo();
 
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	[actions addObject:[[TGActionSheetAction alloc]
-			initWithTitle:self.sortMode == primaryMode ? [@"✓ " stringByAppendingString:primaryTitle] : primaryTitle
-				   action:@"primary"]];
-	[actions addObject:[[TGActionSheetAction alloc]
-			initWithTitle:self.sortMode == TGStoryViewerSortRecent ? [@"✓ " stringByAppendingString:recentTitle] : recentTitle
-				   action:@"recent"]];
-
 	__weak TGStoryViewersViewController *weakSelf = self;
+	TGActionSheetAction *primaryAction = [[TGActionSheetAction alloc]
+			initWithTitle:self.sortMode == primaryMode ? [@"✓ " stringByAppendingString:primaryTitle] : primaryTitle
+				   action:nil];
+	primaryAction.handler = ^{
+		[weakSelf applySortMode:primaryMode];
+	};
+	TGActionSheetAction *recentAction = [[TGActionSheetAction alloc]
+			initWithTitle:self.sortMode == TGStoryViewerSortRecent ? [@"✓ " stringByAppendingString:recentTitle] : recentTitle
+				   action:nil];
+	recentAction.handler = ^{
+		[weakSelf applySortMode:TGStoryViewerSortRecent];
+	};
+	NSArray *actions = @[ primaryAction, recentAction ];
+
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:infoTitle
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoryViewersViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 TGStoryViewerSortMode newMode = [action isEqualToString:@"primary"]
-							 ? primaryMode
-							 : TGStoryViewerSortRecent;
-						 [strongSelf applySortMode:newMode];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view];
 }
 
@@ -187,11 +190,11 @@
 	[self loadMore];
 }
 
-- (void)selectModel:(NSDictionary *)viewer {
-	int64_t actorId = TGStoryChatId(viewer, @"id");
+- (void)selectModel:(TGStoryViewer *)viewer {
+	int64_t actorId = viewer.identifier;
 	if (actorId == 0)
 		return;
-	NSString *name = TGStoryString(viewer, @"name");
+	NSString *name = viewer.name;
 	if (actorId < 0) {
 		[TGProfileViewController showProfileForChatId:actorId
 											   userId:0

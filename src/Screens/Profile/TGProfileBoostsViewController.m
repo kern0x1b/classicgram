@@ -1,6 +1,7 @@
 #import "TDError.h"
 #import "TGProfileBoostsViewController.h"
 #import "TGProfileBoostsListBridge.h"
+#import "TGProfileBoostsModels.h"
 #import "TGProfileBoostsFields.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Channels.h"
@@ -9,6 +10,8 @@
 #import "TGProfileService.h"
 #import "TGPremiumService.h"
 #import "TGBoosterPageMerge.h"
+#import "TGBoostSourceTitle.h"
+#import "TGBoost.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileStyle.h"
 #import "TGLocalization.h"
@@ -18,6 +21,7 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGChatService.h"
+#import "TGLoadFailureView.h"
 
 static const NSInteger kBoostersPageLimit = 50;
 
@@ -25,7 +29,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 @property (nonatomic, strong) TGProfileBoostsListBridge *list;
 @property (nonatomic, strong) TDChatBoostStatus *boostStatus;
-@property (nonatomic, strong) NSArray *boosters;
+@property (nonatomic, strong) NSArray<TGBoost *> *boosters;
 @property (nonatomic, copy) NSString *boostersOffset;
 @property (nonatomic, assign) BOOL boostersPending;
 @property (nonatomic, assign) BOOL boostersExhausted;
@@ -51,7 +55,7 @@ static const NSInteger kBoostersPageLimit = 50;
 }
 
 - (void)showLoadError {
-	[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+	[TGLoadFailureView showInView:self.view text:TGStr_Login_UnknownError()];
 }
 
 - (void)reload {
@@ -90,10 +94,12 @@ static const NSInteger kBoostersPageLimit = 50;
 	[self loadMoreBoosters];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileBoostsModels *container, NSError *error))completion {
 	[self reload];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGProfileBoostsModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
 - (void)loadMoreBoosters {
@@ -109,7 +115,7 @@ static const NSInteger kBoostersPageLimit = 50;
 					   onlyGiftCodes:NO
 							  offset:offset
 							   limit:kBoostersPageLimit
-						  completion:^(NSArray *boosts, NSString *nextOffset,
+						  completion:^(NSArray<TGBoost *> *boosts, NSString *nextOffset,
 							  NSInteger totalCount, TDError *error) {
 							  TGProfileBoostsViewController *strongSelf = weakSelf;
 							  if (!strongSelf || strongSelf.boostersGeneration != generation)
@@ -122,7 +128,7 @@ static const NSInteger kBoostersPageLimit = 50;
 							  NSString *next = [nextOffset isKindOfClass:[NSString class]]
 								  ? nextOffset
 								  : nil;
-							  NSArray *merged = TGBoostersWithPageAppended(strongSelf.boosters, boosts);
+							  NSArray<TGBoost *> *merged = TGBoostersWithPageAppended(strongSelf.boosters, boosts);
 							  if (!merged || !next.length || [next isEqualToString:offset]) {
 								  strongSelf.boostersExhausted = YES;
 								  if (!merged)
@@ -222,23 +228,15 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (NSArray *)boosterModels {
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.boosters enumerateObjectsUsingBlock:^(id raw, NSUInteger index, BOOL *stop) {
-		NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-		NSString *name = TGProfileText(entry[@"name"]);
-		int64_t userId = TGProfileInt64(entry[@"user_id"]);
-		if (!name && userId)
-			name = TGProfileText([TGContactsService nameForUserId:userId]);
-		NSString *source = TGProfileText(entry[@"source"]);
-		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
-			? [entry[@"count"] integerValue]
-			: 0;
-		NSString *title = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : source;
+	[self.boosters enumerateObjectsUsingBlock:^(TGBoost *boost, NSUInteger index, BOOL *stop) {
+		NSString *name = TGProfileText(boost.name);
+		NSString *title = name ?: (boost.source == TGBoostSourceGiveaway ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
+		NSString *detail = boost.count > 1 ? TGStr_Stats_Boosts_Boosts(boost.count) : TGBoostSourceTitle(boost.source);
 		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"identifier": [NSString stringWithFormat:@"booster.%lu", (unsigned long)index],
 			@"title": title,
-			@"hasAction": @(userId != 0),
-			@"userId": @(userId)
+			@"hasAction": @(boost.userId != 0),
+			@"userId": @(boost.userId)
 		}];
 		if (detail)
 			row[@"detail"] = detail;
@@ -262,13 +260,13 @@ static const NSInteger kBoostersPageLimit = 50;
 	return rows;
 }
 
-- (NSDictionary *)modelsByList {
-	return @{
-		@"summaryRows": [self summaryModels],
-		@"actionRows": [self actionModels],
-		@"boosterRows": [self boosterModels],
-		@"featureRows": [self featureModels]
-	};
+- (TGProfileBoostsModels *)modelsContainer {
+	TGProfileBoostsModels *container = [[TGProfileBoostsModels alloc] init];
+	container.summaryRows = [self summaryModels];
+	container.actionRows = [self actionModels];
+	container.boosterRows = [self boosterModels];
+	container.featureRows = [self featureModels];
+	return container;
 }
 
 - (void)refreshLists {

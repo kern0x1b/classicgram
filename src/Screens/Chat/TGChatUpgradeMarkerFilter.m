@@ -2,9 +2,9 @@
 #import "TGMessagePresentation.h"
 
 BOOL TGMessageIsChatUpgradeMarker(TGMessagePresentation *message) {
-	NSString *kind = message.kind;
-	return [kind isEqualToString:@"messageChatUpgradeTo"] ||
-		[kind isEqualToString:@"messageChatUpgradeFrom"];
+	TDMessageContentKind kind = message.kind;
+	return kind == TDMessageContentKindMessageChatUpgradeTo ||
+		kind == TDMessageContentKindMessageChatUpgradeFrom;
 }
 
 NSArray<TGMessagePresentation *> *TGMessagesWithChatUpgradeMarkersRemoved(NSArray<TGMessagePresentation *> *messages) {

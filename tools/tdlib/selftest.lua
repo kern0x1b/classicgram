@@ -1,7 +1,8 @@
-import("schema", {rootdir = os.scriptdir()})
-import("model", {rootdir = os.scriptdir()})
+local schema = import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
+local model = import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
+local pin_module = import("pin", {rootdir = os.scriptdir()})
 local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
 
 local SNIPPET = [[
@@ -203,6 +204,8 @@ function main()
     local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
     expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
     expect(contains(flag_text, "\t\t\tjson[name] = flags[name];") and contains(flag_text, "return [self decodeJSON:json source:TGDecodeSourceLocal];"), "objectWithFlags must decode its dictionary strictly, so a missing flag is a fault")
+    expect(contains(flag_header, "typedef NS_ENUM(NSInteger, TDFlagRecordFlag) {") and contains(flag_header, "- (BOOL)valueOfFlag:(TDFlagRecordFlag)flag;") and contains(flag_header, "- (instancetype)objectBySettingFlag:(TDFlagRecordFlag)flag to:(BOOL)value;"), "a record of only booleans must declare a typed flag enum and typed accessors")
+    expect(contains(flag_text, "\t\tcase TDFlagRecordFlagCanB:") and contains(flag_text, "\t\t\treturn _canB;") and contains(flag_text, "\tcopy->_canA = _canA;"), "the typed accessors must switch over the enum and copy every flag")
     expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
 
     expect(contains(header_text, "- (instancetype)withRadius:(double)radius;"), "every property must declare a copy method that replaces it")
@@ -218,6 +221,13 @@ function main()
     expect(contains(flag_header, "- (instancetype)withCanA:(BOOL)canA;"), "a flag property must declare a copy method with a bool parameter")
     expect(not contains(emit.header(m, parsed.by_name.holder, false), "copyForChange"), "the shallow copy must not appear in the public header")
     expect(emit.umbrella({"TDHolder.h", "TDShape.h"}) == '#import "TDHolder.h"\n#import "TDShape.h"\n', "the umbrella must import each header in the order given")
+
+    local commit = string.rep("a", 40)
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..", "..")})
+    local files = {["xmake.lua"] = 'includes("xmake/packages.lua")\n', ["xmake/packages.lua"] = 'package("tdlib")\n    add_versions("1.8.71", "' .. commit .. '")\npackage_end()\n'}
+    local text = project.collect("xmake.lua", function (file) return files[file] end, function (file) return files[file] ~= nil end)
+    expect(pin_module.built_commit(text) == commit, "the tdlib package is found in a file xmake.lua includes")
+    expect(pin_module.built_commit(files["xmake.lua"]) == nil, "without the include the package is not found")
 
     print("tdlib generator self-test passed")
 end

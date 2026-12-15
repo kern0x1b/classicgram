@@ -1,5 +1,5 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local generate = import("library.uigen.generator.generate", {rootdir = ROOT})
+local generate = import("tools.uigen", {rootdir = ROOT}).generate()
 
 local checks, failures = 0, 0
 
@@ -12,7 +12,7 @@ local function check(condition, label)
 end
 
 local expected_dir = path.join(os.scriptdir(), "expected")
-local out = path.join(os.tmpdir(), "uigen-golden")
+local out = os.tmpfile()
 os.tryrm(out)
 os.mkdir(out)
 generate.generate(generate.settings_for(ROOT, path.join(ROOT, "uigen.json"), {output = out}))

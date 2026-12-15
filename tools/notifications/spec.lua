@@ -1,12 +1,15 @@
 function entries()
     return {
         {name = "TGAccentColorCatalogDidChangeNotification"},
+        {name = "TGAccountCachesWillResetNotification"},
         {name = "TGAccountDidSwitchNotification"},
         {name = "TGAccountSignOutFailedNotification"},
+        {name = "TGAccountSlotRecoveredNotification", fields = {
+            {name = "waitsForFirstLayout", type = "bool"},
+        }},
         {name = "TGAccountWillSwitchNotification"},
         {name = "TGAccountsDidChangeNotification"},
         {name = "TGAgeVerificationParametersDidChangeNotification"},
-        {name = "TGAiWritingStylesDidChangeNotification"},
         {name = "TGAnimatedEmojiClickedNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "stickerFileId", type = "int64"},
@@ -30,6 +33,10 @@ function entries()
             {name = "chatId", type = "int64"},
             {name = "actionBar", key = "action_bar", type = "object", class = "TDChatActionBar", header = "TDChatActionBar.h", optional = true},
         }},
+        {name = "TGChatActionUpdateNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateChatAction", header = "TDUpdateChatAction.h"},
+        }},
+        {name = "TGChatActionsResetNotification"},
         {name = "TGChatActionDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
             {name = "topicId", type = "int64"},
@@ -106,7 +113,21 @@ function entries()
             {name = "chatId", type = "int64"},
         }},
         {name = "TGChatsDidChangeNotification"},
+        {name = "TGClientAccountStateDidResetNotification"},
+        {name = "TGClientConnectionReadyNotification"},
+        {name = "TGClientDataReceivedNotification"},
+        {name = "TGClientCallSignalingReceivedNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateNewCallSignalingData", header = "TDUpdateNewCallSignalingData.h"},
+        }},
+        {name = "TGClientCallUpdateNotification", fields = {
+            {name = "update", type = "object", class = "TDUpdateCall", header = "TDUpdateCall.h"},
+        }},
+        {name = "TGClientDidLogOutNotification"},
+        {name = "TGClientTDLibHandleOpenedNotification", fields = {
+            {name = "handle", type = "int64"},
+        }},
         {name = "TGClientErrorNotification", fields = {
+            {name = "title", type = "string"},
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},
         }},
@@ -120,6 +141,10 @@ function entries()
         }},
         {name = "TGContactsDidChangeNotification"},
         {name = "TGCustomEmojiImagesDidChangeNotification"},
+        {name = "TGDatabaseDidResetNotification"},
+        {name = "TGDefaultBackgroundDidChangeNotification", fields = {
+            {name = "background", type = "object", class = "TDBackground", header = "TDBackground.h", optional = true},
+        }},
         {name = "TGDirectMessagesChatTopicsUpdatedNotification", fields = {
             {name = "chatId", type = "int64"},
         }},
@@ -144,6 +169,14 @@ function entries()
         {name = "TGInstalledStickerSetsDidChangeNotification", fields = {
             {name = "stickerType", type = "object", class = "TDStickerType", header = "TDStickerType.h", optional = true},
         }},
+        {name = "TGLiveLocationActiveDidChangeNotification", fields = {
+            {name = "active", type = "bool"},
+        }},
+        {name = "TGLiveLocationDidChangeNotification"},
+        {name = "TGLiveLocationShareFailedNotification", fields = {
+            {name = "chatId", type = "int64"},
+            {name = "reason", type = "string"},
+        }},
         {name = "TGLocalizationDidChangeNotification"},
         {name = "TGMessageDidChangeNotification", fields = {
             {name = "chatId", type = "int64"},
@@ -159,15 +192,30 @@ function entries()
 		}},
         {name = "TGMusicPlayerProgressNotification"},
         {name = "TGMusicPlayerStateChangedNotification"},
-        {name = "TGNotificationManagerDidRequestOpenChatNotification", fields = {
+        {name = "TGMusicPlayerDidStartNotification"},
+        {name = "TGMusicPlayerBarRequestedNotification"},
+        {name = "TGMusicPlayerPresentAlertNotification", fields = {
+            {name = "message", type = "string"},
+        }},
+        {name = "TGNotificationManagerDidRequestBannerNotification", fields = {
             {name = "chatId", type = "int64"},
+            {name = "title", type = "string"},
+            {name = "body", type = "string", optional = true},
         }},
         {name = "TGNotificationUpdateNotification", fields = {
             {name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
         }},
         {name = "TGPasscodeLockDidUnlockNotification"},
+        {name = "TGPasscodeLockPresentationChangedNotification", fields = {
+            {name = "visible", type = "bool"},
+            {name = "askForIt", type = "bool"},
+            {name = "animated", type = "bool"},
+        }},
         {name = "TGPollDidChangeNotification", fields = {
             {name = "poll", type = "object", class = "TDPoll", header = "TDPoll.h"},
+        }},
+        {name = "TGPopupMenuDidDismissNotification", fields = {
+            {name = "dismissedByChoice", type = "bool"},
         }},
         {name = "TGPreferenceChatListLayoutChangedNotification"},
         {name = "TGProxyListDidChangeNotification"},
@@ -175,14 +223,19 @@ function entries()
             {name = "shortcutId", type = "int64"},
         }},
         {name = "TGQuickReplyShortcutsUpdatedNotification"},
+        {name = "TGReactionCachesResetNotification"},
         {name = "TGReactionCustomEmojiResolvedNotification"},
         {name = "TGRecentStickersDidChangeNotification"},
+        {name = "TGRemoteImageMemoryPurgeRequestedNotification"},
         {name = "TGSavedAnimationsDidChangeNotification"},
+        {name = "TGServerDefaultReactionTypeDidChangeNotification", fields = {
+            {name = "reactionType", type = "object", class = "TDReactionType", header = "TDReactionType.h"},
+        }},
         {name = "TGSavedMessagesTagsDidChangeNotification", fields = {
             {name = "topicId", key = "TGSavedMessagesTagsTopicIdKey", type = "int64"},
         }},
         {name = "TGScopeNotificationSettingsDidChangeNotification", fields = {
-            {name = "scope", type = "string"},
+            {name = "scope", type = "int32"},
         }},
         {name = "TGSecretChatStateDidChangeNotification", fields = {
             {name = "secretChatId", type = "int64"},
@@ -196,6 +249,7 @@ function entries()
             {name = "stars", type = "int64"},
             {name = "nanos", type = "int32"},
         }},
+        {name = "TGStoryComposerCancelAllRequestedNotification"},
         {name = "TGStoryUpdateNotification", fields = {
 			{name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
 		}},

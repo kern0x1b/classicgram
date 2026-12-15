@@ -7,10 +7,10 @@
 #import "TGTableStickerSetRowData.h"
 #import "TGTableStickerTilesRowData.h"
 #import "TGTableStickerTrendRowData.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGPerfSlow.h"
 #import "TGStrings.h"
+#import "TGStickersModels.h"
 
 static NSString *TGSUDetailCount(NSInteger count) {
 	return count ? [NSString stringWithFormat:@"%d", (int)count] : @"";
@@ -123,7 +123,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 				? TGStr_StickerPacks_ActionUnarchive() : TGStr_Stickers_Install();
 			data.buttonEnabled = !installed;
 			data.buttonWide = [self isArchivePage];
-			data.buttonAction = ^{ [weakSelf installSet:set]; };
+			data.buttonAction = ^{ [weakSelf installSet:set anchor:[weakSelf sheetAnchorForSetRow:set]]; };
 		}
 		TGStickersRow *row = [self rowWithIdentifier:[NSString stringWithFormat:@"set.%lld", identifier]
 			title:data.title detail:data.countText payload:set];
@@ -152,7 +152,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 		BOOL installed = set.isInstalled || [self.pendingInstallIds containsObject:@(set.identifier)];
 		data.buttonTitle = installed ? TGStr_Stickers_Installed() : TGStr_Stickers_Install();
 		data.buttonEnabled = !installed;
-		data.buttonAction = ^{ [weakSelf installSet:set]; };
+		data.buttonAction = ^{ [weakSelf installSet:set anchor:[weakSelf sheetAnchorForRowWithIdentifier:[NSString stringWithFormat:@"trending_trend.%lld", identifier]]]; };
 		TGStickersRow *row = [self rowWithIdentifier:[NSString stringWithFormat:@"trend.%lld", identifier]
 			title:data.title detail:data.countText payload:set];
 		row.data = data;
@@ -165,7 +165,9 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	NSArray *stickers = self.stickers;
-	NSInteger columns = [self gridColumns];
+	NSInteger columns = self.gridColumnCount;
+	if (columns < 1)
+		return rows;
 	for (NSInteger first = 0; first < (NSInteger)stickers.count; first += columns) {
 		TGTableStickerTilesRowData *data = [[TGTableStickerTilesRowData alloc] init];
 		NSMutableArray *tiles = [NSMutableArray array];
@@ -178,7 +180,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 				?: [self outlineForSticker:sticker side:kTileSide];
 			item.emoji = sticker.emoji;
 			long long fileId = item.itemId;
-			item.action = ^{ [weakSelf presentTileSheetForFileId:fileId]; };
+			item.action = ^(CGRect anchor) { [weakSelf presentTileSheetForFileId:fileId anchor:anchor]; };
 			[tiles addObject:item];
 		}
 		data.tiles = tiles;
@@ -204,18 +206,18 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	self.list.tileRowsModels = (visible & TGStickersVisibleListTiles) ? [self tileModels] : @[];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStickersModels *container, NSError *error))completion {
 	[self applyModels];
-	completion(@{
-		@"settingsRows": self.list.settingsRowsModels,
-		@"pageRows": self.list.pageRowsModels,
-		@"subpageRows": self.list.subpageRowsModels,
-		@"setRows": self.list.setRowsModels,
-		@"searchSetRows": self.list.searchSetRowsModels,
-		@"archiveRows": self.list.archiveRowsModels,
-		@"trendRows": self.list.trendRowsModels,
-		@"tileRows": self.list.tileRowsModels,
-	}, nil);
+	TGStickersModels *container = [[TGStickersModels alloc] init];
+	container.settingsRows = self.list.settingsRowsModels;
+	container.pageRows = self.list.pageRowsModels;
+	container.subpageRows = self.list.subpageRowsModels;
+	container.setRows = self.list.setRowsModels;
+	container.searchSetRows = self.list.searchSetRowsModels;
+	container.archiveRows = self.list.archiveRowsModels;
+	container.trendRows = self.list.trendRowsModels;
+	container.tileRows = self.list.tileRowsModels;
+	completion(container, nil);
 }
 
 #pragma mark - screen getters
@@ -441,11 +443,11 @@ static NSString *TGSUDetailCount(NSInteger count) {
 #pragma mark - actions
 
 - (void)sharePressed {
-	[self shareCurrentSet];
+	[self shareCurrentSetWithAnchor:[self windowRectForRightBarItemAtIndex:0]];
 }
 
 - (void)togglePressed {
-	[self toggleCurrentSet];
+	[self toggleCurrentSetWithAnchor:[self windowRectForRightBarItemAtIndex:([self addVisible] ? 1 : 2)]];
 }
 
 - (void)editStickersPressed {
@@ -460,7 +462,7 @@ static NSString *TGSUDetailCount(NSInteger count) {
 	if ([self currentSetIsEditable])
 		[self editCurrentSet];
 	else
-		[self toggleCurrentSet];
+		[self toggleCurrentSetWithAnchor:[self windowRectForBottomButton]];
 }
 
 - (void)clearRecentRows {

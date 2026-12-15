@@ -1,9 +1,12 @@
+#import "TGAlertView.h"
 #import "TGChatViewController.h"
+#import "TGReactionChips.h"
 #import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatMessageText.h"
 #import "TGClient.h"
 #import "TDMessageEffect.h"
 #import "TGMessageService.h"
@@ -13,7 +16,6 @@
 #import "TGLocalization.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGSnackbar.h"
 #import "TGClient+Channels.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Reactions.h"
@@ -22,6 +24,8 @@
 #import "TGActionSheet.h"
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
+#import "TGDatePickerSheet.h"
+#import "TGMessagePreview.h"
 
 @implementation TGChatViewController (SendOptions)
 
@@ -37,25 +41,26 @@
 		if (!strongSelf)
 			return;
 		if (!effects.count) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Chat_NoMessageEffectsAvailable()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Chat_NoMessageEffectsAvailable() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		strongSelf.effectChoices = effects;
-		TGActionSheet *sheet = [TGActionSheet alloc];
-		sheet = [sheet initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect()
-							delegate:strongSelf
-				   cancelButtonTitle:nil
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:nil];
-		for (TDMessageEffect *effect in effects)
-			[sheet addButtonWithTitle:([TGClient emojiOfMessageEffect:effect] ?: @"?")];
-		if (strongSelf.pendingEffectId)
-			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-		sheet.tag = kEffectPickerSheetTag;
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
+		__weak typeof(strongSelf) weakMe = strongSelf;
+		NSMutableArray *actions = [NSMutableArray array];
+		for (TDMessageEffect *effect in effects) {
+			NSInteger index = (NSInteger)actions.count;
+			[actions addObject:[TGActionSheetAction actionWithTitle:(TGReactionEmojiOfMessageEffect(effect) ?: @"?") handler:^{
+				[weakMe runEffectPickerIndex:index];
+			}]];
+		}
+		if (strongSelf.pendingEffectId) {
+			NSInteger noneIndex = (NSInteger)actions.count;
+			[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Stickers_SuggestNone() handler:^{
+				[weakMe runEffectPickerIndex:noneIndex];
+			}]];
+		}
+		TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect() actions:actions actionBlock:nil target:nil];
+		[TGActionSheet presentRetainedSheet:sheet fromRect:strongSelf.sheetAnchorRect inView:strongSelf.view];
 	}];
 }
 
@@ -73,7 +78,7 @@
 		return;
 	}
 	self.pendingEffectId = effect.identifier;
-	self.pendingEffectEmoji = [TGClient emojiOfMessageEffect:effect];
+	self.pendingEffectEmoji = TGReactionEmojiOfMessageEffect(effect);
 }
 
 - (void)playEffectBurstWithEmoji:(NSString *)emoji {
@@ -128,93 +133,53 @@
 }
 
 - (void)showSchedulePicker {
-	if (self.datePickerPanel)
-		return;
-
-	CGRect b = self.view.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor colorWithWhite:0.85f alpha:1.0f];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth |
-		UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissSchedulePicker)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = self.suggestPostMessageIdForSchedule
-		? [[UIBarButtonItem alloc] initWithTitle:TGStr_Common_Done()
-											style:UIBarButtonItemStyleDone
-										   target:self
-										   action:@selector(commitSchedulePicker)]
-		: [[UIBarButtonItem alloc]
-			initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-								 target:self
-								 action:@selector(commitSchedulePicker)];
-	self.scheduleDoneButton = done;
-	if (!self.group && ![self isRemindersChat] &&
-		!self.reschedulingMessageId && !self.suggestPostMessageIdForSchedule &&
-		![TGContactsService isSecretChat:self.chatId]) {
-		UIBarButtonItem *whenOnline = [[UIBarButtonItem alloc]
-			initWithTitle:TGStr_Conversation_SendMessage_SendWhenOnline()
-					style:UIBarButtonItemStylePlain
-				   target:self
-				   action:@selector(commitScheduleWhenOnline)];
-		bar.items = @[ cancel, whenOnline, space, done ];
-	} else {
-		bar.items = @[ cancel, space, done ];
-	}
-	[panel addSubview:bar];
-
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeDateAndTime;
-	picker.minuteInterval = 5;
-	picker.minimumDate = [NSDate dateWithTimeIntervalSinceNow:60];
-	picker.maximumDate = [NSDate dateWithTimeIntervalSinceNow:367 * 86400];
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDateAndTime];
+	sheet.minuteInterval = 5;
+	sheet.minimumDate = [NSDate dateWithTimeIntervalSinceNow:60];
+	sheet.maximumDate = [NSDate dateWithTimeIntervalSinceNow:367 * 86400];
 	NSDate *seededDate = self.reschedulingMessageId && self.reschedulingSendDate > 0
 		? [NSDate dateWithTimeIntervalSince1970:self.reschedulingSendDate]
 		: [NSDate dateWithTimeIntervalSinceNow:3600];
-	if ([seededDate compare:picker.minimumDate] == NSOrderedAscending)
-		seededDate = picker.minimumDate;
-	if ([seededDate compare:picker.maximumDate] == NSOrderedDescending)
-		seededDate = picker.maximumDate;
-	picker.date = seededDate;
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
+	if ([seededDate compare:sheet.minimumDate] == NSOrderedAscending)
+		seededDate = sheet.minimumDate;
+	if ([seededDate compare:sheet.maximumDate] == NSOrderedDescending)
+		seededDate = sheet.maximumDate;
+	sheet.date = seededDate;
 
-	self.schedulePicker = picker;
-	self.datePickerPanel = panel;
-
-	if (self.suggestPostMessageIdForSchedule) {
-		[picker addTarget:self action:@selector(suggestPostScheduleDateChanged:)
-			forControlEvents:UIControlEventValueChanged];
-		[self updateSuggestPostDoneButtonTitleForDate:picker.date];
+	__weak typeof(self) weakSelf = self;
+	if (self.suggestPostMessageIdForSchedule != 0) {
+		sheet.doneTitle = [self suggestPostDoneTitleForDate:seededDate];
+		sheet.dateChanged = ^(TGDatePickerSheet *picked) {
+			picked.doneTitle = [weakSelf suggestPostDoneTitleForDate:picked.date];
+		};
 	}
+	if (!self.group && ![self isRemindersChat] &&
+		!self.reschedulingMessageId && !self.suggestPostMessageIdForSchedule &&
+		![TGContactsService isSecretChat:self.chatId])
+		sheet.otherTitle = TGStr_Conversation_SendMessage_SendWhenOnline();
+
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		int64_t moving = strongSelf.reschedulingMessageId;
+		int64_t suggestingPost = strongSelf.suggestPostMessageIdForSchedule;
+		strongSelf.reschedulingMessageId = 0;
+		strongSelf.reschedulingSendDate = 0;
+		strongSelf.suggestPostMessageIdForSchedule = 0;
+		if (action == TGDatePickerSheetActionOther)
+			[strongSelf commitScheduleWhenOnline];
+		else if (action == TGDatePickerSheetActionDone)
+			[strongSelf commitSchedulePickedDate:picked.date moving:moving suggestingPost:suggestingPost];
+	};
 
 	[self.input resignFirstResponder];
-	[self.view addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight,
-			b.size.width, panelHeight);
-	}];
+	[sheet showFromRect:[self.view convertRect:self.sendButton.bounds fromView:self.sendButton] inView:self.view];
 }
 
-- (void)suggestPostScheduleDateChanged:(UIDatePicker *)picker {
-	[self updateSuggestPostDoneButtonTitleForDate:picker.date];
-}
-
-- (void)updateSuggestPostDoneButtonTitleForDate:(NSDate *)date {
-	if (!date || !self.scheduleDoneButton)
-		return;
+- (NSString *)suggestPostDoneTitleForDate:(NSDate *)date {
+	if (!date)
+		return nil;
 
 	NSCalendar *calendar = [NSCalendar currentCalendar];
 	NSUInteger dayUnits = NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay;
@@ -236,43 +201,15 @@
 		title = TGStr_SuggestPost_Time_ProposeTomorrow(time);
 	else
 		title = TGStr_SuggestPost_Time_ProposeOn([TGDateUtils stringForFullDate:when], time);
-	self.scheduleDoneButton.title = title;
+	return title;
 }
 
-- (void)dismissSchedulePicker {
-	UIView *panel = self.datePickerPanel;
-	self.reschedulingMessageId = 0;
-	self.reschedulingSendDate = 0;
-	self.suggestPostMessageIdForSchedule = 0;
-	if (!panel) {
-		self.scheduleDoneButton = nil;
-		return;
-	}
-	self.datePickerPanel = nil;
-	self.schedulePicker = nil;
-	self.scheduleDoneButton = nil;
-	CGRect gone = panel.frame;
-	gone.origin.y = self.view.bounds.size.height;
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = gone;
-	} completion:^(BOOL finished) {
-		[panel removeFromSuperview];
-	}];
-}
-
-- (void)commitSchedulePicker {
-	NSDate *when = self.schedulePicker.date;
-	int64_t moving = self.reschedulingMessageId;
-	int64_t suggestingPost = self.suggestPostMessageIdForSchedule;
-	[self dismissSchedulePicker];
+- (void)commitSchedulePickedDate:(NSDate *)when moving:(int64_t)moving suggestingPost:(int64_t)suggestingPost {
 	if (!when)
 		return;
 	NSTimeInterval stamp = [when timeIntervalSince1970];
 	if (stamp <= [[NSDate date] timeIntervalSince1970]) {
-		[TGSnackbar showInView:self.view
-						  text:TGStr_ScheduledMessages_TimeHasPassed()
-					   seconds:3
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_ScheduledMessages_TimeHasPassed() message:TGStr_ScheduledMessages_TimeHasPassed() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	if (suggestingPost) {
@@ -288,7 +225,7 @@
 	self.scheduleWhenOnline = NO;
 	self.scheduledSendDate = stamp;
 	NSString *whenText =
-		[NSDateFormatter localizedStringFromDate:when
+		[TGDateUtils localizedStringFromDate:when
 									   dateStyle:NSDateFormatterShortStyle
 									   timeStyle:NSDateFormatterShortStyle];
 	[self showComposeBanner:[self isRemindersChat] ? TGStr_Chat_ReminderForFormat(whenText) : TGStr_ScheduledMessages_ScheduledDate(whenText)];
@@ -296,7 +233,6 @@
 }
 
 - (void)commitScheduleWhenOnline {
-	[self dismissSchedulePicker];
 	self.scheduledSendDate = 0;
 	self.scheduleWhenOnline = YES;
 	[self showComposeBanner:TGStr_Conversation_SendMessage_SendWhenOnline()];
@@ -359,10 +295,11 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
+		TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
+		NSString *body = [strongSelf textOf:presented];
 		if (body.length)
 			return body;
-		return [strongSelf quoteKindLabelFor:m];
+		return TGQuoteKindLabel(presented.kind, m);
 	};
 	screen.onReschedule = ^(int64_t messageId, NSTimeInterval sendDate) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -384,7 +321,7 @@
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSDictionary *full = error || !message ? nil : [TGClient presentationOfMessage:message].flat;
+			NSDictionary *full = error || !message ? nil : [TGMessageService presentationOfMessage:message].flat;
 			if (!full) {
 				[innerSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 				return;
@@ -398,8 +335,7 @@
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
 	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
-	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:presented.kind];
+	self.editingIsCaption = TGMessageKindTakesCaption(presented.kind);
 	self.editingCaptionAboveMedia = presented.captionAboveMedia;
 	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;

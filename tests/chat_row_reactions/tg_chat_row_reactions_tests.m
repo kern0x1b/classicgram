@@ -1,4 +1,5 @@
 #import "tg_chat_row_reactions_tests.h"
+#import "TGReactionModels.h"
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenContext.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
@@ -10,7 +11,7 @@
 #import "../../src/TDLibClient/TGClient+Reactions.h"
 #import "../../src/Stores/TGChatHistoryCache.h"
 #import "../../src/Storage/TGDiskCache.h"
-#import "../../src/Stores/TGVersionedCache.h"
+#import "../../src/Utilities/TGVersionedCache.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 
@@ -52,7 +53,7 @@ static TGFlattenContext *TGChatRowReactionsContext(void) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
 	return context;
 }
@@ -70,7 +71,7 @@ static TGMessageItem *TGChatRowReactionsItem(NSDictionary *flat, NSArray *chips)
 	resolved.stampText = @"19:38";
 	return [TGMessageItemBuilder itemFromFlatMessage:flat
 											  chatId:2001
-									 reuseIdentifier:@"TGBubbleCell.Text"
+									 cellKind:TGBubbleCellKindText
 										albumMembers:nil
 											resolved:resolved];
 }

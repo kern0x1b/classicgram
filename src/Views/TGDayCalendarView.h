@@ -8,10 +8,11 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 		 aroundDate:(NSTimeInterval)date
 		loadedDates:(NSArray *)loadedMessageDates
 	 reachesPresent:(BOOL)reachesPresent
+			 inView:(UIView *)host
+		  asPopover:(BOOL)asPopover
+		 anchorRect:(CGRect)anchorRect
 		  onPickDay:(void (^)(NSTimeInterval seekDate, NSTimeInterval dayStart))pick;
 
 + (void)dismiss;
-
-+ (void)resetForAccountSwitch;
 
 @end

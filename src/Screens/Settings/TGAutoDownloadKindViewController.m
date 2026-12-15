@@ -1,5 +1,7 @@
 #import "TGAutoDownloadKindViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGAutoDownloadKindListBridge.h"
+#import "TGAutoDownloadKindModels.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGAutoDownloadDraft.h"
@@ -7,7 +9,6 @@
 #import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
 #import "TGByteFormat.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 
 static NSArray *TGAutoDownloadKindKeys(void) {
@@ -77,21 +78,21 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 @interface TGAutoDownloadKindViewController () <TGAutoDownloadKindListHandler, UIActionSheetDelegate>
 
 @property (nonatomic, strong) TGAutoDownloadKindListBridge *list;
-@property (nonatomic, copy) NSString *networkKind;
+@property (nonatomic, assign) TDNetworkTypeKind networkKind;
 @property (nonatomic, strong) TGAutoDownloadDraft *draft;
 
 @end
 
 @implementation TGAutoDownloadKindViewController
 
-- (instancetype)initWithNetworkKind:(NSString *)kind {
+- (instancetype)initWithNetworkKind:(TDNetworkTypeKind)kind {
 	TGAutoDownloadKindListBridge *list = [[TGAutoDownloadKindListBridge alloc] init];
 	self = [super initWithBridge:list];
 	if (!self)
 		return nil;
 	self.list = list;
 	list.handler = self;
-	_networkKind = [kind copy];
+	_networkKind = kind;
 	return self;
 }
 
@@ -118,28 +119,34 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 }
 
 - (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(self.networkKind)];
+	TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkType(self.networkKind)];
 	if (stored) {
 		self.draft = [TGAutoDownloadDraft draftFromSettings:stored];
-		completion([self modelsFromDraft], nil);
+		TGAutoDownloadKindModels *container = [[TGAutoDownloadKindModels alloc] init];
+		NSDictionary *models = [self modelsFromDraft];
+		container.mediaRows = models[@"mediaRows"];
+		container.loadingRows = models[@"loadingRows"];
+		completion(container, nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autoDownloadPresetNamed:@"medium"
-									completion:^(TDAutoDownloadSettings *preset, TDError *error) {
+	[TGSettingsService autoDownloadPreset:TGAutoDownloadPresetMedium
+							   completion:^(TDAutoDownloadSettings *preset, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:preset];
-		completion([strongSelf modelsFromDraft], nil);
+		TGAutoDownloadKindModels *container = [[TGAutoDownloadKindModels alloc] init];
+		NSDictionary *models = [strongSelf modelsFromDraft];
+		container.mediaRows = models[@"mediaRows"];
+		container.loadingRows = models[@"loadingRows"];
+		completion(container, nil);
 	}];
 }
 
 - (NSString *)screenTitle {
-	NSInteger index = [[TGAutoDownloadPresets networkKinds] indexOfObject:self.networkKind];
-	if (index == NSNotFound)
-		return TGStr_AutoDownloadSettings_Title();
-	return [TGAutoDownloadPresets networkTitles][index];
+	NSString *title = [TGAutoDownloadPresets titleForNetwork:self.networkKind];
+	return title ?: TGStr_AutoDownloadSettings_Title();
 }
 
 - (BOOL)autoDownloadEnabled {
@@ -179,12 +186,12 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 }
 
 - (void)commitDraftFrom:(TDAutoDownloadSettings *)previous {
-	[TGAutoDownloadPresets rememberPreset:nil forNetwork:self.networkKind];
+	[TGAutoDownloadPresets rememberPreset:TGAutoDownloadPresetNone forNetwork:self.networkKind];
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setAutoDownloadSettings:[self.draft settings]
-									forNetwork:TGAutoDownloadNetworkTypeNamed(self.networkKind)
+									forNetwork:TGAutoDownloadNetworkType(self.networkKind)
 									completion:^(TDError *error) {
 		if (!error)
 			return;
@@ -193,10 +200,7 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			return;
 		strongSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), nil);
 	}];
 }
 
@@ -265,34 +269,31 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 }
 
 - (void)applyPresetAtIndex:(NSInteger)index {
-	NSArray *names = [TGAutoDownloadPresets presetNames];
-	if (index < 0 || index >= (NSInteger)names.count)
+	NSArray *presets = [TGAutoDownloadPresets presets];
+	if (index < 0 || index >= (NSInteger)presets.count)
 		return;
-	NSString *name = names[index];
+	TGAutoDownloadPreset preset = (TGAutoDownloadPreset)[presets[index] integerValue];
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autoDownloadPresetNamed:name
-									completion:^(TDAutoDownloadSettings *preset, TDError *error) {
+	[TGSettingsService autoDownloadPreset:preset
+							   completion:^(TDAutoDownloadSettings *presetSettings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!preset) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-							seconds:2
-						   onCommit:nil];
+		if (!presetSettings) {
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), nil);
 			return;
 		}
 		TDAutoDownloadSettings *previous = [strongSelf.draft settings];
-		NSString *previousPresetName = [TGAutoDownloadPresets presetNameForNetwork:strongSelf.networkKind];
-		TGAutoDownloadDraft *next = [TGAutoDownloadDraft draftFromSettings:preset];
+		TGAutoDownloadPreset previousPreset = [TGAutoDownloadPresets presetForNetwork:strongSelf.networkKind];
+		TGAutoDownloadDraft *next = [TGAutoDownloadDraft draftFromSettings:presetSettings];
 		if (strongSelf.draft)
 			next.useLessDataForCalls = strongSelf.draft.useLessDataForCalls;
 		strongSelf.draft = next;
-		[TGAutoDownloadPresets rememberPreset:name forNetwork:strongSelf.networkKind];
+		[TGAutoDownloadPresets rememberPreset:preset forNetwork:strongSelf.networkKind];
 		[strongSelf refreshScreen];
 
 		[TGSettingsService setAutoDownloadSettings:[next settings]
-										forNetwork:TGAutoDownloadNetworkTypeNamed(strongSelf.networkKind)
+										forNetwork:TGAutoDownloadNetworkType(strongSelf.networkKind)
 										completion:^(TDError *saveError) {
 			if (!saveError)
 				return;
@@ -300,12 +301,9 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 			if (!innerSelf)
 				return;
 			innerSelf.draft = [TGAutoDownloadDraft draftFromSettings:previous];
-			[TGAutoDownloadPresets rememberPreset:previousPresetName forNetwork:innerSelf.networkKind];
+			[TGAutoDownloadPresets rememberPreset:previousPreset forNetwork:innerSelf.networkKind];
 			[innerSelf refreshScreen];
-			[TGSnackbar showInView:innerSelf.view
-							   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-							seconds:2
-						   onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_AutoDownloadTitle(), nil);
 		}];
 	}];
 }

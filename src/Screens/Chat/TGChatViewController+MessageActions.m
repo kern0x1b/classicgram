@@ -1,5 +1,7 @@
 #import "TGChatViewController.h"
+#import "TGEmojiLabel.h"
 #import "TGDurationText.h"
+#import "TGRichTextRenderer.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
@@ -20,7 +22,8 @@
 #import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGMessageService.h"
-#import "TGLazyFramework.h"
+#import <EventKit/EventKit.h>
+#import <EventKitUI/EventKitUI.h>
 #import "TGSettingsService.h"
 
 @implementation TGChatViewController (MessageActions)
@@ -40,6 +43,7 @@
 	if (!path)
 		return;
 
+	[self anchorSheetToRow:path.row];
 	[self.table deselectRowAtIndexPath:path animated:NO];
 
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
@@ -49,7 +53,7 @@
 		NSString *held = nil;
 		TGRichTextLayout *layout = body.richLayout;
 		if (layout && !body.hidden) {
-			NSDictionary *link = [layout linkAtPoint:inBody
+			NSDictionary *link = [[TGRichTextRenderer rendererWithLayout:layout] linkAtPoint:inBody
 											  inRect:body.bounds];
 			if ([self presentEntityMenuForLink:link inRow:path.row atTablePoint:point])
 				return;
@@ -153,7 +157,7 @@
 					  if (!strongSelf)
 						  return;
 					  if (index == 0) {
-						  [strongSelf followTextTarget:@{@"mention" : username}];
+						  [strongSelf followTextTarget:@{@"mention" : username} anchorRect:strongSelf.sheetAnchorRect anchorView:strongSelf.view];
 					  } else if (index == 1) {
 						  [UIPasteboard generalPasteboard].string = mention;
 					  } else if (index == 2) {
@@ -164,7 +168,7 @@
 							  if (userId > 0) {
 								  [innerSelf openProfileForUserId:userId];
 							  } else {
-								  [innerSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+								  [innerSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 							  }
 						  }];
 					  }
@@ -212,7 +216,7 @@
 										  int64_t userId = user.identifier;
 										  if (!userId) {
 											  NSString *absent = TGStr_Chat_Context_Phone_NotOnTelegram();
-											  [innerSelf showAlertTitle:@"" message:absent];
+											  [innerSelf showAlertTitle:absent message:nil];
 											  return;
 										  }
 										  NSString *first = user.firstName;
@@ -223,7 +227,7 @@
 										  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:video];
 									  }];
 					  } else if (index == 3) {
-						  [strongSelf openLink:[@"tel:" stringByAppendingString:digits]];
+						  [strongSelf openLink:[@"tel:" stringByAppendingString:digits] anchorRect:CGRectZero anchorView:nil];
 					  } else if (index == 4) {
 						  [UIPasteboard generalPasteboard].string = number;
 					  }
@@ -248,12 +252,10 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						   text:(saved
-							   ? TGStr_Toast_ContactAdded()
-							   : TGStr_Toast_CouldNotSaveContact())
-						seconds:2
-					   onCommit:nil];
+		if (saved)
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
+		else
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveContact() message:nil];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }
@@ -302,49 +304,36 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 
 - (EKEventStore *)sharedEventStore {
 	if (!self.eventStore) {
-		Class storeClass = TGFrameworkClass(@"EventKit", @"EKEventStore");
-		if (!storeClass)
-			return nil;
-		self.eventStore = [[storeClass alloc] init];
+		self.eventStore = [[EKEventStore alloc] init];
 	}
 	return self.eventStore;
 }
 
 - (void)addToCalendarAtUnixTime:(NSTimeInterval)unixTime {
 	EKEventStore *store = [self sharedEventStore];
-	if (!store)
-		return;
 	__weak typeof(self) weakSelf = self;
 	void (^presentEditor)(void) = ^{
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		Class eventClass = TGFrameworkClass(@"EventKit", @"EKEvent");
-		Class editorClass = TGFrameworkClass(@"EventKitUI", @"EKEventEditViewController");
-		if (!eventClass || !editorClass)
-			return;
-		EKEvent *event = [eventClass eventWithEventStore:strongSelf.eventStore];
+		EKEvent *event = [EKEvent eventWithEventStore:strongSelf.eventStore];
 		event.startDate = [NSDate dateWithTimeIntervalSince1970:unixTime];
 		event.endDate = [NSDate dateWithTimeIntervalSince1970:unixTime + 3600];
 
-		EKEventEditViewController *editor = [[editorClass alloc] init];
+		EKEventEditViewController *editor = [[EKEventEditViewController alloc] init];
 		editor.eventStore = strongSelf.eventStore;
 		editor.event = event;
 		editor.editViewDelegate = strongSelf;
 		[strongSelf presentViewController:editor animated:YES completion:nil];
 	};
-	if ([store respondsToSelector:@selector(requestAccessToEntityType:completion:)]) {
-		[store requestAccessToEntityType:EKEntityTypeEvent completion:^(BOOL granted, NSError *error) {
-			dispatch_async(dispatch_get_main_queue(), ^{
-				TGChatViewController *strongSelf = weakSelf;
-				if (!strongSelf || !granted)
-					return;
-				presentEditor();
-			});
-		}];
-	} else {
-		presentEditor();
-	}
+	[store requestAccessToEntityType:EKEntityTypeEvent completion:^(BOOL granted, NSError *error) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf || !granted)
+				return;
+			presentEditor();
+		});
+	}];
 }
 
 - (void)eventEditViewController:(EKEventEditViewController *)controller
@@ -353,10 +342,9 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 }
 
 - (void)setReminderAtUnixTime:(NSTimeInterval)unixTime title:(NSString *)title {
-	NSDictionary *me = [TGSettingsService me];
-	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
+	int64_t savedMessagesChatId = [TGSettingsService me].identifier;
 	if (!savedMessagesChatId) {
-		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];
+		[self showAlertTitle:TGStr_Alert_Title_RemindersUnavailable() message:nil];
 		return;
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
@@ -369,9 +357,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  [strongSelf showAlertTitle:@""
-											  message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable())
-															 : TGStr_Conversation_DateReminderSet())];
+						  [strongSelf showAlertTitle:(error ? TGStr_Alert_Title_RemindersUnavailable() : TGStr_Conversation_DateReminderSet()) message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable()) : nil)];
 					  }];
 }
 

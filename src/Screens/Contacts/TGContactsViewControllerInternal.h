@@ -5,11 +5,13 @@
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGUserStatusDerivation.h"
+#import "TGEmptyStateView.h"
 #import "TDUser.h"
 #import "TDBirthdate.h"
 
 @class TDSticker;
-@class TGContactsProgressWindow;
+@class TGActionSheet;
+@class TGProgressHUD;
 @class TGContactRowData;
 @class TGTableRow;
 
@@ -26,7 +28,6 @@ extern NSString *const TGContactActionLink;
 NSUInteger TGContactPhotoCost(UIImage *image);
 BOOL TGContactsTabletLayout(void);
 BOOL TGContactsShowInDetailPane(UIViewController *sender, UIViewController *target);
-CGFloat TGContactsScreenWidth(void);
 UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
 NSString *TGContactSortKey(TDUser *u, BOOL byFirstName);
 NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
@@ -53,13 +54,11 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) NSMutableSet *emojiStatusIconsRequested;
 @property (nonatomic, strong) NSCache *emojiStatusImages;
 @property (nonatomic, strong) NSMutableSet *emojiStatusImagesRequested;
-@property (nonatomic, assign) NSInteger importedCount;
-@property (nonatomic, assign) BOOL importedCountKnown;
 @property (nonatomic, strong) TDUser *actionUser;
 @property (nonatomic, strong) NSString *actionBirthdate;
 @property (nonatomic, assign) BOOL actionSheetShown;
 @property (nonatomic, strong) NSMutableDictionary *birthdays;
-@property (nonatomic, strong) TGContactsProgressWindow *progress;
+@property (nonatomic, strong) TGProgressHUD *progress;
 @property (nonatomic, assign) BOOL importing;
 @property (nonatomic, copy) NSString *contactLink;
 @property (nonatomic, assign) NSInteger contactLinkExpiresIn;
@@ -70,23 +69,17 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) TDUser *actionUserDetails;
 @property (nonatomic, assign) BOOL actionBirthdateReady;
 @property (nonatomic, assign) BOOL actionUserDetailsReady;
-@property (nonatomic, strong) NSArray *actionKeys;
+@property (nonatomic, strong) TGActionSheet *contactActionSheet;
 @property (nonatomic, strong) NSArray *serverUsers;
 @property (nonatomic, copy) NSString *serverQuery;
-@property (nonatomic, strong) UIDatePicker *birthdayPicker;
-@property (nonatomic, strong) UIActionSheet *birthdaySheet;
-@property (nonatomic, strong) TDUser *birthdayUser;
 @property (nonatomic, strong) TDUser *phoneShareUser;
-@property (nonatomic, strong) TDUser *pendingDeleteUser;
 @property (nonatomic, assign) BOOL creatingChannel;
 @property (nonatomic, copy) NSString *myUsernameLink;
 @property (nonatomic, assign) BOOL sortByFirstName;
 @property (nonatomic, assign) BOOL displayFirstNameFirst;
 @property (nonatomic, assign) BOOL sortByLastSeen;
 @property (nonatomic, strong) UIBarButtonItem *addBarItem;
-@property (nonatomic, strong) UIView *emptyPlaceholder;
-@property (nonatomic, strong) UILabel *emptyTitleLabel;
-@property (nonatomic, strong) UILabel *emptyHelpLabel;
+@property (nonatomic, strong) TGEmptyStateView *emptyPlaceholder;
 @property (nonatomic, strong) id userStatusChangedObserverToken;
 @property (nonatomic, strong) id addressBookOrderMayHaveChangedObserverToken;
 @property (nonatomic, strong) id contactsDidChangeObserverToken;
@@ -130,6 +123,8 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @interface TGContactsViewController (TableView)
 
 - (TDUser *)userAtIndexPath:(NSIndexPath *)indexPath;
+- (CGRect)rectForUserRow:(TDUser *)user;
+- (void)presentSheet:(UIActionSheet *)sheet forUserRow:(TDUser *)u;
 
 @end
 
@@ -200,7 +195,6 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 - (void)reloadContactLink;
 - (void)contactLinkTapped;
 - (void)presentSheet:(UIActionSheet *)sheet;
-- (void)handleLinkSheetAtIndex:(NSInteger)index;
 
 @end
 
@@ -208,6 +202,7 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 
 - (NSString *)birthdayTextFrom:(TDBirthdate *)birthdate;
 - (void)showBirthdayPickerForUser:(TDUser *)u;
+- (void)sendBirthdaySuggestionToUser:(TDUser *)u date:(NSDate *)date;
 
 @end
 

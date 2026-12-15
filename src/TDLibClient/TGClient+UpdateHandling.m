@@ -1,5 +1,10 @@
 #import "TGChatDerivation.h"
+#import "TGMessagePresentation.h"
+#import "TGReactionModels.h"
+#import "TGPendingFunction.h"
 #import "TGStrings.h"
+#import "TDRuntime.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TDObject+Decode.h"
 #import "TGClient+SavedMessages.h"
@@ -21,14 +26,14 @@
 #import "TGFlattenChatState.h"
 #import "TGTDLibInt64.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGChatActionPhraseComposer.h"
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatList.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Reactions.h"
+#import "TGReactionService.h"
+#import "TGAccountStorageLocation.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Bots.h"
 #import "TGClient+Contacts.h"
@@ -45,16 +50,9 @@
 #import "TGClient+Premium.h"
 #import "TGClient+TDSenders.h"
 #import "TGFlattenContext.h"
-#import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
 #import "TGDatabaseEncryptionKey.h"
 #import "TGAccountManager.h"
-#import "TGRemoteImageView.h"
-#import "AppDelegate.h"
-#import "TGAppSettingsBackground.h"
-#import "TGTheme.h"
-#import <UIKit/UIKit.h>
+#import "TGPerfLogging.h"
 #import "TGBase64.h"
 #import "TGUpdateRoutes.h"
 #import "TDLib.h"
@@ -63,135 +61,8 @@
 
 static const NSTimeInterval kRequestSweepInterval = 30.0;
 
-static void TGPostChatAction(TGClient *client, int64_t chatId, int64_t topicId, NSString *action) {
-	[TGChatActionDidChange postObject:client chatId:chatId topicId:topicId text:action];
-}
-
 static void TGPostForumTopicChange(TGClient *client, int64_t chatId, int32_t topicId) {
 	[TGForumTopicDidChange postObject:client chatId:chatId topicId:topicId];
-}
-
-static int64_t TGChatActionSenderId(TDMessageSender *sender) {
-	if (sender.kind == TDMessageSenderKindMessageSenderUser)
-		return ((TDMessageSenderUser *)sender).userId;
-	if (sender.kind == TDMessageSenderKindMessageSenderChat)
-		return ((TDMessageSenderChat *)sender).chatId;
-	return 0;
-}
-
-static BOOL TGChatActionSenderIsChat(TDMessageSender *sender) {
-	return sender.kind == TDMessageSenderKindMessageSenderChat;
-}
-
-static int64_t TGChatActionTopicId(TDMessageTopic *topic) {
-	if (topic.kind == TDMessageTopicKindMessageTopicForum)
-		return ((TDMessageTopicForum *)topic).forumTopicId;
-	if (topic.kind == TDMessageTopicKindMessageTopicThread)
-		return ((TDMessageTopicThread *)topic).messageThreadId;
-	if (topic.kind == TDMessageTopicKindMessageTopicDirectMessages)
-		return ((TDMessageTopicDirectMessages *)topic).directMessagesChatTopicId;
-	if (topic.kind == TDMessageTopicKindMessageTopicSavedMessages)
-		return ((TDMessageTopicSavedMessages *)topic).savedMessagesTopicId;
-	return 0;
-}
-
-static NSString *TGChatActionBarePhraseForKind(TDChatAction *action) {
-	TDChatActionKind kind = action.kind;
-	if (kind == TDChatActionKindChatActionTyping)
-		return TGChatActionTypingVerb();
-	if (kind == TDChatActionKindChatActionRecordingVoiceNote)
-		return TGStr_Chat_RecordingAudioVerb();
-	if (kind == TDChatActionKindChatActionRecordingVideoNote ||
-		kind == TDChatActionKindChatActionRecordingVideo)
-		return TGStr_Chat_RecordingVideoVerb();
-	if (kind == TDChatActionKindChatActionUploadingPhoto)
-		return TGStr_Chat_UploadingPhotoVerb();
-	if (kind == TDChatActionKindChatActionUploadingDocument || kind == TDChatActionKindChatActionUploadingVideo ||
-		kind == TDChatActionKindChatActionUploadingVideoNote || kind == TDChatActionKindChatActionUploadingVoiceNote)
-		return TGStr_Chat_UploadingFileVerb();
-	if (kind == TDChatActionKindChatActionChoosingSticker)
-		return TGStr_Chat_ChoosingStickerVerb();
-	if (kind == TDChatActionKindChatActionChoosingLocation)
-		return TGStr_Chat_ChoosingLocationVerb();
-	if (kind == TDChatActionKindChatActionChoosingContact)
-		return TGStr_Chat_ChoosingContactVerb();
-	if (kind == TDChatActionKindChatActionStartPlayingGame)
-		return TGStr_Chat_PlayingGameVerb();
-	if (kind == TDChatActionKindChatActionWatchingAnimations)
-		return TGStr_Chat_WatchingAnimationsVerb();
-	return nil;
-}
-
-static NSArray *TGChatActionSortedSenderKeys(NSDictionary *actionsBySender) {
-	return [actionsBySender.allKeys sortedArrayUsingComparator:
-			^NSComparisonResult(NSNumber *a, NSNumber *b) {
-				double ta = [actionsBySender[a][@"timestamp"] doubleValue];
-				double tb = [actionsBySender[b][@"timestamp"] doubleValue];
-				if (ta != tb)
-					return ta < tb ? NSOrderedAscending : NSOrderedDescending;
-				return [a compare:b];
-			}];
-}
-
-static NSDictionary *TGChatActionFlattenTopics(NSDictionary *actionsByTopic) {
-	if (!actionsByTopic.count)
-		return nil;
-	NSMutableDictionary *flat = [NSMutableDictionary dictionary];
-	for (NSDictionary *topicActions in actionsByTopic.allValues) {
-		for (NSNumber *senderKey in topicActions) {
-			NSDictionary *entry = topicActions[senderKey];
-			NSDictionary *existing = flat[senderKey];
-			double timestamp = [entry[@"timestamp"] doubleValue];
-			double existingTimestamp = [existing[@"timestamp"] doubleValue];
-			if (!existing || timestamp >= existingTimestamp)
-				flat[senderKey] = entry;
-		}
-	}
-	return flat;
-}
-
-static NSString *TGChatActionSenderName(TGClient *client, int64_t senderId, BOOL isChat) {
-	if (isChat) {
-		NSString *title = [client chatForId:senderId].title;
-		return [title isKindOfClass:NSString.class] ? title : @"";
-	}
-	return [client nameForUserId:senderId];
-}
-
-static NSString *TGChatActionDisplayPhrase(TGClient *client, BOOL isGroup, NSDictionary *actionsBySender) {
-	if (!actionsBySender.count)
-		return @"";
-
-	NSArray *senderKeys = TGChatActionSortedSenderKeys(actionsBySender);
-	NSDictionary *firstEntry = actionsBySender[senderKeys.firstObject];
-
-	if (!isGroup)
-		return firstEntry[@"phrase"] ?: @"";
-
-	NSUInteger neededNames = MIN(senderKeys.count, (NSUInteger)2);
-	NSMutableArray *displayNames = [NSMutableArray arrayWithCapacity:neededNames];
-	for (NSUInteger i = 0; i < neededNames; i++) {
-		NSNumber *key = senderKeys[i];
-		NSDictionary *entry = actionsBySender[key];
-		int64_t senderId = [key longLongValue];
-		BOOL isChat = [entry[@"isChat"] boolValue];
-		NSString *name = TGChatActionSenderName(client, senderId, isChat);
-		if (name.length) {
-			[displayNames addObject:name];
-			continue;
-		}
-		if (!isChat)
-			[client ensureUserNameForChatList:senderId];
-		if (senderKeys.count == 1)
-			return firstEntry[@"phrase"] ?: @"";
-		return TGStr_Chat_TypingMultipleUsers((NSInteger)senderKeys.count);
-	}
-
-	NSMutableArray *allPhrases = [NSMutableArray arrayWithCapacity:senderKeys.count];
-	for (NSNumber *key in senderKeys)
-		[allPhrases addObject:actionsBySender[key][@"phrase"] ?: @""];
-
-	return TGComposeChatActionDisplayPhrase(displayNames, allPhrases);
 }
 
 static void TGPostMessageChange(TGClient *client, int64_t chatId, TGMessagePresentation *message, int64_t deletedId) {
@@ -211,7 +82,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		return;
 	NSArray *entries = [self.pendingRequests allValues];
 	[self.pendingRequests removeAllObjects];
-	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: @"request abandoned"].jsonRepresentation;
+	NSDictionary *error = [[TDError alloc] initWithCode:500 message:reason ?: TGStr_Request_Abandoned()].jsonRepresentation;
 	for (NSDictionary *entry in entries) {
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion)
@@ -278,8 +149,8 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
-		NSString *rtype = [obj[@"@type"] isKindOfClass:NSString.class] ? obj[@"@type"] : @"?";
-		BOOL isResponse = [obj[@"@extra"] isKindOfClass:NSString.class];
+		NSString *rtype = TDTypeNameOf(obj) ?: @"?";
+		BOOL isResponse = TDExtraOf(obj) != nil;
 		NSString *key = isResponse ? [rtype stringByAppendingString:@" (response)"] : rtype;
 		[self.bridgeCountsLock lock];
 		NSNumber *n = self.bridgeRecvCounts[key];
@@ -287,8 +158,8 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 		[self.bridgeCountsLock unlock];
 	}
 
-	NSString *extra = obj[@"@extra"];
-	if ([extra isKindOfClass:NSString.class]) {
+	NSString *extra = TDExtraOf(obj);
+	if (extra) {
 		NSDictionary *entry = self.pendingRequests[extra];
 		void (^completion)(NSDictionary *) = entry[@"block"];
 		if (completion) {
@@ -298,7 +169,7 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			return;
 		}
 	}
-	NSString *type = obj[@"@type"];
+	NSString *type = TDTypeNameOf(obj);
 
 	static NSMutableSet *seen = nil;
 	if (!seen)
@@ -310,9 +181,14 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 
 	TDUpdateKind kind = TDUpdateKindForTypeName(type);
 	if (kind != TDUpdateKindUnknown) {
+		TGUpdateGroup group = TGUpdateGroupForKind(kind);
+		if (group == TGUpdateGroupIgnored) {
+			[self dispatchUpdate:obj typed:nil group:group];
+			return;
+		}
 		TDUpdate *update = prepared ? preparedUpdate : [TDUpdate decodeJSON:obj source:TGDecodeSourceUpdate];
 		if (update)
-			[self dispatchUpdate:obj typed:update group:TGUpdateGroupForKind(kind)];
+			[self dispatchUpdate:obj typed:update group:group];
 		return;
 	}
 	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;
@@ -322,9 +198,9 @@ static void TGPostNotificationUpdate(TDUpdate *update) {
 			[self handleErrorObject:error];
 		return;
 	}
-	if (target == TDUser.class && obj[@"phone_number"]) {
+	if (target == TDUser.class) {
 		TDUser *user = [TDUser decodeJSON:obj source:TGDecodeSourceUpdate];
-		if (user)
+		if (user.phoneNumber.length)
 			[self handleMeUser:user];
 	}
 }
@@ -371,21 +247,19 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 	TDUpdateDefaultBackground *update = (TDUpdateDefaultBackground *)typed;
 	BOOL forDarkTheme = update.forDarkTheme;
 	TDBackground *background = update.background;
-	if (!forDarkTheme) {
-		BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
-		[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
-	}
+	if (!forDarkTheme)
+		[TGDefaultBackgroundDidChange postObject:nil background:background];
 	[TGChatBackgroundDidChange postObject:nil chatId:nil];
 }
 
 - (void)dispatchChatMessageSenderUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
 	[self applyChatUpdate:typed];
-	NSNumber *senderChatId = obj[@"chat_id"];
+	TDUpdateChatMessageSender *update = (TDUpdateChatMessageSender *)typed;
 	int64_t senderId = 0;
 	BOOL isChat = NO;
-	[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
-	if (senderChatId)
-		[TGChatMessageSenderDidChange postObject:senderChatId chatId:senderChatId.longLongValue senderId:senderId isChat:isChat];
+	[self parseMessageSender:update.messageSenderId senderId:&senderId isChat:&isChat];
+	if (update.chatId)
+		[TGChatMessageSenderDidChange postObject:@(update.chatId) chatId:update.chatId senderId:senderId isChat:isChat];
 }
 
 - (void)dispatchRecentStickersUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -401,12 +275,9 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchAvailableMessageEffectsUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	NSArray *reactionIds = obj[@"reaction_effect_ids"];
-	NSArray *stickerIds = obj[@"sticker_effect_ids"];
-	self.availableEffectReactionIds =
-		[reactionIds isKindOfClass:NSArray.class] ? reactionIds : @[];
-	self.availableEffectStickerIds =
-		[stickerIds isKindOfClass:NSArray.class] ? stickerIds : @[];
+	TDUpdateAvailableMessageEffects *update = (TDUpdateAvailableMessageEffects *)typed;
+	self.availableEffectReactionIds = update.reactionEffectIds;
+	self.availableEffectStickerIds = update.stickerEffectIds;
 }
 
 - (void)dispatchTextCompositionStylesUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -419,7 +290,6 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 		[styles addObject:@{@"name" : name, @"title" : title}];
 	}
 	self.textCompositionStyles = styles;
-	[TGAiWritingStylesDidChange postObject:nil];
 }
 
 - (void)dispatchChatMemberUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -460,12 +330,7 @@ void TGUpdateSetDispatchProbe(void (^probe)(TGUpdateGroup group)) {
 }
 
 - (void)dispatchCallSignalingDataUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
-	TDUpdateNewCallSignalingData *signaling = (TDUpdateNewCallSignalingData *)typed;
-	int32_t callId = signaling.callId;
-	if (callId != [TGCall shared].callId)
-		return;
-	NSData *data = signaling.data;
-	[[TGCall shared] handleSignalingData:data];
+	[TGClientCallSignalingReceived postObject:self update:(TDUpdateNewCallSignalingData *)typed];
 }
 
 - (void)dispatchGroupCallUpdate:(NSDictionary *)obj typed:(TDUpdate *)typed {
@@ -554,15 +419,8 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleMeUser:(TDUser *)user {
-	self.me = @{
-		@"id" : @(user.identifier),
-		@"first_name" : user.firstName,
-		@"last_name" : user.lastName,
-		@"username" : TGActiveUsername(user) ?: @"",
-		@"phone" : user.phoneNumber,
-		@"is_premium" : @(user.isPremium),
-	};
-	NSLog(@"TGClient: signed in as user %@", self.me[@"id"]);
+	self.me = user;
+	NSLog(@"TGClient: signed in as user %lld", (long long)user.identifier);
 	[[TGAccountManager shared] rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
@@ -622,7 +480,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleUpdateUser:(TDUpdateUser *)update {
-	NSString *name = TGUserDisplayName(update.user.rawJSON);
+	NSString *name = TGUserDisplayName(update.user);
 	BOOL contactStatusChanged = NO;
 	if (update.user) {
 		[self capUserRegistriesIfNeeded];
@@ -634,7 +492,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
 		[self cacheProfilePhoto:user];
-		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
+		if (self.me && self.me.identifier == user.identifier)
 			[self handleMeUser:user];
 	}
 
@@ -655,14 +513,14 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 		chatId:update.chatId
 		messageId:update.messageId
 		chips:chips
-		reactions:[TGClient reactionSummaryFromChips:chips]
+		reactions:[TGReactionChip summaryOfChips:chips]
 		views:update.interactionInfo.viewCount];
 }
 
 - (void)handleUpdateNewMessage:(TDUpdateNewMessage *)update {
 	TDMessage *message = update.message;
 	if (message)
-		TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], 0);
+		TGPostMessageChange(self, message.chatId, [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()], 0);
 }
 
 - (void)handleUpdateMessageSent:(TDUpdate *)update {
@@ -677,7 +535,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 	}
 	if (!message)
 		return;
-	TGPostMessageChange(self, message.chatId, [TGClient presentationOfMessage:message], oldId);
+	TGPostMessageChange(self, message.chatId, [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()], oldId);
 }
 
 static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messageId) {
@@ -977,10 +835,9 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 
 	self.connectionState = state;
 	if (state == TGConnectionStateReady)
-		[[TGBackgroundSession shared] noteConnectionReady];
+		[TGClientConnectionReady postObject:nil];
 
-	NSString *broadcastTitle = [self connectionStateTitleForState:state];
-	[TGConnectionStateDidChange postObject:self state:(int32_t)state title:broadcastTitle];
+	[self publishConnectionState];
 }
 
 - (TGFileState *)knownStateOfFile:(long long)fileId {
@@ -1032,123 +889,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 	TGPerfSlowFinish(@"updateFile", slowStart);
 }
 
-- (void)handleUpdateChatAction:(TDUpdateChatAction *)update {
-	NSString *phrase = TGChatActionBarePhraseForKind(update.action);
-
-	int64_t actingChat = update.chatId;
-	int64_t topicId = TGChatActionTopicId(update.topicId);
-	int64_t senderId = TGChatActionSenderId(update.senderId);
-	BOOL senderIsChat = TGChatActionSenderIsChat(update.senderId);
-	NSNumber *chatKey = @(actingChat);
-	NSNumber *topicKey = @(topicId);
-	NSNumber *senderKey = @(senderId);
-
-	NSMutableDictionary *chatTimers = self.chatActionTimers[chatKey];
-	NSMutableDictionary *topicTimers = chatTimers[topicKey];
-	[(NSTimer *)topicTimers[senderKey] invalidate];
-	[topicTimers removeObjectForKey:senderKey];
-	if (!topicTimers.count)
-		[chatTimers removeObjectForKey:topicKey];
-
-	NSMutableDictionary *acting = self.chatActionsByChatId[chatKey];
-	if (!acting && phrase.length) {
-		acting = [NSMutableDictionary dictionary];
-		self.chatActionsByChatId[chatKey] = acting;
-	}
-	NSMutableDictionary *actionsByTopic = acting[@"actionsByTopic"];
-	NSMutableDictionary *topicActions = actionsByTopic[topicKey];
-	if (phrase.length) {
-		if (!actionsByTopic) {
-			actionsByTopic = [NSMutableDictionary dictionary];
-			acting[@"actionsByTopic"] = actionsByTopic;
-		}
-		if (!topicActions) {
-			topicActions = [NSMutableDictionary dictionary];
-			actionsByTopic[topicKey] = topicActions;
-		}
-		topicActions[senderKey] = @{
-			@"phrase" : phrase,
-			@"timestamp" : @([NSDate timeIntervalSinceReferenceDate]),
-			@"isChat" : @(senderIsChat),
-		};
-	} else if (topicActions) {
-		[topicActions removeObjectForKey:senderKey];
-		if (!topicActions.count) {
-			[actionsByTopic removeObjectForKey:topicKey];
-			if (!actionsByTopic.count)
-				[acting removeObjectForKey:@"actionsByTopic"];
-		}
-	}
-
-	NSString *displayPhrase = phrase;
-	if (acting) {
-		BOOL isGroup = TGChatIsGroup([self chatForId:actingChat]);
-		displayPhrase = TGChatActionDisplayPhrase(self, isGroup, acting[@"actionsByTopic"][topicKey]);
-		acting[@"action"] = TGChatActionDisplayPhrase(self, isGroup, TGChatActionFlattenTopics(acting[@"actionsByTopic"]));
-		[self rebuildChats];
-	}
-	TGPostChatAction(self, actingChat, topicId, displayPhrase.length ? displayPhrase : nil);
-
-	if (phrase.length) {
-		if (!chatTimers) {
-			chatTimers = [NSMutableDictionary dictionary];
-			self.chatActionTimers[chatKey] = chatTimers;
-		}
-		if (!topicTimers) {
-			topicTimers = [NSMutableDictionary dictionary];
-			chatTimers[topicKey] = topicTimers;
-		}
-		NSTimer *timer = [NSTimer scheduledTimerWithTimeInterval:6.0
-														  target:self
-														selector:@selector(expireChatActionTimer:)
-														userInfo:@{@"chatKey" : chatKey, @"topicKey" : topicKey, @"senderKey" : senderKey}
-														 repeats:NO];
-		topicTimers[senderKey] = timer;
-	}
-}
-
-- (void)invalidateAllChatActionTimers {
-	for (NSMutableDictionary *chatTimers in self.chatActionTimers.allValues)
-		for (NSMutableDictionary *topicTimers in chatTimers.allValues)
-			for (NSTimer *timer in topicTimers.allValues)
-				[timer invalidate];
-	[self.chatActionTimers removeAllObjects];
-}
-
-- (void)expireChatActionTimer:(NSTimer *)timer {
-	NSDictionary *timerInfo = timer.userInfo;
-	NSNumber *chatKey = timerInfo[@"chatKey"];
-	NSNumber *topicKey = timerInfo[@"topicKey"];
-	NSNumber *senderKey = timerInfo[@"senderKey"];
-
-	NSMutableDictionary *chatTimers = self.chatActionTimers[chatKey];
-	NSMutableDictionary *topicTimers = chatTimers[topicKey];
-	[topicTimers removeObjectForKey:senderKey];
-	if (!topicTimers.count)
-		[chatTimers removeObjectForKey:topicKey];
-	if (!chatTimers.count)
-		[self.chatActionTimers removeObjectForKey:chatKey];
-
-	NSMutableDictionary *acting = self.chatActionsByChatId[chatKey];
-	NSMutableDictionary *actionsByTopic = acting[@"actionsByTopic"];
-	NSMutableDictionary *topicActions = actionsByTopic[topicKey];
-	[topicActions removeObjectForKey:senderKey];
-	if (!topicActions.count) {
-		[actionsByTopic removeObjectForKey:topicKey];
-		if (!actionsByTopic.count)
-			[acting removeObjectForKey:@"actionsByTopic"];
-	}
-
-	NSString *displayPhrase = @"";
-	if (acting) {
-		BOOL isGroup = TGChatIsGroup([self chatForId:chatKey.longLongValue]);
-		displayPhrase = TGChatActionDisplayPhrase(self, isGroup, acting[@"actionsByTopic"][topicKey]);
-		acting[@"action"] = TGChatActionDisplayPhrase(self, isGroup, TGChatActionFlattenTopics(acting[@"actionsByTopic"]));
-		[self rebuildChats];
-	}
-	TGPostChatAction(self, [chatKey longLongValue], [topicKey longLongValue], displayPhrase.length ? displayPhrase : nil);
-}
-
 - (void)handleUpdateSupergroup:(TDUpdateSupergroup *)update {
 	if (!update.supergroup.identifier)
 		return;
@@ -1188,22 +928,17 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 }
 
 - (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDChatFolderInfo *folder in update.chatFolders) {
-		[out addObject:@{@"id" : @(folder.identifier),
-			@"title" : folder.name.text.text ?: @""}];
-	}
-	self.folders = out;
+	self.folders = update.chatFolders;
 	self.folderTagsEnabled = update.areTagsEnabled;
 	self.mainChatListPosition = update.mainChatListPosition;
-	NSLog(@"TGClient: %lu folders", (unsigned long)out.count);
+	NSLog(@"TGClient: %lu folders", (unsigned long)self.folders.count);
 	[self saveCachedFolders];
 	[self refreshFolderTagDefinitions];
 }
 
 - (void)handleErrorObject:(TDError *)error {
 	NSLog(@"TGClient: ERROR code=%d msg=%@", error.code, error.message);
-	if (error.code == 404)
+	if (error.code == TGTDLibErrorCodeNotFound)
 		return;
 	NSLog(@"TGClient: error: %@", error.rawJSON);
 	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError(error.code, error.message);
@@ -1216,13 +951,15 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		self.authState != TGAuthStateWaitPassword &&
 		self.authState != TGAuthStateWaitRegistration)
 		return;
-	[TGClientError postObject:self message:TGAuthErrorMessage(error.message) resetsLocalData:NO];
+	[TGClientError postObject:self title:TGStr_Alert_Title_CouldNotSignIn() message:TGAuthErrorMessage(error.message) resetsLocalData:NO];
 }
 
 - (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
+	BOOL resets = error == TGDatabaseEncryptionKeyErrorWrongKey;
 	[TGClientError postObject:self
+		title:resets ? TGStr_Alert_Title_ResetLocalData() : TGStr_Alert_Title_CouldNotUnlockData()
 		message:TGDatabaseEncryptionKeyErrorMessage(error)
-		resetsLocalData:(error == TGDatabaseEncryptionKeyErrorWrongKey)];
+		resetsLocalData:resets];
 }
 
 - (void)handleAuthState:(TDAuthorizationState *)state {
@@ -1250,7 +987,7 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 			NSString *message = supportEmail.length
 				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
 				: TGStr_Login_PremiumPurchaseRequired();
-			[TGClientError postObject:self message:message resetsLocalData:NO];
+			[TGClientError postObject:self title:TGStr_Alert_Title_CouldNotSignIn() message:message resetsLocalData:NO];
 			[self tdLogOutWithCompletion:nil];
 			return;
 		}
@@ -1272,7 +1009,6 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 			s = TGAuthStateWaitPassword;
 			TDAuthorizationStateWaitPassword *password = (TDAuthorizationStateWaitPassword *)state;
 			self.pendingPasswordHint = password.passwordHint;
-			self.pendingHasRecoveryEmail = password.hasRecoveryEmailAddress;
 			self.pendingRecoveryEmailPattern = password.recoveryEmailAddressPattern;
 			break;
 		}
@@ -1321,10 +1057,10 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		[TGPreferences flush];
 		self.me = nil;
 		[self clearCachedChats];
-		if (![TGAccountManager shared].addingAccount)
-			[TGDiskCache clearImages];
-		[TGRemoteImageView tgPurgeMemoryCache];
-		[self invalidateAllChatActionTimers];
+		[self.accountStorage clearImageCacheUnlessAddingAccount];
+		[TGRemoteImageMemoryPurgeRequested postObject:nil];
+		[TGClientDidLogOut postObject:nil];
+		[TGChatActionsReset postObject:nil];
 		[self.chatsById removeAllObjects];
 		[self.chatsConfirmedByServer removeAllObjects];
 		[self rebuildChats];
@@ -1337,13 +1073,14 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 - (void)flushPreInitRequests {
 	NSArray *held = self.preInitRequests;
 	self.preInitRequests = nil;
-	for (NSDictionary *request in held)
-		[self send:request];
+	for (TGPendingFunction *pending in held)
+		[self dispatchFunction:pending.function extra:pending.extra];
 }
 
 - (void)sendTdlibParameters {
-	NSString *scope = [TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot];
-	NSString *db = [TGDiskCache databaseDirectory];
+	TGAccountStorageLocation *location = [self.accountStorage currentAccountStorageLocation];
+	NSString *scope = location.scope;
+	NSString *db = location.databaseDirectory;
 
 	int SETUP_API_ID(apiId) char *SETUP_API_HASH(apiHash)
 
@@ -1374,8 +1111,8 @@ static void TGMessageUpdateIds(TDUpdate *update, int64_t *chatId, int64_t *messa
 		deviceModel:dev.model ?: @"iPhone"
 		systemVersion:dev.systemVersion ?: @"7.1.2"
 		applicationVersion:@"1.16.48"];
-	[self sendUnguarded:[parameters jsonRepresentation]];
-	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]].jsonRepresentation];
+	[self sendUnguarded:parameters];
+	[self sendUnguarded:[[TDSetOption alloc] initWithName:@"localization_target" value:[[TDOptionValueString alloc] initWithValue:@"ios"]]];
 }
 
 @end

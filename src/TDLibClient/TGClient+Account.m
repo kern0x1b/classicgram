@@ -1,4 +1,5 @@
 #import "TGClient+Private.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatState.h"
@@ -11,7 +12,6 @@
 #import "TGFloodWaitMessage.h"
 #import "TGNetworkDerivation.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGInternalLinkUsername.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -21,7 +21,7 @@ static TDError *TGAccountFailure(NSString *message) {
 }
 
 static NSInteger TGAccountRetrySeconds(TDError *error) {
-	if (error.code != 429)
+	if (error.code != TGTDLibErrorCodeFlood)
 		return -1;
 	return TGFloodWaitSecondsFromMessage(error.message);
 }
@@ -74,7 +74,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationRequired = parameters != nil;
 	self.ageVerificationMinAge = parameters.minAge;
 	self.ageVerificationBotUsername = parameters.verificationBotUsername;
-	self.ageVerificationCountry = parameters.country;
 	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 
@@ -82,7 +81,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationRequired = NO;
 	self.ageVerificationMinAge = 0;
 	self.ageVerificationBotUsername = nil;
-	self.ageVerificationCountry = nil;
 	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 

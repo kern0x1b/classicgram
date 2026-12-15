@@ -7,6 +7,11 @@
 @property (nonatomic, assign) BOOL unknownObject;
 @end
 
+@interface TDObject ()
++ (BOOL)isAbstract;
+- (instancetype)initWithUnknownJSON:(NSDictionary *)json;
+@end
+
 @implementation TDObject
 
 + (BOOL)isAbstract {
@@ -26,6 +31,17 @@
 	if (![self isAbstract])
 		return nil;
 	return [[self alloc] initWithUnknownJSON:json];
+}
+
++ (NSString *)tdTypeName {
+	return nil;
+}
+
+- (instancetype)init {
+	NSString *name = [[self class] tdTypeName];
+	if (!name)
+		return [super init];
+	return [self initWithJSON:@{@"@type": name}];
 }
 
 - (instancetype)initWithJSON:(NSDictionary *)json {

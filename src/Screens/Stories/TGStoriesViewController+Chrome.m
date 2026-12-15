@@ -1,7 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -10,12 +9,9 @@
 #import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
-#import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
-#import "TGStoryTextViewController.h"
 
 #import "TGStoryContactPicker.h"
 #import "TGStoryViewersViewController.h"
@@ -23,7 +19,6 @@
 
 #import "TGStoryPage.h"
 #import "TGStoryPostOptions.h"
-#import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 
@@ -248,7 +243,7 @@
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)
 		return;
-	[self confirmDeleteStoryId:storyId];
+	[self confirmDeleteStoryId:storyId fromView:_deleteButton];
 }
 
 - (UIButton *)footerButtonWithTitle:(NSString *)title action:(SEL)action {

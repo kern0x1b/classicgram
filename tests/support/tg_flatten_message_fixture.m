@@ -1,4 +1,5 @@
 #import "TDChat.h"
+#import "TGReactionModels.h"
 #import "TDFixtures.h"
 #import "tg_flatten_message_fixture.h"
 #import "TGFlattenValues.h"
@@ -55,11 +56,12 @@ TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
 
 + (TGMessageItem *)itemFromFlatMessage:(NSDictionary *)flat
 								chatId:(int64_t)chatId
-					   reuseIdentifier:(NSString *)reuseIdentifier
+					   cellKind:(TGBubbleCellKind)cellKind
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
 	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()] chatId:chatId
-					  reuseIdentifier:reuseIdentifier
+						   cellKind:cellKind
+						   cellClass:[NSObject class]
 						 albumMembers:albumMembers
 							 resolved:resolved];
 }
@@ -108,7 +110,7 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
 	return context;
 }

@@ -90,16 +90,6 @@ static NSString *TGDiskCacheLibrarySubdirectory(NSSearchPathDirectory which,
 	return path;
 }
 
-static NSString *TGDiskCacheImageDirectory(void) {
-	static NSString *dir = nil;
-	static dispatch_once_t once;
-	dispatch_once(&once, ^{
-		dir = TGDiskCacheLibrarySubdirectory(NSCachesDirectory, @"TGImageCache",
-			TGDiskCacheProtection());
-	});
-	return dir;
-}
-
 static NSString *TGDiskCacheStateDirectory(void) {
 	static NSString *dir = nil;
 	static dispatch_once_t once;
@@ -122,6 +112,26 @@ static NSString *TGDiskCacheSafeName(NSString *key) {
 			[out appendFormat:@"%%%04X", (unsigned int)c];
 	}
 	return out;
+}
+
+static NSString *TGDiskCacheImageDirectory(void) {
+	NSString *scope = gTGDiskCacheAccountScope ?: @"";
+	static NSMutableDictionary *directories = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		directories = [NSMutableDictionary dictionary];
+	});
+	@synchronized(directories) {
+		NSString *dir = directories[scope];
+		if (!dir) {
+			NSString *name = scope.length
+				? [@"TGImageCache-" stringByAppendingString:TGDiskCacheSafeName(scope)]
+				: @"TGImageCache";
+			dir = TGDiskCacheLibrarySubdirectory(NSCachesDirectory, name, TGDiskCacheProtection());
+			directories[scope] = dir;
+		}
+		return dir;
+	}
 }
 
 static NSString *TGDiskCacheImagePath(NSString *key) {
@@ -189,6 +199,12 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 			   written:(NSUInteger)written;
 @end
 
+@interface TGDiskCache ()
++ (void)protectPath:(NSString *)path;
++ (void)applyProtection:(NSString *)protection toPath:(NSString *)path;
++ (void)applyProtection:(NSString *)protection toTreeAtPath:(NSString *)path;
+@end
+
 @implementation TGDiskCache
 
 + (void)setAccountScope:(NSString *)scope {
@@ -196,6 +212,10 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 	if (next == gTGDiskCacheAccountScope || [next isEqualToString:gTGDiskCacheAccountScope])
 		return;
 	gTGDiskCacheAccountScope = next;
+	NSMutableDictionary *table = TGDiskCacheAccessTable();
+	@synchronized(table) {
+		[table removeAllObjects];
+	}
 	NSLog(@"TGDiskCache: account scope is now %@", next ?: @"primary");
 	[TGDiskCacheAccountScopeChanged postObject:nil];
 }

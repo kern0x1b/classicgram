@@ -7,13 +7,13 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGMessageService.h"
-#import "TGActionSheetIndexBuilder.h"
+#import "TGLiveLocationService.h"
 #import "TGActionSheet.h"
 
 @implementation TGChatViewController (Location)
 
 - (void)showLocationOptions {
-	BOOL liveActive = self.liveLocationMessageId != 0;
+	BOOL liveActive = [[TGLiveLocationService shared] activeMessageIdInChat:self.chatId] != 0;
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (!liveActive)
 		[otherTitles addObject:TGStr_Map_SendMyCurrentLocation()];
@@ -23,17 +23,15 @@
 		[otherTitles addObject:TGStr_Map_ShareLiveLocation()];
 	if (!liveActive)
 		[otherTitles addObject:TGStr_Map_SendThisPlace()];
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Attachment_Location()
-					  delegate:self
-				   otherTitles:otherTitles
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	sheet.tag = kLocationSheetTag;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in otherTitles) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runLocationOption:title];
+		}]];
+	}
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Attachment_Location() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runLocationOption:(NSString *)chosen {
@@ -53,41 +51,33 @@
 	}
 	if ([chosen isEqualToString:TGStr_Map_SendThisPlace()]) {
 		[self prefetchVenueLocation];
-		UIAlertView *ask =
-			[[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
-									   message:TGStr_Chat_ItsName()
-									  delegate:self
-							 cancelButtonTitle:TGStr_Common_Cancel()
-							 otherButtonTitles:TGStr_Common_Next(), nil];
-		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-			ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		ask.tag = kVenueTitleAlertTag;
+		__block __weak TGAlertView *weakAlert = nil;
+		__weak typeof(self) weakSelf = self;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
+													  message:TGStr_Chat_ItsName()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_Common_Next()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleVenueTitleAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
+		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 		[ask show];
 	}
 }
 
 - (void)stopSharingLiveLocation {
-	if (!self.liveLocationMessageId)
-		return;
-	int64_t messageId = self.liveLocationMessageId;
 	int64_t chatId = self.chatId;
+	if (![[TGLiveLocationService shared] activeMessageIdInChat:chatId])
+		return;
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService stopLiveLocationWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
+	[[TGLiveLocationService shared] stopSharingInChat:chatId completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Map_StopLiveLocationFailed()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Map_StopLiveLocationFailed() message:nil];
 			return;
-		}
-		if (strongSelf.liveLocationMessageId == messageId) {
-			strongSelf.liveLocationMessageId = 0;
-			strongSelf.locationMode = nil;
-			[strongSelf stopLiveLocationTrackingCleanup];
-			[strongSelf refreshLiveLocationTimerState];
 		}
 		[strongSelf reload];
 	}];

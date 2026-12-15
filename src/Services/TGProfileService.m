@@ -1,5 +1,7 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGChatService.h"
+#import "TGContactsService.h"
 #import "TGClient.h"
 #import "TGGroupInfo.h"
 #import "TGGroupService.h"
@@ -59,12 +61,7 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
 									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
-	TGClient *client = [TGClient shared];
-	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
-}
-
-+ (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[[TGClient shared] tdOpenChatSimilarChatWithChatId:chatId openedChatId:openedChatId completion:nil];
+	[TGChatManagementService membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }
 
 + (void)profileAudiosForUser:(int64_t)userId
@@ -139,10 +136,151 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 	}];
 }
 
++ (void)reportUserWithId:(int64_t)userId
+				optionId:(NSData *)optionId
+					text:(NSString *)text
+		  chatCompletion:(void (^)(int64_t chatId))chatCompletion
+		reportCompletion:(void (^)(TDReportChatResult *result, TDError *error))reportCompletion {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, __unused TDError *error) {
+		chatCompletion(chatId);
+		if (chatId)
+			[self reportGroup:chatId optionId:optionId text:text completion:reportCompletion];
+	}];
+}
+
++ (void)userDetailsForUser:(int64_t)userId
+			userCompletion:(void (^)(TDUser *user, TDError *error))userCompletion
+		 profileCompletion:(void (^)(TDUserFullInfo *info, TDError *error))profileCompletion
+		   noteCompletion:(void (^)(NSString *note, TDError *error))noteCompletion
+   commonGroupsCompletion:(void (^)(NSArray *chats, TDError *error))commonGroupsCompletion
+		   requestsIssued:(void (^)(void))requestsIssued {
+	[self userInfo:userId completion:^(TDUser *user, TDError *error) {
+		userCompletion(user, error);
+		if (error)
+			return;
+		[self userProfile:userId completion:profileCompletion];
+		[TGContactsService noteForUser:userId completion:noteCompletion];
+		[TGContactsService groupsInCommonWithUser:userId completion:commonGroupsCompletion];
+		requestsIssued();
+	}];
+}
+
++ (void)contactStateOfUser:(int64_t)userId completion:(void (^)(TDUser *user, TDError *error))completion {
+	[TGContactsService userWithUserId:userId completion:completion];
+}
+
++ (void)membersAndProfileOfChat:(int64_t)chatId
+			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion
+			  profileCompletion:(void (^)(TGGroupInfo *info, TDError *error))profileCompletion {
+	[TGChatManagementService membersOfChat:chatId completion:membersCompletion];
+	[self chatProfile:chatId completion:profileCompletion];
+}
+
++ (void)giftsAndBlockedStateForUser:(int64_t)userId
+					giftsCompletion:(void (^)(NSArray<TDReceivedGift *> *gifts, TDError *error))giftsCompletion
+				  blockedCompletion:(void (^)(BOOL blocked, TDError *error))blockedCompletion {
+	[self giftsForUser:userId completion:giftsCompletion];
+	[TGContactsService isUserBlocked:userId completion:blockedCompletion];
+}
+
++ (void)photoAndFileCountsInChat:(int64_t)chatId
+			photoCountCompletion:(void (^)(NSInteger count))photoCountCompletion
+			 fileCountCompletion:(void (^)(NSInteger count))fileCountCompletion {
+	[self messageCountInChat:chatId filter:[[TDSearchMessagesFilterPhotoAndVideo alloc] init] completion:photoCountCompletion];
+	[self messageCountInChat:chatId filter:[[TDSearchMessagesFilterDocument alloc] init] completion:fileCountCompletion];
+}
+
 + (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
 	[self setChatMessageAutoDeleteTimeWithChatId:chatId messageAutoDeleteTime:(int32_t)seconds completion:^(__unused TDOk *ok, TDError *error) {
 		completion(error);
 	}];
+}
+
++ (void)groupMemberCount:(int64_t)chatId completion:(void (^)(NSInteger count, TDError *error))completion {
+	[TGGroupService groupInfoForChatId:chatId completion:^(__unused TDChat *chat, __unused TDBasicGroup *basicGroup, __unused TDBasicGroupFullInfo *basicGroupFullInfo, TDSupergroup *supergroup, TDSupergroupFullInfo *supergroupFullInfo, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(supergroup ? supergroupFullInfo.memberCount : basicGroup.memberCount, nil);
+	}];
+}
+
++ (void)setChat:(int64_t)chatId
+ allHistoryAvailable:(BOOL)available
+			changed:(void (^)(void))changed
+			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual
+		   finished:(void (^)(TDError *_Nullable error))finished {
+	[TGChatManagementService setChat:chatId allHistoryAvailable:available completion:^(TDError *error) {
+		if (!error) {
+			changed();
+			[self isAllHistoryAvailableForChat:chatId completion:actual];
+		}
+		finished(error);
+	}];
+}
+
++ (void)discussionGroupForChannel:(int64_t)chatId
+						   linked:(int64_t (^)(NSNumber *_Nullable linkedChatId, TDError *_Nullable error))linked
+							title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title {
+	[self discussionGroupForChannel:chatId completion:^(NSNumber *linkedChatId, TDError *error) {
+		int64_t resolve = linked(linkedChatId, error);
+		if (!resolve)
+			return;
+		[TGChatService titleForChatId:resolve completion:^(NSString *_Nullable chatTitle, TDError *_Nullable titleError) {
+			title(resolve, chatTitle, titleError);
+		}];
+	}];
+}
+
++ (void)setDiscussionGroup:(int64_t)discussionChatId
+				forChannel:(int64_t)chatId
+					changed:(void (^)(void))changed
+					  title:(void (^)(int64_t chatId, NSString *_Nullable title, TDError *_Nullable error))title
+				   finished:(void (^)(TDError *_Nullable error))finished {
+	[self setDiscussionGroup:discussionChatId forChannel:chatId completion:^(TDError *error) {
+		if (!error) {
+			changed();
+			if (discussionChatId)
+				[TGChatService titleForChatId:discussionChatId completion:^(NSString *_Nullable chatTitle, TDError *_Nullable titleError) {
+					title(discussionChatId, chatTitle, titleError);
+				}];
+		}
+		finished(error);
+	}];
+}
+
++ (void)setForumMode:(BOOL)isForum
+			 forChat:(int64_t)chatId
+		lookupFailed:(void (^)(TDError *_Nullable error))lookupFailed
+	   notSupergroup:(void (^)(void))notSupergroup
+			changed:(void (^)(void))changed
+		  topicRows:(void (^)(NSArray *_Nullable topics, TDError *_Nullable error))topicRows
+		   finished:(void (^)(TDError *_Nullable error))finished {
+	[self managementInfoForChat:chatId completion:^(TGGroupInfo *info, TDError *error) {
+		if (error) {
+			lookupFailed(error);
+			return;
+		}
+		if (!info.supergroup) {
+			notSupergroup();
+			return;
+		}
+		[self setSupergroup:info.supergroup.identifier isForum:isForum hasTabs:NO completion:^(TDError *setError) {
+			if (!setError) {
+				changed();
+				if (isForum)
+					[self forumTopicRowsForChat:chatId completion:topicRows];
+			}
+			finished(setError);
+		}];
+	}];
+}
+
++ (void)openSimilarChatFromChatId:(int64_t)chatId openedChatId:(int64_t)openedChatId {
+	[[TGClient shared] send:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]];
 }
 
 @end

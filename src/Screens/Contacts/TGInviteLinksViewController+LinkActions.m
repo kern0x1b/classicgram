@@ -1,6 +1,8 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGQRCodeViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
+#import "TGInviteLinksFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
@@ -11,6 +13,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
 #import "TGContactsService.h"
+#import "UIViewController+TGListPopover.h"
 
 @implementation TGInviteLinksViewController (LinkActions)
 
@@ -22,7 +25,7 @@
 	[[UIPasteboard generalPasteboard] setString:link];
 }
 
-- (void)shareLink:(NSString *)link {
+- (void)shareLink:(NSString *)link anchor:(CGRect)anchor {
 	if (!link.length)
 		return;
 	TGForwardPicker *picker = [[TGForwardPicker alloc] init];
@@ -41,17 +44,18 @@
 				if (!innerSelf || ok || reported)
 					return;
 				reported = YES;
-				[TGSnackbar showInView:innerSelf.view
-								  text:TGStr_Toast_CouldNotSendLink()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSendLink()
+											 message:nil
+										   delegate:nil
+								  cancelButtonTitle:TGStr_Common_OK()
+								  otherButtonTitles:nil] show];
 			}];
 		}
-		[strongSelf dismissViewControllerAnimated:YES completion:nil];
+		[strongSelf tg_dismissListControllerAnimated:YES completion:nil];
 	};
 	UINavigationController *navigation =
 		[[UINavigationController alloc] initWithRootViewController:picker];
-	[self presentViewController:navigation animated:YES completion:nil];
+	[self tg_presentListController:navigation fromRect:anchor inView:self.tableView];
 }
 
 - (void)showSheetForPrimaryLink {
@@ -83,7 +87,7 @@
 			  if ([action isEqualToString:@"copy"])
 				  [strongSelf copyLink:link];
 			  else if ([action isEqualToString:@"share"])
-				  [strongSelf shareLink:link];
+				  [strongSelf shareLink:link anchor:strongSelf.sheetAnchorRect];
 			  else if ([action isEqualToString:@"qr"])
 				  [strongSelf showQRCodeForLink:link expiresAt:0];
 			  else if ([action isEqualToString:@"revoke"])
@@ -91,9 +95,8 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	self.sheetAnchorRect = [self rectForRowInSection:@"primary" key:@"action:primary"];
+	[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.tableView];
 }
 
 - (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked {
@@ -136,7 +139,7 @@
 			  if ([action isEqualToString:@"copy"])
 				  [strongSelf copyLink:url];
 			  else if ([action isEqualToString:@"share"])
-				  [strongSelf shareLink:url];
+				  [strongSelf shareLink:url anchor:strongSelf.sheetAnchorRect];
 			  else if ([action isEqualToString:@"qr"])
 				  [strongSelf showQRCodeForLink:url
 									  expiresAt:pending.expirationDate];
@@ -149,13 +152,12 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	self.sheetAnchorRect = [self rectForLinkRow:link revoked:revoked];
+	[self.currentActionSheet tg_showFromRect:self.sheetAnchorRect inView:self.tableView];
 }
 
-- (void)failedWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
+- (void)failedWithTitle:(NSString *)title message:(NSString *)message {
+	[[[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -169,12 +171,12 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotRevokeLink() message:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
 	};
-	[TGInviteLinkService replacePrimaryInviteLinkForChat:self.chatId completion:done];
+	[TGChatManagementService replacePrimaryInviteLinkForChat:self.chatId completion:done];
 }
 
 - (void)revokeLink:(TDChatInviteLink *)link {
@@ -186,11 +188,11 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService revokeInviteLink:url inChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService revokeInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotRevokeLink() message:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
@@ -206,11 +208,11 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService deleteRevokedInviteLink:url inChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService deleteRevokedInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeDeleted()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotDeleteLink() message:TGStr_InviteLink_CouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -230,7 +232,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
-			[strongSelf failedWithMessage:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotDeleteRevokedLinks() message:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -246,13 +248,11 @@
 			  if (strongSelf.busy)
 				  return;
 			  strongSelf.busy = YES;
-			  [TGInviteLinkService deleteAllRevokedInviteLinksInChat:strongSelf.chatId completion:deleted];
+			  [TGChatManagementService deleteAllRevokedInviteLinksInChat:strongSelf.chatId completion:deleted];
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"revoked" key:@"action:deleteAllRevoked"] inView:self.tableView];
 }
 
 #pragma mark - join requests
@@ -285,9 +285,7 @@
 		  }
 			   target:self];
 	self.currentActionSheet = sheet;
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowInSection:@"requests" key:TGInviteLinksRequestKey(request)] inView:self.tableView];
 }
 
 - (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve {
@@ -306,10 +304,10 @@
 	void (^processed)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (error)
-			[strongSelf failedWithMessage:TGStr_InviteLink_RequestCouldNotBeProcessed()];
+			[strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotProcessRequest() message:TGStr_InviteLink_RequestCouldNotBeProcessed()];
 		[strongSelf reload];
 	};
-	[TGInviteLinkService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];
+	[TGChatManagementService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];
 }
 
 - (void)showQRCodeForLink:(NSString *)link expiresAt:(long long)expiresAt {

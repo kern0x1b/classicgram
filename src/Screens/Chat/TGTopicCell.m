@@ -1,13 +1,20 @@
 #import "TGTopicCell.h"
+#import "TGEmojiLabel.h"
 #import "TGTopicRowData.h"
 #import "TGTopicsHelpers.h"
 #import "TGEmoji.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGHexColour.h"
 #import "TGTheme.h"
 #import "TGDateLabel.h"
 #import "UIView+SafeTint.h"
 #import "TGChatListHelpers.h"
+
+@interface TGTopicCell ()
+@property (nonatomic, strong) UIImageView *pinIcon;
+- (void)applyBadgeShadowForHighlight:(BOOL)highlighted;
+@end
 
 @implementation TGTopicCell
 

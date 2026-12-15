@@ -17,8 +17,12 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, strong) id groupCallObserverToken;
-@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^pendingLoadCompletion)(TGGroupCallModels *container, NSError *error);
 
+@end
+
+@interface TGGroupCallViewController ()
+@property (nonatomic, copy) NSString *fallbackTitle;
 @end
 
 @implementation TGGroupCallViewController
@@ -58,7 +62,7 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 #pragma mark - list bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGroupCallModels *container, NSError *error))completion {
 	self.pendingLoadCompletion = completion;
 	[self loadCallInfo];
 }
@@ -74,9 +78,11 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		strongSelf.callInfo = info;
 		NSArray *models = info.recentSpeakers ?: @[];
 		if (strongSelf.pendingLoadCompletion) {
-			void (^completion)(NSArray *, NSError *) = strongSelf.pendingLoadCompletion;
+			void (^completion)(TGGroupCallModels *, NSError *) = strongSelf.pendingLoadCompletion;
 			strongSelf.pendingLoadCompletion = nil;
-			completion(models, nil);
+			TGGroupCallModels *container = [[TGGroupCallModels alloc] init];
+			container.models = models;
+			completion(container, nil);
 			return;
 		}
 		strongSelf.list.models = models;

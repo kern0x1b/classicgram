@@ -1,5 +1,6 @@
 #import "TGBotCommandsViewController.h"
 #import "TGBotCommandsListBridge.h"
+#import "TGBotCommandsModels.h"
 #import "TGBotCommandFields.h"
 
 @interface TGBotCommandsViewController () <TGBotCommandsListHandler>
@@ -23,8 +24,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.commands, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGBotCommandsModels *container, NSError *error))completion {
+	TGBotCommandsModels *container = [[TGBotCommandsModels alloc] init];
+	container.models = self.commands;
+	completion(container, nil);
 }
 
 - (void)selectModel:(NSDictionary *)model {

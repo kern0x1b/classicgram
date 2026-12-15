@@ -1,4 +1,5 @@
 #import "TGWebAppViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGWebAppBridge.h"
 #import "TGWebAppService.h"
 #import "TDLib.h"
@@ -103,7 +104,8 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	TGWebAppViewController *controller = [[TGWebAppViewController alloc] initWithURLString:urlString launchId:launchId];
 	controller.openTelegramLinkHandler = openTelegramLink;
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:controller];
-	[presenter presentModalViewController:nav animated:YES];
+	nav.modalPresentationStyle = UIModalPresentationFullScreen;
+	[presenter presentViewController:nav animated:YES completion:nil];
 }
 
 - (void)viewDidLoad {
@@ -185,7 +187,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	self.closed = YES;
 	if (self.launchId)
 		[TGWebAppService closeWebAppLaunch:self.launchId];
-	[self dismissModalViewControllerAnimated:YES];
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)backTapped {
@@ -218,7 +220,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 			[self closeTapped];
 			break;
 		case TGWebAppEventKindOpenLink:
-			[[UIApplication sharedApplication] openURL:event.link];
+			TGOutwardOpenURL(event.link);
 			break;
 		case TGWebAppEventKindOpenTgLink:
 			[self openTelegramLink:event.telegramLink];
@@ -266,12 +268,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self.spinner stopAnimating];
 	if (TGWebAppIsPolicyCancel(error))
 		return;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError())
-										  cancelButtonTitle:TGStr_Common_Done()
-										  otherButtonTitles:nil
-											completionBlock:nil];
-	[alert show];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotOpenApp() message:TGFriendlyErrorText(error.localizedDescription, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_Done() otherButtonTitles:nil] show];
 }
 
 @end

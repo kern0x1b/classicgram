@@ -1,11 +1,13 @@
 #import "TDLib.h"
+#import "TGMessageLayoutBuilder.h"
+#import "TGEmojiLabel.h"
+#import "TGSearchDebounce.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGMessageService.h"
 #import "TGStringTruncation.h"
-#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -23,10 +25,9 @@
 #import "TGImageRender.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
+#import "TGChatSearchBarLayout.h"
 
 static const NSInteger kChatSearchPageSize = 50;
-static const NSTimeInterval kChatSearchDebounce = 0.35;
-
 @implementation TGChatViewController (Search)
 
 - (void)toggleChatSearch {
@@ -36,7 +37,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	}
 
 	CGRect b = self.view.bounds;
-	self.chatSearchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
+	self.chatSearchBar = [[UISearchBar alloc] initWithFrame:TGChatSearchBarFrame(b.size.width)];
 	self.chatSearchBar.delegate = self;
 	self.chatSearchBar.placeholder = TGStr_Conversation_SearchPlaceholder();
 	self.chatSearchBar.showsCancelButton = YES;
@@ -156,7 +157,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 				[strongSelf applyChatSearchMessages:@[] total:0 append:append];
 				return;
 			}
-			NSArray *found = [TGClient presentationsOfMessages:result.messages];
+			NSArray *found = [TGMessageService presentationsOfMessages:result.messages];
 			strongSelf.chatSearchNextOffset = result.nextOffset;
 			strongSelf.chatSearchExhausted = !result.nextOffset.length;
 			if (!found.count && !strongSelf.chatSearchExhausted) {
@@ -189,7 +190,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 			[strongSelf applyChatSearchMessages:@[] total:0 append:append];
 			return;
 		}
-		NSArray *found = [TGClient presentationsOfMessages:result.messages];
+		NSArray *found = [TGMessageService presentationsOfMessages:result.messages];
 		strongSelf.chatSearchNextFromMessageId = result.nextFromMessageId;
 		strongSelf.chatSearchExhausted = (result.nextFromMessageId == 0);
 		if (!found.count && !strongSelf.chatSearchExhausted) {
@@ -208,7 +209,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	self.chatSearchExhausted = NO;
 	self.chatSearchPendingOlderNav = NO;
 	self.chatSearchGeneration += 1;
-	NSInteger generation = self.chatSearchGeneration;
+	[self tg_cancelSearch:@selector(runDebouncedChatSearch)];
 
 	if (!query.length) {
 		self.chatSearchTotalCount = 0;
@@ -221,14 +222,11 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	}
 
 	self.chatSearchLoadingMore = YES;
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatSearchDebounce * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.chatSearchGeneration != generation)
-				return;
-			[strongSelf runChatSearchQuery:query append:NO];
-		});
+	[self tg_scheduleSearch:@selector(runDebouncedChatSearch)];
+}
+
+- (void)runDebouncedChatSearch {
+	[self runChatSearchQuery:self.chatSearchBar.text append:NO];
 }
 
 - (void)chatSearchMoveToIndex:(NSInteger)index {
@@ -276,17 +274,15 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 		return;
 
 	CGRect b = self.view.bounds;
-	const CGFloat height = 32;
 	const CGFloat top = self.chatSearchBar.frame.size.height;
-	const CGFloat buttonWidth = 40;
 
 	UIView *bar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, top, b.size.width, height)];
+			TGChatSearchNavFrame(b.size.width, top)];
 	bar.backgroundColor = [[TGTheme shared] inputBarColour];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
 	UIButton *older = [UIButton buttonWithType:UIButtonTypeCustom];
-	older.frame = CGRectMake(4, 0, buttonWidth, height);
+	older.frame = TGChatSearchOlderFrame();
 	[older setTitle:@"▲" forState:UIControlStateNormal];
 	[older setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[older setTitleColor:[UIColor colorWithWhite:0.667f alpha:1.0f] forState:UIControlStateDisabled];
@@ -297,7 +293,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	self.chatSearchOlderButton = older;
 
 	UIButton *newer = [UIButton buttonWithType:UIButtonTypeCustom];
-	newer.frame = CGRectMake(4 + buttonWidth, 0, buttonWidth, height);
+	newer.frame = TGChatSearchNewerFrame();
 	[newer setTitle:@"▼" forState:UIControlStateNormal];
 	[newer setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[newer setTitleColor:[UIColor colorWithWhite:0.667f alpha:1.0f] forState:UIControlStateDisabled];
@@ -307,9 +303,8 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	[bar addSubview:newer];
 	self.chatSearchNewerButton = newer;
 
-	CGFloat labelLeft = 4 + buttonWidth * 2 + 8;
 	UILabel *count = [[UILabel alloc] initWithFrame:
-			CGRectMake(labelLeft, 0, b.size.width - labelLeft - 12, height)];
+			TGChatSearchCountFrame(b.size.width)];
 	count.textAlignment = NSTextAlignmentRight;
 	count.font = [UIFont systemFontOfSize:14];
 	count.textColor = [UIColor colorWithWhite:0.333f alpha:1.0f];
@@ -319,7 +314,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	self.chatSearchCountLabel = count;
 
 	UIView *hair = [[UIView alloc] initWithFrame:
-			CGRectMake(0, height - 1, b.size.width, 1)];
+			TGChatSearchNavHairlineFrame(b.size.width)];
 	hair.backgroundColor = [[TGTheme shared] separatorColour];
 	hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[bar addSubview:hair];
@@ -328,7 +323,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	self.chatSearchNavBar = bar;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.top += height;
+	insets.top += TGChatSearchNavHeight;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 }
@@ -442,7 +437,7 @@ static NSString *TGSenderAvatarDiskKey(NSString *photoKey) {
 	if (!photoKey.length)
 		return nil;
 	return [NSString stringWithFormat:@"senderavatar_%@_%d", photoKey,
-		(int)kAvatarSide];
+		(int)kMessageLayoutAvatarSide];
 }
 
 static CGFloat TGSenderAvatarScale(void) {
@@ -466,9 +461,9 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	NSString *initials = name.length ? TGSafeFirstCharacter(name) : @"?";
 	UIImage *placeholder = TGImageWithRoundedCorners(
 		[TGIcons avatarWithInitials:initials.uppercaseString
-							   size:kAvatarSide
+							   size:kMessageLayoutAvatarSide
 						   colourId:userId],
-		kSenderAvatarRadius);
+		kMessageLayoutSenderAvatarRadius);
 	self.senderAvatars[key] = placeholder;
 
 	if ([self.senderAvatarsRequested containsObject:key])
@@ -479,7 +474,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	void (^fetch)(NSNumber *) = ^(NSNumber *fileId) {
 		if (!fileId)
 			return;
-		CGFloat sidePixels = kAvatarSide * [UIScreen mainScreen].scale;
+		CGFloat sidePixels = kMessageLayoutAvatarSide * [UIScreen mainScreen].scale;
 		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 			if (!path.length)
 				return;
@@ -488,13 +483,13 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 				if (!photo)
 					return;
 				UIImage *square = TGImageDrawnAtPointSize(photo,
-					CGSizeMake(kAvatarSide, kAvatarSide));
+					CGSizeMake(kMessageLayoutAvatarSide, kMessageLayoutAvatarSide));
 				NSString *writeKey = TGSenderAvatarDiskKey(
 					[TGContactsService photoKeyForUserId:userId]);
 				if (square && writeKey)
 					[TGDiskCache storeImage:square forKey:writeKey];
 				UIImage *sized = TGImageWithRoundedCorners(square,
-					kSenderAvatarRadius);
+					kMessageLayoutSenderAvatarRadius);
 				dispatch_async(dispatch_get_main_queue(), ^{
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
@@ -531,7 +526,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	CGFloat scale = TGSenderAvatarScale();
 	dispatch_async(TGImageDecodeQueue(), ^{
 		UIImage *stored = [TGDiskCache imageForKey:diskKey scale:scale];
-		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kSenderAvatarRadius) : nil;
+		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kMessageLayoutSenderAvatarRadius) : nil;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -578,9 +573,9 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	NSString *initials = name.length ? TGSafeFirstCharacter(name) : @"?";
 	UIImage *placeholder = TGImageWithRoundedCorners(
 		[TGIcons avatarWithInitials:initials.uppercaseString
-							   size:kAvatarSide
+							   size:kMessageLayoutAvatarSide
 						   colourId:chatId],
-		kSenderAvatarRadius);
+		kMessageLayoutSenderAvatarRadius);
 	self.senderChatAvatars[key] = placeholder;
 
 	if ([self.senderChatAvatarsRequested containsObject:key])
@@ -591,7 +586,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	void (^fetch)(NSNumber *) = ^(NSNumber *fileId) {
 		if (!fileId || [fileId longLongValue] <= 0)
 			return;
-		CGFloat sidePixels = kAvatarSide * [UIScreen mainScreen].scale;
+		CGFloat sidePixels = kMessageLayoutAvatarSide * [UIScreen mainScreen].scale;
 		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
 			if (!path.length)
 				return;
@@ -600,12 +595,12 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 				if (!photo)
 					return;
 				UIImage *square = TGImageDrawnAtPointSize(photo,
-					CGSizeMake(kAvatarSide, kAvatarSide));
+					CGSizeMake(kMessageLayoutAvatarSide, kMessageLayoutAvatarSide));
 				NSString *writeKey = TGChatAvatarDiskKey(chatId);
 				if (square && writeKey)
 					[TGDiskCache storeImage:square forKey:writeKey];
 				UIImage *sized = TGImageWithRoundedCorners(square,
-					kSenderAvatarRadius);
+					kMessageLayoutSenderAvatarRadius);
 				dispatch_async(dispatch_get_main_queue(), ^{
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
@@ -639,7 +634,7 @@ static NSString *TGChatAvatarDiskKey(int64_t chatId) {
 	CGFloat scale = TGSenderAvatarScale();
 	dispatch_async(TGImageDecodeQueue(), ^{
 		UIImage *stored = [TGDiskCache imageForKey:diskKey scale:scale];
-		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kSenderAvatarRadius) : nil;
+		UIImage *rounded = stored ? TGImageWithRoundedCorners(stored, kMessageLayoutSenderAvatarRadius) : nil;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)

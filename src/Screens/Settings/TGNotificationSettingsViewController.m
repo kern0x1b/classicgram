@@ -1,6 +1,7 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationsListBridge.h"
-#import "TGNotificationsFields.h"
+#import "TGNotificationsModels.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGFriendlyError.h"
@@ -8,30 +9,23 @@
 #import "TGNetworkDerivation.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
-#import "TGNotificationManager.h"
+#import "TGNotificationScope.h"
 #import "TGNotificationTone.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneController.h"
 #import "TGNotificationToneScreenBridge.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGAccountManager.h"
 #import "TGReactionService.h"
 
 static NSString *const TGSettingsContactRegisteredOption =
 	@"disable_contact_registered_notifications";
 
-static NSArray *TGNotificationScopes(void) {
-	return @[ @"private", @"groups", @"channels" ];
-}
-
-static NSArray *TGNotificationScopeKinds(NSInteger index) {
+static NSArray *TGNotificationRowKinds(NSInteger index) {
 	if (index == 1)
 		return @[ @"alert", @"preview", @"pinned", @"mentions", @"exceptions" ];
 	if (index == 2)
@@ -74,6 +68,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @property (nonatomic, strong) TGNotificationsListBridge *list;
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
+@property (nonatomic, strong) NSNumber *storiesExceptionCount;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
 @property (nonatomic, strong) NSNumber *savedSoundCount;
 @property (nonatomic, assign) BOOL savedSoundsFailed;
@@ -133,13 +128,13 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (NSArray *)scopeModelsForIndex:(NSInteger)index {
-	NSString *scope = TGNotificationScopes()[index];
-	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:self.scopeSettings[scope]];
+	NSNumber *scopeKind = TGNotificationScopeKinds()[index];
+	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:self.scopeSettings[scopeKind]];
 	NSMutableArray *models = [NSMutableArray array];
-	for (NSString *kind in TGNotificationScopeKinds(index)) {
-		NSString *identifier = [NSString stringWithFormat:@"%@.%@", scope, kind];
+	for (NSString *kind in TGNotificationRowKinds(index)) {
+		NSString *identifier = [NSString stringWithFormat:@"%@.%@", TGNotificationScopeName(scopeKind.integerValue), kind];
 		if ([kind isEqualToString:@"exceptions"]) {
-			NSNumber *count = self.exceptionCounts[scope];
+			NSNumber *count = self.exceptionCounts[scopeKind];
 			[models addObject:[self rowWithId:identifier title:TGStr_Notifications_MessageNotificationsExceptions()
 				detail:count ? [count stringValue] : nil isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0]];
 			continue;
@@ -188,7 +183,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (NSArray *)storiesModels {
-	NSNumber *count = self.exceptionCounts[TGSettingsStoriesExceptionsScope];
+	NSNumber *count = self.storiesExceptionCount;
 	return @[ [self rowWithId:@"stories.exceptions" title:TGStr_Notifications_StoriesTitle()
 		detail:count ? [count stringValue] : nil isSwitch:NO isDisclosure:YES source:NO poll:NO value:NO current:0] ];
 }
@@ -254,40 +249,56 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"privateRows" : [self scopeModelsForIndex:0],
-		@"groupRows" : [self scopeModelsForIndex:1],
-		@"channelRows" : [self scopeModelsForIndex:2],
-		@"reactionRows" : [self reactionModels],
-		@"storiesRows" : [self storiesModels],
-		@"contactRows" : [self contactModels],
-		@"soundRows" : [self soundModels],
-		@"badgeRows" : [self badgeModels],
-		@"inAppRows" : [self inAppModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGNotificationsModels *container, NSError *error))completion {
+	TGNotificationsModels *container = [[TGNotificationsModels alloc] init];
+	container.privateRows = [self scopeModelsForIndex:0];
+	container.groupRows = [self scopeModelsForIndex:1];
+	container.channelRows = [self scopeModelsForIndex:2];
+	container.reactionRows = [self reactionModels];
+	container.storiesRows = [self storiesModels];
+	container.contactRows = [self contactModels];
+	container.soundRows = [self soundModels];
+	container.badgeRows = [self badgeModels];
+	container.inAppRows = [self inAppModels];
+	completion(container, nil);
 }
 
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
 	self.reactionDraft = [TGReactionService reactionNotificationSettings];
-	for (NSString *scope in TGNotificationScopes()) {
+	__block BOOL failureShown = NO;
+	void (^reportLoadFailure)(NSString *, TDError *) = ^(NSString *what, TDError *error) {
+		NSLog(@"notification settings: loading %@ failed: %@", what, error.message);
+		if (failureShown)
+			return;
+		failureShown = YES;
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsLoadTitle(), TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
+	};
+	for (NSNumber *scopeKind in TGNotificationScopeKinds()) {
+		TDNotificationSettingsScopeKind scope = scopeKind.integerValue;
 		[TGSettingsService notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
-			(void)error;
-			if (!settings)
+			if (!settings) {
+				reportLoadFailure([NSString stringWithFormat:@"scope %@", TGNotificationScopeName(scope)], error);
 				return;
-			weakSelf.scopeSettings[scope] = settings;
+			}
+			weakSelf.scopeSettings[scopeKind] = settings;
 			[weakSelf refreshForm];
 		}];
 		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, TDError *error) {
-			if (error)
+			if (error) {
+				reportLoadFailure([NSString stringWithFormat:@"exceptions for %@", TGNotificationScopeName(scope)], error);
 				return;
-			weakSelf.exceptionCounts[scope] = @(chats.count);
+			}
+			weakSelf.exceptionCounts[scopeKind] = @(chats.count);
 			[weakSelf refreshForm];
 		}];
 	}
 	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
-		if (error != nil)
+		if (error != nil) {
+			reportLoadFailure(@"story exceptions", error);
 			return;
-		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] = @(chats.count);
+		}
+		weakSelf.storiesExceptionCount = @(chats.count);
 		[weakSelf refreshForm];
 	}];
 	[TGSettingsService optionNamed:TGSettingsContactRegisteredOption
@@ -313,13 +324,14 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	}];
 }
 
-- (void)changeScope:(NSString *)scope kind:(NSString *)kind on:(BOOL)on {
-	TDScopeNotificationSettings *previousSettings = self.scopeSettings[scope];
+- (void)changeScope:(TDNotificationSettingsScopeKind)scope kind:(NSString *)kind on:(BOOL)on {
+	NSNumber *scopeKey = @(scope);
+	TDScopeNotificationSettings *previousSettings = self.scopeSettings[scopeKey];
 	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:previousSettings];
 	if (!draft)
 		return;
 	TGNotificationScopeApply(draft, kind, on);
-	self.scopeSettings[scope] = [draft settings];
+	self.scopeSettings[scopeKey] = [draft settings];
 
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService updateScope:scope edit:^(TGScopeNotificationDraft *current) {
@@ -330,49 +342,43 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.scopeSettings[scope] = previousSettings;
+		strongSelf.scopeSettings[scopeKey] = previousSettings;
 		[strongSelf refreshForm];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }
 
-- (void)applyScopeToggle:(NSDictionary *)model on:(BOOL)on {
+- (void)applyScopeToggle:(NSDictionary *)model scope:(TDNotificationSettingsScopeKind)scope on:(BOOL)on {
 	NSString *identifier = model[@"id"];
 	NSArray *parts = [identifier isKindOfClass:[NSString class]] ? [identifier componentsSeparatedByString:@"."] : nil;
 	if (parts.count != 2)
-		return;
-	NSString *scope = parts[0];
-	if ([TGNotificationScopes() indexOfObject:scope] == NSNotFound)
 		return;
 	[self changeScope:scope kind:parts[1] on:on];
 }
 
 - (void)setPrivateRowsModel:(NSDictionary *)model on:(BOOL)on {
-	[self applyScopeToggle:model on:on];
+	[self applyScopeToggle:model scope:TDNotificationSettingsScopeKindNotificationSettingsScopePrivateChats on:on];
 }
 
 - (void)setGroupRowsModel:(NSDictionary *)model on:(BOOL)on {
-	[self applyScopeToggle:model on:on];
+	[self applyScopeToggle:model scope:TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats on:on];
 }
 
 - (void)setChannelRowsModel:(NSDictionary *)model on:(BOOL)on {
-	[self applyScopeToggle:model on:on];
+	[self applyScopeToggle:model scope:TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats on:on];
 }
 
 - (void)selectPrivateRowsModel:(NSDictionary *)model {
-	[self openExceptionsForScope:TGNotificationScopes()[0]];
+	[self openExceptionsForScope:TDNotificationSettingsScopeKindNotificationSettingsScopePrivateChats];
 }
 
 - (void)selectGroupRowsModel:(NSDictionary *)model {
-	[self openExceptionsForScope:TGNotificationScopes()[1]];
+	[self openExceptionsForScope:TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats];
 }
 
 - (void)selectChannelRowsModel:(NSDictionary *)model {
-	[self openExceptionsForScope:TGNotificationScopes()[2]];
+	[self openExceptionsForScope:TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats];
 }
 
 - (void)editReactionDraft:(void (^)(TGReactionNotificationDraft *draft))edit {
@@ -395,10 +401,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		strongSelf.reactionDraft = previous;
 		[strongSelf refreshForm];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeReactionNotifications()
-						seconds:2
-					   onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_ReactionNotificationsTitle(), nil);
 	}];
 	[self refreshForm];
 }
@@ -430,7 +433,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 }
 
 - (void)selectStoriesRowsModel:(NSDictionary *)model {
-	[self openExceptionsForScope:TGSettingsStoriesExceptionsScope];
+	[self openStoriesExceptions];
 }
 
 - (void)setContactRowsModel:(NSDictionary *)model on:(BOOL)on {
@@ -492,8 +495,13 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[self refreshForm];
 }
 
-- (void)openExceptionsForScope:(NSString *)scope {
+- (void)openExceptionsForScope:(TDNotificationSettingsScopeKind)scope {
 	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithScope:scope];
+	[self.navigationController pushViewController:next animated:YES];
+}
+
+- (void)openStoriesExceptions {
+	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithStories];
 	[self.navigationController pushViewController:next animated:YES];
 }
 
@@ -507,6 +515,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		TGNotificationSettingsViewController *strongSelf = weakSelf;
 		[strongSelf.scopeSettings removeAllObjects];
 		[strongSelf.exceptionCounts removeAllObjects];
+		strongSelf.storiesExceptionCount = nil;
 		[strongSelf loadNotificationsPage];
 		completion(YES);
 	}];

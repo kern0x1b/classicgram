@@ -1,6 +1,8 @@
 #import "TGBubbleCellBase.h"
 #import "TGFileStatusView.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGPhotoBubbleCell : TGBubbleCellBase
 
 @property (nonatomic, strong, readonly) UIImageView *picture;

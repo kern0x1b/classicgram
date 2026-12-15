@@ -4,7 +4,6 @@
 #import "TGBusinessDerivation.h"
 #import "TGStrings.h"
 #import "TDLib.h"
-#import "TDObject.h"
 
 static const int32_t TGBusinessFailureCode = 500;
 
@@ -24,7 +23,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 - (void)businessSettingsWithCompletion:(void (^)(TDBusinessInfo *, TDError *))completion {
 	if (!completion)
 		return;
-	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:[self.me[@"id"] longLongValue]]
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:self.me.identifier]
 		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
 			if (error != nil) {
 				completion(nil, error);

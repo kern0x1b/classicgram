@@ -63,14 +63,6 @@
 	return 44;
 }
 
-- (CGFloat)avatarRowHeight {
-	return 51;
-}
-
-- (CGFloat)avatarCornerRadius {
-	return 4;
-}
-
 - (void)styleCell:(UITableViewCell *)cell {
 }
 
@@ -88,7 +80,11 @@
 	return nil;
 }
 
-- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive {
+- (UIColor *)tableColourForRole:(TGTableColourRole)role style:(TGTableStyle)style {
+	return [UIColor whiteColor];
+}
+
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width tone:(TGTableFooterTone)tone {
 	return nil;
 }
 
@@ -96,7 +92,7 @@
 	return 0;
 }
 
-- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+- (void)setGroupedCommentText:(NSString *)text tone:(TGTableFooterTone)tone inView:(UIView *)view {
 }
 
 - (UIBarButtonItem *)headerBarButtonItemWithTitle:(NSString *)title bold:(BOOL)bold target:(id)target action:(SEL)action {
@@ -133,6 +129,10 @@
 	return TGStr_Common_Close();
 }
 
+- (NSString *)localizedRetry {
+	return TGStr_Common_Retry();
+}
+
 - (NSString *)localizedJustNow {
 	return TGStr_Time_JustNow();
 }
@@ -158,10 +158,6 @@
 	return nil;
 }
 
-- (id<TGTableAvatarSource>)newAvatarSource {
-	return nil;
-}
-
 - (UILabel *)headerNameLabelWithFrame:(CGRect)frame {
 	return [[UILabel alloc] initWithFrame:frame];
 }
@@ -174,6 +170,10 @@
 }
 
 - (UIView *)unreadBadgeWithCount:(NSInteger)count {
+	return nil;
+}
+
+- (UIView *)failureViewWithText:(NSString *)text retry:(dispatch_block_t)retry {
 	return nil;
 }
 

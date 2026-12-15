@@ -34,13 +34,14 @@ static const int64_t kDeferredRefreshDelayNanoseconds = 100 * NSEC_PER_MSEC;
 
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
+		case TGStickerSuggestModeAll:
+			return TGStr_Stickers_SuggestAll();
 		case TGStickerSuggestModeInstalled:
 			return TGStr_Stickers_SuggestAdded();
 		case TGStickerSuggestModeNone:
 			return TGStr_Stickers_SuggestNone();
-		default:
-			return TGStr_Stickers_SuggestAll();
 	}
+	return TGStr_Stickers_SuggestAll();
 }
 
 NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
@@ -126,13 +127,14 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 			return TGStr_StickerPacksSettings_ArchivedPacks();
 		case TGStickersPageFavourites:
 			return TGStr_Stickers_FavoriteStickers();
+		case TGStickersPageRoot:
+			return TGStr_EmojiInput_TabStickers();
 		case TGStickersPageSet: {
 			NSString *title = [self currentSetTitle];
 			return title.length ? title : TGStr_EmojiInput_TabStickers();
 		}
-		default:
-			return TGStr_EmojiInput_TabStickers();
 	}
+	return TGStr_EmojiInput_TabStickers();
 }
 
 - (NSString *)currentSetTitle {
@@ -164,44 +166,46 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	return count;
 }
 
-- (NSString *)archiveCheckStickerType {
-	if (self.page == TGStickersPageSet) {
-		if ([self currentSetKind] == TDStickerTypeKindStickerTypeMask)
-			return @"stickerTypeMask";
-		if ([self currentSetKind] == TDStickerTypeKindStickerTypeCustomEmoji)
-			return @"stickerTypeCustomEmoji";
-		return @"stickerTypeRegular";
-	}
+- (TDStickerTypeKind)archiveCheckStickerType {
+	if (self.page == TGStickersPageSet)
+		return [self currentSetKind];
 	if ([self isMaskPage])
-		return @"stickerTypeMask";
+		return TDStickerTypeKindStickerTypeMask;
 	if ([self isEmojiListPage])
-		return @"stickerTypeCustomEmoji";
-	return @"stickerTypeRegular";
+		return TDStickerTypeKindStickerTypeCustomEmoji;
+	return TDStickerTypeKindStickerTypeRegular;
 }
 
-- (TGStickersPage)archivedPageForStickerType:(NSString *)stickerType {
-	if ([stickerType isEqualToString:@"stickerTypeMask"])
-		return (TGStickersPage)kStickersPageMasksArchived;
-	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"])
-		return (TGStickersPage)kStickersPageEmojiArchived;
-	return TGStickersPageArchived;
+- (TGStickersPage)archivedPageForStickerType:(TDStickerTypeKind)stickerType {
+	switch (stickerType) {
+		case TDStickerTypeKindStickerTypeMask:
+			return (TGStickersPage)kStickersPageMasksArchived;
+		case TDStickerTypeKindStickerTypeCustomEmoji:
+			return (TGStickersPage)kStickersPageEmojiArchived;
+		case TDStickerTypeKindStickerTypeRegular:
+		case TDStickerTypeKindUnknown:
+			return TGStickersPageArchived;
+	}
 }
 
-- (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
+- (void)fetchArchivedSnapshotOfType:(TDStickerTypeKind)stickerType
 						  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
-	if ([stickerType isEqualToString:@"stickerTypeMask"]) {
-		[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
-		return;
+	switch (stickerType) {
+		case TDStickerTypeKindStickerTypeMask:
+			[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
+		case TDStickerTypeKindStickerTypeCustomEmoji:
+			[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
+		case TDStickerTypeKindStickerTypeRegular:
+		case TDStickerTypeKindUnknown:
+			[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
 	}
-	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"]) {
-		[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
-		return;
-	}
-	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 }
 
 - (void)captureArchivedSnapshot {
-	NSString *stickerType = [self archiveCheckStickerType];
+	TDStickerTypeKind stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
 	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -215,12 +219,12 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }
 
-- (void)checkAutoArchivedSets {
+- (void)checkAutoArchivedSetsWithAnchor:(CGRect)anchor {
 	NSSet *before = self.archivedIdsBeforeInstall;
 	if (!before)
 		return;
 
-	NSString *stickerType = [self archiveCheckStickerType];
+	TDStickerTypeKind stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
 	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -242,7 +246,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		TGActionSheetAction *showArchiveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StoryList_ContextShowArchive() action:@"openArchive"];
 		TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_OK() action:@"cancel" type:TGActionSheetActionTypeCancel];
 		NSArray *actions = @[ showArchiveAction, cancelAction ];
-		[strongSelf presentSheetWithTitle:title actions:actions];
+		[strongSelf presentSheetWithTitle:title actions:actions anchor:anchor];
 	};
 	[self fetchArchivedSnapshotOfType:stickerType completion:completion];
 }
@@ -392,13 +396,12 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (void)viewDidLayoutSubviews {
 	[super viewDidLayoutSubviews];
-	if (!TGStickersPageIsGrid(self.page))
-		return;
 	NSInteger columns = [self gridColumns];
-	if (columns != self.gridColumnCount) {
-		self.gridColumnCount = columns;
+	if (columns == self.gridColumnCount)
+		return;
+	self.gridColumnCount = columns;
+	if (TGStickersPageIsGrid(self.page))
 		[self refreshScreen];
-	}
 }
 
 - (TGDeferredRefresh *)deferredRefresh {
@@ -418,20 +421,6 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 - (void)didReceiveMemoryWarning {
 	[super didReceiveMemoryWarning];
 	[self flushCovers];
-	[self refreshScreen];
-}
-
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	if (editing == self.editing) {
-		[super setEditing:editing animated:animated];
-		return;
-	}
-	if (editing) {
-		self.orderBeforeEdit = [NSArray arrayWithArray:self.sets];
-	} else {
-		[self commitOrder];
-	}
-	[super setEditing:editing animated:animated];
 	[self refreshScreen];
 }
 

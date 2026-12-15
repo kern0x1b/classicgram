@@ -1,7 +1,5 @@
 #import "TGChatDerivation.h"
-#import "TGMessageModel.h"
 #import "TGClient+ChatStore.h"
-#import "TGBotAdminRights.h"
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Bots.h"
@@ -308,7 +306,7 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 
 - (void)addBot:(int64_t)botUserId
 				 toChat:(int64_t)chatId
-	administratorRights:(NSDictionary *)rights
+	administratorRights:(TDChatAdministratorRights *)rights
 			  parameter:(NSString *)parameter
 			 completion:(void (^)(int64_t, TDError *))completion {
 	if (botUserId == 0 || chatId == 0) {

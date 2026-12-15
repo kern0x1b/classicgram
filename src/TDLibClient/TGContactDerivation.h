@@ -1,5 +1,4 @@
 #import <Foundation/Foundation.h>
-#import "TDCheckChatUsernameResult.h"
 #import "TDCanSendMessageToUserResult.h"
 
 @class TDAcceptedGiftTypes;
@@ -7,7 +6,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSString *_Nullable TGContactUsernameStatus(TDCheckChatUsernameResultKind kind);
 BOOL TGContactAcceptsGifts(TDAcceptedGiftTypes *types);
 BOOL TGContactAcceptsPremiumGift(TDAcceptedGiftTypes *types);
 BOOL TGContactIsBlocked(TDBlockList *_Nullable blockList);

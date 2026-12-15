@@ -26,7 +26,7 @@ local function refuses(label, fragment, action)
     expect(failure ~= nil and failure:find(fragment, 1, true) ~= nil, label, failure == nil and "accepted" or failure)
 end
 
-local work = path.join(os.tmpdir(), "uigen-generate-selftest")
+local work = os.tmpfile()
 os.tryrm(work)
 os.mkdir(work)
 
@@ -40,7 +40,7 @@ local presets = {settings_grouped_reload = {separator = "system", alignment = "s
 
 local defaults = generate.settings_for(work, nil, {})
 expect(defaults.prefix == "UG" and defaults.generator == "objc", "the defaults come from schema/options.json")
-expect(defaults.output_dir == path.join(work, "build", "generated", "uigen_screens"), "a relative output is taken from the root")
+expect(defaults.output_dir == path.join(work, "generated"), "a relative output is taken from the root")
 expect(defaults.template_override == nil, "without templateDir there is no override directory")
 
 refuses("an unknown key in the config file is refused", "has no option 'bogus'", function ()
@@ -74,28 +74,29 @@ expect(help:find("typeMappings", 1, true) ~= nil and help:find("--out", 1, true)
 local screens = path.join(work, "screens", "examples")
 os.mkdir(screens)
 io.writefile(path.join(screens, "venue.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "venue.tsx"), {encoding = "binary"}), {encoding = "binary"})
-io.writefile(path.join(screens, "avatar_picker.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "avatar_picker.tsx"), {encoding = "binary"}), {encoding = "binary"})
+io.writefile(path.join(screens, "photo_chooser.tsx"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "photo_chooser.tsx"), {encoding = "binary"}), {encoding = "binary"})
+io.writefile(path.join(work, "plugins.json"), io.readfile(path.join(ROOT, "uigen", "tests", "fixtures", "plugins_header.json"), {encoding = "binary"}), {encoding = "binary"})
 
 local named = path.join(work, "out-named")
-generate.generate(generate.settings_for(work, nil, {output = named, prefix = "XX", fidelity = presets, nameMappings = {venue = "Lounge"}}))
+generate.generate(generate.settings_for(work, nil, {output = named, prefix = "XX", fidelity = presets, plugins = "plugins.json", nameMappings = {venue = "Lounge"}}))
 expect(os.isfile(path.join(named, "XXLoungeController.m")), "a name mapping names the generated classes")
 expect(not os.isfile(path.join(named, "XXVenueController.m")), "the CamelCase name of the stem is not used when a name is mapped")
 expect(io.readfile(path.join(named, "XXLoungeBridge.h"), {encoding = "binary"}):find("UIKit", 1, true) == nil, "a bridge without an image delegate keeps its imports unchanged")
 
 local picked = path.join(work, "out-picked")
-generate.generate(generate.settings_for(work, nil, {output = picked, prefix = "XX", fidelity = presets}))
-local picked_bridge = io.readfile(path.join(picked, "XXAvatarPickerBridge.h"), {encoding = "binary"})
+generate.generate(generate.settings_for(work, nil, {output = picked, prefix = "XX", fidelity = presets, plugins = "plugins.json"}))
+local picked_bridge = io.readfile(path.join(picked, "XXPhotoChooserBridge.h"), {encoding = "binary"})
 expect(picked_bridge:find("#import <UIKit/UIKit.h>", 1, true) ~= nil, "an image delegate makes the generated bridge header import UIKit")
 expect(picked_bridge:find("- (void)photoPicked:(UIImage *)image;", 1, true) ~= nil, "the image delegate is declared where UIKit is in scope")
 
 local typed = path.join(work, "out-typed")
-generate.generate(generate.settings_for(work, nil, {output = typed, prefix = "XX", fidelity = presets, nameMappings = {venue = "Lounge"}, typeMappings = {text = "NSMutableString *"}}))
+generate.generate(generate.settings_for(work, nil, {output = typed, prefix = "XX", fidelity = presets, plugins = "plugins.json", nameMappings = {venue = "Lounge"}, typeMappings = {text = "NSMutableString *"}}))
 expect(io.readfile(path.join(typed, "XXLoungeContent.h"), {encoding = "binary"}):find("NSMutableString *addressText", 1, true) ~= nil, "a type mapping changes the declared type")
 
 os.mkdir(path.join(work, "my-templates"))
 io.writefile(path.join(work, "my-templates", "content.m.tmpl"), "replaced {{name}}\n", {encoding = "binary"})
 local overridden = path.join(work, "out-override")
-generate.generate(generate.settings_for(work, nil, {output = overridden, prefix = "XX", fidelity = presets, nameMappings = {venue = "Lounge"}, templateDir = "my-templates"}))
+generate.generate(generate.settings_for(work, nil, {output = overridden, prefix = "XX", fidelity = presets, plugins = "plugins.json", nameMappings = {venue = "Lounge"}, templateDir = "my-templates"}))
 expect(io.readfile(path.join(overridden, "XXLoungeContent.m"), {encoding = "binary"}) == "replaced XXLounge\n", "a template override in templateDir replaces that template")
 expect(io.readfile(path.join(overridden, "XXLoungeContent.h"), {encoding = "binary"}):find("@interface XXLoungeContent", 1, true) ~= nil, "the other templates come from the template set")
 

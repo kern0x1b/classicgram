@@ -1,6 +1,6 @@
 #import "tg_forums_derivation_tests.h"
 #import "TDFixtures.h"
-#import "../../src/TDLibClient/TGForumsDerivation.h"
+#import "../../src/Wire/Flatten/TGForumsDerivation.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 

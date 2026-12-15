@@ -23,14 +23,12 @@ function preferences()
             {name = "wasSignedIn", key = "tgWasSignedIn", type = "bool", default = false, durable = true},
             {name = "captureFrames", key = "tgCaptureFrames", type = "bool", default = false},
             {name = "stacksAtLaunch", key = "tgStacksAtLaunch", type = "bool", default = false},
-            {name = "showNotifications", key = "showNotifications", type = "bool", default = false},
             {name = "passcodeAutoLockSeconds", key = "TGPasscodeAutoLockSeconds", type = "int", default = 0, durable = true},
             {name = "passcodeFailedAttempts", key = "TGPasscodeFailedAttempts", type = "int", default = 0, durable = true},
             {name = "passcodeLastFailureAt", key = "TGPasscodeLastFailureAt", type = "double", default = 0, durable = true},
             {name = "passcodeLastFailureMonotonic", key = "TGPasscodeLastFailureMonotonic", type = "double", default = 0, durable = true},
             {name = "passcodeLegacyDigest", key = "TGPasscodeDigest", type = "string", durable = true},
             {name = "accountCurrentSlot", key = "TGAccountCurrentSlot", type = "int", default = 0, durable = true, valid = {0, 1, 2}},
-            {name = "lastEnabledProxyId", key = "TGLastEnabledProxyId", type = "int", default = 0},
             {name = "contactsSortByLastSeen", key = "TGContactsSortByLastSeen", type = "bool", default = true},
             {name = "builtinWallpaperName", key = "themeBuiltinWallpaper", type = "string"},
             {name = "defaultBackgroundId", key = "themeDefaultBackgroundId", type = "string"},
@@ -61,7 +59,7 @@ function exceptions()
     return {
         {key = "TGStoriesEnabled", files = {"src/Utilities/TGPreferenceFlags.m"}, reason = "the never-set default is the device tier, decided at runtime"},
         {key = "TGStoryReactionSource", files = {"src/Screens/Stories/TGStorySettingsViewController.m", "src/TDLibClient/TGClient+Notifications.m"}, reason = "never-set means all in story settings and contacts in the notification draft; one stored key cannot carry both defaults"},
-        {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+Data.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
+        {key = "TGChatScrollPositions", files = {"src/Screens/ChatList/TGChatListViewController+Search.m", "src/Screens/Chat/TGChatViewController+ScrollPosition.m"}, reason = "a dictionary of chat positions keyed by chat id, read by the chat list and written by the chat"},
         {key = "TGSearchRecentPeers", files = {"src/Screens/Search/TGSearchViewController.m", "src/Screens/Search/TGSearchViewController+Searching.m"}, reason = "an array of recent peer records"},
         {key = "TGStorageCachePolicy", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary decoded by TGStorageCachePolicy"},
         {key = "TGStorageAutoDownloadSettings", files = {"src/TDLibClient/TGClient+Storage.m"}, reason = "a dictionary of auto-download settings per network"},
@@ -70,7 +68,7 @@ function exceptions()
         {key = "TGAutoDownloadPresetsBeforeSaver", files = {"src/Screens/Settings/TGSettingsDefaults.m", "src/Screens/Settings/TGDataViewController.m"}, reason = "a dictionary of presets saved while data saver is on"},
         {key = "TGAutoDownloadCustomSettingsBeforeSaver", files = {"src/Screens/Settings/TGSettingsDefaults.m", "src/Screens/Settings/TGDataViewController.m"}, reason = "a dictionary of custom settings saved while data saver is on"},
         {key = "TGAccountRecords", files = {"src/Storage/TGAccountManager.m"}, reason = "an array of account records, sorted and merged by TGAccountManager"},
-        {key = "tgUncleanLaunches", files = {"src/App/AppDelegate.m"}, reason = "an array of launch timestamps, trimmed to a limit"},
+        {key = "tgUncleanLaunches", files = {"src/Utilities/TGLaunchSafety.m"}, reason = "an array of launch timestamps, trimmed to a limit"},
         {key = "TGDiskCacheProtected-%@-%@", files = {"src/Storage/TGDiskCache.m"}, reason = "a runtime family: one flag per protected cache path, not a fixed set of keys"},
     }
 end

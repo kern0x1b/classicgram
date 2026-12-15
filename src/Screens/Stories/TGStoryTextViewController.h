@@ -1,5 +1,10 @@
 #import <UIKit/UIKit.h>
+#import "TGStoryTextController.h"
 
-@interface TGStoryTextViewController : UIViewController
-@property (nonatomic, strong) NSString *text;
+@class TDFormattedText;
+
+@interface TGStoryTextViewController : TGStoryTextController
+
+- (instancetype)initWithCaption:(TDFormattedText *)caption title:(NSString *)title;
+
 @end

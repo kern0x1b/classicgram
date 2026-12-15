@@ -12,7 +12,6 @@
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self buildOverscrollView];
 	[self buildTableBackground];
-	self.tableView.tableFooterView = [[UIView alloc] init];
 
 	__weak typeof(self) weakSelf = self;
 	self.userStatusChangedObserverToken = [TGUserStatusDidChange
@@ -56,8 +55,7 @@
 		if (!strongSelf)
 			return;
 		if (![users isKindOfClass:NSArray.class]) {
-			if ([strongSelf respondsToSelector:@selector(refreshControl)])
-				[strongSelf.refreshControl endRefreshing];
+			[strongSelf.refreshControl endRefreshing];
 			return;
 		}
 		strongSelf.loaded = YES;
@@ -71,8 +69,7 @@
 			[strongSelf reloadCloseFriends];
 			[strongSelf reloadImportedCount];
 		}
-		if ([strongSelf respondsToSelector:@selector(refreshControl)])
-			[strongSelf.refreshControl endRefreshing];
+		[strongSelf.refreshControl endRefreshing];
 	}];
 }
 

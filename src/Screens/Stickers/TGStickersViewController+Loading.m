@@ -56,16 +56,19 @@
 		return;
 	}
 	switch (self.page) {
+		case TGStickersPageRoot:
+		case TGStickersPageTrending:
+		case TGStickersPageArchived:
+			[self reloadRoot];
+			return;
 		case TGStickersPageFavourites:
 			[self reloadFavourites];
-			break;
+			return;
 		case TGStickersPageSet:
 			[self reloadSet];
-			break;
-		default:
-			[self reloadRoot];
-			break;
+			return;
 	}
+	[self reloadRoot];
 }
 
 - (void)fetchArchivedFromSetId:(int64_t)offsetSetId
@@ -261,7 +264,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.trendingOffset = (NSInteger)sets.count;
 		strongSelf.exhausted = total > 0 ? (strongSelf.trendingOffset >= total)
@@ -289,8 +291,6 @@
 							   [strongSelf.deferredRefresh request];
 							   return;
 						   }
-						   if (total > 0)
-							   strongSelf.totalRemote = total;
 						   if (sets.count == 0) {
 							   strongSelf.exhausted = YES;
 							   [strongSelf.deferredRefresh request];
@@ -341,7 +341,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.exhausted = ((NSInteger)sets.count < kArchivedPageSize);
 		if (strongSelf.sets.count == 0) {
@@ -370,7 +369,6 @@
 			[strongSelf.deferredRefresh request];
 			return;
 		}
-		strongSelf.totalRemote = total;
 		if (sets.count == 0) {
 			strongSelf.exhausted = YES;
 			[strongSelf.deferredRefresh request];
@@ -631,8 +629,6 @@
 
 - (NSInteger)gridColumns {
 	CGFloat width = self.tableView.bounds.size.width;
-	if (width <= 0)
-		width = self.view.bounds.size.width;
 	NSInteger columns = (NSInteger)floor((width - kTileInset * 2 + kTileGap) /
 		(kTileSide + kTileGap));
 	if (columns < 3)

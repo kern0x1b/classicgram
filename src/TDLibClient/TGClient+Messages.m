@@ -12,7 +12,6 @@
 #import "TGFlattenMessages.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
-#import "TGFlattenMessages.h"
 #import "TGMessageTopic.h"
 #import "TGBase64.h"
 #import "TDLib.h"
@@ -92,7 +91,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
+			completion(error ? nil : TGMsgBrief(result));
 		}];
 }
 
@@ -140,7 +139,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
+			completion(error ? nil : TGMsgBrief(result));
 		}];
 }
 
@@ -395,7 +394,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDMessage *message in result.messages) {
-				NSDictionary *flat = TGMsgBrief(message.rawJSON);
+				NSDictionary *flat = TGMsgBrief(message);
 				if (!flat)
 					continue;
 
@@ -621,8 +620,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		[TGQuickReplyStore() removeObjectForKey:shortcutId];
 		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
-		NSNumber *shortcutId = @(((TDUpdateQuickReplyShortcutMessages *)update).shortcutId);
-		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(update.rawJSON);
+		TDUpdateQuickReplyShortcutMessages *messages = (TDUpdateQuickReplyShortcutMessages *)update;
+		NSNumber *shortcutId = @(messages.shortcutId);
+		TGQuickReplyMessagesStore()[shortcutId] = TGFlattenQuickReplyMessages(messages.messages);
 		[TGQuickReplyShortcutMessagesUpdated postObject:nil shortcutId:shortcutId.longLongValue];
 		return;
 	}
@@ -654,9 +654,9 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
 			  entities:(NSArray *)entities
-	linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+	linkPreviewOptions:(TDLinkPreviewOptions *)linkPreviewOptions
 			completion:(void (^)(BOOL ok))completion {
-	TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMsgDefaultLinkPreviewOptions();
+	TDLinkPreviewOptions *preview = linkPreviewOptions ?: TGMsgDefaultLinkPreviewOptions();
 	TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:TGMessagesFormattedText(text, entities)
 														linkPreviewOptions:preview
 																clearDraft:NO];
@@ -689,7 +689,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (completion)
-				completion(error ? nil : [TGClient presentationOfMessage:message]);
+				completion(error ? nil : [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()]);
 		}];
 }
 

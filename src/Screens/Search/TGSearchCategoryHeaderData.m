@@ -4,9 +4,10 @@
 
 @implementation TGSearchCategoryHeaderData
 
-+ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first clearable:(BOOL)clearable {
++ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first clear:(TGSearchClear)clear {
 	TGSearchCategoryHeaderData *data = [self dataWithTitle:title first:first quiet:NO];
-	if (clearable)
+	data.clear = clear;
+	if (clear != TGSearchClearNone)
 		data.actionTitle = TGStr_WebSearch_RecentSectionClear();
 	return data;
 }

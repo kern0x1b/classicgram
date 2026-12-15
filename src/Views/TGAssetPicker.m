@@ -3,12 +3,12 @@
 #import "TGStrings.h"
 
 #import <AssetsLibrary/AssetsLibrary.h>
-#import "TGLazyFramework.h"
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 #import "TGReusableView.h"
+#import "TGPillButton.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageRender.h"
 
@@ -247,10 +247,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 }
 
 + (BOOL)readAvailability {
-	Class library = TGALClass(ALAssetsLibrary);
-	if (![library respondsToSelector:@selector(authorizationStatus)])
-		return YES;
-	ALAuthorizationStatus status = [library authorizationStatus];
+	ALAuthorizationStatus status = [ALAssetsLibrary authorizationStatus];
 	return status != ALAuthorizationStatusDenied && status != ALAuthorizationStatusRestricted;
 }
 
@@ -264,17 +261,6 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 		TGAssetPickerAvailability = ok ? 1 : 0;
 	}
 	return ok;
-}
-
-+ (void)warmAvailability {
-	@synchronized(self) {
-		if (TGAssetPickerAvailability >= 0)
-			return;
-	}
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-		TGALClass(ALAssetsLibrary);
-		dispatch_async(dispatch_get_main_queue(), ^{ [self available]; });
-	});
 }
 
 - (id)init {
@@ -361,18 +347,10 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	[_panel addSubview:_cancelButton];
 
 	CGFloat spoilerSide = 30.0f;
-	_spoilerButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	_spoilerButton = [TGPillButton pillButtonWithTitle:@"S" target:self action:@selector(toggleSpoiler)];
 	_spoilerButton.frame = CGRectMake(CGRectGetMaxX(_cancelButton.frame) + 8,
 		(CGFloat)(int)((height - spoilerSide) / 2.0f), spoilerSide, spoilerSide);
 	_spoilerButton.exclusiveTouch = YES;
-	_spoilerButton.layer.cornerRadius = spoilerSide / 2.0f;
-	_spoilerButton.layer.borderWidth = 1.5f;
-	_spoilerButton.layer.borderColor = [UIColor whiteColor].CGColor;
-	_spoilerButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-	[_spoilerButton setTitle:@"S" forState:UIControlStateNormal];
-	[_spoilerButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[_spoilerButton addTarget:self action:@selector(toggleSpoiler)
-			 forControlEvents:UIControlEventTouchUpInside];
 	[_panel addSubview:_spoilerButton];
 	[self updateSpoilerButtonAppearance];
 
@@ -499,7 +477,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 		return;
 	}
 
-	self.library = [[TGALClass(ALAssetsLibrary) alloc] init];
+	self.library = [[ALAssetsLibrary alloc] init];
 	__weak TGAssetPicker *weakSelf = self;
 	[self.library enumerateGroupsWithTypes:ALAssetsGroupSavedPhotos
 		usingBlock:^(ALAssetsGroup *group, BOOL *stop) {
@@ -510,13 +488,13 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 				[strongSelf readGroupContents];
 				return;
 			}
-			[group setAssetsFilter:[TGALClass(ALAssetsFilter) allPhotos]];
+			[group setAssetsFilter:[ALAssetsFilter allPhotos]];
 			if ([group numberOfAssets] == 0)
 				return;
 			if (strongSelf.group)
 				return;
 			strongSelf.group = group;
-			NSString *name = [group valueForProperty:TGALString(ALAssetsGroupPropertyName)];
+			NSString *name = [group valueForProperty:ALAssetsGroupPropertyName];
 			if (name.length)
 				strongSelf.groupLabel.text = name;
 		} failureBlock:^(NSError *error) {
@@ -736,7 +714,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 			TGAssetPicker *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *name = [strongSelf.group valueForProperty:TGALString(ALAssetsGroupPropertyName)];
+			NSString *name = [strongSelf.group valueForProperty:ALAssetsGroupPropertyName];
 			strongSelf.groupLabel.text = name.length ? name : TGStr_MediaPicker_CameraRoll();
 		});
 }

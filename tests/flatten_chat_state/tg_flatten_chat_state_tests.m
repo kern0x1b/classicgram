@@ -1,18 +1,19 @@
 #import "tg_flatten_chat_state_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenChatState.h"
+#import "TDNotificationSettingsScope.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenChatStateTestScopeForChatFlagsMapsChannelGroupAndPrivate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGScopeForChatFlags(YES, YES) isEqualToString:@"channels"],
+			TGScopeForChatFlags(YES, YES) == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats,
 			"a broadcast channel must use the channels scope even though it is also a group");
 	TGTestExpectTrue(&outcome,
-			[TGScopeForChatFlags(NO, YES) isEqualToString:@"groups"],
+			TGScopeForChatFlags(NO, YES) == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats,
 			"a basic group or non-channel supergroup must use the groups scope");
 	TGTestExpectTrue(&outcome,
-			[TGScopeForChatFlags(NO, NO) isEqualToString:@"private"],
+			TGScopeForChatFlags(NO, NO) == TDNotificationSettingsScopeKindNotificationSettingsScopePrivateChats,
 			"a private or secret chat must use the private scope");
 
 	return outcome;

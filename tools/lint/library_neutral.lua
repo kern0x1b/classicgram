@@ -1,9 +1,9 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local mechanism = import("library.uigen.lint.neutral_names", {rootdir = ROOT})
+local mechanism = import("tools.uigen", {rootdir = ROOT}).neutral()
 
 local RULES = {
     prefixes = {"TG", "TD"},
-    words = {"telegram", "tdjson"},
+    words = {"telegram", "tdjson", "tdlib", "classicgram"},
     app_prefix = "TG",
 }
 

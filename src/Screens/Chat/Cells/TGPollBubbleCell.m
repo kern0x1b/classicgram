@@ -1,4 +1,6 @@
 #import "TGPollBubbleCell.h"
+#import "TGEmojiLabel.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGMessage.h"
@@ -7,6 +9,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 
 @interface TGPollBubbleCell ()
 
@@ -17,6 +20,11 @@
 @property (nonatomic, strong, readwrite) TGEmojiLabel *explanationLabel;
 @property (nonatomic, strong) NSMutableArray<TGPollOptionRowView *> *options;
 
+@end
+
+@interface TGPollBubbleCell ()
+@property (nonatomic, assign) int64_t pollMessageId;
+- (TGPollOptionRowView *)optionAtIndex:(NSUInteger)index;
 @end
 
 @implementation TGPollBubbleCell
@@ -78,7 +86,6 @@
 
 - (void)prepareForReuse {
 	[super prepareForReuse];
-	self.pollMessageId = 0;
 	self.body.richLayout = nil;
 	self.explanationLabel.richLayout = nil;
 	self.explanationLabel.hidden = YES;
@@ -107,7 +114,6 @@
 - (void)applyItem:(TGMessageItem *)item layout:(TGMessageLayout *)layout {
 	[super applyItem:item layout:layout];
 
-	self.pollMessageId = item.messageId;
 
 	self.body.hidden = !(layout.parts & TGMessageLayoutPartBody);
 	if (layout.parts & TGMessageLayoutPartBody) {
@@ -196,7 +202,8 @@
 								 width:row.frame.size.width
 							  maxLines:0
 							 alignment:NSTextAlignmentLeft
-						expandedBlocks:nil];
+						expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+								glyphs:TGEmojiSystemGlyphs()];
 				} else {
 					self.explanationLabel.richLayout = nil;
 				}

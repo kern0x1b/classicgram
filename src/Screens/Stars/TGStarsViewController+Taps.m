@@ -1,7 +1,5 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGStarsViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -75,7 +73,6 @@
 			 failure:(NSString *)failureMessage {
 	controller.busy = NO;
 	if (!success) {
-		[controller.tableView reloadData];
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Stars_Intro_Title()
 							 message:failureMessage
@@ -110,7 +107,7 @@
 	[alert show];
 }
 
-- (void)promptGiftMessageAndPrivacyWithCompletion:(void (^)(NSString *text, BOOL isPrivate))completion {
+- (void)promptGiftMessageAndPrivacyWithAnchor:(CGRect)anchor completion:(void (^)(NSString *text, BOOL isPrivate))completion {
 	__weak typeof(self) weakSelf = self;
 	__block TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Gift_Send_Customize_MessagePlaceholder()
@@ -121,20 +118,18 @@
 					 if (!ok)
 						 return;
 					 NSString *text = @"";
-					 if ([alert respondsToSelector:@selector(textFieldAtIndex:)]) {
-						 UITextField *field = [alert textFieldAtIndex:0];
-						 if (field.text.length)
-							 text = [field.text stringByTrimmingCharactersInSet:
-									 [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-					 }
-					 [weakSelf promptGiftPrivacyForText:text completion:completion];
+					 UITextField *field = [alert textFieldAtIndex:0];
+					 if (field.text.length)
+						 text = [field.text stringByTrimmingCharactersInSet:
+								 [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+					 [weakSelf promptGiftPrivacyForText:text anchor:anchor completion:completion];
 				 }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
 - (void)promptGiftPrivacyForText:(NSString *)text
+						  anchor:(CGRect)anchor
 					  completion:(void (^)(NSString *text, BOOL isPrivate))completion {
 	NSArray *actions = @[
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stars_SendWithMyName()
@@ -160,7 +155,7 @@
 								 }
 									  target:self];
 	self.currentActionSheet = actionSheet;
-	[actionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1)
+	[actionSheet tg_showFromRect:[self.view convertRect:anchor fromView:nil]
 						  inView:self.view];
 }
 
@@ -259,7 +254,6 @@
 															   if (!sendSelf || !sendController)
 																   return;
 															   sendController.busy = YES;
-															   [sendController.tableView reloadData];
 																   [TGStarGiftService transferReceivedGiftWithId:giftId
 																							   toUserWithId:userId
 																								  starCount:transferPrice
@@ -298,7 +292,6 @@
 								   if (!innerSelf)
 									   return;
 								   strongController.busy = YES;
-								   [strongController.tableView reloadData];
 								   [TGStarGiftService sellGiftWithReceivedGiftId:giftId completion:^(__unused TDOk *result, TDError *error) {
 									   typeof(self) doneSelf = weakSelf;
 									   if (!doneSelf)
@@ -339,7 +332,6 @@
 								  action:TGStr_Gift_View_Upgrade()
 								   block:^{
 									   proceedController.busy = YES;
-									   [proceedController.tableView reloadData];
 									   [TGStarGiftService upgradeReceivedGiftWithId:giftId
 														keepOriginalDetails:YES
 																  starCount:effectiveUpgrade
@@ -389,7 +381,6 @@
 								   if (!innerSelf || !innerController)
 									   return;
 								   innerController.busy = YES;
-								   [innerController.tableView reloadData];
 								   [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
 										   price:nil
 												completion:^(__unused TDOk *result, TDError *error) {
@@ -465,7 +456,7 @@
 		}
 
 		if (unique.name.length) {
-			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name]];
+			[actions addObjectsFromArray:[self giftPublicLinkActionsForName:unique.name controller:controller]];
 		}
 
 		if (unique.colors) {
@@ -481,25 +472,18 @@
 	return actions;
 }
 
-- (NSArray *)giftPublicLinkActionsForName:(NSString *)name {
+- (NSArray *)giftPublicLinkActionsForName:(NSString *)name controller:(TGStarsDetailViewController *)controller {
 	NSString *link = [NSString stringWithFormat:@"https://t.me/nft/%@", name];
-	__weak typeof(self) weakSelf = self;
+	__weak TGStarsDetailViewController *weakController = controller;
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:TGStarsAction(TGStr_Gift_View_Context_CopyLink(), nil, NO, ^{
 		[UIPasteboard generalPasteboard].string = link;
 	})];
 	[actions addObject:TGStarsAction(TGStr_Gift_View_Context_Share(), nil, NO, ^{
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
+		TGStarsDetailViewController *detail = weakController;
+		if (!detail)
 			return;
-#ifdef TG_DEMO
-		TGDemoRefuseOutwardAction();
-#else
-		UIActivityViewController *share = [[UIActivityViewController alloc]
-			initWithActivityItems:@[ link ]
-			applicationActivities:nil];
-		[strongSelf presentViewController:share animated:YES completion:nil];
-#endif
+		TGOutwardShare(detail, @[ link ]);
 	})];
 	return actions;
 }
@@ -514,7 +498,6 @@
 		if (!strongSelf || !strongController)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		[TGStarGiftService setUpgradedGiftColorsWithId:coloursId completion:^(__unused TDOk *result, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
@@ -544,7 +527,6 @@
 										   if (!innerSelf || !innerController)
 											   return;
 										   innerController.busy = YES;
-										   [innerController.tableView reloadData];
 										   [TGStarGiftService mintingUrlWithReceivedGiftId:giftId
 																					 password:password
 																				   completion:^(TDHttpUrl *result, TDError *error) {
@@ -553,7 +535,6 @@
 																			 if (!doneSelf || !doneController)
 																				 return;
 																			 doneController.busy = NO;
-																			 [doneController.tableView reloadData];
 																			 if (error != nil) {
 																				 [doneSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Stars_GiftDetail_TheWithdrawalLinkCouldNotBeCreated())];
 																				 return;
@@ -590,7 +571,6 @@
 					 if (price <= 0)
 						 return;
 					 strongController.busy = YES;
-					 [strongController.tableView reloadData];
 					 [TGStarGiftService setResalePriceWithReceivedGiftId:giftId
 							price:[[TDGiftResalePriceStar alloc] initWithStarCount:price]
 								 completion:^(__unused TDOk *result, TDError *error) {
@@ -602,8 +582,7 @@
 													 failure:TGFriendlyErrorText(error.message, TGStr_Stars_ThePriceCouldNotBeSet())];
 								 }];
 				 }];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	UITextField *field = [alert textFieldAtIndex:0];
 	field.keyboardType = UIKeyboardTypeNumberPad;
 	field.placeholder = TGStr_PeerInfo_BotBalance_Stars();
@@ -642,7 +621,6 @@
 		if (!strongSelf || !strongController)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		[TGStarsService reuseStarSubscriptionWithSubscriptionId:subscriptionId
 						   completion:^(__unused TDOk *result, TDError *error) {
 							   typeof(self) innerSelf = weakSelf;
@@ -670,7 +648,6 @@
 				return;
 			void (^apply)(void) = ^{
 				strongController.busy = YES;
-				[strongController.tableView reloadData];
 				[TGStarsService editStarSubscriptionWithSubscriptionId:subscriptionId
 								   isCanceled:!canceled
 								 completion:^(__unused TDOk *result, TDError *error) {
@@ -723,7 +700,6 @@
 	controller.actionsComment = controller.actions.count
 		? TGStr_Stars_GiftDetail_HiddenGiftsVisibleOnlyToYou()
 		: nil;
-	[controller.tableView reloadData];
 }
 
 - (void)refreshGiftDetail:(TGStarsDetailViewController *)controller
@@ -832,7 +808,7 @@
 		case TGStarsGiftToolSettings:
 			[self pushGiftSettings];
 			break;
-		default:
+		case TGStarsGiftToolChannelGifts:
 			[self pushChannelGifts];
 			break;
 	}
@@ -855,7 +831,7 @@
 		case TGStarsMoreAffiliatePrograms:
 			[self pushAffiliatePrograms];
 			break;
-		default:
+		case TGStarsMoreClearPaymentInfo:
 			[self clearSavedPaymentInfo];
 			break;
 	}

@@ -1,10 +1,8 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGQRViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGLocalization.h"
+#import "TGIcons.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 #import "TGChatViewController.h"
 #import "TGSettingsService.h"
 #import "TDError.h"
@@ -52,18 +50,17 @@
 }
 
 - (void)startCamera {
-	if ([TGAVClass(AVCaptureDevice) respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
+	if ([AVCaptureDevice respondsToSelector:@selector(authorizationStatusForMediaType:)]) {
 		AVAuthorizationStatus status =
-			[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
+			[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeVideo];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
 			self.failure = TGStr_QR_CameraAccessDenied();
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
 			__weak typeof(self) weakSelf = self;
-			Class captureDeviceClass = TGAVClass(AVCaptureDevice);
-			[captureDeviceClass
-				requestAccessForMediaType:TGAVString(AVMediaTypeVideo)
+			[AVCaptureDevice
+				requestAccessForMediaType:AVMediaTypeVideo
 						completionHandler:^(BOOL granted) {
 							dispatch_async(dispatch_get_main_queue(), ^{
 								TGQRViewController *strongSelf = weakSelf;
@@ -82,10 +79,10 @@
 		}
 	}
 
-	AVCaptureDevice *camera = [TGAVClass(AVCaptureDevice) defaultDeviceWithMediaType:TGAVString(AVMediaTypeVideo)];
+	AVCaptureDevice *camera = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
 	NSError *error = nil;
 	AVCaptureDeviceInput *input = camera
-		? [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:&error]
+		? [AVCaptureDeviceInput deviceInputWithDevice:camera error:&error]
 		: nil;
 	if (!input) {
 		self.failure = TGStr_QR_NoCameraToScanWith();
@@ -93,7 +90,7 @@
 	}
 	self.camera = camera;
 
-	self.session = [[TGAVClass(AVCaptureSession) alloc] init];
+	self.session = [[AVCaptureSession alloc] init];
 	[self.session addInput:input];
 
 	if (![self attachMetadataReader]) {
@@ -102,8 +99,8 @@
 		return;
 	}
 
-	self.preview = [TGAVClass(AVCaptureVideoPreviewLayer) layerWithSession:self.session];
-	self.preview.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	self.preview = [AVCaptureVideoPreviewLayer layerWithSession:self.session];
+	self.preview.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	self.preview.frame = self.view.bounds;
 	[self.view.layer insertSublayer:self.preview atIndex:0];
 
@@ -117,8 +114,8 @@
 - (BOOL)attachMetadataReader {
 	AVCaptureMetadataOutput *codes = [[AVCaptureMetadataOutput alloc] init];
 
-	if ([self.session canSetSessionPreset:TGAVString(AVCaptureSessionPreset640x480)])
-		self.session.sessionPreset = TGAVString(AVCaptureSessionPreset640x480);
+	if ([self.session canSetSessionPreset:AVCaptureSessionPreset640x480])
+		self.session.sessionPreset = AVCaptureSessionPreset640x480;
 	if (![self.session canAddOutput:codes])
 		return NO;
 	[self.session addOutput:codes];
@@ -374,6 +371,10 @@
 	return candidate;
 }
 
+- (void)dismissChatPresentation {
+	[self dismissModalViewControllerAnimated:YES];
+}
+
 - (void)actOn:(NSString *)text {
 	text = [text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -405,7 +406,7 @@
 			return;
 		if (error) {
 			[strongSelf resumeScanning];
-			[[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		strongSelf.hint.text = [strongSelf defaultHintText];
@@ -414,10 +415,15 @@
 		chat.chatTitle = title ?: username;
 		if (strongSelf.navigationController)
 			[strongSelf.navigationController pushViewController:chat animated:YES];
-		else
-			[strongSelf presentModalViewController:
+		else {
+			chat.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel()
+																				   bold:NO
+																				 target:strongSelf
+																				 action:@selector(dismissChatPresentation)];
+			[strongSelf presentViewController:
 					[[UINavigationController alloc] initWithRootViewController:chat]
-								  animated:YES];
+								  animated:YES completion:nil];
+		}
 	}];
 }
 
@@ -431,11 +437,7 @@
 			return;
 		}
 		if (url && [[UIApplication sharedApplication] canOpenURL:url]) {
-#ifdef TG_DEMO
-			TGDemoRefuseOutwardAction();
-#else
-			[[UIApplication sharedApplication] openURL:url];
-#endif
+			TGOutwardOpenURL(url);
 			return;
 		}
 	}

@@ -1,7 +1,7 @@
 #import "TGInstantViewRowCell.h"
 
 @class TGInstantViewItem;
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
 @interface TGInstantViewCellBase : TGInstantViewRowCell
 

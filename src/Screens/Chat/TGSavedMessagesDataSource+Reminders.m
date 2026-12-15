@@ -10,6 +10,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGSavedMessagesText.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
@@ -95,9 +96,10 @@
 												 if (error)
 													 [weakSelf reloadReminders];
 											 }];
-				  }];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reloadReminders]; });
+				  }
+					onUndo:^{
+						  [weakSelf reloadReminders];
+					  }];
 }
 
 @end

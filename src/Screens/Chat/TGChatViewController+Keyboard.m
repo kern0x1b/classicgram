@@ -3,8 +3,17 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerSuggestionStrip.h"
-#import "TGMentionSuggestionStrip.h"
-#import "TGInlineQueryResultStrip.h"
+#import "TGMentionSuggestionViewController.h"
+#import "TGInlineQueryResultsViewController.h"
+#import "TGChatStackLayout.h"
+
+static TGChatStackStrip TGChatStackStripOf(UIView *view, BOOL fullWidth) {
+	TGChatStackStrip strip;
+	strip.shown = view && !view.hidden;
+	strip.fullWidth = fullWidth;
+	strip.frame = view ? view.frame : CGRectZero;
+	return strip;
+}
 
 @implementation TGChatViewController (Keyboard)
 
@@ -75,66 +84,51 @@
 	BOOL wasAtBottom = [self historyIsAtBottom];
 
 	void (^place)(void) = ^{
-		self.inputBar.frame = CGRectMake(0, b.size.height - barHeight - height,
-			b.size.width, barHeight);
-		self.table.frame = CGRectMake(0, 0, b.size.width,
-			b.size.height - barHeight - height);
+		TGChatStackInputs inputs;
+		inputs.bounds = b.size;
+		inputs.keyboardHeight = height;
+		inputs.barHeight = barHeight;
+		inputs.hasStickerPanel = self.stickerPanel != nil;
+		inputs.stickerDockHeight = inputs.hasStickerPanel ? [self stickerPanelDockHeight] : 0;
+		inputs.stickerPanelOverKeyboard = self.stickerPanelSearching && self.keyboardOnScreen;
+		inputs.actionBar = TGChatStackStripOf(self.actionBarView, NO);
+		inputs.composeBanner = TGChatStackStripOf(self.composeBanner, NO);
+		inputs.stickerSuggestions = TGChatStackStripOf(self.stickerSuggestions, YES);
+		inputs.mentionSuggestions = TGChatStackStripOf(self.mentionSuggestions.view, YES);
+		inputs.inlineQueryStrip = TGChatStackStripOf(self.inlineQueryStrip.view, YES);
+		inputs.selectionPanel = self.selectionPanel.frame;
+		inputs.recordPanel = self.recordPanel.frame;
+		TGChatStackFrames frames = TGChatStackFramesMake(inputs);
+
+		self.inputBar.frame = frames.inputBar;
+		self.table.frame = frames.table;
 		[self layoutComposerSubviews];
-		CGFloat top = CGRectGetMinY(self.inputBar.frame);
-		CGFloat stackTop = top;
-		if (self.actionBarView && !self.actionBarView.hidden) {
-			CGRect actionBar = self.actionBarView.frame;
-			actionBar.origin.y = stackTop - actionBar.size.height;
-			self.actionBarView.frame = actionBar;
-			stackTop = actionBar.origin.y;
-		}
-		if (self.composeBanner && !self.composeBanner.hidden) {
-			CGRect banner = self.composeBanner.frame;
-			banner.origin.y = stackTop - banner.size.height;
-			self.composeBanner.frame = banner;
-			stackTop = banner.origin.y;
-		}
-		if (self.stickerSuggestions && !self.stickerSuggestions.hidden) {
-			CGRect strip = self.stickerSuggestions.frame;
-			strip.origin.y = stackTop - strip.size.height;
-			strip.size.width = b.size.width;
-			self.stickerSuggestions.frame = strip;
+		if (inputs.actionBar.shown)
+			self.actionBarView.frame = frames.actionBar;
+		if (inputs.composeBanner.shown)
+			self.composeBanner.frame = frames.composeBanner;
+		if (inputs.stickerSuggestions.shown) {
+			self.stickerSuggestions.frame = frames.stickerSuggestions;
 			[self.view bringSubviewToFront:self.stickerSuggestions];
-			stackTop = strip.origin.y;
 		}
-		if (self.mentionSuggestions && !self.mentionSuggestions.hidden) {
-			CGRect strip = self.mentionSuggestions.frame;
-			strip.origin.y = stackTop - strip.size.height;
-			strip.size.width = b.size.width;
-			self.mentionSuggestions.frame = strip;
-			[self.view bringSubviewToFront:self.mentionSuggestions];
-			stackTop = strip.origin.y;
+		if (inputs.mentionSuggestions.shown) {
+			self.mentionSuggestions.view.frame = frames.mentionSuggestions;
+			[self.view bringSubviewToFront:self.mentionSuggestions.view];
+			[self updateMentionSuggestionsRule];
 		}
-		if (self.inlineQueryStrip && !self.inlineQueryStrip.hidden) {
-			CGRect strip = self.inlineQueryStrip.frame;
-			strip.origin.y = stackTop - strip.size.height;
-			strip.size.width = b.size.width;
-			self.inlineQueryStrip.frame = strip;
-			[self.view bringSubviewToFront:self.inlineQueryStrip];
+		if (inputs.inlineQueryStrip.shown) {
+			self.inlineQueryStrip.view.frame = frames.inlineQueryStrip;
+			[self.view bringSubviewToFront:self.inlineQueryStrip.view];
+			[self updateInlineQueryStripRule];
 		}
-		if (self.stickerPanel) {
-			CGFloat dock = [self stickerPanelDockHeight];
-			self.stickerPanel.frame = (self.stickerPanelSearching && self.keyboardOnScreen)
-				? CGRectMake(0, 0, b.size.width, b.size.height - height)
-				: CGRectMake(0, top + barHeight, b.size.width, dock);
-		}
+		if (self.stickerPanel)
+			self.stickerPanel.frame = frames.stickerPanel;
 		[self layoutFloatingButtons];
 		[self centreEmptyPlate];
-		if (self.selectionPanel) {
-			CGRect panel = self.selectionPanel.frame;
-			panel.origin.y = CGRectGetMaxY(self.inputBar.frame) - panel.size.height;
-			self.selectionPanel.frame = panel;
-		}
-		if (self.recordPanel.superview) {
-			CGRect strip = self.recordPanel.frame;
-			strip.origin.y = CGRectGetMaxY(self.inputBar.frame) - strip.size.height;
-			self.recordPanel.frame = strip;
-		}
+		if (self.selectionPanel)
+			self.selectionPanel.frame = frames.selectionPanel;
+		if (self.recordPanel.superview)
+			self.recordPanel.frame = frames.recordPanel;
 	};
 	void (^settle)(BOOL) = ^(BOOL done) {
 		if (wasAtBottom)

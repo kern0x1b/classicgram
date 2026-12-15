@@ -1,4 +1,5 @@
 #import "TGCallsViewController.h"
+#import "TGCallDetailViewController.h"
 #import "TGCallsListBridge.h"
 #import "TDError.h"
 #import "TGCallsRowModel.h"
@@ -6,6 +7,7 @@
 #import "TGCallsRowText.h"
 #import "TGCallsReloadPolicy.h"
 #import "TGCallListCell.h"
+#import "TGCallListRowLayout.h"
 #import "TGCallDetailController.h"
 #import "TGCallDetailListBridge.h"
 #import "TGTableScreenController.h"
@@ -25,7 +27,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "RootViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const NSInteger kCallPageSize = 50;
@@ -35,12 +37,6 @@ static const NSInteger kCallPhotoRetainRows = 40;
 static BOOL TGCallsTabletLayout(void) {
 	return [RootViewController isSplitLayoutActive];
 }
-
-#pragma mark - detail screen
-
-@interface TGCallDetailViewController : TGCallDetailController
-- (instancetype)initWithGroup:(TGCallHistoryGroup *)group;
-@end
 
 #pragma mark - calls list
 
@@ -212,7 +208,7 @@ static BOOL TGCallsTabletLayout(void) {
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGCallsModels *container, NSError *error))completion {
 	self.reloadGeneration++;
 	self.nextOffset = @"";
 	self.reachedEnd = NO;
@@ -220,26 +216,32 @@ static BOOL TGCallsTabletLayout(void) {
 	[self fetchPageReplacing:YES completion:completion];
 }
 
+- (TGCallsModels *)callsContainer {
+	TGCallsModels *container = [[TGCallsModels alloc] init];
+	container.models = [self currentModels];
+	return container;
+}
+
 - (void)loadMore {
 	if (self.loadingMore || self.reachedEnd || !self.list.loaded)
 		return;
 	self.loadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	[self fetchPageReplacing:NO completion:^(NSArray *models, NSError *error) {
+	[self fetchPageReplacing:NO completion:^(TGCallsModels *container, NSError *error) {
 		TGCallsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loadingMore = NO;
 		if (!error)
-			strongSelf.list.models = models;
+			strongSelf.list.models = container.models;
 		[strongSelf refreshScreen];
 	}];
 }
 
-- (void)fetchPageReplacing:(BOOL)replacing completion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)fetchPageReplacing:(BOOL)replacing completion:(void (^)(TGCallsModels *container, NSError *error))completion {
 	if (!replacing && (self.loading || self.reachedEnd)) {
 		if (completion)
-			completion([self currentModels], nil);
+			completion([self callsContainer], nil);
 		return;
 	}
 	self.loading = YES;
@@ -262,7 +264,7 @@ static BOOL TGCallsTabletLayout(void) {
 									  strongSelf.loadFailed = YES;
 									  [strongSelf refreshScreen];
 									  if (completion)
-										  completion(nil, [NSError errorWithDomain:@"TGCalls" code:error.code userInfo:nil]);
+										  completion([[TGCallsModels alloc] init], [NSError errorWithDomain:@"TGCalls" code:error.code userInfo:nil]);
 									  return;
 								  }
 								  strongSelf.loadedOnce = YES;
@@ -275,7 +277,7 @@ static BOOL TGCallsTabletLayout(void) {
 								  [strongSelf resolveMissingNames];
 								  [strongSelf.avatarPrefetcher fetchPhotosForRows];
 								  if (completion)
-									  completion([strongSelf currentModels], nil);
+									  completion([strongSelf callsContainer], nil);
 								  else
 									  [strongSelf refreshScreen];
 							  }];
@@ -361,38 +363,40 @@ static BOOL TGCallsTabletLayout(void) {
 	return self.view;
 }
 
-- (void)moreTapped {
-	NSMutableArray *actions = [NSMutableArray arrayWithObject:
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Calls_NewCall() action:@"newCall"]];
-	if (self.groups.count) {
-		TGActionSheetAction *clearAction = [TGActionSheetAction alloc];
-		clearAction = [clearAction initWithTitle:TGStr_CallList_DeleteAll()
-										  action:@"clear"
-											type:TGActionSheetActionTypeDestructive];
-		[actions addObject:clearAction];
-	}
-	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
-										action:@"cancel"
-										  type:TGActionSheetActionTypeCancel];
-	[actions addObject:cancelAction];
+static TGActionSheetAction *TGCallsSheetAction(NSString *title, TGActionSheetActionType type, void (^handler)(void)) {
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:type];
+	action.handler = handler;
+	return action;
+}
 
+- (void)dismissCurrentActionSheet {
+	self.currentActionSheet = nil;
+}
+
+- (void)moreTapped {
 	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray arrayWithObject:
+			TGCallsSheetAction(TGStr_Calls_NewCall(), TGActionSheetActionTypeGeneric, ^{
+				TGCallsViewController *strongSelf = weakSelf;
+				[strongSelf dismissCurrentActionSheet];
+				[strongSelf newCallTapped];
+			})];
+	if (self.groups.count) {
+		[actions addObject:TGCallsSheetAction(TGStr_CallList_DeleteAll(), TGActionSheetActionTypeDestructive, ^{
+			TGCallsViewController *strongSelf = weakSelf;
+			[strongSelf dismissCurrentActionSheet];
+			[strongSelf clearHistoryTapped];
+		})];
+	}
+	[actions addObject:TGCallsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, ^{
+		[weakSelf dismissCurrentActionSheet];
+	})];
+
 	self.currentActionSheet = [[TGActionSheet alloc]
 		initWithTitle:nil
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  TGCallsViewController *strongSelf = weakSelf;
-			  if (strongSelf)
-				  strongSelf.currentActionSheet = nil;
-			  if (!strongSelf)
-				  return;
-			  if ([action isEqualToString:@"newCall"])
-				  [strongSelf newCallTapped];
-			  else if ([action isEqualToString:@"clear"])
-				  [strongSelf clearHistoryTapped];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:[self sheetHostView]];
 }
 
@@ -400,46 +404,40 @@ static BOOL TGCallsTabletLayout(void) {
 	if (!self.groups.count)
 		return;
 
-	TGActionSheetAction *clearForMeAction = [TGActionSheetAction alloc];
-	clearForMeAction = [clearForMeAction initWithTitle:TGStr_CallList_DeleteAllForMe()
-												 action:@"clearForMe"
-												   type:TGActionSheetActionTypeDestructive];
-	TGActionSheetAction *clearForEveryoneAction = [TGActionSheetAction alloc];
-	clearForEveryoneAction = [clearForEveryoneAction initWithTitle:TGStr_CallList_DeleteAllForEveryone()
-															 action:@"clearForEveryone"
-															   type:TGActionSheetActionTypeDestructive];
-	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
-										action:@"cancel"
-										  type:TGActionSheetActionTypeCancel];
-	NSArray *actions = [NSArray arrayWithObjects:clearForMeAction, clearForEveryoneAction, cancelAction, nil];
-
 	__weak typeof(self) weakSelf = self;
+	void (^clearHistory)(BOOL forEveryone) = ^(BOOL forEveryone) {
+		TGCallsViewController *strongSelf = weakSelf;
+		[strongSelf dismissCurrentActionSheet];
+		if (!strongSelf)
+			return;
+		[TGCallService clearCallHistoryForEveryone:forEveryone completion:^(TDError *error) {
+			TGCallsViewController *innerSelf = weakSelf;
+			if (!innerSelf)
+				return;
+			if (!error) {
+				[innerSelf reloadClearingRows:YES];
+				return;
+			}
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotClearCallHistory() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
+		}];
+	};
+	NSArray *actions = [NSArray arrayWithObjects:
+			TGCallsSheetAction(TGStr_CallList_DeleteAllForMe(), TGActionSheetActionTypeDestructive, ^{
+				clearHistory(NO);
+			}),
+			TGCallsSheetAction(TGStr_CallList_DeleteAllForEveryone(), TGActionSheetActionTypeDestructive, ^{
+				clearHistory(YES);
+			}),
+			TGCallsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, ^{
+				[weakSelf dismissCurrentActionSheet];
+			}),
+			nil];
+
 	self.currentActionSheet = [[TGActionSheet alloc]
 		initWithTitle:TGStr_CallList_DeleteAll()
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  TGCallsViewController *strongSelf = weakSelf;
-			  if (strongSelf)
-				  strongSelf.currentActionSheet = nil;
-			  BOOL forEveryone = [action isEqualToString:@"clearForEveryone"];
-			  if ((!forEveryone && ![action isEqualToString:@"clearForMe"]) || !strongSelf)
-				  return;
-			  [TGCallService clearCallHistoryForEveryone:forEveryone completion:^(TDError *error) {
-				  TGCallsViewController *innerSelf = weakSelf;
-				  if (!innerSelf)
-					  return;
-				  if (!error) {
-					  [innerSelf reloadClearingRows:YES];
-					  return;
-				  }
-				  [TGSnackbar showInView:[innerSelf sheetHostView]
-									text:TGStr_CallList_CouldNotClearHistory()
-								 seconds:2
-								onCommit:nil];
-			  }];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.leftBarButtonItem inView:[self sheetHostView]];
 }
 
@@ -462,27 +460,24 @@ static BOOL TGCallsTabletLayout(void) {
 		return;
 
 	NSString *shown = name.length ? name : TGStr_User_DeletedAccount();
-	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_Call() action:@"call"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
-											  type:TGActionSheetActionTypeCancel],
-		nil];
-
 	__weak typeof(self) weakSelf = self;
+	NSArray *actions = [NSArray arrayWithObjects:
+			TGCallsSheetAction(TGStr_Conversation_Call(), TGActionSheetActionTypeGeneric, ^{
+				weakSelf.currentActionSheet = nil;
+				[TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
+			}),
+			TGCallsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, ^{
+				weakSelf.currentActionSheet = nil;
+			}),
+			nil];
+
 	self.currentActionSheet = [[TGActionSheet alloc]
 		initWithTitle:TGStr_NewCall_ActionCallSingle(shown)
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  TGCallsViewController *strongSelf = weakSelf;
-			  if (strongSelf)
-				  strongSelf.currentActionSheet = nil;
-			  if (![action isEqualToString:@"call"])
-				  return;
-			  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	UIView *view = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	[self.currentActionSheet tg_showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:view];
 }
 
 @end
@@ -508,8 +503,10 @@ static BOOL TGCallsTabletLayout(void) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.group.calls, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGCallDetailModels *container, NSError *error))completion {
+	TGCallDetailModels *container = [[TGCallDetailModels alloc] init];
+	container.models = self.group.calls;
+	completion(container, nil);
 }
 
 - (int64_t)userId {
@@ -561,25 +558,22 @@ static BOOL TGCallsTabletLayout(void) {
 	if (userId == 0)
 		return;
 	NSString *name = [self peerName];
-	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_Call() action:@"call"],
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
-											  type:TGActionSheetActionTypeCancel],
-		nil];
-
 	__weak typeof(self) weakSelf = self;
+	NSArray *actions = [NSArray arrayWithObjects:
+			TGCallsSheetAction(TGStr_Conversation_Call(), TGActionSheetActionTypeGeneric, ^{
+				weakSelf.currentActionSheet = nil;
+				[TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
+			}),
+			TGCallsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, ^{
+				weakSelf.currentActionSheet = nil;
+			}),
+			nil];
+
 	self.currentActionSheet = [[TGActionSheet alloc]
 		initWithTitle:TGStr_NewCall_ActionCallSingle(name)
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  TGCallDetailViewController *strongSelf = weakSelf;
-			  if (strongSelf)
-				  strongSelf.currentActionSheet = nil;
-			  if (![action isEqualToString:@"call"])
-				  return;
-			  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
-		  }
-			   target:self];
+		  actionBlock:nil
+			   target:nil];
 	[self.currentActionSheet tg_showFromRect:[self rectForRowWithIdentifier:@"section3_row1"] inView:self.tableView];
 }
 

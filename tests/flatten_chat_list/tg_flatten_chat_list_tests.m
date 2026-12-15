@@ -2,7 +2,7 @@
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenChatList.h"
 #import "TGDecodeFault.h"
-#import "../../src/TDLibClient/TGChatDerivation.h"
+#import "../../src/Wire/Flatten/TGChatDerivation.h"
 #import "TDChat.h"
 #import "TDChatFolder.h"
 #import "TDChatFolderInviteLink.h"

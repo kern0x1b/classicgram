@@ -1,5 +1,7 @@
 #import "TGChatViewController.h"
-#import "TGMessageModel.h"
+#import "TGEmojiLabel.h"
+#import "TGMessageLayoutBuilder+Private.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
@@ -8,7 +10,6 @@
 #import "TGEmoji.h"
 #import "TGRichText.h"
 #import "TGTheme.h"
-#import "TGSnackbar.h"
 #import "TGActionSheet.h"
 #import "TGPopupMenu.h"
 #import "TGForwardPicker.h"
@@ -22,10 +23,11 @@
 #import "TGAlertView.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
-#import "TGLazyFramework.h"
 #import "TGAssetPicker.h"
 #import "TGReactionService.h"
 #import "TGMessageService.h"
+#import "TGMessagePlaceholder.h"
+#import "TGMessageModel.h"
 
 @implementation TGChatViewController (TapReactions)
 
@@ -41,8 +43,6 @@
 									  if (!strongSelf)
 										  return;
 									  [strongSelf.reactionChipsRequested removeObject:@(messageId)];
-									  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-										  dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 								  }];
 }
 
@@ -63,9 +63,9 @@
 	NSString *text = m.text;
 	if ([text isKindOfClass:NSString.class] && text.length)
 		return text;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+	NSString *kind = m.message.content.typeName;
 	NSString *placeholder = kind.length
-		? [TGMessageService placeholderTextForContentKind:kind]
+		? TGMessagePlaceholderTextForContentKind(kind)
 		: nil;
 	if (placeholder.length)
 		return placeholder;
@@ -112,6 +112,7 @@
 									  toView:self.view];
 
 	[self.actionsSheet dismiss];
+	self.messageActionsAnchor = CGRectMake(where.x, where.y, 1.0f, 1.0f);
 	TGMessageActionsSheet *sheet = [TGMessageActionsSheet sheetForMessage:messageId inChat:self.chatId];
 	sheet.messageText = [self textOf:m];
 	sheet.canQuoteText = [self messageHasQuotableText:m];
@@ -137,28 +138,28 @@
 - (NSString *)savableMediaKindFor:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"])
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto)
 		return @"photo";
-	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideo || kind == TDMessageContentKindMessageVideoNote)
 		return @"video";
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return @"gif";
 	return nil;
 }
 
-- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text {
+- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text item:(TGMessageItem *)item {
 	if (!text.length)
 		return nil;
 	NSArray *entities = [self entitiesOf:m];
-	CGFloat maxW = floor([self maxBubbleWidthFor:m] - 2 * kPadH);
+	CGFloat maxW = TGMessageLayoutBodyMaxWidthForItem(item, self.layoutBridge.context);
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	BOOL revealed = messageId && [self.revealedSpoilers containsObject:messageId];
 	NSSet *expanded = messageId ? self.expandedQuotes[messageId] : nil;
 	NSAttributedString *styled = TGRichTextBuild(text, entities, [self bodyPaletteFor:m],
 		revealed);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
-	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded];
+	return [TGRichTextLayout layoutWithText:styled width:maxW maxLines:0 alignment:alignment expandedBlocks:expanded emojiSource:[TGCustomEmojiImageSource new] glyphs:TGEmojiSystemGlyphs()];
 }
 
 - (void)beginTextSelectionForMessage:(TGMessagePresentation *)m {
@@ -178,8 +179,9 @@
 	NSString *bodyText = body.text;
 	if (!bodyText.length)
 		return;
+	TGMessageItem *item = [self.layoutBridge itemForRow:rowNumber.integerValue];
 	TGRichTextLayout *layout = body.richLayout
-		?: [self textSelectionLayoutFor:m text:bodyText];
+		?: (item ? [self textSelectionLayoutFor:m text:bodyText item:item] : nil);
 	if (!layout)
 		return;
 
@@ -300,12 +302,7 @@
 		NSArray *allowed = availability.emoji;
 		if (allowed.count == 0) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
-			UIView *host = strongSelf.navigationController.view ?: strongSelf.view;
-			if (host)
-				[TGSnackbar showInView:host
-								   text:TGStr_Chat_SendReactionRestricted()
-								seconds:2
-							   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Chat_SendReactionRestricted() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSString *emoji = [TGReactionService quickReactionEmoji];
@@ -325,8 +322,6 @@
 				return;
 			}
 			[innerSelf.reactionChipsRequested removeObject:@(messageId)];
-			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-				dispatch_get_main_queue(), ^{ [innerSelf reload]; });
 		}];
 	}];
 }

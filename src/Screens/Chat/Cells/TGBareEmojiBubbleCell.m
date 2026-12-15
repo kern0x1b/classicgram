@@ -1,8 +1,10 @@
 #import "TGBareEmojiBubbleCell.h"
+#import "TGEmojiLabel.h"
+#import "TGEmoji.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
+#import "TGMessageLayoutBuilder+Private.h"
 
-static const CGFloat kBareEmojiGlyphFontSize = 94.0f;
 
 @interface TGBareEmojiBubbleCell ()
 
@@ -21,7 +23,6 @@ static const CGFloat kBareEmojiGlyphFontSize = 94.0f;
 	self.glyph.numberOfLines = 1;
 	self.glyph.textAlignment = NSTextAlignmentCenter;
 	self.glyph.backgroundColor = [UIColor clearColor];
-	self.glyph.font = [UIFont systemFontOfSize:kBareEmojiGlyphFontSize];
 	[self.bubble addSubview:self.glyph];
 
 	return self;
@@ -39,6 +40,7 @@ static const CGFloat kBareEmojiGlyphFontSize = 94.0f;
 	self.glyph.hidden = !(layout.parts & TGMessageLayoutPartBody);
 	if (layout.parts & TGMessageLayoutPartBody) {
 		self.glyph.frame = layout.bubble.body;
+		self.glyph.font = TGMessageLayoutBareEmojiFont(item.bodyText);
 		self.glyph.text = item.bodyText;
 	}
 }

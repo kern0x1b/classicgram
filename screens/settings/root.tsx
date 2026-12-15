@@ -6,27 +6,27 @@ export const contract: ScreenContract = {
     suggestionRows: {list: "item"},
     accountRows: {list: "item"},
     showsSuggestions: "bool",
-    showsLogout: "bool",
     showsStories: "bool",
     displayName: "text",
     connectionStatus: "text",
     profileAvatar: "object",
     proxyDetail: "text",
     premiumSummary: "text",
-    versionFooter: "text"
+    versionFooter: "text",
+    footerView: "object"
   },
   item: {key: "text", title: "text", subtitle: "text", userId: "int64", current: "bool", unread: "int", removable: "bool", isAccount: "bool", isLink: "bool"},
   load: {bridge: "loadWithCompletion"},
   derived: {
     showsSuggestions: {bridge: "showsSuggestions", args: []},
-    showsLogout: {bridge: "showsLogout", args: []},
     showsStories: {bridge: "showsStories", args: []},
     displayName: {bridge: "displayName", args: []},
     connectionStatus: {bridge: "connectionStatus", args: []},
     profileAvatar: {bridge: "profileAvatar", args: []},
     proxyDetail: {bridge: "proxyDetail", args: []},
     premiumSummary: {bridge: "premiumSummary", args: []},
-    versionFooter: {bridge: "versionFooter", args: []}
+    versionFooter: {bridge: "versionFooter", args: []},
+    footerView: {bridge: "footerView", args: []}
   },
   lists: {
     suggestionRows: {
@@ -52,7 +52,8 @@ export const contract: ScreenContract = {
 
 export default (
   <Screen title={{key: "Settings.Title"}} tableStyle="grouped" fidelity="settings_grouped" editable={true}
-    tableHeader={{type: "TGTableProfileHeaderData", factory: "dataWithName:status:avatar:", args: [dto.displayName, dto.connectionStatus, dto.profileAvatar], height: 86}}>
+    tableHeader={{type: "TGTableProfileHeaderData", factory: "dataWithName:status:avatar:", args: [dto.displayName, dto.connectionStatus, dto.profileAvatar], height: 86}}
+    tableFooter={{type: "TGTableHostedViewData", factory: "dataWithView:height:", args: [dto.footerView, 60], height: 60}}>
     <Section id="suggestions" when={dto.showsSuggestions}>
       <FlatList data={dto.suggestionRows} keyExtractor="key">
         <Cell title={item.title} subtitle={item.subtitle} detailLines={2} onPress={{select: true}} onDismiss={{dismiss: true}} />
@@ -104,7 +105,7 @@ export default (
       <Cell id="faq" title={{key: "Settings.FAQ"}} accessory="disclosure" onPress={delegate.openFAQ} />
       <Cell id="privacy_policy" title={{key: "Permissions.PrivacyPolicy"}} accessory="disclosure" onPress={delegate.openPrivacyPolicy} />
     </Section>
-    <Section id="logout" when={dto.showsLogout}>
+    <Section id="logout" when={dto.isEditing}>
       <Cell id="logout" title={{key: "Settings.Logout"}} destructive={true} onPress={delegate.confirmLogout} />
     </Section>
   </Screen>

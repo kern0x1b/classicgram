@@ -1,7 +1,7 @@
 #import "TGDeviceViewController.h"
 #import "TGDeviceListBridge.h"
-#import "TGDeviceFields.h"
-#import "TGCapabilities.h"
+#import "TGDeviceModels.h"
+#import "TGDeviceCapabilities.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -25,10 +25,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGDeviceModels *container, NSError *error))completion {
 	NSMutableArray *models = [NSMutableArray array];
 	NSInteger index = 0;
-	for (TGCapability *capability in [TGCapabilities all]) {
+	for (TGCapability *capability in [TGDeviceCapabilities all]) {
 		NSString *identifier = [NSString stringWithFormat:@"capability.%ld", (long)index];
 		NSString *detail = capability.available
 			? TGStr_Device_CapabilityOn()
@@ -40,7 +40,9 @@
 		}];
 		index++;
 	}
-	completion(models, nil);
+	TGDeviceModels *container = [[TGDeviceModels alloc] init];
+	container.models = models;
+	completion(container, nil);
 }
 
 - (NSString *)modelName {
@@ -59,9 +61,7 @@
 
 - (NSString *)screenText {
 	CGRect bounds = [UIScreen mainScreen].bounds;
-	CGFloat scale = 1;
-	if ([[UIScreen mainScreen] respondsToSelector:@selector(scale)])
-		scale = [UIScreen mainScreen].scale;
+	CGFloat scale = [UIScreen mainScreen].scale;
 	return [NSString stringWithFormat:@"%.0f x %.0f @%.0fx",
 		bounds.size.width * scale, bounds.size.height * scale, scale];
 }
@@ -92,7 +92,7 @@
 }
 
 - (NSString *)featuresFooter {
-	if ([TGCapabilities all].count == 0)
+	if ([TGDeviceCapabilities all].count == 0)
 		return TGStr_Device_NoFeaturesFooter();
 	return TGStr_Device_FeaturesFooter();
 }

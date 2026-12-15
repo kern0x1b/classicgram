@@ -1,8 +1,8 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
 TGMessageLayoutComputed TGMessageLayoutBuildAlbum(TGMessageItem *item,
 	TGChatLayoutContext *context) {
@@ -29,7 +29,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAlbum(TGMessageItem *item,
 
 	CGFloat headDecor = TGMessageLayoutHeadDecorationHeight(item);
 	CGFloat footDecorNoPreview = TGMessageLayoutSignatureBlockHeight(item) +
-		TGMessageLayoutReactionsBlockHeight(item, NO) +
+		TGMessageLayoutReactionsBlockHeight(item, context, NO) +
 		TGMessageLayoutCommentsBlockHeight(item);
 
 	CGFloat topPad = (senderH < 0.5f && headDecor < 0.5f)
@@ -38,7 +38,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAlbum(TGMessageItem *item,
 	CGFloat bottomPad = (body.height < 0.5f && footDecorNoPreview < 0.5f)
 		? kMessageLayoutPadH
 		: kMessageLayoutPadV;
-	bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, bottomPad);
+	bottomPad = TGMessageLayoutBubbleBottomPad(item, context, NO, bottomPad);
 
 	CGFloat h = bottomPad + topPad + headDecor + footDecorNoPreview + mosaic.height +
 		(body.height > 0 ? 4 : 0) + senderH;
@@ -62,8 +62,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildAlbum(TGMessageItem *item,
 		computed.row.tail = outgoing
 			? CGRectMake(x + bubbleW - 1, bubbleH - 10, 6, 10)
 			: CGRectMake(x - 5, bubbleH - 10, 6, 10);
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 	}
 
 	if (hasSender) {
@@ -133,7 +133,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAlbum(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterAlbum, bubbleW, inset, NO, NO);
+		item, context, afterAlbum, bubbleW, inset, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(

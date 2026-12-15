@@ -1,5 +1,6 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGBusinessConnectedBotListBridge.h"
+#import "TGActionSheet.h"
 #import "TGBusinessBotToggleModel.h"
 #import "TDError.h"
 #import "TGLocalization.h"
@@ -24,15 +25,9 @@
 @property (nonatomic, copy) NSArray *recipientExcludedChatIds;
 @property (nonatomic, assign) BOOL recipientExcludeSelected;
 @property (nonatomic, strong) TDBusinessBotRights *rights;
+@property (nonatomic, copy) NSString *formErrorText;
 
 @end
-
-static NSDictionary *TGBusinessBotNoRightFlags(void) {
-	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *name in [TDBusinessBotRights flagNames])
-		flags[name] = @NO;
-	return flags;
-}
 
 @implementation TGBusinessConnectedBotViewController
 
@@ -42,7 +37,7 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	if (self) {
 		_list = list;
 		list.handler = self;
-		_rights = [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
+		_rights = [[TDBusinessBotRights alloc] init];
 	}
 	return self;
 }
@@ -63,12 +58,15 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 - (NSArray *)rightModels {
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSArray *pair in [self rightsList])
-		[models addObject:[TGBusinessBotToggleModel modelWithIdentifier:pair[0] title:pair[1]]];
+		[models addObject:[TGBusinessBotToggleModel modelWithIdentifier:[TDBusinessBotRights nameOfFlag:(TDBusinessBotRightsFlag)[pair[0] integerValue]] title:pair[1]]];
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"recipients": [self recipientModels], @"rights": [self rightModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGBusinessConnectedBotModels *container, NSError *error))completion {
+	TGBusinessConnectedBotModels *container = [[TGBusinessConnectedBotModels alloc] init];
+	container.recipients = [self recipientModels];
+	container.rights = [self rightModels];
+	completion(container, nil);
 }
 
 - (void)refreshModels {
@@ -102,14 +100,23 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		self.recipientNonContacts = on;
 }
 
+- (NSInteger)rightsFlagForModel:(TGBusinessBotToggleModel *)model {
+	for (NSInteger flag = 0; flag < TDBusinessBotRightsFlagCount; flag++)
+		if ([[TDBusinessBotRights nameOfFlag:(TDBusinessBotRightsFlag)flag] isEqualToString:model.identifier])
+			return flag;
+	return -1;
+}
+
 - (BOOL)isSelectedRightsModel:(TGBusinessBotToggleModel *)model {
-	return [self.rights.flagDictionary[model.identifier] boolValue];
+	NSInteger flag = [self rightsFlagForModel:model];
+	return flag >= 0 && [self.rights valueOfFlag:(TDBusinessBotRightsFlag)flag];
 }
 
 - (void)setRightsModel:(TGBusinessBotToggleModel *)model on:(BOOL)on {
-	NSMutableDictionary *flags = [self.rights.flagDictionary mutableCopy];
-	flags[model.identifier] = @(on);
-	self.rights = [TDBusinessBotRights objectWithFlags:flags];
+	NSInteger flag = [self rightsFlagForModel:model];
+	if (flag < 0)
+		return;
+	self.rights = [self.rights objectBySettingFlag:(TDBusinessBotRightsFlag)flag to:on];
 }
 
 - (void)viewDidLoad {
@@ -119,20 +126,20 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 
 - (NSArray *)rightsList {
 	return @[
-		@[ @"can_reply", TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
-		@[ @"can_read_messages", TGStr_ChatbotSetup_Rights_MarkAsRead() ],
-		@[ @"can_delete_sent_messages", TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
-		@[ @"can_delete_all_messages", TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
-		@[ @"can_edit_name", TGStr_ChatbotSetup_Rights_EditName() ],
-		@[ @"can_edit_bio", TGStr_ChatbotSetup_Rights_EditBio() ],
-		@[ @"can_edit_profile_photo", TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
-		@[ @"can_edit_username", TGStr_ChatbotSetup_Rights_EditUsername() ],
-		@[ @"can_view_gifts_and_stars", TGStr_ChatbotSetup_Rights_ViewGifts() ],
-		@[ @"can_sell_gifts", TGStr_ChatbotSetup_Rights_SellGifts() ],
-		@[ @"can_change_gift_settings", TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
-		@[ @"can_transfer_and_upgrade_gifts", TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
-		@[ @"can_transfer_stars", TGStr_ChatbotSetup_Rights_TransferStars() ],
-		@[ @"can_manage_stories", TGStr_ChatbotSetup_Rights_ManageStories() ],
+		@[ @(TDBusinessBotRightsFlagCanReply), TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanReadMessages), TGStr_ChatbotSetup_Rights_MarkAsRead() ],
+		@[ @(TDBusinessBotRightsFlagCanDeleteSentMessages), TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanDeleteAllMessages), TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
+		@[ @(TDBusinessBotRightsFlagCanEditName), TGStr_ChatbotSetup_Rights_EditName() ],
+		@[ @(TDBusinessBotRightsFlagCanEditBio), TGStr_ChatbotSetup_Rights_EditBio() ],
+		@[ @(TDBusinessBotRightsFlagCanEditProfilePhoto), TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
+		@[ @(TDBusinessBotRightsFlagCanEditUsername), TGStr_ChatbotSetup_Rights_EditUsername() ],
+		@[ @(TDBusinessBotRightsFlagCanViewGiftsAndStars), TGStr_ChatbotSetup_Rights_ViewGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanSellGifts), TGStr_ChatbotSetup_Rights_SellGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanChangeGiftSettings), TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
+		@[ @(TDBusinessBotRightsFlagCanTransferAndUpgradeGifts), TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
+		@[ @(TDBusinessBotRightsFlagCanTransferStars), TGStr_ChatbotSetup_Rights_TransferStars() ],
+		@[ @(TDBusinessBotRightsFlagCanManageStories), TGStr_ChatbotSetup_Rights_ManageStories() ],
 	];
 }
 
@@ -143,16 +150,15 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
+			strongSelf.formErrorText = TGStr_Toast_CouldNotLoadBusinessSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
+		strongSelf.formErrorText = nil;
 		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		[strongSelf applyRecipients:bot.recipients];
-		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:TGBusinessBotNoRightFlags()];
+		strongSelf.rights = bot.rights ?: [[TDBusinessBotRights alloc] init];
 		[strongSelf refreshModels];
 	}];
 }
@@ -181,12 +187,32 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 	return self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 }
 
+- (NSString *)footerText {
+	return self.formErrorText ?: TGStr_ChatbotSetup_Text();
+}
+
+- (BOOL)formFailed {
+	return self.formErrorText != nil;
+}
+
 - (BOOL)hasBot {
 	return self.botUserId != 0;
 }
 
+- (BOOL)hasRecipients {
+	return self.recipientExistingChats || self.recipientNewChats || self.recipientContacts || self.recipientNonContacts;
+}
+
+- (BOOL)recipientsInvalid {
+	return ![self hasRecipients];
+}
+
+- (NSString *)recipientsFooter {
+	return [self recipientsInvalid] ? TGStr_BusinessMessageSetup_Recipients_NoneSelected() : nil;
+}
+
 - (BOOL)canSave {
-	return self.botUserId != 0;
+	return self.botUserId != 0 && [self hasRecipients];
 }
 
 - (void)askForBotUsername {
@@ -206,20 +232,15 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 - (void)save {
 	if (!self.botUserId)
 		return;
-	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
-		return;
-	}
 	__weak typeof(self) weakSelf = self;
+	self.formErrorText = nil;
 	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotSaveBotSettings()
-						   seconds:2
-						  onCommit:nil];
+			strongSelf.formErrorText = TGStr_Business_Error_CouldNotSaveBotSettings();
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
@@ -234,29 +255,17 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 										  completion:completion];
 }
 
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
-}
-
 - (void)confirmDisconnect {
 	__weak typeof(self) weakSelf = self;
-	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_Business_DisconnectBot()
-				  message:TGStr_Business_DisconnectBotConfirmText()
-		cancelButtonTitle:TGStr_Common_Cancel()
-			okButtonTitle:TGStr_Business_DisconnectBot()
-		  completionBlock:^(bool okButtonPressed) {
-			  __strong typeof(weakSelf) strongSelf = weakSelf;
-			  if (!strongSelf || !okButtonPressed)
-				  return;
-			  [strongSelf disconnect];
-		  }];
-	[confirm show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Business_DisconnectBotConfirmText()
+							  destructiveTitle:TGStr_Business_DisconnectBot()
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
+									completion:^{
+										__strong typeof(weakSelf) strongSelf = weakSelf;
+										if (strongSelf)
+											[strongSelf disconnect];
+									}
+									 cancelled:nil];
 }
 
 - (void)disconnect {
@@ -269,10 +278,11 @@ static NSDictionary *TGBusinessBotNoRightFlags(void) {
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotDisconnectBot()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotDisconnectBot()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view

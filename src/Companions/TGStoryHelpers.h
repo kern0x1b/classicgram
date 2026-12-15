@@ -1,7 +1,5 @@
 #import <UIKit/UIKit.h>
 
-@class TDChatActiveStories;
-
 extern const CGFloat kStoryStripHeight;
 extern const CGFloat kStoryStripInset;
 extern const CGFloat kStoryStripGap;
@@ -28,8 +26,3 @@ extern const NSUInteger kStoryPageQueueLimit;
 
 UIImage *TGStoryStretch(NSString *name, NSInteger leftCap);
 NSString *TGStoryAgeText(int date);
-NSString *TGStoryString(NSDictionary *story, NSString *key);
-NSInteger TGStoryNumber(NSDictionary *story, NSString *key);
-int64_t TGStoryChatId(NSDictionary *story, NSString *key);
-BOOL TGStoryFlag(NSDictionary *story, NSString *key);
-NSDictionary *TGStoryPosterEntry(int64_t chatId, NSString *title, TDChatActiveStories *active);

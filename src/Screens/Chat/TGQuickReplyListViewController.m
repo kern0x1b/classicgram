@@ -1,4 +1,5 @@
 #import "TGQuickReplyListViewController.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGFlattenMessages.h"
 #import "TGIcons.h"
@@ -9,14 +10,15 @@
 #import "TGFriendlyError.h"
 #import "TGQuickReplyService.h"
 #import "TGTheme.h"
+#import "TGEmptyStateView.h"
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGCapabilities.h"
 #import "TGQuickReplyPreviewLayoutHost.h"
-#import "TGMessagesDerivation.h"
 #import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListListBridge.h"
+#import "TGQuickReplyListModels.h"
 #import "TGTableRow.h"
 #import "TGBusinessService.h"
 
@@ -26,10 +28,12 @@ static const NSInteger kCreateTextAlertTag = 3;
 static const NSInteger kEditMessageAlertTag = 4;
 static const NSInteger kAddMessageAlertTag = 5;
 
+static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
+
 @implementation TGQuickReplyPreviewViewController {
 	NSArray *_messages;
 	BOOL _loaded;
-	UILabel *_statusLabel;
+	TGEmptyStateView *_statusLabel;
 }
 
 - (instancetype)init {
@@ -60,12 +64,9 @@ static const NSInteger kAddMessageAlertTag = 5;
 		self.navigationItem.rightBarButtonItem = addItem;
 	}
 
-	_statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	_statusLabel.font = [UIFont systemFontOfSize:15];
-	_statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_statusLabel.textAlignment = NSTextAlignmentCenter;
-	_statusLabel.numberOfLines = 0;
-	_statusLabel.text = TGStr_Channel_NotificationLoading();
+	_statusLabel = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+	_statusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	_statusLabel.bodyLabel.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_statusLabel];
 
 	self.layoutHost = [[TGQuickReplyPreviewLayoutHost alloc] init];
@@ -107,7 +108,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (error)
 			[weakSelf loadTimedOut];
 	}];
-	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
+	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:kQuickReplyLoadTimeout];
 	[self refreshStatus];
 }
 
@@ -123,15 +124,6 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[self refreshStatus];
 }
 
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	CGSize size = [_statusLabel.text sizeWithFont:_statusLabel.font
-								constrainedToSize:CGSizeMake(self.view.bounds.size.width - 48, 1000)
-									lineBreakMode:NSLineBreakByWordWrapping];
-	_statusLabel.frame = CGRectMake(24, floor((self.view.bounds.size.height - size.height) / 2),
-		self.view.bounds.size.width - 48, ceil(size.height));
-}
-
 - (void)messagesUpdated:(TGQuickReplyShortcutMessagesUpdatedPayload *)payload {
 	if (payload.shortcutId != self.shortcutId)
 		return;
@@ -143,7 +135,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)loadTimedOut {
 	if (_loaded)
 		return;
-	_statusLabel.text = TGStr_Chat_CouldNotLoadAPreviewOfThis();
+	_statusLabel.bodyLabel.text = TGStr_Chat_CouldNotLoadAPreviewOfThis();
 	[self.view setNeedsLayout];
 }
 
@@ -172,10 +164,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)refreshStatus {
 	if (!_loaded) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGStr_Channel_NotificationLoading();
+		_statusLabel.bodyLabel.text = TGStr_Channel_NotificationLoading();
 	} else if (_messages.count == 0) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGStr_Conversation_EmptyPlaceholder();
+		_statusLabel.bodyLabel.text = TGStr_Conversation_EmptyPlaceholder();
 	} else {
 		_statusLabel.hidden = YES;
 	}
@@ -195,10 +187,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		if (error) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (strongSelf.onSent)
@@ -233,10 +222,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 			if (!strongSelf || !error)
 				return;
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotRetryQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotResend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		return;
 	}
@@ -248,7 +234,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![TGQuickReplyMessageOf(message).content.typeName isEqualToString:@"messageText"])
+	if (TGQuickReplyMessageOf(message).content.kind != TDMessageContentKindMessageText)
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }
@@ -262,8 +248,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = text;
 	alert.tag = kEditMessageAlertTag;
 	[alert show];
@@ -276,8 +261,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kAddMessageAlertTag;
 	[alert show];
 }
@@ -287,17 +271,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsText()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsText() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	if (![self shortcutStillExists]) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CouldNotSaveQuickReply()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -307,10 +285,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotSaveQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -335,10 +310,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotEditQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotEdit() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -370,10 +342,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		TGQuickReplyPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotDeleteQuickReplyMessage()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotDeleteMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -390,6 +359,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 @property (nonatomic, assign) BOOL autoPresentCreateAlert;
 @property (nonatomic, assign) BOOL sendingShortcut;
 @property (nonatomic, strong) id shortcutsChangedObserverToken;
+@property (nonatomic, strong) TGEmptyStateView *loadFailureView;
 
 @end
 
@@ -456,8 +426,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateAlertTag;
 	[alert show];
 }
@@ -469,8 +438,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 						delegate:self
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateTextAlertTag;
 	[alert show];
 }
@@ -489,21 +457,41 @@ static const NSInteger kAddMessageAlertTag = 5;
 	__weak typeof(self) weakSelf = self;
 	[TGQuickReplyService loadQuickReplyShortcutsWithCompletion:^(__unused TDOk *ok, TDError *error) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || !error)
+		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					   seconds:2
-					  onCommit:nil];
+		if (!error) {
+			strongSelf.loadFailureView.hidden = YES;
+			return;
+		}
+		NSString *message = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+		if (strongSelf.shortcuts.count) {
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotLoad() message:message delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			return;
+		}
+		[strongSelf showLoadFailureWithMessage:message];
 	}];
+}
+
+- (void)showLoadFailureWithMessage:(NSString *)message {
+	if (!self.loadFailureView) {
+		self.loadFailureView = [[TGEmptyStateView alloc] initWithFrame:self.view.bounds];
+		self.loadFailureView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+		[self.view addSubview:self.loadFailureView];
+	}
+	self.loadFailureView.titleLabel.text = TGStr_Error_QuickReply_CouldNotLoad();
+	self.loadFailureView.bodyLabel.text = message;
+	self.loadFailureView.hidden = NO;
+	[self.loadFailureView centerInBounds:self.view.bounds width:250];
 }
 
 #pragma mark - bridge
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGQuickReplyListModels *container, NSError *error))completion {
 	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
 	self.shortcuts = shortcuts;
-	completion(shortcuts, nil);
+	TGQuickReplyListModels *container = [[TGQuickReplyListModels alloc] init];
+	container.models = shortcuts;
+	completion(container, nil);
 }
 
 - (void)selectModel:(TDQuickReplyShortcut *)model {
@@ -535,10 +523,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		strongSelf.sendingShortcut = NO;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (strongSelf.onSent)
@@ -570,10 +555,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		TGQuickReplyListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotDeleteQuickReply()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotDelete() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -596,10 +578,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (!strongSelf || !error)
 			return;
 		[strongSelf shortcutsChanged];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotReorderQuickReplies()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotReorder() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 	}];
 }
 
@@ -650,10 +629,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		}
 	}
 	if (duplicate) {
-		[TGSnackbar showInView:self.view
-						  text:TGStr_QuickReply_ShortcutExistsInlineError()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_ShortcutExists() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -663,20 +639,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_InvalidName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[TGQuickReplyService setQuickReplyShortcutNameWithShortcutId:shortcutId name:name completion:^(__unused TDOk *renamed, TDError *renameError) {
 			TGQuickReplyListViewController *innerSelf = weakSelf;
 			if (!innerSelf || !renameError)
 				return;
-			[TGSnackbar showInView:innerSelf.view
-							  text:TGStr_Toast_CouldNotRename()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotRename() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 	}];
 }
@@ -689,10 +659,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 	NSString *name = [alertView textFieldAtIndex:0].text;
 	if (!name.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsAName()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 
@@ -702,10 +669,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_InvalidName() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (!text.length) {
@@ -725,10 +689,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Chat_AQuickReplyNeedsText()
-						seconds:2
-					   onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_NeedsText() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		return;
 	}
 	[self submitNewShortcutNamed:name text:text];
@@ -741,10 +702,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSaveQuickReply()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_QuickReply_CouldNotSave() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.view

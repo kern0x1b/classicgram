@@ -1,0 +1,120 @@
+{
+  "plugins": [
+    {
+      "kind": "ProfileHeader",
+      "class": "AcmeProfileHeaderData",
+      "factory": "profileHeaderWithVariant:",
+      "args": ["variant"],
+      "placement": "tableHeader",
+      "required": ["variant", "title"],
+      "props": {
+        "variant": "choice:user|group",
+        "userId": "int64",
+        "chatId": "int64",
+        "chat": "bool",
+        "title": "text",
+        "badge": "text",
+        "badgeTone": "choice:normal|accent|danger",
+        "badgeImage": "object:UIImage",
+        "badgeAnimation": "object:UIView",
+        "detail": "text",
+        "status": "text",
+        "statusDate": "number",
+        "height": "float",
+        "ring": "bool",
+        "onAvatarPress": "event:none",
+        "onPhotoOpen": "event:none",
+        "onStatusPress": "event:none"
+      },
+      "events": {
+        "onAvatarPress": {"property": "avatarAction", "presents": "photoViewer", "unless": "onPhotoOpen"},
+        "onPhotoOpen": {"property": "photoAction", "presents": "photoViewer"},
+        "onStatusPress": {"property": "statusAction"}
+      },
+      "eventOrder": ["onAvatarPress", "onPhotoOpen", "onStatusPress"],
+      "enums": {
+        "variant": {
+          "values": {"user": "AcmeProfileHeaderVariantUser", "group": "AcmeProfileHeaderVariantGroup"},
+          "fromBool": {"true": "AcmeProfileHeaderVariantGroup", "false": "AcmeProfileHeaderVariantUser"}
+        },
+        "badgeTone": {
+          "values": {"normal": "AcmeProfileBadgeToneNormal", "accent": "AcmeProfileBadgeToneAccent", "danger": "AcmeProfileBadgeToneDanger"},
+          "fromText": "AcmeProfileBadgeToneFromText"
+        }
+      },
+      "exactlyOne": [{"props": ["userId", "chatId"], "unless": "chat"}],
+      "requires": {"chat": ["userId", "chatId"]},
+      "children": "none"
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "userId",
+      "class": "AcmeAvatarRowImage",
+      "factory": "userAvatarWithUserId:",
+      "args": ["userId"],
+      "props": {"userId": "number"}
+    },
+    {
+      "extends": "Cell",
+      "role": "rowImage",
+      "when": "chatId",
+      "class": "AcmeAvatarRowImage",
+      "factory": "chatAvatarWithChatId:",
+      "args": ["chatId"],
+      "props": {"chatId": "number"}
+    },
+    {
+      "kind": "ImagePicker",
+      "class": "AcmeImagePicker",
+      "factory": "imagePicker",
+      "args": [],
+      "placement": "tableHeader",
+      "children": "elements",
+      "childKind": "ImagePickerField",
+      "required": ["image", "onPick", "sources"],
+      "props": {
+        "placeholder": "choice:profile|generic",
+        "image": "object:UIImage",
+        "onPick": "event:image",
+        "sources": "keyed:camera|library",
+        "addCaption": "text",
+        "photoCaption": "text",
+        "height": "float"
+      },
+      "events": {"onPick": {"property": "pickAction"}},
+      "eventOrder": ["onPick"],
+      "enums": {
+        "placeholder": {"values": {"profile": "AcmeImagePickerPlaceholderProfile", "generic": "AcmeImagePickerPlaceholderGeneric"}}
+      },
+      "keyed": {
+        "sources": {"values": {"camera": "AcmeImageSourceCamera", "library": "AcmeImageSourceLibrary"}, "titles": "sourceTitles", "types": "sourceTypes"}
+      }
+    },
+    {
+      "kind": "ImagePickerField",
+      "class": "AcmeImagePickerField",
+      "factory": "fieldWithIdentifier:",
+      "args": ["id"],
+      "placement": "child",
+      "element": "TextInput",
+      "into": "fields",
+      "children": "none",
+      "required": ["value"],
+      "props": {
+        "id": "string",
+        "value": "text",
+        "placeholder": "text",
+        "maxLength": "number",
+        "returns": "choice:next|done",
+        "onChangeText": "event:string"
+      },
+      "events": {"onChangeText": {"property": "valueChanged"}},
+      "eventOrder": ["onChangeText"],
+      "enums": {
+        "returns": {"values": {"next": "AcmeFieldReturnKeyNext", "done": "AcmeFieldReturnKeyDone"}}
+      },
+      "properties": {"returns": "returnKey"}
+    }
+  ]
+}

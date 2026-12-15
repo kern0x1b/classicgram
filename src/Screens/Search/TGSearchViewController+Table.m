@@ -13,12 +13,10 @@
 #import "TGSearchResultItem.h"
 #import "TGSearchResultItemBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultItem.h"
-#import "TGSearchResultItemBuilder.h"
+#import "TGSearchResultCellStyle.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 #import "TGTableCategoryHeaderData.h"
-#import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
 #import "TGClient+Search.h"
@@ -28,7 +26,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGSearchService.h"
@@ -101,7 +98,8 @@
 		NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
 		BOOL isMessage = [info[@"messages"] boolValue];
 		BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue] || [info[@"usedHashtags"] boolValue];
-		BOOL clearable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
+		TGSearchClear clear = [info[@"tags"] boolValue] ? TGSearchClearRecentTags
+			: ([info[@"recent"] boolValue] ? TGSearchClearRecents : TGSearchClearNone);
 		NSString *title = [info[@"noHeader"] boolValue] ? @"" : (info[@"title"] ?: @"");
 		BOOL first = (sectionIndex == 0);
 		for (NSDictionary *row in rows) {
@@ -111,12 +109,13 @@
 			model.rowId = [NSString stringWithFormat:@"r.%lu", (unsigned long)counter++];
 			model.sectionTitle = title ?: @"";
 			model.first = first;
-			model.clearable = clearable;
+			model.clearKind = clear;
 			model.isMessage = isMessage;
 			model.generic = !isMessage;
 			model.removable = removable;
 			model.source = row;
-			TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage];
+			TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage
+																		style:[[TGSearchResultCellStyle alloc] init]];
 			if (!item.avatarIsPrecomputed) {
 				int64_t colourId = item.avatarColourId;
 				NSString *avatarTitle = item.avatarTitle;
@@ -396,7 +395,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (error) {
-									 [[[TGAlertView alloc] initWithTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+									 [[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 									 return;
 								 }
 								 NSString *name = resolvedTitle.length ? resolvedTitle : title;
@@ -444,7 +443,7 @@
 				if (!strongSelf)
 					return;
 				if (error) {
-					[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 					return;
 				}
 				BOOL group = chat.isGroup || chat.isChannel;

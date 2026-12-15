@@ -1,10 +1,10 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGLinkPreviewPresentation.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
 #import "TGChatMessageLayout.h"
-#import "TGTheme.h"
 
 TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,
 	TGChatLayoutContext *context) {
@@ -19,7 +19,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,
 	CGSize picture = CGSizeZero;
 
 	CGFloat topPad = kMessageLayoutPadV;
-	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV);
+	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV);
 	CGFloat bubbleW = TGMessageLayoutGenericBubbleWidth(item, context, body, picture, NO);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;
 
@@ -46,8 +46,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,
 		computed.row.tail = outgoing
 			? CGRectMake(x + bubbleW - 1, bubbleH - 10, 6, 10)
 			: CGRectMake(x - 5, bubbleH - 10, 6, 10);
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 	}
 
 	if (hasSender) {
@@ -119,7 +119,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterBody, bubbleW, kMessageLayoutPadH, NO, NO);
+		item, context, afterBody, bubbleW, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(

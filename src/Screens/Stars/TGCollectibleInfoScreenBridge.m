@@ -4,7 +4,7 @@
 #import "TDLib.h"
 #import "TGStarGiftService.h"
 #import "TGFriendlyError.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import "TGTableScreenController.h"
@@ -50,7 +50,7 @@
 		if (!failure && info && !info.currency.length)
 			failure = [[TDError alloc] initWithCode:500 message:@"CURRENCY_MISSING"];
 		if (failure != nil) {
-			[TGSnackbar showInView:strongSelf.controller.view text:TGFriendlyErrorText(failure.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.controller.view text:TGFriendlyErrorText(failure.message, TGStr_Gift_View_LoadFailed())];
 			info = nil;
 		}
 		[strongSelf applyInfo:info];

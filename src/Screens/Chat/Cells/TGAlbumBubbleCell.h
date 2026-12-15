@@ -1,5 +1,7 @@
 #import "TGBubbleCellBase.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGAlbumBubbleCell : TGBubbleCellBase
 
 @property (nonatomic, strong, readonly) UIView *album;

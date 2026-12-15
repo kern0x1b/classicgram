@@ -1,0 +1,28 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_RUNTIME_CONTRACT_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_RUNTIME_CONTRACT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaRuntimeTestBackgroundDefaultsToNil(void);
+TGTestOutcome TGScreenSchemaRuntimeTestBackgroundReplacesTheFallback(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEmbeddedChildIsDetected(void);
+TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetFromCellOrigin(void);
+TGTestOutcome TGScreenSchemaRuntimeTestImageSourceContentMode(void);
+TGTestOutcome TGScreenSchemaRuntimeTestGroupedInsetMeasurement(void);
+TGTestOutcome TGScreenSchemaRuntimeTestWidthChanged(void);
+TGTestOutcome TGScreenSchemaRuntimeTestTextAreaHeight(void);
+TGTestOutcome TGScreenSchemaRuntimeTestLoadFailure(void);
+TGTestOutcome TGScreenSchemaRuntimeTestFooterFollowsItsText(void);
+TGTestOutcome TGScreenSchemaRuntimeTestFooterTone(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEditingChanged(void);
+TGTestOutcome TGScreenSchemaRuntimeTestTrailingSeparators(void);
+TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexForIdentifier(void);
+TGTestOutcome TGScreenSchemaRuntimeTestEditingEnded(void);
+TGTestOutcome TGScreenSchemaRuntimeTestRowsWithImages(void);
+TGTestOutcome TGScreenSchemaRuntimeTestImageCancelOnlyWhenStated(void);
+TGTestOutcome TGScreenSchemaRuntimeTestSectionIndexAndFocus(void);
+TGTestOutcome TGScreenSchemaRuntimeTestTextRowsAndLimits(void);
+TGTestOutcome TGScreenSchemaRuntimeTestLoadMoreStatusAndReuse(void);
+TGTestOutcome TGScreenSchemaRuntimeTestFooterReturnChoiceAndEdit(void);
+
+#endif

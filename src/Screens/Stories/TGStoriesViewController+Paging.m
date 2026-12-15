@@ -1,7 +1,6 @@
 #import "TGStoriesViewController.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGLocalization.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -11,17 +10,16 @@
 #import "TGClient+TDSenders.h"
 #import "TGFileDownloadService.h"
 #import "TGStoryService.h"
+#import "TGStoryArea.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
 #import "TGActionSheet.h"
-#import "TGAlertView.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
 #import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
-#import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
 #import "TGStoryTextViewController.h"
@@ -32,18 +30,13 @@
 
 #import "TGStoryPage.h"
 #import "TGStoryPostOptions.h"
-#import "TGStoryComposer.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoriesViewControllerInternal.h"
 
 static void TGStoryShowViewError(TDError *error) {
 	if (error == nil)
 		return;
-	[[[TGAlertView alloc] initWithTitle:nil
-		message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-		cancelButtonTitle:TGStr_Common_OK()
-		okButtonTitle:nil
-		completionBlock:nil] show];
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 @implementation TGStoriesViewController (Paging)
@@ -86,9 +79,7 @@ static void TGStoryShowViewError(TDError *error) {
 	[TGReactionPickerView dismiss];
 	[self closeCurrent];
 
-	BOOL leaving = YES;
-	if ([self respondsToSelector:@selector(isMovingFromParentViewController)])
-		leaving = self.isMovingFromParentViewController || self.isBeingDismissed;
+	BOOL leaving = self.isMovingFromParentViewController || self.isBeingDismissed;
 	if (leaving)
 		[self cancelAllPhotoLoads];
 }
@@ -136,7 +127,7 @@ static void TGStoryShowViewError(TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			if (strongSelf == nil || !strongSelf.isViewLoaded || strongSelf.view.window == nil)
 				return;
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		_openStoryId = 0;
 	}
@@ -278,7 +269,7 @@ static void TGStoryShowViewError(TDError *error) {
 	TDStory *known = [_stories objectForKey:key];
 	if (known != nil) {
 		[page setCaption:known.caption.text];
-		[page setAreas:known.areas];
+		[page setAreas:[TGStoryArea areasOfStoryAreas:known.areas]];
 		[self loadPhotoForPage:page story:known];
 		[self loadVideoForPage:page story:known];
 		return;
@@ -305,7 +296,7 @@ static void TGStoryShowViewError(TDError *error) {
 							if (strongPage == nil || ![strongPage.itemId isEqual:key])
 								return;
 							[strongPage setCaption:story.caption.text];
-							[strongPage setAreas:story.areas];
+							[strongPage setAreas:[TGStoryArea areasOfStoryAreas:story.areas]];
 							[strongSelf loadPhotoForPage:strongPage story:story];
 							[strongSelf loadVideoForPage:strongPage story:story];
 						}];

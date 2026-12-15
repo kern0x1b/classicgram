@@ -33,16 +33,16 @@ the unlocked screen cannot follow one.
 
 ## Deploy
 
-1. `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
-   `src/Resources/entitlements.plist`. A production `.deb`: `"$REVENANT_PATH/xmakew" device -P . -y install`, which
+1. `xmake build -P . -y Telegram-harness` builds `build/harness/Telegram.app`, signed with
+   `src/Resources/entitlements.plist`. A production `.deb`: `xmake device -P . -y install`, which
    refuses another bundle id.
 2. Resign for the device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
-3. Replace app files: `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> "$REVENANT_PATH/xmakew" device -P . claim`, and
-   `release` when done. Keep the backup folder the script prints. For your own
+3. Replace app files: `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
+   Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
-   (`libtdjson.dylib`, `libc++.1.dylib`, `libc++abi.1.dylib`) needs the same swap when they change.
+   (`libtdjson.dylib`, `libTGCallsEngine.dylib`) needs the same swap when they change. libc++ is not in the bundle: it is
+   the `libcxx` package under `/private/var/revenant/lib/<libcxx package folder>/` (the name is in the app's `.deb` `Depends`), which changes only when that package is installed.
 4. Stop and relaunch with the kill sequence above, then `uiopen telegramdev://...` over SSH or tap the icon.
 
 ## Space on `/`
@@ -56,7 +56,7 @@ plist, the LaunchDaemons plist, the MobileSubstrate filter and the small control
   what must stay, and far below the 15 to 35 MB a heavy file on `/` would cost. Change the threshold in
   `root_space.lua` with its reason, never at a call site.
 - `tools/device/root_cleanup.lua` is a dry run. It lists the live paths from our packages, the leftover
-  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes, with the device claimed), the files
+  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes), the files
   inside `/Applications/Telegram.app` that `dpkg -S` says no package owns (never removed by the script), and our
   staging folders and telegramd logs on `/var` (never removed by the script). Run `--delete` only with the owner's yes.
 - The swap's staging, `/tmp` and the logs are on `/var`, so they do not count against `/`. Backups are on the Mac.
@@ -69,13 +69,20 @@ Go through the USB tunnel, never a Wi-Fi address: over Wi-Fi a login with the ri
 asked for first, or ssh offers the Mac's keys and runs out of tries. Write the full command inline every time (zsh
 does not word-split a cached variable):
 
+Give the password to ssh through `SSH_ASKPASS`, not `sshpass`: sshpass misses the prompt when ssh has no tty (it sent an
+empty password, and the login failed about one time in three), and `sshpass -p` puts the password in the process list.
+Put the password in an environment variable and point `SSH_ASKPASS` at a script that prints it (`TG_DEVICE_SECRET` is
+the variable the script reads; the script holds no secret):
+
 ```
-sshpass -p "$DEVICE_PASSWORD" ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
-  -o PreferredAuthentications=password,keyboard-interactive -o NumberOfPasswordPrompts=1 \
+SSH_ASKPASS=<private askpass script> SSH_ASKPASS_REQUIRE=force TG_DEVICE_SECRET="$DEVICE_PASSWORD" \
+  ssh -p "$DEVICE_PORT" -o StrictHostKeyChecking=no -o ConnectTimeout=5 \
+  -o PreferredAuthentications=keyboard-interactive,password -o NumberOfPasswordPrompts=1 \
+  -o PubkeyAuthentication=no -o IdentitiesOnly=yes \
   -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
   -o KexAlgorithms=+diffie-hellman-group1-sha1,diffie-hellman-group14-sha1 \
   -o Ciphers=+aes128-cbc,3des-cbc \
-  root@127.0.0.1 "command"
+  root@127.0.0.1 "command" < /dev/null
 ```
 
 The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `ls -t`, `cat`, `grep`, `find`, `rm`,
@@ -83,7 +90,7 @@ The device shell has no `wc`, `head`, `ps`, `md5`, `syslog` or `strings`. Use `l
 
 ## Debug harness
 
-Implemented in `src/App/AppDelegate+DebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
+Implemented in `src/App/TGDebugHarness.m`, routes in `src/App/TGDebugHarnessRoute.m`. Commands act on the topmost controller of the selected tab.
 
 - `telegramdev://touch/X/Y` and `hold/X/Y/MS`: tap or hold, in points (screenshot pixels divided by 2). They reach only
   `UIControl`s, not table rows.

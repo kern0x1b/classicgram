@@ -1,20 +1,23 @@
 #import "TGClient+ChatManagement.h"
+#import "TGEmojiLabel.h"
+#import "TGMessagePreview.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGClient+Private.h"
 #import "TGMessageService.h"
-#import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGChatMessageText.h"
 #import "TGClient.h"
 #import "TGEmoji.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
-#import "TGPopupMenu.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGChatUpgradeMarkerFilter.h"
+#import "TGChatPinnedBannerLayout.h"
 
 @implementation TGChatViewController (Pinned)
 
@@ -36,23 +39,6 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	return @"";
 }
 
-static NSString *TGPhraseFromContentType(NSString *ctype) {
-	NSString *rest = [ctype hasPrefix:@"message"] ? [ctype substringFromIndex:7] : ctype;
-	if (!rest.length)
-		return TGStr_Conversation_InputTextPlaceholder();
-	NSMutableString *out = [NSMutableString stringWithCapacity:rest.length + 8];
-	for (NSInteger i = 0; i < rest.length; i++) {
-		unichar c = [rest characterAtIndex:i];
-		if (i > 0 && c >= 'A' && c <= 'Z') {
-			[out appendString:@" "];
-			[out appendFormat:@"%C", (unichar)(c - 'A' + 'a')];
-		} else {
-			[out appendFormat:@"%C", c];
-		}
-	}
-	return out;
-}
-
 - (void)loadPinnedMessage {
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService pinnedMessagesWithChatId:self.chatId threadId:self.threadId savedTopicId:self.savedTopicId completion:^(TDFoundChatMessages *found, TDError *error) {
@@ -61,7 +47,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			return;
 		NSMutableArray<TGMessagePresentation *> *pinned = [NSMutableArray array];
 		for (TDMessage *message in found.messages) {
-			TGMessagePresentation *presentation = [TGClient presentationOfMessage:message];
+			TGMessagePresentation *presentation = [TGMessageService presentationOfMessage:message];
 			if (presentation)
 				[pinned insertObject:presentation atIndex:0];
 		}
@@ -73,13 +59,13 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (innerError.code == 404) {
+			if (innerError.code == TGTDLibErrorCodeNotFound) {
 				[innerSelf adoptPinnedMessages:@[]];
 				return;
 			}
 			if (innerError || !message)
 				return;
-			[innerSelf adoptPinnedMessages:@[ [TGClient presentationOfMessage:message] ]];
+			[innerSelf adoptPinnedMessages:@[ [TGMessageService presentationOfMessage:message] ]];
 		}];
 	}];
 }
@@ -125,8 +111,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *text = [self pinnedBannerBodyFor:m];
 	NSString *caption = [self pinnedBannerCaption];
 
-	UILabel *captionLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerCaptionTag];
-	UILabel *bodyLabel = (UILabel *)[self.pinnedBanner viewWithTag:kPinnedBannerBodyTag];
+	UILabel *captionLabel = self.pinnedBannerCaptionLabel;
+	UILabel *bodyLabel = self.pinnedBannerBodyLabel;
 	if (captionLabel && bodyLabel) {
 		captionLabel.text = caption;
 		bodyLabel.text = text;
@@ -142,21 +128,22 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (!m.flat)
 		return TGPinnedBannerLoadingText();
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+	TDMessageContentKind kind = m.kind;
 	NSString *text = TGFirstLineOfText(m.text);
 
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"])
+	if (kind == TDMessageContentKindMessageSticker ||
+		kind == TDMessageContentKindMessageAnimatedEmoji)
 		return text.length ? TGStr_Message_StickerText(text) : TGStr_Message_Sticker();
 
 	if (text.length)
 		return text;
 
-	NSString *label = [self quoteKindLabelFor:m.flat];
+	NSString *label = TGQuoteKindLabel(kind, m.flat);
 	if (label.length)
 		return label;
-	if (kind.length)
-		return TGPhraseFromContentType(kind);
+	NSString *kindLabel = TGMessageKindLabel(kind);
+	if (kindLabel.length)
+		return kindLabel;
 	return TGPinnedBannerLoadingText();
 }
 
@@ -165,7 +152,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return NO;
 	if (m.text.length)
 		return YES;
-	return [m.kind isKindOfClass:NSString.class] && [m.kind length];
+	return m.kind != TDMessageContentKindUnknown;
 }
 
 - (void)resolvePinnedMessageAtIndex:(NSInteger)index {
@@ -178,7 +165,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 								  messageId:messageId
 						  completion:^(TDMessage *message, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
-							  TGMessagePresentation *presented = error ? nil : [TGClient presentationOfMessage:message];
+							  TGMessagePresentation *presented = error ? nil : [TGMessageService presentationOfMessage:message];
 							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:presented])
 								  return;
 							  if (index < 0 || index >= (NSInteger)strongSelf.pinnedMessages.count)
@@ -207,6 +194,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		return;
 	[self.pinnedBanner removeFromSuperview];
 	self.pinnedBanner = nil;
+	self.pinnedBannerCaptionLabel = nil;
+	self.pinnedBannerBodyLabel = nil;
+	self.pinnedBannerHighlightPlate = nil;
 	UIEdgeInsets insets = self.table.contentInset;
 	insets.top -= self.pinnedBannerInset;
 	self.pinnedBannerInset = 0;
@@ -236,9 +226,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (void)showPinnedBanner:(NSString *)text caption:(NSString *)captionText {
 	[self hidePinnedBanner];
 	CGRect b = self.view.bounds;
-	const CGFloat height = 39;
 	UIControl *banner = [[UIControl alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, height)];
+			TGChatPinnedBannerFrame(b.size.width)];
 	[self paintBannerGround:banner];
 	banner.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[banner addTarget:self action:@selector(pinnedBannerTapped)
@@ -252,32 +241,29 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 									 initWithTarget:self
 											 action:@selector(pinnedBannerHeld:)]];
 
-	const CGFloat textLeft = 12;
-	const CGFloat closeWidth = 32;
-	const CGFloat textRight = closeWidth + 4;
 	UILabel *caption = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(textLeft, 3, b.size.width - textLeft - textRight, 16)];
+			TGChatPinnedBannerCaptionFrame(b.size.width)];
 	caption.text = captionText.length ? captionText : TGStr_Conversation_PinnedMessage();
 	caption.font = [UIFont boldSystemFontOfSize:13];
 	caption.textColor = [UIColor colorWithRed:0.302f green:0.408f blue:0.549f alpha:1.0f];
 	caption.backgroundColor = [UIColor clearColor];
 	caption.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	caption.tag = kPinnedBannerCaptionTag;
+	self.pinnedBannerCaptionLabel = caption;
 	[banner addSubview:caption];
 
 	UILabel *body = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(textLeft, 19, b.size.width - textLeft - textRight, 17)];
+			TGChatPinnedBannerBodyFrame(b.size.width)];
 	body.text = text;
 	body.font = [UIFont systemFontOfSize:13];
 	body.textColor = [UIColor colorWithWhite:0.533f alpha:1.0f];
 	body.backgroundColor = [UIColor clearColor];
 	body.numberOfLines = 1;
 	body.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	body.tag = kPinnedBannerBodyTag;
+	self.pinnedBannerBodyLabel = body;
 	[banner addSubview:body];
 
 	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
-	close.frame = CGRectMake(b.size.width - closeWidth, 0, closeWidth, height - 1);
+	close.frame = TGChatPinnedBannerCloseFrame(b.size.width);
 	close.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
 	[close setTitle:TGStr_Chat_ComposeBannerClose() forState:UIControlStateNormal];
 	[close setTitleColor:[UIColor colorWithWhite:0.533f alpha:1.0f]
@@ -290,38 +276,38 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	[banner addSubview:close];
 
 	UIView *hair = [[UIView alloc] initWithFrame:
-			CGRectMake(0, height - 1, b.size.width, 1)];
+			TGChatPinnedBannerHairlineFrame(b.size.width)];
 	hair.backgroundColor = [UIColor colorWithRed:0.835f green:0.871f blue:0.898f alpha:1.0f];
 	hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[banner addSubview:hair];
 
 	UIView *litPlate = [[UIView alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, height - 1)];
+			TGChatPinnedBannerHighlightFrame(b.size.width)];
 	litPlate.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.08f];
 	litPlate.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	litPlate.userInteractionEnabled = NO;
 	litPlate.alpha = 0.0f;
-	litPlate.tag = kPinnedBannerHighlightTag;
+	self.pinnedBannerHighlightPlate = litPlate;
 	[banner addSubview:litPlate];
 
 	[self.view addSubview:banner];
 	self.pinnedBanner = banner;
-	self.pinnedBannerInset = height;
+	self.pinnedBannerInset = TGChatPinnedBannerHeight;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.top += height;
+	insets.top += TGChatPinnedBannerHeight;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 	[self centreEmptyPlate];
 	[self updateShortContentInset];
 }
 
-- (void)pinnedBannerPressed:(UIControl *)banner {
-	[banner viewWithTag:kPinnedBannerHighlightTag].alpha = 1.0f;
+- (void)pinnedBannerPressed:(UIControl *)__unused banner {
+	self.pinnedBannerHighlightPlate.alpha = 1.0f;
 }
 
-- (void)pinnedBannerReleased:(UIControl *)banner {
-	UIView *lit = [banner viewWithTag:kPinnedBannerHighlightTag];
+- (void)pinnedBannerReleased:(UIControl *)__unused banner {
+	UIView *lit = self.pinnedBannerHighlightPlate;
 	[UIView animateWithDuration:0.2 delay:0.0
 						options:UIViewAnimationOptionBeginFromCurrentState
 					 animations:^{ lit.alpha = 0.0f; }
@@ -357,17 +343,12 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 				   onCommit:^{
 					   [TGMessageService unpinChatMessageWithChatId:chatId messageId:messageId completion:^(__unused TDOk *ok, TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
+												 [strongSelf loadPinnedMessage];
 												 if (!strongSelf || !error)
 													 return;
-												 [TGSnackbar showInView:strongSelf.view
-																   text:TGStr_Toast_CouldNotUnpinMessage()
-																seconds:2
-															   onCommit:nil];
+												 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnpinMessage() message:nil];
 											 }];
-				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 - (void)jumpToPinnedMessage:(TGMessagePresentation *)message withId:(int64_t)messageId {
@@ -389,18 +370,18 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
-								 if (error != nil && error.code == 404) {
+								 if (error != nil && error.code == TGTDLibErrorCodeNotFound) {
 									 if (notFound)
 										 notFound();
 									 return;
 								 }
 								 if (error != nil || fetched == nil) {
-									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotJumpToMessage()];
+									 [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotJumpToMessage() message:TGStr_Alert_Message_TryAgain()];
 									 return;
 								 }
 								 if ([strongSelf scrollToMessageId:messageId])
 									 return;
-								 if ([strongSelf insertMessagePlaceholder:[TGClient presentationOfMessage:fetched]]) {
+								 if ([strongSelf insertMessagePlaceholder:[TGMessageService presentationOfMessage:fetched]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;
@@ -432,7 +413,6 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	}
 	[self hidePinnedBanner];
 	self.messages = self.pinnedMessages;
-	self.anchorToBottom = NO;
 	[self.table reloadData];
 	[self updateEmptyState];
 	[self setPinnedListTitle];
@@ -530,7 +510,6 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		index++;
 	[merged insertObject:message atIndex:index];
 	self.messages = merged;
-	self.anchorToBottom = NO;
 	return YES;
 }
 
@@ -547,7 +526,6 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		strongSelf.deeperHistoryPending = NO;
 		if (messages.count > strongSelf.messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];
@@ -632,19 +610,19 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = canUnpinAll
-		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:TGStr_Chat_PanelUnpinAllMessages()
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil]
-		: [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil];
-	sheet.tag = kPinnedSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	if (canUnpinAll) {
+		TGActionSheetAction *unpinAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_PanelUnpinAllMessages() action:nil type:TGActionSheetActionTypeDestructive];
+		unpinAction.handler = ^{
+			[weakSelf unpinEverything];
+		};
+		[actions addObject:unpinAction];
+	}
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_PinnedListPreview_ShowAllMessages() handler:^{
+		[weakSelf showAllPinnedMessages];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned() actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.pinnedBanner.bounds inView:self.pinnedBanner];
 }
 
@@ -667,12 +645,10 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 				   onCommit:^{
 					   void (^afterUnpin)(TDError *) = ^(TDError *error) {
 						   TGChatViewController *strongSelf = weakSelf;
+						   [strongSelf loadPinnedMessage];
 						   if (!strongSelf || !error)
 							   return;
-						   [TGSnackbar showInView:strongSelf.view
-											 text:TGStr_Chat_CouldNotUnpinAllMessages()
-										  seconds:2
-										 onCommit:nil];
+						   [strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotUnpinMessages() message:nil];
 					   };
 					   if (threadId != 0) {
 						   [TGMessageService unpinAllForumTopicMessagesWithChatId:chatId
@@ -686,10 +662,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 						   return;
 					   }
 					   [TGMessageService unpinAllChatMessagesWithChatId:chatId completion:^(__unused TDOk *ok, TDError *error) { afterUnpin(error); }];
-				   }];
-
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf loadPinnedMessage]; });
+				   } onUndo:^{ [weakSelf loadPinnedMessage]; }];
 }
 
 @end

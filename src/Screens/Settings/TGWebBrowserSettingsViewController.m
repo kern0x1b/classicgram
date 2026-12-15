@@ -1,5 +1,6 @@
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGWebBrowserSettingsListBridge.h"
+#import "TGWebBrowserSettingsModels.h"
 #import "TGWebBrowserExceptionRows.h"
 #import "TGWebBrowserExceptionURL.h"
 #import "TGNotificationCatalog.h"
@@ -15,7 +16,6 @@
 #import "TGSectionHeaderTitle.h"
 
 static const NSInteger kTGWebBrowserAddExceptionAlertTag = 1;
-static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 @interface TGWebBrowserSettingsViewController () <TGWebBrowserSettingsListHandler, UIAlertViewDelegate>
 
@@ -27,6 +27,10 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 - (NSArray *)externalExceptions;
 - (void)removeException:(NSString *)url;
 
+@end
+
+@interface TGWebBrowserSettingsViewController ()
+@property (nonatomic, strong) id settingsChangedObserverToken;
 @end
 
 @implementation TGWebBrowserSettingsViewController
@@ -75,8 +79,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 	return [TGSettingsService cachedWebBrowserSettings].externalExceptions;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{ @"inAppRows": [self inAppExceptions], @"externalRows": [self externalExceptions] }, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGWebBrowserSettingsModels *container, NSError *error))completion {
+	TGWebBrowserSettingsModels *container = [[TGWebBrowserSettingsModels alloc] init];
+	container.inAppRows = [self inAppExceptions];
+	container.externalRows = [self externalExceptions];
+	completion(container, nil);
 }
 
 - (void)removeInAppRowsModel:(TDWebDomainException *)model {
@@ -138,28 +145,17 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 					delegate:self
 		   cancelButtonTitle:TGStr_Common_Cancel()
 		   otherButtonTitles:TGStr_Common_Next(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kTGWebBrowserAddExceptionAlertTag;
 	[ask show];
 }
 
 - (void)deleteAllExceptions {
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
-							 message:nil
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_Common_Delete(), nil];
-	confirm.tag = kTGWebBrowserDeleteAllExceptionsAlertTag;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kTGWebBrowserDeleteAllExceptionsAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		__weak typeof(self) weakSelf = self;
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
+							destructiveTitle:TGStr_Common_Delete()
+									  fromRect:[self rectForRowWithIdentifier:@"section4_row2"] inView:self.tableView
+								  completion:^{
 		[TGSettingsService removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
@@ -168,9 +164,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[strongSelf reloadScreen];
 		}];
-		return;
 	}
+								   cancelled:nil];
+}
 
+- (void)alertView:(UIAlertView *)alertView didDismissWithButtonIndex:(NSInteger)buttonIndex {
 	if (alertView.tag != kTGWebBrowserAddExceptionAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
 	NSString *entered = [alertView textFieldAtIndex:0].text;
@@ -204,7 +202,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 	};
 	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:chosen target:self];
 	UIView *view = self.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1)
+	[sheet tg_showFromRect:[self.tableView convertRect:[self rectForRowWithIdentifier:@"add_exception"] toView:view]
 					inView:view];
 }
 

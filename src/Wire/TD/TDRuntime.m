@@ -24,15 +24,20 @@ static id TDDecodeElement(id element, TDValueKind kind, Class base) {
 
 static id TDEncodeElement(id element, TDValueKind kind) {
 	switch (kind) {
+		case TDValueKindInt32:
+		case TDValueKindInt53:
+		case TDValueKindDouble:
+		case TDValueKindBool:
+		case TDValueKindString:
+			return element;
 		case TDValueKindInt64:
 			return [element isKindOfClass:NSNumber.class] ? [element stringValue] : nil;
 		case TDValueKindBytes:
 			return [element isKindOfClass:NSData.class] ? TGBase64Encode(element) : nil;
 		case TDValueKindObject:
 			return [element isKindOfClass:TDObject.class] ? [element jsonRepresentation] : nil;
-		default:
-			return element;
 	}
+	return element;
 }
 
 static NSArray *TDDecodeArray(id raw, TDValueKind kind, Class base) {
@@ -100,6 +105,31 @@ NSArray *TDReadMatrix(NSDictionary *json, NSString *key, TDValueKind kind, Class
 	for (id row in raw)
 		[rows addObject:TDDecodeArray(row, kind, base)];
 	return rows;
+}
+
+NSString *TDTypeNameOf(id json) {
+	if (![json isKindOfClass:NSDictionary.class])
+		return nil;
+	id type = ((NSDictionary *)json)[@"@type"];
+	return [type isKindOfClass:NSString.class] ? type : nil;
+}
+
+BOOL TDObjectIsOfClass(id json, Class cls) {
+	NSString *name = TDTypeNameOf(json);
+	return name && [name isEqualToString:[cls tdTypeName]];
+}
+
+NSString *TDExtraOf(id json) {
+	if (![json isKindOfClass:NSDictionary.class])
+		return nil;
+	id extra = ((NSDictionary *)json)[@"@extra"];
+	return [extra isKindOfClass:NSString.class] ? extra : nil;
+}
+
+NSDictionary *TDWithExtra(NSDictionary *json, NSString *extra) {
+	NSMutableDictionary *out = [json mutableCopy];
+	out[@"@extra"] = extra;
+	return out;
 }
 
 void TDWriteInt32(NSMutableDictionary *json, NSString *key, int32_t value) {

@@ -1,10 +1,10 @@
 #import "TGSessionDetailViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGSessionDetailListBridge.h"
-#import "TGSessionDetailFields.h"
+#import "TGSessionDetailModels.h"
 #import "TGTheme.h"
 #import "TDSession.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
 #import "TGSessionsService.h"
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
@@ -58,7 +58,7 @@
 
 #pragma mark - loading
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSessionDetailModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSessionsService activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -72,8 +72,11 @@
 				}
 			}
 		}
-		if (completion)
-			completion([strongSelf infoModels], nil);
+		if (completion) {
+			TGSessionDetailModels *container = [[TGSessionDetailModels alloc] init];
+			container.models = [strongSelf infoModels];
+			completion(container, nil);
+		}
 	}];
 }
 
@@ -164,10 +167,7 @@
 							   return;
 						   }
 						   [strongSelf refreshScreen];
-						   [TGSnackbar showInView:[strongSelf sheetHostView]
-											  text:TGStr_Toast_CouldNotChangeSessionSettings()
-										   seconds:2
-										  onCommit:nil];
+						   TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTitle(), nil);
 					   }];
 }
 
@@ -180,10 +180,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGStr_Toast_CouldNotConfirmSession()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionConfirmTitle(), nil);
 			return;
 		}
 		[strongSelf.detailDelegate sessionDetailDidChangeSessions:strongSelf];
@@ -199,10 +196,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok) {
 			if (strongSelf)
-				[TGSnackbar showInView:[strongSelf sheetHostView]
-								  text:TGStr_AuthSessions_TerminateSessionFailed()
-							   seconds:2
-							  onCommit:nil];
+				TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), nil);
 			return;
 		}
 		[delegate sessionDetail:strongSelf didTerminateSession:session];
@@ -233,7 +227,7 @@
 		  }
 			   target:self];
 	UIView *hostView = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(hostView.bounds), CGRectGetMidY(hostView.bounds), 1, 1)
+	[self.currentActionSheet tg_showFromRect:[self.tableView convertRect:[self rectForRowWithIdentifier:@"terminate_session"] toView:hostView]
 									  inView:hostView];
 }
 

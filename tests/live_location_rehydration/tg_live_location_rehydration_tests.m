@@ -1,5 +1,5 @@
 #import "tg_live_location_rehydration_tests.h"
-#import "../../src/Screens/Chat/TGLiveLocationRehydration.h"
+#import "../../src/Services/TGLiveLocationRehydration.h"
 #import "TGFlattenContext.h"
 #import "TGMessagePresentation.h"
 #import "../support/tg_flatten_message_fixture.h"

@@ -4,7 +4,7 @@
 
 NSNumber *TGWallpaperRevertTarget(TGMessagePresentation *presented, NSString *currentBackgroundId) {
 	NSDictionary *message = presented.flat;
-	if (![presented.kind isEqualToString:@"messageChatSetBackground"])
+	if (presented.kind != TDMessageContentKindMessageChatSetBackground)
 		return nil;
 	if (presented.message.isOutgoing)
 		return nil;

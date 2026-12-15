@@ -201,7 +201,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 		limit = 100;
 	__weak typeof(self) weakSelf = self;
 	[self tdLoadSavedMessagesTopicsWithLimit:(int32_t)limit completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"loadSavedMessagesTopics");
+		TGSavedReportFailure(error, [TDLoadSavedMessagesTopics tdTypeName]);
 		if (!completion)
 			return;
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
@@ -218,7 +218,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 					   pinned:(BOOL)pinned
 				   completion:(void (^)(BOOL))completion {
 	[self tdToggleSavedMessagesTopicIsPinnedWithSavedMessagesTopicId:topicId isPinned:pinned completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"toggleSavedMessagesTopicIsPinned");
+		TGSavedReportFailure(error, [TDToggleSavedMessagesTopicIsPinned tdTypeName]);
 		if (completion)
 			completion(!error);
 	}];
@@ -232,7 +232,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 			[ids addObject:value];
 	}
 	[self tdSetPinnedSavedMessagesTopicsWithSavedMessagesTopicIds:ids completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"setPinnedSavedMessagesTopics");
+		TGSavedReportFailure(error, [TDSetPinnedSavedMessagesTopics tdTypeName]);
 		if (completion)
 			completion(!error);
 	}];
@@ -243,7 +243,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 - (void)deleteSavedMessagesTopic:(int64_t)topicId
 					  completion:(void (^)(BOOL))completion {
 	[self tdDeleteSavedMessagesTopicHistoryWithSavedMessagesTopicId:topicId completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"deleteSavedMessagesTopicHistory");
+		TGSavedReportFailure(error, [TDDeleteSavedMessagesTopicHistory tdTypeName]);
 		if (!error)
 			[TGSavedTopics() removeObjectForKey:@(topicId)];
 		if (completion)
@@ -256,7 +256,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 							  to:(NSInteger)maxDate
 					  completion:(void (^)(BOOL))completion {
 	[self tdDeleteSavedMessagesTopicMessagesByDateWithSavedMessagesTopicId:topicId minDate:(int32_t)minDate maxDate:(int32_t)maxDate completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"deleteSavedMessagesTopicMessagesByDate");
+		TGSavedReportFailure(error, [TDDeleteSavedMessagesTopicMessagesByDate tdTypeName]);
 		if (completion)
 			completion(!error);
 	}];
@@ -268,7 +268,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 						forEmoji:(NSString *)emoji
 					  completion:(void (^)(BOOL))completion {
 	[self tdSetSavedMessagesTagLabelWithTag:TGSavedReactionType(emoji) label:label ?: @"" completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"setSavedMessagesTagLabel");
+		TGSavedReportFailure(error, [TDSetSavedMessagesTagLabel tdTypeName]);
 		if (!error)
 			TGSavedSetTagLabelCache(emoji, 0, label);
 		if (completion)
@@ -280,7 +280,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 				forCustomEmojiId:(long long)customEmojiId
 					  completion:(void (^)(BOOL))completion {
 	[self tdSetSavedMessagesTagLabelWithTag:TGSavedCustomEmojiReactionType(customEmojiId) label:label ?: @"" completion:^(TDOk *ok, TDError *error) {
-		TGSavedReportFailure(error, @"setSavedMessagesTagLabel");
+		TGSavedReportFailure(error, [TDSetSavedMessagesTagLabel tdTypeName]);
 		if (!error)
 			TGSavedSetTagLabelCache(nil, customEmojiId, label);
 		if (completion)

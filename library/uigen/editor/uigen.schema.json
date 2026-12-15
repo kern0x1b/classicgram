@@ -26,8 +26,13 @@
       "type": "object"
     },
     "output": {
-      "default": "build/generated/uigen_screens",
+      "default": "generated",
       "description": "Directory for the generated files. Relative paths are taken from the root.",
+      "type": "string"
+    },
+    "plugins": {
+      "default": "",
+      "description": "Plugin registry relative to the root: a JSON file {\"plugins\": [...]} that registers the app's own elements and their classes. Each element is built by its class factory and drawn as a component row.",
       "type": "string"
     },
     "prefix": {

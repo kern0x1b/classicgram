@@ -1,4 +1,5 @@
 #import "TGBase64.h"
+#import "TGAutoDelete.h"
 #import "TGNotificationCatalog.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
@@ -15,7 +16,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
 #import "TGHexColour.h"
 #import "TGTableFingerprintData.h"
 #import "TGAlertView.h"
@@ -45,6 +45,14 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 @property (nonatomic, strong) TGTableFingerprintData *fingerprintData;
 @end
 
+@interface TGSecretChatViewController ()
+@property (nonatomic, assign) BOOL secretChatReady;
+@property (nonatomic, assign) BOOL ttlKnown;
+@property (nonatomic, assign) NSInteger defaultTtl;
+@property (nonatomic, assign) BOOL defaultTtlKnown;
+@property (nonatomic, assign) BOOL defaultTtlFailed;
+@end
+
 @implementation TGSecretChatViewController
 
 - (id)init {
@@ -63,9 +71,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	content.stateText = self.stateText;
 	content.autodeleteHeader = [self autodeleteHeader];
 	content.autodeleteFooter = [self autodeleteFooter];
-	content.ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
+	content.ttlDetail = self.ttlKnown ? [TGAutoDelete autoDeleteTitleForSeconds:self.ttl] : @"…";
 	content.defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
-		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
+		[TGAutoDelete autoDeleteTitleForSeconds:self.defaultTtl]);
 	content.openDetail = @"";
 	content.hasFingerprint = self.fingerprintData != nil;
 	content.fingerprintImage = self.fingerprintData.image;
@@ -82,7 +90,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[super viewDidLoad];
 	self.stateText = TGStr_Channel_NotificationLoading();
 	self.sendText = @"";
-	self.ladder = [TGClient autoDeleteLadder];
+	self.ladder = [TGAutoDelete autoDeleteLadder];
 	__weak typeof(self) weakSelf = self;
 	self.secretChatStateChangedObserverToken = [TGSecretChatStateDidChange observe:^(TGSecretChatStateDidChangePayload *payload) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -240,11 +248,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 						  otherButtonTitles:nil] show];
 		return;
 	}
-	[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()];
+	[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle() anchorIdentifier:@"ttl"];
 }
 
 - (void)chooseDefaultTTL {
-	[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats()];
+	[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats() anchorIdentifier:@"default_ttl"];
 }
 
 - (void)confirmTerminate {
@@ -260,7 +268,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:terminatePath] inView:self.tableView];
 }
 
-- (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title {
+- (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title anchorIdentifier:(NSString *)identifier {
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title
 						delegate:self
@@ -274,8 +282,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	}
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = tag;
-	UIView *view = self.navigationController.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 }
 
 - (void)openChat {
@@ -325,10 +332,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			if (!strongSelf)
 				return;
 			if (error != nil) {
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGStr_Toast_CouldNotTerminateSecretChat()
-							   seconds:2
-							  onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotTerminateSecretChat() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			[strongSelf.navigationController popViewControllerAnimated:YES];

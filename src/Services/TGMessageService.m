@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGClient.h"
+#import "TGMessagePlaceholder.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+TDSenders.h"
@@ -736,8 +737,16 @@ static void TGMessageServiceParseCaption(NSString *caption,
 						  source:[[TDMessageSourceChatHistory alloc] init]];
 }
 
-+ (void)setHasActiveLiveLocationShare:(BOOL)active {
-	[TGClient shared].hasActiveLiveLocationShare = active;
++ (NSString *)placeholderTextForContentKind:(NSString *)kind {
+	return TGMessagePlaceholderTextForContentKind(kind);
+}
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
+	return [TGMessagePresentation presentationOfMessage:message context:[TGClient flattenContext]];
+}
+
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
+	return [TGMessagePresentation presentationsOfMessages:messages context:[TGClient flattenContext]];
 }
 
 @end

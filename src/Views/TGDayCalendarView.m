@@ -11,7 +11,6 @@
 #import "TGMessageTopic.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGDevice.h"
 #import "TGImageRender.h"
 
 static const CGFloat kCalendarHeaderHeight = 44.0f;
@@ -164,33 +163,6 @@ static UIImage *TGCalendarChevronImage(BOOL pointsLeft, BOOL faded) {
 
 @end
 
-@interface TGDayCalendarWindowController : UIViewController
-@property (nonatomic, strong) UIView *contentView;
-@end
-
-@implementation TGDayCalendarWindowController
-
-- (void)loadView {
-	self.view = self.contentView;
-}
-
-- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
-	if ([TGDevice isPadIdiom])
-		return YES;
-	return UIInterfaceOrientationIsPortrait(orientation);
-}
-
-- (BOOL)shouldAutorotate {
-	return [TGDevice isPadIdiom];
-}
-
-- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-	return [TGDevice isPadIdiom] ? UIInterfaceOrientationMaskAll
-								 : UIInterfaceOrientationMaskPortrait;
-}
-
-@end
-
 @interface TGDayCalendarChatCache : NSObject
 @property (nonatomic, strong) NSMutableSet *daysWithMessages;
 @property (nonatomic, assign) NSTimeInterval earliestSeededDayStart;
@@ -227,8 +199,16 @@ static TGDayCalendarChatCache *TGCalendarCacheForScope(int64_t chatId, int64_t s
 }
 
 static TGDayCalendarView *sOpenCalendar = nil;
-static UIWindow *sCalendarWindow = nil;
-static UIWindow *sPreviousKeyWindow = nil;
+static NSArray *sCalendarResetObservers = nil;
+
+static CGSize TGCalendarPopoverSize(void) {
+	return CGSizeMake(kCalendarPanelMaxWidth,
+		kCalendarHeaderHeight + kCalendarWeekdayHeight + kCalendarCellHeight * kCalendarRows +
+			2 * kCalendarPanelMargin);
+}
+
+@interface TGDayCalendarView () <UIPopoverControllerDelegate>
+@end
 
 @implementation TGDayCalendarView {
 	int64_t _chatId;
@@ -245,6 +225,8 @@ static UIWindow *sPreviousKeyWindow = nil;
 	BOOL _loading;
 	NSInteger _probeToken;
 
+	BOOL _dimmed;
+	UIPopoverController *_popover;
 	UIView *_shadow;
 	UIView *_panel;
 	UINavigationBar *_navBar;
@@ -267,46 +249,55 @@ static UIWindow *sPreviousKeyWindow = nil;
 	[open teardownAnimated:YES];
 }
 
-+ (void)resetForAccountSwitch {
-	[self dismiss];
-	[sCalendarCachesByChat removeAllObjects];
-}
-
 + (void)showForChat:(int64_t)chatId
 	   savedTopicId:(int64_t)savedTopicId
 directMessagesTopicId:(int64_t)directMessagesTopicId
 		 aroundDate:(NSTimeInterval)date
 		loadedDates:(NSArray *)loadedMessageDates
 	 reachesPresent:(BOOL)reachesPresent
+			 inView:(UIView *)host
+		  asPopover:(BOOL)asPopover
+		 anchorRect:(CGRect)anchorRect
 		  onPickDay:(void (^)(NSTimeInterval, NSTimeInterval))pick {
-	if (chatId == 0)
+	if (chatId == 0 || !host)
 		return;
 
 	[self dismiss];
+	if (!sCalendarResetObservers) {
+		void (^forget)(void) = ^{
+			[TGDayCalendarView dismiss];
+			[sCalendarCachesByChat removeAllObjects];
+		};
+		sCalendarResetObservers = @[
+			[TGAccountWillSwitch observeOnMainQueue:forget],
+			[TGDatabaseDidReset observeOnMainQueue:forget]];
+	}
 
-	CGRect bounds = [[UIScreen mainScreen] bounds];
-	TGDayCalendarView *view = [[TGDayCalendarView alloc] initWithFrame:bounds];
+	[host endEditing:YES];
+	CGSize popoverSize = TGCalendarPopoverSize();
+	CGRect frame = asPopover ? CGRectMake(0, 0, popoverSize.width, popoverSize.height) : host.bounds;
+	TGDayCalendarView *view = [[TGDayCalendarView alloc] initWithFrame:frame];
 	view->_chatId = chatId;
 	view->_savedTopicId = savedTopicId;
 	view->_directMessagesTopicId = directMessagesTopicId;
 	view->_pick = [pick copy];
+	view->_dimmed = !asPopover;
 	[view buildAroundDate:date loadedDates:loadedMessageDates reachesPresent:reachesPresent];
-
-	TGDayCalendarWindowController *controller = [[TGDayCalendarWindowController alloc] init];
-	controller.contentView = view;
-
-	UIWindow *window = [[UIWindow alloc] initWithFrame:bounds];
-	window.windowLevel = UIWindowLevelStatusBar + 1.0f;
-	window.backgroundColor = [UIColor clearColor];
-	window.rootViewController = controller;
-
-	UIWindow *key = [UIApplication sharedApplication].keyWindow;
-	[key endEditing:YES];
-	sPreviousKeyWindow = key;
-	window.hidden = NO;
-	[window makeKeyAndVisible];
-	sCalendarWindow = window;
 	sOpenCalendar = view;
+
+	if (asPopover) {
+		UIViewController *content = [[UIViewController alloc] init];
+		content.view = view;
+		content.contentSizeForViewInPopover = frame.size;
+		UIPopoverController *popover = [[UIPopoverController alloc] initWithContentViewController:content];
+		popover.popoverContentSize = frame.size;
+		popover.delegate = view;
+		view->_popover = popover;
+		[popover presentPopoverFromRect:anchorRect inView:host
+			permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+	} else {
+		[host addSubview:view];
+	}
 
 	__weak TGDayCalendarView *weakView = view;
 	view->_backgroundDismissObserverToken = [TGApplicationDidEnterBackground observe:^{
@@ -330,6 +321,12 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 	[self teardownAnimated:YES];
 }
 
+- (void)popoverControllerDidDismissPopover:(UIPopoverController *)popover {
+	if (_popover == popover)
+		_popover = nil;
+	[self externalDismiss];
+}
+
 - (void)teardownAnimated:(BOOL)animated {
 	if (_dismissed)
 		return;
@@ -343,20 +340,16 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 	}
 	self.userInteractionEnabled = NO;
 
-	UIWindow *myWindow = sCalendarWindow;
-	UIWindow *myPreviousKey = sPreviousKeyWindow;
-	sCalendarWindow = nil;
-	sPreviousKeyWindow = nil;
-	if (myPreviousKey)
-		[myPreviousKey makeKeyAndVisible];
-
-	void (^finish)(void) = ^{
-		myWindow.rootViewController = nil;
-		myWindow.hidden = YES;
-	};
+	if (_popover) {
+		UIPopoverController *popover = _popover;
+		_popover = nil;
+		popover.delegate = nil;
+		[popover dismissPopoverAnimated:animated];
+		return;
+	}
 
 	if (!animated) {
-		finish();
+		[self removeFromSuperview];
 		return;
 	}
 	UIView *shadow = _shadow;
@@ -367,7 +360,7 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 			shadow.alpha = 0.0f;
 			shadow.transform = CGAffineTransformMakeScale(0.9f, 0.9f);
 		} completion:^(BOOL finished) {
-			finish();
+			[self removeFromSuperview];
 		}];
 }
 
@@ -476,7 +469,7 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 	_pickedDayKey = [self dayKeyOf:anchor];
 	_todayKey = [self dayKeyOf:[NSDate date]];
 
-	self.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.4f];
+	self.backgroundColor = _dimmed ? [UIColor colorWithWhite:0.0f alpha:0.4f] : [UIColor clearColor];
 	self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 
 	_shadow = [[UIView alloc] initWithFrame:CGRectZero];
@@ -750,7 +743,7 @@ directMessagesTopicId:(int64_t)directMessagesTopicId
 		strongSelf->_loading = NO;
 		[strongSelf refreshChrome];
 	};
-	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
+	[TGMessageCalendarService messageCalendarForChat:_chatId topic:TGTopicMessageTopic(0, _directMessagesTopicId, _savedTopicId, NO) filter:[[TDSearchMessagesFilterPhotoAndVideo alloc] init] fromMessageId:fromMessageId completion:apply];
 }
 
 - (void)applyCalendarBatch:(NSArray<TDMessageCalendarDay *> *)days {

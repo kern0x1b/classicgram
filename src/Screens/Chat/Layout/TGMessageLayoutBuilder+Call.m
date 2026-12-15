@@ -1,8 +1,8 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
 static const CGFloat kCallGlyphSide = 30.0f;
 static const CGFloat kCallGlyphGap = 10.0f;
@@ -22,7 +22,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 	BOOL hasAvatar = TGMessageLayoutRowIsAvatarIndented(item, context);
 	CGFloat senderH = hasSender ? 17 : 0;
 	CGFloat forwardH = item.forwardDisplayName.length ? 18 : 0;
-	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, NO);
+	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, context, NO);
 
 	CGFloat titleW = ceil([title sizeWithFont:[UIFont boldSystemFontOfSize:15]].width);
 	CGFloat detailW = item.callDetailText.length
@@ -43,7 +43,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 
 	CGFloat rowsH = kCallTitleHeight + (item.callDetailText.length ? kCallDetailHeight : 0);
 	CGFloat contentH = MAX(rowsH, kCallGlyphSide);
-	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV);
+	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV);
 	CGFloat bubbleH = senderH + forwardH + contentH + kMessageLayoutPadV + bottomPad + reactionsH;
 
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;
@@ -64,8 +64,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 		computed.row.tail = outgoing
 			? CGRectMake(x + bubbleW - 1, bubbleH - 10, 6, 10)
 			: CGRectMake(x - 5, bubbleH - 10, 6, 10);
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 	}
 
 	if (hasSender) {
@@ -105,7 +105,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, top + contentH, bubbleW, kMessageLayoutPadH, NO, NO);
+		item, context, top + contentH, bubbleW, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;

@@ -1,10 +1,13 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGInviteLinkSubscriptionGuard.h"
 #import "TGActionSheet.h"
+#import "TGDatePickerSheet.h"
+#import "TGInviteLinksFields.h"
 #import "TGAlertView.h"
 #import "TGStringTruncation.h"
 #import "TDLib.h"
@@ -108,10 +111,8 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 			   target:self];
 
 	self.currentActionSheet = sheet;
-	UIView *host = [self sheetHostView];
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-						 inView:host];
+		[sheet tg_showFromRect:[self rectForLinkRow:link revoked:NO] inView:self.tableView];
 	});
 }
 
@@ -129,110 +130,61 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteUsesAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		UITextField *field = [alert textFieldAtIndex:0];
-		field.keyboardType = UIKeyboardTypeNumberPad;
-		field.placeholder = TGStr_InviteLink_Create_UsersLimitNumberOfUsers();
-		if (limit > 0)
-			field.text = [NSString stringWithFormat:@"%d", (int)limit];
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	UITextField *field = [alert textFieldAtIndex:0];
+	field.keyboardType = UIKeyboardTypeNumberPad;
+	field.placeholder = TGStr_InviteLink_Create_UsersLimitNumberOfUsers();
+	if (limit > 0)
+		field.text = [NSString stringWithFormat:@"%d", (int)limit];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});
 }
 
 - (void)presentExpiryPickerForLink:(TDChatInviteLink *)link {
-	if (self.expiryPanel)
-		return;
 	self.editingLink = link;
 	self.createSheet = nil;
 
-	CGRect b = self.view.bounds;
-	CGFloat panelHeight = 260;
-	UIView *panel = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height, b.size.width, panelHeight)];
-	panel.backgroundColor = [UIColor whiteColor];
-	panel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
-
-	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:
-			CGRectMake(0, 0, b.size.width, 44)];
-	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIBarButtonItem *cancel = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-							 target:self
-							 action:@selector(dismissExpiryPicker)];
-	UIBarButtonItem *space = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
-							 target:nil
-							 action:nil];
-	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-							 target:self
-							 action:@selector(commitExpiryPicker)];
-	bar.items = @[ cancel, space, done ];
-	[panel addSubview:bar];
-
+	TGDatePickerSheet *sheet = [[TGDatePickerSheet alloc] initWithDatePickerMode:UIDatePickerModeDateAndTime];
+	sheet.minuteInterval = 5;
+	sheet.minimumDate = [NSDate dateWithTimeIntervalSinceNow:60];
+	sheet.maximumDate = TGInviteLinkMaxExpiryDate();
 	NSInteger existing = link.expirationDate;
-	UIDatePicker *picker = [[UIDatePicker alloc] initWithFrame:
-			CGRectMake(0, 44, b.size.width, panelHeight - 44)];
-	picker.datePickerMode = UIDatePickerModeDateAndTime;
-	picker.minuteInterval = 5;
-	picker.minimumDate = [NSDate dateWithTimeIntervalSinceNow:60];
-	picker.maximumDate = TGInviteLinkMaxExpiryDate();
-	picker.date = existing > 0
+	sheet.date = existing > 0
 		? [NSDate dateWithTimeIntervalSince1970:existing]
 		: [NSDate dateWithTimeIntervalSinceNow:60 * 60 * 24];
-	picker.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[panel addSubview:picker];
-
-	self.expiryPicker = picker;
-	self.expiryPanel = panel;
-	[self.view addSubview:panel];
-	[UIView animateWithDuration:0.25 animations:^{
-		panel.frame = CGRectMake(0, b.size.height - panelHeight,
-			b.size.width, panelHeight);
-	}];
-}
-
-- (void)dismissExpiryPicker {
-	UIView *panel = self.expiryPanel;
-	self.expiryPanel = nil;
-	self.expiryPicker = nil;
-	self.editingLink = nil;
-	if (!panel)
-		return;
-	CGRect b = self.view.bounds;
-	[UIView animateWithDuration:0.25
-		animations:^{
-			panel.frame = CGRectMake(0, b.size.height, b.size.width, panel.frame.size.height);
+	__weak typeof(self) weakSelf = self;
+	sheet.completion = ^(TGDatePickerSheet *picked, TGDatePickerSheetAction action) {
+		TGInviteLinksViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.editingLink = nil;
+		if (action != TGDatePickerSheetActionDone || !picked.date)
+			return;
+		if (!link) {
+			[strongSelf createLinkExpiring:TGInviteLinkExpiryTimestamp(picked.date)
+									 limit:0
+						  requiresApproval:NO];
+			return;
 		}
-		completion:^(BOOL finished) {
-			[panel removeFromSuperview];
-		}];
+		[strongSelf applyEditToLink:link
+							   name:[strongSelf nameOfLink:link]
+					 expirationDate:TGInviteLinkExpiryTimestamp(picked.date)
+						memberLimit:link.memberLimit
+				   requiresApproval:link.createsJoinRequest];
+	};
+	if (link)
+		[sheet showFromRect:[self rectForLinkRow:link revoked:NO] inView:self.tableView];
+	else
+		[sheet showFromBarButtonItem:self.navigationItem.rightBarButtonItem inView:self.view];
 }
 
-- (void)commitExpiryPicker {
-	TDChatInviteLink *link = self.editingLink;
-	NSDate *chosen = self.expiryPicker.date;
-	UIView *panel = self.expiryPanel;
-	self.expiryPanel = nil;
-	self.expiryPicker = nil;
-	self.editingLink = nil;
-	[panel removeFromSuperview];
-	if (!chosen)
-		return;
-	if (!link) {
-		[self createLinkExpiring:TGInviteLinkExpiryTimestamp(chosen)
-						   limit:0
-				requiresApproval:NO];
-		return;
-	}
-	[self applyEditToLink:link
-					 name:[self nameOfLink:link]
-		   expirationDate:TGInviteLinkExpiryTimestamp(chosen)
-			  memberLimit:link.memberLimit
-		 requiresApproval:link.createsJoinRequest];
+- (CGRect)rectForLinkRow:(TDChatInviteLink *)link revoked:(BOOL)revoked {
+	return [self rectForRowInSection:(revoked ? @"revoked" : @"links") key:TGInviteLinksLinkKey(link)];
+}
+
+- (CGRect)rectForRowInSection:(NSString *)section key:(NSString *)key {
+	return [self rectForRowWithIdentifier:[NSString stringWithFormat:@"%@_%@", section, key]];
 }
 
 - (void)askNameForLink:(TDChatInviteLink *)link {
@@ -244,10 +196,8 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteRenameAlertTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].text = [self nameOfLink:link];
-	}
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].text = [self nameOfLink:link];
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
 	});
@@ -256,8 +206,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (alertView.tag == kInviteSubscriptionPriceAlertTag) {
 		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 			return;
 		int64_t starCount = [[alertView textFieldAtIndex:0].text longLongValue];
 		[self createSubscriptionLinkWithStarCount:starCount];
@@ -268,8 +216,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		TDChatInviteLink *link = self.editingLink;
 		self.editingLink = nil;
 		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 			return;
 		NSInteger uses = [[alertView textFieldAtIndex:0].text integerValue];
 		if (uses < 0)
@@ -291,8 +237,6 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	TDChatInviteLink *link = self.editingLink;
 	self.editingLink = nil;
 	if (buttonIndex == alertView.cancelButtonIndex || !link)
-		return;
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
 		return;
 
 	NSString *name = [[alertView textFieldAtIndex:0].text
@@ -319,12 +263,12 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
+	[TGChatManagementService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
 										 completion:^(TDChatInviteLink *updated, TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
 											 if (error) {
-												 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
+												 [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotUpdateLink() message:TGStr_InviteLink_CouldNotBeChanged()];
 												 return;
 											 }
 											 [strongSelf reload];
@@ -347,7 +291,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 		memberLimit = 0;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService editInviteLink:url
+	[TGChatManagementService editInviteLink:url
 								 inChat:self.chatId
 								   name:name
 						 expirationDate:expirationDate
@@ -357,7 +301,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 								 __strong typeof(weakSelf) strongSelf = weakSelf;
 								 strongSelf.busy = NO;
 								 if (error) {
-									 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
+									 [strongSelf failedWithTitle:TGStr_Contacts_Error_CouldNotUpdateLink() message:TGStr_InviteLink_CouldNotBeChanged()];
 									 return;
 								 }
 								 [strongSelf reload];

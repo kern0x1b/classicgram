@@ -1,6 +1,6 @@
 #import "tg_chat_summary_tests.h"
 #import "TDFixtures.h"
-#import "../../src/Model/TGChatSummary.h"
+#import "../../src/Wire/Flatten/TGChatSummary.h"
 #import "TDChat.h"
 #import "TDSupergroup.h"
 

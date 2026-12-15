@@ -1,4 +1,4 @@
-local USAGE = "usage: xmakew l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...] (exactly one '=' separates the paths)"
+local USAGE = "usage: xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> [--intermediate] [--drop-backup] <remote>=<local> [<remote2>=<local2> ...] (exactly one '=' separates the paths)"
 local MARKER = ".swap-app-intermediate"
 local root_space = import("root_space", {rootdir = os.scriptdir()})
 
@@ -344,15 +344,8 @@ function main(...)
         self_test()
         return
     end
-    local revenant = os.getenv("REVENANT_PATH")
-    if not revenant or revenant == "" then
-        raise("REVENANT_PATH must name the revenant checkout")
-    end
-    local device = import("device", {rootdir = path.join(revenant, "toolchain", "modules")})
-    local settings = device.bind(path.absolute(revenant))
-    if not device.held(settings) then
-        raise("claim the phone as holder %s before swapping app files", device.holder_name() or "")
-    end
+    local device = import("revenant.device", {anonymous = true})
+    local settings = device.bind(os.projectdir())
     local spec = parse_args(args)
     swap(spec, settings, device, device.scratch())
 end

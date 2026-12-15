@@ -1,8 +1,12 @@
 #import "TGFolderListViewController.h"
+#import "TGActionSheet.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGChatFolderDerivation.h"
 #import "TGFolderListListBridge.h"
+#import "TGFolderListRow.h"
 #import "TGFolderListRowFields.h"
 #import "TGFolderSupport.h"
 #import "TGFolderEditorViewController.h"
@@ -16,7 +20,6 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TGChatService.h"
 #import "TGSettingsService.h"
 
@@ -93,12 +96,6 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self layoutStatusLabel];
 }
 
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	[super setEditing:editing animated:animated];
-	if (!editing)
-		[self commitOrder];
-}
-
 - (void)observeFolderChanges {
 	if (self.foldersDidChangeObserverToken)
 		return;
@@ -133,14 +130,10 @@ static const CGFloat kCaptionInset = 20.0f;
 #pragma mark - data
 
 - (void)loadFolders {
-	NSArray *known = [TGSettingsService folders];
-	if (![known isKindOfClass:[NSArray class]])
-		known = nil;
+	NSArray<TDChatFolderInfo *> *known = [TGSettingsService folders];
 	[self.folders removeAllObjects];
-	for (NSDictionary *folder in known) {
-		if ([folder isKindOfClass:[NSDictionary class]] && folder[@"id"])
-			[self.folders addObject:folder];
-	}
+	for (TDChatFolderInfo *folder in known)
+		[self.folders addObject:folder];
 	if (!self.orderDirty)
 		self.mainListPosition = [TGSettingsService mainChatListPosition];
 	if (self.mainListPosition > (NSInteger)self.folders.count)
@@ -159,13 +152,11 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)refreshCounts {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *folder in self.folders) {
-		NSNumber *identifier = folder[@"id"];
-		if (![identifier isKindOfClass:[NSNumber class]])
-			continue;
+	for (TDChatFolderInfo *folder in self.folders) {
+		NSNumber *identifier = @(folder.identifier);
 		if (self.counts[identifier])
 			continue;
-		[TGFolderService folderWithId:identifier.integerValue
+		[TGFolderService folderWithId:folder.identifier
 							 completion:^(TDChatFolder *definition, TDError *error) {
 								 if (error || !definition)
 									 return;
@@ -245,7 +236,7 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
-	[TGPremiumService effectivePremiumLimit:@"chatFolderCount"
+	[TGPremiumService effectivePremiumLimit:[[TDPremiumLimitTypeChatFolderCount alloc] init]
 								  completion:^(NSInteger value, TDError *error) {
 									  TGFolderListViewController *strongSelf = weakSelf;
 									  if (!strongSelf || error != nil || value <= 0 || strongSelf.folderLimit == value)
@@ -263,7 +254,8 @@ static const CGFloat kCaptionInset = 20.0f;
 
 - (NSInteger)indexOfFolderWithIdentifier:(NSNumber *)identifier {
 	for (NSInteger index = 0; index < (NSInteger)self.folders.count; index++) {
-		if ([self.folders[(NSUInteger)index][@"id"] isEqual:identifier])
+		TDChatFolderInfo *folder = self.folders[(NSUInteger)index];
+		if (folder.identifier == identifier.integerValue)
 			return index;
 	}
 	return -1;
@@ -294,11 +286,8 @@ static const CGFloat kCaptionInset = 20.0f;
 		return;
 	self.orderDirty = NO;
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *folder in self.folders) {
-		NSNumber *identifier = folder[@"id"];
-		if ([identifier isKindOfClass:[NSNumber class]])
-			[ids addObject:identifier];
-	}
+	for (TDChatFolderInfo *folder in self.folders)
+		[ids addObject:@(folder.identifier)];
 	NSInteger position = MIN(MAX(self.mainListPosition, 0), (NSInteger)ids.count);
 	__weak typeof(self) weakSelf = self;
 	[TGFolderService reorderFolders:ids mainListPosition:position completion:^(TDError *error) {
@@ -307,11 +296,7 @@ static const CGFloat kCaptionInset = 20.0f;
 			return;
 		[strongSelf loadFolders];
 		if (strongSelf.view.window) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message,
-									   TGStr_ChatList_Context_PinFailed())
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_PinTitle(), TGFriendlyErrorText(error.message, TGStr_ChatList_Context_PinFailed()));
 		}
 	}];
 }
@@ -325,10 +310,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		if (!strongSelf)
 			return;
 		[strongSelf reloadModelsAndRefresh];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotChangeFolderTags()
-					   seconds:2
-					  onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_FolderTagsTitle(), nil);
 	}];
 }
 
@@ -350,30 +332,26 @@ static const CGFloat kCaptionInset = 20.0f;
 	NSInteger index = [self indexOfFolderWithIdentifier:identifier];
 	if (index < 0)
 		return;
-	NSString *title = self.folders[(NSUInteger)index][@"title"];
+	TDChatFolderInfo *folder = self.folders[(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle([title isKindOfClass:[NSString class]] ? title : @"this folder")
-				  message:TGStr_ChatList_RemoveFolderConfirmation()
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:@[ TGStr_Common_Delete() ]
-		  completionBlock:^(bool okPressed) {
-			  TGFolderListViewController *strongSelf = weakSelf;
-			  if (!okPressed || !strongSelf)
-				  return;
-			  [strongSelf deleteFolderWithIdentifier:identifier];
-		  }];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle(TGChatFolderTitle(folder))
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]]
+										inView:self.tableView
+									completion:^{
+										[weakSelf deleteFolderWithIdentifier:identifier];
+									}
+									 cancelled:nil];
 }
 
 - (void)deleteFolderWithIdentifier:(NSNumber *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue completion:^(NSArray *leaveChatIds, TDError *offerError) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier.integerValue fromRect:[self rectForRowWithIdentifier:[NSString stringWithFormat:@"section1_folder.%@", identifier]] inView:self.tableView completion:^(NSArray *leaveChatIds, TDError *offerError) {
 		TGFolderListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (offerError) {
-			[TGFolderSupport showFolderErrorAlert:offerError];
+			[TGFolderSupport showFolderError:offerError title:TGStr_Error_Folder_Delete()];
 			return;
 		}
 		[TGFolderService deleteFolder:identifier.integerValue leavingChats:leaveChatIds completion:^(TDError *error) {
@@ -381,13 +359,7 @@ static const CGFloat kCaptionInset = 20.0f;
 			if (!innerSelf)
 				return;
 			if (error) {
-				TGAlertView *errorAlert = [[TGAlertView alloc]
-						initWithTitle:@""
-							  message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					cancelButtonTitle:TGStr_Common_OK()
-						okButtonTitle:nil
-					  completionBlock:nil];
-				[errorAlert show];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Error_Folder_Delete() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				return;
 			}
 			NSInteger currentIndex = [innerSelf indexOfFolderWithIdentifier:identifier];
@@ -409,28 +381,24 @@ static const CGFloat kCaptionInset = 20.0f;
 	NSMutableArray *models = [NSMutableArray array];
 	for (id entry in [self combinedListRows]) {
 		if (entry == [NSNull null]) {
-			[models addObject:@{@"key": @"all"}];
+			[models addObject:[TGFolderListRow allRow]];
 			continue;
 		}
-		NSDictionary *folder = entry;
-		NSNumber *identifier = folder[@"id"];
-		NSMutableDictionary *model = [NSMutableDictionary dictionaryWithDictionary:folder];
-		model[@"key"] = [NSString stringWithFormat:@"folder.%@", identifier];
-		NSString *icon = self.icons[identifier];
-		if (icon.length)
-			model[@"icon"] = icon;
-		NSNumber *count = self.counts[identifier];
-		if (count)
-			model[@"count"] = count;
-		[models addObject:model];
+		TDChatFolderInfo *folder = entry;
+		NSNumber *identifier = @(folder.identifier);
+		TGFolderListRow *row = [TGFolderListRow folderRowWithIdentifier:folder.identifier
+																   name:TGChatFolderTitle(folder)
+																   icon:self.icons[identifier]];
+		row.count = self.counts[identifier];
+		[models addObject:row];
 	}
 	return models;
 }
 
 - (NSArray *)actionModels {
 	return @[
-		@{@"key": @"new"},
-		@{@"key": @"tags", @"value": @([TGFolderService folderTagsEnabled])},
+		[TGFolderListRow newFolderRow],
+		[TGFolderListRow tagsRowWithValue:[TGFolderService folderTagsEnabled]],
 	];
 }
 
@@ -440,8 +408,9 @@ static const CGFloat kCaptionInset = 20.0f;
 		NSString *name = entry.folder.name.text.text;
 		if (!name.length)
 			name = TGStr_ChatListFolder_DefaultTitle();
-		[models addObject:@{@"key": [NSString stringWithFormat:@"recommended.%p", entry],
-			@"title": name, @"icon": (entry.folder.icon.name ?: @""), @"entry": entry}];
+		[models addObject:[TGFolderListRow recommendedRowForEntry:entry
+															 name:name
+															 icon:(entry.folder.icon.name ?: @"")]];
 	}
 	return models;
 }
@@ -453,8 +422,12 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"folders": [self folderModels], @"actions": [self actionModels], @"recommended": [self recommendedModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGFolderListModels *container, NSError *error))completion {
+	TGFolderListModels *container = [[TGFolderListModels alloc] init];
+	container.folders = [self folderModels];
+	container.actions = [self actionModels];
+	container.recommended = [self recommendedModels];
+	completion(container, nil);
 }
 
 - (BOOL)hasRecommended {
@@ -481,42 +454,40 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self reloadModelsAndRefresh];
 }
 
-- (void)selectFoldersModel:(NSDictionary *)model {
-	NSNumber *identifier = [model objectForKey:@"id"];
-	if ([identifier isKindOfClass:[NSNumber class]])
-		[self openFolder:identifier.integerValue];
+- (void)selectFoldersModel:(TGFolderListRow *)model {
+	if (model.isFolder)
+		[self openFolder:model.folderId];
 }
 
-- (void)removeFoldersModel:(NSDictionary *)model {
-	NSNumber *identifier = [model objectForKey:@"id"];
-	if ([identifier isKindOfClass:[NSNumber class]])
-		[self confirmDeleteFolderWithIdentifier:identifier];
+- (void)removeFoldersModel:(TGFolderListRow *)model {
+	if (model.isFolder)
+		[self confirmDeleteFolderWithIdentifier:@(model.folderId)];
 }
 
-- (void)setFoldersModel:(NSDictionary *)model on:(BOOL)on {
+- (void)setFoldersModel:(TGFolderListRow *)model on:(BOOL)on {
 }
 
-- (void)selectActionsModel:(NSDictionary *)model {
-	if ([TGFolderListRowKey(model) isEqualToString:@"new"])
+- (void)selectActionsModel:(TGFolderListRow *)model {
+	if (model.isNewFolder)
 		[self newFolderTapped];
 }
 
-- (void)removeActionsModel:(NSDictionary *)model {
+- (void)removeActionsModel:(TGFolderListRow *)model {
 }
 
-- (void)setActionsModel:(NSDictionary *)model on:(BOOL)on {
-	if ([TGFolderListRowKey(model) isEqualToString:@"tags"])
+- (void)setActionsModel:(TGFolderListRow *)model on:(BOOL)on {
+	if (model.isTags)
 		[self folderTagsChanged:on];
 }
 
-- (void)selectRecommendedModel:(NSDictionary *)model {
-	[self addRecommendedEntry:[model objectForKey:@"entry"]];
+- (void)selectRecommendedModel:(TGFolderListRow *)model {
+	[self addRecommendedEntry:model.recommendation];
 }
 
-- (void)removeRecommendedModel:(NSDictionary *)model {
+- (void)removeRecommendedModel:(TGFolderListRow *)model {
 }
 
-- (void)setRecommendedModel:(NSDictionary *)model on:(BOOL)on {
+- (void)setRecommendedModel:(TGFolderListRow *)model on:(BOOL)on {
 }
 
 #pragma mark - status label

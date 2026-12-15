@@ -1,5 +1,3 @@
-#import "TGStarsAction.h"
-#import "TGGroupedCaption.h"
 #import "TGListBackground.h"
 #import "TGClient+ChatState.h"
 #import "TGNotificationCatalog.h"
@@ -12,10 +10,11 @@
 #import "TGStarsService.h"
 #import "TGStarsDerivation.h"
 #import "TGPaymentsDerivation.h"
-#import "TGSnackbar.h"
+#import "TGLoadFailureView.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGStarsOverviewListBridge.h"
+#import "TGStarsOverviewModels.h"
 #import "TGStarsRowData.h"
 #import "TGStarsRowModel.h"
 #import "TGLocalization.h"
@@ -30,7 +29,6 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGPlainEmojiText.h"
 #import "TGHexColour.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"
@@ -152,7 +150,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	[self.transactions removeAllObjects];
 	[self.gifts removeAllObjects];
 	[self.subscriptions removeAllObjects];
-	self.subscriptionsLoaded = NO;
 	self.subscriptionsLoading = NO;
 	self.transactionsOffset = @"";
 	self.giftsOffset = @"";
@@ -185,13 +182,9 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		if (!strongSelf || strongSelf.reloadEpoch != epoch)
 			return;
 		strongSelf.subscriptionsLoading = NO;
-		strongSelf.subscriptionsLoaded = YES;
 		[strongSelf.subscriptions removeAllObjects];
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
-						   seconds:2
-						  onCommit:nil];
+			[TGLoadFailureView showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())];
 			[strongSelf refreshScreen];
 			return;
 		}
@@ -233,7 +226,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)loadMoreGifts {
 	if (self.giftsLoading)
 		return;
-	int64_t userId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t userId = [TGSettingsService me].identifier;
 	if (!userId) {
 		self.giftsLoaded = YES;
 		[self refreshScreen];
@@ -580,7 +573,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	return data;
 }
 
-- (NSDictionary *)modelsByList {
+- (TGStarsOverviewModels *)modelsContainer {
 	NSMutableArray *balance = [NSMutableArray array];
 	[balance addObject:[TGStarsRowModel modelWithSlot:[self balanceSlot] height:kStarsLineRowHeight index:0 enabled:NO]];
 
@@ -647,12 +640,19 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		[more addObject:[TGStarsRowModel modelWithTitle:moreTitles[index] index:index destructive:NO]];
 	[more addObject:[TGStarsRowModel modelWithTitle:TGStr_Privacy_PaymentsClearInfo() index:TGStarsMoreClearPaymentInfo destructive:YES]];
 
-	return @{ @"balanceRows": balance, @"transactionRows": transactions, @"subscriptionRows": subscriptions,
-		@"giftRows": gifts, @"giftToolRows": giftTools, @"moreRows": more };
+	TGStarsOverviewModels *container = [[TGStarsOverviewModels alloc] init];
+	container.balanceRows = balance;
+	container.transactionRows = transactions;
+	container.subscriptionRows = subscriptions;
+	container.giftRows = gifts;
+	container.giftToolRows = giftTools;
+	container.moreRows = more;
+	return container;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion([self modelsByList], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGStarsOverviewModels *container, NSError *error))completion {
+	TGStarsOverviewModels *container = [self modelsContainer];
+	completion(container, nil);
 }
 
 - (void)selectTransactionRowsModel:(TGStarsRowModel *)model {

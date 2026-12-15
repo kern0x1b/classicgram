@@ -7,7 +7,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 
 @implementation TGStickerPanelView (Preview)
 
@@ -179,50 +179,74 @@
 	self.menuSectionIndex = sectionIndex;
 	self.menuStickerFavourite = favourite;
 
+	__weak TGStickerPanelView *weakSelf = self;
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_Send() action:@"send"]];
+	TGActionSheetAction *sendAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_Send() action:nil];
+	sendAction.handler = ^{
+		TGStickerPanelView *strongSelf = weakSelf;
+		strongSelf.currentActionSheet = nil;
+		[strongSelf performStickerMenuAction:TGStickerMenuActionSend];
+	};
+	[actions addObject:sendAction];
 	NSString *favouriteTitle = favourite ? TGStr_Stickers_RemoveFromFavorites() : TGStr_Stickers_AddToFavorites();
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:favouriteTitle action:@"favourite"]];
+	TGActionSheetAction *favouriteAction = [[TGActionSheetAction alloc] initWithTitle:favouriteTitle action:nil];
+	favouriteAction.handler = ^{
+		TGStickerPanelView *strongSelf = weakSelf;
+		strongSelf.currentActionSheet = nil;
+		[strongSelf performStickerMenuAction:TGStickerMenuActionFavourite];
+	};
+	[actions addObject:favouriteAction];
 
 	NSNumber *setId = @(sticker.setId);
 	if (setId.longLongValue == 0)
 		setId = section[@"setId"];
-	if (TGStickerSectionIsSet(kind) == NO && [self sectionIndexForSetId:setId] >= 0)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ViewPack() action:@"pack"]];
-
-	if (kind == kStickerSectionRecent) {
-		TGActionSheetAction *unrecent = [TGActionSheetAction alloc];
-		unrecent = [unrecent initWithTitle:TGStr_Stickers_RemoveFromRecent()
-									action:@"unrecent"
-									  type:TGActionSheetActionTypeDestructive];
-		[actions addObject:unrecent];
+	if (TGStickerSectionIsSet(kind) == NO && [self sectionIndexForSetId:setId] >= 0) {
+		TGActionSheetAction *viewPackAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ViewPack() action:nil];
+		viewPackAction.handler = ^{
+			TGStickerPanelView *strongSelf = weakSelf;
+			strongSelf.currentActionSheet = nil;
+			[strongSelf performStickerMenuAction:TGStickerMenuActionViewPack];
+		};
+		[actions addObject:viewPackAction];
 	}
 
-	TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-	cancel = [cancel initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
-	[actions addObject:cancel];
+	if (kind == kStickerSectionRecent) {
+		TGActionSheetAction *unrecentAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_RemoveFromRecent()
+																				  action:nil
+																					type:TGActionSheetActionTypeDestructive];
+		unrecentAction.handler = ^{
+			TGStickerPanelView *strongSelf = weakSelf;
+			strongSelf.currentActionSheet = nil;
+			[strongSelf performStickerMenuAction:TGStickerMenuActionRemoveRecent];
+		};
+		[actions addObject:unrecentAction];
+	}
+
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+																			action:nil
+																			  type:TGActionSheetActionTypeCancel];
+	cancelAction.handler = ^{
+		TGStickerPanelView *strongSelf = weakSelf;
+		strongSelf.currentActionSheet = nil;
+		strongSelf.menuSticker = nil;
+		strongSelf.menuSectionIndex = -1;
+	};
+	[actions addObject:cancelAction];
 
 	NSString *title = sticker.emoji;
 	if (title.length == 0)
 		title = section[@"title"];
 
-	__weak TGStickerPanelView *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:title actions:actions
-					 actionBlock:^(__unused id target, NSString *action) {
-						 TGStickerPanelView *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 strongSelf.currentActionSheet = nil;
-						 [strongSelf performStickerMenuAction:action];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	self.currentActionSheet = sheet;
 	UIView *sheetHost = self.window ?: self;
 	[self.currentActionSheet tg_showFromRect:sheetHost.bounds inView:sheetHost];
 }
 
-- (void)performStickerMenuAction:(NSString *)action {
+- (void)performStickerMenuAction:(TGStickerMenuAction)action {
 	TDSticker *sticker = self.menuSticker;
 	NSInteger sectionIndex = self.menuSectionIndex;
 	BOOL favourite = self.menuStickerFavourite;
@@ -233,61 +257,55 @@
 	if (sticker == nil || fileId == 0)
 		return;
 
-	if ([action isEqualToString:@"send"]) {
-		if (!self.suppressesRecentStickerTracking)
-			[TGStickerCatalogService addRecentStickerWithFileId:fileId];
-		if (self.onStickerPicked)
-			self.onStickerPicked(sticker);
-		return;
-	}
-
-	if ([action isEqualToString:@"favourite"]) {
-		if (favourite) {
+	switch (action) {
+		case TGStickerMenuActionSend: {
+			if (!self.suppressesRecentStickerTracking)
+				[TGStickerCatalogService addRecentStickerWithFileId:fileId];
+			if (self.onStickerPicked)
+				self.onStickerPicked(sticker);
+			return;
+		}
+		case TGStickerMenuActionFavourite: {
+			if (favourite) {
+				__weak TGStickerPanelView *weakSelf = self;
+				[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+					TGStickerPanelView *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					if (error) {
+						[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotRemoveFromFavourites() message:nil];
+						return;
+					}
+					[strongSelf refreshFavourites];
+				}];
+				return;
+			}
 			__weak TGStickerPanelView *weakSelf = self;
-			[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
+			[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 				TGStickerPanelView *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				if (error) {
-					[TGSnackbar showInView:strongSelf.window ?: strongSelf
-									   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
-									seconds:2
-								   onCommit:nil];
-					return;
-				}
+				if (error)
+					[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotAddToFavourites() message:nil];
 				[strongSelf refreshFavourites];
 			}];
 			return;
 		}
-		__weak TGStickerPanelView *weakSelf = self;
-		[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
-			TGStickerPanelView *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error)
-				[TGSnackbar showInView:strongSelf.window ?: strongSelf
-								   text:TGStr_Stickers_CouldNotAddToFavorites()
-								seconds:2
-							   onCommit:nil];
-			[strongSelf refreshFavourites];
-		}];
-		return;
-	}
-
-	if ([action isEqualToString:@"unrecent"]) {
-		[TGStickerCatalogService removeRecentStickerWithFileId:fileId];
-		[self removeRecentSticker:sticker];
-		return;
-	}
-
-	if ([action isEqualToString:@"pack"]) {
-		NSNumber *setId = @(sticker.setId);
-		if (setId.longLongValue == 0 &&
-			sectionIndex >= 0 && sectionIndex < (NSInteger)self.sections.count)
-			setId = self.sections[sectionIndex][@"setId"];
-		NSInteger target = [self sectionIndexForSetId:setId];
-		if (target >= 0)
-			[self setSelectedSection:target scrollGrid:YES];
+		case TGStickerMenuActionRemoveRecent: {
+			[TGStickerCatalogService removeRecentStickerWithFileId:fileId];
+			[self removeRecentSticker:sticker];
+			return;
+		}
+		case TGStickerMenuActionViewPack: {
+			NSNumber *setId = @(sticker.setId);
+			if (setId.longLongValue == 0 &&
+				sectionIndex >= 0 && sectionIndex < (NSInteger)self.sections.count)
+				setId = self.sections[sectionIndex][@"setId"];
+			NSInteger target = [self sectionIndexForSetId:setId];
+			if (target >= 0)
+				[self setSelectedSection:target scrollGrid:YES];
+			return;
+		}
 	}
 }
 

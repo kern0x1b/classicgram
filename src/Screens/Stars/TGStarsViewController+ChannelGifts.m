@@ -55,7 +55,7 @@
 				if (doneList && doneList.rows.count) {
 					doneList.rows[doneList.rows.count - 1] =
 						[doneSelf notifyToggleRowForChat:chatId list:doneList enabled:newValue];
-					[doneList.tableView reloadData];
+					[doneList refreshIfLoaded];
 				}
 			}];
 		});
@@ -74,8 +74,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts) {
@@ -103,7 +102,7 @@
 		}
 		[strongList finishLoadingWithMore:NO];
 		[strongList appendRow:[strongSelf notifyToggleRowForChat:chatId list:strongList enabled:result.areNotificationsEnabled]];
-		[strongList.tableView reloadData];
+		[strongList refreshIfLoaded];
 	}];
 }
 

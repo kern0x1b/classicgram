@@ -1,4 +1,5 @@
 #import "TGMusicPlayerBar.h"
+#import "TGTopController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMusicPlayer.h"
@@ -9,6 +10,7 @@
 #import "TGNotificationCatalog.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGImageRender.h"
+#import "TGAlertView.h"
 
 static const CGFloat kBarHeight = 40.0f;
 static const CGFloat kArtSide = 28.0f;
@@ -18,6 +20,8 @@ static const CGFloat kRateWidth = 38.0f;
 
 static TGMusicPlayerBar *sBar = nil;
 static UIView * (^sHostProvider)(void) = nil;
+static id sStartObserverToken = nil;
+static id sPresentAlertObserverToken = nil;
 static void (^sFullPlayerPresenter)(void) = nil;
 
 #pragma mark - glyphs
@@ -142,7 +146,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	UIView *_topHighlight;
 	UIImageView *_art;
 	CAGradientLayer *_gradient;
-	NSTimer *_anchorTimer;
 	NSMutableArray *_insetViews;
 	BOOL _scrubbing;
 	BOOL _voice;
@@ -151,7 +154,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	id _audioMetadataObserverToken;
 	id _musicPlayerProgressObserverToken;
 	id _themeChangedObserverToken;
-	id _backgroundObserverToken;
 	id _rotationObserverToken;
 	id _foregroundObserverToken;
 }
@@ -168,11 +170,28 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	sFullPlayerPresenter = [presenter copy];
 }
 
-+ (void)activate {
-	if (sBar)
++ (void)startObservingPlayback {
+	if (sStartObserverToken)
 		return;
-	sBar = [[TGMusicPlayerBar alloc] initWithFrame:CGRectMake(0, 0, 0, kBarHeight)];
-	[sBar sync];
+	sStartObserverToken = [TGMusicPlayerDidStart observeOnMainQueue:^{
+		if (sBar)
+			return;
+		sBar = [[TGMusicPlayerBar alloc] initWithFrame:CGRectMake(0, 0, 0, kBarHeight)];
+		[sBar sync];
+	}];
+	sPresentAlertObserverToken = [TGMusicPlayerPresentAlert observeOnMainQueue:^(TGMusicPlayerPresentAlertPayload *payload) {
+		TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+														message:payload.message
+													   delegate:nil
+											  cancelButtonTitle:TGStr_Common_OK()
+											  otherButtonTitles:nil];
+		[alert show];
+	}];
+}
+
++ (void)reanchor {
+	if (sBar.superview)
+		[sBar reanchor];
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -269,12 +288,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 			return;
 		[strongSelf themeNotified];
 	}];
-	_backgroundObserverToken = [TGApplicationDidEnterBackground observe:^{
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf backgroundNotified];
-	}];
 	_rotationObserverToken = [TGApplicationDidChangeStatusBarOrientation observe:^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -293,7 +306,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 }
 
 - (void)dealloc {
-	[_anchorTimer invalidate];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (_musicPlayerStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_musicPlayerStateObserverToken];
@@ -303,8 +315,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		[[NSNotificationCenter defaultCenter] removeObserver:_musicPlayerProgressObserverToken];
 	if (_themeChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_themeChangedObserverToken];
-	if (_backgroundObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_backgroundObserverToken];
 	if (_rotationObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_rotationObserverToken];
 	if (_foregroundObserverToken)
@@ -339,9 +349,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 }
 - (void)themeNotified {
 	[self restyle];
-}
-- (void)backgroundNotified {
-	[self suspendAnchoring];
 }
 - (void)rotationNotified {
 	if (self.superview)
@@ -443,12 +450,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	UIView *provided = sHostProvider ? sHostProvider() : nil;
 	if (provided)
 		return provided;
-	UIWindow *window = [UIApplication sharedApplication].keyWindow;
-	if (!window)
-		window = [[UIApplication sharedApplication].windows count]
-			? [UIApplication sharedApplication].windows[0]
-			: nil;
-	return window.rootViewController.view;
+	return TGMainWindow().rootViewController.view;
 }
 
 - (void)reanchor {
@@ -515,14 +517,8 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 }
 
 - (void)detach {
-	[self suspendAnchoring];
 	[self dropInset];
 	[self removeFromSuperview];
-}
-
-- (void)suspendAnchoring {
-	[_anchorTimer invalidate];
-	_anchorTimer = nil;
 }
 
 #pragma mark - state
@@ -545,8 +541,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		_rate.hidden = NO;
 		[self syncRateTitle];
 	} else {
-		int64_t fileId = [track[TGMusicTrackFileId] longLongValue];
-		TGAudioMetadata *tags = [TGAudioMetadata cachedForFileId:fileId];
+		TGAudioMetadata *tags = [TGAudioMetadata cachedForUniqueId:track[TGMusicTrackFileUniqueId]];
 		NSString *title = track[TGMusicTrackTitle];
 		if (!title.length)
 			title = tags.title;
@@ -560,8 +555,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		_rate.hidden = YES;
 	}
 
-	int64_t artFileId = [track[TGMusicTrackFileId] longLongValue];
-	TGAudioMetadata *artTags = [TGAudioMetadata cachedForFileId:artFileId];
+	TGAudioMetadata *artTags = [TGAudioMetadata cachedForUniqueId:track[TGMusicTrackFileUniqueId]];
 	_art.image = _voice ? nil
 						: [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
 												 forMetadata:artTags];
@@ -570,6 +564,7 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		if (fallbackArtwork) {
 			TGAudioMetadata *fallbackTags = [[TGAudioMetadata alloc] init];
 			fallbackTags.artwork = fallbackArtwork;
+			fallbackTags.uniqueId = track[TGMusicTrackAlbumCoverUniqueId];
 			_art.image = [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
 												 forMetadata:fallbackTags];
 		}
@@ -588,10 +583,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 
 	[self reanchor];
 	[self setNeedsLayout];
-
-	if (!_anchorTimer) {
-		_anchorTimer = [NSTimer scheduledTimerWithTimeInterval:0.8 target:self selector:@selector(reanchor) userInfo:nil repeats:YES];
-	}
 }
 
 - (void)progressed {

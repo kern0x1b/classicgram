@@ -7,7 +7,7 @@
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item) {
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item) {
 	NSData *bytes = TGMediaMinithumbForItem(item).data;
 	if (bytes.length == 0)
 		return nil;
@@ -36,22 +36,22 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 
 @implementation TGMediaViewController (Table)
 
-- (NSDictionary *)itemWithMessageId:(int64_t)messageId {
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+- (id)itemWithMessageId:(int64_t)messageId {
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return item;
 	}
 	return nil;
 }
 
 - (void)openItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaEntry *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self openItem:item];
 }
 
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId {
-	NSDictionary *item = [self itemWithMessageId:messageId];
+	TGMediaEntry *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self showDetailsForItem:item];
 }
@@ -116,60 +116,6 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 		return;
 	[self.items removeObjectAtIndex:(NSUInteger)index];
 	[self refreshScreen];
-}
-
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
-	[super scrollViewDidScroll:scrollView];
-	if (scrollView != self.tableView || self.items.count == 0)
-		return;
-	if (!scrollView.isDragging && !scrollView.isDecelerating)
-		return;
-
-	NSInteger itemsSection = (NSInteger)self.screen.sections.count - 1;
-	NSIndexPath *top = nil;
-	for (NSIndexPath *path in [self.tableView indexPathsForVisibleRows]) {
-		if (path.section == itemsSection) {
-			top = path;
-			break;
-		}
-	}
-	if (!top)
-		return;
-
-	NSInteger perRow = TGMediaScopeIsGrid(self.scope)
-		? (self.itemsPerRow < 1 ? 1 : self.itemsPerRow)
-		: 1;
-	NSInteger index = top.row * perRow;
-	if (index >= (NSInteger)self.items.count)
-		index = (NSInteger)self.items.count - 1;
-
-	NSString *month = TGMediaMonthForDate(((TDMessage *)self.items[index][@"message"]).date);
-	if (month.length == 0)
-		return;
-
-	self.dateIndicator.text = month;
-	if (self.dateIndicator.alpha < 1.0f) {
-		[UIView animateWithDuration:0.15 animations:^{
-			self.dateIndicator.alpha = 1.0f;
-		}];
-	}
-}
-
-- (void)hideDateIndicator {
-	if (self.dateIndicator.alpha == 0.0f)
-		return;
-	[UIView animateWithDuration:0.25 animations:^{
-		self.dateIndicator.alpha = 0.0f;
-	}];
-}
-
-- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView {
-	[self hideDateIndicator];
-}
-
-- (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
-	if (!decelerate)
-		[self hideDateIndicator];
 }
 
 @end

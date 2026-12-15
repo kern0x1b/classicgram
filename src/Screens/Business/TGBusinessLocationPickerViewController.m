@@ -126,9 +126,7 @@
 }
 
 - (void)beginLocationUpdatesRequestingAuthorizationIfNeeded {
-	CLAuthorizationStatus status = [CLLocationManager respondsToSelector:@selector(authorizationStatus)]
-		? [CLLocationManager authorizationStatus]
-		: kCLAuthorizationStatusAuthorizedAlways;
+	CLAuthorizationStatus status = [CLLocationManager authorizationStatus];
 	if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
 		self.locating = NO;
 		[self showAccessDenied];

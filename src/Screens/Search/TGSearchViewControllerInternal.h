@@ -73,9 +73,9 @@ extern const NSUInteger kSearchRecentsLimit;
 
 @interface TGSearchViewController (Modes)
 + (NSArray *)chatTypeTitles;
-+ (NSString *)chatTypeForIndex:(NSInteger)index;
++ (TDSearchMessagesChatTypeFilter *)chatTypeForIndex:(NSInteger)index;
 + (NSArray *)scopeTitles;
-+ (NSString *)filterForScope:(NSInteger)scope;
++ (TDSearchMessagesFilter *)filterForScope:(NSInteger)scope;
 + (BOOL)isTagQuery:(NSString *)query;
 - (BOOL)hasActiveQuery;
 - (void)selectScope:(NSInteger)index;
@@ -118,7 +118,6 @@ extern const NSUInteger kSearchRecentsLimit;
 - (BOOL)scopeIsSavedMessages;
 - (void)loadSavedTagsIfNeeded;
 - (BOOL)tagIsSelected:(TDSavedMessagesTag *)tag;
-- (NSArray *)flattenSavedMessages:(NSArray *)messages;
 - (void)loadTaggedSavedMessagesPage:(NSString *)query generation:(NSUInteger)generation;
 @end
 

@@ -1,4 +1,6 @@
 #import "TGReactionListCell.h"
+#import "TGEmojiLabel.h"
+#import "TGEmoji.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionRowData.h"
 #import "TGIcons.h"

@@ -2,5 +2,6 @@
 
 UIColor *TGTextFieldPlaceholderColour(void);
 UIFont *TGTextFieldFont(void);
-void TGStyleTextField(UITextField *field);
+void TGStyleTextFieldWithTextColour(UITextField *field, UIColor *textColour);
 void TGStyleTextFieldOverDarkness(UITextField *field);
+void TGStyleTextField(UITextField *field);

@@ -1,6 +1,6 @@
 #import "TGChatThemeViewController.h"
 #import "TGChatThemeListBridge.h"
-#import "TGChatThemeFields.h"
+#import "TGChatThemeModels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -103,23 +103,27 @@ static void TGCTComplain(NSString *message) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGChatThemeModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGChatService chatWithChatId:_chatId completion:^(TDChat *chat, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf) {
-			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:1 userInfo:nil]);
+			TGChatThemeModels *container = [[TGChatThemeModels alloc] init];
+			completion(container, [NSError errorWithDomain:@"TGChatTheme" code:1 userInfo:nil]);
 			return;
 		}
 		if (error) {
 			TGCTComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
-			completion(nil, [NSError errorWithDomain:@"TGChatTheme" code:error.code userInfo:nil]);
+			TGChatThemeModels *container = [[TGChatThemeModels alloc] init];
+			completion(container, [NSError errorWithDomain:@"TGChatTheme" code:error.code userInfo:nil]);
 			return;
 		}
 		NSString *name = chat.theme.kind == TDChatThemeKindChatThemeEmoji ? ((TDChatThemeEmoji *)chat.theme).name : nil;
 		strongSelf.currentThemeName = name.length ? name : nil;
 		strongSelf.currentLoaded = YES;
-		completion([strongSelf themeModels], nil);
+		TGChatThemeModels *container = [[TGChatThemeModels alloc] init];
+		container.models = [strongSelf themeModels];
+		completion(container, nil);
 	}];
 }
 

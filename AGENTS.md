@@ -5,7 +5,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 
 ## Build and check
 
-- Run every command as `"$REVENANT_PATH/xmakew" <task> -P .`, never a system xmake.
+- Run every command as `xmake <task> -P .` with Homebrew's xmake 3.1.3; `xmake.lua` takes the toolchain as an addon and
+  the revenant packages from their repository, so no checkout path is set.
 - Configure once per worktree: `f -P . -p iphoneos -a armv7 -y`, and `l -P . scripts/worktree-prepare.lua` to copy the
   git-ignored `src/Resources/Config/tg_config.h` in.
 - Done means `build -P . -y` and `check -P .` pass.
@@ -47,7 +48,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 
 ## Rules
 
-- Revenant is upstream. What classicgram needs from it is an issue there; a new revenant comes in by moving the pin in
+- Revenant and its toolchain are upstream. What classicgram needs from them is an issue there; a new one comes in by
+  moving its pin: the toolchain addon's commit in `xmake.lua` and `xmake-addons.lock`, revenant's commit in
   `xmake-requires.lock`.
 - Fix the cause where it is: no stubs, hard-coded answers, special cases for one test, silenced errors or loosened checks.
 - Before every change, ask whether it is a crutch: a script doing by pattern what needs reading, a workaround, a

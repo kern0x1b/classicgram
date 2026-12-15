@@ -27,7 +27,7 @@ local function read_baseline(file)
         local entry = line:match("^[^#]*"):match("^%s*(.-)%s*$")
         if entry ~= "" then
             local name, count = entry:match("^(%S+)%s+(%d+)$")
-            if not name then error("tdlib-raw-access: malformed baseline line: " .. line) end
+            if not name then raise("%s", "tdlib-raw-access: malformed baseline line: " .. line) end
             counts[name] = tonumber(count)
         end
     end

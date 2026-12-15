@@ -1,11 +1,9 @@
 #import "TGReactionPickerView.h"
 #import "TGReactionPickerViewInternal.h"
 
-#import "TGSnackbar.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGActionSheet.h"
-#import "TGLocalization.h"
 
 @implementation TGReactionPickerView (Placement)
 

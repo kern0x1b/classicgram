@@ -1,5 +1,4 @@
 #import "TGBotAddToChat.h"
-#import "TGBotAdminRights.h"
 #import "TGBotDerivation.h"
 #import "TGBotService.h"
 #import "TGBotStartLink.h"
@@ -8,6 +7,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "UIViewController+TGListPopover.h"
 
 static TDError *TGBotAddFailure(NSString *code) {
 	return [[TDError alloc] initWithCode:400 message:code];
@@ -17,6 +17,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 
 + (void)presentForLink:(NSString *)link
 		fromController:(UIViewController *)owner
+			anchorRect:(CGRect)anchorRect
+			anchorView:(UIView *)anchorView
 			completion:(void (^)(int64_t chatId, TDError *error))completion {
 	if (!link.length || owner == nil) {
 		if (completion)
@@ -37,7 +39,7 @@ static TDError *TGBotAddFailure(NSString *code) {
 			return;
 		}
 		BOOL channel = startLink.kind == TGBotStartLinkKindChannel;
-		NSDictionary *rights = TGBotAdminRightsDictionary(startLink.administratorRights);
+		TDChatAdministratorRights *rights = startLink.administratorRights;
 		NSString *parameter = startLink.parameter;
 
 		[TGBotService resolveBotForUsername:startLink.username completion:^(int64_t botUserId, TDError *resolveError) {
@@ -57,6 +59,8 @@ static TDError *TGBotAddFailure(NSString *code) {
 						administratorRights:rights
 								  parameter:parameter
 							 fromController:owner
+								 anchorRect:anchorRect
+								 anchorView:anchorView
 								 completion:completion];
 			}];
 		}];
@@ -65,9 +69,11 @@ static TDError *TGBotAddFailure(NSString *code) {
 
 + (void)presentPickerForChats:(NSArray *)chats
 					botUserId:(int64_t)botUserId
-		  administratorRights:(NSDictionary *)rights
+		  administratorRights:(TDChatAdministratorRights *)rights
 					parameter:(NSString *)parameter
 			   fromController:(UIViewController *)owner
+				   anchorRect:(CGRect)anchorRect
+				   anchorView:(UIView *)anchorView
 				   completion:(void (^)(int64_t chatId, TDError *error))completion {
 	NSMutableArray *chatIds = [NSMutableArray array];
 	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
@@ -108,13 +114,17 @@ static TDError *TGBotAddFailure(NSString *code) {
 		return;
 	}
 
+	picker.showsCancel = YES;
 	UINavigationController *wrapper =
 		[[UINavigationController alloc] initWithRootViewController:picker];
 	[[TGTheme shared] styleNavigationBar:wrapper.navigationBar];
-	if ([owner respondsToSelector:@selector(presentViewController:animated:completion:)])
-		[owner presentViewController:wrapper animated:YES completion:nil];
-	else
-		[owner presentModalViewController:wrapper animated:YES];
+	if (anchorView != nil) {
+		[owner tg_presentListController:wrapper fromRect:anchorRect inView:anchorView];
+		return;
+	}
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		wrapper.modalPresentationStyle = UIModalPresentationPageSheet;
+	[owner presentViewController:wrapper animated:YES completion:nil];
 }
 
 @end

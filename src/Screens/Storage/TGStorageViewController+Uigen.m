@@ -14,6 +14,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TDLib.h"
+#import "TGStorageModels.h"
 
 enum {
 	TGStorageSheetConfirm = 3301,
@@ -102,6 +103,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGMediaFormatBytes(maxBytes);
 }
 
+static const NSTimeInterval kStorageStatsTimeout = 20.0;
+static const NSTimeInterval kStorageDetailTimeout = 90.0;
+static const NSTimeInterval kStorageClearTimeout = 60.0;
+
 @implementation TGStorageViewController (Uigen)
 
 #pragma mark - models
@@ -169,8 +174,12 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	self.list.clearRowsModels = [self clearModels];
 }
 
-- (NSDictionary *)modelsByList {
-	return @{@"typeRows" : [self typeModels], @"chatRows" : [self chatModels], @"clearRows" : [self clearModels]};
+- (TGStorageModels *)modelsContainer {
+	TGStorageModels *container = [[TGStorageModels alloc] init];
+	container.typeRows = [self typeModels];
+	container.chatRows = [self chatModels];
+	container.clearRows = [self clearModels];
+	return container;
 }
 
 - (void)refreshScreenIfAttached {
@@ -178,11 +187,13 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGStorageModels *container, NSError *error))completion {
 	[self refresh];
 	[self refreshDetail];
-	if (completion)
-		completion([self modelsByList], nil);
+	if (completion) {
+		TGStorageModels *container = [self modelsContainer];
+		completion(container, nil);
+	}
 }
 
 #pragma mark - screen getters
@@ -293,7 +304,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)selectTypeRowsModel:(NSDictionary *)model {
 	TDFileType *fileType = TGStorageFileTypeObject([model[@"kind"] integerValue]);
 	if (fileType)
-		[self confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([model[@"title"] lowercaseString])];
+		[self confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([model[@"title"] lowercaseString]) anchor:[self rectForRowWithIdentifier:[@"types_" stringByAppendingString:model[@"identifier"]]]];
 }
 
 - (void)selectChatRowsModel:(NSDictionary *)model {
@@ -315,14 +326,15 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)selectClearRowsModel:(NSDictionary *)model {
 	NSString *kind = model[@"kind"];
 	NSString *title = model[@"title"];
+	CGRect anchor = [self rectForRowWithIdentifier:[@"clear_" stringByAppendingString:model[@"identifier"]]];
 	if ([kind isEqualToString:@"drafts"]) {
-		[self deleteDraftsPressed];
+		[self deleteDraftsPressedWithAnchor:anchor];
 	} else if ([kind isEqualToString:@"photos"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:title anchor:anchor];
 	} else if ([kind isEqualToString:@"videos"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:title anchor:anchor];
 	} else if ([kind isEqualToString:@"files"]) {
-		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:title];
+		[self confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:title anchor:anchor];
 	}
 }
 
@@ -369,7 +381,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return;
 	self.pendingAction = TGStorageActionEverything;
 	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
+	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll() anchor:[self rectForRowWithIdentifier:@"everything.clear_all"]];
 }
 
 #pragma mark - business
@@ -409,7 +421,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[strongSelf refreshScreenIfAttached];
 	}];
 
-	[self performSelector:@selector(statsTimedOut) withObject:nil afterDelay:20.0];
+	[self performSelector:@selector(statsTimedOut) withObject:nil afterDelay:kStorageStatsTimeout];
 }
 
 - (void)statsTimedOut {
@@ -473,7 +485,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		}];
 	}];
 
-	[self performSelector:@selector(detailTimedOut) withObject:nil afterDelay:90.0];
+	[self performSelector:@selector(detailTimedOut) withObject:nil afterDelay:kStorageDetailTimeout];
 }
 
 - (void)detailTimedOut {
@@ -564,7 +576,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return NO;
 	self.working = YES;
 	[self refreshScreenIfAttached];
-	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:60.0];
+	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:kStorageClearTimeout];
 	return YES;
 }
 
@@ -677,7 +689,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGStr_Storage_ClearKind(TGStr_Cache_OtherFiles());
 }
 
-- (void)presentConfirmationWithTitle:(NSString *)title {
+- (void)presentConfirmationWithTitle:(NSString *)title anchor:(CGRect)anchor {
 	NSString *actionTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
 
 	TGActionSheet *sheet = [[TGActionSheet alloc]
@@ -691,10 +703,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	sheet.destructiveButtonIndex = 0;
 	[sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.cancelButtonIndex = 1;
-	if (self.tabBarController.tabBar)
+	if (self.tabBarController.tabBar && UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
-		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+		[sheet tg_showFromRect:anchor inView:self.tableView];
 }
 
 - (void)presentPolicySheetForRow:(NSInteger)row {
@@ -715,26 +727,26 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 			[sheet addButtonWithTitle:TGStorageSizeName(TGStorageSizeValueAtIndex(i))];
 	}
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	if (self.tabBarController.tabBar)
+	if (self.tabBarController.tabBar && UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else
 		[sheet tg_showFromRect:[self rectForRowWithIdentifier:row == 0 ? @"policy.keep_media" : @"policy.max_cache"] inView:self.tableView];
 }
 
-- (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title {
+- (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title anchor:(CGRect)anchor {
 	if (![self canClear])
 		return;
 	self.pendingAction = TGStorageActionKinds;
 	self.pendingFileTypes = fileTypes;
-	[self presentConfirmationWithTitle:title];
+	[self presentConfirmationWithTitle:title anchor:anchor];
 }
 
-- (void)deleteDraftsPressed {
+- (void)deleteDraftsPressedWithAnchor:(CGRect)anchor {
 	if (self.clearingDraftsFlag)
 		return;
 	self.pendingAction = TGStorageActionClearDrafts;
 	self.pendingFileTypes = nil;
-	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
+	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts() anchor:anchor];
 }
 
 #pragma mark - UIActionSheetDelegate

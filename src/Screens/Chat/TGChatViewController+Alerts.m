@@ -1,4 +1,6 @@
 #import "TGBotAddToChat.h"
+#import "TGAccountInfoService.h"
+#import "TGChatManagementService.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
@@ -23,24 +25,15 @@
 @implementation TGChatViewController (Alerts)
 
 - (NSString *)textInAlert:(UIAlertView *)alertView {
-	if (![alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		return @"";
 	return [[alertView textFieldAtIndex:0].text stringByTrimmingCharactersInSet:
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
-		self.pendingPastedImage = nil;
-		return;
-	}
-	[self sendPendingPastedImage];
-}
 
-- (void)handleBotPasswordAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleBotPasswordAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	NSDictionary *button = self.pendingCallbackButton;
 	self.pendingCallbackButton = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !button)
+	if (!okButtonPressed || !button)
 		return;
 	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
@@ -53,15 +46,15 @@
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotVerifyPassword() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
 		}];
 }
 
-- (void)handleAllowBotAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleAllowBotAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
@@ -69,37 +62,38 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotAllow() message:TGStr_Login_UnknownError()];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGStr_Notification_BotWriteAllowedRequest()];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_BotCanMessageYou() message:nil];
 	}];
 }
 
-- (void)handleBotRequestPhoneAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestPhoneAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
-	TGClient *client = [TGClient shared];
-	[TGMessageService sendContactFirstName:client.me[@"first_name"]
-						 lastName:client.me[@"last_name"]
-							phone:client.me[@"phone"]
+	[TGMessageService sendContactFirstName:[TGAccountInfoService me].firstName
+						 lastName:[TGAccountInfoService me].lastName
+							phone:[TGAccountInfoService me].phoneNumber
 							vcard:@""
-						   userId:[client.me[@"id"] longLongValue]
+						   userId:[TGAccountInfoService me].identifier
 						   toChat:self.chatId
 						  options:[self sendOptionsDictionary]];
 }
 
-- (void)handleBotRequestLocationAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestLocationAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	self.locationMode = @"point";
 	[self sendCurrentLocation];
 }
 
-- (void)addBotFromLink:(NSString *)link {
+- (void)addBotFromLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self
+						anchorRect:anchorRect
+						anchorView:anchorView
 						completion:^(int64_t addedChatId, TDError *addError) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
@@ -113,11 +107,11 @@
 							NSString *message = [addError.message isEqualToString:@"noChats"]
 								? TGStr_Bot_AddToChatNoChats()
 								: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
-							[TGSnackbar showInView:strongSelf.view text:message seconds:3 onCommit:nil];
+							[strongSelf showAlertTitle:message message:nil];
 						}];
 }
 
-- (void)startPendingBotLink:(NSString *)link {
+- (void)startPendingBotLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView {
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -130,33 +124,25 @@
 			return;
 		}
 		if ([error.message isEqualToString:@"pickChat"]) {
-			[strongSelf addBotFromLink:link];
+			[strongSelf addBotFromLink:link anchorRect:anchorRect anchorView:anchorView];
 			return;
 		}
 		if ([error.message isEqualToString:@"unsupported"]) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotOpenLink() seconds:2 onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:nil];
 			return;
 		}
 		if ([error.message isEqualToString:@"notFound"]) {
-			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotStart() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 	}];
 }
 
-- (void)handleBotStartAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	NSString *link = self.pendingBotStartLink;
-	self.pendingBotStartLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !link.length)
-		return;
-	[self startPendingBotLink:link];
-}
-
-- (void)handleJoinLinkAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleJoinLinkAlert:(bool)okButtonPressed {
 	NSString *invite = self.pendingInviteLink;
 	self.pendingInviteLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !invite.length)
+	if (!okButtonPressed || !invite.length)
 		return;
 	[self joinChatByInviteLinkRetrying:invite];
 }
@@ -180,100 +166,70 @@
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	TGAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:chatTitle
-					 message:message
-					delegate:self
-		   cancelButtonTitle:TGStr_Common_Cancel()
-		   otherButtonTitles:confirmTitle, nil];
-	ask.tag = kJoinLinkAlertTag;
-	[ask show];
-}
-
-- (void)handleAddLanguagePackAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	NSString *packId = self.pendingLanguagePackId;
-	self.pendingLanguagePackId = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
-		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!success) {
-			if (packNotFound) {
-				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
-			} else {
-				[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
-			}
-			return;
-		}
-		[TGSnackbar showInView:strongSelf.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
-	}];
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:chatTitle
+												  message:message
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:confirmTitle
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleJoinLinkAlert:okButtonPressed];
+										  }];
+	[ask show];
 }
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
+	[TGChatManagementService joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (joinedChatId) {
+			[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+			return;
+		}
+		if (requestSent) {
+			[strongSelf showAlertTitle:TGStr_Alert_Title_RequestSent() message:nil];
+			return;
+		}
+		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
+			[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
+					   message:TGStr_Chat_VerificationRequiredMessage()];
+			return;
+		}
+		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
+			[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
+					   message:TGStr_Chat_VerificationDeclinedMessage()];
+			return;
+		}
 		if (error) {
 			if ([error.message isEqualToString:@"CHANNELS_TOO_MUCH"]) {
 				strongSelf.pendingInviteLink = invite;
 				[strongSelf offerToLeaveAnInactiveChannel];
 				return;
 			}
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		switch (result.kind) {
-			case TDChatJoinResultKindChatJoinResultRequestSent:
-				[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
-				return;
-			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
-				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
-						   message:TGStr_Chat_VerificationRequiredMessage()];
-				return;
-			case TDChatJoinResultKindChatJoinResultDeclined:
-				[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
-						   message:TGStr_Chat_VerificationDeclinedMessage()];
-				return;
-			case TDChatJoinResultKindChatJoinResultSuccess: {
-				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
-				if (!joinedChatId) {
-					[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
-					return;
-				}
-				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
-				return;
-			}
-			case TDChatJoinResultKindUnknown:
-				[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
-				return;
-		}
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
 	}];
 }
 
 - (void)offerToLeaveAnInactiveChannel {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatManagementService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (error) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:@""
-							   message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotLeaveChannel() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		if (!chats.count) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:@""
-					   message:TGStr_Join_ChannelsTooMuch()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_TooManyChannels() message:TGStr_Join_ChannelsTooMuch()];
 			return;
 		}
-		strongSelf.inactiveChannelsList = chats;
 		NSString *invite = strongSelf.pendingInviteLink;
 		TGOldChannelsViewController *screen = [[TGOldChannelsViewController alloc] init];
 		screen.chats = chats;
@@ -289,8 +245,8 @@
 	}];
 }
 
-- (void)handleVenueTitleAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueTitleAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		[self cancelLocationFetchTimeout];
 		[self.locationManager stopUpdatingLocation];
 		self.locationMode = nil;
@@ -300,26 +256,27 @@
 	}
 	self.venueTitle = [self textInAlert:alertView];
 	if (!self.venueTitle.length) {
-		[self showAlertTitle:@"" message:TGStr_Chat_APlaceNeedsAName()];
+		[self showAlertTitle:TGStr_Alert_Title_PlaceNeedsName() message:nil];
 		return;
 	}
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGStr_Chat_Place()
-				  message:TGStr_Chat_ItsAddress()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_MediaPicker_Send(), nil];
-	if ([ask respondsToSelector:@selector(setAlertViewStyle:)]) {
-		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		if (self.venueGeocodedAddress.length)
-			[ask textFieldAtIndex:0].text = self.venueGeocodedAddress;
-	}
-	ask.tag = kVenueAddressAlertTag;
+	__block __weak TGAlertView *weakAddress = nil;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
+												  message:TGStr_Chat_ItsAddress()
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_MediaPicker_Send()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleVenueAddressAlert:weakAddress okButtonPressed:okButtonPressed];
+										  }];
+	weakAddress = ask;
+	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
+	if (self.venueGeocodedAddress.length)
+		[ask textFieldAtIndex:0].text = self.venueGeocodedAddress;
 	[ask show];
 }
 
-- (void)handleVenueAddressAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueAddressAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		self.venueTitle = nil;
 		return;
 	}
@@ -339,20 +296,21 @@
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
 			TGStr_TextProcessing_OriginalBadge(), original,
 			TGStr_TextProcessing_ResultBadge(), suggestion];
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:title
-				  message:message
-				 delegate:self
-		cancelButtonTitle:TGStr_TextProcessing_ActionClose()
-		otherButtonTitles:TGStr_TextProcessing_ActionApply(), nil];
-	ask.tag = kAiSuggestionAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:title
+												  message:message
+										cancelButtonTitle:TGStr_TextProcessing_ActionClose()
+											okButtonTitle:TGStr_TextProcessing_ActionApply()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleAiSuggestionAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleAiSuggestionAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleAiSuggestionAlert:(bool)okButtonPressed {
 	NSString *suggestion = self.pendingAiSuggestion;
 	self.pendingAiSuggestion = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !suggestion.length)
+	if (!okButtonPressed || !suggestion.length)
 		return;
 	self.input.text = suggestion;
 	[self inputChanged];
@@ -362,20 +320,21 @@
 	if (!messageIds.count)
 		return;
 	self.pendingQuoteRetryMessageIds = messageIds;
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
-					message:TGStr_Conversation_QuoteOutdatedText()
-				   delegate:self
-		  cancelButtonTitle:TGStr_Common_Cancel()
-		  otherButtonTitles:TGStr_Conversation_RetryWithoutQuote(), nil];
-	ask.tag = kQuoteOutdatedAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
+												  message:TGStr_Conversation_QuoteOutdatedText()
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_Conversation_RetryWithoutQuote()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleQuoteOutdatedAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleQuoteOutdatedAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleQuoteOutdatedAlert:(bool)okButtonPressed {
 	NSArray *messageIds = self.pendingQuoteRetryMessageIds;
 	self.pendingQuoteRetryMessageIds = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageIds.count)
+	if (!okButtonPressed || !messageIds.count)
 		return;
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {
@@ -393,7 +352,7 @@
 								if (!strongSelf)
 									return;
 								if (error)
-									[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+									[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotSendMessage() message:nil];
 								if (strongSelf.selecting)
 									[strongSelf endSelection];
 								for (NSNumber *messageId in messageIds) {
@@ -404,128 +363,25 @@
 							}];
 }
 
-- (void)handleReportTextAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (!self.reportTextOptional && buttonIndex == alertView.cancelButtonIndex)
-		return;
-	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
-	NSString *text = @"";
-	if (wantsText && [alertView respondsToSelector:@selector(textFieldAtIndex:)])
-		text = [alertView textFieldAtIndex:0].text;
-	[self reportMessages:self.reportMessageIds
-				 optionId:self.reportTextOptionId
-					 text:text];
+
+- (void)showAlertTitle:(NSString *)title message:(NSString *)message {
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:title
+						 message:message
+		delegate:nil
+			   cancelButtonTitle:TGStr_Common_OK()
+			   otherButtonTitles:nil];
+	[alert show];
 }
 
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kPastePhotoAlertTag) {
-		[self handlePastePhotoAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotPasswordAlertTag) {
-		[self handleBotPasswordAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAllowBotAlertTag) {
-		[self handleAllowBotAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotStartAlertTag) {
-		[self handleBotStartAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestPhoneAlertTag) {
-		[self handleBotRequestPhoneAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestLocationAlertTag) {
-		[self handleBotRequestLocationAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kJoinLinkAlertTag) {
-		[self handleJoinLinkAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAddLanguagePackAlertTag) {
-		[self handleAddLanguagePackAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kVenueTitleAlertTag) {
-		[self handleVenueTitleAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kVenueAddressAlertTag) {
-		[self handleVenueAddressAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAiSuggestionAlertTag) {
-		[self handleAiSuggestionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistAddAlertTag) {
-		[self handleChecklistAddAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kPollAddOptionAlertTag) {
-		[self handlePollAddOptionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistEditAlertTag) {
-		[self handleChecklistEditAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kActionBarReportAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarReportSpam];
-		return;
-	}
-	if (alertView.tag == kActionBarSharePhoneAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarSharePhoneNumber];
-		return;
-	}
-	if (alertView.tag == kFactCheckAlertTag) {
-		[self handleFactCheckAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kApprovePostAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performApproveSuggestedPost];
-		return;
-	}
-	if (alertView.tag == kDeclinePostAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *comment = [alertView textFieldAtIndex:0].text;
-		[self performDeclineSuggestedPostWithComment:comment];
-		return;
-	}
-	if (alertView.tag == kSuggestPostPriceAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *priceText = [alertView textFieldAtIndex:0].text;
-		self.suggestPostStarCount = MAX(0, [priceText longLongValue]);
-		[self showSuggestPostTimingSheet];
-		return;
-	}
-	if (alertView.tag == kQuoteOutdatedAlertTag) {
-		[self handleQuoteOutdatedAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kSuggestedPostDeleteWarningAlertTag) {
-		TGMessagePresentation *pendingMessage = self.pendingDeleteMessage;
-		BOOL pendingForEveryone = self.pendingDeleteForEveryone;
-		self.pendingDeleteMessage = nil;
-		if (buttonIndex != alertView.cancelButtonIndex && pendingMessage)
-			[self performDeleteMessage:pendingMessage forEveryone:pendingForEveryone];
-		return;
-	}
-	if (alertView.tag == kWallpaperRevertAlertTag) {
-		[self handleWallpaperRevertAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag != kReportTextAlertTag)
-		return;
-	[self handleReportTextAlert:alertView buttonIndex:buttonIndex];
+- (void)showRecordingFailure {
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:@""
+						 message:TGStr_Chat_CouldNotStartRecording()
+						delegate:nil
+			   cancelButtonTitle:TGStr_Common_OK()
+			   otherButtonTitles:nil];
+	[alert show];
 }
 
 @end

@@ -5,12 +5,20 @@
 #import "TGStrings.h"
 #import "TGLocalization.h"
 
-NSString *TGCMStatusName(TDChatMemberStatus *status) {
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
-		return @"creator";
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
-		return @"administrator";
-	return @"member";
+TDChatMemberStatusKind TGCMStatusKind(TDChatMemberStatus *status) {
+	switch (status.kind) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return TDChatMemberStatusKindChatMemberStatusCreator;
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return TDChatMemberStatusKindChatMemberStatusAdministrator;
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+		case TDChatMemberStatusKindUnknown:
+			return TDChatMemberStatusKindChatMemberStatusMember;
+	}
+	return TDChatMemberStatusKindChatMemberStatusMember;
 }
 
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {
@@ -101,10 +109,10 @@ int64_t TGCMEventTargetUserId(TDChatEventAction *action) {
 	}
 }
 
-static NSInteger TGCMRightsDiffCount(NSDictionary *before, NSDictionary *after) {
+static NSInteger TGCMPermissionsDiffCount(TDChatPermissions *before, TDChatPermissions *after) {
 	NSInteger count = 0;
-	for (NSString *key in before)
-		if (![before[key] isEqual:after[key]])
+	for (NSInteger flag = 0; flag < TDChatPermissionsFlagCount; flag++)
+		if ([before valueOfFlag:(TDChatPermissionsFlag)flag] != [after valueOfFlag:(TDChatPermissionsFlag)flag])
 			count++;
 	return count;
 }
@@ -119,10 +127,6 @@ static NSInteger TGCMAdminRightsDiffCount(TDChatAdministratorRights *oldRights, 
 		(oldRights.canEditStories != newRights.canEditStories) + (oldRights.canDeleteStories != newRights.canDeleteStories) +
 		(oldRights.canManageDirectMessages != newRights.canManageDirectMessages) + (oldRights.canManageTags != newRights.canManageTags) +
 		(oldRights.isAnonymous != newRights.isAnonymous);
-}
-
-static NSInteger TGCMPermissionsDiffCount(TDChatPermissions *oldPermissions, TDChatPermissions *newPermissions) {
-	return TGCMRightsDiffCount(oldPermissions.flagDictionary, newPermissions.flagDictionary);
 }
 
 static NSString *TGCMFillActorAndTarget(NSString *pattern, NSString *actor, NSString *target) {

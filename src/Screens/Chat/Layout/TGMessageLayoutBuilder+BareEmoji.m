@@ -1,10 +1,9 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGEmoji.h"
 
-static const CGFloat kBareEmojiFontSize = 94.0f;
 static const CGFloat kBareEmojiMeasureWidth = 300.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
@@ -16,21 +15,21 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	BOOL hasAvatar = TGMessageLayoutRowIsAvatarIndented(item, context);
 	CGFloat senderH = hasSender ? 17 : 0;
 
-	UIFont *glyphFont = [UIFont systemFontOfSize:kBareEmojiFontSize];
 	NSString *text = item.bodyText;
-	CGSize measured = text.length ? TGEmojiTextSize(text, glyphFont,
-		CGSizeMake(kBareEmojiMeasureWidth, kBareEmojiFontSize * 1.4f),
+	UIFont *glyphFont = TGMessageLayoutBareEmojiFont(text);
+	CGSize measured = text.length ? context.metrics.measureText(text, glyphFont,
+		CGSizeMake(kBareEmojiMeasureWidth, glyphFont.pointSize * 1.4f),
 		NSLineBreakByClipping, 1) : CGSizeZero;
 	CGSize glyph = CGSizeMake(ceil(measured.width), ceil(measured.height));
 	if (glyph.width < 1 || glyph.height < 1)
-		glyph = CGSizeMake(kBareEmojiFontSize, kBareEmojiFontSize);
+		glyph = CGSizeMake(glyphFont.pointSize, glyphFont.pointSize);
 
 	CGFloat boxW = MAX(glyph.width, item.reactionRowSize.width);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;
 	CGFloat boxX = outgoing ? (context.tableWidth - boxW - 8 - avatarShift) : (8 + avatarShift);
 	CGFloat glyphX = outgoing ? (boxW - glyph.width) : 0;
 
-	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, YES);
+	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, context, YES);
 	CGFloat boxH = senderH + glyph.height + tailH;
 
 	computed.messageHeight = boxH + 3;
@@ -55,11 +54,11 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 
 	CGFloat contentBottom = senderH + glyph.height;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, contentBottom, boxW, 0, outgoing, YES);
+		item, context, contentBottom, boxW, 0, outgoing, YES);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + glyphX, senderH, glyph.width,
-		TGMessageLayoutBareStampBoxHeight(item, glyph.height, YES));
+		TGMessageLayoutBareStampBoxHeight(item, context, glyph.height, YES));
 	return TGMessageLayoutWithBesideStamp(computed, item, context, stampBox, outgoing);
 }

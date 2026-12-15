@@ -1,7 +1,9 @@
 #import "TGClient.h"
+#import "TDNotificationSettingsScope.h"
 
 @class TDChat;
 @class TDError;
+@class TDSearchMessagesFilter;
 @class TDUpdateScopeNotificationSettings;
 @class TDUser;
 @class TGPeerBadges;
@@ -24,7 +26,7 @@ typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
 - (nullable TDChat *)chatInfoForId:(int64_t)chatId;
 - (BOOL)cachedPremiumForChatId:(int64_t)chatId;
 - (nullable TGPeerBadges *)cachedCredibilityForChatId:(int64_t)chatId;
-- (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
+- (void)messageCountInChat:(int64_t)chatId filter:(TDSearchMessagesFilter *)filter
 				completion:(void (^_Nullable)(NSInteger))completion;
 - (NSString *)nameForUserId:(int64_t)userId;
 - (NSString *)usernameForUserId:(int64_t)userId;
@@ -42,7 +44,7 @@ typedef NS_ENUM(NSInteger, TGUserNameLookupState) {
 - (void)refreshOutgoingReadStateForChat:(int64_t)chatId
 							 completion:(void (^_Nullable)(long long lastReadId))completion;
 - (BOOL)effectiveMutedForChat:(TDChat *)chat;
-- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(NSString *)scope;
+- (void)storeScopeDefaultMuteFor:(NSNumber *)muteFor forScope:(TDNotificationSettingsScopeKind)scope;
 - (void)loadNotificationScopeDefaults;
 - (void)applyScopeNotificationSettingsUpdate:(TDUpdateScopeNotificationSettings *)update;
 

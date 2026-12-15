@@ -15,16 +15,16 @@ TGTestOutcome TGAutosaveTestCategoryForKindMapsPhotoAndVideoOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGAutosaveCategoryForKind(@"messagePhoto") isEqualToString:TGAutosaveCategoryPhoto],
+			[TGAutosaveCategoryForKind(TDMessageContentKindMessagePhoto) isEqualToString:TGAutosaveCategoryPhoto],
 			"messagePhoto must map to the photo category");
 	TGTestExpectTrue(&outcome,
-			[TGAutosaveCategoryForKind(@"messageVideo") isEqualToString:TGAutosaveCategoryVideo],
+			[TGAutosaveCategoryForKind(TDMessageContentKindMessageVideo) isEqualToString:TGAutosaveCategoryVideo],
 			"messageVideo must map to the video category");
-	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(@"messageVideoNote") == nil,
+	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(TDMessageContentKindMessageVideoNote) == nil,
 			"messageVideoNote is not autosave-eligible content");
-	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(@"messageAnimation") == nil,
+	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(TDMessageContentKindMessageAnimation) == nil,
 			"messageAnimation is not autosave-eligible content");
-	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(@"messageDocument") == nil,
+	TGTestExpectTrue(&outcome, TGAutosaveCategoryForKind(TDMessageContentKindMessageDocument) == nil,
 			"messageDocument is not autosave-eligible content");
 
 	return outcome;

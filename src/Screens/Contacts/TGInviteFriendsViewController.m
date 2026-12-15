@@ -1,46 +1,12 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGInviteFriendsViewController.h"
 #import "TGInviteFriendsListBridge.h"
+#import "TGInviteFriendsModels.h"
 #import "TGInviteFriendFields.h"
 #import "TGStrings.h"
-#import <dlfcn.h>
+#import <MessageUI/MessageUI.h>
+#import "TGFlavorHooks.h"
 
-@interface TGMessageComposerShim : UIViewController
-+ (BOOL)canSendText;
-- (void)setRecipients:(NSArray *)recipients;
-- (void)setBody:(NSString *)body;
-- (void)setMessageComposeDelegate:(id)delegate;
-@end
-
-#ifndef TG_DEMO
-static Class TGMessageComposerClass(void) {
-	Class cls = NSClassFromString(@"MFMessageComposeViewController");
-	if (cls)
-		return cls;
-	dlopen("/System/Library/Frameworks/MessageUI.framework/MessageUI", RTLD_LAZY);
-	return NSClassFromString(@"MFMessageComposeViewController");
-}
-
-static BOOL TGCanSendSMS(void) {
-	Class cls = TGMessageComposerClass();
-	if (!cls || ![cls respondsToSelector:@selector(canSendText)])
-		return NO;
-	NSMethodSignature *signature = [cls methodSignatureForSelector:@selector(canSendText)];
-	if (!signature)
-		return NO;
-	NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
-	invocation.selector = @selector(canSendText);
-	invocation.target = cls;
-	[invocation invoke];
-	BOOL result = NO;
-	[invocation getReturnValue:&result];
-	return result;
-}
-#endif
-
-@interface TGInviteFriendsViewController () <TGInviteFriendsListHandler> {
+@interface TGInviteFriendsViewController () <TGInviteFriendsListHandler, MFMessageComposeViewControllerDelegate> {
 	NSMutableSet *_selected;
 }
 @property (nonatomic, strong) TGInviteFriendsListBridge *list;
@@ -69,8 +35,10 @@ static BOOL TGCanSendSMS(void) {
 	return _selected.count > 0;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.entries, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGInviteFriendsModels *container, NSError *error))completion {
+	TGInviteFriendsModels *container = [[TGInviteFriendsModels alloc] init];
+	container.models = self.entries;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {
@@ -97,14 +65,7 @@ static BOOL TGCanSendSMS(void) {
 	NSString *text = self.inviteText.length ? self.inviteText : nil;
 	if (!text.length)
 		return;
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ text ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
-#endif
+	TGOutwardShare(self, @[ text ]);
 }
 
 - (void)invite {
@@ -119,32 +80,14 @@ static BOOL TGCanSendSMS(void) {
 	if (!recipients.count)
 		return;
 
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	Class composerClass = TGCanSendSMS() ? TGMessageComposerClass() : nil;
-	if (!composerClass) {
+	if (!TGOutwardPresentSMSComposer(self, recipients, self.inviteText, self))
 		[self shareFallback];
-		return;
-	}
-	TGMessageComposerShim *composer = [[composerClass alloc] init];
-	if (!composer) {
-		[self shareFallback];
-		return;
-	}
-	if ([composer respondsToSelector:@selector(setRecipients:)])
-		[composer setRecipients:recipients];
-	if (self.inviteText.length && [composer respondsToSelector:@selector(setBody:)])
-		[composer setBody:self.inviteText];
-	if ([composer respondsToSelector:@selector(setMessageComposeDelegate:)])
-		[composer setMessageComposeDelegate:self];
-	[self presentModalViewController:composer animated:YES];
-#endif
 }
 
-- (void)messageComposeViewController:(id)controller didFinishWithResult:(int)result {
-	[self dismissModalViewControllerAnimated:YES];
-	[self.navigationController popViewControllerAnimated:YES];
+- (void)messageComposeViewController:(MFMessageComposeViewController *)controller didFinishWithResult:(MessageComposeResult)result {
+	[self dismissViewControllerAnimated:YES completion:nil];
+	if (result == MessageComposeResultSent)
+		[self.navigationController popViewControllerAnimated:YES];
 }
 
 @end

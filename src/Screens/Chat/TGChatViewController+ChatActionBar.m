@@ -1,4 +1,9 @@
 #import "TDError.h"
+#import "TGMessageLayoutBuilder.h"
+#import "TGChatActionBarLayout.h"
+#import "TGChatComposeBannerLayout.h"
+#import "TGChatComposerLayout.h"
+#import "TGChatManagementService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -22,7 +27,6 @@
 #import "TGFrozenAccountViewController.h"
 #import "TGAlertView.h"
 
-static const CGFloat kChatActionBarHeight = 40.0f;
 
 @implementation TGChatViewController (ChatActionBar)
 
@@ -93,29 +97,23 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)buildActionBarViewWithSpecs:(NSArray *)specs {
-	static const NSInteger kActionBarCloseTag = 8999;
-	static const NSInteger kActionBarButtonBase = 9100;
-	static const CGFloat kActionBarCloseWidth = 36.0f;
-
 	if (!self.actionBarView) {
-		CGRect b = self.view.bounds;
 		self.actionBarView = [[UIView alloc] initWithFrame:
-				CGRectMake(0, CGRectGetMinY(self.inputBar.frame) - kChatActionBarHeight,
-					b.size.width, kChatActionBarHeight)];
+				TGChatActionBarFrame(self.view.bounds.size.width, CGRectGetMinY(self.inputBar.frame))];
 		self.actionBarView.backgroundColor = [[TGTheme shared] inputBarColour];
 		self.actionBarView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleTopMargin;
 		self.actionBarView.clipsToBounds = YES;
 
 		UIView *hair = [[UIView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kRetinaPixel)];
+				TGChatActionBarHairlineFrame(self.view.bounds.size.width)];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
 		[self.actionBarView addSubview:hair];
 
 		UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
-		close.tag = kActionBarCloseTag;
+		self.actionBarCloseButton = close;
 		close.titleLabel.font = [UIFont systemFontOfSize:20];
 		[close setTitle:@"×" forState:UIControlStateNormal];
 		[close setTitleColor:[[TGTheme shared] secondaryTextColour]
@@ -129,13 +127,13 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 
 	CGFloat width = self.actionBarView.bounds.size.width;
-	for (UIView *sub in [self.actionBarView.subviews copy])
-		if (sub.tag >= kActionBarButtonBase)
-			[sub removeFromSuperview];
-
-	UIView *close = [self.actionBarView viewWithTag:kActionBarCloseTag];
-	close.frame = CGRectMake(width - kActionBarCloseWidth, 0,
-		kActionBarCloseWidth, kChatActionBarHeight);
+	for (UIView *sub in self.actionBarButtons)
+		[sub removeFromSuperview];
+	for (UIView *sub in self.actionBarDividers)
+		[sub removeFromSuperview];
+	self.actionBarButtons = [NSMutableArray array];
+	self.actionBarDividers = [NSMutableArray array];
+	self.actionBarCloseButton.frame = TGChatActionBarCloseFrame(width);
 
 	NSInteger count = (NSInteger)specs.count;
 	if (!count) {
@@ -144,17 +142,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 
 	NSMutableArray *actions = [NSMutableArray array];
-	CGFloat available = width - kActionBarCloseWidth;
-	CGFloat buttonWidth = floor(available / count);
 	UIColor *destructiveColour = [UIColor colorWithRed:0.85f green:0.16f blue:0.14f alpha:1.0f];
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *spec = specs[i];
 		[actions addObject:spec[@"action"] ?: NSNull.null];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.tag = kActionBarButtonBase + i;
+		[self.actionBarButtons addObject:button];
 		button.enabled = [spec[@"action"] isKindOfClass:NSString.class];
-		button.frame = CGRectMake(i * buttonWidth, 0, buttonWidth, kChatActionBarHeight);
+		button.frame = TGChatActionBarButtonFrame(width, count, i);
 		button.titleLabel.font = [UIFont systemFontOfSize:15];
 		BOOL destructive = [spec[@"destructive"] boolValue];
 		UIColor *colour = destructive ? destructiveColour : [[TGTheme shared] accentColour];
@@ -168,8 +164,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 		if (i > 0) {
 			UIView *divider = [[UIView alloc] initWithFrame:
-					CGRectMake(i * buttonWidth, 9, kRetinaPixel, kChatActionBarHeight - 18)];
-			divider.tag = kActionBarButtonBase + 50 + i;
+					TGChatActionBarDividerFrame(width, count, i)];
+			[self.actionBarDividers addObject:divider];
 			divider.backgroundColor = [[TGTheme shared] separatorColour];
 			divider.userInteractionEnabled = NO;
 			[self.actionBarView addSubview:divider];
@@ -188,15 +184,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 
 	UIEdgeInsets insets = self.table.contentInset;
-	insets.bottom += shown ? kChatActionBarHeight : -self.actionBarInset;
-	self.actionBarInset = shown ? kChatActionBarHeight : 0.0f;
+	insets.bottom += shown ? TGChatActionBarHeight : -self.actionBarInset;
+	self.actionBarInset = shown ? TGChatActionBarHeight : 0.0f;
 	self.table.contentInset = insets;
 	self.table.scrollIndicatorInsets = insets;
 
 	if (shown) {
-		self.actionBarView.frame = CGRectMake(0,
-			CGRectGetMinY(self.inputBar.frame) - kChatActionBarHeight,
-			self.view.bounds.size.width, kChatActionBarHeight);
+		self.actionBarView.frame = TGChatActionBarFrame(self.view.bounds.size.width,
+			CGRectGetMinY(self.inputBar.frame));
 		self.actionBarView.alpha = 0.0f;
 		self.actionBarView.hidden = NO;
 	}
@@ -216,13 +211,12 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)repositionComposeBanner {
 	if (!self.composeBanner || self.composeBanner.hidden)
 		return;
-	self.composeBanner.frame = CGRectMake(0,
-		CGRectGetMinY(self.inputBar.frame) - self.actionBarInset - kComposeBannerHeight,
-		self.view.bounds.size.width, kComposeBannerHeight);
+	self.composeBanner.frame = TGChatComposeBannerFrame(self.view.bounds.size.width,
+		CGRectGetMinY(self.inputBar.frame), self.actionBarInset);
 }
 
 - (void)actionBarButtonTapped:(UIButton *)sender {
-	NSInteger index = sender.tag - 9100;
+	NSInteger index = [self.actionBarButtons indexOfObjectIdenticalTo:sender];
 	if (index < 0 || index >= (NSInteger)self.actionBarActions.count)
 		return;
 	id entry = self.actionBarActions[index];
@@ -253,10 +247,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf || ok)
 			return;
 		[strongSelf setChatActionBarInfo:dismissed];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotOpenLink()
-					   seconds:2
-					  onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_CouldNotOpenLink() message:nil];
 	}];
 }
 
@@ -264,13 +255,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	NSString *reportMessage = self.group
 		? TGStr_Conversation_ReportSpamGroupConfirmation()
 		: TGStr_Conversation_ReportSpamConfirmation();
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
-											   message:reportMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_ReportPeer_Report(), nil];
-	confirm.tag = kActionBarReportAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ReportSpam()
+		message:reportMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_ReportPeer_Report()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarReportSpam];
+		}];
 	[confirm show];
 }
 
@@ -299,15 +292,13 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)actionBarBlockUser {
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:
-			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kActionBarBlockSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in @[ TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle() ])
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runActionBarBlockOption:title];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName()) actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:self.actionBarView.bounds inView:self.actionBarView];
 }
 
@@ -332,10 +323,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotBlockUser()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotBlockUser() message:nil];
 		}];
 	}
 	[self recomputeComposerState];
@@ -367,10 +355,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 				[innerSelf setChatActionBarInfo:nil];
 				return;
 			}
-			[TGSnackbar showInView:innerSelf.view
-							   text:TGStr_Toast_CouldNotSaveContact()
-							seconds:2
-						   onCommit:nil];
+			[innerSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveContact() message:nil];
 		};
 		[strongSelf.navigationController pushViewController:form animated:YES];
 	}];
@@ -378,13 +363,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarSharePhoneNumber {
 	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
-	TGAlertView *confirmAlloc = [TGAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
-											   message:shareMessage
-											  delegate:self
-									 cancelButtonTitle:TGStr_Common_Cancel()
-									 otherButtonTitles:TGStr_Share_Title(), nil];
-	confirm.tag = kActionBarSharePhoneAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *confirm = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
+		message:shareMessage
+		cancelButtonTitle:TGStr_Common_Cancel()
+		okButtonTitle:TGStr_Share_Title()
+		completionBlock:^(bool okButtonPressed) {
+			if (okButtonPressed)
+				[weakSelf performActionBarSharePhoneNumber];
+		}];
 	[confirm show];
 }
 
@@ -396,10 +383,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Login_UnknownError()
-							seconds:3
-						   onCommit:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotSharePhoneNumber() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		[strongSelf setChatActionBarInfo:nil];
@@ -416,10 +400,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (!self.composerState.slowModeBlocked)
 		return NO;
 	NSInteger seconds = MAX(self.composerState.slowModeSecondsRemaining, (NSInteger)1);
-	[TGSnackbar showInView:self.view
-					   text:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))
-					seconds:3
-				   onCommit:nil];
+	[self showAlertTitle:TGStr_Alert_Title_Toast_SlowModeWaitFormat() message:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))];
 	return YES;
 }
 
@@ -489,7 +470,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (payload.chatId != self.chatId)
 		return;
 	int64_t affectedUserId = payload.userId;
-	int64_t myId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t myId = [TGSettingsService me].identifier;
 	if (!affectedUserId || !myId || affectedUserId != myId)
 		return;
 	[self recomputeComposerState];
@@ -512,8 +493,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	if (self.channelActionBarView)
 		return;
 	CGRect b = self.view.bounds;
-	UIView *bar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, b.size.height - kInputHeight, b.size.width, kInputHeight)];
+	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
+	TGChatComposerBarInputs barInputs;
+	barInputs.boundsHeight = b.size.height;
+	barInputs.barWidth = b.size.width;
+	barInputs.barHeight = kInputHeight;
+	barInputs.shadowHeight = shadow ? shadow.size.height : 0;
+	barInputs.retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
+	TGChatComposerBarFrames frames = TGChatComposerBarFramesMake(barInputs);
+	UIView *bar = [[UIView alloc] initWithFrame:frames.container];
 	bar.backgroundColor = [[TGTheme shared] inputBarColour];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleTopMargin;
@@ -522,7 +510,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	UIImage *strip = [UIImage imageNamed:@"ConversationInputPanel_Background"];
 	if (strip) {
 		UIImageView *stripView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, 0, b.size.width, kInputHeight)];
+				frames.background];
 		stripView.image = [strip stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		stripView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleHeight;
@@ -530,17 +518,15 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		[bar addSubview:stripView];
 	}
 
-	UIImage *shadow = [UIImage imageNamed:@"ChatInputContainer_Shadow"];
 	if (shadow) {
-		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(0, -shadow.size.height, b.size.width, shadow.size.height)];
+		UIImageView *shadowView = [[UIImageView alloc] initWithFrame:frames.shadow];
 		shadowView.image = [shadow stretchableImageWithLeftCapWidth:0 topCapHeight:0];
 		shadowView.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 			UIViewAutoresizingFlexibleBottomMargin;
 		shadowView.userInteractionEnabled = NO;
 		[bar addSubview:shadowView];
 	} else {
-		UIView *hair = [[UIView alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 1)];
+		UIView *hair = [[UIView alloc] initWithFrame:frames.hairline];
 		hair.backgroundColor = [[TGTheme shared] separatorColour];
 		hair.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		hair.userInteractionEnabled = NO;
@@ -548,7 +534,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	}
 
 	UIButton *action = [UIButton buttonWithType:UIButtonTypeCustom];
-	action.frame = CGRectMake(0, 0, b.size.width, kInputHeight);
+	action.frame = frames.fieldArt;
 	action.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 		UIViewAutoresizingFlexibleHeight;
 	action.backgroundColor = [UIColor clearColor];
@@ -621,17 +607,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Login_UnknownError()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
 	}];
 	[self recomputeComposerState];
 }
@@ -649,10 +632,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		if (!strongSelf)
 			return;
 		button.userInteractionEnabled = YES;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotUnblockUser()
-						seconds:3
-					   onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnblockUser() message:nil];
 	}];
 	[self recomputeComposerState];
 }

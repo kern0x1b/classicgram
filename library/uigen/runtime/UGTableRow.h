@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "UGTableSlot.h"
+#import "UGTableRowImageSource.h"
 
 @class UIImage;
 
@@ -12,7 +13,6 @@ typedef NS_ENUM(NSInteger, UGTableRowKind) {
 	UGTableRowKindLink,
 	UGTableRowKindChoice,
 	UGTableRowKindSubtitle,
-	UGTableRowKindAvatar,
 	UGTableRowKindImage,
 	UGTableRowKindText,
 	UGTableRowKindComponent
@@ -34,6 +34,13 @@ typedef NS_ENUM(NSInteger, UGTableRowTone) {
 	UGTableRowToneDisabled
 };
 
+typedef NS_ENUM(NSInteger, UGTableTextCapitalization) {
+	UGTableTextCapitalizationNone,
+	UGTableTextCapitalizationWords,
+	UGTableTextCapitalizationSentences,
+	UGTableTextCapitalizationAllCharacters
+};
+
 typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 	UGTableTextStyleDefault,
 	UGTableTextStyleSystem,
@@ -43,6 +50,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 	UGTableTextStyleRegular24,
 	UGTableTextStyleRegular28,
 	UGTableTextStyleBold14,
+	UGTableTextStyleBold15,
 	UGTableTextStyleRegular16
 };
 
@@ -66,10 +74,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) NSInteger choiceCurrent;
 @property (nonatomic, copy) NSString *choiceTitle;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
-@property (nonatomic, assign) int64_t avatarUserId;
-@property (nonatomic, assign) int64_t avatarChatId;
-@property (nonatomic, assign) BOOL avatarIsChat;
 @property (nonatomic, strong) UIImage *image;
+@property (nonatomic, strong) id<UGTableRowImageSource> imageSource;
 @property (nonatomic, assign) UGTableTextStyle titleStyle;
 @property (nonatomic, assign) UGTableTextStyle detailStyle;
 @property (nonatomic, assign) NSInteger titleLines;
@@ -85,11 +91,16 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, assign) BOOL secureText;
 @property (nonatomic, assign) BOOL emailText;
 @property (nonatomic, assign) NSInteger textLimit;
+@property (nonatomic, assign) BOOL centeredText;
 @property (nonatomic, assign) BOOL returnsToNext;
+@property (nonatomic, assign) BOOL overridesCapitalization;
+@property (nonatomic, assign) UGTableTextCapitalization textCapitalization;
+@property (nonatomic, assign) UGTableTextStyle textFieldStyle;
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) dispatch_block_t focusAction;
+@property (nonatomic, copy) dispatch_block_t blurAction;
 @property (nonatomic, copy) NSString *prefillText;
 @property (nonatomic, assign) BOOL titleColumn;
 @property (nonatomic, assign) BOOL removeControl;
@@ -101,6 +112,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, assign) BOOL multilineText;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) BOOL exactText;
 @property (nonatomic, assign) UGTableTextSanitizer textSanitizer;
@@ -144,18 +156,6 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 									title:(NSString *)title
 								 subtitle:(NSString *)subtitle
 								   action:(dispatch_block_t)action;
-
-+ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
-								  title:(NSString *)title
-							   subtitle:(NSString *)subtitle
-								 userId:(int64_t)userId
-								 action:(dispatch_block_t)action;
-
-+ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
-									  title:(NSString *)title
-								   subtitle:(NSString *)subtitle
-									 chatId:(int64_t)chatId
-									 action:(dispatch_block_t)action;
 
 + (instancetype)imageRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -202,6 +202,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 
 - (instancetype)disabledWhen:(BOOL)disabled;
 
+- (instancetype)multilineWhen:(BOOL)multiline;
+
 - (instancetype)enabledWhen:(BOOL)enabled;
 
 - (instancetype)busyWhen:(BOOL)busy;
@@ -211,6 +213,7 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)withoutCorrection;
 
 - (instancetype)tappedWith:(dispatch_block_t)tap;
+- (instancetype)withImageSource:(id<UGTableRowImageSource>)source;
 
 - (instancetype)sanitizedWith:(UGTableTextSanitizer)sanitizer;
 
@@ -219,6 +222,14 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)limitedToLength:(NSInteger)length;
 
 - (instancetype)returningToNext;
+
+- (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization;
+
+- (instancetype)styledTextWith:(UGTableTextStyle)style;
+
+- (instancetype)multiline;
+
+- (instancetype)centred;
 
 - (instancetype)fillingRow;
 
@@ -229,6 +240,8 @@ typedef NS_ENUM(NSInteger, UGTableTextStyle) {
 - (instancetype)submittingWith:(dispatch_block_t)submit;
 
 - (instancetype)focusedWith:(dispatch_block_t)focus;
+
+- (instancetype)blurredWith:(dispatch_block_t)blur;
 
 - (instancetype)prefilledWith:(NSString *)text;
 

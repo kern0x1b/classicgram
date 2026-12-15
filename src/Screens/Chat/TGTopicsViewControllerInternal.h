@@ -6,16 +6,17 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGActionSheet.h"
+#import "TGTopicRowModel.h"
 #import "TGPopupMenu.h"
 #import "TGDateUtils.h"
 #import "TGDateLabel.h"
 #import "TGAlertView.h"
-#import "TGPlaceholderView.h"
+#import "TGEmptyStateView.h"
 #import "TGTableRow.h"
 #import "TGTopicCell.h"
 #import "TGTopicRowData.h"
 #import "TGTopicInfoViewController.h"
-#import "TGTopicComposeController.h"
+#import "TGTopicComposeViewController.h"
 
 @class TDForumTopic;
 @class TDForumTopics;
@@ -23,6 +24,7 @@
 @interface TGTopicsViewController () <UIAlertViewDelegate>
 
 @property (nonatomic, strong) NSArray *topics;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, strong) NSArray *searchResults;
 @property (nonatomic, copy) NSString *searchQuery;
 @property (nonatomic, assign) BOOL searching;
@@ -30,10 +32,9 @@
 @property (nonatomic, assign) BOOL canManageTopics;
 @property (nonatomic, assign) BOOL canPinMessages;
 @property (nonatomic, assign) BOOL canDeleteTopics;
-@property (nonatomic, assign) BOOL rightsLoaded;
 @property (nonatomic, assign) NSInteger pendingColour;
 @property (nonatomic, copy) NSString *pendingName;
-@property (nonatomic, strong) TGPlaceholderView *emptyContainer;
+@property (nonatomic, strong) TGEmptyStateView *emptyContainer;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) TDForumTopics *nextPage;
 @property (nonatomic, assign) NSInteger totalCount;
@@ -47,7 +48,6 @@
 @property (nonatomic, assign) BOOL deletingTopic;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) CGPoint menuPoint;
-@property (nonatomic, assign) BOOL reordering;
 @property (nonatomic, assign) BOOL orderDirty;
 @property (nonatomic, assign) BOOL reloadPendingAfterReorder;
 @property (nonatomic, strong) NSArray *pinnedRowList;
@@ -109,6 +109,7 @@
 - (BOOL)topicIsMuted:(TDForumTopic *)topic;
 - (NSInteger)pinnedCount;
 - (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;
+- (void)anchorSheetToRowWithIdentifier:(NSString *)identifier;
 - (void)appendMenuItemsForTopic:(TDForumTopic *)topic intoItems:(NSMutableArray *)items keys:(NSMutableArray *)keys;
 - (void)runTopicAction:(NSString *)key;
 - (void)openTopicInfoForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;
@@ -120,7 +121,7 @@
 - (void)copyLinkForTopic:(int32_t)topicId;
 - (void)setGeneralTopicHidden:(BOOL)hide;
 - (void)showMuteDurationsForTopic:(int32_t)topicId;
-- (void)confirmDeleteTopic:(TDForumTopic *)topic;
+- (void)confirmDeleteTopic:(TDForumTopic *)topic fromRect:(CGRect)rect;
 - (void)deleteTopic:(int32_t)topicId;
 
 @end

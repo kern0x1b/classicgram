@@ -1,6 +1,6 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
-local PIN = "110b0707353e0fb05cd61cc5093ed8bf1ad73ecd"
+local PIN = "cfd5c4054f097ba53058aa4ed2f3e534cfb0ae42"
 
 local function read(file)
     local handle = io.open(file, "rb")
@@ -149,7 +149,7 @@ local SELF_TESTS = {
             },
         },
 ]]},
-    {name = "the e6a62f48 pair: versions and packaged configs", expect = {"has no lock key 'revenant@openssl 4.0.2#f56260b5'", "has no lock key 'revenant@libcxx 23.1.1#5a7b3a05'"},
+    {name = "a libcxx version revenant no longer ships, with a packaged config", expect = {"has no lock key 'revenant@openssl 4.0.2#f56260b5'", "has no lock key 'revenant@libcxx 23.1.1#5a7b3a05'"},
      xmake = [[
     {"openssl", "4.0.2", "revenant@"},
     {"libcxx", "23.1.1", "revenant@", {packaged = true}},
@@ -166,7 +166,7 @@ local SELF_TESTS = {
             },
         },
 ]]},
-    {name = "the 76082259 pair: packaged configs on libcxx", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
+    {name = "a packaged config on libcxx, which revenant no longer has", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
      xmake = [[
     {"openssl", "", "revenant@"},
     {"libcxx", "", "revenant@", {packaged = true}},
@@ -274,6 +274,22 @@ add_requires("revenant@backports", {alias = "backports", configs = {libraries = 
 ]]},
 }
 
+local function included_file_case()
+    local files = {
+        ["xmake.lua"] = 'includes("xmake/packages.lua")\n',
+        ["xmake/packages.lua"] = '    add_deps("revenant@openssl", {alias = "openssl"})\n',
+    }
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..")})
+    local collected = project.collect("xmake.lua", function (file) return files[file] end, function (file) return files[file] ~= nil end)
+    local problems = evaluate(collected, "")
+    for _, problem in ipairs(problems) do
+        if problem:find("openssl", 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
 local function self_test()
     local failures = 0
     for _, case in ipairs(SELF_TESTS) do
@@ -302,6 +318,10 @@ local function self_test()
             end
         end
     end
+    if not included_file_case() then
+        print("revenant-pin: self-test 'requirement in an included file' has no problem containing 'openssl'")
+        failures = failures + 1
+    end
     if failures > 0 then
         print(string.format("revenant-pin: self-test failed in %d case(s)", failures))
         os.exit(1)
@@ -316,7 +336,8 @@ function main(xmake_file, lock_file)
     end
     xmake_file = xmake_file or "xmake.lua"
     lock_file = lock_file or "xmake-requires.lock"
-    local problems, info = evaluate(read(xmake_file), read(lock_file))
+    local project = import("tools.build.project_text", {rootdir = path.join(os.scriptdir(), "..")})
+    local problems, info = evaluate(project.collect(xmake_file), read(lock_file))
     for _, problem in ipairs(problems) do
         print(string.format("revenant-pin: %s: %s", lock_file, problem))
     end

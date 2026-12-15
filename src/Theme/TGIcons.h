@@ -1,5 +1,35 @@
 #import <UIKit/UIKit.h>
 
+typedef NS_ENUM(NSInteger, TGMenuGlyph) {
+	TGMenuGlyphReply,
+	TGMenuGlyphUndo,
+	TGMenuGlyphForward,
+	TGMenuGlyphCopy,
+	TGMenuGlyphEdit,
+	TGMenuGlyphDelete,
+	TGMenuGlyphPin,
+	TGMenuGlyphUnpin,
+	TGMenuGlyphMute,
+	TGMenuGlyphUnmute,
+	TGMenuGlyphArchive,
+	TGMenuGlyphUnarchive,
+	TGMenuGlyphReact,
+	TGMenuGlyphCall,
+	TGMenuGlyphVideo,
+	TGMenuGlyphSearch,
+	TGMenuGlyphMore,
+	TGMenuGlyphCheck,
+	TGMenuGlyphNotifications,
+	TGMenuGlyphPrivacy,
+	TGMenuGlyphData,
+	TGMenuGlyphChat,
+	TGMenuGlyphFolder,
+	TGMenuGlyphDevices,
+	TGMenuGlyphLanguage,
+	TGMenuGlyphFaq,
+	TGMenuGlyphPolicy,
+};
+
 @interface TGIcons : NSObject
 
 + (void)flush;
@@ -27,6 +57,11 @@
 + (UIImage *)floatingPlateOfSide:(CGFloat)side chevron:(BOOL)chevron
 						 pressed:(BOOL)pressed;
 
++ (UIImage *)plainConversationGlyph;
+
++ (UIImage *)unreadDividerImage;
++ (UIImage *)unreadArrowImage;
+
 + (UIImage *)microphoneOfSide:(CGFloat)side colour:(UIColor *)colour;
 
 + (UIImage *)waveform:(NSData *)waveform size:(CGSize)size
@@ -53,7 +88,7 @@
 
 + (UIImage *)callArrowOutgoing:(BOOL)outgoing missed:(BOOL)missed;
 
-+ (UIImage *)menuGlyphNamed:(NSString *)name;
++ (UIImage *)menuGlyph:(TGMenuGlyph)glyph;
 
 + (void)styleHeaderButton:(UIButton *)button;
 + (UIButton *)headerButtonWithTitle:(NSString *)title bold:(BOOL)bold

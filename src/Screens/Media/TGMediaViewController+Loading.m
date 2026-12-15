@@ -7,7 +7,7 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGFriendlyError.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
@@ -68,7 +68,7 @@
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query
-							  filterName:TGMediaFilterForScope(scope)
+							  filter:TGMediaFilterForScope(scope)
 						   fromMessageId:self.lastMessageId
 								   limit:kMediaPageSize
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
@@ -76,8 +76,12 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
+									  NSString *text = TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
+									  if (strongSelf.loadedOnce)
+										  strongSelf.loadMoreFailureText = text;
+									  else
+										  strongSelf.loadFailureText = text;
 									  [strongSelf applyPageResult:nil nextFromMessageId:nextFromMessageId scope:scope];
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
 									  return;
 								  }
 								  [strongSelf applyPageResult:messages
@@ -139,8 +143,8 @@
 - (void)checkForMatchingNewMessageId:(int64_t)messageId {
 	if (messageId == 0)
 		return;
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return;
 	}
 
@@ -150,7 +154,7 @@
 	[TGMessageService sharedMessagesInChat:self.chatId
 								 topicId:self.topicId
 								   query:self.query
-							  filterName:TGMediaFilterForScope(scope)
+							  filter:TGMediaFilterForScope(scope)
 						   fromMessageId:0
 								   limit:1
 							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
@@ -159,7 +163,7 @@
 								  if (!strongSelf || strongSelf.loadToken != token)
 									  return;
 								  if (error != nil) {
-									  [TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+									  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotFindMessage() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 									  return;
 								  }
 								  TDMessage *top = messages.firstObject;
@@ -174,14 +178,16 @@
 	NSDictionary *raw = message.rawJSON;
 	if (!raw)
 		return;
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return;
 	}
 
-	NSDictionary *item = TGMediaScopeIsGrid(scope)
-		? TGMediaItemFromMessage(raw)
-		: TGMediaListItemFromMessage(raw, scope);
+	id item = nil;
+	if (TGMediaScopeIsGrid(scope))
+		item = TGMediaItemFromMessage(raw);
+	else
+		item = TGMediaEntryFromMessage(raw, scope);
 	if (!item)
 		return;
 
@@ -191,10 +197,14 @@
 
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId {
 	for (NSInteger i = 0; i < (NSInteger)self.items.count; i++) {
-		if (((TDMessage *)self.items[i][@"message"]).identifier == messageId)
+		if ([self messageOfItem:self.items[i]].identifier == messageId)
 			return i;
 	}
 	return NSNotFound;
+}
+
+- (TDMessage *)messageOfItem:(id)item {
+	return ((id<TGMediaItemRecord>)item).message;
 }
 
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message {
@@ -202,9 +212,11 @@
 	if (index == NSNotFound)
 		return NO;
 
-	NSDictionary *item = TGMediaScopeIsGrid(self.scope)
-		? TGMediaItemFromMessage(message)
-		: TGMediaListItemFromMessage(message, self.scope);
+	id item = nil;
+	if (TGMediaScopeIsGrid(self.scope))
+		item = TGMediaItemFromMessage(message);
+	else
+		item = TGMediaEntryFromMessage(message, self.scope);
 	if (item)
 		[self.items replaceObjectAtIndex:(NSUInteger)index withObject:item];
 	else
@@ -226,15 +238,19 @@
 	}
 
 	self.loadedOnce = YES;
+	self.loadFailureText = nil;
+	self.loadMoreFailureText = nil;
 
 	NSInteger added = 0;
 	for (TDMessage *message in messages) {
 		NSDictionary *raw = message.rawJSON;
 		if (!raw)
 			continue;
-		NSDictionary *item = TGMediaScopeIsGrid(scope)
-			? TGMediaItemFromMessage(raw)
-			: TGMediaListItemFromMessage(raw, scope);
+		id item = nil;
+		if (TGMediaScopeIsGrid(scope))
+			item = TGMediaItemFromMessage(raw);
+		else
+			item = TGMediaEntryFromMessage(raw, scope);
 		if (item) {
 			[self.items addObject:item];
 			added++;

@@ -1,4 +1,5 @@
 #import "tg_update_replay_accessors.h"
+#import "TGChatActionService.h"
 #import "TDLib.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatList.h"
@@ -100,7 +101,7 @@ static void TGReplayAddChatStore(NSMutableArray *list) {
 		return [c previewTextForChat:[c chatForId:i]];
 	});
 	TGReplayAdd(list, @"chatActionPhraseForChatId", TGReplayScopeChat, ^id(TGClient *c, int64_t i) {
-		return [c chatActionPhraseForChatId:i];
+		return [TGChatActionService chatActionPhraseForChatId:i];
 	});
 	TGReplayAdd(list, @"isOnlineChat", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return @([c isOnlineChat:[c chatForId:i]]);
@@ -132,7 +133,7 @@ static void TGReplayAddChatDerivations(NSMutableArray *list) {
 		return @(TGChatIsMuted([c chatForId:i], 0));
 	});
 	TGReplayAdd(list, @"TGChatNotificationScope", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
-		return TGChatNotificationScope([c chatForId:i]);
+		return @(TGChatNotificationScope([c chatForId:i]));
 	});
 	TGReplayAdd(list, @"TGChatIsPublicServiceAnnouncement", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return @(TGChatIsPublicServiceAnnouncement([c chatForId:i]));
@@ -212,11 +213,8 @@ static void TGReplayAddSupergroupReads(NSMutableArray *list) {
 	TGReplayAdd(list, @"supergroup.isForum", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
 		return @([c supergroupForChat:[c chatForId:i]].isForum);
 	});
-	TGReplayAdd(list, @"TGGroupsStatusName(supergroup.status)", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
-		return TGGroupsStatusName([c supergroupForChat:[c chatForId:i]].status);
-	});
-	TGReplayAdd(list, @"TGChannelsSimilarChatEntry", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
-		return TGChannelsSimilarChatEntry([c chatForId:i]);
+	TGReplayAdd(list, @"supergroup.status.kind", TGReplayScopeStoredChat, ^id(TGClient *c, int64_t i) {
+		return @([c supergroupForChat:[c chatForId:i]].status.kind);
 	});
 }
 
@@ -238,7 +236,7 @@ static void TGReplayAddUserReads(NSMutableArray *list) {
 		return @(c.userRecordsById[@(i)].isContact);
 	});
 	TGReplayAdd(list, @"TGUserDisplayName(rawJSON)", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
-		return TGUserDisplayName(c.userRecordsById[@(i)].rawJSON);
+		return TGUserDisplayName(c.userRecordsById[@(i)]);
 	});
 	TGReplayAdd(list, @"TGActiveUsername", TGReplayScopeUser, ^id(TGClient *c, int64_t i) {
 		return TGActiveUsername(c.userRecordsById[@(i)]);

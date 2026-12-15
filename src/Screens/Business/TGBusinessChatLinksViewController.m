@@ -4,7 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
-#import "TGBusinessChatLinkEditViewController.h"
+#import "TGBusinessChatLinkEditScreenController.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -103,7 +103,7 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)createLink {
 	if (self.links.count >= (NSUInteger)self.linkLimit) {
-		[self showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
+		[self showAlertWithTitle:TGStr_Business_Error_TooManyLinks() message:TGStr_Business_Links_ErrorTooManyLinks()];
 		return;
 	}
 	[self pushEditorForLink:nil];
@@ -174,14 +174,11 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 					 }
 						  target:self];
 	NSIndexPath *rowIndexPath = [NSIndexPath indexPathForRow:index inSection:0];
-	UITableViewCell *rowCell = [self.tableView cellForRowAtIndexPath:rowIndexPath];
-	CGRect anchorRect = rowCell ? rowCell.frame
-		: CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:anchorRect inView:self.tableView];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:rowIndexPath] inView:self.tableView];
 }
 
 - (void)pushEditorForLink:(TDBusinessChatLink *)link {
-	TGBusinessChatLinkEditViewController *editor = [[TGBusinessChatLinkEditViewController alloc] initWithLink:link];
+	TGBusinessChatLinkEditScreenController *editor = [[TGBusinessChatLinkEditScreenController alloc] initWithLink:link];
 	__weak typeof(self) weakSelf = self;
 	editor.onSaved = ^{
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -199,17 +196,18 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 		if (!strongSelf)
 			return;
 		if (error != nil)
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotDeleteChatLink()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Business_Error_CouldNotDeleteLink()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 		[strongSelf reload];
 	}];
 }
 
-- (void)showAlert:(NSString *)message {
+- (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil message:message
+	alert = [alert initWithTitle:title message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];

@@ -1,8 +1,10 @@
 #import "TDUser.h"
 #import "TGPreferences.h"
 #import "TDError.h"
+#import "TGFlavorHooks.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 #import "TGNewContactViewController.h"
 #import "TGNewGroupMembersViewController.h"
 #import "TGProfileViewController.h"
@@ -55,7 +57,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 5;
-	[self presentSheet:sheet];
+	[sheet tg_showFromBarButtonItem:self.navigationItem.leftBarButtonItems.firstObject inView:self.navigationController.view];
 }
 
 - (void)handleSortSheetAtIndex:(NSInteger)index {
@@ -79,11 +81,7 @@
 }
 
 - (void)addContactTapped {
-#ifdef TG_DEMO
-	ABAuthorizationStatus status = kABAuthorizationStatusDenied;
-#else
-	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
-#endif
+	ABAuthorizationStatus status = TGOutwardContactsAuthorizationStatus();
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
 		[[[TGAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
 									message:TGStr_AccessDenied_Contacts()
@@ -93,7 +91,7 @@
 		return;
 	}
 	if (status == kABAuthorizationStatusNotDetermined) {
-		ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+		ABAddressBookRef book = TGOutwardCreateAddressBook();
 		if (book) {
 			__weak typeof(self) weakSelf = self;
 			ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {
@@ -139,10 +137,11 @@
 			return;
 		[strongSelf reloadContacts];
 		if (!saved) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotSaveContact()
-							seconds:2
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSaveContact()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		if (userId) {
@@ -155,7 +154,9 @@
 					   onCommit:nil];
 	};
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
-	[self presentModalViewController:nav animated:YES];
+	if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+		nav.modalPresentationStyle = UIModalPresentationFormSheet;
+	[self presentViewController:nav animated:YES completion:nil];
 }
 
 @end

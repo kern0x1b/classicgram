@@ -1,5 +1,5 @@
-import("model", {rootdir = os.scriptdir()})
-import("schema", {rootdir = os.scriptdir()})
+local model = import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
+local schema = import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
 import("repository_spec", {rootdir = os.scriptdir()})
 import("routing", {rootdir = os.scriptdir()})
 import("route_spec", {rootdir = os.scriptdir()})

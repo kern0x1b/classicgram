@@ -7,7 +7,7 @@
     "Screen": {
       "children": "elements",
       "required": ["title"],
-      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "closesWithDone": "bool", "footerHeight": "number"}
+      "props": {"title": "text", "rightItem": "object", "rightItems": "objects", "leftItem": "object", "leftItems": "objects", "fidelity": "text", "tableStyle": "enum:grouped|plain", "plainWhen": "bool", "emptyState": "object", "revealsChecked": "bool", "copied": "text", "indexTitles": "binding", "onRefresh": "event:none", "tableHeader": "object", "tableFooter": "object", "bottomButton": "object", "editable": "bool", "editableLeft": "bool", "editableEnabled": "bool","closesWithDone": "bool", "footerHeight": "number", "background": "enum:clear", "rebuildsOnWidthChange": "bool","onEditingEnd": "event:none", "busy": "bool"}
     },
     "Section": {
       "children": "elements",
@@ -18,6 +18,7 @@
         "footer": "text",
         "richFooter": "binding",
         "footerPositive": "bool",
+        "footerNegative": "bool",
         "onFooterLink": "event:link",
         "status": "status",
         "untitledHeader": "number",
@@ -25,6 +26,7 @@
         "headerSlot": "object",
         "hasMore": "bool",
         "onLoadMore": "event:none",
+        "retryWhen": "bool",
         "removeTitle": "text",
         "onRemove": "event:number",
         "onReorder": "event:move"
@@ -76,42 +78,6 @@
         "sheet": "sheet"
       }
     },
-    "AvatarPicker": {
-      "children": "elements",
-      "required": ["image", "onPick", "sources"],
-      "props": {
-        "image": "binding",
-        "onPick": "event:image",
-        "sources": "object",
-        "placeholder": "enum:profile|generic",
-        "addCaption": "text",
-        "photoCaption": "text",
-        "height": "number"
-      }
-    },
-    "ProfileHeader": {
-      "children": "none",
-      "required": ["variant", "title"],
-      "props": {
-        "variant": "headerVariant",
-        "userId": "number",
-        "chatId": "number",
-        "chat": "bool",
-        "title": "text",
-        "badge": "text",
-        "badgeTone": "badgeTone",
-        "badgeImage": "binding",
-        "badgeAnimation": "binding",
-        "detail": "text",
-        "status": "text",
-        "statusDate": "number",
-        "height": "number",
-        "ring": "bool",
-        "onAvatarPress": "event:none",
-        "onPhotoOpen": "event:none",
-        "onStatusPress": "event:none"
-      }
-    },
     "PhotoViewer": {
       "children": "none",
       "required": ["photos"],
@@ -143,14 +109,12 @@
         "id": "string",
         "image": "binding",
         "title": "text",
-        "titleStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
-        "detailStyle": "enum:default|system|bold17|bold14|regular15|regular12|regular16|regular24|regular28",
+        "titleStyle": "enum:default|system|bold17|bold15|bold14|regular15|regular12|regular16|regular24|regular28",
+        "detailStyle": "enum:default|system|bold17|bold15|bold14|regular15|regular12|regular16|regular24|regular28",
         "detailLines": "number",
         "titleLines": "number",
         "subtitle": "text",
         "detail": "text",
-        "userId": "number",
-        "chatId": "number",
         "accessory": "enum:none|disclosure|switch|checkmark|avatar|link|choice",
         "current": "number",
         "options": "objects",
@@ -159,6 +123,8 @@
         "value": "bool",
         "destructive": "bool",
         "enabled": "bool",
+        "hiddenWhen": "bool",
+        "align": "enum:center",
         "busy": "bool",
         "onPress": "event:none",
         "tone": "enum:normal|primary|muted|accent|info|destructive|disabled",
@@ -190,6 +156,8 @@
         "multiline": "bool",
         "fill": "bool",
         "returns": "enum:next|done",
+        "capitalization": "enum:none|words|sentences|all",
+        "textStyle": "enum:default|system|bold17|bold15|bold14|regular15|regular12|regular16|regular24|regular28",
         "onChangeText": "event:string",
         "secure": "bool",
         "numeric": "bool",
@@ -198,6 +166,7 @@
         "disabled": "bool",
         "focus": "bool",
         "onSubmit": "event:none",
+        "onBlur": "event:none",
         "removeTitle": "text",
         "removable": "bool",
         "onRemove": "event:none",

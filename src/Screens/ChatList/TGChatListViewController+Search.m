@@ -1,19 +1,20 @@
+#import "TGAlertView.h"
+#import "TGSearchViewController.h"
+#import "UIView+SafeTint.h"
 #import "TGClient+ChatStore.h"
-#import "TGChatPreviewKind.h"
+#import "TGOpenTiming.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGStringTruncation.h"
 #import "TGChatSwipeActions.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+ChatState.h"
-#import "TGChatTitleCredibility.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+Search.h"
 #import "TGChatListRowData.h"
 #import "TGChatDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGTopicsViewController.h"
 #import "TGDirectMessagesViewController.h"
@@ -23,16 +24,9 @@
 #import "TGClient+SecretChats.h"
 #import "TGFileDownloadService.h"
 #import "TGTheme.h"
-#import "TGSingleLinePreview.h"
 #import "TGIcons.h"
-#import "TGPopupMenu.h"
 #import "TGSnackbar.h"
-#import "TGSwipeGestureRecognizer.h"
-#import "TGEmoji.h"
-#import "TGActionsMenu.h"
 #import "TGDiskCache.h"
-#import "TGImageDecode.h"
-#import "AppDelegate.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGAccountManager.h"
@@ -166,6 +160,7 @@
 }
 
 - (void)runSwipeAction:(NSString *)kind forCell:(TGChatCell *)cell {
+	[self anchorSheetToView:cell];
 	if (!cell)
 		return;
 	NSIndexPath *path = [self.tableView indexPathForCell:cell];
@@ -203,6 +198,7 @@
 		self.menuPoint = [self.tableView convertPoint:
 				CGPointMake(120, CGRectGetMaxY(rect) - 10)
 											   toView:self.navigationController.view];
+		self.menuRowRect = [self.tableView convertRect:rect toView:self.navigationController.view];
 		[self showMuteDurationsForChat:chatId];
 	} else if ([kind isEqualToString:@"archive"]) {
 		[self setChat:chatId archived:YES];
@@ -213,28 +209,25 @@
 	}
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
-	TDChat *c = [self chatAtIndexPath:indexPath];
+- (void)displayItem:(id<TGChatListItem>)item {
+	TDChat *c = ((TGChatListRowData *)item.data).chat;
 	if (!c)
 		return;
 	NSString *avatarKey = TGAvatarKeyForChat(c);
-	if (avatarKey.length && !self.avatars[avatarKey] &&
-		![self.avatarsRequested containsObject:avatarKey])
+	if (avatarKey.length && !self.avatarCache.images[avatarKey] &&
+		![self.avatarCache.requested containsObject:avatarKey])
 		[self startAvatarLoadForKey:avatarKey];
 }
 
-- (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (!self.avatarsInFlight.count)
+- (void)endDisplayItem:(id<TGChatListItem>)item {
+	if (!self.avatarCache.inFlight.count)
 		return;
 	NSSet *wanted = [self avatarKeysWanted];
-	for (NSString *avatarKey in [self.avatarsInFlight allObjects]) {
+	for (NSString *avatarKey in [self.avatarCache.inFlight allObjects]) {
 		if ([wanted containsObject:avatarKey])
 			continue;
-		[self.avatarsInFlight removeObject:avatarKey];
-		[self.avatarsRequested removeObject:avatarKey];
+		[self.avatarCache.inFlight removeObject:avatarKey];
+		[self.avatarCache.requested removeObject:avatarKey];
 		NSNumber *fileId = [self avatarFileIdForKey:avatarKey];
 		if ([fileId isKindOfClass:[NSNumber class]])
 			[TGFileDownloadService cancelDownloadOfFile:[fileId longLongValue] onlyIfPending:NO];
@@ -330,10 +323,7 @@
 		if (error) {
 			strongSelf.chats = previousChats;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_ChatList_Context_PinFailed()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_Pin() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}
 	}];
 }
@@ -374,6 +364,25 @@ extern NSString *const TGChatScrollPositionsKey;
 	[TGMessageService prefetchLocalHistoryForChat:chatId aroundMessage:anchorMessageId
 								  newer:newerWanted
 								  limit:kTGOpenHistoryPageLimit];
+}
+
+- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
+	TGSearchViewController *search = [[TGSearchViewController alloc] init];
+	search.archiveOnly = self.showsArchive;
+	[self.navigationController pushViewController:search animated:YES];
+	return NO;
+}
+
+- (void)styleSearchBar {
+	TGTheme *theme = [TGTheme shared];
+	self.searchBar.barStyle = UIBarStyleDefault;
+	[self.searchBar setBackgroundImage:[UIImage imageNamed:@"SearchBarBackground.png"]];
+	if ([self.searchBar respondsToSelector:@selector(setBarTintColor:)]) {
+		self.searchBar.barTintColor = [theme listBackgroundColour];
+		[self.searchBar tg_setTintColor:[theme accentColour]];
+	} else {
+		[self.searchBar tg_setTintColor:[UIColor colorWithWhite:0.68f alpha:1.0f]];
+	}
 }
 
 @end

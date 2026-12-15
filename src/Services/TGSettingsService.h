@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
+#import "TDNotificationSettingsScope.h"
 
 @class TDError;
 @class TDText;
@@ -13,7 +14,6 @@
 
 + (int)totalUnreadBadgeCount;
 
-+ (BOOL)hasPendingTermsOfServiceUpdate;
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource

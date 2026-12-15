@@ -1,7 +1,8 @@
 function facade()
     return {
+        imports = {"TGPrivacyRule.h"},
         "canIgnoreSensitiveContentRestrictions",
-        "ignoresSensitiveContentRestrictions",
+        {"ignoresSensitiveContentRestrictions", writable = true},
         {"tdGetReadDatePrivacySettingsWithCompletion:", as = "readDatePrivacySettingsWithCompletion:"},
         {"tdSetReadDatePrivacySettingsWithSettings:completion:", as = "setReadDatePrivacySettings:completion:"},
         {"tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:completion:", as = "setDefaultMessageAutoDeleteTime:completion:"},

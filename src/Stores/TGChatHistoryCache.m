@@ -3,7 +3,6 @@
 #import "TGNotificationCatalog.h"
 #import "TGVersionedCache.h"
 #import "TDLib.h"
-#import <UIKit/UIKit.h>
 
 const NSInteger TGChatHistoryCacheFormat = 1;
 

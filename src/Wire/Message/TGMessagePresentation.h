@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -9,6 +10,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDMessageGroupCall;
 @class TDMessageSendingState;
 @class TGFlattenContext;
+@class TDLinkPreviewOptions;
 
 NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine);
 NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
@@ -20,7 +22,7 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) TDMessage *message;
 @property (nonatomic, readonly, copy) NSDictionary *flat;
 @property (nonatomic, readonly) NSNumber *messageId;
-@property (nonatomic, readonly) NSString *kind;
+@property (nonatomic, readonly) TDMessageContentKind kind;
 @property (nonatomic, readonly) NSNumber *date;
 @property (nonatomic, readonly) NSString *text;
 @property (nonatomic, readonly) NSString *caption;
@@ -75,11 +77,13 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) int64_t effectId;
 @property (nonatomic, readonly) NSArray *commentReplierIds;
 @property (nonatomic, readonly) NSString *giftCode;
-@property (nonatomic, readonly, nullable) NSDictionary *linkPreviewOptions;
+@property (nonatomic, readonly, nullable) TDLinkPreviewOptions *linkPreviewOptions;
 @property (nonatomic, readonly) NSString *factCheckText;
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context;
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context;
++ (nullable instancetype)presentationOfMessage:(nullable TDMessage *)message context:(TGFlattenContext *)context;
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages context:(TGFlattenContext *)context;
 
 @end
 

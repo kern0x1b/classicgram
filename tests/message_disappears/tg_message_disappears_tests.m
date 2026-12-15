@@ -7,6 +7,11 @@
 #import "../../src/Wire/Message/TGMessageModel.h"
 
 #import <Foundation/Foundation.h>
+#import "../../src/Wire/Flatten/TGDisappearingMedia.h"
+
+static BOOL TGDisappearsOf(id raw) {
+	return [raw isKindOfClass:NSDictionary.class] && TGMessageDisappearsTyped([TDMessage objectWithJSON:raw]);
+}
 
 static NSDictionary *TGTestSelfDestructing(NSString *kind, NSString *caption) {
 	return @{
@@ -20,7 +25,7 @@ static NSDictionary *TGTestSelfDestructing(NSString *kind, NSString *caption) {
 TGTestOutcome TGMessageDisappearsTestTheMessageCarriesTheTimer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGMessageDisappears(TGTestSelfDestructing(@"messagePhoto", @"x")),
+	TGTestExpectTrue(&outcome, TGDisappearsOf(TGTestSelfDestructing(@"messagePhoto", @"x")),
 			"TDLib puts self_destruct_type on the message, not on the content, so asking "
 			"the content alone could never see a photo sent to be seen once");
 	TGTestExpectTrue(&outcome,
@@ -36,7 +41,7 @@ TGTestOutcome TGMessageDisappearsTestContentStillCounts(void) {
 	NSDictionary *secret = @{@"id" : @12,
 		@"content" : TDFixtureJSON(@"messageVideo", @{ @"is_secret" : @YES})};
 
-	TGTestExpectTrue(&outcome, TGMessageDisappears(secret),
+	TGTestExpectTrue(&outcome, TGDisappearsOf(secret),
 			"the blur-until-tapped flag on the content is still enough on its own");
 
 	return outcome;
@@ -50,7 +55,7 @@ TGTestOutcome TGMessageDisappearsTestAnOrdinaryMessageStays(void) {
 		@"content" : TDFixtureJSON(@"messagePhoto", @{
 			@"caption" : TDFixtureJSON(@"formattedText", @{ @"text" : @"the harbour"})})});
 
-	TGTestExpectTrue(&outcome, !TGMessageDisappears(ordinary),
+	TGTestExpectTrue(&outcome, !TGDisappearsOf(ordinary),
 			"an ordinary photo is not disappearing media");
 	TGTestExpectTrue(&outcome,
 		[TGSavedPreview([TDMessage objectWithJSON:ordinary]) isEqualToString:@"the harbour"],
@@ -81,11 +86,11 @@ TGTestOutcome TGMessageDisappearsTestAVoiceNoteOnATimerIsNamed(void) {
 TGTestOutcome TGMessageDisappearsTestMissingInputIsHandled(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, !TGMessageDisappears(nil), "no message, nothing to hide");
-	TGTestExpectTrue(&outcome, !TGMessageDisappears(@{@"id" : @15}),
+	TGTestExpectTrue(&outcome, !TGDisappearsOf(nil), "no message, nothing to hide");
+	TGTestExpectTrue(&outcome, !TGDisappearsOf(@{@"id" : @15}),
 			"and a message with no content either");
 	TGTestExpectTrue(&outcome,
-			!TGMessageDisappears(@{@"id" : @16, @"self_destruct_type" : @"immediately"}),
+			!TGDisappearsOf(@{@"id" : @16, @"self_destruct_type" : @"immediately"}),
 			"a self-destruct type that is not the object TDLib sends is not trusted");
 
 	return outcome;

@@ -12,8 +12,6 @@
 @property (nonatomic, strong) UIImageView *badgeBackground;
 @property (nonatomic, strong) UILabel *badge;
 @property (nonatomic, strong) UIImageView *arrow;
-@property (nonatomic, strong) UIImageView *pinIcon;
 @property (nonatomic, strong) UIImageView *muteIcon;
-- (void)applyBadgeShadowForHighlight:(BOOL)highlighted;
 
 @end

@@ -38,22 +38,22 @@ TGTestOutcome TGAutoDownloadTestCategoryForKindMapsPhotoVideoAndOthers(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messagePhoto") isEqualToString:TGAutoDownloadCategoryPhoto],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessagePhoto) isEqualToString:TGAutoDownloadCategoryPhoto],
 			"messagePhoto must map to the photo category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageVideo") isEqualToString:TGAutoDownloadCategoryVideo],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageVideo) isEqualToString:TGAutoDownloadCategoryVideo],
 			"messageVideo must map to the video category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageVideoNote") isEqualToString:TGAutoDownloadCategoryVideo],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageVideoNote) isEqualToString:TGAutoDownloadCategoryVideo],
 			"messageVideoNote must map to the video category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageAnimation") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageAnimation) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageAnimation must map to the other category, same as any file");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageSticker") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageSticker) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageSticker must map to the other category");
 	TGTestExpectTrue(&outcome,
-			[TGAutoDownloadCategoryForKind(@"messageAnimatedEmoji") isEqualToString:TGAutoDownloadCategoryOther],
+			[TGAutoDownloadCategoryForKind(TDMessageContentKindMessageAnimatedEmoji) isEqualToString:TGAutoDownloadCategoryOther],
 			"messageAnimatedEmoji must map to the other category");
 
 	return outcome;
@@ -240,9 +240,12 @@ TGTestOutcome TGAutoDownloadTestStoredPrefersTypedThenLegacy(void) {
 TGTestOutcome TGAutoDownloadTestNetworkNameRoundTripsEveryKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	for (NSString *name in @[ @"wifi", @"mobile", @"roaming", @"other", @"none" ]) {
+	for (NSNumber *value in @[ @(TDNetworkTypeKindNetworkTypeWiFi), @(TDNetworkTypeKindNetworkTypeMobile),
+			@(TDNetworkTypeKindNetworkTypeMobileRoaming), @(TDNetworkTypeKindNetworkTypeOther),
+			@(TDNetworkTypeKindNetworkTypeNone) ]) {
+		TDNetworkTypeKind kind = (TDNetworkTypeKind)value.integerValue;
 		TGTestExpectTrue(&outcome,
-				[TGAutoDownloadNetworkName(TGAutoDownloadNetworkTypeNamed(name)) isEqualToString:name],
+				[TGAutoDownloadNetworkName(TGAutoDownloadNetworkType(kind)) isEqualToString:TGAutoDownloadNetworkNameForKind(kind)],
 				"every stored network name must round-trip through its typed network type");
 	}
 
@@ -252,7 +255,7 @@ TGTestOutcome TGAutoDownloadTestNetworkNameRoundTripsEveryKind(void) {
 TGTestOutcome TGAutoDownloadTestNetworkTypeNamedRejectsUnknownName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGAutoDownloadNetworkTypeNamed(@"ethernet") == nil,
+	TGTestExpectTrue(&outcome, TGAutoDownloadNetworkType(TDNetworkTypeKindUnknown) == nil,
 			"a network name outside the stored set must not map to any network type");
 	TGTestExpectTrue(&outcome, TGAutoDownloadNetworkName(nil) == nil,
 			"a missing network type must have no stored name");
@@ -272,11 +275,11 @@ TGTestOutcome TGAutoDownloadTestPresetNamedPicksTheNamedPreset(void) {
 		@"high" : [high jsonRepresentation],
 	})];
 
-	TGTestExpectEqualLongLong(&outcome, TGAutoDownloadPresetNamed(presets, @"low").maxPhotoFileSize, 102400,
+	TGTestExpectEqualLongLong(&outcome, TGAutoDownloadPresetSettings(presets, TGAutoDownloadPresetLow).maxPhotoFileSize, 102400,
 			"the low name must pick the low preset");
-	TGTestExpectEqualLongLong(&outcome, TGAutoDownloadPresetNamed(presets, @"high").maxVideoFileSize, 10485760,
+	TGTestExpectEqualLongLong(&outcome, TGAutoDownloadPresetSettings(presets, TGAutoDownloadPresetHigh).maxVideoFileSize, 10485760,
 			"the high name must pick the high preset");
-	TGTestExpectTrue(&outcome, TGAutoDownloadPresetNamed(presets, @"ultra") == nil,
+	TGTestExpectTrue(&outcome, TGAutoDownloadPresetNamed(@"ultra") == TGAutoDownloadPresetNone,
 			"a name that is not a preset must pick nothing");
 
 	return outcome;
@@ -285,7 +288,7 @@ TGTestOutcome TGAutoDownloadTestPresetNamedPicksTheNamedPreset(void) {
 TGTestOutcome TGAutoDownloadTestMissingPresetErrorCarriesCode(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDError *error = TGAutoDownloadMissingPresetError(@"low");
+	TDError *error = TGAutoDownloadMissingPresetError(TGAutoDownloadPresetLow);
 	TGTestExpectEqualInteger(&outcome, error.code, 404, "a missing preset must travel as an error with its own code");
 	TGTestExpectTrue(&outcome, [error.message containsString:@"low"],
 			"the missing preset error must name the preset it could not find");

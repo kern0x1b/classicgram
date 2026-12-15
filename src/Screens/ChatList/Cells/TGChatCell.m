@@ -1,15 +1,17 @@
 #import "TGChatCell.h"
+#import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGChatListHelpers.h"
 #import "TGChatBadgeSlots.h"
 #import "TGChatTitlePremium.h"
-#import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
 #import "TGChatCellWidths.h"
-#import "AppDelegate.h"
+#import "TGEmoji.h"
 
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
@@ -35,13 +37,20 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 					return [UIFont boldSystemFontOfSize:(CGFloat)(16 + delta)];
 				case TGChatRowFontRoleAuthor:
 					return [UIFont boldSystemFontOfSize:(CGFloat)(14 + delta)];
-				default:
+				case TGChatRowFontRolePreview:
+				case TGChatRowFontRoleDraft:
+				case TGChatRowFontRoleCount:
 					return [UIFont systemFontOfSize:(CGFloat)(14 + delta)];
 			}
+			return [UIFont systemFontOfSize:(CGFloat)(14 + delta)];
 		}];
 	});
 	return cache;
 }
+
+@interface TGChatCell ()
+@property (nonatomic, readonly) BOOL swipeActionsVisible;
+@end
 
 @implementation TGChatCell {
 	NSMutableArray *_swipeButtons;
@@ -470,7 +479,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		? self.dateLabel.highlightedTextColor
 		: (_dateBaseColor ?: self.dateLabel.textColor);
 
-	if (!_dateSuffix.length || ![self.dateLabel respondsToSelector:@selector(setAttributedText:)]) {
+	if (!_dateSuffix.length) {
 		self.dateLabel.text = text;
 		if (ink)
 			self.dateLabel.textColor = ink;
@@ -573,7 +582,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		tagWidth = MIN(64, tagTextWidth + 10);
 		titleWidth -= tagWidth + 6;
 	}
-	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
+	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1, TGEmojiTextSize).width);
 	if (titleWidth < 0)
 		titleWidth = 0;
 	CGFloat titleHeight = MAX(20.0f, ceil(self.titleLabel.font.lineHeight));
@@ -617,7 +626,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		previewFrame.size.height -= authorHeight - 2;
 	}
 	CGSize previewFits = TGChatCellMeasure(self.previewLabel.text, self.previewLabel.font,
-		previewFrame.size, NSLineBreakByTruncatingTail, 2);
+		previewFrame.size, NSLineBreakByTruncatingTail, 2, TGEmojiTextSize);
 	if (previewFits.height > 0)
 		previewFrame.size.height = MIN(previewFrame.size.height,
 			ceil(previewFits.height));

@@ -6,10 +6,13 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+#import "TGBubbleReuseIdentifier.h"
 #import "TGNotificationCatalog.h"
 @class TDBackground;
+@class TDLinkPreviewOptions;
 @class TDChatActionBar;
 @class TDError;
+@class TGProgressHUD;
 @class TDMessage;
 @class TDQuickReplyShortcut;
 @class TDUser;
@@ -38,81 +41,15 @@
 #import "TGRichText.h"
 #import "TGChatLayoutBridge.h"
 #import "TGChatPresenter.h"
-#import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGReplySwipeRecognizer.h"
+#import "TGChatStyle.h"
+#import "TGMessageTextFormat.h"
+#import "TGImageRender.h"
+#import "TGChatComposerLayout.h"
 
-extern const NSTimeInterval kDeferredActionDelay;
-extern const NSTimeInterval kTranscriptFallbackDelay;
-extern const CGFloat kInputHeight;
-extern const CGFloat kPadH;
-extern const CGFloat kPadV;
-extern const CGFloat kBubbleTailOverhang;
-extern const CGFloat kBubbleMinW;
-extern const CGFloat kBubbleMinH;
-extern const CGFloat kForwardJumpSide;
-extern const CGFloat kForwardJumpGap;
-extern const CGFloat kSignatureHeight;
-extern const CGFloat kSignatureTopGap;
-extern const CGFloat kMapCardW;
-extern const CGFloat kMapCardH;
-extern const CGFloat kChipsBareTopPad;
-extern const CGFloat kChipsBubbleTopPad;
-extern const CGFloat kChipsBareBottomPad;
-extern const CGFloat kChipsBubbleBottomPad;
-extern const CGFloat kBubbleMaxW;
-extern const CGFloat kBubbleReferenceWidth;
-extern const CGFloat kBubbleBudgetAtReference;
-extern const CGFloat kBubbleOutgoingTrim;
-extern const CGFloat kBubbleAvatarTrim;
-extern const NSUInteger kLargeEmojiTextLimit;
-extern const CGFloat kViewsEyeHeight;
-extern const CGFloat kStampLineHeight;
-extern const CGFloat kBubbleTailCap;
-extern const NSInteger kUnreadContextRows;
-extern const NSInteger kRestoreContextRows;
-extern const NSInteger kUnreadSlack;
-extern const CGFloat kFloatingButtonGap;
-extern const NSInteger kRichMessageCardTag;
-extern const CGFloat kPollRow;
-extern const CGFloat kChecklistRow;
-extern const CGFloat kAudioPairHeight;
-extern const CGFloat kAudioClockGap;
-extern const CGFloat kAudioCoverDisc;
-extern const CGFloat kFileCellPairHeight;
-extern const CGFloat kVoiceDiscSide;
-typedef struct {
-	CGFloat leadPad;
-	CGFloat trailPad;
-	CGFloat eyeWidth;
-	CGFloat eyeGap;
-	CGFloat countWidth;
-	CGFloat countGap;
-	CGFloat timeWidth;
-	CGFloat tickGap;
-	CGFloat tickWidth;
-	CGFloat width;
-	CGFloat eyeOffset;
-	CGFloat countOffset;
-	CGFloat timeOffset;
-	CGFloat tickOffset;
-	BOOL showsViews;
-	BOOL showsTicks;
-} TGStampPlate;
 UIImage *TGViewsEyeImage(UIColor *tint);
-TGStampPlate TGStampPlateLayout(NSString *countText,
-	NSString *timeText,
-	UIFont *font,
-	CGFloat tickWidth,
-	CGFloat leadPad,
-	CGFloat trailPad);
-UIColor *TGMessageBodyColour(void);
 UIColor *TGSenderColour(int64_t userId);
-extern const CGFloat kFloatingButtonSide;
-BOOL TGTextIsRightToLeft(NSString *text);
-NSString *TGFoldLineBreaks(NSString *text);
-UIColor *TGMessageLinkColour(void);
-NSString *TGFormatByteCount(long long bytes);
 
 @interface NSObject (TGReadingList)
 + (id)defaultReadingList;
@@ -123,33 +60,16 @@ NSString *TGFormatByteCount(long long bytes);
 @end
 
 @class TGStickerSuggestionStrip;
-@class TGMentionSuggestionStrip;
+@class TGMentionSuggestionViewController;
 @class TGVideoCaptureViewController;
 @class TGMessageActionsSheet;
 @class TGTextSelectionOverlay;
 @class TGMessageRowCell;
-@class TGInlineQueryResultStrip;
+@class TGInlineQueryResultsViewController;
 @class TGInlineResultItem;
 @class TDCallbackQueryAnswer;
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
-extern const CGFloat kSystemPlateHeight;
-extern const CGFloat kDayRowHeight;
-extern const CGFloat kUnreadRowHeight;
-extern const CGFloat kRetinaPixel;
-extern const CGFloat kImageMax;
-extern const NSUInteger kPictureMemoryBudget;
-extern const NSUInteger kMaxLivePictures;
-
-CGFloat TGMessageBaseFontSize(void);
-UIColor *TGSystemPlateColour(void);
-UIImage *TGUnreadDividerImage(void);
-UIImage *TGUnreadArrowImage(void);
-
-extern const NSInteger kVideoNoteOverlayTag;
-extern const NSInteger kRoundNoteRimTag;
-extern const NSInteger kRoundNoteBadgeTag;
-extern const NSInteger kRoundNoteMuteTag;
 
 extern const CGFloat kRoundNoteRimInset;
 extern const CGFloat kRoundNoteRingWidth;
@@ -159,61 +79,8 @@ CGFloat TGRoundNoteRimWidth(void);
 UIColor *TGRoundNoteRimColour(void);
 UIImage *TGRoundNoteMuteBadge(void);
 
-UIColor *TGMessageBodyColour(void);
-extern const NSInteger kAttachSheetTag;
-extern const NSInteger kForwardSheetTag;
-extern const NSInteger kReportSheetTag;
-extern const NSInteger kSelectionDeleteSheetTag;
-extern const NSInteger kLinkSheetTag;
-extern const NSInteger kReportTextAlertTag;
-extern const NSInteger kPastePhotoAlertTag;
-extern const NSInteger kJoinLinkAlertTag;
-extern const NSInteger kModerationSheetTag;
-extern const NSInteger kModerationConfirmSheetTag;
-extern const NSInteger kAttachMoreSheetTag;
-extern const NSInteger kLocationSheetTag;
-extern const NSInteger kTextToolsSheetTag;
-extern const NSInteger kPinnedSheetTag;
-extern const NSInteger kSelectionMoreSheetTag;
-extern const NSInteger kVenueTitleAlertTag;
-extern const NSInteger kVenueAddressAlertTag;
-extern const NSInteger kChecklistAddAlertTag;
-extern const NSInteger kAddLanguagePackAlertTag;
-extern const NSInteger kPollAddOptionAlertTag;
-extern const NSInteger kAiSuggestionAlertTag;
-extern const NSInteger kAiRewriteStyleSheetTag;
 extern const NSInteger kAlbumSelectionLimit;
 extern const NSInteger kAlbumBatchLimit;
-extern const NSInteger kBotMenuSheetTag;
-extern const NSInteger kBotButtonsSheetTag;
-extern const NSInteger kBotPasswordAlertTag;
-extern const NSInteger kBotStartAlertTag;
-extern const NSInteger kAllowBotAlertTag;
-extern const NSInteger kTextLinksSheetTag;
-extern const NSInteger kPeerMenuSheetTag;
-extern const NSInteger kHeldLinkSheetTag;
-extern const NSInteger kFailedMessageSheetTag;
-extern const NSInteger kPinOptionsSheetTag;
-extern const NSInteger kActionBarBlockSheetTag;
-extern const NSInteger kActionBarReportAlertTag;
-extern const NSInteger kActionBarSharePhoneAlertTag;
-extern const NSInteger kEffectPickerSheetTag;
-extern const NSInteger kFactCheckAlertTag;
-extern const NSInteger kSendAsSheetTag;
-extern const NSInteger kApprovePostAlertTag;
-extern const NSInteger kDeclinePostAlertTag;
-extern const NSInteger kSuggestPostPriceAlertTag;
-extern const NSInteger kSuggestPostTimingSheetTag;
-extern const NSInteger kChecklistEditAlertTag;
-extern const NSInteger kChecklistDeleteTaskSheetTag;
-extern const NSInteger kChecklistTaskMenuSheetTag;
-extern const NSInteger kBankCardSheetTag;
-extern const NSInteger kGroupBotCommandsPickSheetTag;
-extern const NSInteger kQuoteOutdatedAlertTag;
-extern const NSInteger kWallpaperRevertAlertTag;
-extern const NSInteger kSuggestedPostDeleteWarningAlertTag;
-extern const NSInteger kBotRequestPhoneAlertTag;
-extern const NSInteger kBotRequestLocationAlertTag;
 
 typedef NS_ENUM(NSInteger, TGComposeMode) {
 	TGComposeModeNew = 0,
@@ -221,24 +88,23 @@ typedef NS_ENUM(NSInteger, TGComposeMode) {
 	TGComposeModeEdit
 };
 
+typedef NS_ENUM(NSInteger, TGChatSendOption) {
+	TGChatSendOptionSilently,
+	TGChatSendOptionWhenOnline,
+	TGChatSendOptionViewOnce,
+	TGChatSendOptionSelfDestructTimer,
+	TGChatSendOptionMessageEffect,
+	TGChatSendOptionSendAs,
+	TGChatSendOptionTextTools,
+	TGChatSendOptionSchedule,
+	TGChatSendOptionScheduledMessages
+};
+
 extern const NSInteger kHistoryPageLimit;
-extern const CGFloat kOlderHistoryTriggerOffset;
-extern const NSInteger kDayJumpContextRows;
-extern const CGFloat kAlbumGap;
-extern const CGFloat kMosaicMinTileSide;
-extern const NSInteger kPinnedBannerHighlightTag;
-extern const NSInteger kPinnedBannerCaptionTag;
-extern const NSInteger kPinnedBannerBodyTag;
-extern const CGFloat kAvatarSide;
-extern const CGFloat kSenderAvatarRadius;
-UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points);
-extern const CGFloat kComposeBannerHeight;
-BOOL TGChatIsPad(void);
 
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
 	UIScrollViewDelegate,
-	UIAlertViewDelegate,
 	UITextViewDelegate,
 	ABPeoplePickerNavigationControllerDelegate,
 	MPMediaPickerControllerDelegate,
@@ -247,6 +113,8 @@ BOOL TGChatIsPad(void);
 	UIDocumentInteractionControllerDelegate,
 	TGVoiceRecorderDelegate> {
 	NSInteger _pressedRow;
+	NSArray<TGMessagePresentation *> *_messages;
+	NSMutableDictionary *_stableMessageEntries;
 }
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, assign) CGFloat laidOutWidth;
@@ -256,10 +124,12 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableArray *pendingMentionRuns;
 @property (nonatomic, strong) NSMutableArray *pendingStyleEntities;
 @property (nonatomic, strong) NSMutableArray *composerCustomEmojiOverlayViews;
-@property (nonatomic, strong) TGMentionSuggestionStrip *mentionSuggestions;
+@property (nonatomic, strong) TGMentionSuggestionViewController *mentionSuggestions;
+@property (nonatomic, strong) UIView *mentionSuggestionsRule;
 @property (nonatomic, assign) NSRange mentionTriggerRange;
 @property (nonatomic, assign) NSUInteger mentionQueryGeneration;
-@property (nonatomic, strong) TGInlineQueryResultStrip *inlineQueryStrip;
+@property (nonatomic, strong) TGInlineQueryResultsViewController *inlineQueryStrip;
+@property (nonatomic, strong) UIView *inlineQueryStripRule;
 @property (nonatomic, assign) NSUInteger inlineQueryGeneration;
 @property (nonatomic, copy) NSString *inlineQueryActiveUsername;
 @property (nonatomic, copy) NSString *inlineQueryActiveQuery;
@@ -307,17 +177,16 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *filesBeingFetched;
 @property (nonatomic, strong) NSMutableDictionary *minithumbnails;
 @property (nonatomic, assign) NSRange photoWindow;
-@property (nonatomic, assign) BOOL anchorToBottom;
 @property (nonatomic, strong) NSMutableDictionary *lottiePaths;
 @property (nonatomic, strong) NSMutableDictionary *stickerOutlineImages;
 @property (nonatomic, strong) NSMutableSet *stickerOutlinesRequested;
 @property (nonatomic, strong) NSMutableDictionary *maps;
-@property (nonatomic, strong) NSMutableSet *mapsRequested;
 @property (nonatomic, strong) NSMutableDictionary *quotes;
 @property (nonatomic, strong) NSMutableSet *quotesRequested;
 @property (nonatomic, strong) NSMutableSet *quotesMissing;
 @property (nonatomic, strong) NSMutableSet *voiceFilesRequested;
 @property (nonatomic, strong) TGMessagePresentation *actionMessage;
+@property (nonatomic, assign) CGRect sheetAnchorRect;
 @property (nonatomic, assign) int64_t replyToId;
 @property (nonatomic, copy) NSString *replyQuoteText;
 @property (nonatomic, copy) NSArray *replyQuoteEntities;
@@ -325,7 +194,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) int64_t editingId;
 @property (nonatomic, assign) BOOL editingIsCaption;
 @property (nonatomic, assign) BOOL editingCaptionAboveMedia;
-@property (nonatomic, strong) NSDictionary *editingLinkPreviewOptions;
+@property (nonatomic, strong) TDLinkPreviewOptions *editingLinkPreviewOptions;
 @property (nonatomic, copy) NSString *preEditDraftText;
 @property (nonatomic, readonly) TGComposeMode composeMode;
 @property (nonatomic, strong) UIView *composeBanner;
@@ -422,9 +291,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *senderAvatarsRequested;
 @property (nonatomic, strong) NSMutableDictionary *senderChatAvatars;
 @property (nonatomic, strong) NSMutableSet *senderChatAvatarsRequested;
-@property (nonatomic, strong) UIView *downloadHUD;
-@property (nonatomic, strong) UIActivityIndicatorView *downloadSpinner;
-@property (nonatomic, strong) UILabel *downloadPercent;
+@property (nonatomic, strong) TGProgressHUD *downloadHUD;
 @property (nonatomic, assign) long long downloadingFileId;
 @property (nonatomic, strong) CLLocationManager *locationManager;
 @property (nonatomic, strong) EKEventStore *eventStore;
@@ -456,6 +323,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSArray *reportMessageIds;
 @property (nonatomic, copy) NSData *reportSelectionOptionId;
 @property (nonatomic, assign) int64_t factCheckMessageId;
+@property (nonatomic, assign) CGRect messageActionsAnchor;
 @property (nonatomic, assign) int64_t suggestedPostMessageId;
 @property (nonatomic, assign) int64_t suggestPostStarCount;
 @property (nonatomic, assign) int64_t suggestPostMessageIdForSchedule;
@@ -504,6 +372,15 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSArray<TGMessagePresentation *> *pinnedMessages;
 @property (nonatomic, assign) NSInteger pinnedIndex;
 @property (nonatomic, strong) UIView *pinnedBanner;
+@property (nonatomic, strong) UILabel *pinnedBannerCaptionLabel;
+@property (nonatomic, strong) UILabel *pinnedBannerBodyLabel;
+@property (nonatomic, strong) UIView *pinnedBannerHighlightPlate;
+@property (nonatomic, strong) UIView *videoNoteOverlayPlate;
+@property (nonatomic, strong) UIView *actionBarCloseButton;
+@property (nonatomic, strong) NSMutableArray *actionBarButtons;
+@property (nonatomic, strong) NSMutableArray *actionBarDividers;
+@property (nonatomic, strong) NSHashTable *peerGestureViews;
+@property (nonatomic, strong) NSMapTable *spoilerCoversByView;
 @property (nonatomic, assign) CGFloat pinnedBannerInset;
 @property (nonatomic, strong) NSArray *messagesBeforePinnedList;
 @property (nonatomic, strong) UIBarButtonItem *rightItemBeforePinnedList;
@@ -560,11 +437,6 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) UIButton *mentionButton;
 @property (nonatomic, assign) BOOL draftRestored;
 @property (nonatomic, copy) NSData *reportTextOptionId;
-@property (nonatomic, assign) BOOL reportTextOptional;
-@property (nonatomic, strong) UIView *datePickerPanel;
-@property (nonatomic, strong) UIDatePicker *schedulePicker;
-@property (nonatomic, strong) UIBarButtonItem *scheduleDoneButton;
-@property (nonatomic, strong) UIImage *pendingPastedImage;
 @property (nonatomic, strong) UILongPressGestureRecognizer *messageHold;
 @property (nonatomic, strong) UITapGestureRecognizer *backgroundTap;
 @property (nonatomic, strong) UIPanGestureRecognizer *inputBarDismissSwipe;
@@ -573,6 +445,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) CGFloat swipeOffset;
 @property (nonatomic, assign) BOOL swipeArmed;
 @property (nonatomic, assign) NSInteger pressedRow;
+@property (nonatomic, strong) NSNumber *albumHighlightPending;
 @property (nonatomic, assign) int64_t peerMenuUserId;
 @property (nonatomic, copy) NSString *peerMenuName;
 @property (nonatomic, copy) NSString *heldLinkURL;
@@ -601,9 +474,8 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, copy) NSString *pendingModerationAction;
 @property (nonatomic, copy) NSString *attachMode;
 @property (nonatomic, copy) NSString *locationMode;
-@property (nonatomic, assign) int64_t liveLocationMessageId;
-@property (nonatomic, assign) NSInteger liveLocationFailureCount;
-@property (nonatomic, strong) NSTimer *liveLocationRefreshTimer;
+@property (nonatomic, strong) id liveLocationDidChangeObserverToken;
+@property (nonatomic, strong) id liveLocationShareFailedObserverToken;
 @property (nonatomic, copy) NSString *venueTitle;
 @property (nonatomic, copy) NSString *venueAddress;
 @property (nonatomic, strong) CLLocation *venuePrefetchedLocation;
@@ -619,7 +491,6 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) BOOL botButtonsMessageInvoicePaid;
 @property (nonatomic, assign) NSInteger botButtonsRow;
 @property (nonatomic, strong) NSDictionary *pendingCallbackButton;
-@property (nonatomic, strong) NSArray *inactiveChannelsList;
 @property (nonatomic, strong) NSArray *recentInlineBotList;
 @property (nonatomic, strong) NSNumber *inlineQueryId;
 @property (nonatomic, copy) NSString *pendingBotStartLink;
@@ -641,761 +512,90 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, assign) NSTimeInterval keyboardDuration;
 @property (nonatomic, assign) UIViewAnimationCurve keyboardCurve;
 
-- (void)installMessageHandler;
-- (void)installPollHandler;
-@end
-
-@interface TGChatViewController (Internal)
-
-- (void)applyPictureTo:(UIImageView *)imageView message:(TGMessagePresentation *)m atSize:(CGSize)size;
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other;
-- (void)mediaPicker:(MPMediaPickerController *)mediaPicker didPickMediaItems:(MPMediaItemCollection *)collection;
-- (void)imagePickerController:(UIImagePickerController *)picker didFinishPickingMediaWithInfo:(NSDictionary *)info;
-- (TGRichTextLayout *)quoteLayoutFor:(TGMessagePresentation *)m text:(NSString *)text width:(CGFloat)width;
-@end
-
-@interface TGChatViewController (VoiceVideo)
-
-- (void)inputChanged;
-- (void)updateComposerButtons;
-- (void)recordStart;
-- (void)recordCancel;
-- (void)recordFinish;
-- (void)stopVideoNote;
-- (void)stopVideoNoteKeepingBar:(BOOL)keepBar;
-- (void)startVideoNoteRing;
-- (void)startVideoNoteRingResumingAtCurrentPosition;
-- (void)startVideoNoteRingFromFraction:(double)fromFraction duration:(NSTimeInterval)duration;
-- (void)pauseVideoNoteRing;
-- (void)resumeVideoNoteRing;
-- (void)videoNoteTicked;
-- (void)playVideoNoteAtPlaylistIndex:(NSInteger)index;
-- (void)playVideoNoteAtPath:(NSString *)path row:(NSInteger)row;
-- (void)cancelPendingVideoNoteDownload;
-- (void)videoNoteReachedEnd;
-
-@end
-
-@interface TGChatViewController (Composer)
-
-- (void)buildInputBar:(CGRect)b;
-- (CGFloat)inputBarHeight;
-- (CGFloat)composerTextHeightForContent:(CGFloat)content;
-- (void)layoutComposerSubviews;
-- (void)remeasureComposerForNewWidth;
-- (void)sendTapped;
-- (void)refreshComposerCustomEmojiOverlay;
-- (void)adjustPendingCustomEmojiForRange:(NSRange)range replacementLength:(NSInteger)length;
-- (NSArray *)customEmojiEntitiesForOriginalText:(NSString *)original
-									 sentAsText:(NSString *)sent;
-- (void)adjustPendingMentionRunsForRange:(NSRange)range replacementLength:(NSInteger)length;
-- (NSArray *)mentionNameEntitiesForOriginalText:(NSString *)original
-									  sentAsText:(NSString *)sent;
-- (void)seedPendingStyleEntitiesFromMessage:(TGMessagePresentation *)m;
-- (void)adjustPendingStyleEntitiesForRange:(NSRange)range replacementLength:(NSInteger)length;
-- (NSArray *)styleEntitiesForOriginalText:(NSString *)original
-								sentAsText:(NSString *)sent;
-- (void)applyMicButtonGlyph;
-
-@end
-
-@interface TGChatViewController (ChatActionBar)
-
-- (BOOL)postingBlocked;
-- (BOOL)blockSendForSlowMode;
-- (void)recomputeComposerState;
-- (void)applyPostingRights;
-- (void)composerPermissionsChanged:(TGChatPermissionsDidChangePayload *)payload;
-- (void)frozenAccountStateChanged;
-- (void)chatMemberChanged:(TGChatMemberDidChangePayload *)payload;
-- (void)chatMuteStateChanged:(TGChatNotificationSettingsDidChangePayload *)payload;
-- (void)secretChatStateNotificationReceived:(TGSecretChatStateDidChangePayload *)payload;
-- (void)chatActionBarChanged:(TGChatActionBarDidChangePayload *)payload;
-- (void)removeChannelActionBar;
-- (void)buildChannelActionBar;
-- (void)updateChannelActionTitle;
-- (void)refreshSecretChatBlockedStatusText;
-- (void)unblockFromChat:(UIButton *)button;
-- (void)openFrozenAccountDetails:(UIButton *)button;
-- (void)runActionBarBlockOption:(NSString *)title;
-- (void)loadChatActionBar;
-- (void)performActionBarReportSpam;
-- (void)performActionBarSharePhoneNumber;
-
-@end
-
-@interface TGChatViewController (Wallpaper)
-
-- (void)loadChatWallpaper;
-- (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
-- (void)chatBackgroundChanged:(TGChatBackgroundDidChangePayload *)payload;
-- (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m;
-- (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-
-@end
-
-@interface TGChatViewController (Theme)
-
-- (void)loadChatTheme;
-- (void)chatThemeChanged:(TGChatThemeDidChangePayload *)payload;
-- (void)chatThemeCatalogChanged;
-
-@end
-
-@interface TGChatViewController (SplitLayout)
-
-- (void)outgoingReadStateChanged:(TGChatReadOutboxDidChangePayload *)payload;
-- (void)isTranslatableChanged:(TGChatIsTranslatableDidChangePayload *)payload;
-- (void)pinnedMessagesChanged:(TGChatPinnedMessagesDidChangePayload *)payload;
-
-@end
-
-@interface TGChatViewController (Header)
-
-- (void)videoChatDidChange:(TGChatVideoChatDidChangePayload *)payload;
-- (void)muteFromChat:(UIButton *)button;
-- (void)layoutTitleView;
-- (void)buildTitleView;
-- (void)buildBackButton;
-- (void)updateBackButtonUnreadBadge;
-- (void)unreadCounterRelevantUpdateReceived:(TGNotificationUpdatePayload *)payload;
-- (void)buildAvatarButton;
-
 @end
 
 @class TGKeyboardWillChangeFramePayload;
 @class TGKeyboardWillHidePayload;
 @class TGKeyboardWillShowPayload;
 
-@interface TGChatViewController (Keyboard)
 
-- (void)keyboardWillShow:(TGKeyboardWillShowPayload *)payload;
-- (void)keyboardWillHide:(TGKeyboardWillHidePayload *)payload;
-- (void)keyboardWillChangeFrame:(TGKeyboardWillChangeFramePayload *)payload;
-- (void)layoutChatStackAnimated:(BOOL)animated duration:(NSTimeInterval)duration curve:(UIViewAnimationCurve)curve;
-- (void)shiftForKeyboardHeight:(CGFloat)height;
-
-@end
-
-@interface TGChatViewController (Playback) <TGExternalPlayback>
-
-- (void)musicPlayerStateChanged;
-- (void)musicPlayerProgressed;
-- (void)audioTagsArrived:(TGAudioMetadataChangedPayload *)payload;
-- (int64_t)playingMessageId;
-- (CGFloat)playedFraction;
-
-@end
-
-@interface TGChatViewController (Downloads)
-
-- (void)fileStateChanged:(TGFileStateDidChangePayload *)payload;
-- (void)storeImage:(UIImage *)image forFile:(NSNumber *)fileId;
-- (void)beginDownloadHUDForFile:(long long)fileId;
-- (void)endDownloadHUDForFile:(long long)fileId;
-- (void)fetchVisiblePictures;
-- (CGFloat)pictureDecodeLimit;
-- (void)refreshFileStatusForFile:(NSNumber *)fileId;
-
-@end
-
-@interface TGChatViewController (Pinned)
-
-- (void)paintBannerGround:(UIView *)view;
-- (void)showAllPinnedMessages;
-- (void)unpinEverything;
-- (void)loadPinnedMessage;
-- (BOOL)isMessagePinnedLocally:(int64_t)messageId;
-- (void)purgeDeletedPinnedMessageId:(int64_t)messageId;
-- (void)refreshEditedPinnedMessage:(TGMessagePresentation *)message;
-- (void)paintBannerGround:(UIView *)banner;
-- (void)jumpToMessageId:(int64_t)messageId inCurrentChatNotFound:(void (^)(void))notFound;
-- (void)loadDeeperHistoryAndScrollTo:(int64_t)messageId;
-- (NSArray *)messagesMerging:(NSArray *)incoming;
-
-@end
-
-@interface TGChatViewController (Taps)
-
-- (void)installAnimatedEmojiHandler;
-- (void)playAnimatedEmojiSticker:(long long)stickerFileId animated:(BOOL)isAnimated;
-
-- (void)showRecordingFailure;
-- (void)runFailedMessageOption:(NSString *)chosen;
-- (void)showAlertTitle:(NSString *)title message:(NSString *)message;
-- (void)playAudioMessage:(TGMessagePresentation *)m fromSeconds:(NSTimeInterval)seconds;
-- (void)tapFellThroughOnMessage:(TGMessagePresentation *)m;
-- (BOOL)revealMediaSpoilerIfActiveForMessage:(TGMessagePresentation *)m row:(NSInteger)row;
-- (void)showGalleryForMessage:(TGMessagePresentation *)m;
-- (void)showGalleryForLinkPreview:(TGLinkPreviewPresentation *)preview;
-
-@end
-
-@interface TGChatViewController (Albums)
-
-- (NSInteger)rowForMessageId:(int64_t)messageId;
-- (TGMessagePresentation *)messageAtRow:(NSInteger)row;
-- (NSArray *)messagesAtRow:(NSInteger)row;
-- (NSInteger)displayRowCount;
-- (NSArray<TGMessagePresentation *> *)albumAtRow:(NSInteger)row;
-- (CGSize)tileSizeForMessage:(TGMessagePresentation *)m;
-- (NSDictionary *)mosaicForRow:(NSInteger)row;
-- (CGSize)imageSizeForRow:(NSInteger)row;
-- (BOOL)dayHeadersOpenTheCalendar;
-- (void)openDayCalendarAroundDate:(NSTimeInterval)date;
-- (BOOL)messageCanTile:(TGMessagePresentation *)m;
-- (BOOL)scrollToMessageId:(int64_t)messageId;
-
-@end
-
-@interface TGChatViewController (Data)
-
-- (void)loadOlderHistoryIfNeeded;
-- (void)applyOlderHistoryPage:(NSArray *)messages olderThan:(long long)anchorId;
-
-- (int64_t)topVisibleMessageIdWithDelta:(CGFloat *)delta;
-- (BOOL)placeRow:(NSInteger)row atTopWithDelta:(CGFloat)delta;
-- (NSInteger)rowAtOrAfterMessageId:(int64_t)messageId;
-- (void)reload;
-- (void)reloadForChatIdentityChangedTo:(int64_t)newChatId;
-- (void)refreshCommentThreadStateIfStale;
-- (void)setFloatingButton:(UIButton *)button shown:(BOOL)shown;
-- (void)rememberScrollPosition;
-- (NSArray *)chipsFor:(TGMessagePresentation *)m;
-- (BOOL)historyWindowHoldsTheNewest;
-- (void)updateShortContentInset;
-- (void)scrollToBottomAnimated:(BOOL)animated;
-- (void)updateScrollDownButton;
-- (void)updateScrollDownBadge:(NSInteger)unread;
-- (void)setNeedsTableReloadKeepingBottom;
-- (void)fetchMissingImages;
-- (void)resolveUnknownSenders;
-- (void)resolveUnknownForwardOrigins;
-- (void)fetchMissingQuotes;
-- (void)fetchMissingVoiceFiles;
-- (void)layoutFloatingButtons;
-- (void)centreEmptyPlate;
-- (BOOL)historyIsAtBottom;
-- (void)setNeedsTableReloadFollowingBottom:(BOOL)follow;
-- (void)setNeedsFetchMissingImages;
-- (void)updateEmptyState;
-- (CGSize)previewSizeFor:(TGMessagePresentation *)m;
-- (CGSize)chipsRowSizeFor:(TGMessagePresentation *)m;
-- (BOOL)messageCarriesMapCard:(TGMessagePresentation *)m;
-- (UIImage *)mapCardFor:(TGMessagePresentation *)m;
-- (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message;
-- (void)invalidateLinkPreviewForMessage:(TGMessagePresentation *)message;
-- (void)setNeedsTableReload;
-- (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m;
-- (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m;
-- (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview;
-- (void)customReactionEmojiResolved;
-- (void)savedMessagesTagLabelsChanged;
-- (BOOL)historyStopsShortOfTheNewest;
-- (void)interactionInfoChanged:(TGMessageInteractionInfoDidChangePayload *)payload;
-- (void)loadNewestHistoryAndShowIt;
-- (void)resolveOpenAnchor;
-
-@end
-
-@interface TGChatViewController (Table) <UITableViewDataSource, UITableViewDelegate>
-
-- (NSString *)audioLiveClockTextWithDuration:(NSInteger)fallback;
-- (NSString *)serviceLineFor:(TGMessagePresentation *)m;
-- (NSNumber *)wallpaperRevertTargetFor:(TGMessagePresentation *)m;
-- (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m;
-- (CGFloat)fileCellTileSideFor:(TGMessagePresentation *)m;
-- (NSString *)contactNameFor:(TGMessagePresentation *)m;
-- (NSString *)contactPhoneFor:(TGMessagePresentation *)m;
-- (NSDictionary *)fileStateFor:(TGMessagePresentation *)m;
-- (TGFileStatusKind)statusKindForFileState:(NSDictionary *)state
-								  playable:(BOOL)playable
-								   playing:(BOOL)playing;
-- (NSString *)fileTitleFor:(TGMessagePresentation *)m;
-- (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
-- (TGAudioMetadata *)audioTagsFor:(TGMessagePresentation *)m;
-- (NSString *)audioTitleFor:(TGMessagePresentation *)m tags:(TGAudioMetadata *)tags;
-- (NSString *)audioArtistFor:(TGMessagePresentation *)m
-						tags:(TGAudioMetadata *)tags
-					   state:(NSDictionary *)state;
-- (NSString *)audioClockTemplateFor:(TGMessagePresentation *)m;
-- (NSString *)audioClockTextFor:(TGMessagePresentation *)m current:(BOOL)current;
-- (NSString *)clockTextForSeconds:(NSInteger)seconds;
-- (NSString *)fileCaptionFor:(TGMessagePresentation *)m;
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath;
-
-@end
-
-@interface TGChatViewController (Attachments)
-
-- (BOOL)cameraAvailable;
-- (UIImage *)pasteboardImage;
-- (void)captureVideoRound:(BOOL)round;
-- (Class)videoCaptureClass;
-
-@end
-
-@interface TGChatViewController (SendOptions)
-
-- (NSInteger)mediaSelfDestruct;
-- (void)clearMediaSelfDestruct;
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
-- (void)runEffectPickerIndex:(NSInteger)index;
-- (BOOL)allowsMessageEffects;
-- (void)showEffectPicker;
-- (void)showScheduledMessages;
-- (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId;
-- (NSDictionary *)sendOptionsDictionary;
-- (void)loadScheduledMessages;
-- (void)hasScheduledMessagesChanged:(TGChatHasScheduledMessagesDidChangePayload *)payload;
-- (void)playEffectBurstWithEmoji:(NSString *)emoji;
-- (void)showSchedulePicker;
-
-@end
-
-@interface TGChatViewController (Drafts)
-
-- (void)refreshSendAsPlaceholder;
-
-- (void)showSelfDestructTimerPicker;
-- (void)runSendAsPickerIndex:(NSInteger)index;
-- (void)runSendOption:(NSString *)title;
-- (void)restoreDraft;
-- (void)flushDraftOnAppState;
-- (void)saveDraft;
-- (void)chatDraftChanged:(TGChatDraftDidChangePayload *)payload;
-- (void)sendHeld:(UILongPressGestureRecognizer *)hold;
-- (void)loadAvailableSenders;
-- (void)chatMessageSenderChanged:(TGChatMessageSenderDidChangePayload *)payload;
-- (BOOL)isRemindersChat;
-- (BOOL)allowsViewOnceMedia;
-
-@end
-
-@interface TGChatViewController (Links)
-
-- (void)followTextTarget:(NSDictionary *)target;
-- (void)openExternalLink:(NSString *)url;
-- (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row;
-- (void)openLink:(NSString *)url;
-- (void)openLinkInMessage:(TGMessagePresentation *)m;
-- (TGEmojiLabel *)richBodyLabelForCell:(UITableViewCell *)cell;
-- (void)forgetLayoutOfMessage:(NSNumber *)messageId;
-- (void)followRichLink:(NSDictionary *)link inRow:(NSInteger)row;
-- (BOOL)handleRichTapInRow:(NSInteger)row;
-- (void)reloadRow:(NSInteger)row;
-- (void)resolveAndOpenLink:(NSString *)url;
-- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl;
-- (BOOL)routeSettingsLink:(TDSettingsSection *)section;
-- (void)presentOauthLoginForUrl:(NSString *)url;
-- (void)presentOauthMatchCodePickerForUrl:(NSString *)url
-									 info:(TDOauthLinkInfo *)info
-									codes:(NSArray *)codes;
-- (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode;
-- (void)explainUnsupportedLink:(NSString *)url;
-- (void)openChatId:(int64_t)targetChatId title:(NSString *)title isGroup:(BOOL)isGroup;
-- (void)openChatId:(int64_t)targetChatId
-			 title:(NSString *)title
-		   isGroup:(BOOL)isGroup
-	  focusMessage:(int64_t)messageId;
-- (void)openChatId:(int64_t)targetChatId
-			 title:(NSString *)title
-		   isGroup:(BOOL)isGroup
-	  focusMessage:(int64_t)messageId
-		completion:(void (^)(TGChatViewController *chat))completion;
-- (void)confirmExternalLink:(NSString *)url;
-- (void)openInstantView:(NSString *)url;
-- (void)openInstantView:(NSString *)url fallbackURL:(NSString *)fallbackURL;
-- (void)pushRichMessageReaderWithBlocks:(NSArray *)blocks title:(NSString *)title;
-- (void)openRichMessage:(TGMessagePresentation *)m;
-- (NSTimeInterval)mediaTimestampInMessage:(TGMessagePresentation *)m;
-- (void)touchedMessageBackground;
-
-@end
-
-@interface TGChatViewController (Gestures)
-
-- (void)runPeerMenuOption:(NSString *)chosen;
-- (void)attachReplySwipeToRowCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (void)inputBarSwiped:(UIPanGestureRecognizer *)pan;
-- (void)messageBackgroundTapped:(UITapGestureRecognizer *)tap;
-- (void)resetReplySwipeOnCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (void)showPeerMenuForUserId:(int64_t)userId fromView:(UIView *)view;
-- (void)attachPeerGesturesToRowCell:(TGMessageRowCell *)cell;
-- (void)refreshPeerGesturesInCell:(TGMessageRowCell *)cell;
-- (void)insertMentionOfUser:(int64_t)userId name:(NSString *)name;
-- (NSString *)publicUsernameIn:(TDUser *)user;
-- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer;
-- (BOOL)hasDismissableInput;
-- (BOOL)canReplyToRow:(NSInteger)row;
-- (BOOL)canBeginReplySwipeOnCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (void)stopReplySwipeAnimationsInCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (void)applyReplySwipeOffset:(CGFloat)offset toCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (CGFloat)replySwipeTriggerForRow:(NSInteger)row;
-- (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row;
-- (void)placeReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell forRow:(NSInteger)row;
-- (void)updateReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell progress:(CGFloat)progress;
-- (void)popReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell;
-- (void)springReplySwipeBackInCell:(UITableViewCell<TGReplySwipeCell> *)cell from:(CGFloat)offset;
-- (void)replySwiped:(TGReplySwipeRecognizer *)pan;
-- (void)beginReplyToRow:(NSInteger)row;
-- (UIView *)bubbleViewForMessageId:(int64_t)messageId;
-
-@end
-
-@interface TGChatViewController (LinkHitTesting)
-
-- (void)runHeldLinkOption:(NSString *)chosen;
-- (void)runBankCardOptionIndex:(NSInteger)index;
-- (void)followBankCardNumber:(NSString *)cardNumber;
-- (void)showHeldLinkSheetFor:(NSString *)url;
-- (NSString *)urlInLabel:(UILabel *)label atPoint:(CGPoint)point;
-
-@end
-
-@interface TGChatViewController (QuickReplyAutocomplete)
-
-- (BOOL)updateQuickReplySuggestions;
-- (void)sendQuickReplyCandidate:(TDQuickReplyShortcut *)candidate;
-
-@end
-
-@interface TGChatViewController (Alerts)
-
-- (void)presentQuoteOutdatedAlertForMessageIds:(NSArray *)messageIds;
-- (void)joinChatByInviteLinkRetrying:(NSString *)invite;
-- (void)startPendingBotLink:(NSString *)link;
-- (void)addBotFromLink:(NSString *)link;
-- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(TDChatInviteLinkInfo *)info;
-- (NSString *)textInAlert:(UIAlertView *)alertView;
-- (void)presentAiSuggestion:(NSString *)suggestion original:(NSString *)original title:(NSString *)title;
-
-@end
-
-@interface TGChatViewController (ActionHandlers)
-
-- (void)forwardWithCopy:(BOOL)asCopy removeCaptions:(BOOL)removeCaptions;
-- (void)runPinOption:(NSString *)chosen;
-- (void)runSuggestPostTimingOption:(NSString *)title;
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId;
-- (void)reportMessages:(NSArray *)messageIds optionId:(NSData *)optionId text:(NSString *)text;
-- (void)runModerationAction:(NSString *)action;
-- (void)performModerationAction:(NSString *)action;
-- (BOOL)aiPremiumRequiredFor:(NSString *)errorMessage;
-- (void)deleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)performDeleteMessage:(TGMessagePresentation *)m forEveryone:(BOOL)forEveryone;
-- (void)handleFactCheckAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)performAddOfferWithSendDate:(int64_t)sendDate;
-- (void)performApproveSuggestedPost;
-- (void)performDeclineSuggestedPostWithComment:(NSString *)comment;
-- (void)showForwardOptions;
-- (void)showSuggestPostTimingSheet;
-- (NSString *)transcriptFor:(TGMessagePresentation *)m;
-- (void)performMessageAction:(NSString *)action;
-- (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName;
-- (void)showDeclineSuggestedPostPrompt:(int64_t)messageId;
-- (void)beginSuggestPostForMessageId:(int64_t)messageId currentPrice:(NSString *)priceText;
-- (void)showFactCheckPromptForMessage:(int64_t)messageId existing:(NSString *)existing;
-- (void)offerModerationForMessage:(TGMessagePresentation *)m;
-- (void)showPinOptionsForMessage:(int64_t)messageId;
-- (void)pickQuoteFromMessage:(TGMessagePresentation *)m;
-- (BOOL)messageCanBeTranscribed:(TGMessagePresentation *)m;
-- (void)transcribeMessage:(int64_t)messageId;
-- (void)scheduleTranscriptFallbackCheckForMessage:(int64_t)messageId;
-- (BOOL)transcriptionUpsellRequiredFor:(NSString *)errorMessage;
-- (void)showTranscriptionFailureAlertFor:(NSString *)errorMessage;
-- (void)translateMessage:(int64_t)messageId;
-- (void)autoTranslateMessagesIfNeeded:(NSArray *)messages;
-- (void)revertAutoTranslatedMessages;
-- (void)summarizeMessage:(int64_t)messageId;
-
-@end
-
-@interface TGChatViewController (Checklist)
-
-- (void)performDeleteChecklistTask;
-- (void)handleChecklistAddAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)handleChecklistEditAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)promptAddChecklistTaskForRow:(NSInteger)row;
-- (void)toggleChecklistTaskAtIndex:(NSUInteger)index atRow:(NSInteger)row;
-- (void)showChecklistTaskMenuAtIndex:(NSUInteger)index atRow:(NSInteger)row;
-- (void)runChecklistTaskMenuOption:(NSString *)chosen;
-- (void)promptEditChecklistTaskWithText:(NSString *)text;
-- (void)promptDeleteChecklistTask;
-
-@end
-
-@interface TGChatViewController (Polls)
-
-- (void)handlePollAddOptionAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
-- (void)showPollComposer;
-- (void)promptAddPollOptionForRow:(NSInteger)row;
-- (void)retractPollVoteForRow:(NSInteger)row;
-- (NSString *)pollSubtitleFor:(TGMessagePresentation *)m;
-
-@end
-
-@interface TGChatViewController (Bots)
-
-- (void)runBotMenu:(NSString *)chosen;
-- (void)runBotButtonAtIndex:(NSInteger)index;
-- (void)openBotWithUserId:(int64_t)userId title:(NSString *)name;
-- (void)runInlineQueryForBot:(int64_t)botId query:(NSString *)query offset:(NSString *)offset;
-- (void)detectBotChat;
-- (void)detectGiftEligibility;
-- (void)detectGroupBotCommands;
-- (void)showGroupBotCommandsMenu;
-- (void)runGroupBotCommandsPick:(NSInteger)index;
-- (void)prefetchRecentInlineBots;
-- (void)showCallbackAnswer:(TDCallbackQueryAnswer *)answer;
-- (int64_t)botChatUserId;
-- (void)showBotMenu;
-- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(TGMessagePresentation *)m;
-
-@end
-
-@interface TGChatViewController (Location)
-
-- (void)runLocationOption:(NSString *)chosen;
-- (void)showLocationOptions;
-
-@end
-
-@interface TGChatViewController (TextTools)
-
-- (void)runTextToolAtIndex:(NSInteger)index;
-- (void)runAiRewriteStyleAtIndex:(NSInteger)index;
-- (NSString *)fragmentOf:(NSString *)text entity:(TDTextEntity *)entity;
-- (NSString *)entityKindNameOf:(TDTextEntity *)entity;
-- (void)showTextTools;
-- (NSString *)composerText;
-
-@end
-
-@interface TGChatViewController (Selection) <TGChatLayoutBridgeSelectionDelegate>
-
-- (void)runSelectionMore:(NSString *)chosen;
-- (void)deleteSelectedForEveryone:(BOOL)forEveryone;
-- (void)endSelection;
-- (void)toggleSelectionOfRow:(NSInteger)row;
-- (UIImage *)selectionGlyphChecked:(BOOL)checked;
-- (void)beginSelectionWithMessage:(int64_t)messageId;
-- (void)openInfoForMessageId:(int64_t)messageId;
-- (void)openInfoForMessageId:(int64_t)messageId section:(NSString *)section;
-- (BOOL)saveMediaMessageToCameraRoll:(TGMessagePresentation *)m;
-- (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m;
-- (void)fetchMissingSelectionPermissions;
-
-@end
-
-@interface TGChatViewController (AttachmentPickers)
-
-- (void)takePhoto;
-- (void)pastePhoto;
-- (void)pickMusic;
-- (void)pickMedia;
-- (void)pickContact;
-- (void)sendCurrentLocation;
-- (BOOL)startLocationUpdatesRequestingAuthorizationIfNeeded;
-- (void)scheduleLocationFetchTimeout;
-- (void)cancelLocationFetchTimeout;
-- (void)prefetchVenueLocation;
-- (void)sendVenueWithCachedLocation:(CLLocation *)fix;
-- (void)stopLiveLocationTrackingCleanup;
-- (void)stopExpiredLiveLocationTracking;
-- (void)refreshLiveLocationTimerState;
-- (void)sendPendingPastedImage;
-- (void)pickPhotoAlbum;
-- (void)sendPickedPhotos:(NSArray *)paths spoiler:(BOOL)spoiler;
-- (void)sendAlbumBatch:(NSArray *)paths caption:(NSString *)caption spoiler:(BOOL)spoiler selfDestructSeconds:(NSInteger)selfDestructSeconds replyTo:(int64_t)replyToId options:(NSDictionary *)options;
-- (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion;
-- (void)presentSendPreviewForImage:(UIImage *)image
-						  videoPath:(NSString *)videoPath
-					  videoDuration:(NSTimeInterval)videoDuration
-						  videoSize:(CGSize)videoSize;
-- (void)mediaPickerDidCancel:(MPMediaPickerController *)mediaPicker;
-- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error;
-- (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status;
-- (void)peoplePickerNavigationControllerDidCancel:(ABPeoplePickerNavigationController *)picker;
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
-- (void)handleAttachPickOfMovie:(NSString *)moviePath image:(UIImage *)image assetURL:(NSURL *)assetURL;
-- (void)finishSendingDocumentAtPath:(NSString *)path;
-- (void)sendOriginalAssetAsDocumentAtURL:(NSURL *)assetURL fallbackImage:(UIImage *)fallbackImage;
-- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray *)locations;
-- (BOOL)peoplePickerNavigationController:(ABPeoplePickerNavigationController *)picker
-	  shouldContinueAfterSelectingPerson:(ABRecordRef)person
-								 property:(ABPropertyID)property
-							   identifier:(ABMultiValueIdentifier)identifier;
-
-@end
-
-@interface TGChatViewController (Stickers)
-
-- (void)showGifPicker;
-- (void)showQuickReplies;
-- (void)toggleStickerPanel;
-- (void)openStickerSetWithId:(int64_t)setId;
-
-@end
-
-@interface TGChatViewController (Geometry)
-
-- (NSString *)quoteKindLabelFor:(NSDictionary *)original;
-- (void)openProfileForUserId:(int64_t)userId;
-- (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title;
-- (void)openForwardOriginChat:(int64_t)chatId
-						title:(NSString *)title
-					  message:(int64_t)messageId;
-- (void)openForwardOriginForRow:(NSInteger)row;
-- (void)openCommentsForRow:(NSInteger)row;
-- (TGRichTextPalette *)bodyPaletteFor:(TGMessagePresentation *)m;
-- (NSArray *)entitiesOf:(TGMessagePresentation *)m;
-- (BOOL)rowCarriesForwardAvatar:(TGMessagePresentation *)m;
-- (CGFloat)maxBubbleWidthFor:(TGMessagePresentation *)m;
-- (BOOL)messageBurnsOnOpening:(TGMessagePresentation *)m;
-- (void)applyPictureTo:(UIImageView *)view message:(TGMessagePresentation *)m;
-- (NSString *)stampFor:(TGMessagePresentation *)m;
-- (BOOL)quoteIsVideoNoteFor:(TGMessagePresentation *)m;
-- (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m;
-- (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m;
-- (NSNumber *)pictureFileIdFor:(TGMessagePresentation *)m;
-- (UIFont *)bodyFontFor:(TGMessagePresentation *)m;
-- (TGRichTextLayout *)bodyLayoutFor:(TGMessagePresentation *)m;
-- (UIImage *)imageFor:(TGMessagePresentation *)m;
-- (BOOL)pictureFailedFor:(TGMessagePresentation *)m;
-- (UIImage *)retryGlyphOfSide:(CGFloat)side;
-- (CGFloat)bubbleWidthBudget;
-- (CGSize)declaredPixelSizeFor:(TGMessagePresentation *)m;
-- (CGSize)imageSizeFor:(TGMessagePresentation *)m;
-- (CGFloat)mediaMaxSide;
-- (CGSize)drawnSizeForImageSize:(CGSize)source;
-- (TGFileStatusKind)mediaStatusKindFor:(TGMessagePresentation *)m state:(NSDictionary *)state;
-- (NSString *)mediaBadgeTextFor:(TGMessagePresentation *)m;
-- (CGFloat)decodeLimitFor:(TGMessagePresentation *)m;
-- (NSString *)bubbleTextFor:(TGMessagePresentation *)m;
-- (NSString *)dayStringForMessage:(TGMessagePresentation *)m;
-- (BOOL)forwardOriginIsReachable:(TGMessagePresentation *)m;
-- (BOOL)messageIsSticker:(TGMessagePresentation *)m;
-- (NSString *)quoteAuthorFor:(TGMessagePresentation *)m;
-- (NSString *)quoteDisplayTextFor:(TGMessagePresentation *)m;
-- (NSArray *)quoteEntitiesFor:(TGMessagePresentation *)m;
-- (NSString *)quoteTextFor:(TGMessagePresentation *)m;
-- (UIImage *)quoteThumbnailFor:(TGMessagePresentation *)m;
-- (BOOL)rowOpensNewDay:(NSInteger)row;
-- (NSInteger)unreadDividerRow;
-- (NSString *)viewCountTextFor:(TGMessagePresentation *)m;
-- (void)warmMinithumbnailsFor:(NSArray *)messages;
-
-@end
-
-@interface TGChatViewController (SendState)
-
-- (NSString *)sendStateForMessage:(TGMessagePresentation *)m;
-- (BOOL)canResendMessage:(TGMessagePresentation *)m;
-
-@end
-
-@interface TGChatViewController (Mentions)
-
-- (void)loadUnreadMentions;
-- (void)loadUnreadReactions;
-- (void)unreadMentionsUpdateReceived:(TGChatUnreadMentionsDidChangePayload *)payload;
-- (void)unreadReactionsUpdateReceived:(TGChatUnreadReactionsDidChangePayload *)payload;
-
-@end
-
-@interface TGChatViewController (TapReactions)
-
-- (NSString *)originalTextOf:(TGMessagePresentation *)m;
-- (NSArray *)originalEntitiesOf:(TGMessagePresentation *)m;
-- (BOOL)messageHasQuotableText:(TGMessagePresentation *)m;
-- (void)showActionsForRow:(NSInteger)row;
-- (void)messageDoubleTapped:(UITapGestureRecognizer *)tap;
-- (void)setPressedRow:(NSInteger)row;
-- (void)showActionsSheetForRow:(NSInteger)row;
-- (NSString *)textOf:(TGMessagePresentation *)m;
-- (void)showReactionPickerForMessage:(int64_t)messageId fromView:(UIView *)source;
-- (NSString *)savableMediaKindFor:(TGMessagePresentation *)m;
-- (TGRichTextLayout *)textSelectionLayoutFor:(TGMessagePresentation *)m text:(NSString *)text;
-- (void)beginTextSelectionForMessage:(TGMessagePresentation *)m;
-- (void)endTextSelection;
-- (void)repaintBubbleArtworkOnRow:(NSInteger)row;
-- (void)sendQuickReactionToMessage:(int64_t)messageId;
-
-@end
-
-@interface TGChatViewController (Search)
-
-- (void)searchChatForTag:(NSString *)tag;
-- (void)toggleChatSearch;
-- (UIImage *)avatarForUser:(int64_t)userId name:(NSString *)name;
-- (UIImage *)avatarForChat:(int64_t)chatId name:(NSString *)name;
-
-@end
-
-@interface TGChatViewController (MessageActions) <EKEventEditViewDelegate>
-
-- (void)searchEverywhereForTag:(NSString *)tag;
-- (void)showPhoneMenuFor:(NSString *)number atPoint:(CGPoint)where;
-- (void)showPhoneMenuFor:(NSString *)number atPoint:(CGPoint)where
-				firstName:(NSString *)firstName
-				 lastName:(NSString *)lastName;
-
-@end
-
-@interface TGChatViewController (ReadState)
-
-- (void)flushChannelViewMetricsExceptForIds:(NSSet *)exceptIds;
-- (void)markVisibleMessagesRead;
-- (NSInteger)unreadMessagesStillBelow;
-
-@end
-
-@interface TGChatViewController (LayoutBridge) <TGBubbleCellDelegate>
-
-- (TGMessagePresentation *)albumCaptionMessageAtRow:(NSInteger)row;
-- (void)jumpToQuoteAtRow:(NSInteger)row;
-- (void)tg_refreshLayoutContextIfNeeded;
-- (void)tg_rebuildLayoutBridgeItems;
-- (void)tg_invalidateLayoutForMessageId:(int64_t)messageId;
-- (void)tg_invalidateLayoutForRepliesToMessageId:(int64_t)originId;
-- (void)tg_invalidateLayoutForSenderNameArrived:(int64_t)userId;
-- (TGChatLayoutContext *)tg_buildLayoutContext;
-- (void)tg_captureLayoutContextInputs;
-
-@end
-
-@interface TGChatViewController (MentionAutocomplete)
-
-- (BOOL)mentionAutocompleteEligible;
-- (void)updateMentionSuggestions;
-- (void)showMentionCandidates:(NSArray *)candidates;
-- (void)buildMentionSuggestions;
-- (void)clearMentionSuggestions;
-- (void)insertMentionCandidate:(TDUser *)candidate;
-
-@end
-
-@interface TGChatViewController (InlineBotAutocomplete)
-
-- (BOOL)updateInlineBotQueryTrigger;
-- (void)clearInlineBotQuery;
-- (void)showInlineQueryResults:(NSArray *)results buttonText:(NSString *)buttonText;
-- (void)appendInlineQueryResults:(NSArray *)results;
-- (void)loadMoreInlineQueryResults;
-- (int64_t)cachedInlineBotIdForUsername:(NSString *)username;
-- (void)resolveInlineBotUsername:(NSString *)username;
-- (void)scheduleInlineQueryForBot:(int64_t)botId query:(NSString *)query;
-- (void)buildInlineQueryStrip;
-- (void)sendInlineQueryResult:(TGInlineResultItem *)result;
-
-@end
-
-@interface TGChatViewController (ComposeBanner)
-
-- (void)clearComposeState;
-- (void)cancelComposeState;
-- (void)setComposeMode:(TGComposeMode)mode messageId:(int64_t)messageId;
-- (void)showComposeBanner:(NSString *)text;
-
-@end
+#import "TGChatViewController+Camera.h"
+#import "TGChatViewController+Contact.h"
+#import "TGChatViewController+Delete.h"
+#import "TGChatViewController+Document.h"
+#import "TGChatViewController+FactCheck.h"
+#import "TGChatViewController+Forward.h"
+#import "TGChatViewController+MediaLibrary.h"
+#import "TGChatViewController+MessageMenu.h"
+#import "TGChatViewController+Moderation.h"
+#import "TGChatViewController+PhotoAlbum.h"
+#import "TGChatViewController+Pin.h"
+#import "TGChatViewController+Quote.h"
+#import "TGChatViewController+Report.h"
+#import "TGChatViewController+SendLocation.h"
+#import "TGChatViewController+SuggestedPosts.h"
+#import "TGChatViewController+Summary.h"
+#import "TGChatViewController+Transcription.h"
+#import "TGChatViewController+Translation.h"
+#import "TGChatViewController+Albums.h"
+#import "TGChatViewController+Alerts.h"
+#import "TGChatViewController+Attachments.h"
+#import "TGChatViewController+Bots.h"
+#import "TGChatViewController+ChatActionBar.h"
+#import "TGChatViewController+Checklist.h"
+#import "TGChatViewController+ComposeBanner.h"
+#import "TGChatViewController+Composer.h"
+#import "TGChatViewController+DisplayRows.h"
+#import "TGChatViewController+MessageUpdates.h"
+#import "TGChatViewController+Downloads.h"
+#import "TGChatViewController+Drafts.h"
+#import "TGChatViewController+FloatingControls.h"
+#import "TGChatViewController+Gestures.h"
+#import "TGChatViewController+Header.h"
+#import "TGChatViewController+History.h"
+#import "TGChatViewController+HistoryPaging.h"
+#import "TGChatViewController+InlineBotAutocomplete.h"
+#import "TGChatViewController+InteractionEvents.h"
+#import "TGChatViewController+Keyboard.h"
+#import "TGChatViewController+LayoutBridge.h"
+#import "TGChatViewController+LinkHitTesting.h"
+#import "TGChatViewController+Links.h"
+#import "TGChatViewController+LinkRouting.h"
+#import "TGChatViewController+OAuth.h"
+#import "TGChatViewController+RichMessages.h"
+#import "TGChatViewController+MediaTimestamps.h"
+#import "TGChatViewController+Location.h"
+#import "TGChatViewController+MapCards.h"
+#import "TGChatViewController+MentionAutocomplete.h"
+#import "TGChatViewController+Mentions.h"
+#import "TGChatViewController+MessageActions.h"
+#import "TGChatViewController+MessageFacts.h"
+#import "TGChatViewController+MissingContent.h"
+#import "TGChatViewController+MissingPreviews.h"
+#import "TGChatViewController+Pinned.h"
+#import "TGChatViewController+Playback.h"
+#import "TGChatViewController+Polls.h"
+#import "TGChatViewController+QuickReplyAutocomplete.h"
+#import "TGChatViewController+ReadState.h"
+#import "TGChatViewController+ScrollPosition.h"
+#import "TGChatViewController+Search.h"
+#import "TGChatViewController+Selection.h"
+#import "TGChatViewController+SendOptions.h"
+#import "TGChatViewController+SendState.h"
+#import "TGChatViewController+SplitLayout.h"
+#import "TGChatViewController+Stickers.h"
+#import "TGChatViewController+Table.h"
+#import "TGChatViewController+TableReload.h"
+#import "TGChatViewController+TapReactions.h"
+#import "TGChatViewController+Taps.h"
+#import "TGChatViewController+TextTools.h"
+#import "TGChatViewController+Theme.h"
+#import "TGChatViewController+VoiceVideo.h"
+#import "TGChatViewController+Wallpaper.h"
+#import "TGChatViewController+LayoutBitmaps.h"
+#import "TGChatViewController+OpenIn.h"
+#import "TGChatViewController+AnimatedEmoji.h"
+#import "TGChatViewController+FailedMessages.h"
+#import "TGChatViewController+Gallery.h"
+#import "TGChatViewController+Giveaway.h"
+#import "TGChatViewController+Navigation.h"

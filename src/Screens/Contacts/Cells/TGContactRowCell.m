@@ -1,10 +1,18 @@
 #import "TGContactRowCell.h"
+#import "TGEmojiLabel.h"
 #import "TGContactRowData.h"
 #import "TGContactRowMetrics.h"
 #import "TGContactRowMeasurement.h"
 #import "TGTheme.h"
 #import "TGEmoji.h"
 #import "TGHexColour.h"
+
+@interface TGContactRowCell ()
+@property (nonatomic, strong) TGEmojiLabel *secondTitleLabel;
+@property (nonatomic, strong) UIImageView *premiumView;
+@property (nonatomic, strong) UIImageView *verifiedLabel;
+@property (nonatomic, strong) UILabel *closeFriendLabel;
+@end
 
 @implementation TGContactRowCell {
 	NSString *_titleMeasuredText;

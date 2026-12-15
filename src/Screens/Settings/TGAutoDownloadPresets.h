@@ -1,14 +1,16 @@
 #import <Foundation/Foundation.h>
+#import "TDNetworkType.h"
+#import "TGAutoDownloadSettings.h"
 
 @interface TGAutoDownloadPresets : NSObject
 
-+ (NSString *)presetNameForNetwork:(NSString *)kind;
-+ (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind;
-+ (NSString *)detailForNetwork:(NSString *)kind;
++ (TGAutoDownloadPreset)presetForNetwork:(TDNetworkTypeKind)kind;
++ (void)rememberPreset:(TGAutoDownloadPreset)preset forNetwork:(TDNetworkTypeKind)kind;
++ (NSString *)detailForNetwork:(TDNetworkTypeKind)kind;
++ (NSString *)titleForNetwork:(TDNetworkTypeKind)kind;
 
 + (NSArray *)networkKinds;
 + (NSArray *)networkTypes;
-+ (NSArray *)networkTitles;
-+ (NSArray *)presetNames;
++ (NSArray *)presets;
 
 @end

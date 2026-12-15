@@ -1,8 +1,10 @@
 #import "TGProfileAudioViewController.h"
 #import "TGProfileAudioListBridge.h"
+#import "TGProfileAudioModels.h"
 #import "TGProfileAudioFields.h"
 #import "TGProfileAudioPickerController.h"
 #import "TGProfileAudioPickerListBridge.h"
+#import "TGProfileAudioPickerModels.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
 #import "TGFileDownloadService.h"
@@ -12,9 +14,8 @@
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+TDSenders.h"
-#import "TGAccountDerivation.h"
 #import "TDLib.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGSettingsService.h"
 
 static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
@@ -63,13 +64,13 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileAudioPickerModels *container, NSError *error))completion {
 	int64_t savedId = [TGSettingsService savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService sharedMessagesInChat:savedId
 									topicId:0
 									  query:@""
-								 filterName:@"searchMessagesFilterAudio"
+									filter:[[TDSearchMessagesFilterAudio alloc] init]
 							  fromMessageId:0
 									  limit:50
 								 completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId, TDError *error) {
@@ -84,7 +85,9 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 									 	return;
 									 }
 									 [strongSelf.candidates addObjectsFromArray:messages];
-									 completion([strongSelf pickerModels], nil);
+									 TGProfileAudioPickerModels *container = [[TGProfileAudioPickerModels alloc] init];
+									 container.models = [strongSelf pickerModels];
+									 completion(container, nil);
 								 }];
 }
 
@@ -124,7 +127,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		strongSelf.downloading = NO;
 		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			strongSelf.list.models = [strongSelf pickerModels];
 			[strongSelf refreshScreen];
 			return;
@@ -157,7 +160,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGProfileAudioModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGAccountInfoService profileAudiosForCurrentUserWithOffset:0 limit:20 completion:^(TDAudios *audios, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -172,7 +175,9 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 			return;
 		}
 		strongSelf.audios = [NSMutableArray arrayWithArray:audios.audios];
-		completion([NSArray arrayWithArray:strongSelf.audios], nil);
+		TGProfileAudioModels *container = [[TGProfileAudioModels alloc] init];
+		container.models = [NSArray arrayWithArray:strongSelf.audios];
+		completion(container, nil);
 	}];
 }
 
@@ -221,7 +226,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 			return;
 		if (!path.length) {
 			strongSelf.adding = NO;
-			[TGSnackbar showInView:strongSelf.view text:TGStr_Media_CouldNotStartDownload() seconds:2 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			return;
 		}
 		NSString *title = TGProfileAudioTitle(audio);
@@ -251,10 +256,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Profile_SongCouldNotBeRemoved()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveSong() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }
@@ -274,10 +276,7 @@ static TDAudio *TGProfileAudioOfMessage(TDMessage *message) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Profile_SongsCouldNotBeReordered()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotReorderSongs() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 		[strongSelf reloadAudios];
 	}];
 }

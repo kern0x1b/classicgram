@@ -4,8 +4,7 @@
 #import "TGBusinessService.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
-#import "TGMentionSuggestionStrip.h"
-#import "TGSnackbar.h"
+#import "TGMentionSuggestionViewController.h"
 #import "TGStrings.h"
 #import "TGQuickReplyTrigger.h"
 #import "TDQuickReplyShortcut.h"
@@ -64,10 +63,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Toast_CouldNotSendQuickReply()
-					   seconds:3
-					  onCommit:nil];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSendQuickReply() message:nil];
 	}];
 }
 

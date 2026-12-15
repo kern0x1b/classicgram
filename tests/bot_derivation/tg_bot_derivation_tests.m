@@ -2,7 +2,6 @@
 #import "TDFixtures.h"
 #import "../../src/TDLibClient/TGBotDerivation.h"
 #import "../../src/TDLibClient/TGBotStartLink.h"
-#import "../../src/Utilities/TGBotAdminRights.h"
 #import "../../src/Views/TGInlineResultItem.h"
 #import "TDBotCommand.h"
 #import "TDChat.h"
@@ -34,25 +33,17 @@ TGTestOutcome TGBotDerivationTestCommands(void) {
 TGTestOutcome TGBotDerivationTestAdminRights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *rights = @{@"can_manage_chat" : @YES, @"can_invite_users" : @YES, @"is_anonymous" : @YES};
-	TDChatAdministratorRights *typed = TGBotAdminRightsRequest(rights);
+	TDChatAdministratorRights *source = [TDChatAdministratorRights objectWithJSON:@{@"can_manage_chat" : @YES, @"can_invite_users" : @YES, @"is_anonymous" : @YES}];
+	TDChatAdministratorRights *typed = TGBotAdminRightsRequest(source);
 	TGTestExpectTrue(&outcome, typed.canManageChat && typed.canInviteUsers && typed.isAnonymous,
 			"the requested rights are set on the typed rights");
 	TGTestExpectTrue(&outcome, !typed.canChangeInfo && !typed.canPromoteMembers,
 			"the rights that were not requested stay off");
 
-	NSDictionary *back = TGBotAdminRightsDictionary(typed);
-	TGTestExpectEqualInteger(&outcome, back.count, [TGBotAdminRightNames() count],
-			"a dictionary built from typed rights has every administrator right");
-	TGTestExpectTrue(&outcome, TGBotAdminRightsRequested(back),
-			"a dictionary built from typed rights asks for rights");
-	TGTestExpectTrue(&outcome, [back[@"can_manage_chat"] boolValue] && ![back[@"can_post_messages"] boolValue],
-			"the dictionary keeps each right on its wire name");
-
-	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested(TGBotAdminRightsDictionary(nil)),
+	TGTestExpectTrue(&outcome, TGBotAdminRightsRequested(typed),
+			"typed rights that ask for something ask for rights");
+	TGTestExpectTrue(&outcome, !TGBotAdminRightsRequested(TGBotAdminRightsRequest(nil)),
 			"a missing set of rights asks for nothing");
-	TGTestExpectEqualInteger(&outcome, TGBotAdminRightsDictionary(nil).count, 0,
-			"a missing set of typed rights gives an empty dictionary");
 	return outcome;
 }
 

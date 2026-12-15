@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TGSearchDebounce.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
@@ -9,7 +10,6 @@
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TGOwnedStickerSetsViewController.h"
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerEmojiKeywordsViewController.h"
@@ -18,8 +18,8 @@
 #import "TGFriendlyError.h"
 #import "TGStickerDerivation.h"
 #import "TDError.h"
-#import "TDLib.h"
 #import "TGSettingsService.h"
+#import "UIViewController+TGListPopover.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
@@ -35,7 +35,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 #pragma mark - action sheets
 
-- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions {
+- (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions anchor:(CGRect)anchor {
 	__weak typeof(self) weakSelf = self;
 	void (^actionBlock)(id, NSString *) = ^(__unused id target, NSString *action) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -45,10 +45,21 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[strongSelf performAction:action];
 	};
 	self.currentActionSheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:actionBlock target:self];
+	self.actionSheetAnchor = anchor;
 
 	UIView *host = self.navigationController.view ?: self.view;
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-									  inView:host];
+	[self.currentActionSheet tg_showFromRect:[host convertRect:anchor fromView:nil] inView:host];
+}
+
+- (CGRect)sheetAnchorForRowWithIdentifier:(NSString *)identifier {
+	return [self.tableView convertRect:[self rectForRowWithIdentifier:identifier] toView:nil];
+}
+
+- (CGRect)sheetAnchorForSetRow:(TDStickerSetInfo *)set {
+	NSString *section = (self.page == TGStickersPageRoot && self.searching) ? @"searchSets"
+		: [self isArchivePage] ? @"archive"
+		: [self isTwoSectionListPage] ? @"twoSectionSets" : @"sets";
+	return [self sheetAnchorForRowWithIdentifier:[NSString stringWithFormat:@"%@_set.%lld", section, set.identifier]];
 }
 
 - (void)performAction:(NSString *)action {
@@ -78,7 +89,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	else if ([action isEqualToString:@"copyLink"] && set)
 		[self copyLinkForSetWithId:set.identifier];
 	else if ([action isEqualToString:@"shareSet"] && set)
-		[self shareLinkForSetWithId:set.identifier];
+		[self shareLinkForSetWithId:set.identifier anchor:self.actionSheetAnchor];
 	else if ([action isEqualToString:@"favouriteSticker"])
 		[self setCurrentStickerFavourite:YES];
 	else if ([action isEqualToString:@"unfavouriteSticker"])
@@ -115,7 +126,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}];
 }
 
-- (void)shareLinkForSetWithId:(int64_t)identifier {
+- (void)shareLinkForSetWithId:(int64_t)identifier anchor:(CGRect)anchor {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -148,7 +159,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 					dispatch_group_leave(group);
 				}];
 			}
-			[innerSelf dismissViewControllerAnimated:YES completion:nil];
+			[innerSelf tg_dismissListControllerAnimated:YES completion:nil];
 			dispatch_group_notify(group, dispatch_get_main_queue(), ^{
 				if (failure != nil)
 					[innerSelf showAlertWithTitle:TGFriendlyErrorText(failure.message, TGStr_Error_RequestDidNotFinish()) message:nil];
@@ -156,7 +167,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		};
 		UINavigationController *navigation =
 			[[UINavigationController alloc] initWithRootViewController:picker];
-		[strongSelf presentViewController:navigation animated:YES completion:nil];
+		UIView *host = strongSelf.navigationController.view ?: strongSelf.view;
+		[strongSelf tg_presentListController:navigation fromRect:[host convertRect:anchor fromView:nil] inView:host];
 	}];
 }
 
@@ -222,7 +234,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
-	[self presentSheetWithTitle:TGStr_Stickers_SuggestStickers() actions:actions];
+	[self presentSheetWithTitle:TGStr_Stickers_SuggestStickers() actions:actions anchor:[self sheetAnchorForRowWithIdentifier:@"settings_settings.suggest"]];
 }
 
 - (void)largeEmojiChanged:(BOOL)on {
@@ -250,7 +262,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 												  type:TGActionSheetActionTypeDestructive],
 			cancelAction
 		];
-		[self presentSheetWithTitle:set.title actions:archivedActions];
+		[self presentSheetWithTitle:set.title actions:archivedActions anchor:[self sheetAnchorForSetRow:set]];
 		return;
 	}
 
@@ -262,10 +274,10 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 											  type:TGActionSheetActionTypeDestructive],
 		cancelAction
 	];
-	[self presentSheetWithTitle:set.title actions:actions];
+	[self presentSheetWithTitle:set.title actions:actions anchor:[self sheetAnchorForSetRow:set]];
 }
 
-- (void)presentTileSheetForFileId:(long long)fileId {
+- (void)presentTileSheetForFileId:(long long)fileId anchor:(CGRect)anchor {
 	TDSticker *sticker = nil;
 	for (TDSticker *candidate in self.stickers) {
 		if (TGStickerFileId(candidate) == fileId) {
@@ -283,7 +295,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 																				 type:TGActionSheetActionTypeDestructive];
 		TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 																			type:TGActionSheetActionTypeCancel];
-		[self presentSheetWithTitle:nil actions:@[ unfavourite, cancel ]];
+		[self presentSheetWithTitle:nil actions:@[ unfavourite, cancel ] anchor:anchor];
 		return;
 	}
 
@@ -315,7 +327,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 											type:TGActionSheetActionTypeDestructive]];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 																 type:TGActionSheetActionTypeCancel]];
-		[strongSelf presentSheetWithTitle:sticker.emoji actions:actions];
+		[strongSelf presentSheetWithTitle:sticker.emoji actions:actions anchor:anchor];
 	}];
 }
 
@@ -327,7 +339,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
-	[self presentSheetWithTitle:nil actions:actions];
+	[self presentSheetWithTitle:nil actions:actions anchor:[self sheetAnchorForRowWithIdentifier:@"recent.clear_recent"]];
 }
 
 #pragma mark - acts
@@ -350,10 +362,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (strongSelf.archivedCount > 0)
 			strongSelf.archivedCount--;
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotArchiveSet()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotArchiveSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 	self.archivedCount++;
 	[self refreshScreen];
@@ -382,14 +391,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		if (wasArchivePage)
 			strongSelf.archivedCount++;
 		[strongSelf refreshScreen];
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotUninstallSet()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 }
 
-- (void)installSet:(TDStickerSetInfo *)set {
+- (void)installSet:(TDStickerSetInfo *)set anchor:(CGRect)anchor {
 	long long identifier = set.identifier;
 	if ([self.pendingInstallIds containsObject:@(identifier)])
 		return;
@@ -403,14 +409,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 			return;
 		[strongSelf.pendingInstallIds removeObject:@(identifier)];
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Stickers_CouldNotInstallSet()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotAddSet() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 			[strongSelf refreshScreen];
 			return;
 		}
-		[strongSelf checkAutoArchivedSets];
+		[strongSelf checkAutoArchivedSetsWithAnchor:anchor];
 		NSInteger row = TGStickersIndexOfSet(strongSelf.sets, identifier);
 		if (row == NSNotFound) {
 			[strongSelf refreshScreen];
@@ -438,7 +441,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)restoreArchivedSet:(TDStickerSetInfo *)set {
-	[self installSet:set];
+	[self installSet:set anchor:[self sheetAnchorForSetRow:set]];
 }
 
 - (void)applyCurrentSetInstalled:(BOOL)installed {
@@ -448,7 +451,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		self.setStateChanged(installed);
 }
 
-- (void)toggleCurrentSet {
+- (void)toggleCurrentSetWithAnchor:(CGRect)anchor {
 	int64_t identifier = self.setId ?: (self.set ? self.set.identifier : self.setInfo.identifier);
 	if (identifier == 0 || self.setRequestPending)
 		return;
@@ -467,7 +470,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 			return;
 		}
 		if (!installed)
-			[strongSelf checkAutoArchivedSets];
+			[strongSelf checkAutoArchivedSetsWithAnchor:anchor];
 		[strongSelf refreshScreen];
 	};
 
@@ -477,16 +480,16 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[TGStickerCatalogService installStickerSet:identifier completion:done];
 }
 
-- (void)shareCurrentSet {
+- (void)shareCurrentSetWithAnchor:(CGRect)anchor {
 	if (self.set)
-		[self shareLinkForSetWithId:self.set.identifier];
+		[self shareLinkForSetWithId:self.set.identifier anchor:anchor];
 }
 
 - (void)editCurrentSet {
 	if (!self.set)
 		return;
 	TGStickerSetEditorViewController *editor = [[TGStickerSetEditorViewController alloc] init];
-	editor.userId = [[TGSettingsService me][@"id"] longLongValue];
+	editor.userId = [TGSettingsService me].identifier;
 	editor.set = self.set;
 	[self.navigationController pushViewController:editor animated:YES];
 }
@@ -506,7 +509,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
-	[self presentSheetWithTitle:nil actions:actions];
+	[self presentSheetWithTitle:nil actions:actions anchor:[self sheetAnchorForRowWithIdentifier:@"recent.clear_reactions"]];
 }
 
 - (void)clearRecentReactions {
@@ -530,10 +533,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						  text:TGStr_Stickers_CouldNotRemoveFromFavorites()
-					   seconds:2
-					  onCommit:nil];
+		[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_CouldNotRemoveFavorite() message:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil completionBlock:nil] show];
 	}];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];
@@ -550,7 +550,13 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 #pragma mark - reordering
 
 - (void)toggleEditing {
+	if (!self.editing)
+		self.orderBeforeEdit = [NSArray arrayWithArray:self.sets];
 	[self setEditing:!self.editing animated:YES];
+}
+
+- (void)editingEnded {
+	[self commitOrder];
 }
 
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to {
@@ -600,9 +606,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)endSearch {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	if (!self.searching)
 		return;
 	self.searching = NO;
@@ -615,14 +619,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 - (void)searchTextChanged:(NSString *)text {
 	self.searchText = text;
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runSearch)
-											   object:nil];
+	[self tg_cancelSearch:@selector(runSearch)];
 	if ([self trimmedQuery].length == 0) {
 		[self endSearch];
 		return;
 	}
-	[self performSelector:@selector(runSearch) withObject:nil afterDelay:0.3];
+	[self tg_scheduleSearch:@selector(runSearch)];
 }
 
 - (void)runSearch {

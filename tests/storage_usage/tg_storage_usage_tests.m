@@ -3,6 +3,7 @@
 #import "../../src/Screens/Storage/TGStorageUsage.h"
 #import "../../src/Utilities/TGStorageKindName.h"
 #import "TDFileType.h"
+#import "TGStrings.h"
 #import "TDStorageStatistics.h"
 #import "TDStorageStatisticsByChat.h"
 
@@ -53,11 +54,11 @@ TGTestOutcome TGStorageUsageTestNamesEveryFileTypeTheSchemaHas(void) {
 	];
 	for (NSString *name in names) {
 		TDFileType *type = [TDFileType objectWithJSON:@{@"@type" : name}];
-		TGTestExpectTrue(&outcome, type != nil && !type.isUnknown && [TGStorageFileTypeName(type.kind) isEqualToString:name],
+		TGTestExpectTrue(&outcome, type != nil && !type.isUnknown && [[type class] tdTypeName] isEqualToString:name],
 				"a file type the schema has is named by its own constructor");
 	}
 
-	TGTestExpectTrue(&outcome, [TGStorageFileTypeName(TDFileTypeKindUnknown) isEqualToString:@"fileTypeUnknown"],
+	TGTestExpectTrue(&outcome, [TGStorageFileTypeTitle(TDFileTypeKindUnknown) isEqualToString:TGStr_Storage_OtherFiles()],
 			"a file type this client cannot name is counted under the unknown category");
 
 	return outcome;

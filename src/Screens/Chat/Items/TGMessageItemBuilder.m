@@ -7,7 +7,6 @@
 #import "TGMessageMedia.h"
 #import "TGMessagePresentation.h"
 #import "TGDisappearingMedia.h"
-#import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
 #import "TGTextContent.h"
 #import "TGPhotoContent.h"
@@ -29,47 +28,47 @@
 #import "TGVenueContent.h"
 #import "TGLiveLocationContent.h"
 
-static TGMessageContentKind TGMessageItemBuilderKind(NSString *kind, NSString *restrictionReason, BOOL isService) {
+TGMessageContentKind TGMessageItemBuilderKind(TDMessageContentKind kind, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
 	if ([restrictionReason isKindOfClass:NSString.class] && restrictionReason.length)
 		return TGMessageContentKindText;
-	if ([kind isEqualToString:@"messageText"])
+	if (kind == TDMessageContentKindMessageText)
 		return TGMessageContentKindText;
-	if ([kind isEqualToString:@"messagePhoto"])
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGMessageContentKindPhoto;
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGMessageContentKindVideo;
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return TGMessageContentKindAnimation;
-	if ([kind isEqualToString:@"messageDocument"])
+	if (kind == TDMessageContentKindMessageDocument)
 		return TGMessageContentKindDocument;
-	if ([kind isEqualToString:@"messageAudio"])
+	if (kind == TDMessageContentKindMessageAudio)
 		return TGMessageContentKindAudio;
-	if ([kind isEqualToString:@"messageContact"])
+	if (kind == TDMessageContentKindMessageContact)
 		return TGMessageContentKindContact;
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGMessageContentKindVoiceNote;
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return TGMessageContentKindVideoNote;
-	if ([kind isEqualToString:@"messageCall"] || [kind isEqualToString:@"messageGroupCall"])
+	if (kind == TDMessageContentKindMessageCall || kind == TDMessageContentKindMessageGroupCall)
 		return TGMessageContentKindCall;
-	if ([kind isEqualToString:@"messageRichMessage"])
+	if (kind == TDMessageContentKindMessageRichMessage)
 		return TGMessageContentKindRichMessage;
-	if ([kind isEqualToString:@"messagePoll"])
+	if (kind == TDMessageContentKindMessagePoll)
 		return TGMessageContentKindPoll;
-	if ([kind isEqualToString:@"messageChecklist"])
+	if (kind == TDMessageContentKindMessageChecklist)
 		return TGMessageContentKindChecklist;
-	if ([kind isEqualToString:@"messageLocation"])
+	if (kind == TDMessageContentKindMessageLocation)
 		return TGMessageContentKindLocation;
-	if ([kind isEqualToString:@"messageVenue"])
+	if (kind == TDMessageContentKindMessageVenue)
 		return TGMessageContentKindVenue;
-	if ([kind isEqualToString:@"messageLiveLocation"])
+	if (kind == TDMessageContentKindMessageLiveLocation)
 		return TGMessageContentKindLiveLocation;
-	if ([kind isEqualToString:@"messageExpiredPhoto"] ||
-		[kind isEqualToString:@"messageExpiredVideo"] ||
-		[kind isEqualToString:@"messageExpiredVoiceNote"] ||
-		[kind isEqualToString:@"messageExpiredVideoNote"])
+	if (kind == TDMessageContentKindMessageExpiredPhoto ||
+		kind == TDMessageContentKindMessageExpiredVideo ||
+		kind == TDMessageContentKindMessageExpiredVoiceNote ||
+		kind == TDMessageContentKindMessageExpiredVideoNote)
 		return TGMessageContentKindExpiredMedia;
 	return TGMessageContentKindUnsupported;
 }
@@ -272,7 +271,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
-						reuseIdentifier:(NSString *)reuseIdentifier
+						cellKind:(TGBubbleCellKind)cellKind
+							  cellClass:(Class)cellClass
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved {
 	TDMessage *typed = presentation.message;
@@ -325,8 +325,6 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									kind:kind
 								 content:content];
 
-	Class cellClass = [TGBubbleCellCatalogue cellClassForReuseIdentifier:reuseIdentifier];
-
 	TGMessageItem *messageItem = [TGMessageItem alloc];
 	return [messageItem initWithMessageId:messageId
 								   chatId:chatId
@@ -334,7 +332,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							 senderChatId:senderChatId
 								  message:message
 							 albumMembers:albumMembers
-						  reuseIdentifier:reuseIdentifier
+						  cellKind:cellKind
 								cellClass:cellClass
 							  opensNewDay:resolved.opensNewDay
 						carriesUnreadBand:resolved.carriesUnreadBand

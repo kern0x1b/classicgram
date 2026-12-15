@@ -1,9 +1,7 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
 #import "TGRootSettingsViewController.h"
+#import "TGFlavorHooks.h"
 #import "TGRootListBridge.h"
-#import "TGRootFields.h"
+#import "TGRootModels.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageStaging.h"
 #import "TGClient.h"
@@ -54,6 +52,7 @@
 #import "RootViewController.h"
 #import "TGAlertView.h"
 #import "TGImageRender.h"
+#import "TGImagePresenter.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
 
@@ -63,7 +62,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return [RootViewController pushInDetail:target];
 }
 
-@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface TGRootSettingsViewController () <TGRootListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
 @property (nonatomic, strong) TGRootListBridge *list;
 @property (nonatomic, strong) UIImage *accountPhoto;
@@ -72,9 +71,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 @property (nonatomic, strong) NSString *proxyDetail;
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, assign) NSInteger slotPendingSignOut;
-@property (nonatomic, assign) BOOL pickingProfilePhoto;
 @property (nonatomic, strong) NSArray *photoSheetActions;
-@property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) id connectionStateObserverToken;
 @property (nonatomic, strong) id accountSignOutFailedObserverToken;
 @property (nonatomic, strong) id accountsChangedObserverToken;
@@ -104,9 +101,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-#ifdef TG_DEMO
-	self.tableView.tableFooterView = TGDemoFooterView(self.view.bounds.size.width);
-#endif
 
 	__weak typeof(self) weakSelf = self;
 	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
@@ -145,26 +139,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	[self loadProxyStatus];
 	[self loadPremiumSummary];
 	[self loadAccountPhoto];
-	[self refreshScreen];
-}
-
-- (void)viewDidLayoutSubviews {
-	self.bottomOverlayHeight = [self tabBarBottomInset];
-	[super viewDidLayoutSubviews];
-}
-
-- (CGFloat)tabBarBottomInset {
-	id tabs = self.tabBarController;
-	if ([tabs isKindOfClass:[RootViewController class]]) {
-		CGFloat inset = [(RootViewController *)tabs tabBarInsetForController:self];
-		if (inset > 0)
-			return inset;
-	}
-	return 7;
-}
-
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	[super setEditing:editing animated:animated];
 	[self refreshScreen];
 }
 
@@ -229,8 +203,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"suggestionRows": [self suggestionModels], @"accountRows": [self accountModels]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGRootModels *container, NSError *error))completion {
+	TGRootModels *container = [[TGRootModels alloc] init];
+	container.suggestionRows = [self suggestionModels];
+	container.accountRows = [self accountModels];
+	completion(container, nil);
 }
 
 - (NSInteger)rowOfSuggestionWithName:(NSString *)name {
@@ -264,24 +241,25 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 #pragma mark - header
 
 - (NSString *)displayName {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	NSMutableString *name = [NSMutableString string];
-	if ([me[@"first_name"] isKindOfClass:[NSString class]])
-		[name appendString:me[@"first_name"]];
-	if ([me[@"last_name"] isKindOfClass:[NSString class]] && [me[@"last_name"] length]) {
+	if (me.firstName.length)
+		[name appendString:me.firstName];
+	if (me.lastName.length) {
 		if (name.length)
 			[name appendString:@" "];
-		[name appendString:me[@"last_name"]];
+		[name appendString:me.lastName];
 	}
 	if (name.length)
 		return name;
-	if ([me[@"username"] isKindOfClass:[NSString class]] && [me[@"username"] length])
-		return me[@"username"];
+	NSString *username = me.usernames.activeUsernames.firstObject;
+	if (username.length)
+		return username;
 	return TGStr_Tour_Title1();
 }
 
 - (NSString *)connectionStatus {
-	int64_t userId = [[TGSettingsService me][@"id"] longLongValue];
+	int64_t userId = [TGSettingsService me].identifier;
 	NSString *connection = [TGSettingsService connectionStateTitleForState:[TGSettingsService connectionState]];
 	if (connection.length)
 		return [connection lowercaseString];
@@ -291,7 +269,11 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (int64_t)accountUserId {
-	return [[TGSettingsService me][@"id"] longLongValue];
+	return [TGSettingsService me].identifier;
+}
+
+- (id)footerView {
+	return TGSettingsFooterView(self.view.bounds.size.width);
 }
 
 - (id)profileAvatar {
@@ -383,12 +365,14 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)presentProfilePhotoPickerFromSource:(UIImagePickerControllerSourceType)source {
-	self.pickingProfilePhoto = YES;
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = source;
-	picker.delegate = self;
-	picker.allowsEditing = YES;
-	[self showPicker:picker];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:source mediaTypes:nil allowsEditing:YES
+							 anchorRect:[self rectForRowWithIdentifier:@"photo"] inView:self.tableView
+							 completion:^(NSDictionary *info) {
+		UIImage *image = info[UIImagePickerControllerEditedImage] ?: info[UIImagePickerControllerOriginalImage];
+		if (image)
+			[weakSelf takeProfilePhoto:image];
+	}];
 }
 
 - (void)takeProfilePhoto:(UIImage *)image {
@@ -427,21 +411,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 #pragma mark - pickers and sheets
 
-- (void)showPicker:(UIImagePickerController *)picker {
-	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad || picker.sourceType == UIImagePickerControllerSourceTypeCamera) {
-		[self presentViewController:picker animated:YES completion:nil];
-		return;
-	}
-	[self dismissPickerPopover];
-	UIPopoverController *popover =
-		[[UIPopoverController alloc] initWithContentViewController:picker];
-	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self rectForRowWithIdentifier:@"photo"]
-		inView:self.tableView
-		permittedArrowDirections:UIPopoverArrowDirectionAny
-		animated:YES];
-}
-
 - (void)showSheet:(UIActionSheet *)sheet forRowWithIdentifier:(NSString *)identifier {
 	CGRect rect = [self rectForRowWithIdentifier:identifier];
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
@@ -449,35 +418,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		return;
 	}
 	[sheet showFromRect:rect inView:self.tableView animated:YES];
-}
-
-- (BOOL)dismissPickerPopover {
-	if (!self.pickerPopover)
-		return NO;
-	[self.pickerPopover dismissPopoverAnimated:YES];
-	self.pickerPopover = nil;
-	return YES;
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
-	UIImage *image = info[UIImagePickerControllerOriginalImage];
-	if (self.pickingProfilePhoto) {
-		self.pickingProfilePhoto = NO;
-		UIImage *edited = info[UIImagePickerControllerEditedImage];
-		if (edited)
-			image = edited;
-		if (image)
-			[self takeProfilePhoto:image];
-	}
-}
-
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	self.pickingProfilePhoto = NO;
-	if (![self dismissPickerPopover])
-		[picker dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
@@ -501,13 +441,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 				? UIImagePickerControllerSourceTypeCamera
 				: UIImagePickerControllerSourceTypePhotoLibrary];
 	}
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	if (alertView.tag == 401)
-		[self confirmedLogOut];
 }
 
 - (void)confirmedLogOut {
@@ -600,22 +533,18 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmLogout {
-	TGAlertView *confirm = [[TGAlertView alloc]
-		initWithTitle:TGStr_LogoutOptions_Title()
-		message:TGStr_Settings_LogoutConfirmationTitle()
-		delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_LogoutOptions_Title(), nil];
-	confirm.tag = 401;
-	[confirm show];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_Settings_LogoutConfirmationTitle()
+							  destructiveTitle:TGStr_LogoutOptions_Title()
+										fromRect:[self rectForRowWithIdentifier:@"logout"] inView:self.tableView
+									completion:^{
+										[weakSelf confirmedLogOut];
+									}
+									 cancelled:nil];
 }
 
 - (BOOL)showsStories {
 	return [TGPreferenceFlags storiesEnabled];
-}
-
-- (BOOL)showsLogout {
-	return self.isEditing;
 }
 
 #pragma mark - loading
@@ -649,7 +578,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			[weakSelf refreshScreen];
 			return;
 		}
-		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
 		NSString *type = TGProxyKindTitle(TGNetworkProxyKind(proxy.proxy.type));
 		if (!server.length) {

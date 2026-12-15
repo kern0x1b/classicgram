@@ -1,4 +1,6 @@
 #import "TGClient+UpdateHandling.h"
+#import "TDLib.h"
+#import "TGCustomEmojiImageSource.h"
 #import "TGBubbleReuseIdentifier.h"
 #import "TGDurationText.h"
 #import "TGChatViewController.h"
@@ -10,15 +12,17 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGRichText.h"
+#import "TGEmoji.h"
 #import "TGMusicPlayer.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGAudioMetadata.h"
 #import "TGMessageLayoutBuilder+Private.h"
-#import "TGStringTruncation.h"
 #import "TGServiceLine.h"
 #import "TGWallpaperRevertEligibility.h"
 #import "TGChatRowText.h"
+#import "TGDateUtils.h"
+#import "TGChatOpenAnchor.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGFileDownloadService.h"
 
@@ -60,7 +64,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)pinnedNoticeFor:(TGMessagePresentation *)m {
-	if (![m.message.content.typeName isEqualToString:@"messagePinMessage"])
+	if (m.message.content.kind != TDMessageContentKindMessagePinMessage)
 		return nil;
 	TGMessagePresentation *target = [self pinnedTargetFor:m];
 	if (!target)
@@ -120,14 +124,14 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileSubtitleFor:(TGMessagePresentation *)m state:(NSDictionary *)state {
-	NSString *kind = m.kind;
+	TDMessageContentKind kind = m.kind;
 	long long size = [state[@"size"] longLongValue];
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue] && size > 0)
 		return [NSString stringWithFormat:@"%@ / %@",
 			TGFormatByteCount([state[@"downloaded"] longLongValue]),
 			TGFormatByteCount(size)];
 
-	if ([kind isEqualToString:@"messageAudio"]) {
+	if (kind == TDMessageContentKindMessageAudio) {
 		TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 		NSString *performer = media.performer;
 		NSInteger seconds = media.duration;
@@ -143,8 +147,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileTitleFor:(TGMessagePresentation *)m {
-	NSString *kind = m.kind;
-	if ([kind isEqualToString:@"messageAudio"]) {
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessageAudio) {
 		NSString *title = [TGMessageMedia mediaOf:m.message].title;
 		if (title.length)
 			return title;
@@ -152,7 +156,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSString *name = [TGMessageMedia mediaOf:m.message].fileName;
 	if (name.length)
 		return name;
-	return [kind isEqualToString:@"messageAudio"]
+	return kind == TDMessageContentKindMessageAudio
 		? TGStr_SharedMedia_CategoryOther()
 		: TGStr_Message_File();
 }
@@ -182,7 +186,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (BOOL)fileCellShowsThumbnailFor:(TGMessagePresentation *)m {
-	if (![m.kind isEqualToString:@"messageDocument"])
+	if (m.kind != TDMessageContentKindMessageDocument)
 		return NO;
 	if ([TGMessageMedia mediaOf:m.message].thumbnailFileId)
 		return YES;
@@ -190,7 +194,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if (m.message.content.kind == TDMessageContentKindMessageContact)
 		return nil;
 	if (!m.caption.length)
 		return nil;
@@ -199,7 +203,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (CGFloat)fileCellTileSideFor:(TGMessagePresentation *)m {
-	if ([m.message.content.typeName isEqualToString:@"messageContact"])
+	if (m.message.content.kind == TDMessageContentKindMessageContact)
 		return 44.0f;
 	return [self fileCellShowsThumbnailFor:m] ? 60.0f : 44.0f;
 }
@@ -209,15 +213,16 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (TGAudioMetadata *)audioTagsFor:(TGMessagePresentation *)m {
-	int64_t fileId = [TGMessageMedia mediaOf:m.message].fileId.longLongValue;
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
+	int64_t fileId = media.fileId.longLongValue;
 	if (!fileId)
 		return nil;
-	TGAudioMetadata *cached = [TGAudioMetadata cachedForFileId:fileId];
+	TGAudioMetadata *cached = [TGAudioMetadata cachedForUniqueId:media.uniqueId];
 	if (cached)
 		return cached;
 	if (([m.message.content isKindOfClass:TDMessageAudio.class] && ((TDMessageAudio *)m.message.content).audio.audio.local.isDownloadingCompleted) ||
 		[[TGMusicPlayer shared] isCurrentMessage:m.message.identifier inChat:self.chatId])
-		[TGAudioMetadata requestForFileId:fileId];
+		[TGAudioMetadata requestForFileId:fileId uniqueId:media.uniqueId];
 	return nil;
 }
 
@@ -309,24 +314,26 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSTextAlignment alignment = TGTextIsRightToLeft(text) ? NSTextAlignmentRight : NSTextAlignmentLeft;
 	return [TGRichTextLayout layoutWithText:styled width:width maxLines:1
 								  alignment:alignment
-							 expandedBlocks:nil];
+							 expandedBlocks:nil emojiSource:[TGCustomEmojiImageSource new]
+									 glyphs:TGEmojiSystemGlyphs()];
 }
 
-- (NSString *)bubbleReuseIdentifierAtIndexPath:(NSIndexPath *)indexPath {
+- (TGBubbleCellKind)bubbleCellKindAtIndexPath:(NSIndexPath *)indexPath {
 	TGMessagePresentation *m = [self messageAtRow:indexPath.row];
 	if (!m)
-		return @"TGBubbleCell.Empty";
+		return TGBubbleCellKindEmpty;
 	BOOL isAlbum = [self albumAtRow:indexPath.row] != nil &&
 		[self mosaicForRow:indexPath.row] != nil;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	NSString *animatedStickerPath = media.isAnimatedSticker ? self.lottiePaths[media.fileId] : nil;
-	return TGBubbleReuseIdentifierForKind(m.kind, isAlbum, m.isService,
+	return TGBubbleCellKindForMessage(m.kind, isAlbum, m.isService,
 		animatedStickerPath != nil, [self messageIsSticker:m], [self messageBurnsOnOpening:m]);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSString *reuse = [self bubbleReuseIdentifierAtIndexPath:indexPath];
-	if ([reuse isEqualToString:@"TGBubbleCell.Empty"]) {
+	TGBubbleCellKind kind = [self bubbleCellKindAtIndexPath:indexPath];
+	if (kind == TGBubbleCellKindEmpty) {
+		NSString *reuse = TGBubbleReuseIdentifierForCellKind(kind);
 		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 		if (!cell)
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
@@ -335,6 +342,67 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	}
 	[self tg_refreshLayoutContextIfNeeded];
 	return [self.layoutBridge cellForRow:indexPath.row inTable:tableView];
+}
+
+- (long)dayOrdinalForMessage:(TGMessagePresentation *)m {
+	time_t stamp = (time_t)m.message.date;
+	struct tm parts;
+	localtime_r(&stamp, &parts);
+	return (long)parts.tm_year * 512 + parts.tm_yday;
+}
+
+- (NSString *)dayStringForMessage:(TGMessagePresentation *)m {
+	return [TGDateUtils stringForDayDivider:(int)m.message.date];
+}
+
+- (BOOL)rowOpensNewDay:(NSInteger)row {
+	TGMessagePresentation *m = [self messageAtRow:row];
+	if (!m || !m.message.date)
+		return NO;
+	if (row == 0)
+		return YES;
+	TGMessagePresentation *prev = [self messageAtRow:row - 1];
+	if (!prev.message.date)
+		return NO;
+	return [self dayOrdinalForMessage:prev] != [self dayOrdinalForMessage:m];
+}
+
+- (NSInteger)firstRowPastTheReadMark {
+	NSInteger count = [self displayRowCount];
+	for (NSInteger i = 0; i < count; i++) {
+		TGMessagePresentation *m = [self messageAtRow:i];
+		if (![m.messageId isKindOfClass:NSNumber.class])
+			continue;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			return i;
+	}
+	return NSNotFound;
+}
+
+- (NSInteger)unreadCountLoadedAtOpen {
+	NSInteger unread = 0;
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.messageId isKindOfClass:NSNumber.class])
+			continue;
+		if (TGChatMessageCountsAsUnread(m.message.isOutgoing || m.isService, m.message.identifier,
+				self.lastReadInboxOnOpen, NO))
+			unread++;
+	}
+	return unread;
+}
+
+- (NSInteger)unreadDividerRow {
+	if (self.chatSearchBar || self.unreadOnOpen <= 0)
+		return NSNotFound;
+	if (self.messages && self.cachedUnreadKey == self.messages)
+		return self.cachedUnreadRow;
+	NSInteger row = NSNotFound;
+	if (TGChatUnreadStartIsLoaded(self.lastReadInboxOnOpen, self.unreadOnOpen, [self unreadCountLoadedAtOpen]))
+		row = [self firstRowPastTheReadMark];
+	self.cachedUnreadKey = self.messages;
+	self.cachedUnreadRow = row;
+	return row;
 }
 
 @end

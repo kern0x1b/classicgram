@@ -1,7 +1,7 @@
+#import "TGAlertView.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
@@ -13,11 +13,10 @@
 #import "TGIcons.h"
 #import "TGNotificationCatalog.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGVoiceRecorder.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGMusicPlayer.h"
-#import "TGLazyFramework.h"
+#import <AVFoundation/AVFoundation.h>
 #import "TGVideoNoteRingResume.h"
 #import "TGImageRender.h"
 
@@ -81,7 +80,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		strongSelf.input.text = @"";
 		[strongSelf clearComposeState];
@@ -291,7 +290,7 @@
 								   completion:^(__unused TDMessage *message, TDError *error) {
 				TGChatViewController *inner = weakSelf;
 				if (error && inner)
-					[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			}];
 	}];
 }
@@ -308,10 +307,6 @@
 
 #pragma mark - video notes
 
-const NSInteger kVideoNoteOverlayTag = 0xF119;
-const NSInteger kRoundNoteRimTag = 0xF11A;
-const NSInteger kRoundNoteBadgeTag = 0xF11B;
-const NSInteger kRoundNoteMuteTag = 0xF11C;
 
 const CGFloat kRoundNoteRimInset = 2.5f;
 const CGFloat kRoundNoteRingWidth = 4.0f;
@@ -388,7 +383,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 - (void)rebuildVideoNotePlaylistAround:(int64_t)messageId {
 	NSMutableArray *ids = [NSMutableArray array];
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.kind isEqualToString:@"messageVideoNote"])
+		if (m.kind != TDMessageContentKindMessageVideoNote)
 			continue;
 		if (![m.messageId isKindOfClass:NSNumber.class])
 			continue;
@@ -506,7 +501,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	plate.layer.cornerRadius = side / 2;
 	plate.layer.borderWidth = TGRoundNoteRimWidth();
 	plate.layer.borderColor = TGRoundNoteRimColour().CGColor;
-	plate.tag = kVideoNoteOverlayTag;
+	self.videoNoteOverlayPlate = plate;
 
 	CGFloat inner = side - kRoundNoteRimInset * 2;
 	UIView *circle = [[UIView alloc] initWithFrame:
@@ -516,10 +511,10 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	circle.backgroundColor = [UIColor blackColor];
 	[plate addSubview:circle];
 
-	AVPlayer *player = [TGAVClass(AVPlayer) playerWithURL:[NSURL fileURLWithPath:path]];
+	AVPlayer *player = [AVPlayer playerWithURL:[NSURL fileURLWithPath:path]];
 	player.actionAtItemEnd = AVPlayerActionAtItemEndNone;
-	AVPlayerLayer *layer = [TGAVClass(AVPlayerLayer) playerLayerWithPlayer:player];
-	layer.videoGravity = TGAVString(AVLayerVideoGravityResizeAspectFill);
+	AVPlayerLayer *layer = [AVPlayerLayer playerLayerWithPlayer:player];
+	layer.videoGravity = AVLayerVideoGravityResizeAspectFill;
 	layer.frame = circle.bounds;
 	[circle.layer addSublayer:layer];
 
@@ -645,13 +640,13 @@ UIImage *TGRoundNoteMuteBadge(void) {
 
 - (void)applyVideoNoteVolume:(float)volume {
 	AVPlayerItem *item = self.videoNotePlayer.currentItem;
-	AVAssetTrack *track = [[item.asset tracksWithMediaType:TGAVString(AVMediaTypeAudio)] firstObject];
+	AVAssetTrack *track = [[item.asset tracksWithMediaType:AVMediaTypeAudio] firstObject];
 	if (!track)
 		return;
 	AVMutableAudioMixInputParameters *parameters =
-		[TGAVClass(AVMutableAudioMixInputParameters) audioMixInputParametersWithTrack:track];
+		[AVMutableAudioMixInputParameters audioMixInputParametersWithTrack:track];
 	[parameters setVolume:volume atTime:kCMTimeZero];
-	AVMutableAudioMix *mix = [TGAVClass(AVMutableAudioMix) audioMix];
+	AVMutableAudioMix *mix = [AVMutableAudioMix audioMix];
 	mix.inputParameters = @[ parameters ];
 	item.audioMix = mix;
 }
@@ -722,7 +717,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		}
 		[self.videoNotePlayer pause];
 		[self.videoNoteRing removeAnimationForKey:@"fill"];
-		[[self.view viewWithTag:kVideoNoteOverlayTag] removeFromSuperview];
+		[self.videoNoteOverlayPlate removeFromSuperview];
+		self.videoNoteOverlayPlate = nil;
 		self.videoNoteLayer = nil;
 		self.videoNoteRing = nil;
 		self.videoNoteMute = nil;

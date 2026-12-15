@@ -7,27 +7,24 @@ export const contract: ScreenContract = {
   load: {bridge: "loadWithCompletion"},
   derived: {hasRecommended: {bridge: "hasRecommended", args: []}, listFooter: {bridge: "listFooter", args: []}},
   lists: {
-    folders: {model: "NSDictionary", access: "dictionary", imports: ["TGFolderListRowFields.h"],
-      fields: {key: {from: "self", via: "TGFolderListRowKey"}, title: {from: "self", via: "TGFolderListRowTitle"},
-        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "self", via: "TGFolderListRowValue"},
-        isAll: {from: "self", via: "TGFolderListRowIsAll"}, isFolder: {from: "self", via: "TGFolderListRowIsFolder"},
-        isNewFolder: {from: "self", via: "TGFolderListRowIsNewFolder"}, isTags: {from: "self", via: "TGFolderListRowIsTags"}}},
-    actions: {model: "NSDictionary", access: "dictionary", imports: ["TGFolderListRowFields.h"],
-      fields: {key: {from: "self", via: "TGFolderListRowKey"}, title: {from: "self", via: "TGFolderListRowTitle"},
-        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "self", via: "TGFolderListRowValue"},
-        isAll: {from: "self", via: "TGFolderListRowIsAll"}, isFolder: {from: "self", via: "TGFolderListRowIsFolder"},
-        isNewFolder: {from: "self", via: "TGFolderListRowIsNewFolder"}, isTags: {from: "self", via: "TGFolderListRowIsTags"}}},
-    recommended: {model: "NSDictionary", access: "dictionary", imports: ["TGFolderListRowFields.h"],
-      fields: {key: {from: "self", via: "TGFolderListRowKey"}, title: {from: "self", via: "TGFolderListRowTitle"},
-        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "self", via: "TGFolderListRowValue"},
-        isAll: {from: "self", via: "TGFolderListRowIsAll"}, isFolder: {from: "self", via: "TGFolderListRowIsFolder"},
-        isNewFolder: {from: "self", via: "TGFolderListRowIsNewFolder"}, isTags: {from: "self", via: "TGFolderListRowIsTags"}}},
+    folders: {model: "TGFolderListRow", access: "object", imports: ["TGFolderListRow.h", "TGFolderListRowFields.h"],
+      fields: {key: {from: "key"}, title: {from: "self", via: "TGFolderListRowTitle"},
+        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "value"},
+        isAll: {from: "isAll"}, isFolder: {from: "isFolder"}, isNewFolder: {from: "isNewFolder"}, isTags: {from: "isTags"}}},
+    actions: {model: "TGFolderListRow", access: "object", imports: ["TGFolderListRow.h", "TGFolderListRowFields.h"],
+      fields: {key: {from: "key"}, title: {from: "self", via: "TGFolderListRowTitle"},
+        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "value"},
+        isAll: {from: "isAll"}, isFolder: {from: "isFolder"}, isNewFolder: {from: "isNewFolder"}, isTags: {from: "isTags"}}},
+    recommended: {model: "TGFolderListRow", access: "object", imports: ["TGFolderListRow.h", "TGFolderListRowFields.h"],
+      fields: {key: {from: "key"}, title: {from: "self", via: "TGFolderListRowTitle"},
+        detail: {from: "self", via: "TGFolderListRowDetail"}, value: {from: "value"},
+        isAll: {from: "isAll"}, isFolder: {from: "isFolder"}, isNewFolder: {from: "isNewFolder"}, isTags: {from: "isTags"}}},
   },
 };
 
 export default (
-  <Screen title={{key: "ChatListFolderSettings.Title"}} tableStyle="grouped" fidelity="settings_grouped" editable={true}>
-    <Section onReorder={delegate.moveFrom}>
+  <Screen title={{key: "ChatListFolderSettings.Title"}} tableStyle="grouped" fidelity="settings_grouped" editable={true} onEditingEnd={delegate.commitOrder}>
+    <Section id="folders" onReorder={delegate.moveFrom}>
       <FlatList data={dto.folders} keyExtractor="key">
         <Cell when={item.isAll} title={item.title} detail={item.detail} />
         <Cell when={item.isFolder} title={item.title} detail={item.detail} accessory="disclosure" onPress={{select: true}}

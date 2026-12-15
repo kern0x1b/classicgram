@@ -1,6 +1,8 @@
 #import "UGTableRow.h"
 #import "UGTableOption.h"
 
+NSString *const UGTableRowImageSourceDidChangeNotification = @"UGTableRowImageSourceDidChangeNotification";
+
 @interface UGTableRow ()
 @property (nonatomic, copy, readwrite) NSString *identifier;
 @property (nonatomic, assign, readwrite) UGTableRowKind kind;
@@ -108,29 +110,9 @@
 	return row;
 }
 
-+ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
-								  title:(NSString *)title
-							   subtitle:(NSString *)subtitle
-								 userId:(int64_t)userId
-								 action:(dispatch_block_t)action {
-	UGTableRow *row = [self rowWithIdentifier:identifier kind:UGTableRowKindAvatar title:title];
-	row.detail = subtitle;
-	row.avatarUserId = userId;
-	row.action = action;
-	return row;
-}
-
-+ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
-									  title:(NSString *)title
-								   subtitle:(NSString *)subtitle
-									 chatId:(int64_t)chatId
-									 action:(dispatch_block_t)action {
-	UGTableRow *row = [self rowWithIdentifier:identifier kind:UGTableRowKindAvatar title:title];
-	row.detail = subtitle;
-	row.avatarIsChat = YES;
-	row.avatarChatId = chatId;
-	row.action = action;
-	return row;
+- (instancetype)withImageSource:(id<UGTableRowImageSource>)source {
+	self.imageSource = source;
+	return self;
 }
 
 - (instancetype)checkedWhen:(BOOL)checked {
@@ -170,6 +152,11 @@
 
 - (instancetype)disabledWhen:(BOOL)disabled {
 	self.disabled = disabled;
+	return self;
+}
+
+- (instancetype)multilineWhen:(BOOL)multiline {
+	self.multilineText = multiline;
 	return self;
 }
 
@@ -232,6 +219,27 @@
 	return self;
 }
 
+- (instancetype)capitalizedAs:(UGTableTextCapitalization)capitalization {
+	self.overridesCapitalization = YES;
+	self.textCapitalization = capitalization;
+	return self;
+}
+
+- (instancetype)styledTextWith:(UGTableTextStyle)style {
+	self.textFieldStyle = style;
+	return self;
+}
+
+- (instancetype)multiline {
+	self.multilineText = YES;
+	return self;
+}
+
+- (instancetype)centred {
+	self.centeredText = YES;
+	return self;
+}
+
 - (instancetype)fillingRow {
 	self.fillsRow = YES;
 	return self;
@@ -254,6 +262,11 @@
 
 - (instancetype)focusedWith:(dispatch_block_t)focus {
 	self.focusAction = focus;
+	return self;
+}
+
+- (instancetype)blurredWith:(dispatch_block_t)blur {
+	self.blurAction = blur;
 	return self;
 }
 

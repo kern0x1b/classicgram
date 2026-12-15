@@ -1,6 +1,5 @@
 #import "TGClient+ChatStore.h"
 #import "TGChatViewController.h"
-#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatOpenAnchor.h"
 #import "TGClient.h"

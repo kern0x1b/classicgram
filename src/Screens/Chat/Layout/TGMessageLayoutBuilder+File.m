@@ -1,13 +1,9 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
-#import "TGTheme.h"
 
-static const CGFloat kAudioPairHeight = 40.0f;
-static const CGFloat kAudioClockGap = 10.0f;
-static const CGFloat kAudioCoverDisc = 32.0f;
-static const CGFloat kFileCellPairHeight = 38.0f;
 static const CGFloat kAudioProgressLineHeight = 2.0f;
 
 TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
@@ -30,14 +26,14 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	CGFloat textX = kMessageLayoutPadH + tile + 10;
 
 	CGFloat clockW = isAudio
-		? (kAudioClockGap + ceil([item.audioClockTemplate sizeWithFont:metaFont].width))
+		? (kMessageLayoutAudioClockGap + ceil([item.audioClockTemplate sizeWithFont:metaFont].width))
 		: 0;
 	CGFloat textW = MAX(ceil([item.fileTitleText sizeWithFont:titleFont].width),
 		ceil([item.fileMetaText sizeWithFont:metaFont].width) + clockW);
 	textW = MAX(textW, 84.0f);
 
 	CGFloat wanted = textX + textW + kMessageLayoutPadH +
-		TGMessageLayoutStampGutterWidth(item.viewCountText, item.stampText, outgoing);
+		TGMessageLayoutStampGutterWidth(item.viewCountText, item.stampText, outgoing, context);
 	CGFloat cap = TGMessageLayoutMaxBubbleWidth(item, context);
 	CGFloat captionCap = item.fileCaptionText.length ? cap : 0;
 	CGFloat chips = item.reactionRowSize.width;
@@ -45,7 +41,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 		chips += 2 * kMessageLayoutPadH;
 	CGFloat width = MIN(cap, MAX(MAX(wanted, captionCap), chips));
 
-	CGFloat pairs = isAudio ? kAudioPairHeight : kFileCellPairHeight;
+	CGFloat pairs = isAudio ? kMessageLayoutAudioPairHeight : kMessageLayoutFileCellPairHeight;
 	CGFloat rows = MAX(tile, pairs);
 
 	CGFloat captionMeasuredHeight = 0;
@@ -61,8 +57,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 
 	CGFloat forwardH = item.forwardDisplayName.length ? 18 : 0;
 	CGFloat height = rows + kMessageLayoutPadV +
-		TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV) +
-		senderH + forwardH + captionBlockHeight + TGMessageLayoutReactionsBlockHeight(item, NO) +
+		TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV) +
+		senderH + forwardH + captionBlockHeight + TGMessageLayoutReactionsBlockHeight(item, context, NO) +
 		TGMessageLayoutCommentsBlockHeight(item);
 
 	computed.messageHeight = height + 3;
@@ -77,8 +73,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 		computed.bubbleCornerRadius = 0;
 		computed.bubbleBorderWidth = 0;
 	} else {
-		computed.bubbleCornerRadius = [TGTheme shared].bubbleCornerRadius;
-		computed.bubbleBorderWidth = [TGTheme shared].bubbleBorderWidth;
+		computed.bubbleCornerRadius = context.metrics.bubbleCornerRadius;
+		computed.bubbleBorderWidth = context.metrics.bubbleBorderWidth;
 		computed.parts |= TGMessageLayoutPartTail;
 		computed.row.tail = outgoing
 			? CGRectMake(x + width - 1, height - 10, 6, 10)
@@ -109,7 +105,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	}
 
 	if (!isContact) {
-		CGFloat disc = hasThumb ? 36.0f : (hasCover ? kAudioCoverDisc : tile);
+		CGFloat disc = hasThumb ? 36.0f : (hasCover ? kMessageLayoutAudioCoverDisc : tile);
 		computed.bubble.fileStatus = CGRectMake(kMessageLayoutPadH + (tile - disc) / 2,
 			top + (tile - disc) / 2, disc, disc);
 		computed.parts |= TGMessageLayoutPartFileStatus;
@@ -118,7 +114,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	CGFloat pairTop = top + MAX((CGFloat)0, (tile - pairs) / 2);
 	CGFloat metaW = textW;
 	if (isAudio)
-		metaW = MAX(20.0f, textW - kAudioClockGap - ceil([item.audioClockTemplate sizeWithFont:metaFont].width));
+		metaW = MAX(20.0f, textW - kMessageLayoutAudioClockGap - ceil([item.audioClockTemplate sizeWithFont:metaFont].width));
 
 	computed.bubble.body = CGRectMake(textX, pairTop, textW, 20);
 	computed.parts |= TGMessageLayoutPartBody;
@@ -128,12 +124,12 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	if (isAudio) {
 		CGFloat right = width - kMessageLayoutPadH;
 		CGFloat clockW = ceil([item.audioClockTemplate sizeWithFont:metaFont].width);
-		if (clockW > right - textX - kAudioClockGap)
-			clockW = MAX((CGFloat)0, right - textX - kAudioClockGap);
+		if (clockW > right - textX - kMessageLayoutAudioClockGap)
+			clockW = MAX((CGFloat)0, right - textX - kMessageLayoutAudioClockGap);
 		computed.bubble.audioClock = CGRectMake(right - clockW, pairTop + 19, clockW, 17);
 
 		CGFloat lineWidth = MAX((CGFloat)8, right - textX);
-		computed.bubble.waveform = CGRectMake(textX, pairTop + kAudioPairHeight - kAudioProgressLineHeight,
+		computed.bubble.waveform = CGRectMake(textX, pairTop + kMessageLayoutAudioPairHeight - kAudioProgressLineHeight,
 			lineWidth, kAudioProgressLineHeight);
 	}
 
@@ -147,7 +143,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	}
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
-		item, afterRow, width, kMessageLayoutPadH, NO, NO);
+		item, context, afterRow, width, kMessageLayoutPadH, NO, NO);
 	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(

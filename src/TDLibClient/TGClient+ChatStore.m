@@ -285,7 +285,7 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 	if (!chat.identifier)
 		return;
 	NSNumber *chatId = @(chat.identifier);
-	[self tgSecretRemember:chat.rawJSON];
+	[self rememberSecretChatType:chat.type chatId:chat.identifier];
 
 	if (!self.chatsConfirmedByServer)
 		self.chatsConfirmedByServer = [NSMutableSet set];
@@ -373,10 +373,6 @@ static void TGChatStorePostChangeNotification(TDUpdateKind kind, int64_t chatId)
 		who = TGStr_Contacts_UnknownName();
 	}
 	return TGChatListPreviewWithAuthor(text, isGroup, NO, isChannelPost, who, nil);
-}
-
-- (NSString *)chatActionPhraseForChatId:(int64_t)chatId {
-	return self.chatActionsByChatId[@(chatId)][@"action"] ?: @"";
 }
 
 - (BOOL)isOnlineChat:(TDChat *)chat {

@@ -9,10 +9,14 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
+static NSString *TGMediaItemMonth(TGMediaViewItem *item) {
+	return TGMediaMonthForDate(item.message.date);
+}
+
 @interface TGMediaViewController () <TGMediaListHandler>
 
 @property (nonatomic, strong) TGMediaListBridge *list;
-@property (nonatomic, copy) void (^pendingLoadCompletion)(NSArray *models, NSError *error);
+@property (nonatomic, copy) void (^pendingLoadCompletion)(TGMediaModels *container, NSError *error);
 
 @end
 
@@ -49,20 +53,6 @@
 	[self.view addSubview:self.spinner];
 }
 
-- (void)buildDateIndicator {
-	self.dateIndicator = [[UILabel alloc] initWithFrame:
-			CGRectMake(self.view.bounds.size.width - 140, 8, 128, 22)];
-	self.dateIndicator.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	self.dateIndicator.backgroundColor = [UIColor colorWithWhite:0.0f alpha:0.6f];
-	self.dateIndicator.textColor = [UIColor whiteColor];
-	self.dateIndicator.font = [UIFont boldSystemFontOfSize:12];
-	self.dateIndicator.textAlignment = NSTextAlignmentCenter;
-	self.dateIndicator.layer.cornerRadius = 4.0f;
-	self.dateIndicator.clipsToBounds = YES;
-	self.dateIndicator.alpha = 0.0f;
-	[self.view addSubview:self.dateIndicator];
-}
-
 - (void)viewDidLoad {
 	self.scope = self.initialScope;
 	self.itemsPerRow = [self itemsPerRowForWidth:self.view.bounds.size.width];
@@ -74,7 +64,6 @@
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	[self buildMediaSpinner];
-	[self buildDateIndicator];
 	[self installMessageObserver];
 	[self refreshDownloadsBanner];
 }
@@ -89,9 +78,6 @@
 	[super viewDidLayoutSubviews];
 
 	CGRect bounds = self.view.bounds;
-	self.dateIndicator.frame = CGRectMake(bounds.size.width - 140,
-		CGRectGetMinY(self.tableView.frame) + 8, 128, 22);
-
 	NSInteger perRow = [self itemsPerRowForWidth:bounds.size.width];
 	if (perRow != self.itemsPerRow) {
 		self.itemsPerRow = perRow;
@@ -126,42 +112,49 @@
 	if (TGMediaScopeIsGrid(self.scope)) {
 		NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
 		NSInteger count = (NSInteger)self.items.count;
-		for (NSInteger base = 0; base < count; base += perRow) {
-			NSInteger end = MIN(base + perRow, count);
-			TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
-			data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
-			data.baseIndex = base;
-			data.recycler = self.recycler;
-			data.gridDelegate = self;
-			data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
-				return TGMediaMinithumbImage(item);
-			};
-			int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
-			TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
-			model.messageId = messageId;
-			model.sectionTitle = @"";
-			model.isGrid = YES;
-			model.rowData = data;
-			[models addObject:model];
+		NSInteger monthBase = 0;
+		while (monthBase < count) {
+			NSString *month = TGMediaItemMonth(self.items[monthBase]);
+			NSInteger monthEnd = monthBase;
+			while (monthEnd < count && [TGMediaItemMonth(self.items[monthEnd]) isEqualToString:month])
+				monthEnd++;
+			for (NSInteger base = monthBase; base < monthEnd; base += perRow) {
+				NSInteger end = MIN(base + perRow, monthEnd);
+				TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
+				data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
+				data.baseIndex = base;
+				data.recycler = self.recycler;
+				data.gridDelegate = self;
+				data.instantThumbnailProvider = ^UIImage *(TGMediaViewItem *item) {
+					return TGMediaMinithumbImage(item);
+				};
+				int64_t messageId = ((TGMediaViewItem *)self.items[base]).message.identifier;
+				TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
+				model.messageId = messageId;
+				model.sectionTitle = month;
+				model.isGrid = YES;
+				model.rowData = data;
+				[models addObject:model];
+			}
+			monthBase = monthEnd;
 		}
 		return models;
 	}
 
-	for (NSDictionary *item in self.items) {
-		NSString *detail = item[@"detail"];
-		NSString *mime = item[@"mime"];
-		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
+	for (TGMediaEntry *item in self.items) {
+		NSString *detail = item.detail;
+		NSString *mime = item.mime;
+		if (self.scope == TGMediaScopeFiles && mime.length) {
 			NSString *known = self.extensionCache[mime];
 			if (known.length)
 				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
 			else if (!known)
 				[self loadExtensionForMime:mime];
 		}
-		int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
 		TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
-		model.messageId = messageId;
-		model.sectionTitle = @"";
-		model.title = item[@"title"];
+		model.messageId = item.message.identifier;
+		model.sectionTitle = TGMediaMonthForDate(item.message.date);
+		model.title = item.title;
 		model.detail = detail;
 		model.isList = YES;
 		if (self.scope == TGMediaScopeLinks) {
@@ -178,7 +171,7 @@
 	return [[TGMediaContent alloc] init];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGMediaModels *container, NSError *error))completion {
 	self.pendingLoadCompletion = completion;
 	if (!self.chatId) {
 		[self finishPendingLoad];
@@ -190,9 +183,11 @@
 - (void)finishPendingLoad {
 	if (!self.pendingLoadCompletion)
 		return;
-	void (^completion)(NSArray *, NSError *) = self.pendingLoadCompletion;
+	void (^completion)(TGMediaModels *, NSError *) = self.pendingLoadCompletion;
 	self.pendingLoadCompletion = nil;
-	completion(self.list.models ?: @[], nil);
+	TGMediaModels *container = [[TGMediaModels alloc] init];
+	container.models = self.list.models ?: @[];
+	completion(container, nil);
 }
 
 #pragma mark - derived content
@@ -213,7 +208,7 @@
 }
 
 - (NSString *)emptyTitle {
-	return TGMediaEmptyTextForScope(self.scope);
+	return self.loadFailureText ?: TGMediaEmptyTextForScope(self.scope);
 }
 
 - (id)emptyImage {
@@ -221,7 +216,15 @@
 }
 
 - (BOOL)hasMore {
-	return self.canLoadMore;
+	return self.canLoadMore && self.loadMoreFailureText == nil;
+}
+
+- (BOOL)loadFailed {
+	return self.loadMoreFailureText != nil;
+}
+
+- (NSString *)loadFailedText {
+	return self.loadMoreFailureText;
 }
 
 - (id)bannerView {
@@ -231,6 +234,12 @@
 #pragma mark - bridge actions
 
 - (void)loadMore {
+	[self loadNextPage];
+}
+
+- (void)retryLoadMore {
+	self.loadMoreFailureText = nil;
+	[self refreshScreen];
 	[self loadNextPage];
 }
 
@@ -256,7 +265,6 @@
 	self.typedQuery = @"";
 	[self setSearchText:@""];
 	[self.view endEditing:YES];
-	self.dateIndicator.alpha = 0.0f;
 	[self reloadFromStart];
 	[self.tableView setContentOffset:CGPointZero animated:NO];
 }

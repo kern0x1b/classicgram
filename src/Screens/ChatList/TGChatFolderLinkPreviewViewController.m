@@ -11,13 +11,19 @@
 #import "TGAlertView.h"
 #import "TGChatService.h"
 #import "TGChatFolderLinkPreviewListBridge.h"
-#import "TGChatFolderLinkPreviewFields.h"
+#import "TGChatFolderLinkPreviewModels.h"
 
 @interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewListHandler>
 @property (nonatomic, strong) TGChatFolderLinkPreviewListBridge *list;
 @property (nonatomic, strong) NSMutableSet *selectedChatIds;
 @property (nonatomic, strong) NSDictionary *titlesByChatId;
 @property (nonatomic, assign) BOOL joining;
+@end
+
+@interface TGChatFolderLinkPreviewViewController ()
+@property (nonatomic, copy) NSString *folderTitle;
+@property (nonatomic, copy) NSString *folderIconName;
+@property (nonatomic, strong) NSArray *missingChatIds;
 @end
 
 @implementation TGChatFolderLinkPreviewViewController
@@ -42,7 +48,6 @@
 		screen.inviteLink = link;
 		NSString *title = info.chatFolderInfo.name.text.text;
 		screen.folderTitle = [title isKindOfClass:NSString.class] && title.length ? title : @"Folder";
-		screen.folderIconName = info.chatFolderInfo.icon.name;
 		screen.folderId = info.chatFolderInfo.identifier;
 		screen.missingChatIds = info.missingChatIds;
 		screen.addedChatIds = info.addedChatIds;
@@ -89,8 +94,10 @@
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion([self chatModels], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatFolderLinkPreviewModels *container, NSError *error))completion {
+	TGChatFolderLinkPreviewModels *container = [[TGChatFolderLinkPreviewModels alloc] init];
+	container.models = [self chatModels];
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {
@@ -161,10 +168,7 @@
 		if (error) {
 			strongSelf.joining = NO;
 			[strongSelf refreshScreen];
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Login_UnknownError()
-							seconds:3
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_FolderJoin() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[nc popViewControllerAnimated:YES];

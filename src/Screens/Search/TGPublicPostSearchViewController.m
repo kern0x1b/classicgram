@@ -1,5 +1,6 @@
 #import "TGPublicPostSearchViewController.h"
 #import "TGPublicPostSearchListBridge.h"
+#import "TGPublicPostSearchModels.h"
 #import "TGPublicPostRowModel.h"
 #import "TGStrings.h"
 
@@ -12,10 +13,10 @@
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGMessagePresentation.h"
-#import "TGSearchDerivation.h"
 #import "TDLib.h"
 #import "TGClient+ChatStore.h"
 #import "TGChatService.h"
+#import "TGAlertView.h"
 
 @interface TGPublicPostSearchViewController () <TGPublicPostSearchListHandler>
 @property (nonatomic, strong) TGPublicPostSearchListBridge *list;
@@ -49,8 +50,10 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(@[], nil);
+- (void)loadModelsWithCompletion:(void (^)(TGPublicPostSearchModels *container, NSError *error))completion {
+	TGPublicPostSearchModels *container = [[TGPublicPostSearchModels alloc] init];
+	container.models = @[];
+	completion(container, nil);
 }
 
 - (NSArray *)builtModels {
@@ -206,7 +209,7 @@
 				strongSelf.lastLimits = result.searchLimits;
 			strongSelf.limitsExceeded = result.areLimitsExceeded;
 			strongSelf.nextOffset = result.areLimitsExceeded ? offset : result.nextOffset;
-			[strongSelf.posts addObjectsFromArray:[TGClient presentationsOfMessages:result.messages]];
+			[strongSelf.posts addObjectsFromArray:[TGMessageService presentationsOfMessages:result.messages]];
 			[strongSelf refreshModels];
 			[strongSelf updateStatusAfterSearch];
 		}];
@@ -252,7 +255,7 @@
 		if (strongSelf == nil)
 			return;
 		if (error) {
-			[[[TGAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Toast_CouldNotOpenLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		TGChatViewController *controller = [[TGChatViewController alloc] init];

@@ -6,6 +6,7 @@
 @interface TGTableChartCell ()
 
 @property (nonatomic, strong) TGProfileChartView *chartView;
+@property (nonatomic, assign) CGFloat inset;
 
 @end
 
@@ -22,14 +23,18 @@
 
 - (void)layoutSubviews {
 	[super layoutSubviews];
-	self.chartView.frame = self.contentView.bounds;
+	CGRect bounds = self.contentView.bounds;
+	self.chartView.frame = CGRectMake(bounds.origin.x + self.inset, bounds.origin.y,
+		bounds.size.width - 2.0f * self.inset, bounds.size.height);
 }
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)data {
 	TGTableChartData *chart = (TGTableChartData *)data;
+	self.inset = chart.inset;
 	self.chartView.points = chart.points;
 	self.chartView.leftDate = chart.leftDate;
 	self.chartView.rightDate = chart.rightDate;
+	[self setNeedsLayout];
 }
 
 @end

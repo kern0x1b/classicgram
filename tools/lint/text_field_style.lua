@@ -6,7 +6,7 @@ local DECLARED = [==[UITextField\s*\*\s*_?(\w+)]==]
 local FROM_ALERT = [==[UITextField\s*\*\s*(\w+)\s*=\s*\[\s*\w+\s+textFieldAtIndex:]==]
 local ATTRIBUTED = [==[(\w[\w.]*)\.attributedPlaceholder\s*=]==]
 local STYLED = [==[TGStyle(?:TextField|TextFieldOverDarkness|SearchField)\(]==]
-local EXEMPT = {"src/Theme/", "src/Screens/Login/", "src/Screens/Search/", "src/Views/TGSearchBar", "src/Storage/TGPasscodeLock"}
+local EXEMPT = {"src/Theme/", "src/Screens/Login/", "src/Screens/Search/", "src/Views/TGSearchBar", "src/Screens/Passcode/TGPasscodeLockViewController"}
 
 local function offenders_in(file, text)
     if tree.contains_any(file, EXEMPT) then return {} end
@@ -43,7 +43,7 @@ function self_test()
         "\tUITextField *field = [alert textFieldAtIndex:0];\n"
         .. '\tfield.placeholder = TGL(@"A.B", @"Number");\n') == 0,
         "the field inside a system alert is the alert's own, not a field this app draws")
-    tree.ensure(#offenders_in("src/Screens/Login/TGLoginViewController+Chrome.m", '\tfield.placeholder = @"Phone";\n') == 0,
+    tree.ensure(#offenders_in("src/Screens/Login/TGLoginPhoneViewController.m", '\tfield.placeholder = @"Phone";\n') == 0,
         "the login screens carry their own chrome and are left alone")
 end
 

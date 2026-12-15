@@ -1,7 +1,9 @@
 #import "TDError.h"
 #import "TGHiddenStoriesViewController.h"
 #import "TGHiddenStoriesListBridge.h"
+#import "TGHiddenStoriesModels.h"
 #import "TGStoryService.h"
+#import "TGStoryPeer.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
 
@@ -21,13 +23,16 @@
 	return self;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGHiddenStoriesModels *container, NSError *error))completion {
 	[TGStoryService hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		if (error) {
-			completion(nil, [NSError errorWithDomain:@"TGHiddenStories" code:error.code userInfo:nil]);
+			TGHiddenStoriesModels *container = [[TGHiddenStoriesModels alloc] init];
+			completion(container, [NSError errorWithDomain:@"TGHiddenStories" code:error.code userInfo:nil]);
 			return;
 		}
-		completion(users, nil);
+		TGHiddenStoriesModels *container = [[TGHiddenStoriesModels alloc] init];
+		container.models = users;
+		completion(container, nil);
 	}];
 }
 
@@ -35,16 +40,14 @@
 	NSMutableArray *posters = [self.list.models mutableCopy];
 	if (index < 0 || (NSUInteger)index >= posters.count)
 		return;
-	NSDictionary *poster = posters[(NSUInteger)index];
-	id posterId = poster[@"id"];
-	if (![posterId isKindOfClass:[NSNumber class]])
+	TGStoryPeer *poster = posters[(NSUInteger)index];
+	if (poster.identifier == 0)
 		return;
-	BOOL posterIsChat = [poster[@"isChat"] boolValue];
 	[posters removeObjectAtIndex:(NSUInteger)index];
 	self.list.models = posters;
 	__weak typeof(self) weakSelf = self;
-	[TGStoryService setStorySender:[posterId longLongValue]
-							isChat:posterIsChat
+	[TGStoryService setStorySender:poster.identifier
+							isChat:poster.isChat
 					 storiesHidden:NO
 						completion:^(TDError *error) {
 		if (error == nil)

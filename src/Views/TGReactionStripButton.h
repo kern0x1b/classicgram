@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "TGEmoji.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGReactionStripButton : UIButton
 
 @property (nonatomic, strong) UIImageView *leftView;

@@ -5,6 +5,8 @@
 @implementation TGTableHostedViewData
 
 + (instancetype)dataWithView:(UIView *)view height:(CGFloat)height {
+	if (!view)
+		return nil;
 	TGTableHostedViewData *data = [[TGTableHostedViewData alloc] init];
 	data.hostedView = view;
 	data.height = height;

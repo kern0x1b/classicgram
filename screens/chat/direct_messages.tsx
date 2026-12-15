@@ -6,7 +6,7 @@ export const contract: ScreenContract = {
   item: {position: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
   derived: {screenTitle: {bridge: "screenTitle", args: []}},
-  list: {items: "topics", model: "TDDirectMessagesChatTopic", access: "object", imports: ["TGDirectMessagesFields.h"],
+  list: {items: "topics", model: "TDDirectMessagesChatTopic", access: "object", imports: ["TDDirectMessagesChatTopic.h", "TGDirectMessagesFields.h"],
     fields: {position: {position: true}, title: {from: "self", via: "TGDirectMessagesTopicTitle"}, subtitle: {from: "self", via: "TGDirectMessagesTopicSubtitle"}}},
 };
 

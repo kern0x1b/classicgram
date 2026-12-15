@@ -1,14 +1,12 @@
 #import "TGCallListCell.h"
-#import "TGCallsRowText.h"
+#import "TGCallListRowLayout.h"
 #import "TGCallsItem.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import "TGTheme.h"
 
 static const CGFloat kCallAvatarLeft = 5.0f;
 static const CGFloat kCallAvatarTop = 5.0f;
-static const CGFloat kCallTextLeft = 54.0f;
-static const CGFloat kCallRightPadding = 6.0f;
-static const CGFloat kCallArrowSide = 14.0f;
 
 static UIImage *TGCallListCellStretch(NSString *name, int leftCap) {
 	UIImage *raw = [UIImage imageNamed:name];
@@ -16,8 +14,6 @@ static UIImage *TGCallListCellStretch(NSString *name, int leftCap) {
 		return nil;
 	return [raw stretchableImageWithLeftCapWidth:leftCap topCapHeight:0];
 }
-
-const CGFloat kCallAvatarSide = 40.0f;
 
 @implementation TGCallListCell
 
@@ -99,65 +95,30 @@ const CGFloat kCallAvatarSide = 40.0f;
 		self.selectedBackgroundView.frame = selectedFrame;
 	}
 
-	CGSize viewSize = self.contentView.frame.size;
 	self.avatarView.frame = CGRectMake(kCallAvatarLeft, kCallAvatarTop,
 		kCallAvatarSide, kCallAvatarSide);
 
-	CGFloat nameHeight = self.nameLabel.font.lineHeight;
-	CGFloat subtitleHeight = self.subtitleLabel.font.lineHeight;
-	CGFloat topY = (CGFloat)(int)((viewSize.height - nameHeight - subtitleHeight - 1) / 2);
+	TGCallListRowInputs inputs;
+	inputs.viewSize = self.contentView.frame.size;
+	inputs.nameLineHeight = self.nameLabel.font.lineHeight;
+	inputs.nameAscender = self.nameLabel.font.ascender;
+	inputs.subtitleLineHeight = self.subtitleLabel.font.lineHeight;
+	inputs.dateLineHeight = self.dateLabel.font.lineHeight;
+	inputs.dateAscender = self.dateLabel.font.ascender;
+	inputs.nameText = self.nameLabel.text;
+	inputs.nameFont = self.nameLabel.font;
+	inputs.hasDate = self.dateLabel.text.length > 0;
+	inputs.dateTextWidth = inputs.hasDate ? [self.dateLabel.text sizeWithFont:self.dateLabel.font].width : 0;
+	inputs.hasCount = self.countLabel.text.length > 0;
+	inputs.countTextWidth = inputs.hasCount ? [self.countLabel.text sizeWithFont:self.countLabel.font].width : 0;
+	inputs.hasArrow = self.arrowView.image != nil;
 
-	CGFloat rightEdge = viewSize.width - kCallRightPadding;
-	CGFloat dateWidth = 0;
-	if (self.dateLabel.text.length) {
-		dateWidth = [self.dateLabel.text sizeWithFont:self.dateLabel.font].width;
-		if (dateWidth > viewSize.width / 3)
-			dateWidth = (CGFloat)(int)(viewSize.width / 3);
-	}
-	CGFloat dateHeight = self.dateLabel.font.lineHeight;
-	CGFloat dateY = topY + self.nameLabel.font.ascender - self.dateLabel.font.ascender;
-	self.dateLabel.frame = CGRectMake(rightEdge - dateWidth, dateY, dateWidth, dateHeight);
-
-	CGFloat nameRight = rightEdge - (dateWidth > 0 ? dateWidth + 6 : 0);
-	CGFloat nameWidth = nameRight - kCallTextLeft;
-	if (nameWidth < 10)
-		nameWidth = 10;
-
-	CGFloat countWidth = 0;
-	if (self.countLabel.text.length) {
-		countWidth = [self.countLabel.text sizeWithFont:self.countLabel.font].width + 4;
-		if (countWidth > nameWidth - 20)
-			countWidth = nameWidth - 20;
-		if (countWidth < 0)
-			countWidth = 0;
-	}
-
-	CGFloat measuredName = TGEmojiTextSize(self.nameLabel.text, self.nameLabel.font,
-		CGSizeMake(10000, nameHeight), NSLineBreakByWordWrapping, 1)
-							   .width;
-	CGFloat shownName = MIN(measuredName, nameWidth - countWidth);
-	if (shownName < 0)
-		shownName = 0;
-	self.nameLabel.frame = CGRectMake(kCallTextLeft, topY, shownName, nameHeight);
-	self.countLabel.frame = countWidth > 0
-		? CGRectMake(kCallTextLeft + shownName + 4, topY, countWidth, nameHeight)
-		: CGRectZero;
-
-	CGFloat subtitleY = topY + nameHeight + 1;
-	CGFloat subtitleX = kCallTextLeft;
-	if (self.arrowView.image) {
-		self.arrowView.frame = CGRectMake(kCallTextLeft,
-			(CGFloat)(int)(subtitleY + (subtitleHeight - kCallArrowSide) / 2),
-			kCallArrowSide, kCallArrowSide);
-		subtitleX = kCallTextLeft + kCallArrowSide + 3;
-	} else {
-		self.arrowView.frame = CGRectZero;
-	}
-
-	CGFloat subtitleWidth = rightEdge - subtitleX;
-	if (subtitleWidth < 10)
-		subtitleWidth = 10;
-	self.subtitleLabel.frame = CGRectMake(subtitleX, subtitleY, subtitleWidth, subtitleHeight);
+	TGCallListRowFrames frames = TGCallListRowLayoutMake(inputs, TGEmojiTextSize);
+	self.dateLabel.frame = frames.dateFrame;
+	self.nameLabel.frame = frames.nameFrame;
+	self.countLabel.frame = frames.countFrame;
+	self.arrowView.frame = frames.arrowFrame;
+	self.subtitleLabel.frame = frames.subtitleFrame;
 }
 
 @end

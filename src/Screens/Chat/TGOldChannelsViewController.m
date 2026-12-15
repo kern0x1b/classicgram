@@ -1,14 +1,14 @@
-#import "TGListBackground.h"
 #import "TGOldChannelsViewController.h"
 #import "TGOldChannelsListBridge.h"
+#import "TGOldChannelsModels.h"
 #import "TGOldChannelFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGChatService.h"
-#import "TGSnackbar.h"
 #import "TGTableRow.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 
 @interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsListHandler>
@@ -57,13 +57,15 @@
 	}
 	UIButton *leave = [TGIcons headerButtonWithTitle:[self leaveButtonTitle] bold:YES
 											  target:self
-											  action:@selector(leaveChosen)];
+											  action:@selector(leaveChosen:)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:leave];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.chats, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGOldChannelsModels *container, NSError *error))completion {
+	TGOldChannelsModels *container = [[TGOldChannelsModels alloc] init];
+	container.models = self.chats;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {
@@ -85,25 +87,18 @@
 	[self refreshScreen];
 }
 
-- (void)leaveChosen {
+- (void)leaveChosen:(UIButton *)sender {
 	if (self.leaving || !self.chosen.count)
 		return;
-	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:[self leaveButtonTitle]
-							 message:nil
-							delegate:self
-				   cancelButtonTitle:TGStr_Common_Cancel()
-				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
-	confirm.tag = 501;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != 501)
-		return;
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	[self performLeaveChosen];
+	__weak typeof(self) weakSelf = self;
+	[TGActionSheet confirmDestructiveWithTitle:[self leaveButtonTitle]
+							destructiveTitle:TGStr_PeerInfo_AlertLeaveAction()
+									fromRect:sender.bounds
+										inView:sender
+								  completion:^{
+									  [weakSelf performLeaveChosen];
+								  }
+								   cancelled:nil];
 }
 
 - (void)performLeaveChosen {
@@ -124,10 +119,7 @@
 											  return;
 										  strongSelf.leaving = NO;
 										  if (anyFailed) {
-											  [TGSnackbar showInView:strongSelf.navigationController.view
-																 text:TGStr_Toast_CouldNotLeaveChats()
-															  seconds:2
-															 onCommit:nil];
+											  [[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotLeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  return;
 										  }
 										  if (strongSelf.onLeft)

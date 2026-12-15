@@ -75,7 +75,6 @@ ChannelBoost.BoostedBySectionHeader
 ChannelBoost.Error.SlotsInCooldownText
 ChannelBoost.LevelUnlocksSectionHeader
 ChannelBoost.MoreToNextLevel
-ChannelBoost.NoBoostsFromUser
 ChannelBoost.PremiumMembersCountFormat
 ChannelBoost.ReassignConfirmText
 ChannelBoost.SummaryCustomBackground
@@ -84,7 +83,6 @@ ChannelBoost.SummaryFooterChannel
 ChannelBoost.SummaryFooterGroup
 ChannelBoost.SummaryFooterNextLevel
 ChannelBoost.TheBoostCouldNotBeApplied
-ChannelBoost.UnknownBooster
 Chat.AGIFIsMadeFromA
 Chat.APlaceNeedsAName
 Chat.AQuickReplyNeedsAName
@@ -114,7 +112,6 @@ Chat.DeletedForEveryone
 Chat.DeletedForYou
 Chat.Details
 Chat.ExpiredMediaQuoteLabel
-Chat.Failed
 Chat.ForwardTo
 Chat.ForwardToQuoted
 Chat.HiddenByPrivacy
@@ -177,7 +174,6 @@ Chat.ReminderForFormat
 Chat.RemindersAreNotAvailable
 Chat.ReplyPanel.ReplyTo
 Chat.ReplyPanel.ReplyToBot
-Chat.ReportedAsSpam
 Chat.RequiresPremiumSuffix
 Chat.SaveAsQuickReply
 Chat.SavedAsAQuickReply
@@ -198,7 +194,6 @@ Chat.SendAsPlainText
 Chat.SentAsPlainTextFormattingNeeds
 Chat.SharingYourLocationFormat
 Chat.StartAChatWithThisBot
-Chat.StartThisBot
 Chat.SuggestedPostApproved
 Chat.SuggestedPostAwaitingApproval
 Chat.SuggestedPostDeclined
@@ -283,7 +278,6 @@ Contacts.UnknownName
 Conversation.Theme.CouldNotBeSet
 CreatePoll.AnonymousFooter
 DataUsage.CallsSectionFooter
-Device.CapabilityOff
 Device.CapabilityOn
 Device.ChipAndMemory
 Device.Copied
@@ -301,7 +295,6 @@ Device.TierFull
 Device.TierLegacy
 Device.TierModern
 Device.TierVintage
-Device.UnknownModel
 DirectMessages.OpenDirectMessages
 EditProfile.BioFooter
 EditProfile.FirstNameRequiredMessage
@@ -411,7 +404,6 @@ InviteLink.LinksFooterManage
 InviteLink.LinksFooterViewOnly
 InviteLink.LoadFailedFooter
 InviteLink.MembersJoinedOfLimit
-InviteLink.MoreRequestsCouldNotBeLoaded
 InviteLink.NoAdditionalLinksFooter
 InviteLink.NoLinkFooter
 InviteLink.PrimaryFooterManage
@@ -503,7 +495,6 @@ MusicPlayer.NowPlaying
 MutedForTime.Prefix
 NetworkUsageSettings.Other
 NetworkUsageSettings.Roaming
-NetworkUsageSettings.SecretChatMedia
 NewContact.PhoneCheckingNumber
 NewContact.PhoneIsOnTelegram
 NewContact.PhoneNotOnTelegramYet
@@ -546,8 +537,6 @@ Notifications.ToneSectionFooter
 Passcode.ASimplePasscodeIsExactlyFourDigits
 Passcode.AutoLockAndSimpleFooter
 Passcode.AutoLockImmediately
-Passcode.AutoLockInHoursFormat
-Passcode.AutoLockInMinutesFormat
 Passcode.EnterAtLeastFourCharactersFooter
 Passcode.EnterCurrentPasscodeFooter
 Passcode.EnterExactlyFourDigitsFooter
@@ -594,7 +583,6 @@ Premium.StartedDate
 Premium.TheBoostLevelTableIsUnavailable
 Premium.TheBoostLinkCouldNotBeFetched
 Premium.TheBoostStatusCouldNotBeFetched
-Premium.TheBoosterListIsUnavailable
 Premium.TheBusinessFeatureListIsUnavailable
 Premium.TheCodeCouldNotBeRedeemed
 Premium.TheCodeWasAppliedToThis
@@ -661,7 +649,6 @@ Report.Failed
 Report.SelectMessages
 ReportPeer.ReasonPornography
 ReportPeer.ReasonUnrelatedLocation
-SavedMessagesTags.NoTags
 SavedMessagesTags.TagASavedMessageWithA
 SavedMessagesTags.Tags
 ScheduledMessages.NothingToRemindFooter
@@ -669,7 +656,6 @@ ScheduledMessages.NothingToSendFooter
 ScheduledMessages.TapMessageFooter
 ScheduledMessages.TapReminderFooter
 ScheduledMessages.TimeHasPassed
-Search.FilesYouSent
 Search.Hashtags
 Search.LiveLocations
 Search.RecentHashtags
@@ -695,7 +681,6 @@ Settings.DataSaver
 Settings.DataSaverFooter
 Settings.DeviceInformation
 Settings.DurationNone
-Settings.Editable
 Settings.LoginEmailFooter
 Settings.Mentions
 Settings.MyAccount
@@ -727,7 +712,6 @@ Settings.ThatNumberWasRefused
 Settings.TheAccountIsOnTheNewNumber
 Settings.TheAddressIsConfirmed
 Settings.TheBirthdayCouldNotBeCleared
-Settings.TheOrderCouldNotBeSaved
 Settings.ThePhotoCouldNotBeRemoved
 Settings.ThePictureCouldNotBePrepared
 Settings.ThePictureIsInPlaceOn
@@ -891,7 +875,6 @@ StickerPanel.RefreshPacks
 StickerPanel.StickersCouldNotBeLoaded
 Stickers.CategoryEmpty
 Stickers.ChangeEmoji
-Stickers.CopiedTitle
 Stickers.CouldNotAddSticker
 Stickers.CouldNotAddToFavorites
 Stickers.CouldNotArchiveSet
@@ -928,7 +911,6 @@ Stickers.TypeWordForEmoji
 Storage.CachedInThisChat
 Storage.ClearKind
 Storage.Downloaded
-Storage.DownloadsInProgressAndCompletedCount
 Storage.DownloadsNone
 Storage.NoCachedMedia
 Storage.NothingDownloaded
@@ -1129,7 +1111,6 @@ TwoStepAuth.NoPasswordFooter
 TwoStepAuth.NoRecoveryEmailFooter
 TwoStepAuth.PasswordCouldNotBeSetMessage
 TwoStepAuth.PasswordHasBeenRemovedMessage
-TwoStepAuth.PasswordHasBeenResetMessage
 TwoStepAuth.PasswordWillBeRemovedOnFormat
 TwoStepAuth.PendingEmailCodeFooterFormat
 TwoStepAuth.PendingResetFooterFormat
@@ -1141,13 +1122,10 @@ TwoStepAuth.RecoveryEmailSendsCodeFooter
 TwoStepAuth.RemovePasswordFooter
 TwoStepAuth.RemovePasswordWithRecoveryFooter
 TwoStepAuth.ResetAskAgainOnFormat
-TwoStepAuth.ResetAvailableNowText
-TwoStepAuth.ResetCancelFailedMessage
 TwoStepAuth.ResetCouldNotBeCalledOffMessage
 TwoStepAuth.ResetCouldNotBeStartedMessage
 TwoStepAuth.SkipThisStep
 TwoStepAuth.SwitchOnCodeFooterFormat
-TwoStepAuth.ThatCodeIsWrong
 TwoStepAuth.ThatCodeIsWrongOrHasExpired
 TwoStepAuth.ThatPasswordIsWrong
 TwoStepAuth.TheAddressCouldNotBeSaved

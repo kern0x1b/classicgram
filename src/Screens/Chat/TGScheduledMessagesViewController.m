@@ -1,7 +1,9 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesListBridge.h"
+#import "TGScheduledMessagesModels.h"
 #import "TGScheduledMessageFields.h"
 #import "TGScheduledFooterText.h"
 #import "TGLocalization.h"
@@ -13,6 +15,8 @@
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "TGMessagePreview.h"
+#import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -70,7 +74,7 @@ static const NSInteger kItemSheetTag = 71;
 	NSString *text = [TGMessagePresentation presentationOfFlat:message context:TGCurrentFlattenContext()].text;
 	if (text.length)
 		return text;
-	return TGMessageModel(message).content.typeName ?: TGStr_Call_Message();
+	return TGMessageKindLabel(TGMessageModel(message).content.kind) ?: TGStr_Message_Generic();
 }
 
 - (NSArray *)enrichedModelsForMessages:(NSArray *)messages {
@@ -83,21 +87,23 @@ static const NSInteger kItemSheetTag = 71;
 	return models;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGScheduledMessagesModels *container, NSError *error))completion {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService scheduledMessagesInChat:chatId completion:^(NSArray *found, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf) {
-			completion(nil, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
+			TGScheduledMessagesModels *container = [[TGScheduledMessagesModels alloc] init];
+			completion(container, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
 			return;
 		}
 		NSArray *messages = found ?: @[];
 		strongSelf.messages = messages;
 		strongSelf.messagesLoaded = YES;
 		strongSelf.messagesLoadFailed = failed;
-		completion(failed ? nil : [strongSelf enrichedModelsForMessages:messages],
-			failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
+		TGScheduledMessagesModels *container = [[TGScheduledMessagesModels alloc] init];
+		container.models = failed ? nil : [strongSelf enrichedModelsForMessages:messages];
+		completion(container, failed ? [NSError errorWithDomain:@"TGScheduledMessages" code:1 userInfo:nil] : nil);
 	}];
 }
 
@@ -197,13 +203,14 @@ static const NSInteger kItemSheetTag = 71;
 }
 
 - (BOOL)messageSupportsTextEdit:(NSDictionary *)m {
-	NSString *kind = TGMessageModel(m).content.typeName;
-	if (!kind.length)
-		return NO;
-	if ([kind isEqualToString:@"messageText"])
-		return YES;
-	return [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
-		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:kind];
+	TDMessageContent *content = TGMessageModel(m).content;
+	return [content isKindOfClass:TDMessageText.class] ||
+		[content isKindOfClass:TDMessagePhoto.class] ||
+		[content isKindOfClass:TDMessageVideo.class] ||
+		[content isKindOfClass:TDMessageAnimation.class] ||
+		[content isKindOfClass:TDMessageDocument.class] ||
+		[content isKindOfClass:TDMessageAudio.class] ||
+		[content isKindOfClass:TDMessageVoiceNote.class];
 }
 
 - (void)presentActionsForMessage:(NSDictionary *)m {
@@ -278,10 +285,7 @@ static const NSInteger kItemSheetTag = 71;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendScheduledMessage()
-						   seconds:3
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Schedule_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -305,16 +309,14 @@ static const NSInteger kItemSheetTag = 71;
 												 if (!strongSelf)
 													 return;
 												 if (error) {
-													 [TGSnackbar showInView:strongSelf.view
-																	  text:TGStr_Toast_CouldNotDeleteScheduledMessage()
-																	   seconds:3
-																	  onCommit:nil];
+													 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Schedule_CouldNotDelete() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 													 [strongSelf reload];
 												 }
 											 }];
-				  }];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
+				  }
+					onUndo:^{
+						  [weakSelf reload];
+					  }];
 }
 
 @end

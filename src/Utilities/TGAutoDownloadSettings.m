@@ -3,8 +3,8 @@
 
 static const int32_t TGAutoDownloadMissingPresetCode = 404;
 
-NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
-	switch (type.kind) {
+NSString *TGAutoDownloadNetworkNameForKind(TDNetworkTypeKind kind) {
+	switch (kind) {
 		case TDNetworkTypeKindNetworkTypeWiFi:
 			return @"wifi";
 		case TDNetworkTypeKindNetworkTypeMobile:
@@ -21,32 +21,71 @@ NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
 	return nil;
 }
 
-TDNetworkType *TGAutoDownloadNetworkTypeNamed(NSString *name) {
-	if ([name isEqualToString:@"wifi"])
-		return [[TDNetworkTypeWiFi alloc] init];
-	if ([name isEqualToString:@"mobile"])
-		return [[TDNetworkTypeMobile alloc] init];
-	if ([name isEqualToString:@"roaming"])
-		return [[TDNetworkTypeMobileRoaming alloc] init];
-	if ([name isEqualToString:@"other"])
-		return [[TDNetworkTypeOther alloc] init];
-	if ([name isEqualToString:@"none"])
-		return [[TDNetworkTypeNone alloc] init];
+NSString *TGAutoDownloadNetworkName(TDNetworkType *type) {
+	return type ? TGAutoDownloadNetworkNameForKind(type.kind) : nil;
+}
+
+TDNetworkType *TGAutoDownloadNetworkType(TDNetworkTypeKind kind) {
+	switch (kind) {
+		case TDNetworkTypeKindNetworkTypeWiFi:
+			return [[TDNetworkTypeWiFi alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobile:
+			return [[TDNetworkTypeMobile alloc] init];
+		case TDNetworkTypeKindNetworkTypeMobileRoaming:
+			return [[TDNetworkTypeMobileRoaming alloc] init];
+		case TDNetworkTypeKindNetworkTypeOther:
+			return [[TDNetworkTypeOther alloc] init];
+		case TDNetworkTypeKindNetworkTypeNone:
+			return [[TDNetworkTypeNone alloc] init];
+		case TDNetworkTypeKindUnknown:
+			return nil;
+	}
 	return nil;
 }
 
-TDAutoDownloadSettings *TGAutoDownloadPresetNamed(TDAutoDownloadSettingsPresets *presets, NSString *name) {
-	if ([name isEqualToString:@"low"])
-		return presets.low;
-	if ([name isEqualToString:@"medium"])
-		return presets.medium;
-	if ([name isEqualToString:@"high"])
-		return presets.high;
+NSString *TGAutoDownloadPresetName(TGAutoDownloadPreset preset) {
+	switch (preset) {
+		case TGAutoDownloadPresetNone:
+			return nil;
+		case TGAutoDownloadPresetLow:
+			return @"low";
+		case TGAutoDownloadPresetMedium:
+			return @"medium";
+		case TGAutoDownloadPresetHigh:
+			return @"high";
+	}
 	return nil;
 }
 
-TDError *TGAutoDownloadMissingPresetError(NSString *name) {
-	NSString *message = [NSString stringWithFormat:@"auto-download preset %@ is missing from TDLib", name];
+TGAutoDownloadPreset TGAutoDownloadPresetNamed(NSString *name) {
+	static const TGAutoDownloadPreset presets[] = {
+		TGAutoDownloadPresetLow,
+		TGAutoDownloadPresetMedium,
+		TGAutoDownloadPresetHigh,
+	};
+	for (size_t i = 0; i < sizeof(presets) / sizeof(presets[0]); i++) {
+		if ([TGAutoDownloadPresetName(presets[i]) isEqualToString:name])
+			return presets[i];
+	}
+	return TGAutoDownloadPresetNone;
+}
+
+TDAutoDownloadSettings *TGAutoDownloadPresetSettings(TDAutoDownloadSettingsPresets *presets, TGAutoDownloadPreset preset) {
+	switch (preset) {
+		case TGAutoDownloadPresetNone:
+			return nil;
+		case TGAutoDownloadPresetLow:
+			return presets.low;
+		case TGAutoDownloadPresetMedium:
+			return presets.medium;
+		case TGAutoDownloadPresetHigh:
+			return presets.high;
+	}
+	return nil;
+}
+
+TDError *TGAutoDownloadMissingPresetError(TGAutoDownloadPreset preset) {
+	NSString *message = [NSString stringWithFormat:@"auto-download preset %@ is missing from TDLib", TGAutoDownloadPresetName(preset)];
 	return [[TDError alloc] initWithCode:TGAutoDownloadMissingPresetCode message:message];
 }
 

@@ -1,11 +1,12 @@
 #import "TGSessionsViewController.h"
+#import "TGSettingsErrorAlert.h"
 #import "TGSessionsListBridge.h"
+#import "TGSessionsModels.h"
 #import "TGSessionFields.h"
 #import "TGSessionDetailViewController.h"
 #import "TGNotificationCatalog.h"
 #import "TGActionSheet.h"
 #import "TGQRViewController.h"
-#import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGLoginLinkRecognition.h"
 #import "TGSessionsService.h"
@@ -26,6 +27,9 @@
 @property (nonatomic, assign) int64_t loginToastSessionId;
 @property (nonatomic, strong) id unconfirmedSessionObserver;
 @end
+
+static const NSTimeInterval kSessionsRefreshDelay = 1.0;
+static const NSTimeInterval kLoginToastDuration = 5.0;
 
 @implementation TGSessionsViewController
 
@@ -136,9 +140,12 @@
 
 #pragma mark - list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGSessionsModels *container, NSError *error))completion {
 	if (self.refreshing) {
-		completion(@{@"currentRows": [self currentModels], @"otherRows": [self otherModels]}, nil);
+		TGSessionsModels *container = [[TGSessionsModels alloc] init];
+		container.currentRows = [self currentModels];
+		container.otherRows = [self otherModels];
+		completion(container, nil);
 		return;
 	}
 	self.refreshing = YES;
@@ -153,8 +160,10 @@
 		strongSelf.sessions = error ? [NSArray array] : sessions.sessions;
 		if (!error)
 			strongSelf.ttlDays = sessions.inactiveSessionTtlDays;
-		completion(@{@"currentRows": [strongSelf currentModels], @"otherRows": [strongSelf otherModels]},
-			error ? [NSError errorWithDomain:@"TGSessions" code:error.code userInfo:nil] : nil);
+		TGSessionsModels *container = [[TGSessionsModels alloc] init];
+		container.currentRows = [strongSelf currentModels];
+		container.otherRows = [strongSelf otherModels];
+		completion(container, error ? [NSError errorWithDomain:@"TGSessions" code:error.code userInfo:nil] : nil);
 	}];
 }
 
@@ -213,10 +222,7 @@
 			if (!ok) {
 				[strongSelf refresh];
 				if (strongSelf)
-					[TGSnackbar showInView:[strongSelf sheetHostView]
-									  text:TGStr_AuthSessions_TerminateSessionFailed()
-								   seconds:2
-								  onCommit:nil];
+					TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTerminateTitle(), nil);
 			}
 		}];
 	}
@@ -235,7 +241,7 @@
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(refresh)
 											   object:nil];
-	[self performSelector:@selector(refresh) withObject:nil afterDelay:1.0];
+	[self performSelector:@selector(refresh) withObject:nil afterDelay:kSessionsRefreshDelay];
 }
 
 - (void)performTerminateAll {
@@ -248,10 +254,7 @@
 		TGSessionsViewController *strongSelf = weakSelf;
 		[strongSelf refresh];
 		if (!ok && strongSelf)
-			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGStr_AuthSessions_TerminateAllSessionsFailed()
-						   seconds:2
-						  onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionsTerminateTitle(), nil);
 	}];
 }
 
@@ -260,18 +263,15 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmTitle()
-				  message:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
-			cancelButtonTitle:TGStr_Common_Cancel()
-				okButtonTitle:TGStr_AuthSessions_TerminateOtherSessions()
-			  completionBlock:^(bool okButtonPressed) {
-				  __strong typeof(weakSelf) strongSelf = weakSelf;
-				  if (!strongSelf || !okButtonPressed)
-					  return;
-				  [strongSelf performTerminateAll];
-			  }];
-	[confirm show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
+							  destructiveTitle:TGStr_AuthSessions_TerminateOtherSessions()
+										fromRect:[self rectForRowWithIdentifier:@"section4_row1"] inView:self.tableView
+									completion:^{
+										__strong typeof(weakSelf) strongSelf = weakSelf;
+										if (strongSelf)
+											[strongSelf performTerminateAll];
+									}
+								cancelled:nil];
 }
 
 - (void)showTtlPicker {
@@ -311,15 +311,12 @@
 					  return;
 				  innerSelf.ttlDays = previous;
 				  [innerSelf refreshScreen];
-				  [TGSnackbar showInView:[innerSelf sheetHostView]
-									text:TGStr_Toast_CouldNotChangeSessionTimeout()
-								 seconds:2
-								onCommit:nil];
+				  TGSettingsShowErrorAlert(TGStr_Settings_Error_SessionTimeoutTitle(), nil);
 			  }];
 		  }
 			   target:self];
 	UIView *hostView = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(hostView.bounds), CGRectGetMidY(hostView.bounds), 1, 1)
+	[self.currentActionSheet tg_showFromRect:[self.tableView convertRect:[self rectForRowWithIdentifier:@"terminate_if_away"] toView:hostView]
 									  inView:hostView];
 }
 
@@ -443,7 +440,7 @@
 	self.loginToastSessionId = session.identifier;
 
 	[UIView animateWithDuration:0.2 animations:^{ toast.alpha = 1; }];
-	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:5.0];
+	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:kLoginToastDuration];
 }
 
 - (void)autoDismissLoginToast {

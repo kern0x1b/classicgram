@@ -1,10 +1,9 @@
 #import "tg_client_test_double.h"
 #import "TDFixtures.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+Private.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TDObject.h"
-#import "TGChatDerivation.h"
 #import "TGResultIsError.h"
 #import "TDLib.h"
 #import "TGMessagePresentation.h"
@@ -32,11 +31,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chatsById = _tgTestChatsById;
 @synthesize userRecordsById = _tgTestUserRecordsById;
 @synthesize pendingRequests = _tgTestPendingRequests;
-
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
-	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:[TGFlattenContext new]] : nil;
-}
+@synthesize scopeMuteForByScope = _tgTestScopeMuteForByScope;
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
@@ -51,10 +46,6 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		fallback = [[TGClient alloc] init];
 	});
 	return fallback;
-}
-
-- (BOOL)effectiveMutedForChat:(TDChat *)chat {
-	return TGChatIsMuted(chat, 0);
 }
 
 - (void)saveCachedChats {
@@ -74,6 +65,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	self.tgTestResetForAccountSwitchCallCount++;
 }
 
+- (void)send:(TDFunction *)function {
+	[self sendFunction:function completion:nil];
+}
+
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
 	if ([function isKindOfClass:[TDLogOut class]]) {
 		self.tgTestLogOutCallCount++;
@@ -89,29 +84,15 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
 }
 
-- (void)request:(NSDictionary *)request
+- (void)request:(TDFunction *)function
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^_Nullable)(NSDictionary *))completion {
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];
 	}
-	[self.tgTestSentRequests addObject:request];
+	[self.tgTestSentRequests addObject:[function jsonRepresentation]];
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
-}
-
-- (NSString *)placeholderTextForContentKind:(NSString *)kind {
-	if ([kind isEqualToString:@"messageExpiredPhoto"])
-		return TGStr_Message_ImageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideo"])
-		return TGStr_Message_VideoExpired();
-	if ([kind isEqualToString:@"messageExpiredVoiceNote"])
-		return TGStr_Message_VoiceMessageExpired();
-	if ([kind isEqualToString:@"messageExpiredVideoNote"])
-		return TGStr_Message_VideoMessageExpired();
-	if ([kind isEqualToString:@"messageUnsupported"])
-		return TGStr_Conversation_UnsupportedMediaPlaceholder();
-	return nil;
 }
 
 @end

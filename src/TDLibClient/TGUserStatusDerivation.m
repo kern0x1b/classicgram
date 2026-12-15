@@ -1,5 +1,6 @@
 #import "TGUserStatusDerivation.h"
 #import "TGDecodeFault.h"
+#import "TGDateUtils.h"
 #import "TDObject+Decode.h"
 #import "TDLib.h"
 #import "TGLocalization.h"
@@ -10,19 +11,10 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 		return TGStr_LastSeen_ALongTimeAgo();
 
 	static NSCalendar *cal = nil;
-	static NSDateFormatter *timeFmt = nil;
-	static NSDateFormatter *dayFmt = nil;
-	static NSDateFormatter *dateFmt = nil;
 	static NSMutableDictionary *phrases = nil;
 	static NSDate *phrasesExpire = nil;
 	if (!cal) {
 		cal = [NSCalendar currentCalendar];
-		timeFmt = [NSDateFormatter new];
-		timeFmt.dateFormat = @"HH:mm";
-		dayFmt = [NSDateFormatter new];
-		dayFmt.dateFormat = @"EEEE";
-		dateFmt = [NSDateFormatter new];
-		dateFmt.dateFormat = @"dd.MM.yyyy";
 		phrases = [NSMutableDictionary dictionary];
 	}
 
@@ -40,7 +32,7 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 		return remembered;
 
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:wasOnline];
-	NSString *time = [timeFmt stringFromDate:date];
+	NSString *time = [TGDateUtils stringForFormat:@"HH:mm" date:date];
 	NSUInteger dayUnits = NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay;
 	NSDate *dateOnly = [cal dateFromComponents:[cal components:dayUnits fromDate:date]];
 	NSDate *nowOnly = [cal dateFromComponents:[cal components:dayUnits fromDate:now]];
@@ -52,9 +44,9 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 	else if (dayDelta == 1)
 		text = TGStr_LastSeen_YesterdayAt(time);
 	else if (dayDelta < 7)
-		text = TGStr_Presence_LastSeenOnWeekdayAt([dayFmt stringFromDate:date], time);
+		text = TGStr_Presence_LastSeenOnWeekdayAt([TGDateUtils stringForFormat:@"EEEE" date:date], time);
 	else
-		text = TGStr_Presence_LastSeenOnDateAt([dateFmt stringFromDate:date], time);
+		text = TGStr_Presence_LastSeenOnDateAt([TGDateUtils stringForFormat:@"dd.MM.yyyy" date:date], time);
 	phrases[@(wasOnline)] = text;
 	return text;
 }

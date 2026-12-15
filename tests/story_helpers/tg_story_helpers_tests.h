@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGStoryHelpersTestReadersTolerateEveryWireShape(void);
 TGTestOutcome TGStoryHelpersTestAgeTextIsEmptyWithoutADate(void);
 TGTestOutcome TGStoryHelpersTestPosterEntryCarriesEveryStoryId(void);
 TGTestOutcome TGStoryHelpersTestPosterEntryRefusesArchivedAndEmptyPosters(void);

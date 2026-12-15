@@ -1,12 +1,17 @@
 #import "tg_flatten_messages_tests.h"
 #import "TDFixtures.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../../src/Model/TGPublicForward.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "TDLib.h"
-#import "../../src/TDLibClient/TGMessagesDerivation.h"
+#import "../../src/Wire/Flatten/TGMessagesDerivation.h"
 #import <Foundation/Foundation.h>
+
+static NSDictionary *TGBriefOf(id raw) {
+	return TGMsgBrief([raw isKindOfClass:NSDictionary.class] ? [TDMessage objectWithJSON:raw] : nil);
+}
 
 static NSString *TGQuickReplyLabelForType(NSString *ctype) {
 	return ctype.length ? TGQuickReplyContentLabel(TDMessageContentKindForTypeName(ctype)) : @"";
@@ -24,7 +29,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"Hello there"})}),
 	});
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed message must flatten to a dictionary, not nil");
@@ -55,7 +60,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsPendingState(void) {
 		@"sending_state" : TDFixtureJSON(@"messageSendingStatePending", @{}),
 	};
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectTrue(&outcome, [flat[@"sendingState"] isEqualToString:@"pending"],
 			"messageSendingStatePending must map to the pending status");
@@ -79,8 +84,8 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsFailedStateWithCanRetryTrueAndFalse(
 		@"sending_state" : TDFixtureJSON(@"messageSendingStateFailed", @{ @"can_retry" : @NO}),
 	};
 
-	NSDictionary *flatRetryable = TGMsgBrief(retryable);
-	NSDictionary *flatNotRetryable = TGMsgBrief(notRetryable);
+	NSDictionary *flatRetryable = TGBriefOf(retryable);
+	NSDictionary *flatNotRetryable = TGBriefOf(notRetryable);
 
 	TGTestExpectTrue(&outcome, [flatRetryable[@"sendingState"] isEqualToString:@"failed"],
 			"messageSendingStateFailed must map to the failed status");
@@ -107,8 +112,8 @@ TGTestOutcome TGFlattenMessagesTestBriefFallsBackToCaptionWhenNoText(void) {
 		@"content" : TDFixtureJSON(@"messageSticker", @{}),
 	};
 
-	NSDictionary *flatWithCaption = TGMsgBrief(withCaption);
-	NSDictionary *flatWithNeither = TGMsgBrief(withNeither);
+	NSDictionary *flatWithCaption = TGBriefOf(withCaption);
+	NSDictionary *flatWithNeither = TGBriefOf(withNeither);
 
 	TGTestExpectTrue(&outcome, [flatWithCaption[@"text"] isEqualToString:@"A caption"],
 			"when content.text is absent, text must fall back to content.caption.text");
@@ -130,7 +135,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsChatSenderIdentity(void) {
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"sent as a channel identity"})}),
 	});
 
-	NSDictionary *flat = TGMsgBrief(message);
+	NSDictionary *flat = TGBriefOf(message);
 
 	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 0,
 		"a messageSenderChat must not collapse into a fake user id of the chat_id");
@@ -155,8 +160,8 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 		@"content" : TDFixtureJSON(@"messageText", @{}),
 	};
 
-	NSDictionary *flatUnderpriced = TGMsgBrief(underpriced);
-	NSDictionary *flatSent = TGMsgBrief(sent);
+	NSDictionary *flatUnderpriced = TGBriefOf(underpriced);
+	NSDictionary *flatSent = TGBriefOf(sent);
 
 	TGTestExpectEqualLongLong(&outcome, [flatUnderpriced[@"requiredPaidMessageStarCount"] longLongValue], 142,
 			"a failed message must surface the exact star count TDLib parsed from ALLOW_PAYMENT_REQUIRED_");
@@ -169,9 +174,9 @@ TGTestOutcome TGFlattenMessagesTestBriefExposesRequiredPaidMessageStarCountFromF
 TGTestOutcome TGFlattenMessagesTestBriefReturnsNilForNonDictionaryInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGMsgBrief(nil) == nil,
+	TGTestExpectTrue(&outcome, TGBriefOf(nil) == nil,
 			"a nil message must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGMsgBrief((NSDictionary *)@"not a dictionary") == nil,
+	TGTestExpectTrue(&outcome, TGBriefOf((NSDictionary *)@"not a dictionary") == nil,
 			"a non-dictionary message must flatten to nil, not crash");
 
 	return outcome;
@@ -714,11 +719,11 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 	};
 
 	TGTestExpectTrue(&outcome,
-			[TGMsgBrief(viewOnce)[@"text"] isEqualToString:@"Disappearing Photo"],
+			[TGBriefOf(viewOnce)[@"text"] isEqualToString:@"Disappearing Photo"],
 			"a brief of a photo meant to be seen once names the kind, and never repeats "
 			"the caption that was written to disappear with it");
 	TGTestExpectTrue(&outcome,
-			[TGMsgBrief(secret)[@"text"] isEqualToString:@"Disappearing Video"],
+			[TGBriefOf(secret)[@"text"] isEqualToString:@"Disappearing Video"],
 			"and the same holds for secret-chat media");
 
 	return outcome;
@@ -773,7 +778,7 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyReadsTheRealShape(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{@"text" : @"hello there"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[real]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:real]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 1,
 			"a quickReplyMessage has no chat_id, date or is_outgoing and must still reach the list");
@@ -804,7 +809,8 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 		@"content" : TDFixtureJSON(@"messageText", @{
 			@"text" : TDFixtureJSON(@"formattedText", @{ @"text" : @"two"})}),
 	});
-	NSArray *flat = TGFlattenQuickReplyMessages(@{@"messages" : @[editable, fixed]});
+	NSArray *flat = TGFlattenQuickReplyMessages(@[[TDQuickReplyMessage objectWithJSON:editable],
+		[TDQuickReplyMessage objectWithJSON:fixed]]);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"both quick reply messages must reach the list");
@@ -884,19 +890,19 @@ TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
 		],
 		@"next_offset" : @"next",
 	})];
-	NSArray *flat = TGFlattenPublicForwards(result);
+	NSArray<TGPublicForward *> *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
 			"a story repost is not a message, so only the two message forwards are listed");
-	TGTestExpectEqualLongLong(&outcome, [flat[0][@"chatId"] longLongValue], -1001234,
+	TGTestExpectEqualLongLong(&outcome, flat[0].chatId, -1001234,
 			"each forward names the public chat it was forwarded to");
-	TGTestExpectEqualInteger(&outcome, [flat[0][@"date"] integerValue], 1700000000,
+	TGTestExpectEqualInteger(&outcome, flat[0].date, 1700000000,
 			"and the date the forwarded copy was posted");
-	TGTestExpectEqualInteger(&outcome, [flat[0][@"views"] integerValue], 42,
+	TGTestExpectEqualInteger(&outcome, flat[0].views, 42,
 			"and the views the forwarded copy has");
-	TGTestExpectEqualLongLong(&outcome, [flat[1][@"chatId"] longLongValue], -1005678,
+	TGTestExpectEqualLongLong(&outcome, flat[1].chatId, -1005678,
 			"the order TDLib returned is kept");
-	TGTestExpectEqualInteger(&outcome, [flat[1][@"views"] integerValue], 0,
+	TGTestExpectEqualInteger(&outcome, flat[1].views, 0,
 			"a copy without interaction info has no views");
 
 	return outcome;
@@ -910,7 +916,7 @@ TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void) {
 		@"forwards" : @[ TDFixtureJSON(@"publicForwardMessage", @{ @"message" : [NSNull null]}) ],
 		@"next_offset" : @"",
 	})];
-	NSArray *flat = TGFlattenPublicForwards(result);
+	NSArray<TGPublicForward *> *flat = TGFlattenPublicForwards(result);
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 0,
 			"a forward with no message to show has no row to draw");

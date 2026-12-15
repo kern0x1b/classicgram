@@ -1,29 +1,18 @@
-#ifdef TG_DEMO
-#import "TGDemoSupport.h"
-#endif
+#import "TGFlavorHooks.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGContactsViewController.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGContactsProgressWindow.h"
-#import "TGFlatActionCell.h"
-#import "TGContactRowCell.h"
+#import "TGProgressHUD.h"
 #import "TGInviteFriendsViewController.h"
 #import "TGContactsService.h"
 #import "TGIcons.h"
-#import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
-#import "RootViewController.h"
-#import "UIView+SafeTint.h"
-#import "TGEmoji.h"
 #import <QuartzCore/QuartzCore.h>
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
-#import "TGAlertView.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 
 @implementation TGContactsViewController (Import)
@@ -34,8 +23,6 @@
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.importedCount = count;
-		strongSelf.importedCountKnown = YES;
 		[strongSelf reloadTableSoon];
 	}];
 }
@@ -102,7 +89,7 @@
 	if ([self phonebookAccessDenied])
 		return;
 
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book)
 		return;
 	self.importing = YES;
@@ -142,15 +129,8 @@
 	NSString *link = [self shareableLink];
 	if (!link.length) {
 		link = nil;
-		NSDictionary *me = [TGContactsService me];
-		NSDictionary *usernameBox = [me isKindOfClass:NSDictionary.class] ? me[@"usernames"] : nil;
-		NSArray *usernames = [usernameBox isKindOfClass:NSDictionary.class]
-			? usernameBox[@"active_usernames"]
-			: nil;
-		NSString *username = ([usernames isKindOfClass:NSArray.class] && usernames.count)
-			? usernames[0]
-			: nil;
-		if ([username isKindOfClass:NSString.class] && username.length)
+		NSString *username = [TGContactsService me].usernames.activeUsernames.firstObject;
+		if (username.length)
 			link = [NSString stringWithFormat:@"https://t.me/%@", username];
 	}
 	if (!link)
@@ -219,14 +199,7 @@
 }
 
 - (void)shareInviteLinkDirectly {
-#ifdef TG_DEMO
-	TGDemoRefuseOutwardAction();
-#else
-	UIActivityViewController *sheet = [[UIActivityViewController alloc]
-		initWithActivityItems:@[ [self inviteMessageText] ]
-		applicationActivities:nil];
-	[self presentViewController:sheet animated:YES completion:nil];
-#endif
+	TGOutwardShare(self, @[ [self inviteMessageText] ]);
 }
 
 - (void)inviteFriendsTapped {
@@ -237,18 +210,14 @@
 		[self shareInviteLinkDirectly];
 		return;
 	}
-#ifdef TG_DEMO
-	ABAddressBookRef book = NULL;
-#else
-	ABAddressBookRef book = ABAddressBookCreateWithOptions(NULL, NULL);
-#endif
+	ABAddressBookRef book = TGOutwardCreateAddressBook();
 	if (!book) {
 		[self shareInviteLinkDirectly];
 		return;
 	}
 	self.buildingInviteList = YES;
-	self.progress = [[TGContactsProgressWindow alloc] init];
-	[self.progress show];
+	self.progress = [TGProgressHUD showInView:self.tabBarController.view ?: self.navigationController.view
+									 blocking:YES];
 
 	__weak typeof(self) weakSelf = self;
 	ABAddressBookRequestAccessWithCompletion(book, ^(bool granted, CFErrorRef error) {

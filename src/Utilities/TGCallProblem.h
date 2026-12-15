@@ -4,6 +4,19 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class TDCallProblem;
 
-TDCallProblem *_Nullable TGCallProblemForName(NSString *_Nullable name);
+typedef NS_ENUM(NSInteger, TGCallProblemKind) {
+	TGCallProblemKindEcho,
+	TGCallProblemKindNoise,
+	TGCallProblemKindInterruptions,
+	TGCallProblemKindDistortedSpeech,
+	TGCallProblemKindSilentLocal,
+	TGCallProblemKindSilentRemote,
+	TGCallProblemKindDropped,
+	TGCallProblemKindDistortedVideo,
+	TGCallProblemKindPixelatedVideo,
+};
+
+TDCallProblem *TGCallProblemForKind(TGCallProblemKind kind);
+NSString *TGCallProblemName(TGCallProblemKind kind);
 
 NS_ASSUME_NONNULL_END

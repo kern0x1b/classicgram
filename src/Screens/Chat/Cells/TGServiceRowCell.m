@@ -1,9 +1,11 @@
 #import "TGServiceRowCell.h"
+#import "TGEmojiLabel.h"
+#import "TGEmoji.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 
-extern UIColor *TGSystemPlateColour(void);
+#import "TGChatStyle.h"
 
 @interface TGServiceRowCell ()
 

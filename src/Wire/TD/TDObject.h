@@ -9,10 +9,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL isUnknown;
 
 + (nullable instancetype)objectWithJSON:(nullable id)json;
-+ (BOOL)isAbstract;
++ (nullable NSString *)tdTypeName;
 
 - (instancetype)initWithJSON:(NSDictionary *)json;
-- (instancetype)initWithUnknownJSON:(NSDictionary *)json;
 - (NSDictionary *)jsonRepresentation;
 
 @end

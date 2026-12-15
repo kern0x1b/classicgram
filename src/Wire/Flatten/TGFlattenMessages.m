@@ -1,13 +1,16 @@
 #import "TGFlattenMessages.h"
 #import "TGDecodeFault.h"
 #import "TDObject+Decode.h"
+#import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TDRuntime.h"
 #import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import "TGFlattenContext.h"
+#import "TGPublicForward.h"
 #import "TGMessagesDerivation.h"
 #import "TGMessagePresentation.h"
 #import <math.h>
@@ -78,50 +81,36 @@ BOOL TGMsgCanReactTo(TDAvailableReactions *reactions) {
 	return reactions.topReactions.count || reactions.recentReactions.count || reactions.popularReactions.count;
 }
 
-NSDictionary *TGMsgBrief(NSDictionary *m) {
-	if (![m isKindOfClass:NSDictionary.class])
+NSDictionary *TGMsgBrief(TDMessage *typedMessage) {
+	if (!typedMessage)
 		return nil;
 
-	TDMessageContent *typedContent = [TDMessageContent decodeJSON:TGFlattenDictOf(m)[@"content"] source:TGDecodeSourceUpdate];
+	TDMessageContent *typedContent = typedMessage.content;
 
 	NSString *text = @"";
-	if (TGMessageDisappears(m))
+	if (TGMessageDisappearsTyped(typedMessage))
 		text = TGDisappearingMediaLabel(typedContent) ?: @"";
 	else
 		text = TGMessageContentText(typedContent).text ?: TGMessageContentCaption(typedContent).text ?: @"";
 
-	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sending_state"]
+	TDMessageSendingState *sendingState = typedMessage.sendingState;
+	TDMessageSendingStateFailed *failed = [sendingState isKindOfClass:TDMessageSendingStateFailed.class]
+		? (TDMessageSendingStateFailed *)sendingState
 		: nil;
-	NSString *sendingStateType = [TGFlattenDictOf(sendingState)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(sendingState)[@"@type"]
-		: @"";
-	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(sendingStateType);
 	NSString *sendingStatus = @"sent";
-	if (sendingKind == TDMessageSendingStateKindMessageSendingStatePending)
+	if (sendingState.kind == TDMessageSendingStateKindMessageSendingStatePending)
 		sendingStatus = @"pending";
-	else if (sendingKind == TDMessageSendingStateKindMessageSendingStateFailed)
+	else if (failed)
 		sendingStatus = @"failed";
-	BOOL canRetry = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"can_retry"]);
-	BOOL needAnotherReplyQuote = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_another_reply_quote"]);
-	BOOL needDropReply = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
-		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_drop_reply"]);
-	int64_t requiredPaidMessageStarCount = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed
-		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
-		: 0;
-
-	TDMessage *typedMessage = [TDMessage decodeJSON:m source:TGDecodeSourceUpdate];
 	return @{
 		@"text" : text,
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
-		@"canRetry" : @(canRetry),
-		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
-		@"needDropReply" : @(needDropReply),
-		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
-		@"sendErrorMessage" : TGSendFailureMessage([TDMessageSendingState decodeJSON:sendingState source:TGDecodeSourceUpdate], NO) ?: @"",
+		@"canRetry" : @(failed.canRetry),
+		@"needAnotherReplyQuote" : @(failed.needAnotherReplyQuote),
+		@"needDropReply" : @(failed.needDropReply),
+		@"requiredPaidMessageStarCount" : @(failed.requiredPaidMessageStarCount),
+		@"sendErrorMessage" : TGSendFailureMessage(sendingState, NO) ?: @"",
 	};
 }
 
@@ -178,32 +167,27 @@ int64_t TGPollVoterId(TDPollVoter *voter) {
 	return 0;
 }
 
-NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
-	NSMutableArray *out = [NSMutableArray array];
+NSArray<TGPublicForward *> *TGFlattenPublicForwards(TDPublicForwards *result) {
+	NSMutableArray<TGPublicForward *> *out = [NSMutableArray array];
 	for (TDPublicForward *forward in result.forwards) {
 		if (forward.kind != TDPublicForwardKindPublicForwardMessage)
 			continue;
 		TDMessage *message = ((TDPublicForwardMessage *)forward).message;
 		if (!message)
 			continue;
-		[out addObject:@{@"chatId" : @(message.chatId),
-			@"date" : @(message.date),
-			@"views" : @(message.interactionInfo.viewCount)}];
+		[out addObject:[TGPublicForward forwardWithChatId:message.chatId
+													 date:message.date
+													views:message.interactionInfo.viewCount
+													title:nil]];
 	}
 	return out;
 }
 
 static NSString *const TGQuickReplyEntryKey = @"quickReply";
 
-NSArray *TGFlattenQuickReplyMessages(NSDictionary *result) {
+NSArray *TGFlattenQuickReplyMessages(NSArray<TDQuickReplyMessage *> *messages) {
 	NSMutableArray *out = [NSMutableArray array];
-	NSArray *messages = result[@"messages"];
-	if (![messages isKindOfClass:NSArray.class])
-		return out;
-	for (NSDictionary *m in messages) {
-		TDQuickReplyMessage *typed = [TDQuickReplyMessage decodeJSON:m source:TGDecodeSourceUpdate];
-		if (!typed)
-			continue;
+	for (TDQuickReplyMessage *typed in messages) {
 		TDMessageContent *content = typed.content;
 		TDMessageSendingStateFailed *failure = typed.sendingState.kind == TDMessageSendingStateKindMessageSendingStateFailed
 			? (TDMessageSendingStateFailed *)typed.sendingState

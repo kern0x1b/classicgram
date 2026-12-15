@@ -38,13 +38,13 @@
 
 - (void)loadWithCompletion:(void (^)(NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self.handler loadModelsWithCompletion:^(NSArray *models, NSError *error) {
+	[self.handler loadModelsWithCompletion:^({{name}}Models *container, NSError *error) {
 		{{name}}ListBridge *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
 		strongSelf.loadFailed = error != nil;
-		strongSelf.models = error ? nil : models;
+		strongSelf.models = error ? nil : container.models;
 		completion(error);
 	}];
 }

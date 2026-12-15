@@ -1,8 +1,11 @@
 #import "TGPasswordCheckOutcome.h"
+#import "TGActionSheet.h"
+#import "TGPrivacySettings.h"
 #import "TGAlertView.h"
 #import "TGPrivacyViewController.h"
 #import "TGNetworkDerivation.h"
 #import "TGPrivacyListBridge.h"
+#import "TGPrivacyModels.h"
 #import "TGPrivacyRowModel.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Privacy.h"
@@ -64,21 +67,23 @@
 	[self reload];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGPrivacyModels *container, NSError *error))completion {
 	[self reload];
-	completion([self buildRowModels], nil);
+	TGPrivacyModels *container = [[TGPrivacyModels alloc] init];
+	container.models = [self buildRowModels];
+	completion(container, nil);
 }
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	self.sensitiveOn = [TGPrivacyService ignoresSensitiveContentRestrictions];
-	for (NSString *setting in [TGClient privacySettingNames]) {
+	for (NSString *setting in [TGPrivacySettings privacySettingNames]) {
 		[TGPrivacyService privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf || error)
 				return;
-			if (rule.value)
-				strongSelf.ruleValues[setting] = rule.value;
+			if (rule.value != TGPrivacyBaseValueUnknown)
+				strongSelf.ruleValues[setting] = @(rule.value);
 			else
 				[strongSelf.ruleValues removeObjectForKey:setting];
 			[strongSelf updateRows];
@@ -137,24 +142,28 @@
 }
 
 - (NSArray *)settings {
-	return [TGClient privacySettingNames] ?: [NSArray array];
+	return [TGPrivacySettings privacySettingNames] ?: [NSArray array];
 }
 
-- (NSString *)shortTitleForValue:(NSString *)value {
-	if (!value.length)
+- (NSString *)shortTitleForValue:(NSNumber *)value {
+	if (!value)
 		return @"...";
-	if ([value isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([value isEqualToString:@"nobody"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
+	switch ((TGPrivacyBaseValue)value.integerValue) {
+		case TGPrivacyBaseValueContacts:
+			return TGStr_PrivacySettings_LastSeenContacts();
+		case TGPrivacyBaseValueNobody:
+			return TGStr_PrivacySettings_LastSeenNobody();
+		case TGPrivacyBaseValueEverybody:
+		case TGPrivacyBaseValueUnknown:
+			return TGStr_PrivacySettings_LastSeenEverybody();
+	}
 }
 
 - (NSArray *)buildRowModels {
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSString *setting in self.settings) {
 		[models addObject:[TGPrivacyRowModel ruleWithSetting:setting
-													   title:[TGClient titleForPrivacySetting:setting]
+													   title:[TGPrivacySettings titleForPrivacySetting:setting]
 													  detail:[self shortTitleForValue:self.ruleValues[setting]]]];
 	}
 	NSInteger newChatsCurrent = (self.newChatsLoaded && self.newChatsFromEverybody) ? 1 : 0;
@@ -317,7 +326,7 @@
 			TGPrivacyComplain(TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
 			return;
 		}
-		[TGClient shared].ignoresSensitiveContentRestrictions = on;
+		[TGPrivacyService setIgnoresSensitiveContentRestrictions:on];
 	}];
 }
 
@@ -325,15 +334,13 @@
 
 - (void)confirmAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
-													message:TGStr_DeleteAccount_ConfirmationAlertText()
-											  cancelButtonTitle:TGStr_Common_Cancel()
-													okButtonTitle:TGStr_Common_Delete()
-												 completionBlock:^(bool okButtonPressed) {
-													 if (okButtonPressed)
-														 [weakSelf beginAccountDeletion];
-												 }];
-	[alert show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_DeleteAccount_ConfirmationAlertText()
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:[self rectForRowWithIdentifier:@"section4_row2"] inView:self.tableView
+									completion:^{
+										[weakSelf beginAccountDeletion];
+									}
+									 cancelled:nil];
 }
 
 - (void)beginAccountDeletion {

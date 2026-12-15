@@ -1,8 +1,8 @@
 #import "TGActionSheet.h"
+#import "TGSettingsErrorAlert.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGFolderSupport.h"
-#import "TGSnackbar.h"
 #import "TGFolderLinksNotice.h"
 #import "TGFriendlyError.h"
 #import "TGFolderEditorInternal.h"
@@ -30,7 +30,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		NSString *notice = TGFolderLinksNoticeText(error != nil, strongSelf.inviteLinks.count);
 		if (notice.length) {
-			[TGSnackbar showInView:strongSelf.view text:notice seconds:3 onCommit:nil];
+			TGSettingsShowErrorAlert(TGStr_Settings_Error_LinksTitle(), nil);
 			[strongSelf refreshScreen];
 			return;
 		}
@@ -75,7 +75,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_OpenLink()];
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
@@ -112,13 +112,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	[TGFolderService createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
 									  completion:^(TDChatFolderInviteLink *link, TDError *error) {
 										  if (error || !link) {
-											  TGAlertView *alert = [[TGAlertView alloc]
-													  initWithTitle:TGStr_FolderLinkScreen_Title()
-															message:TGStr_ChatListFilter_CreateLinkUnknownError()
-													  cancelButtonTitle:TGStr_Common_OK()
-															okButtonTitle:nil
-													  completionBlock:nil];
-											  [alert show];
+											  [[[TGAlertView alloc] initWithTitle:TGStr_Error_Folder_CreateLink() message:TGStr_ChatListFilter_CreateLinkUnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  return;
 										  }
 										  TGFolderEditorViewController *strongSelf = weakSelf;
@@ -172,7 +166,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGFolderSupport showFolderErrorAlert:error];
+			[TGFolderSupport showFolderError:error title:TGStr_Error_Folder_OpenLink()];
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
@@ -201,13 +195,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 						  chatIds:chatIds
 					   completion:^(TDChatFolderInviteLink *updated, TDError *error) {
 						   if (error || !updated) {
-							   TGAlertView *alert = [[TGAlertView alloc]
-									   initWithTitle:TGStr_FolderLinkScreen_Title()
-												message:TGStr_Login_UnknownError()
-									  cancelButtonTitle:TGStr_Common_OK()
-										okButtonTitle:nil
-									  completionBlock:nil];
-							   [alert show];
+							   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Folder_ChangeLink() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 							   return;
 						   }
 						   [weakSelf loadInviteLinks];
@@ -222,13 +210,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 							 if (!strongSelf)
 								 return;
 							 if (error) {
-								 TGAlertView *alert = [[TGAlertView alloc]
-										 initWithTitle:TGStr_FolderLinkScreen_Title()
-											   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-									 cancelButtonTitle:TGStr_Common_OK()
-										okButtonTitle:nil
-									  completionBlock:nil];
-								 [alert show];
+								 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Folder_DeleteLink() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 								 return;
 							 }
 							 [strongSelf.inviteLinks removeObject:link];

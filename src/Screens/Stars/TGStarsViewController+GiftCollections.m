@@ -72,7 +72,7 @@
 	host.moreAvailable = holder.moreAvailable;
 	host.loadMoreBlock = holder.loadMoreBlock;
 	host.emptyText = holder.emptyText.length ? holder.emptyText : self.emptyText;
-	[host.tableView reloadData];
+	[host refreshIfLoaded];
 	if (tab.hasScrollOffset)
 		[host.tableView setContentOffset:tab.scrollOffset animated:NO];
 	else
@@ -150,8 +150,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts)
@@ -180,7 +179,8 @@
 				}
 				[innerSelf showSheetForCollectionGift:gift
 										 collectionId:collectionId
-										   allGiftIds:allGiftIds];
+										   allGiftIds:allGiftIds
+											   anchor:[strongList.tableView convertRect:strongList.selectedRowRect toView:[innerSelf sheetHostView]]];
 			});
 			[strongList appendRow:row];
 		}
@@ -203,73 +203,74 @@
 
 - (void)showSheetForCollectionGift:(TDReceivedGift *)gift
 					  collectionId:(int32_t)collectionId
-						allGiftIds:(NSArray *)allGiftIds {
+						allGiftIds:(NSArray *)allGiftIds
+							anchor:(CGRect)anchor {
 	NSString *giftId = gift.receivedGiftId;
 	TDUpgradedGift *unique = TGStarsReceivedUpgradedGift(gift);
 	NSString *title = unique.title.length ? unique.title : TGStr_Gift_View_Title();
 	BOOL canMoveToTop = allGiftIds.count > 1 && ![allGiftIds.firstObject isEqual:giftId];
+	__weak typeof(self) weakSelf = self;
 	TGActionSheetAction *detailsAction =
-		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stars_GiftDetails() action:@"details"];
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stars_GiftDetails() action:nil];
+	detailsAction.handler = ^{
+		typeof(self) strongSelf = weakSelf;
+		strongSelf.currentActionSheet = nil;
+		[strongSelf pushGiftDetails:gift channelGift:NO];
+	};
 	NSMutableArray *actions = [NSMutableArray arrayWithObject:detailsAction];
 	if (canMoveToTop) {
 		TGActionSheetAction *moveToTopAction =
-			[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_Pin() action:@"moveToTop"];
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_Pin() action:nil];
+		moveToTopAction.handler = ^{
+			typeof(self) strongSelf = weakSelf;
+			strongSelf.currentActionSheet = nil;
+			NSMutableArray *reordered = [NSMutableArray arrayWithObject:giftId];
+			for (NSString *otherId in allGiftIds) {
+				if (![otherId isEqual:giftId])
+					[reordered addObject:otherId];
+			}
+			[TGStarGiftService reorderGiftIds:reordered
+						   inCollectionWithId:collectionId
+								   completion:^(__unused TDGiftCollection *updated, TDError *error) {
+									   typeof(self) innerSelf = weakSelf;
+									   if (innerSelf)
+										   [innerSelf finishSimpleAction:error == nil
+															 failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftsCouldNotBeReordered())];
+								   }];
+		};
 		[actions addObject:moveToTopAction];
 	}
 	TGActionSheetAction *removeAction =
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_RemoveFromCollection()
-											action:@"remove"
+											action:nil
 											  type:TGActionSheetActionTypeDestructive];
+	removeAction.handler = ^{
+		typeof(self) strongSelf = weakSelf;
+		strongSelf.currentActionSheet = nil;
+		[TGStarGiftService removeGiftIds:@[ giftId ]
+				fromCollectionWithId:collectionId
+						  completion:^(__unused TDGiftCollection *updated, TDError *error) {
+							  typeof(self) innerSelf = weakSelf;
+							  if (innerSelf)
+								  [innerSelf finishSimpleAction:error == nil
+														failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeRemoved())];
+						  }];
+	};
 	[actions addObject:removeAction];
 	TGActionSheetAction *cancelAction =
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
-											action:@"cancel"
+											action:nil
 											  type:TGActionSheetActionTypeCancel];
+	cancelAction.handler = ^{
+		weakSelf.currentActionSheet = nil;
+	};
 	[actions addObject:cancelAction];
-	__weak typeof(self) weakSelf = self;
 	self.currentActionSheet = [[TGActionSheet alloc]
 		initWithTitle:title
 			  actions:actions
-		  actionBlock:^(__unused id target, NSString *action) {
-			  typeof(self) strongSelf = weakSelf;
-			  if (!strongSelf)
-				  return;
-			  strongSelf.currentActionSheet = nil;
-			  if ([action isEqualToString:@"details"]) {
-				  [strongSelf pushGiftDetails:gift channelGift:NO];
-				  return;
-			  }
-			  if ([action isEqualToString:@"moveToTop"]) {
-				  NSMutableArray *reordered = [NSMutableArray arrayWithObject:giftId];
-				  for (NSString *otherId in allGiftIds) {
-					  if (![otherId isEqual:giftId])
-						  [reordered addObject:otherId];
-				  }
-				  [TGStarGiftService reorderGiftIds:reordered
-								 inCollectionWithId:collectionId
-										 completion:^(__unused TDGiftCollection *updated, TDError *error) {
-											 typeof(self) innerSelf = weakSelf;
-											 if (innerSelf)
-												 [innerSelf finishSimpleAction:error == nil
-																	   failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftsCouldNotBeReordered())];
-										 }];
-				  return;
-			  }
-			  if (![action isEqualToString:@"remove"])
-				  return;
-			  [TGStarGiftService removeGiftIds:@[ giftId ]
-					  fromCollectionWithId:collectionId
-								completion:^(__unused TDGiftCollection *updated, TDError *error) {
-									typeof(self) innerSelf = weakSelf;
-									if (innerSelf)
-										[innerSelf finishSimpleAction:error == nil
-															  failure:TGFriendlyErrorText(error.message, TGStr_Stars_TheGiftCouldNotBeRemoved())];
-								}];
-		  }
-			   target:self];
-	UIView *presentationHost = [self sheetHostView];
-	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(presentationHost.bounds), CGRectGetMidY(presentationHost.bounds), 1, 1)
-									   inView:presentationHost];
+		  actionBlock:nil
+			   target:nil];
+	[self.currentActionSheet tg_showFromRect:anchor inView:[self sheetHostView]];
 }
 
 - (void)pushGiftPickerForCollection:(int32_t)collectionId {
@@ -296,8 +297,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (error != nil) {
-			[strongList finishLoadingWithMore:NO];
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		for (TDReceivedGift *gift in result.gifts) {
@@ -371,7 +371,6 @@
 								if (!innerSelf || !strongController)
 									return;
 								strongController.busy = YES;
-								[strongController.tableView reloadData];
 								[TGStarGiftService renameGiftCollectionWithId:collectionId
 																		 name:text
 																   completion:^(__unused TDGiftCollection *renamed, TDError *error) {
@@ -500,7 +499,7 @@
 								   if (!innerSelf || !createList)
 									   return;
 								   createList.loading = YES;
-								   [createList.tableView reloadData];
+								   [createList refreshIfLoaded];
 								   [TGStarGiftService createGiftCollectionWithName:text
 																		completion:^(__unused TDGiftCollection *created, TDError *createError) {
 																			typeof(self) doneSelf = weakSelf;
@@ -528,8 +527,10 @@
 		if (!strongSelf || !strongList)
 			return;
 		[strongList.rows removeAllObjects];
-		if (error != nil)
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		if (error != nil) {
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		NSArray<TDGiftCollection *> *all = result.collections;
 		for (TDGiftCollection *collection in all) {
 			NSString *name = collection.name.length ? collection.name : TGStr_Stars_Collection();
@@ -569,8 +570,10 @@
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
-		if (error != nil)
-			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		if (error != nil) {
+			[strongList finishLoadingWithFailure:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
 		for (TDGiftCollection *collection in result.collections) {
 			int32_t collectionId = collection.identifier;
 			NSString *name = collection.name.length ? collection.name : TGStr_Stars_Collection();

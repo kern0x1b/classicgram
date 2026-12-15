@@ -46,6 +46,10 @@ static BOOL TGDecodeFaultCountIsPersisted(NSUInteger count) {
 
 @end
 
+@interface TGDecodeFaultRecord ()
+- (instancetype)initWithTypeName:(NSString *)typeName source:(TGDecodeSource)source reason:(NSString *)reason date:(NSDate *)date;
+@end
+
 @implementation TGDecodeFaultRecord
 
 - (instancetype)initWithTypeName:(NSString *)typeName source:(TGDecodeSource)source reason:(NSString *)reason date:(NSDate *)date {

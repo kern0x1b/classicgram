@@ -1,4 +1,6 @@
 #import "TGClient+ChatManagement.h"
+#import "TGOpenTiming.h"
+#import "TGReactionChips.h"
 #import "TGNotificationCatalog.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
@@ -10,9 +12,7 @@
 #import "TGReplySwipeRecognizer.h"
 #import "TGMessageInfoViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGMessageModel.h"
 #import "TGFlattenTranslationAnswer.h"
-#import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"
 #import "TGChatLayoutBridge.h"
@@ -22,26 +22,20 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
-#import "TGChatComposerState.h"
-#import "TGLiveLocationMessageIdRemap.h"
+#import "TGLiveLocationService.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGMessageIndex.h"
 #import "TGClient+Notifications.h"
 #import "TGClient.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+SavedMessages.h"
-#import "AppDelegate.h"
 #import "TGTheme.h"
 #import "TGPreferenceFlags.h"
 #import "TGIcons.h"
 #import "TGForwardPicker.h"
 #import "TGVoiceRecorder.h"
-#import "TGPollComposerViewController.h"
 #import "TGMosaicLayout.h"
-#import "TGEmoji.h"
 #import "TGRichText.h"
-#import "TGCustomEmojiCache.h"
-#import "TGLazyFramework.h"
 #import "TGDiskCache.h"
 #import "TGByteFormat.h"
 #import <AddressBookUI/AddressBookUI.h>
@@ -53,13 +47,10 @@
 #import <AVFoundation/AVFoundation.h>
 #import <EventKit/EventKit.h>
 #import <EventKitUI/EventKitUI.h>
-#import "TGVoiceDecoder.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
 #import "UIImage+WebP.h"
 #import "TGLottieView.h"
-#import "UIView+SafeTint.h"
-#import "TGPopupMenu.h"
 #import "TGSnackbar.h"
 #import "TGReactionPickerView.h"
 #import "TGMessageActionsSheet.h"
@@ -74,225 +65,13 @@
 #import "TGScheduledMessagesViewController.h"
 #import "TGAssetPicker.h"
 #import <ImageIO/ImageIO.h>
-#import "TGImageDecode.h"
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TGDayCalendarView.h"
-#import "TGPlateMetrics.h"
 #import "TGImageRender.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
-
-const NSTimeInterval kDeferredActionDelay = 1.0;
-const NSTimeInterval kTranscriptFallbackDelay = 30.0;
-const CGFloat kInputHeight = 43.0f;
-const CGFloat kFloatingButtonSide = 36.0f;
-const CGFloat kFloatingButtonGap = 7.0f;
-const CGFloat kComposeBannerHeight = 28.0f;
-const NSInteger kPinnedBannerHighlightTag = 991;
-const NSInteger kPinnedBannerCaptionTag = 992;
-const NSInteger kPinnedBannerBodyTag = 993;
-static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
-	NSMutableSet *transcriptsPending, NSNumber *messageId, TGMessagePresentation *message) {
-	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(message.message);
-	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
-		NSString *text = TGTranscriptText(transcript);
-		transcripts[messageId] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
-		[transcriptsPending removeObject:messageId];
-		return;
-	}
-	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultPending) {
-		NSString *partial = TGTranscriptText(transcript);
-		if (partial.length && ![transcripts[messageId] isEqualToString:partial])
-			transcripts[messageId] = partial;
-		return;
-	}
-	[transcripts removeObjectForKey:messageId];
-}
-
-const CGFloat kBubbleTailOverhang = 6.0f;
-const CGFloat kBubbleTailCap = 12.0f;
-const CGFloat kRetinaPixel = 0.5f;
-const CGFloat kBubbleMinW = 40.0f;
-const CGFloat kBubbleMinH = 31.0f;
-const CGFloat kBubbleMaxW = 244.0f;
-const CGFloat kBubbleReferenceWidth = 320.0f;
-const CGFloat kBubbleBudgetAtReference = 250.0f;
-const CGFloat kBubbleOutgoingTrim = 12.0f;
-const CGFloat kBubbleAvatarTrim = 40.0f;
-const CGFloat kPadH = 10.0f;
-const CGFloat kAvatarSide = 38.0f;
-const CGFloat kSenderAvatarRadius = kAvatarSide * 0.12f;
-const CGFloat kPadV = 5.0f;
-const CGFloat kForwardJumpSide = 24.0f;
-const CGFloat kForwardJumpGap = 4.0f;
-
-BOOL TGChatIsPad(void) {
-	static BOOL pad = NO;
-	static BOOL known = NO;
-	if (!known) {
-		known = YES;
-		pad = (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad);
-	}
-	return pad;
-}
-
-CGFloat TGMessageBaseFontSize(void) {
-	CGFloat size = [TGTheme shared].messageFontSize;
-	return size > 0 ? size : 16.0f;
-}
-
-UIColor *TGMessageBodyColour(void) {
-	static UIColor *colour = nil;
-	if (!colour)
-		colour = [UIColor colorWithRed:20 / 255.0f green:22 / 255.0f
-								  blue:23 / 255.0f
-								 alpha:1.0f];
-	return colour;
-}
-
-NSString *TGFoldLineBreaks(NSString *text) {
-	if ([text rangeOfString:@"\n"].location == NSNotFound)
-		return text;
-	NSArray *pieces = [text componentsSeparatedByCharactersInSet:
-			[NSCharacterSet newlineCharacterSet]];
-	NSMutableArray *kept = [NSMutableArray array];
-	for (NSString *piece in pieces) {
-		NSString *trimmed = [piece stringByTrimmingCharactersInSet:
-				[NSCharacterSet whitespaceCharacterSet]];
-		if (trimmed.length)
-			[kept addObject:trimmed];
-	}
-	return [kept componentsJoinedByString:@" "];
-}
-
-UIColor *TGMessageLinkColour(void) {
-	static UIColor *colour = nil;
-	if (!colour)
-		colour = [UIColor colorWithRed:0x00 / 255.0f green:0x4b / 255.0f
-								  blue:0xad / 255.0f
-								 alpha:1.0f];
-	return colour;
-}
-const CGFloat kImageMax = 200.0f;
-const NSUInteger kPictureMemoryBudget = 5 * 1024 * 1024;
-const NSUInteger kMaxLivePictures = 12;
-const CGFloat kDayRowHeight = 27.0f;
-const CGFloat kUnreadRowHeight = 34.0f;
-const NSInteger kHistoryPageLimit = 60;
-const CGFloat kOlderHistoryTriggerOffset = 400.0f;
-const NSInteger kUnreadContextRows = 12;
-const NSInteger kRestoreContextRows = 25;
-const NSInteger kUnreadSlack = 4;
-const NSInteger kDayJumpContextRows = 12;
-const CGFloat kSystemPlateHeight = 21.0f;
-
-UIColor *TGSystemPlateColour(void) {
-	static UIColor *colour = nil;
-	if (!colour)
-		colour = [UIColor colorWithRed:70 / 255.0f green:99 / 255.0f
-								  blue:126 / 255.0f
-								 alpha:0.4f];
-	return colour;
-}
-
-UIImage *TGUnreadDividerImage(void) {
-	static UIImage *image = nil;
-	static BOOL looked = NO;
-	if (!looked) {
-		looked = YES;
-		UIImage *raw = [UIImage imageNamed:@"ConversationNewMessagesDivider"];
-		if (raw)
-			image = [raw stretchableImageWithLeftCapWidth:1 topCapHeight:0];
-	}
-	return image;
-}
-
-UIImage *TGUnreadArrowImage(void) {
-	static UIImage *image = nil;
-	if (image)
-		return image;
-	CGSize size = CGSizeMake(11, 8);
-	image = TGRenderImage(size, NO, 0.0f, ^{
-		CGContextRef ctx = UIGraphicsGetCurrentContext();
-		CGContextSetLineWidth(ctx, 2.0f);
-		CGContextSetLineCap(ctx, kCGLineCapRound);
-		CGContextSetLineJoin(ctx, kCGLineJoinRound);
-		CGContextSetRGBStrokeColor(ctx, 140 / 255.0f, 162 / 255.0f, 182 / 255.0f, 1.0f);
-		CGContextMoveToPoint(ctx, 1.5f, 1.5f);
-		CGContextAddLineToPoint(ctx, 5.5f, 6.0f);
-		CGContextAddLineToPoint(ctx, 9.5f, 1.5f);
-		CGContextStrokePath(ctx);
-	});
-	return image;
-}
-
-const CGFloat kAudioPairHeight = 40.0f;
-const CGFloat kAudioClockGap = 10.0f;
-const CGFloat kAudioCoverDisc = 32.0f;
-const CGFloat kVoiceDiscSide = 36.0f;
-
-const CGFloat kAlbumGap = 2.0f;
-const CGFloat kMosaicMinTileSide = 68.0f;
-
-const CGFloat kPollRow = 30.0f;
-const CGFloat kChecklistRow = 26.0f;
-const NSInteger kRichMessageCardTag = 0x9012;
-const CGFloat kFileCellPairHeight = 38.0f;
-const CGFloat kSignatureHeight = 14.0f;
-const CGFloat kSignatureTopGap = 2.0f;
-const CGFloat kChipsBubbleTopPad = 4.0f;
-const CGFloat kChipsBubbleBottomPad = 6.0f;
-const CGFloat kChipsBareTopPad = 6.0f;
-const CGFloat kChipsBareBottomPad = 2.0f;
-const NSUInteger kLargeEmojiTextLimit = 64;
-
-const CGFloat kMapCardW = 220.0f;
-const CGFloat kMapCardH = 130.0f;
-
-UIImage *TGImageDrawnAtPointSize(UIImage *source, CGSize points) {
-	if (!source || points.width < 1 || points.height < 1)
-		return source;
-	CGFloat screen = [UIScreen mainScreen].scale;
-	if (source.size.width * source.scale <= points.width * screen &&
-		source.size.height * source.scale <= points.height * screen)
-		return source;
-	UIImage *smaller = TGRenderImage(points, NO, 0.0f, ^{
-		[source drawInRect:CGRectMake(0, 0, points.width, points.height)];
-	});
-	return smaller ?: source;
-}
-
-BOOL TGTextIsRightToLeft(NSString *text) {
-	NSInteger length = text.length;
-	for (NSInteger i = 0; i < length; i++) {
-		unichar c = [text characterAtIndex:i];
-		if (c >= 0xD800 && c <= 0xDBFF) {
-			i++;
-			continue;
-		}
-		if ((c >= 0x0590 && c <= 0x08FF) ||
-			(c >= 0xFB1D && c <= 0xFDFF) ||
-			(c >= 0xFE70 && c <= 0xFEFF))
-			return YES;
-		if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-			(c >= 0x00C0 && c <= 0x058F) ||
-			(c >= 0x0900 && c <= 0x1FFF) ||
-			(c >= 0x2C00 && c <= 0xD7FF) ||
-			(c >= 0xF900 && c <= 0xFB17))
-			return NO;
-	}
-	return NO;
-}
-
-#pragma mark - bubble cell
-
-NSString *TGFormatByteCount(long long bytes) {
-	if (bytes <= 0)
-		return @"";
-	return TGMediaFormatBytes(bytes);
-}
 
 #pragma mark - controller
 
@@ -345,7 +124,6 @@ NSString *TGFormatByteCount(long long bytes) {
 	self.stickerOutlineImages = [NSMutableDictionary dictionary];
 	self.stickerOutlinesRequested = [NSMutableSet set];
 	self.maps = [NSMutableDictionary dictionary];
-	self.mapsRequested = [NSMutableSet set];
 	self.quotes = [NSMutableDictionary dictionary];
 	self.quotesRequested = [NSMutableSet set];
 	self.quotesMissing = [NSMutableSet set];
@@ -607,274 +385,31 @@ NSString *TGFormatByteCount(long long bytes) {
 	[self installMessageHandler];
 	[self installAnimatedEmojiHandler];
 	[self installPollHandler];
-	[TGAssetPicker warmAvailability];
 	[[TGMusicPlayer shared] chatOpened:self.chatId];
 	[TGChatService openChat:self.chatId];
 	[self updateBackButtonUnreadBadge];
 	if (TGChatIsPad() && self.masterRevealItem &&
 		self.navigationItem.leftBarButtonItem != self.masterRevealItem)
 		self.navigationItem.leftBarButtonItem = self.masterRevealItem;
-	if (self.liveLocationMessageId && [self.locationMode isEqualToString:@"tracking"])
-		[self.locationManager startUpdatingLocation];
-	[self refreshLiveLocationTimerState];
+	[self installLiveLocationHandlers];
+	[self refreshLiveLocationCountdownWatch];
 	if (self.hasCompletedInitialAppear)
 		[self refreshCommentThreadStateIfStale];
 	self.hasCompletedInitialAppear = YES;
 }
 
-- (void)installPollHandler {
-	if (self.pollObserverToken)
+- (void)installLiveLocationHandlers {
+	if (self.liveLocationDidChangeObserverToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.pollObserverToken = [TGPollDidChange
-		observeOnMainQueue:^(TGPollDidChangePayload *payload) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		NSIndexSet *changed = nil;
-		NSArray *merged = TGMessagesWithUpdatedPoll(strongSelf.messages,
-				payload.poll, &changed);
-		if (!changed.count)
-			return;
-		strongSelf.messages = [merged mutableCopy];
-		[changed enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
-			(void)stop;
-			TGMessagePresentation *message = strongSelf.messages[index];
-			[strongSelf tg_invalidateLayoutForMessageId:message.message.identifier];
-		}];
-		[strongSelf.table reloadData];
+	self.liveLocationDidChangeObserverToken = [TGLiveLocationDidChange observeOnMainQueue:^{
+		[weakSelf liveLocationDidChange];
 	}];
-}
-
-- (void)installMessageHandler {
-	if (self.messageObserverToken)
-		return;
-	__weak typeof(self) weakSelf = self;
-	self.messageObserverToken = [TGMessageDidChange
-		observeOnMainQueue:^(TGMessageDidChangePayload *payload) {
+	self.liveLocationShareFailedObserverToken = [TGLiveLocationShareFailed observeOnMainQueue:^(TGLiveLocationShareFailedPayload *payload) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || payload.chatId != strongSelf.chatId)
-			return;
-		TGMessagePresentation *message = payload.message;
-		int64_t deletedId = payload.deletedId ? [payload.deletedId longLongValue] : 0;
-
-		if (message && message.message.schedulingState)
-			return;
-
-		if (message && TGMessageIsChatUpgradeMarker(message))
-			return;
-
-		if (strongSelf.chatSearchBar) {
-			NSArray *before = strongSelf.messagesBeforeSearch;
-			NSMutableArray *behind = before ? [before mutableCopy] : [NSMutableArray array];
-			if (deletedId != 0) {
-				NSUInteger staleIndex = [behind indexOfObjectPassingTest:
-						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
-							return candidate.message.identifier == deletedId;
-						}];
-				if (staleIndex != NSNotFound)
-					[behind removeObjectAtIndex:staleIndex];
-			}
-			if (message) {
-				NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
-				NSUInteger existingIndex = newId ? [behind indexOfObjectPassingTest:
-						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
-					return candidate.message.identifier == newId.longLongValue;
-				}] : NSNotFound;
-				if (existingIndex != NSNotFound)
-					[behind replaceObjectAtIndex:existingIndex withObject:message];
-				else
-					[behind addObject:message];
-			}
-			strongSelf.messagesBeforeSearch = behind;
-			return;
-		}
-
-		if (message) {
-			NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
-			if (deletedId && newId) {
-				strongSelf.liveLocationMessageId = TGRemappedLiveLocationMessageId(
-						strongSelf.liveLocationMessageId, deletedId, newId.longLongValue);
-				[strongSelf.sendStates removeObjectForKey:@(deletedId)];
-				[strongSelf.sendStatesRequested removeObject:@(deletedId)];
-				[strongSelf.sendStates removeObjectForKey:newId];
-				[strongSelf.sendStatesRequested removeObject:newId];
-				NSMutableArray<TGMessagePresentation *> *swapped = [strongSelf.messages mutableCopy];
-				BOOL found = NO;
-				for (NSInteger i = 0; i < swapped.count; i++) {
-					if (swapped[i].message.identifier != deletedId)
-						continue;
-					[swapped replaceObjectAtIndex:i withObject:message];
-					found = YES;
-					break;
-				}
-				if (found) {
-					strongSelf.messages = swapped;
-					[strongSelf.translations removeObjectForKey:newId];
-					[strongSelf.translationEntities removeObjectForKey:newId];
-					[strongSelf.translationsPending removeObjectForKey:newId];
-					[strongSelf.aiSummaries removeObjectForKey:newId];
-					TGApplyIncomingTranscript(strongSelf.transcripts, strongSelf.transcriptsPending, newId, message);
-					[strongSelf.pollVotesInFlight removeObject:newId];
-					[strongSelf.pollPendingSelections removeObjectForKey:newId];
-					[strongSelf invalidateMapCacheForMessage:message];
-					[strongSelf invalidateLinkPreviewForMessage:message];
-					[strongSelf fetchMissingImages];
-					NSArray *swappedChips = message.reactionChips;
-					if (swappedChips.count) {
-						strongSelf.reactionChips[newId] = swappedChips;
-						[strongSelf.chipsRowSizes removeObjectForKey:newId];
-						[strongSelf.reactionChipsRequested addObject:newId];
-					} else if (!message.reactions.length) {
-						[strongSelf.reactionChips removeObjectForKey:newId];
-						[strongSelf.chipsRowSizes removeObjectForKey:newId];
-						[strongSelf.reactionChipsRequested removeObject:newId];
-					}
-					[strongSelf tg_invalidateLayoutForMessageId:newId.longLongValue];
-					[strongSelf refreshLiveLocationTimerState];
-					[strongSelf.table reloadData];
-					return;
-				}
-
-				if ([newId longLongValue] == deletedId)
-					return;
-			}
-			NSArray *liveChips = message.reactionChips;
-			if (newId && liveChips.count) {
-				strongSelf.reactionChips[newId] = liveChips;
-				[strongSelf.chipsRowSizes removeObjectForKey:newId];
-				[strongSelf.reactionChipsRequested addObject:newId];
-			}
-
-			if (newId) {
-				NSMutableArray<TGMessagePresentation *> *replaced = [strongSelf.messages mutableCopy];
-				NSUInteger existingIndex = TGIndexOfMessageWithId(replaced, newId.longLongValue);
-				if (existingIndex != NSNotFound) {
-					[replaced replaceObjectAtIndex:existingIndex withObject:message];
-					strongSelf.messages = replaced;
-					[strongSelf.translations removeObjectForKey:newId];
-					[strongSelf.translationEntities removeObjectForKey:newId];
-					[strongSelf.translationsPending removeObjectForKey:newId];
-					[strongSelf.aiSummaries removeObjectForKey:newId];
-					TGApplyIncomingTranscript(strongSelf.transcripts, strongSelf.transcriptsPending, newId, message);
-					[strongSelf.pollVotesInFlight removeObject:newId];
-					[strongSelf.pollPendingSelections removeObjectForKey:newId];
-					[strongSelf invalidateMapCacheForMessage:message];
-					[strongSelf invalidateLinkPreviewForMessage:message];
-					[strongSelf fetchMissingImages];
-					[strongSelf refreshEditedPinnedMessage:message];
-					[strongSelf tg_invalidateLayoutForMessageId:newId.longLongValue];
-					[strongSelf refreshLiveLocationTimerState];
-					[strongSelf.table reloadData];
-					return;
-				}
-			}
-			if (strongSelf.savedTopicId != 0)
-				return;
-			if ([strongSelf historyStopsShortOfTheNewest]) {
-				if (message.message.isOutgoing)
-					[strongSelf loadNewestHistoryAndShowIt];
-				else
-					[strongSelf updateScrollDownButton];
-				return;
-			}
-			BOOL follow = message.message.isOutgoing || [strongSelf historyIsAtBottom];
-			NSMutableArray<TGMessagePresentation *> *next = [strongSelf.messages mutableCopy];
-			[next addObject:message];
-			strongSelf.messages = next;
-			[strongSelf warmMinithumbnailsFor:@[ message ]];
-			[strongSelf refreshLiveLocationTimerState];
-			[strongSelf setNeedsTableReloadFollowingBottom:follow];
-			[strongSelf updateEmptyState];
-			[strongSelf setNeedsFetchMissingImages];
-			[strongSelf fetchMissingQuotes];
-			if (newId && follow)
-				[TGMessageService markMessagesReadWithChatId:strongSelf.chatId messageIds:@[ newId ] source:nil];
-			if (follow && !message.message.isOutgoing) {
-				int64_t effectId = message.effectId;
-				if (effectId) {
-					__weak typeof(strongSelf) weakMe = strongSelf;
-					[TGMessageService messageEffect:effectId completion:^(TDMessageEffect *effect) {
-						TGChatViewController *inner = weakMe;
-						NSString *emoji = [TGClient emojiOfMessageEffect:effect];
-						if (inner && emoji.length)
-							[inner playEffectBurstWithEmoji:emoji];
-					}];
-				}
-			}
-			return;
-		}
-		if (deletedId) {
-			[strongSelf purgeDeletedPinnedMessageId:deletedId];
-			NSMutableArray *left = [NSMutableArray arrayWithCapacity:strongSelf.messages.count];
-			for (TGMessagePresentation *existing in strongSelf.messages)
-				if (existing.message.identifier != deletedId)
-					[left addObject:existing];
-			if (left.count == strongSelf.messages.count)
-				return;
-			strongSelf.messages = left;
-			[strongSelf.table reloadData];
-			[strongSelf updateEmptyState];
-			[strongSelf fetchMissingImages];
-			return;
-		}
-		[strongSelf reload];
+		if (strongSelf && payload.chatId == strongSelf.chatId)
+			[strongSelf liveLocationShareFailedWithReason:payload.reason];
 	}];
-}
-
-#pragma mark - photo albums
-
-- (void)setMessages:(NSArray *)messages {
-	_messages = messages;
-	[self.mosaics removeAllObjects];
-	[self.tileSizes removeAllObjects];
-
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:messages.count];
-	NSMutableDictionary *albums = [NSMutableDictionary dictionary];
-	NSMutableDictionary *rowById = [NSMutableDictionary dictionary];
-
-	NSInteger index = 0;
-	while (index < messages.count) {
-		TGMessagePresentation *head = messages[index];
-		NSInteger run = 1;
-		if ([self messageCanTile:head]) {
-			NSString *album = head.albumId;
-			while (index + run < messages.count && run < kMosaicMaxItems) {
-				TGMessagePresentation *next = messages[index + run];
-				if (![self messageCanTile:next] ||
-					![next.albumId isEqualToString:album] ||
-					next.message.isOutgoing != head.message.isOutgoing)
-					break;
-				run++;
-			}
-		}
-
-		NSNumber *row = @(rows.count);
-		[rows addObject:@(index)];
-		if (run > 1) {
-			NSArray *members = [messages subarrayWithRange:NSMakeRange(index, run)];
-			albums[row] = members;
-			for (TGMessagePresentation *member in members)
-				if ([member.messageId isKindOfClass:NSNumber.class])
-					rowById[member.messageId] = row;
-		} else if ([head.messageId isKindOfClass:NSNumber.class]) {
-			rowById[head.messageId] = row;
-		}
-		index += run;
-	}
-
-	self.displayRows = rows;
-	self.albumsByRow = albums;
-	self.rowByMessageId = rowById;
-
-	if (_stableMessageEntries) {
-		for (NSNumber *staleId in [_stableMessageEntries.allKeys copy])
-			if (!rowById[staleId])
-				[_stableMessageEntries removeObjectForKey:staleId];
-	}
-
-	[self tg_rebuildLayoutBridgeItems];
-	[self autoTranslateMessagesIfNeeded:messages];
 }
 
 #pragma mark - migration bridge

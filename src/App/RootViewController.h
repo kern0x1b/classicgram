@@ -1,12 +1,20 @@
 #include <UIKit/UIKit.h>
 #include "UIKit/UIKit.h"
+extern const int kTabIndexContacts;
+extern const int kTabIndexCalls;
+extern const int kTabIndexChats;
+extern const int kTabIndexSettings;
+
 @interface RootViewController : UITabBarController
 
 - (void)updateUnreadBadge;
 
-- (CGFloat)tabBarInsetForController:(UIViewController *)controller;
++ (BOOL)callsTabEnabled;
++ (void)setCallsTabEnabled:(BOOL)enabled;
++ (NSArray *)defaultVisibleTabs;
 
-+ (RootViewController *)splitRootController;
+- (UINavigationController *)navigationControllerForTab:(int)tab;
+- (void)selectTab:(int)tab;
 
 + (BOOL)isSplitLayoutActive;
 - (BOOL)isSplitLayoutActive;

@@ -64,29 +64,6 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 
 @implementation TGClient (Privacy)
 
-+ (NSArray *)privacySettingNames {
-	return [NSArray arrayWithObjects:
-			@"ShowStatus",
-		@"ShowProfilePhoto",
-		@"ShowBio",
-		@"ShowBirthdate",
-		@"ShowPhoneNumber",
-		@"ShowProfileAudio",
-		@"ShowLinkInForwardedMessages",
-		@"AllowChatInvites",
-		@"AllowCalls",
-		@"AllowPeerToPeerCalls",
-		@"AllowPrivateVoiceAndVideoNoteMessages",
-		@"AllowFindingByPhoneNumber",
-		@"AutosaveGifts",
-		@"AllowUnpaidMessages",
-		nil];
-}
-
-+ (NSString *)titleForPrivacySetting:(NSString *)setting {
-	return TGPrivacySettingTitle(setting);
-}
-
 #pragma mark - privacy rules
 
 - (void)privacyRuleDetailed:(NSString *)setting
@@ -109,7 +86,7 @@ static TDReportReason *TGPrivacyReportReason(NSString *reason) {
 }
 
 - (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
+					to:(TGPrivacyBaseValue)value
 		  allowedUsers:(NSArray<NSNumber *> *)allowedUserIds
 	   restrictedUsers:(NSArray<NSNumber *> *)restrictedUserIds
 		  allowedChats:(NSArray<NSNumber *> *)allowedChatIds

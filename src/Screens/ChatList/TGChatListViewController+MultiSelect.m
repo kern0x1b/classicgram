@@ -1,7 +1,10 @@
+#import "TGAlertView.h"
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGIcons.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+MultiSelect.h"
 #import "TGClient+Notifications.h"
 #import "TGChatService.h"
 #import "TGTheme.h"
@@ -9,6 +12,13 @@
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+
+typedef NS_ENUM(NSInteger, TGChatListBatchAction) {
+	TGChatListBatchActionArchive,
+	TGChatListBatchActionMute,
+	TGChatListBatchActionRead,
+	TGChatListBatchActionDelete,
+};
 
 @implementation TGChatListViewController (MultiSelect)
 
@@ -104,7 +114,7 @@
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
-		BOOL destructive = [titles[i] isEqualToString:TGStr_Common_Delete()];
+		BOOL destructive = (i == TGChatListBatchActionDelete);
 		UIColor *ink = destructive
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
 			: [[TGTheme shared] accentColour];
@@ -139,20 +149,18 @@
 	NSArray *ids = [self.selectedChatIds allObjects];
 	if (!ids.count)
 		return;
-	switch (button.tag) {
-		case 0:
+	switch ((TGChatListBatchAction)button.tag) {
+		case TGChatListBatchActionArchive:
 			[self archiveSelectedChats:ids];
 			break;
-		case 1:
+		case TGChatListBatchActionMute:
 			[self showBatchMuteDurations];
 			break;
-		case 2:
+		case TGChatListBatchActionRead:
 			[self markSelectedChatsRead:ids];
 			break;
-		case 3:
+		case TGChatListBatchActionDelete:
 			[self confirmDeleteSelectedChats:ids];
-			break;
-		default:
 			break;
 	}
 }
@@ -206,10 +214,7 @@
 												  return;
 											  [innerSelf reload];
 											  if (anyFailed) {
-												  [TGSnackbar showInView:innerSelf.navigationController.view
-																	text:TGStr_Toast_CouldNotMuteAllChats()
-																 seconds:2
-																onCommit:nil];
+												  [[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_MuteChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 											  }
 										  }];
 					  }
@@ -218,28 +223,31 @@
 
 - (void)confirmDeleteSelectedChats:(NSArray *)ids {
 	NSString *text = TGStr_ChatList_DeletedChats(ids.count);
+	[self.chatsPendingDeletion addObjectsFromArray:ids];
 	[self endMultiSelect];
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view text:text seconds:5 kind:TGSnackbarKindDestructiveUndo onCommit:^{
 		__block NSInteger remaining = (NSInteger)ids.count;
 		__block BOOL anyFailed = NO;
 		for (NSNumber *chatId in ids) {
-			[TGChatService deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
+			[TGChatManagementService deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
 				TGChatListViewController *strongSelf = weakSelf;
 				if (error)
 					anyFailed = YES;
 				remaining--;
+				[strongSelf.chatsPendingDeletion removeObject:chatId];
 				if (remaining > 0 || !strongSelf)
 					return;
 				[strongSelf reload];
 				if (anyFailed) {
-					[TGSnackbar showInView:strongSelf.navigationController.view
-									  text:TGStr_Toast_CouldNotLeaveChats()
-								   seconds:2
-								  onCommit:nil];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Error_ChatList_LeaveChats() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 				}
 			}];
 		}
+	} onUndo:^{
+		[weakSelf.chatsPendingDeletion minusSet:[NSSet setWithArray:ids]];
+		[weakSelf refreshScreen];
 	}];
 }
 

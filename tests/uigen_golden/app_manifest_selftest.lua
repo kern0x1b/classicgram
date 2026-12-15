@@ -1,5 +1,5 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local generate = import("library.uigen.generator.generate", {rootdir = ROOT})
+local generate = import("tools.uigen", {rootdir = ROOT}).generate()
 
 local checks, failures = 0, 0
 
@@ -11,7 +11,7 @@ local function expect(condition, label, detail)
     end
 end
 
-local work = path.join(os.tmpdir(), "uigen-app-manifest-selftest")
+local work = os.tmpfile()
 os.tryrm(work)
 os.mkdir(work)
 
@@ -21,7 +21,7 @@ local via_manifest = path.join(work, "manifest")
 generate.generate(generate.settings_for(ROOT, path.join(ROOT, "uigen.json"), {output = direct}))
 
 local settings, m, edges = generate.manifest_settings(path.join(ROOT, "uigen.app.json"))
-expect(#m.screens == 138, "the app manifest lists the one hundred and thirty-eight .tsx screens", tostring(#m.screens))
+expect(#m.screens == #os.files(path.join(ROOT, "screens", "**.tsx")), "the app manifest lists every .tsx screen", tostring(#m.screens))
 expect(#edges == 2, "the app manifest has the two navigation edges to legacy pickers", tostring(#edges))
 settings.output_dir = via_manifest
 generate.generate(settings)

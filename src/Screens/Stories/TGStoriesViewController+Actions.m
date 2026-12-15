@@ -1,10 +1,10 @@
 #import "TGStoriesViewController.h"
 #import "TGStoryMenuViewController.h"
 #import "TGFriendlyError.h"
+#import "TGStoryArea.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -19,9 +19,7 @@
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
-#import "TGImageDecode.h"
 #import "TGReactionPickerView.h"
-#import "RootViewController.h"
 #import "TGStoryAreaEditorViewController.h"
 #import "TGStoryHelpers.h"
 #import "TGStoryTextViewController.h"
@@ -37,6 +35,7 @@
 #import "TGStoriesViewControllerInternal.h"
 #import "TGImageRender.h"
 #import "TGSettingsService.h"
+#import "TGImagePresenter.h"
 
 @implementation TGStoriesViewController (Actions)
 
@@ -56,7 +55,7 @@
 	[TGStoryService reactToStoryWithStoryPosterChatId:_chatId storyId:storyId reactionType:reaction updateRecentReactions:YES completion:^(TDStory *story, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Reaction_Update()
 				message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotUpdateReaction())
 				cancelButtonTitle:TGStr_Common_OK()
 				okButtonTitle:nil
@@ -89,8 +88,7 @@
 								   if (!okButtonPressed)
 									   return;
 								   NSString *text = nil;
-								   if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-									   text = [weakAlert textFieldAtIndex:0].text;
+								   text = [weakAlert textFieldAtIndex:0].text;
 								   if (text.length == 0)
 									   return;
 								   [TGStoryService replyToStory:storyId
@@ -101,7 +99,7 @@
 									   if (!innerSelf)
 										   return;
 									   if (error != nil) {
-										   [[[TGAlertView alloc] initWithTitle:nil
+										   [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Send()
 																	   message:TGStr_Toast_CouldNotSendMessage()
 															 cancelButtonTitle:TGStr_Common_OK()
 																 okButtonTitle:nil
@@ -115,8 +113,7 @@
 								   }];
 							   }];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 
@@ -162,7 +159,7 @@
 			return;
 		if (error != nil) {
 			[strongSelf setModalPaused:NO];
-			[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:3 onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Reactions() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		if (emoji.count == 0) {
@@ -201,10 +198,10 @@
 	if (storyId == 0)
 		return;
 
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return;
-	int64_t myId = TGStoryChatId(me, @"id");
+	int64_t myId = me.identifier;
 	int64_t chatId = _chatId;
 
 	_repostingStory = YES;
@@ -213,14 +210,14 @@
 			   fromChat:chatId
 				 asChat:myId
 				caption:@""
-				privacy:@"everyone"
+				privacy:TGStoryPrivacyEveryone
 			 completion:^(TDStory *repostedStory, TDError *error) {
 				 TGStoriesViewController *strongSelf = weakSelf;
 				 if (!strongSelf)
 					 return;
 				 strongSelf->_repostingStory = NO;
 				 if (error != nil) {
-					 [[[TGAlertView alloc] initWithTitle:nil
+					 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Repost()
 												 message:TGFriendlyErrorText(error.message,
 														 TGStr_Stories_CouldNotRepostThisStory())
 										   cancelButtonTitle:TGStr_Common_OK()
@@ -235,25 +232,28 @@
 			 }];
 }
 
+- (TGActionSheetAction *)moreActionWithTitle:(NSString *)title kind:(TGStoryMoreAction)kind type:(TGActionSheetActionType)type {
+	__weak TGStoriesViewController *weakSelf = self;
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:type];
+	action.handler = ^{
+		[weakSelf performMoreAction:kind];
+	};
+	return action;
+}
+
 - (NSMutableArray *)moreActions {
 	TDStory *story = [self currentStory];
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 
-	if ([self currentImage] != nil) {
-		TGActionSheetAction *saveAction = [TGActionSheetAction alloc];
-		[actions addObject:[saveAction initWithTitle:TGStr_Story_Context_SaveToGallery()
-											  action:@"save"]];
-	}
+	if ([self currentImage] != nil)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_SaveToGallery() kind:TGStoryMoreActionSave type:TGActionSheetActionTypeGeneric]];
 
 	if (![self isOwnStory])
 		[self appendOtherPosterActionsTo:actions];
 
 	NSString *hashtag = [self hashtagInCaption];
-	if (hashtag.length > 0) {
-		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGStr_HashtagSearch_StoriesFoundInfo(hashtag)
-									  action:@"hashtag"]];
-	}
+	if (hashtag.length > 0)
+		[actions addObject:[self moreActionWithTitle:TGStr_HashtagSearch_StoriesFoundInfo(hashtag) kind:TGStoryMoreActionHashtag type:TGActionSheetActionTypeGeneric]];
 
 	[self appendStoryStateActionsTo:actions story:story];
 
@@ -261,62 +261,38 @@
 }
 
 - (void)appendOtherPosterActionsTo:(NSMutableArray *)actions {
-	if ([self unreadStoryIds].count > 0) {
-		TGActionSheetAction *readAction = [TGActionSheetAction alloc];
-		[actions addObject:[readAction initWithTitle:TGStr_ChatList_Context_MarkAllAsRead()
-											  action:@"markread"]];
-	}
-	TGActionSheetAction *stealthAction = [TGActionSheetAction alloc];
-	[actions addObject:[stealthAction initWithTitle:TGStr_Premium_Stories_Stealth_Title()
-											 action:@"stealth"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StoryFeed_ContextArchive() action:@"hide"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_ReportPeer_Report() action:@"report"]];
+	if ([self unreadStoryIds].count > 0)
+		[actions addObject:[self moreActionWithTitle:TGStr_ChatList_Context_MarkAllAsRead() kind:TGStoryMoreActionMarkRead type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_Premium_Stories_Stealth_Title() kind:TGStoryMoreActionStealth type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_StoryFeed_ContextArchive() kind:TGStoryMoreActionHide type:TGActionSheetActionTypeGeneric]];
+	[actions addObject:[self moreActionWithTitle:TGStr_ReportPeer_Report() kind:TGStoryMoreActionReport type:TGActionSheetActionTypeGeneric]];
 }
 
 - (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(TDStory *)story {
-	if (story != nil && story.canBeEdited) {
-		TGActionSheetAction *replaceAction = [TGActionSheetAction alloc];
-		[actions addObject:[replaceAction initWithTitle:TGStr_Story_Context_Edit()
-												 action:@"replace"]];
-	}
+	if (story != nil && story.canBeEdited)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_Edit() kind:TGStoryMoreActionReplace type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canBeEdited && TGStoryIsVideo(story)) {
-		TGActionSheetAction *coverAction = [TGActionSheetAction alloc];
-		[actions addObject:[coverAction initWithTitle:TGStr_Story_SaveCover()
-											   action:@"cover"]];
-	}
+	if (story != nil && story.canBeEdited && TGStoryIsVideo(story))
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_SaveCover() kind:TGStoryMoreActionCover type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canGetStatistics) {
-		TGActionSheetAction *statsAction = [TGActionSheetAction alloc];
-		[actions addObject:[statsAction initWithTitle:TGStr_Stats_Statistics()
-											   action:@"statistics"]];
-	}
+	if (story != nil && story.canGetStatistics)
+		[actions addObject:[self moreActionWithTitle:TGStr_Stats_Statistics() kind:TGStoryMoreActionStatistics type:TGActionSheetActionTypeGeneric]];
 
-	if ([TGSettingsService me] != nil) {
-		TGActionSheetAction *myStoryAction = [TGActionSheetAction alloc];
-		[actions addObject:[myStoryAction initWithTitle:TGStr_Settings_MyStories()
-												 action:@"mystories"]];
-	}
+	if ([TGSettingsService me] != nil)
+		[actions addObject:[self moreActionWithTitle:TGStr_Settings_MyStories() kind:TGStoryMoreActionMyStories type:TGActionSheetActionTypeGeneric]];
 
 	if (story != nil && story.canToggleIsPostedToChatPage) {
 		NSString *title = story.isPostedToChatPage
 			? TGStr_Story_Context_RemoveFromProfile()
 			: TGStr_Story_Context_SaveToProfile();
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:@"profile"]];
+		[actions addObject:[self moreActionWithTitle:title kind:TGStoryMoreActionProfile type:TGActionSheetActionTypeGeneric]];
 	}
 
-	if (story != nil && story.canSetPrivacySettings) {
-		TGActionSheetAction *privacyAction = [TGActionSheetAction alloc];
-		[actions addObject:[privacyAction initWithTitle:TGStr_Story_Context_Privacy()
-												 action:@"privacy"]];
-	}
+	if (story != nil && story.canSetPrivacySettings)
+		[actions addObject:[self moreActionWithTitle:TGStr_Story_Context_Privacy() kind:TGStoryMoreActionPrivacy type:TGActionSheetActionTypeGeneric]];
 
-	if (story != nil && story.canBeDeleted) {
-		TGActionSheetAction *delAction = [TGActionSheetAction alloc];
-		[actions addObject:[delAction initWithTitle:TGStr_Common_Delete()
-											 action:@"delete"
-											   type:TGActionSheetActionTypeDestructive]];
-	}
+	if (story != nil && story.canBeDeleted)
+		[actions addObject:[self moreActionWithTitle:TGStr_Common_Delete() kind:TGStoryMoreActionDelete type:TGActionSheetActionTypeDestructive]];
 }
 
 - (void)morePressed {
@@ -326,15 +302,11 @@
 		return;
 
 	[self setModalPaused:YES];
-	__weak TGStoriesViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:nil
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 [weakSelf performMoreAction:action];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
@@ -354,7 +326,7 @@
 								 return;
 							 if (error != nil) {
 							 [strongSelf setModalPaused:NO];
-							 [[[TGAlertView alloc] initWithTitle:nil
+							 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Open()
 														 message:TGStr_Stories_ListLoadFailed()
 											   cancelButtonTitle:TGStr_Common_OK()
 												   okButtonTitle:nil
@@ -375,147 +347,132 @@
 			TGStr_Story_Privacy_CategoryContacts(),
 			TGStr_Story_Privacy_CategoryCloseFriends(),
 			TGStr_Story_Privacy_CategorySelectedContacts(), nil];
-	NSArray *values = [NSArray arrayWithObjects:
-			@"everyone", @"contacts", @"closeFriends", @"selected", nil];
-
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
+	const TGStoryPrivacy values[] = { TGStoryPrivacyEveryone, TGStoryPrivacyContacts, TGStoryPrivacyCloseFriends, TGStoryPrivacySelected };
 
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
+	void (^choose)(TGStoryPrivacy) = ^(TGStoryPrivacy privacy) {
+		TGStoriesViewController *strongSelf = weakSelf;
+		if (strongSelf == nil)
+			return;
+		if (privacy != TGStoryPrivacySelected) {
+			[strongSelf setModalPaused:NO];
+			[TGStoryService setStory:storyId
+							 privacy:privacy
+							 userIds:exceptUserIds
+						  completion:^(TDError *error) {
+							  if (error == nil)
+								  return;
+							  [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Privacy()
+														  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+												cancelButtonTitle:TGStr_Common_OK()
+													okButtonTitle:nil
+												  completionBlock:nil] show];
+						  }];
+			return;
+		}
+		[TGStoryContactPicker presentFrom:strongSelf
+								anchorRect:strongSelf->_actionButton.bounds
+								anchorView:strongSelf->_actionButton
+									title:TGStr_Story_Privacy_CategorySelectedContacts()
+							  preselected:selectedUserIds
+								   picked:^(NSArray *userIds) {
+									   TGStoriesViewController *innerSelf = weakSelf;
+									   if (innerSelf == nil)
+										   return;
+									   [innerSelf setModalPaused:NO];
+									   if (userIds.count == 0)
+										   return;
+									   [TGStoryService setStory:storyId
+														privacy:TGStoryPrivacySelected
+														userIds:userIds
+													 completion:^(TDError *error) {
+														 if (error == nil)
+															 return;
+														 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Privacy()
+																					 message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+																		   cancelButtonTitle:TGStr_Common_OK()
+																			   okButtonTitle:nil
+																			 completionBlock:nil] show];
+													 }];
+								   }];
+	};
+
+	NSMutableArray *actions = [[NSMutableArray alloc] init];
+	for (NSUInteger i = 0; i < titles.count; i++) {
+		TGStoryPrivacy privacy = values[i];
+		TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:titles[i] action:nil];
+		action.handler = ^{
+			choose(privacy);
+		};
+		[actions addObject:action];
+	}
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+																			action:nil
+																			  type:TGActionSheetActionTypeCancel];
+	cancelAction.handler = ^{
+		[weakSelf setModalPaused:NO];
+	};
+	[actions addObject:cancelAction];
+
 	TGActionSheet *sheet = [TGActionSheet alloc];
 	sheet = [sheet initWithTitle:TGStr_Story_Context_Privacy()
 						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoriesViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (index == NSNotFound) {
-							 [strongSelf setModalPaused:NO];
-							 return;
-						 }
-						 NSString *privacy = [values objectAtIndex:index];
-						 if (![privacy isEqualToString:@"selected"]) {
-							 [strongSelf setModalPaused:NO];
-							 [TGStoryService setStory:storyId
-												  privacy:privacy
-												  userIds:exceptUserIds
-											   completion:^(TDError *error) {
-												   if (error == nil)
-													   return;
-												   [[[TGAlertView alloc] initWithTitle:nil
-															   message:TGStr_Privacy_TheSettingCouldNotBeChanged()
-													 cancelButtonTitle:TGStr_Common_OK()
-														 okButtonTitle:nil
-													   completionBlock:nil] show];
-											   }];
-							 return;
-						 }
-
-						 [TGStoryContactPicker presentFrom:strongSelf
-													 title:TGStr_Story_Privacy_CategorySelectedContacts()
-											   preselected:selectedUserIds
-													picked:^(NSArray *userIds) {
-														TGStoriesViewController *innerSelf = weakSelf;
-														if (innerSelf == nil)
-															return;
-														[innerSelf setModalPaused:NO];
-														if (userIds.count == 0)
-															return;
-														[TGStoryService setStory:storyId
-																			 privacy:@"selected"
-																			 userIds:userIds
-																		  completion:^(TDError *error) {
-																			  if (error == nil)
-																				  return;
-																			  [[[TGAlertView alloc] initWithTitle:nil
-																						  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
-																			cancelButtonTitle:TGStr_Common_OK()
-																					okButtonTitle:nil
-																			  completionBlock:nil] show];
-																		  }];
-													}];
-					 }
-						  target:self];
+					 actionBlock:nil
+						  target:nil];
 	[sheet tg_showFromRect:_actionButton.bounds inView:_actionButton];
 }
 
-- (void)performMoreAction:(NSString *)action {
+- (void)performMoreAction:(TGStoryMoreAction)action {
 	[self setModalPaused:NO];
 
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)
 		return;
 
-	if ([action isEqualToString:@"save"]) {
-		[self saveCurrentImageToPhotos];
-		return;
-	}
-
-	if ([action isEqualToString:@"profile"]) {
-		[self toggleOnProfileForStoryId:storyId];
-		return;
-	}
-
-	if ([action isEqualToString:@"privacy"]) {
-		[self askStoryPrivacy];
-		return;
-	}
-
-	if ([action isEqualToString:@"hide"]) {
-		[self hideStoriesFromCurrentPoster];
-		return;
-	}
-
-	if ([action isEqualToString:@"delete"]) {
-		[self confirmDeleteStoryId:storyId];
-		return;
-	}
-
-	if ([action isEqualToString:@"report"]) {
-		_reportStoryId = storyId;
-		_reportChatId = _chatId;
-		[self setModalPaused:YES];
-		[self reportWithOptionId:[NSData data] text:@""];
-		return;
-	}
-
-	if ([action isEqualToString:@"markread"]) {
-		[self markRemainingRead];
-		return;
-	}
-
-	if ([action isEqualToString:@"hashtag"]) {
-		[self openHashtagSearch];
-		return;
-	}
-
-	if ([action isEqualToString:@"replace"]) {
-		[self replacePhoto];
-		return;
-	}
-
-	if ([action isEqualToString:@"mystories"]) {
-		[self openMyStories];
-		return;
-	}
-
-	if ([action isEqualToString:@"stealth"]) {
-		[self activateStealthMode];
-		return;
-	}
-
-	if ([action isEqualToString:@"cover"]) {
-		[self askCoverFrameChoice];
-		return;
-	}
-
-	if ([action isEqualToString:@"statistics"]) {
-		[self openStoryStatistics];
-		return;
+	switch (action) {
+		case TGStoryMoreActionSave:
+			[self saveCurrentImageToPhotos];
+			break;
+		case TGStoryMoreActionProfile:
+			[self toggleOnProfileForStoryId:storyId];
+			break;
+		case TGStoryMoreActionPrivacy:
+			[self askStoryPrivacy];
+			break;
+		case TGStoryMoreActionHide:
+			[self hideStoriesFromCurrentPoster];
+			break;
+		case TGStoryMoreActionDelete:
+			[self confirmDeleteStoryId:storyId fromView:_actionButton];
+			break;
+		case TGStoryMoreActionReport:
+			_reportStoryId = storyId;
+			_reportChatId = _chatId;
+			[self setModalPaused:YES];
+			[self reportWithOptionId:[NSData data] text:@""];
+			break;
+		case TGStoryMoreActionMarkRead:
+			[self markRemainingRead];
+			break;
+		case TGStoryMoreActionHashtag:
+			[self openHashtagSearch];
+			break;
+		case TGStoryMoreActionReplace:
+			[self replacePhoto];
+			break;
+		case TGStoryMoreActionMyStories:
+			[self openMyStories];
+			break;
+		case TGStoryMoreActionStealth:
+			[self activateStealthMode];
+			break;
+		case TGStoryMoreActionCover:
+			[self askCoverFrameChoice];
+			break;
+		case TGStoryMoreActionStatistics:
+			[self openStoryStatistics];
+			break;
 	}
 }
 
@@ -570,7 +527,7 @@
 						 [TGStoryService editStoryCoverWithStoryPosterChatId:chatId storyId:(int32_t)storyId coverFrameTimestamp:timestamp completion:^(__unused TDOk *ok, TDError *error) {
 							 if (error == nil)
 								 return;
-							 [[[TGAlertView alloc] initWithTitle:nil
+							 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 														 message:TGStr_Toast_CouldNotEditStory()
 											   cancelButtonTitle:TGStr_Common_OK()
 												   okButtonTitle:nil
@@ -602,7 +559,7 @@
 			return;
 		}
 		if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_SaveVideo()
 										 message:TGStr_Chat_ThisVideoCannotBeSaved()
 							   cancelButtonTitle:TGStr_Common_OK()
 								   okButtonTitle:nil
@@ -622,7 +579,7 @@
 }
 
 - (void)reportStorySaveFailed {
-	[[[TGAlertView alloc] initWithTitle:nil
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_SaveMedia()
 								message:TGStr_Toast_CouldNotSaveMedia()
 					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
@@ -660,7 +617,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Hide()
 										message:TGStr_Toast_CouldNotHideStories()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -685,7 +642,7 @@
 		if (strongSelf == nil || strongSelf->_chatId != chatId)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Privacy()
 										message:TGStr_Privacy_TheSettingCouldNotBeChanged()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -697,31 +654,30 @@
 	}];
 }
 
-- (void)confirmDeleteStoryId:(NSInteger)storyId {
+- (void)confirmDeleteStoryId:(NSInteger)storyId fromView:(UIView *)source {
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
-	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGStr_StoryList_DeleteConfirmation_Title(1)
-					  cancelButtonTitle:TGStr_Common_Cancel()
-						  okButtonTitle:TGStr_Common_Delete()
-						completionBlock:^(bool okButtonPressed) {
-							if (!okButtonPressed)
-								return;
-							[TGStoryService deleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
-								TGStoriesViewController *strongSelf = weakSelf;
-								if (!strongSelf)
-									return;
-								if (error != nil) {
-									[[[TGAlertView alloc] initWithTitle:nil
-																message:TGStr_Toast_CouldNotDeleteStory()
-													  cancelButtonTitle:TGStr_Common_OK()
-														  okButtonTitle:nil
-														completionBlock:nil] show];
-									return;
-								}
-								[strongSelf.navigationController popViewControllerAnimated:YES];
-							}];
-						}] show];
+	[TGActionSheet confirmDestructiveWithTitle:TGStr_StoryList_DeleteConfirmation_Title(1)
+							  destructiveTitle:TGStr_Common_Delete()
+										fromRect:source.bounds
+										inView:source
+									completion:^{
+										[TGStoryService deleteStoryWithStoryPosterChatId:chatId storyId:(int32_t)storyId completion:^(__unused TDOk *ok, TDError *error) {
+											TGStoriesViewController *strongSelf = weakSelf;
+											if (!strongSelf)
+												return;
+											if (error != nil) {
+												[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Delete()
+																			message:TGStr_Toast_CouldNotDeleteStory()
+																  cancelButtonTitle:TGStr_Common_OK()
+																	  okButtonTitle:nil
+																	completionBlock:nil] show];
+												return;
+											}
+											[strongSelf.navigationController popViewControllerAnimated:YES];
+										}];
+									}
+									 cancelled:nil];
 }
 
 - (void)openHashtagSearch {
@@ -747,10 +703,10 @@
 }
 
 - (void)openMyStories {
-	NSDictionary *me = [TGSettingsService me];
+	TDUser *me = [TGSettingsService me];
 	if (me == nil)
 		return;
-	[TGStoryMenuViewController pushMenuForChatId:TGStoryChatId(me, @"id")
+	[TGStoryMenuViewController pushMenuForChatId:me.identifier
 										   title:TGStr_StoryList_TitleSaved()
 											from:self];
 }
@@ -775,7 +731,7 @@
 
 - (void)replacePhoto {
 	if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_PhotoLibrary()
 									message:TGStr_Toast_NoPhotoLibrary()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -784,24 +740,18 @@
 	}
 
 	[self setModalPaused:YES];
-	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
-	picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-	picker.allowsEditing = YES;
-	picker.delegate = self;
-	[self presentViewController:picker animated:YES completion:nil];
+	__weak typeof(self) weakSelf = self;
+	[TGImagePresenter presentPickerFrom:self sourceType:UIImagePickerControllerSourceTypePhotoLibrary mediaTypes:nil allowsEditing:YES
+							 anchorRect:_actionButton.bounds inView:_actionButton
+							 completion:^(NSDictionary *info) {
+		[weakSelf handleReplacedPhotoInfo:info];
+	}];
 }
 
-- (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker {
-	(void)picker;
-	[self dismissViewControllerAnimated:YES completion:nil];
+- (void)handleReplacedPhotoInfo:(NSDictionary *)info {
 	[self setModalPaused:NO];
-}
-
-- (void)imagePickerController:(UIImagePickerController *)picker
-	didFinishPickingMediaWithInfo:(NSDictionary *)info {
-	(void)picker;
-	[self dismissViewControllerAnimated:YES completion:nil];
-	[self setModalPaused:NO];
+	if (!info)
+		return;
 
 	NSInteger storyId = [self currentStoryId];
 	if (storyId == 0)
@@ -836,7 +786,7 @@
 	}
 
 	if (!written) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Photo()
 									message:TGStr_Toast_CouldNotPreparePhoto()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -850,7 +800,7 @@
 - (void)applyReplacementPhotoAtPath:(NSString *)path forStoryId:(NSInteger)storyId {
 	TDStory *story = [self currentStory];
 	if (story == nil) {
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 									message:TGStr_Toast_CouldNotEditStory()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -866,7 +816,7 @@
 		if (!strongSelf)
 			return;
 		if (error != nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Edit()
 										message:TGStr_Toast_CouldNotEditStory()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -880,7 +830,7 @@
 		TGStoryPage *page = [innerSelf pageForIndex:innerSelf->_index];
 		if (page != nil && [page.itemId isEqual:key]) {
 			[page setCaption:updated.caption.text];
-			[page setAreas:updated.areas];
+			[page setAreas:[TGStoryArea areasOfStoryAreas:updated.areas]];
 			[innerSelf loadPhotoForPage:page story:updated];
 		}
 		[innerSelf updateChrome];
@@ -900,7 +850,7 @@
 			return;
 		if (error != nil) {
 			[strongSelf setModalPaused:NO];
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 										message:TGStr_Stories_CouldNotReportThisStory()
 							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
@@ -914,7 +864,7 @@
 - (void)handleReportResult:(TDReportStoryResult *)result {
 	if (result.kind == TDReportStoryResultKindReportStoryResultOk) {
 		[self setModalPaused:NO];
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Info_Report_Sent()
 									message:TGStr_Report_Succeed()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -934,7 +884,7 @@
 	}
 
 	[self setModalPaused:NO];
-	[[[TGAlertView alloc] initWithTitle:nil
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 								message:TGStr_Stories_CouldNotReportThisStory()
 					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
@@ -954,7 +904,7 @@
 	}
 	if (actions.count == 0) {
 		[self setModalPaused:NO];
-		[[[TGAlertView alloc] initWithTitle:nil
+		[[[TGAlertView alloc] initWithTitle:TGStr_Error_Story_Report()
 									message:TGStr_Stories_CouldNotReportThisStory()
 						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
@@ -1008,13 +958,11 @@
 									   return;
 								   }
 								   NSString *text = nil;
-								   if ([weakAlert respondsToSelector:@selector(textFieldAtIndex:)])
-									   text = [weakAlert textFieldAtIndex:0].text;
+								   text = [weakAlert textFieldAtIndex:0].text;
 								   [strongSelf reportWithOptionId:optionId text:(text ?: @"")];
 							   }];
 	weakAlert = alert;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
 

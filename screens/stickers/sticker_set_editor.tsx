@@ -15,7 +15,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={dto.screenTitle} tableStyle="grouped" fidelity="settings_grouped"
+  <Screen title={dto.screenTitle} tableStyle="grouped" fidelity="settings_grouped" editable={true} editableLeft={true}
     rightItems={[
       {title: {key: "Common.Create"}, onPress: delegate.createTapped, enabled: dto.canCreate, visible: dto.showsCreate, bold: true},
       {title: {key: "Common.More"}, onPress: delegate.actionsTapped, visible: dto.showsActions},
@@ -25,7 +25,7 @@ export default (
         <Cell title={item.title} detail={item.detail} />
       </FlatList>
     </Section>
-    <Section footer={dto.stickersFooterText} onReorder={delegate.move}>
+    <Section id="stickers" footer={dto.stickersFooterText} onReorder={delegate.move}>
       <FlatList data={dto.stickers} keyExtractor="identifier">
         <Component when={item.isSticker}
           data={{type: "TGStickerRowData", factory: "dataWithEmoji:pending:path:uniqueId:thumbFileId:", args: [item.emoji, item.pending, item.path, item.uniqueId, item.thumbFileId]}}

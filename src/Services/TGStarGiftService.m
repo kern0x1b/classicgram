@@ -1,10 +1,11 @@
 #import "TDLib.h"
+#import "TGTDLibErrorCodes.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGStarGiftService.h"
 
 static TDMessageSender *TGStarGiftCurrentUserSender(void) {
-	return [[TDMessageSenderUser alloc] initWithUserId:[[TGClient shared].me[@"id"] longLongValue]];
+	return [[TDMessageSenderUser alloc] initWithUserId:[TGClient shared].me.identifier];
 }
 
 static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
@@ -92,7 +93,7 @@ static TDFormattedText *TGStarGiftFormattedText(NSString *text) {
 			return;
 		}
 		if (![value isKindOfClass:TDOptionValueInteger.class] || ((TDOptionValueInteger *)value).value <= 0) {
-			completion(nil, [[TDError alloc] initWithCode:404 message:@"GIFT_COLLECTION_COUNT_MAX_UNAVAILABLE"]);
+			completion(nil, [[TDError alloc] initWithCode:TGTDLibErrorCodeNotFound message:@"GIFT_COLLECTION_COUNT_MAX_UNAVAILABLE"]);
 			return;
 		}
 		completion((TDOptionValueInteger *)value, nil);

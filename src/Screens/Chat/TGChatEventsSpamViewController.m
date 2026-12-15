@@ -1,5 +1,7 @@
 #import "TGChatEventsSpamViewController.h"
+#import "TGChatManagementService.h"
 #import "TGChatEventsSpamListBridge.h"
+#import "TGChatEventsSpamModels.h"
 #import "TGChatEventsFields.h"
 #import "TGAlertView.h"
 #import "TGGroupService.h"
@@ -36,8 +38,10 @@
 	return [messageId longLongValue] != 0 ? messageId : nil;
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
-	completion(self.entries, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGChatEventsSpamModels *container, NSError *error))completion {
+	TGChatEventsSpamModels *container = [[TGChatEventsSpamModels alloc] init];
+	container.models = self.entries;
+	completion(container, nil);
 }
 
 - (BOOL)isSelectedModel:(NSDictionary *)model {
@@ -74,7 +78,7 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[TGGroupService reportNotSpamMessages:messageIds
+	[TGChatManagementService reportNotSpamMessages:messageIds
 						   inChat:self.chatId
 					   completion:^(NSArray *succeededMessageIds, TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;

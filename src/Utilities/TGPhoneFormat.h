@@ -7,7 +7,6 @@
 + (NSString *)strip:(NSString *)str;
 
 - (id)init;
-- (id)initWithDefaultCountry:(NSString *)countryCode;
 
 - (NSString *)format:(NSString *)str implicitPlus:(bool)implicitPlus;
 

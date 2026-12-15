@@ -11,7 +11,7 @@
 - (void)loadFirstPage {
 	if (self.loading)
 		return;
-	if (self.reordering) {
+	if (self.isEditing) {
 		self.reloadPendingAfterReorder = YES;
 		return;
 	}
@@ -39,8 +39,7 @@
 								   strongSelf.loading = NO;
 								   strongSelf.loadedOnce = YES;
 								   [strongSelf.spinner stopAnimating];
-								   if ([strongSelf respondsToSelector:@selector(refreshControl)])
-									   [strongSelf.refreshControl endRefreshing];
+								   [strongSelf.refreshControl endRefreshing];
 
 								   if (error) {
 									   [strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
@@ -58,7 +57,7 @@
 }
 
 - (void)loadNextPage {
-	if (self.loading || self.loadingMore || self.reordering || self.reachedEnd || self.searchResults)
+	if (self.loading || self.loadingMore || self.isEditing || self.reachedEnd || self.searchResults)
 		return;
 	TDForumTopics *offset = self.nextPage;
 	if (!offset) {

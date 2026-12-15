@@ -26,6 +26,10 @@ id _Nullable TDReadObject(NSDictionary * _Nonnull json, NSString * _Nonnull key,
 NSArray * _Nonnull TDReadArray(NSDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, Class _Nullable base);
 NSArray * _Nonnull TDReadMatrix(NSDictionary * _Nonnull json, NSString * _Nonnull key, TDValueKind kind, Class _Nullable base);
 
+NSString * _Nullable TDTypeNameOf(id _Nullable json);
+BOOL TDObjectIsOfClass(id _Nullable json, Class _Nonnull cls);
+NSString * _Nullable TDExtraOf(id _Nullable json);
+NSDictionary * _Nonnull TDWithExtra(NSDictionary * _Nonnull json, NSString * _Nonnull extra);
 void TDWriteInt32(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, int32_t value);
 void TDWriteInt53(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, int64_t value);
 void TDWriteInt64(NSMutableDictionary * _Nonnull json, NSString * _Nonnull key, int64_t value);

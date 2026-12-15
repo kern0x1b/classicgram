@@ -21,6 +21,7 @@
 @property (nonatomic, weak) id<TGChatLayoutBridgeSelectionDelegate> selectionDelegate;
 
 - (void)setItem:(TGMessageItem *)item forRow:(NSInteger)row;
+- (TGMessageItem *)itemForRow:(NSInteger)row;
 - (void)removeAllItems;
 
 - (CGFloat)heightForRow:(NSInteger)row;

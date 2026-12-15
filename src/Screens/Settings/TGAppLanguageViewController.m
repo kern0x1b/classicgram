@@ -1,5 +1,6 @@
 #import "TGAppLanguageViewController.h"
 #import "TGAppLanguageListBridge.h"
+#import "TGAppLanguageModels.h"
 #import "TGLanguagePackRowModel.h"
 #import "TDLib.h"
 #import "TGPreferences.h"
@@ -58,7 +59,7 @@
 	[self refreshScreen];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAppLanguageModels *container, NSError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -68,10 +69,14 @@
 			strongSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
 		strongSelf.currentLanguage = current;
 		if (failed && !strongSelf.languages.count) {
-			completion(@[], [NSError errorWithDomain:@"TGAppLanguage" code:0 userInfo:nil]);
+			TGAppLanguageModels *container = [[TGAppLanguageModels alloc] init];
+			container.models = @[];
+			completion(container, [NSError errorWithDomain:@"TGAppLanguage" code:0 userInfo:nil]);
 			return;
 		}
-		completion([strongSelf rowModels], nil);
+		TGAppLanguageModels *container = [[TGAppLanguageModels alloc] init];
+		container.models = [strongSelf rowModels];
+		completion(container, nil);
 	}];
 }
 
@@ -112,7 +117,7 @@
 	NSString *packId = language.identifier;
 	if (![packId isEqualToString:@"en"] && !language.pluralCode.length) {
 		NSLog(@"language pack %@ has no plural code", packId);
-		[self showLanguageUnavailableAlert];
+		[self showLanguageUnavailable];
 		return;
 	}
 	NSString *previousLanguage = self.currentLanguage;
@@ -137,20 +142,15 @@
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
 			[strongSelf rebuildRows];
-			[strongSelf showLanguageUnavailableAlert];
+			[strongSelf showLanguageUnavailable];
 			return;
 		}
 		[[TGLocalization shared] installPackId:packId strings:TGLanguagePackRuntimeStrings(result) pluralCode:pluralCode rtl:rtl];
 	}];
 }
 
-- (void)showLanguageUnavailableAlert {
-	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
-													message:TGStr_Login_UnknownError()
-												   delegate:nil
-										  cancelButtonTitle:TGStr_Common_OK()
-										  otherButtonTitles:nil];
-	[alert show];
+- (void)showLanguageUnavailable {
+	[[[TGAlertView alloc] initWithTitle:TGStr_Error_Language() message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 }
 
 @end

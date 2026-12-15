@@ -1,8 +1,7 @@
 #import "TGChatCellWidths.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
-#import "TGEmoji.h"
-#import "AppDelegate.h"
 #import <CommonCrypto/CommonDigest.h>
 
 static NSString *const TGChatCellWidthsKeyPrefix = @"v2|";
@@ -12,6 +11,7 @@ static NSMutableDictionary *TGChatCellWidthsStored = nil;
 static NSMutableDictionary *TGChatCellWidthsUsed = nil;
 static int32_t TGChatCellWidthsGeneration = 0;
 static TGChatCellWidthsProbe TGChatCellWidthsProbeHook = NULL;
+static TGChatCellTextMeasure TGChatCellWidthsFreshMeasure = NULL;
 
 static NSString *TGChatCellWidthsDigest(NSString *text) {
 	NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
@@ -54,7 +54,7 @@ void TGChatCellWidthsVerify(int32_t generation) {
 		for (NSString *key in used) {
 			NSDictionary *item = used[key];
 			CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
-			CGSize fresh = TGEmojiTextSizeUncached(item[@"text"], item[@"font"], [item[@"limit"] CGSizeValue],
+			CGSize fresh = TGChatCellWidthsFreshMeasure(item[@"text"], item[@"font"], [item[@"limit"] CGSizeValue],
 				(NSLineBreakMode)[item[@"mode"] integerValue], [item[@"lines"] integerValue]);
 			if (TGChatCellWidthsProbeHook)
 				TGChatCellWidthsProbeHook(TGChatCellWidthsPhaseMeasure);
@@ -101,7 +101,8 @@ static NSDictionary *TGChatCellWidthsReadDisk(void) {
 	return plist;
 }
 
-void TGChatCellWidthsLoad(void) {
+void TGChatCellWidthsLoad(TGChatCellTextMeasure fresh) {
+	TGChatCellWidthsFreshMeasure = fresh;
 	TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
 	TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
 	TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
@@ -114,16 +115,13 @@ void TGChatCellWidthsLoad(void) {
 	int32_t generation = TGChatCellWidthsGeneration;
 	__block id token = [TGChatListFirstLayoutCommitted observe:^{
 		[[NSNotificationCenter defaultCenter] removeObserver:token];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				TGChatCellWidthsVerify(generation);
-			});
+		TGChatCellWidthsVerify(generation);
 	}];
 }
 
-CGSize TGChatCellMeasure(NSString *text, UIFont *font, CGSize limit, NSLineBreakMode mode, NSInteger maxLines) {
+CGSize TGChatCellMeasure(NSString *text, UIFont *font, CGSize limit, NSLineBreakMode mode, NSInteger maxLines, TGChatCellTextMeasure measure) {
 	if (!text.length)
-		return TGEmojiTextSize(text, font, limit, mode, maxLines);
+		return measure(text, font, limit, mode, maxLines);
 	if (!TGChatCellWidthsStored)
 		TGChatCellWidthsStored = [NSMutableDictionary dictionary];
 	if (!TGChatCellWidthsUsed)
@@ -140,7 +138,7 @@ CGSize TGChatCellMeasure(NSString *text, UIFont *font, CGSize limit, NSLineBreak
 	NSArray *stored = TGChatCellWidthsStored[key];
 	if (stored)
 		return CGSizeMake([stored[0] doubleValue], [stored[1] doubleValue]);
-	CGSize size = TGEmojiTextSize(text, font, limit, mode, maxLines);
+	CGSize size = measure(text, font, limit, mode, maxLines);
 	TGChatCellWidthsStored[key] = @[ @(size.width), @(size.height) ];
 	return size;
 }

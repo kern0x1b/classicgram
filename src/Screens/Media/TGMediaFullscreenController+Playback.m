@@ -1,7 +1,7 @@
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGFileDownloadService.h"
 #import "TGMusicPlayer.h"
-#import "TGLazyFramework.h"
+#import <MediaPlayer/MediaPlayer.h>
 #import "TGMediaViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -18,21 +18,20 @@
 		return;
 	}
 
-	NSDictionary *item = _items[_currentIndex];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:NSNumber.class])
+	TGMediaViewItem *item = _items[_currentIndex];
+	if (!item.fullFileId)
 		return;
 
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
-	[TGFileDownloadService startDownloadingFile:[fileId longLongValue]
+	[TGFileDownloadService startDownloadingFile:item.fullFileId
 								   priority:32
 								 completion:nil];
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:item.fullFileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -42,7 +41,7 @@
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGStr_Media_CouldNotStartDownload()];
+			[strongSelf showAlertWithTitle:TGStr_Alert_Title_CouldNotStartDownload() message:nil];
 			return;
 		}
 		if (strongSelf.currentIndex != requestedIndex)
@@ -54,7 +53,7 @@
 - (void)startInlinePlaybackAtPath:(NSString *)path {
 	[self stopInlinePlayer];
 
-	MPMoviePlayerController *player = [[TGMPClass(MPMoviePlayerController) alloc]
+	MPMoviePlayerController *player = [[MPMoviePlayerController alloc]
 		initWithContentURL:[NSURL fileURLWithPath:path]];
 	if (!player)
 		return;

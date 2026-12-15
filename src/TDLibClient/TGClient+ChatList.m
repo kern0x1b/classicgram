@@ -1,4 +1,7 @@
 #import "TGChatDerivation.h"
+#import "TGChatFolderDerivation.h"
+#import "TGUnreadSummary.h"
+#import "TGChatListChoice.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
@@ -111,11 +114,9 @@ static NSCache *TGChatTitleCache(void) {
 		return TGStr_ChatList_Tabs_AllChats();
 	if (list == TGChatListArchive)
 		return TGStr_ChatListFolder_CategoryArchived();
-	for (NSDictionary *folder in self.folders) {
-		if (![folder isKindOfClass:NSDictionary.class])
-			continue;
-		if ([folder[@"id"] integerValue] == list)
-			return folder[@"title"] ?: @"";
+	for (TDChatFolderInfo *folder in self.folders) {
+		if (folder.identifier == list)
+			return TGChatFolderTitle(folder);
 	}
 	return @"";
 }
@@ -132,10 +133,17 @@ static NSCache *TGChatTitleCache(void) {
 }
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit {
+	[self loadMoreChatsInList:list limit:limit completion:nil];
+}
+
+- (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	if (limit <= 0)
 		limit = 50;
 	[self sendFunction:[[TDLoadChats alloc] initWithChatList:TGChatListToTD(list) limit:(int32_t)limit]
-		typedCompletion:nil];
+		typedCompletion:^(__unused TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)markListAsRead:(TGChatListId)list completion:(void (^_Nullable)(TDError *_Nullable error))completion {
@@ -146,7 +154,7 @@ static NSCache *TGChatTitleCache(void) {
 		}];
 }
 
-- (NSDictionary *)unreadSummaryForList:(TGChatListId)list {
+- (TGUnreadSummary *)unreadSummaryForList:(TGChatListId)list {
 	NSArray<TDChat *> *chats = (list == TGChatListArchive) ? self.archivedChats : self.chats;
 	NSInteger chatCount = 0, unmutedChats = 0, messages = 0, unmutedMessages = 0;
 	for (TDChat *chat in chats) {
@@ -163,10 +171,10 @@ static NSCache *TGChatTitleCache(void) {
 			unmutedMessages += contribution;
 		}
 	}
-	return @{@"chats" : @(chatCount),
-		@"unmutedChats" : @(unmutedChats),
-		@"messages" : @(messages),
-		@"unmutedMessages" : @(unmutedMessages)};
+	return [TGUnreadSummary summaryWithChats:chatCount
+								unmutedChats:unmutedChats
+									messages:messages
+							 unmutedMessages:unmutedMessages];
 }
 
 - (NSInteger)unreadBadgeCountForChats:(NSArray<TDChat *> *)chats countsChats:(BOOL)countsChats includesMuted:(BOOL)includesMuted {
@@ -222,7 +230,7 @@ static NSCache *TGChatTitleCache(void) {
 		}];
 }
 
-- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray<TGChatListChoice *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatListsToAddChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChatLists *result, TDError *error) {
 			if (!completion)
@@ -231,15 +239,14 @@ static NSCache *TGChatTitleCache(void) {
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGChatListChoice *> *out = [NSMutableArray array];
 			for (TDChatList *list in result.chatLists) {
 				TGChatListId listId = 0;
 					if (!TGChatListIdFromTD(list, &listId)) {
 						completion(nil, [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()]);
 						return;
 					}
-				[out addObject:@{@"list" : @(listId),
-					@"title" : [self tgcl_titleForList:listId]}];
+				[out addObject:[TGChatListChoice choiceWithListId:listId title:[self tgcl_titleForList:listId]]];
 			}
 			completion(out, nil);
 		}];
@@ -267,12 +274,8 @@ static NSCache *TGChatTitleCache(void) {
 
 - (void)refreshFolderTagDefinitions {
 	NSMutableSet *validIds = [NSMutableSet set];
-	for (NSDictionary *summary in self.folders) {
-		if (![summary isKindOfClass:NSDictionary.class])
-			continue;
-		NSNumber *folderId = summary[@"id"];
-		if (![folderId isKindOfClass:NSNumber.class])
-			continue;
+	for (TDChatFolderInfo *summary in self.folders) {
+		NSNumber *folderId = @(summary.identifier);
 		[validIds addObject:folderId];
 
 		[self folderWithId:folderId.integerValue completion:^(TDChatFolder *definition, TDError *error) {
@@ -326,10 +329,8 @@ static NSCache *TGChatTitleCache(void) {
 	if (!chat)
 		return nil;
 
-	for (NSDictionary *summary in self.folders) {
-		if (![summary isKindOfClass:NSDictionary.class])
-			continue;
-		NSNumber *folderId = summary[@"id"];
+	for (TDChatFolderInfo *summary in self.folders) {
+		NSNumber *folderId = @(summary.identifier);
 		TDChatFolder *definition = self.folderDefinitionsById[folderId];
 		if (!definition)
 			continue;

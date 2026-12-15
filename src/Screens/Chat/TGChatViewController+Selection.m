@@ -1,10 +1,11 @@
+#import "TGAlertView.h"
 #import "TDError.h"
+#import "TGMessageLayoutBuilder.h"
 #import "TDLib.h"
 #import "TGGroupInfo.h"
 #import "TGProfileService.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+UpdateHandling.h"
-#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"
@@ -24,7 +25,6 @@
 #import "TGClient+SecretChats.h"
 #import "TGMessageInfoViewController.h"
 #import "UIImage+WebP.h"
-#import "TGMessageService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Storage.h"
 #import "TGMessageRowCell.h"
@@ -164,7 +164,6 @@
 		button.frame = CGRectMake(floor(slice * i), 0,
 			floor(slice * (i + 1)) - floor(slice * i), height);
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
 		UIColor *ink = [titles[i] isEqualToString:TGStr_Common_Delete()]
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
@@ -180,7 +179,7 @@
 
 		if (i > 0) {
 			UIView *rule = [[UIView alloc] initWithFrame:
-					CGRectMake(floor(slice * i), 7, kRetinaPixel, height - 14)];
+					CGRectMake(floor(slice * i), 7, kMessageLayoutRetinaPixel, height - 14)];
 			rule.backgroundColor = [[TGTheme shared] separatorColour];
 			[panel addSubview:rule];
 		}
@@ -375,12 +374,12 @@
 		[self openInfoForMessageId:[[self.selectedIds firstObject] longLongValue]];
 		return;
 	}
-	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:nil
-										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionMoreSheetTag;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_MessageDialogRetry() handler:^{
+		[weakSelf runSelectionMore:TGStr_Conversation_MessageDialogRetry()];
+	}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_More()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
@@ -414,7 +413,7 @@
 										if (!strongSelf)
 											return;
 										if (error)
-											[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+											[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 										[strongSelf endSelection];
 										[strongSelf reload];
 									}];
@@ -462,6 +461,7 @@
 		return;
 	self.forwardMessageId = 0;
 	self.forwardIds = [ids copy];
+	[self anchorSheetToView:[self selectionForwardButton]];
 	[self showForwardOptions];
 }
 
@@ -490,8 +490,8 @@
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	if (self.chatHasProtectedContent || (messageId && [self.nonSaveableMessageIds containsObject:messageId]))
 		return NO;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"]) {
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto) {
 		NSNumber *fileId = [TGMessageMedia mediaOf:m.message].thumbnailFileId;
 		if (!fileId)
 			return NO;
@@ -517,8 +517,8 @@
 								 }];
 		return YES;
 	}
-	if ([kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageVideoNote"]) {
+	if (kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageVideoNote) {
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)
 			return NO;
@@ -543,8 +543,7 @@
 - (void)autosaveMessageIfNeeded:(TGMessagePresentation *)m {
 	if (m.message.isOutgoing)
 		return;
-	NSString *kind = [m.kind isKindOfClass:[NSString class]] ? m.kind : nil;
-	NSString *category = TGAutosaveCategoryForKind(kind);
+	NSString *category = TGAutosaveCategoryForKind(m.kind);
 	if (!category)
 		return;
 	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
@@ -608,16 +607,17 @@
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
 	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
 	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
-	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
-											delegate:self
-								   cancelButtonTitle:nil
-							  destructiveButtonTitle:destructiveTitle
-								   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	TGActionSheetAction *destructiveAction = [[TGActionSheetAction alloc] initWithTitle:destructiveTitle action:nil type:TGActionSheetActionTypeDestructive];
+	destructiveAction.handler = ^{
+		[weakSelf deleteSelectedForEveryone:[destructiveTitle isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
+	};
+	NSMutableArray *actions = [NSMutableArray arrayWithObject:destructiveAction];
 	if (offerForEveryone)
-		[sheet addButtonWithTitle:TGStr_ChatList_DeleteForMe()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kSelectionDeleteSheetTag;
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_ChatList_DeleteForMe() handler:^{
+			[weakSelf deleteSelectedForEveryone:NO];
+		}]];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
 	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_Delete()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
@@ -632,6 +632,10 @@
 	for (TGMessagePresentation *m in self.messages)
 		if (![m.messageId isKindOfClass:NSNumber.class] || ![ids containsObject:m.messageId])
 			[left addObject:m];
+	NSMutableArray *removed = [NSMutableArray array];
+	for (TGMessagePresentation *m in self.messages)
+		if (![left containsObject:m])
+			[removed addObject:m];
 	self.messages = left;
 	[self endSelection];
 	[self updateEmptyState];
@@ -654,9 +658,7 @@
 															  [strongSelf reload];
 														  }
 													  }];
-				  }];
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{ [weakSelf reload]; });
+				  } onUndo:^{ [weakSelf restoreDeletedMessages:removed]; }];
 }
 
 - (UIImage *)selectionGlyphChecked:(BOOL)checked {

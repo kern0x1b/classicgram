@@ -1,14 +1,13 @@
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGFileDownloadService.h"
-#import "TGWebViewController.h"
 #import "TGRemoteImageView.h"
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 
 @implementation TGMediaFullscreenController
 
-- (instancetype)initWithItems:(NSArray *)items index:(NSInteger)index {
+- (instancetype)initWithItems:(NSArray<TGMediaViewItem *> *)items index:(NSInteger)index {
 	self = [super init];
 	if (self) {
 		_items = [NSMutableArray arrayWithArray:items];
@@ -80,7 +79,7 @@
 	return orientation != UIInterfaceOrientationPortraitUpsideDown;
 }
 
-- (NSDictionary *)currentItem {
+- (TGMediaViewItem *)currentItem {
 	if (_currentIndex < 0 || _currentIndex >= (NSInteger)_items.count)
 		return nil;
 	return _items[_currentIndex];
@@ -88,8 +87,9 @@
 
 - (void)didReceiveMemoryWarning {
 	[super didReceiveMemoryWarning];
-	for (NSNumber *key in _imageCache.allKeys) {
-		if ([key integerValue] != _currentIndex)
+	NSString *currentKey = [self imageCacheKeyForIndex:_currentIndex];
+	for (NSString *key in _imageCache.allKeys) {
+		if (![key isEqualToString:currentKey])
 			[_imageCache removeObjectForKey:key];
 	}
 	[_pagePool removeAllObjects];

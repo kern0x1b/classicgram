@@ -1,10 +1,17 @@
 #import "TGResultIsError.h"
+#import "TGReactionModels.h"
+#import "TGPendingFunction.h"
+#import "TGTDLibErrorCodes.h"
+#import "TDRuntime.h"
+#import "TDObject+Decode.h"
 #import "TGPreferences.h"
 #import "TGAuthorizationRoute.h"
 #import "TGNotificationCatalog.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGPerfSlow.h"
+#import "TGPerfLogging.h"
+#import "TGAccountStorageLocation.h"
 #import "TGClient+Private.h"
 #import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
@@ -37,26 +44,9 @@
 #import "TGFlattenContext.h"
 #import "TGFlattenMessages.h"
 #import "TGMessagePresentation.h"
-#import "TGCall.h"
-#import "TGBackgroundSession.h"
-#import "TGDiskCache.h"
 #import "TGVersionedCache.h"
-#import "TGAccountManager.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGRemoteImageView.h"
-#import "TGDayCalendarView.h"
-#import "TGStarsViewController.h"
-#import "TGSettingsDefaults.h"
-#import "TGStickerPanelView.h"
-#import "TGStickerThumbnailCache.h"
-#import "TGGifPickerViewController.h"
-#import "TGMusicPlayer.h"
-#import "TGTheme.h"
-#import "TGAudioMetadata.h"
-#import "AppDelegate.h"
-#import <UIKit/UIKit.h>
-
-extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
+#import "TGDiskCache.h"
 #include <dlfcn.h>
 #include "api_id.h"
 
@@ -70,39 +60,25 @@ NSString *TGActiveUsername(TDUser *user) {
 
 static const NSTimeInterval kRequestDeadline = 300.0;
 
-NSString *TGTDLibTypeOf(id object) {
-	if (![object isKindOfClass:NSDictionary.class])
-		return @"";
-	NSString *type = ((NSDictionary *)object)[@"@type"];
-	return [type isKindOfClass:NSString.class] ? type : @"";
-}
-
-NSString *TGTDLibContentKindOfMessage(NSDictionary *message) {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @"";
-	NSDictionary *content = message[@"content"];
-	if (![content isKindOfClass:NSDictionary.class])
-		return @"";
-	NSString *kind = content[@"@type"];
-	return [kind isKindOfClass:NSString.class] ? kind : @"";
+static TDError *TGResultError(NSDictionary *result) {
+	if (!TGResultIsError(result))
+		return nil;
+	return [TDError decodeJSON:result source:TGDecodeSourceUpdate];
 }
 
 NSInteger TGResultErrorCode(NSDictionary *result) {
-	if (!TGResultIsError(result))
-		return 0;
-	id code = [result isKindOfClass:NSDictionary.class] ? result[@"code"] : nil;
-	return [code isKindOfClass:NSNumber.class] ? [code integerValue] : 0;
+	return TGResultError(result).code;
 }
 
 NSString *TGResultErrorMessage(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return nil;
-	id message = [result isKindOfClass:NSDictionary.class] ? result[@"message"] : nil;
-	return [message isKindOfClass:NSString.class] ? message : TGStr_TDLib_RequestFailed();
+	NSString *message = TGResultError(result).message;
+	return message.length ? message : TGStr_TDLib_RequestFailed();
 }
 
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
-	if (TGResultErrorCode(result) != 429)
+	if (TGResultErrorCode(result) != TGTDLibErrorCodeFlood)
 		return -1;
 	return TGFloodWaitSecondsFromMessage(TGResultErrorMessage(result));
 }
@@ -115,19 +91,8 @@ static TGClient *gSharedInstanceOverride = nil;
 	gSharedInstanceOverride = override;
 }
 
-+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
-	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:TGCurrentFlattenContext()] : nil;
-}
-
-+ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDMessage *message in messages) {
-		TGMessagePresentation *presentation = [self presentationOfMessage:message];
-		if (presentation)
-			[out addObject:presentation];
-	}
-	return out;
++ (TGFlattenContext *)flattenContext {
+	return TGCurrentFlattenContext();
 }
 
 + (instancetype)shared {
@@ -138,9 +103,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	dispatch_once(&once, ^{
 		s = [[TGClient alloc] init];
 		s.chatsById = [NSMutableDictionary dictionary];
-		s.chatActionsByChatId = [NSMutableDictionary dictionary];
 		s.slowModeDelayByChatId = [NSMutableDictionary dictionary];
-		s.chatActionTimers = [NSMutableDictionary dictionary];
 		s.usersById = [NSMutableDictionary dictionary];
 		s.userPhotosById = [NSMutableDictionary dictionary];
 		s.userPhotoKeysById = [NSMutableDictionary dictionary];
@@ -210,7 +173,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	if (exec)
 		exec(NULL, "{\"@type\":\"setLogVerbosityLevel\",\"new_verbosity_level\":1}");
 
-	[[TGBackgroundSession shared] attachToTDLibHandle:self.handle];
+	[TGClientTDLibHandleOpened postObject:nil handle:(int64_t)(intptr_t)self.handle];
 	[self watchApplicationState];
 
 	return [self spawnClient];
@@ -239,7 +202,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.available = YES;
 	self.running = YES;
 
-	[self send:[[TDGetAuthorizationState alloc] init].jsonRepresentation];
+	[self send:[[TDGetAuthorizationState alloc] init]];
 
 	[NSThread detachNewThreadSelector:@selector(receiveLoop) toTarget:self withObject:nil];
 
@@ -248,6 +211,8 @@ static TGClient *gSharedInstanceOverride = nil;
 }
 
 #pragma mark - background suspension
+
+static const NSTimeInterval TGClientCloseTimeout = 15.0;
 
 - (void)suspendForBackgroundWithCompletion:(void (^)(void))completion {
 	if (self.suspended || (!self.running && !self.client)) {
@@ -266,10 +231,10 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	self.suspending = YES;
 	NSLog(@"TGClient: closing TDLib to release the database");
-	[self sendUnguarded:[[TDClose alloc] init].jsonRepresentation];
+	[self sendUnguarded:[[TDClose alloc] init]];
 
 	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15.0 * NSEC_PER_SEC)),
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGClientCloseTimeout * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGClient *strongSelf = weakSelf;
 			if (!strongSelf || !strongSelf.suspending)
@@ -288,18 +253,23 @@ static TGClient *gSharedInstanceOverride = nil;
 		return;
 
 	self.suspended = NO;
+	NSLog(@"TGClient: reopening TDLib for the foreground");
+	[self reopen];
+}
+
+- (void)reopen {
 	self.chatListComplete = NO;
 	self.loadChatsAttempts = 0;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	[self loadCachedChats];
 
-	NSLog(@"TGClient: reopening TDLib for the foreground");
 	if (![self start])
 		NSLog(@"TGClient: could not reopen TDLib");
 }
 
 - (void)resetLocalDatabaseAfterRejectedKey {
-	NSString *scope = [TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot];
+	NSString *scope = [self.accountStorage currentAccountStorageLocation].scope;
 	__weak typeof(self) weakSelf = self;
 	[self suspendForBackgroundWithCompletion:^{
 		TGClient *strongSelf = weakSelf;
@@ -307,8 +277,9 @@ static TGClient *gSharedInstanceOverride = nil;
 			return;
 		NSLog(@"TGClient: discarding the local database and its key after the key was rejected");
 		[strongSelf resetForAccountSwitch];
-		[TGDiskCache discardDatabaseForScope:scope];
+		[strongSelf.accountStorage discardDatabaseForScope:scope];
 		[TGDatabaseEncryptionKey deleteKeyForScope:scope];
+		[TGDatabaseDidReset postObject:nil];
 		[strongSelf resumeFromBackground];
 	}];
 }
@@ -317,11 +288,11 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.me = nil;
 	self.authState = TGAuthStateUnknown;
 	self.connectionState = TGConnectionStateUnknown;
+	[self publishConnectionState];
 	self.chatListComplete = NO;
 	self.cachedChatsLoaded = NO;
 	self.chatsChangedWhileBackgrounded = NO;
 	self.loadChatsAttempts = 0;
-	self.chatsAtLastLoad = 0;
 	self.lastChatSnapshotSave = 0;
 	self.pendingPhoneNumber = nil;
 	self.parametersSent = NO;
@@ -337,9 +308,8 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	[self.updateInbox clear];
 
-	[self invalidateAllChatActionTimers];
+	[TGChatActionsReset postObject:nil];
 	[self.chatsById removeAllObjects];
-	[self.chatActionsByChatId removeAllObjects];
 	[self.slowModeDelayByChatId removeAllObjects];
 	[self.usersById removeAllObjects];
 	[self.userPhotosById removeAllObjects];
@@ -363,36 +333,25 @@ static TGClient *gSharedInstanceOverride = nil;
 	[self resetQuickReplyCachesForAccountSwitch];
 	[self resetChatListCachesForAccountSwitch];
 	[self resetDirectMessagesCachesForAccountSwitch];
-	[self resetHistoryPrefetchCachesForAccountSwitch];
+	[self resetHistoryPrefetchCaches];
 	[self resetSavedMessagesCachesForAccountSwitch];
 	[self resetSecretChatCachesForAccountSwitch];
-	[self resetStoryPostCachesForAccountSwitch];
 	[self resetUserStatusCachesForAccountSwitch];
 	[self resetAppSettingsCachesForAccountSwitch];
 	[self resetAiWritingCachesForAccountSwitch];
 	[self resetStarBalanceCacheForAccountSwitch];
 	[self resetPaidReactionDefaultCacheForAccountSwitch];
 	[self resetGifSearchBotCacheForAccountSwitch];
-	[self resetReactionCachesForAccountSwitch];
+	[TGReactionCachesReset postObject:nil];
 
 	self.chats = @[];
 	self.archivedChats = @[];
 	self.folders = @[];
 	self.closeBirthdayUsers = @[];
 
-	[TGRemoteImageView tgPurgeMemoryCache];
-	[TGDayCalendarView resetForAccountSwitch];
-	[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
-	TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
-	TGSettingsResetDataSaverCacheForAccountSwitch();
+	[TGAccountCachesWillReset postObject:nil];
+	[TGClientAccountStateDidReset postObject:nil];
 	[self forgetAutoDownloadSettingsMirror];
-	[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
-	[TGStickerThumbnailCache purgeMemory];
-	[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
-	[TGMusicPlayer resetForAccountSwitch];
-	[TGTheme resetDefaultBackgroundIdForAccountSwitch];
-	[TGAudioMetadata flush];
-	TGResetActiveChatThemeCachesForAccountSwitch();
 	[self forgetChatSnapshotDigest];
 	[self rebuildChats];
 	NSLog(@"TGClient: in-memory state cleared for the account switch");
@@ -441,16 +400,10 @@ static TGClient *gSharedInstanceOverride = nil;
 }
 
 - (void)restartAfterUnexpectedClose {
+	if (self.suspending || self.suspended || self.running)
+		return;
 	NSLog(@"TGClient: TDLib closed outside a suspend - creating the instance again");
-	__weak typeof(self) weakSelf = self;
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-		dispatch_get_main_queue(), ^{
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || strongSelf.suspending || strongSelf.suspended || strongSelf.running)
-				return;
-			strongSelf.suspended = YES;
-			[strongSelf resumeFromBackground];
-		});
+	[self reopen];
 }
 
 - (void)retryDatabaseKeyAccess {
@@ -484,6 +437,9 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.applicationStateWatched = YES;
 	__weak typeof(self) weakSelf = self;
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
+	[TGApplicationDidReceiveMemoryWarning observeOnMainQueue:^{
+		[weakSelf resetHistoryPrefetchCaches];
+	}];
 	[TGApplicationDidEnterBackground observeOnMainQueue:^{
 		weakSelf.idlePolling = YES;
 		[weakSelf setSelfOnline:NO];
@@ -562,7 +518,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		return nil;
 
 	self.lastBridgeActivity = [NSDate timeIntervalSinceReferenceDate];
-	[[TGBackgroundSession shared] noteDataReceived];
+	[TGClientDataReceived postObject:nil];
 
 	NSData *data = [NSData dataWithBytes:res length:strlen(res)];
 	NSError *err = nil;
@@ -581,8 +537,11 @@ static const double kRecvBackgroundTimeout = 1.0;
 	if (schedule)
 		dispatch_async(dispatch_get_main_queue(), ^{ [self drainInbox]; });
 
-	if (depth >= TGUpdateInboxHighWater)
-		[NSThread sleepForTimeInterval:kRecvBusyTimeout];
+	if (depth >= (NSInteger)TGUpdateInboxHighWater) {
+		BOOL below = NO;
+		while (!below && self.running)
+			below = [self.updateInbox waitUntilBelowHighWaterBefore:[NSDate dateWithTimeIntervalSinceNow:0.25]];
+	}
 }
 
 - (void)drainInbox {
@@ -598,7 +557,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 			@autoreleasepool {
 				[self handleUpdate:item.raw preparedUpdate:item.typed prepared:item.prepared];
 			}
-			NSString *updateType = slowTypes ? item.raw[@"@type"] : nil;
+			NSString *updateType = slowTypes ? TDTypeNameOf(item.raw) : nil;
 			if ([updateType isKindOfClass:NSString.class]) {
 				NSNumber *count = slowTypes[updateType];
 				slowTypes[updateType] = @(count.unsignedIntegerValue + 1);
@@ -615,51 +574,46 @@ static const double kRecvBackgroundTimeout = 1.0;
 
 #pragma mark - sending
 
-- (BOOL)requestSurvivesUninitialised:(NSDictionary *)request {
-	NSString *type = request[@"@type"];
-	return [type isEqualToString:@"setTdlibParameters"] ||
-		[type isEqualToString:@"getAuthorizationState"] ||
-		[type isEqualToString:@"setLogVerbosityLevel"] ||
-		[type isEqualToString:@"setLogStream"];
+- (BOOL)requestSurvivesUninitialised:(TDFunction *)function {
+	return [function isKindOfClass:TDSetTdlibParameters.class] ||
+		[function isKindOfClass:TDGetAuthorizationState.class] ||
+		[function isKindOfClass:TDSetLogVerbosityLevel.class] ||
+		[function isKindOfClass:TDSetLogStream.class];
 }
 
-- (void)countBridgeSend:(NSDictionary *)request {
+- (void)countBridgeSend:(TDFunction *)function {
 	if (!TGPerfLogging())
 		return;
-	NSString *type = [request[@"@type"] isKindOfClass:NSString.class] ? request[@"@type"] : @"?";
+	NSString *type = [[function class] tdTypeName] ?: @"?";
 	[self.bridgeCountsLock lock];
 	NSNumber *n = self.bridgeSendCounts[type];
 	self.bridgeSendCounts[type] = @(n.unsignedIntegerValue + 1);
 	[self.bridgeCountsLock unlock];
 }
 
-- (void)sendUnguarded:(NSDictionary *)request {
-	[self countBridgeSend:request];
-	NSError *err = nil;
-	NSData *data = [NSJSONSerialization dataWithJSONObject:request options:0 error:&err];
-	if (!data) {
-		NSLog(@"TGClient: cannot encode %@: %@", TGRedactedRequestForLogging(request), err);
-		return;
-	}
-
-	NSMutableData *z = [[NSMutableData alloc] initWithCapacity:data.length + 1];
-	[z appendData:data];
-	[z appendBytes:"\0" length:1];
-
-	[self.outboxLock lock];
-	[self.outbox addObject:z];
-	[self.outboxLock unlock];
+- (void)sendUnguarded:(TDFunction *)function {
+	[self writeFunction:function extra:nil];
 }
 
-- (void)send:(NSDictionary *)request {
-	if (!self.parametersSent && ![self requestSurvivesUninitialised:request]) {
+- (void)send:(TDFunction *)function {
+	[self dispatchFunction:function extra:nil];
+}
+
+- (void)dispatchFunction:(TDFunction *)function extra:(NSString *)extra {
+	if (!self.parametersSent && ![self requestSurvivesUninitialised:function]) {
 		if (!self.preInitRequests)
 			self.preInitRequests = [NSMutableArray array];
-		[self.preInitRequests addObject:request];
+		[self.preInitRequests addObject:[TGPendingFunction pendingWithFunction:function extra:extra]];
 		return;
 	}
+	[self writeFunction:function extra:extra];
+}
 
-	[self countBridgeSend:request];
+- (void)writeFunction:(TDFunction *)function extra:(NSString *)extra {
+	[self countBridgeSend:function];
+	NSDictionary *request = [function jsonRepresentation];
+	if (extra)
+		request = TDWithExtra(request, extra);
 	NSError *err = nil;
 	NSData *data = [NSJSONSerialization dataWithJSONObject:request options:0 error:&err];
 	if (!data) {
@@ -695,15 +649,15 @@ static const double kRecvBackgroundTimeout = 1.0;
 	return YES;
 }
 
-- (void)request:(NSDictionary *)request completion:(void (^)(NSDictionary *))completion {
-	[self request:request deadline:kRequestDeadline completion:completion];
+- (void)request:(TDFunction *)function completion:(void (^)(NSDictionary *))completion {
+	[self request:function deadline:kRequestDeadline completion:completion];
 }
 
-- (void)request:(NSDictionary *)request
+- (void)request:(TDFunction *)function
 	   deadline:(NSTimeInterval)deadline
 	 completion:(void (^)(NSDictionary *))completion {
 	if (!completion) {
-		[self send:request];
+		[self dispatchFunction:function extra:nil];
 		return;
 	}
 	NSString *extra = [NSString stringWithFormat:@"r%lu", (unsigned long)(++self.requestSeq)];
@@ -712,20 +666,18 @@ static const double kRecvBackgroundTimeout = 1.0;
 		@"deadline" : @([NSDate timeIntervalSinceReferenceDate] + deadline),
 	};
 
-	NSMutableDictionary *withExtra = [request mutableCopy];
-	withExtra[@"@extra"] = extra;
-	[self send:withExtra];
+	[self dispatchFunction:function extra:extra];
 	[self startPendingSweepTimer];
 }
 
 - (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
-	[self request:[function jsonRepresentation] completion:completion];
+	[self request:function completion:completion];
 }
 
 #pragma mark - authorization steps
 
 - (void)setTdlibLogVerbosity:(NSInteger)level {
-	[self send:[[TDSetLogVerbosityLevel alloc] initWithTdNewVerbosityLevel:(int32_t)level].jsonRepresentation];
+	[self send:[[TDSetLogVerbosityLevel alloc] initWithTdNewVerbosityLevel:(int32_t)level]];
 }
 
 - (void)sendPhoneNumber:(NSString *)phoneNumber {
@@ -743,7 +695,7 @@ static const double kRecvBackgroundTimeout = 1.0;
 		return;
 	NSString *number = self.pendingPhoneNumber;
 	self.pendingPhoneNumber = nil;
-	[self send:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:number settings:nil].jsonRepresentation];
+	[self send:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:number settings:nil]];
 }
 
 #pragma mark - shared notification names and flatten context
@@ -799,9 +751,9 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 		return [TGClient reactionChipsFromTypedInfo:interactionInfo chatId:chatId];
 	};
 	context.reactionSummary = ^NSString *(NSArray *chips) {
-		return [TGClient reactionSummaryFromChips:chips];
+		return [TGReactionChip summaryOfChips:chips];
 	};
-	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
+	context.myUserId = [TGClient shared].me.identifier;
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;
 	NSDictionary *chats = [[TGClient shared] chatsById];
@@ -841,27 +793,25 @@ static unsigned long long TGChatSnapshotDigestOf(NSData *data) {
 	return hash ^ (unsigned long long)length;
 }
 
-static NSString *const TGFolderSnapshotName = @"folders";
-static const NSInteger TGFolderSnapshotFormat = 1;
+static NSString *const TGFolderSnapshotName = @"chatfolders-v1";
+static NSString *const TGFolderLegacySnapshotName = @"folders";
 
 - (void)saveCachedFolders {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *folder in self.folders ?: @[]) {
-		id folderId = folder[@"id"];
-		id title = folder[@"title"];
-		if ([folderId isKindOfClass:NSNumber.class] && [title isKindOfClass:NSString.class])
-			[rows addObject:@{@"id" : folderId, @"title" : title}];
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.folders.count];
+	for (TDChatFolderInfo *folder in self.folders) {
+		NSDictionary *json = folder.jsonRepresentation;
+		if (json)
+			[rows addObject:json];
 	}
-	NSDictionary *envelope = TGVersionedEnvelopeForPayload(rows, TGFolderSnapshotFormat);
-	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
+	NSData *data = [NSJSONSerialization dataWithJSONObject:rows options:0 error:NULL];
 	[TGPreferences setFolderTagsEnabled:self.folderTagsEnabled];
 	[TGPreferences setMainChatListPosition:self.mainChatListPosition];
 	[TGPreferences flush];
 	if (!data.length)
 		return;
-	NSString *path = [TGDiskCache snapshotPathForName:TGFolderSnapshotName];
+	NSString *path = [self.accountStorage snapshotPathForName:TGFolderSnapshotName];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
-		[TGDiskCache writeData:data toProtectedPath:path];
+		[self.accountStorage writeProtectedData:data toPath:path];
 	});
 }
 
@@ -870,12 +820,28 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	self.mainChatListPosition = [TGPreferences mainChatListPosition];
 	if (self.folders.count)
 		return;
-	id plist = TGVersionedPayloadAtPath([TGDiskCache snapshotPathForName:TGFolderSnapshotName],
-		TGFolderSnapshotFormat, @"folder list");
-	if ([plist isKindOfClass:NSArray.class] && [(NSArray *)plist count]) {
-		self.folders = plist;
-		[self refreshFolderTagDefinitions];
+	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGFolderSnapshotName]];
+	[[NSFileManager defaultManager] removeItemAtPath:[TGDiskCache snapshotPathForName:TGFolderLegacySnapshotName] error:NULL];
+	if (!data.length)
+		return;
+	id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+	if (![json isKindOfClass:NSArray.class]) {
+		NSLog(@"TGClient: folder cache discarded (unreadable), starting normally");
+		return;
 	}
+	NSMutableArray<TDChatFolderInfo *> *restored = [NSMutableArray arrayWithCapacity:[(NSArray *)json count]];
+	for (id entry in (NSArray *)json) {
+		TDChatFolderInfo *folder = [entry isKindOfClass:NSDictionary.class] ? [TDChatFolderInfo objectWithJSON:entry] : nil;
+		if (!folder.identifier) {
+			NSLog(@"TGClient: folder cache discarded (unreadable entry), starting normally");
+			return;
+		}
+		[restored addObject:folder];
+	}
+	if (!restored.count)
+		return;
+	self.folders = restored;
+	[self refreshFolderTagDefinitions];
 }
 
 - (void)loadCachedChats {
@@ -886,13 +852,13 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	[self loadCachedFolders];
 
 	NSFileManager *files = [NSFileManager defaultManager];
-	NSString *legacyPath = [TGDiskCache snapshotPathForName:TGChatLegacySnapshotName];
+	NSString *legacyPath = [self.accountStorage snapshotPathForName:TGChatLegacySnapshotName];
 	if ([files fileExistsAtPath:legacyPath]) {
 		NSLog(@"TGClient: chat snapshot discarded (old format), starting normally");
 		[files removeItemAtPath:legacyPath error:NULL];
 	}
 
-	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGChatSnapshotName]];
+	NSData *data = [NSData dataWithContentsOfFile:[self.accountStorage snapshotPathForName:TGChatSnapshotName]];
 	if (!data.length)
 		return;
 
@@ -923,7 +889,8 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (now - self.lastChatSnapshotSave < kChatSnapshotInterval)
 		return;
-	if ([[[NSRunLoop mainRunLoop] currentMode] isEqualToString:UITrackingRunLoopMode]) {
+	BOOL (^tracking)(void) = self.isTrackingUserInteraction;
+	if (tracking && tracking()) {
 		TGChatSnapshotTracked = now;
 		return;
 	}
@@ -948,7 +915,7 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 	if (!pending.count)
 		return;
 
-	NSString *path = [TGDiskCache snapshotPathForName:TGChatSnapshotName];
+	NSString *path = [self.accountStorage snapshotPathForName:TGChatSnapshotName];
 	dispatch_async(TGChatSnapshotQueue(), ^{
 		@autoreleasepool {
 			NSMutableArray *rows = [NSMutableArray arrayWithCapacity:pending.count];
@@ -966,7 +933,7 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 			if (digest == TGChatSnapshotDigest &&
 				[[NSFileManager defaultManager] fileExistsAtPath:path])
 				return;
-			if ([TGDiskCache writeData:data toProtectedPath:path])
+			if ([self.accountStorage writeProtectedData:data toPath:path])
 				TGChatSnapshotDigest = digest;
 		}
 	});
@@ -978,9 +945,9 @@ static const NSInteger TGFolderSnapshotFormat = 1;
 
 - (void)clearCachedChats {
 	self.lastChatSnapshotSave = 0;
-	NSString *path = [TGDiskCache snapshotPathForName:TGChatSnapshotName];
-	NSString *legacy = [TGDiskCache snapshotPathForName:TGChatLegacySnapshotName];
-	NSString *folders = [TGDiskCache snapshotPathForName:TGFolderSnapshotName];
+	NSString *path = [self.accountStorage snapshotPathForName:TGChatSnapshotName];
+	NSString *legacy = [self.accountStorage snapshotPathForName:TGChatLegacySnapshotName];
+	NSString *folders = [self.accountStorage snapshotPathForName:TGFolderSnapshotName];
 	[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 	dispatch_async(TGChatSnapshotQueue(), ^{
 		TGChatSnapshotDigest = 0;

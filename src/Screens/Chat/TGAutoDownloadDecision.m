@@ -6,10 +6,10 @@ NSString *const TGAutoDownloadCategoryPhoto = @"photo";
 NSString *const TGAutoDownloadCategoryVideo = @"video";
 NSString *const TGAutoDownloadCategoryOther = @"other";
 
-NSString *TGAutoDownloadCategoryForKind(NSString *kind) {
-	if ([kind isEqualToString:@"messagePhoto"])
+NSString *TGAutoDownloadCategoryForKind(TDMessageContentKind kind) {
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGAutoDownloadCategoryPhoto;
-	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideo || kind == TDMessageContentKindMessageVideoNote)
 		return TGAutoDownloadCategoryVideo;
 	return TGAutoDownloadCategoryOther;
 }

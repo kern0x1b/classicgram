@@ -103,7 +103,7 @@ function verify(vendor_dir, manifest_file)
 end
 
 function self_test()
-    local work = path.join(os.tmpdir(), "uigen-vendor-selftest")
+    local work = os.tmpfile()
     os.tryrm(work)
     local failures = 0
     local function expect(condition, label)

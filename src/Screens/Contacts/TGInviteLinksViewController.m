@@ -1,10 +1,10 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksListBridge.h"
+#import "TGInviteLinksModels.h"
 #import "TGInviteLinksFields.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGInviteLinkService.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGIcons.h"
@@ -12,6 +12,12 @@
 #import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGContactsService.h"
+
+typedef NS_ENUM(NSInteger, TGInviteLinksAction) {
+	TGInviteLinksActionNone,
+	TGInviteLinksActionMore,
+	TGInviteLinksActionCreate,
+};
 
 @interface TGInviteLinksViewController () <TGInviteLinksListHandler>
 
@@ -146,7 +152,7 @@
 	return @[ [self rowWithKind:@"action"
 						  title:[self shortLink:self.primaryLink]
 					   subtitle:nil
-						  extra:nil] ];
+						  extra:@{@"action": @"primary"}] ];
 }
 
 - (NSArray *)requestRows {
@@ -168,11 +174,13 @@
 		NSInteger remaining = self.requestTotal - (NSInteger)self.requests.count;
 		NSString *title = self.loadingMoreRequests
 			? TGStr_Channel_NotificationLoading()
-			: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
+			: self.requestsMoreFailed
+				? TGStr_InviteLink_MoreRequestsRetry()
+				: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining);
 		[rows addObject:[self rowWithKind:@"action"
 								   title:title
 								subtitle:nil
-								   extra:@{@"action": @"more"}]];
+								   extra:@{@"action": @(TGInviteLinksActionMore)}]];
 	}
 	return rows;
 }
@@ -190,7 +198,7 @@
 		[rows addObject:[self rowWithKind:@"action"
 								   title:TGStr_InviteLink_Create()
 								subtitle:nil
-								   extra:@{@"action": @"create"}]];
+								   extra:@{@"action": @(TGInviteLinksActionCreate)}]];
 	return rows;
 }
 
@@ -207,7 +215,7 @@
 		[rows addObject:[self rowWithKind:@"destructive"
 								   title:TGStr_InviteLink_DeleteAllRevokedLinks()
 								subtitle:nil
-								   extra:nil]];
+								   extra:@{@"action": @"deleteAllRevoked"}]];
 	return rows;
 }
 
@@ -258,9 +266,13 @@
 
 #pragma mark list handler
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
-	completion(@{@"primary": [self primaryRows], @"requests": [self requestRows],
-				 @"links": [self linkRows], @"revoked": [self revokedRows]}, nil);
+- (void)loadModelsWithCompletion:(void (^)(TGInviteLinksModels *container, NSError *error))completion {
+	TGInviteLinksModels *container = [[TGInviteLinksModels alloc] init];
+	container.primary = [self primaryRows];
+	container.requests = [self requestRows];
+	container.links = [self linkRows];
+	container.revoked = [self revokedRows];
+	completion(container, nil);
 }
 
 - (BOOL)canManageFlag {
@@ -277,10 +289,13 @@
 - (void)selectRequestsModel:(NSDictionary *)model {
 	if (!self.canManage)
 		return;
-	NSString *action = model[@"action"];
-	if ([action isEqualToString:@"more"]) {
-		[self loadMoreRequests];
-		return;
+	switch ((TGInviteLinksAction)[model[@"action"] integerValue]) {
+		case TGInviteLinksActionMore:
+			[self loadMoreRequests];
+			return;
+		case TGInviteLinksActionNone:
+		case TGInviteLinksActionCreate:
+			break;
 	}
 	TDChatJoinRequest *request = model[@"request"];
 	if (request)
@@ -291,10 +306,13 @@
 }
 
 - (void)selectLinksModel:(NSDictionary *)model {
-	NSString *action = model[@"action"];
-	if ([action isEqualToString:@"create"]) {
-		[self createLink];
-		return;
+	switch ((TGInviteLinksAction)[model[@"action"] integerValue]) {
+		case TGInviteLinksActionCreate:
+			[self createLink];
+			return;
+		case TGInviteLinksActionNone:
+		case TGInviteLinksActionMore:
+			break;
 	}
 	TDChatInviteLink *link = model[@"link"];
 	if (link)

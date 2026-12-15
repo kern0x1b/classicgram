@@ -1,12 +1,13 @@
 #import "TGAppearanceViewController.h"
 #import "TGAppearanceListBridge.h"
+#import "TGAppearanceModels.h"
 #import "TGAppearanceRowFields.h"
 #import "TGChatListLayoutController.h"
 #import "TGChatListLayoutScreenBridge.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGStickersViewController.h"
-#import "TGTabBar.h"
+#import "RootViewController.h"
 #import "TGTextSizeViewController.h"
 #import "TGWallpaperViewController.h"
 
@@ -30,7 +31,7 @@
 	return @{@"identifier": identifier, @"value": @(value)};
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSDictionary *modelsByList, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGAppearanceModels *container, NSError *error))completion {
 	NSDictionary *models = @{
 		@"backgroundRows": @[
 			[self rowWithIdentifier:@"background.wallpaper" value:NO],
@@ -43,10 +44,14 @@
 			[self rowWithIdentifier:@"chats.layout" value:NO],
 			[self rowWithIdentifier:@"chats.stories" value:[TGPreferenceFlags storiesEnabled]],
 			[self rowWithIdentifier:@"chats.saved_list" value:[TGPreferences savedMessagesShowsTopics]],
-			[self rowWithIdentifier:@"chats.calls_tab" value:[TGTabBar callsTabEnabled]],
+			[self rowWithIdentifier:@"chats.calls_tab" value:[RootViewController callsTabEnabled]],
 		],
 	};
-	completion(models, nil);
+	TGAppearanceModels *container = [[TGAppearanceModels alloc] init];
+	container.backgroundRows = models[@"backgroundRows"];
+	container.messageRows = models[@"messageRows"];
+	container.chatRows = models[@"chatRows"];
+	completion(container, nil);
 }
 
 - (void)selectBackgroundRowsModel:(NSDictionary *)model {
@@ -89,7 +94,7 @@
 	} else if ([identifier isEqualToString:@"chats.saved_list"]) {
 		[TGPreferences setSavedMessagesShowsTopics:on];
 	} else if ([identifier isEqualToString:@"chats.calls_tab"]) {
-		[TGTabBar setCallsTabEnabled:on];
+		[RootViewController setCallsTabEnabled:on];
 	}
 }
 

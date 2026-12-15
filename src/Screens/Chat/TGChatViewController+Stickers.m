@@ -1,4 +1,4 @@
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -12,12 +12,10 @@
 #import "TGMessageService.h"
 #import "TGStickerCatalogService.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGStickerPanelView.h"
 #import "TGStickersViewController.h"
 #import "TGGifPickerViewController.h"
 #import "TGQuickReplyListViewController.h"
-#import "TGSnackbar.h"
 #import "TGSettingsService.h"
 
 @implementation TGChatViewController (Stickers)
@@ -50,7 +48,7 @@
 			return;
 		if (TGStickerCustomEmojiId(sticker) != 0) {
 			if (![TGSettingsService isPremiumAccount]) {
-				[strongSelf showAlertTitle:@""
+				[strongSelf showAlertTitle:TGStr_Alert_Title_EmojiInput_PremiumEmojiToast_Text()
 									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
 				return;
 			}
@@ -92,7 +90,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		[strongSelf clearComposeState];
 		[strongSelf toggleStickerPanel];
@@ -160,12 +158,12 @@
 		[TGStickerCatalogService saveGifWithFileId:animation.animation.identifier completion:^(TDError *error) {
 			TGChatViewController *savedSelf = weakSelf;
 			if (savedSelf && error != nil)
-				[savedSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
+				[savedSelf showAlertTitle:TGStr_Alert_Title_GifPicker_ThisGIFIsHostedOutsideTelegram() message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 		}];
 		void (^sendCompletion)(TDMessage *, TDError *) = ^(TDMessage *message, TDError *error) {
 			TGChatViewController *sentSelf = weakSelf;
 			if (sentSelf && error != nil)
-				[sentSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[sentSelf showAlertTitle:TGStr_Alert_Title_GifPicker_CouldNotLoad() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 		};
 		if (inlineResult != nil)
 			[TGMessageService sendInlineResult:inlineResult
@@ -185,8 +183,6 @@
 									options:[strongSelf sendOptionsDictionary]
 								 completion:sendCompletion];
 		[strongSelf clearComposeState];
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [strongSelf reload]; });
 	};
 	picker.onPickFromLibrary = ^{
 		TGChatViewController *strongSelf = weakSelf;
@@ -209,14 +205,6 @@
 
 	TGQuickReplyListViewController *list =
 		[[TGQuickReplyListViewController alloc] initWithChatId:self.chatId];
-	__weak typeof(self) weakSelf = self;
-	list.onSent = ^{
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{ [strongSelf reload]; });
-	};
 	[self.navigationController pushViewController:list animated:YES];
 }
 @end

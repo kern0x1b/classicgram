@@ -1,7 +1,10 @@
 #import "TDUser.h"
+#import "TGSearchDebounce.h"
 #import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersListBridge.h"
+#import "TGGroupAddMembersModels.h"
 #import "TGGroupAddMembersFields.h"
 #import "TGMemberPickerStatusText.h"
 #import "TGLocalization.h"
@@ -54,7 +57,7 @@
 	}];
 }
 
-- (void)loadModelsWithCompletion:(void (^)(NSArray *models, NSError *error))completion {
+- (void)loadModelsWithCompletion:(void (^)(TGGroupAddMembersModels *container, NSError *error))completion {
 	self.generation++;
 	NSInteger generation = self.generation;
 	self.searching = YES;
@@ -67,13 +70,17 @@
 							   if (!strongSelf)
 								   return;
 							   if (strongSelf.generation != generation) {
-								   completion(strongSelf.list.models ?: [NSArray array], nil);
+								   TGGroupAddMembersModels *container = [[TGGroupAddMembersModels alloc] init];
+								   container.models = strongSelf.list.models ?: [NSArray array];
+								   completion(container, nil);
 								   return;
 							   }
 							   strongSelf.searching = NO;
 							   NSArray *result = [users isKindOfClass:NSArray.class] ? users : [NSArray array];
 							   strongSelf.searchFailed = error != nil;
-							   completion(result, nil);
+							   TGGroupAddMembersModels *container = [[TGGroupAddMembersModels alloc] init];
+							   container.models = result;
+							   completion(container, nil);
 						   }];
 }
 
@@ -92,8 +99,7 @@
 
 - (void)setSearchText:(NSString *)text {
 	_searchText = [text copy];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(runDelayedSearch) object:nil];
-	[self performSelector:@selector(runDelayedSearch) withObject:nil afterDelay:0.3f];
+	[self tg_scheduleSearch:@selector(runDelayedSearch)];
 }
 
 - (void)runDelayedSearch {
@@ -139,9 +145,7 @@
 
 		if (error) {
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil message:error.message cancelButtonTitle:TGStr_Common_OK()
-										  okButtonTitle:nil
-									completionBlock:nil] show];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Group_AddMembers() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		NSArray *failed = [failedUserIds isKindOfClass:NSArray.class]

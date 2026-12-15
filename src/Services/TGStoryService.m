@@ -189,7 +189,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		NSString *text = TGStoryErrorText(failed.error.message);
 		TDCanPostStoryResult *canPost = failed.errorType;
 		if (canPost && canPost.kind != TDCanPostStoryResultKindCanPostStoryResultOk)
-			text = TGStoryLimitReason(canPost.typeName);
+			text = TGStoryLimitReason(canPost);
 		[self finishWithStory:nil error:TGStoryPostFailure(text)];
 		return;
 	}
@@ -225,7 +225,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					path:(NSString *)path
 				  asChat:(int64_t)chatId
 				 caption:(NSString *)caption
-				 privacy:(NSString *)privacy
+				 privacy:(TGStoryPrivacy)privacy
 				 userIds:(NSArray *)userIds
 			activePeriod:(NSInteger)activePeriod
 				   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -309,7 +309,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 + (void)postPhotoStoryAtPath:(NSString *)path
 					  asChat:(int64_t)chatId
 					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
+					 privacy:(TGStoryPrivacy)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
 					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -333,7 +333,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					duration:(double)duration
 					  asChat:(int64_t)chatId
 					 caption:(NSString *)caption
-					 privacy:(NSString *)privacy
+					 privacy:(TGStoryPrivacy)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
 					   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -357,7 +357,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					path:(NSString *)path
 				  asChat:(int64_t)chatId
 				 caption:(NSString *)caption
-				 privacy:(NSString *)privacy
+				 privacy:(TGStoryPrivacy)privacy
 				 userIds:(NSArray *)userIds
 			activePeriod:(NSInteger)activePeriod
 				   areas:(NSArray<TDInputStoryArea *> *_Nullable)areas
@@ -420,7 +420,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	[TGStoryPostWatcher cancelAll];
 }
 
-+ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(NSString *)privacy completion:(void (^)(TDStory *story, TDError *error))completion {
++ (void)repostStory:(NSInteger)storyId fromChat:(int64_t)fromChatId asChat:(int64_t)chatId caption:(NSString *)caption privacy:(TGStoryPrivacy)privacy completion:(void (^)(TDStory *story, TDError *error))completion {
 	[self storyWithPosterChatId:fromChatId storyId:storyId completion:^(TDStory *source, TDError *sourceError) {
 		if (sourceError != nil) {
 			completion(nil, sourceError);

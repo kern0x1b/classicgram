@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGReactionService.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGMessageService.h"
@@ -12,6 +13,7 @@
 #import "TGMessagePresentation.h"
 #import "TDLib.h"
 #import "TGImageRender.h"
+#import "TGChatOverlayLayout.h"
 
 @implementation TGChatViewController (Mentions)
 
@@ -22,7 +24,7 @@
 	[TGMessageService searchMessagesInChat:self.chatId
 									  query:@""
 							   senderUserId:0
-									 filter:@"searchMessagesFilterUnreadMention"
+									 filter:[[TDSearchMessagesFilterUnreadMention alloc] init]
 									threadId:self.threadId
 						directMessagesTopic:self.directMessagesTopicId
 								 savedTopic:self.savedTopicId
@@ -41,7 +43,7 @@
 }
 
 static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
-	CGSize size = CGSizeMake(kFloatingButtonSide, kFloatingButtonSide);
+	CGSize size = CGSizeMake(kChatFloatingButtonSide, kChatFloatingButtonSide);
 	UIImage *image = TGRenderImage(size, NO, 0, ^{
 		CGContextRef ctx = UIGraphicsGetCurrentContext();
 		CGRect disc = CGRectInset(CGRectMake(0, 0, size.width, size.height), 0.5f, 0.5f);
@@ -56,7 +58,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 
 - (UIButton *)buildFloatingBadgeWithAction:(SEL)action font:(UIFont *)font {
 	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-	button.frame = CGRectMake(0, 0, kFloatingButtonSide, kFloatingButtonSide);
+	button.frame = CGRectMake(0, 0, kChatFloatingButtonSide, kChatFloatingButtonSide);
 	UIColor *border = [[TGTheme shared] separatorColour];
 	[button setBackgroundImage:
 			TGFloatingBadgeDisc([UIColor colorWithWhite:1.0f alpha:0.9f], border)
@@ -72,7 +74,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	button.layer.shadowRadius = 1.0f;
 	button.layer.shadowOpacity = 0.25f;
 	button.layer.shadowPath = [UIBezierPath bezierPathWithOvalInRect:
-								   CGRectMake(0, 0, kFloatingButtonSide, kFloatingButtonSide)]
+								   CGRectMake(0, 0, kChatFloatingButtonSide, kChatFloatingButtonSide)]
 								  .CGPath;
 	button.hidden = YES;
 	button.alpha = 0.0f;
@@ -125,7 +127,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 
 - (void)loadUnreadReactions {
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService unreadReactionsInChat:self.chatId
+	[TGReactionService unreadReactionsInChat:self.chatId
 									 threadId:self.threadId
 						  directMessagesTopic:self.directMessagesTopicId
 								   savedTopic:self.savedTopicId

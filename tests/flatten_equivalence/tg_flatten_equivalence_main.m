@@ -11,7 +11,7 @@
 #import "TGForumsDerivation.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
-#import "../../src/TDLibClient/TGMessagesDerivation.h"
+#import "../../src/Wire/Flatten/TGMessagesDerivation.h"
 #import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
@@ -125,10 +125,10 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMessageContentKindLabel(m[@"content"]));
 			break;
 		case 3:
-			TGEquivAppend(out, TGMessageKindLabel(ctype));
+			TGEquivAppend(out, TGMessageKindLabel(TDMessageContentKindForTypeName(ctype)));
 			break;
 		case 4:
-			TGEquivAppend(out, TGPinnedDescriptorForContentKind(ctype));
+			TGEquivAppend(out, TGPinnedDescriptorForContentKind(TDMessageContentKindForTypeName(ctype)));
 			break;
 		case 5:
 			{
@@ -148,13 +148,13 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, @(TGMediaContentDisappears(m[@"content"])));
 			break;
 		case 9:
-			TGEquivAppend(out, @(TGMessageDisappears(m)));
+			TGEquivAppend(out, @(TGMessageDisappearsTyped([TDMessage objectWithJSON:m])));
 			break;
 		case 11:
-			TGEquivAppend(out, @(TGMCHasMediaInfo(m)));
+			TGEquivAppend(out, @(TGMCHasMediaInfo([TDMessage objectWithJSON:m])));
 			break;
 		case 12:
-			TGEquivAppend(out, TGMsgBrief(m));
+			TGEquivAppend(out, TGMsgBrief([TDMessage objectWithJSON:m]));
 			break;
 		case 13:
 			TGEquivAppend(out, TGEquivQuickReplyLabel(ctype));
@@ -175,7 +175,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 22:
-			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
+			TGEquivAppend(out, @([TDChatMemberStatus objectWithJSON:m].kind));
 			break;
 		case 23:
 			TGEquivAppend(out, TGSendFailureMessage([TDMessageSendingState objectWithJSON:m], NO));
@@ -187,7 +187,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
 		case 26:
-			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
+			TGEquivAppend(out, TGStoryLimitReason([TDCanPostStoryResult objectWithJSON:m]));
 			break;
 		}
 	} @catch (NSException *exception) {
