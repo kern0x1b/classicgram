@@ -11,29 +11,33 @@
 static NSString *TGStoryAreaChipText(TDStoryArea *area) {
 	TDStoryAreaType *type = area.type;
 
-	if ([type isKindOfClass:[TDStoryAreaTypeLocation class]]) {
-		NSString *title = ((TDStoryAreaTypeLocation *)type).address.city;
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeVenue class]]) {
-		NSString *title = ((TDStoryAreaTypeVenue *)type).venue.title;
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeWeather class]]) {
-		TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
-		return [NSString stringWithFormat:@"%@ %.0f°", weather.emoji, weather.temperature];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeUpgradedGift class]]) {
-		NSString *title = ((TDStoryAreaTypeUpgradedGift *)type).giftName;
-		return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
-	}
-	if ([type isKindOfClass:[TDStoryAreaTypeLink class]])
-		return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
-	if ([type isKindOfClass:[TDStoryAreaTypeMessage class]])
-		return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Call_Message()];
-	if ([type isKindOfClass:[TDStoryAreaTypeSuggestedReaction class]]) {
-		NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
-		return emoji.length > 0 ? emoji : @"❤";
+	switch (type.kind) {
+		case TDStoryAreaTypeKindStoryAreaTypeLocation: {
+			NSString *title = ((TDStoryAreaTypeLocation *)type).address.city;
+			return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeVenue: {
+			NSString *title = ((TDStoryAreaTypeVenue *)type).venue.title;
+			return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeWeather: {
+			TDStoryAreaTypeWeather *weather = (TDStoryAreaTypeWeather *)type;
+			return [NSString stringWithFormat:@"%@ %.0f°", weather.emoji, weather.temperature];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeUpgradedGift: {
+			NSString *title = ((TDStoryAreaTypeUpgradedGift *)type).giftName;
+			return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeLink:
+			return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
+		case TDStoryAreaTypeKindStoryAreaTypeMessage:
+			return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Message_Generic()];
+		case TDStoryAreaTypeKindStoryAreaTypeSuggestedReaction: {
+			NSString *emoji = TGStoryReactionEmojiOf(((TDStoryAreaTypeSuggestedReaction *)type).reactionType);
+			return emoji.length > 0 ? emoji : @"❤";
+		}
+		case TDStoryAreaTypeKindUnknown:
+			return nil;
 	}
 	return nil;
 }
