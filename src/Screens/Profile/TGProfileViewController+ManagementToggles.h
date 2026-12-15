@@ -1,5 +1,7 @@
 #import <UIKit/UIKit.h>
 
+#import "TGProfileViewController.h"
+
 @interface TGProfileViewController (ManagementToggles)
 
 - (void)toggleSignatures:(BOOL)authorsRow;

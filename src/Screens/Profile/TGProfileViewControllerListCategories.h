@@ -1,6 +1,14 @@
 #import <UIKit/UIKit.h>
 #import "TGProfileAction.h"
 
+#import "TGProfileViewController.h"
+#import "TGProfileButtonsRowData.h"
+#import "TGTableScreen.h"
+
+@class TDBotVerification;
+@class TDEmojiStatus;
+@class TDSticker;
+@class TGPeerBadges;
 @class TGProfileModels;
 
 @interface TGProfileViewController (Models)

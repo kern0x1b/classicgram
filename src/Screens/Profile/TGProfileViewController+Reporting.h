@@ -1,5 +1,11 @@
 #import <UIKit/UIKit.h>
 
+#import "TGProfileViewController.h"
+
+@class TDError;
+@class TDReportChatResult;
+@class TDReportOption;
+
 @interface TGProfileViewController (Reporting)
 
 - (void)reportUser;

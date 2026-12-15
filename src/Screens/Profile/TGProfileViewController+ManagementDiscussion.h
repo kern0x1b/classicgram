@@ -2,6 +2,8 @@
 #import "TGDiscussionCandidate.h"
 #import "TGDiscussionIneligibility.h"
 
+#import "TGProfileViewController.h"
+
 @interface TGProfileViewController (ManagementDiscussion)
 
 - (void)openDiscussionGroup;

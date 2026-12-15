@@ -1,5 +1,10 @@
 #import <UIKit/UIKit.h>
 
+#import "TGProfileViewController.h"
+
+@class TDUser;
+@class TDUserFullInfo;
+
 @interface TGProfileViewController (ProfileDetails)
 
 - (void)loadDetails;
