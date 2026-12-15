@@ -167,7 +167,7 @@
 							  if (userId > 0) {
 								  [innerSelf openProfileForUserId:userId];
 							  } else {
-								  [innerSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
+								  [innerSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 							  }
 						  }];
 					  }
@@ -215,7 +215,7 @@
 										  int64_t userId = user.identifier;
 										  if (!userId) {
 											  NSString *absent = TGStr_Chat_Context_Phone_NotOnTelegram();
-											  [innerSelf showAlertTitle:@"" message:absent];
+											  [innerSelf showAlertTitle:absent message:nil];
 											  return;
 										  }
 										  NSString *first = user.firstName;
@@ -251,12 +251,10 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[TGSnackbar showInView:strongSelf.view
-						   text:(saved
-							   ? TGStr_Toast_ContactAdded()
-							   : TGStr_Toast_CouldNotSaveContact())
-						seconds:2
-					   onCommit:nil];
+		if (saved)
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
+		else
+			[strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveContact() message:nil];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }
@@ -345,7 +343,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 - (void)setReminderAtUnixTime:(NSTimeInterval)unixTime title:(NSString *)title {
 	int64_t savedMessagesChatId = [TGSettingsService me].identifier;
 	if (!savedMessagesChatId) {
-		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];
+		[self showAlertTitle:TGStr_Alert_Title_RemindersUnavailable() message:nil];
 		return;
 	}
 	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
@@ -358,9 +356,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  [strongSelf showAlertTitle:@""
-											  message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable())
-															 : TGStr_Conversation_DateReminderSet())];
+						  [strongSelf showAlertTitle:(error ? TGStr_Alert_Title_RemindersUnavailable() : TGStr_Conversation_DateReminderSet()) message:(error ? TGFriendlyErrorText(error.message, TGStr_Chat_RemindersAreNotAvailable()) : nil)];
 					  }];
 }
 

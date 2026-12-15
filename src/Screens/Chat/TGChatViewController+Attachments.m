@@ -111,10 +111,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 
 - (void)attachTapped {
 	if (self.composeMode == TGComposeModeEdit) {
-		[TGSnackbar showInView:self.view
-						   text:TGStr_Toast_CantAttachWhileEditing()
-						seconds:3
-					   onCommit:nil];
+		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
 		return;
 	}
 
