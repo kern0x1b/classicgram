@@ -395,11 +395,8 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			return;
 		[weakSelf.rows removeAllObjects];
 		for (TDBusinessFeature *feature in features) {
-			NSString *tag = TGPremiumBusinessFeatureTag(feature);
-			NSString *title = TGPremiumBusinessTitle(tag);
-			if (!title.length)
-				title = tag;
-			NSString *subtitle = TGPremiumBusinessSubtitle(tag);
+			NSString *title = TGPremiumBusinessTitle(feature);
+			NSString *subtitle = TGPremiumBusinessSubtitle(feature);
 			[weakSelf addRowWithTitle:title
 							   detail:subtitle
 								 kind:subtitle.length ? TGPremiumRowTappable : TGPremiumRowPlain
@@ -448,49 +445,41 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			break;
 		case TGPremiumListBusiness: {
 			if ([payload isKindOfClass:TDBusinessFeature.class]) {
+				UIViewController *editor = nil;
 				switch (((TDBusinessFeature *)payload).kind) {
-					case TDBusinessFeatureKindBusinessFeatureGreetingMessage: {
-						TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-							initWithKind:TGBusinessMessageGreeting];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureAwayMessage: {
-						TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
-							initWithKind:TGBusinessMessageAway];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureLocation: {
-						TGBusinessLocationController *editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureOpeningHours: {
-						TGBusinessOpeningHoursViewController *editor = [[TGBusinessOpeningHoursViewController alloc] init];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureAccountLinks: {
-						TGBusinessChatLinksViewController *editor = [[TGBusinessChatLinksViewController alloc] init];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureStartPage: {
-						TGBusinessStartPageController *editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureBots: {
-						TGBusinessConnectedBotViewController *editor = [[TGBusinessConnectedBotViewController alloc] init];
-						[self.navigationController pushViewController:editor animated:YES];
-						return;
-					}
-					case TDBusinessFeatureKindBusinessFeatureQuickReplies: {
-						TGQuickReplyListViewController *list = [[TGQuickReplyListViewController alloc] initWithChatId:0];
-						[self.navigationController pushViewController:list animated:YES];
-						return;
-					}
+					case TDBusinessFeatureKindBusinessFeatureGreetingMessage:
+						editor = [[TGBusinessMessageViewController alloc] initWithKind:TGBusinessMessageGreeting];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureAwayMessage:
+						editor = [[TGBusinessMessageViewController alloc] initWithKind:TGBusinessMessageAway];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureLocation:
+						editor = [[TGBusinessLocationController alloc] initWithBridge:[[TGBusinessLocationScreenBridge alloc] init]];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureOpeningHours:
+						editor = [[TGBusinessOpeningHoursViewController alloc] init];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureAccountLinks:
+						editor = [[TGBusinessChatLinksViewController alloc] init];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureStartPage:
+						editor = [[TGBusinessStartPageController alloc] initWithBridge:[[TGBusinessStartPageScreenBridge alloc] init]];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureBots:
+						editor = [[TGBusinessConnectedBotViewController alloc] init];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureQuickReplies:
+						editor = [[TGQuickReplyListViewController alloc] initWithChatId:0];
+						break;
+					case TDBusinessFeatureKindBusinessFeatureEmojiStatus:
+					case TDBusinessFeatureKindBusinessFeatureChatFolderTags:
+					case TDBusinessFeatureKindBusinessFeatureUpgradedStories:
+					case TDBusinessFeatureKindUnknown:
+						break;
+				}
+				if (editor) {
+					[self.navigationController pushViewController:editor animated:YES];
+					break;
 				}
 			}
 			TGAlertView *alert = [TGAlertView alloc];
