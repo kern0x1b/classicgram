@@ -10,6 +10,7 @@
 #import "TGIcons.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"

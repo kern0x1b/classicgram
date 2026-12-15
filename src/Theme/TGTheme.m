@@ -6,6 +6,7 @@
 #import "TGGroupedMetrics.h"
 #import "TGHexColour.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGMessageFontSize.h"
 
 #import <objc/runtime.h>

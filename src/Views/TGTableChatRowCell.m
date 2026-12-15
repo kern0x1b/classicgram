@@ -5,6 +5,7 @@
 #import "TGHexColour.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGTableChatRowData.h"
 #import "TGTheme.h"
 

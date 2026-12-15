@@ -1,5 +1,4 @@
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 
 extern NSString *const TGLocalizationDidChangeNotification;
 
@@ -18,17 +17,7 @@ NSString *TGLocalizedPlural(NSString *key, NSInteger count);
 }
 #endif
 
-NSTextAlignment TGLocalizedLeadingTextAlignment(void);
-
-UIImage *TGLocalizedDirectionalStretchableImage(UIImage *image, NSInteger leftCapWidth);
-
-UIImage *TGLocalizedDirectionalImage(UIImage *image);
-
 BOOL TGLocalizedIsRTL(void);
-
-CGRect TGLocalizedMirroredRect(CGRect rect, CGFloat containerWidth);
-
-void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
 @interface TGLocalization : NSObject
 

@@ -2,6 +2,7 @@
 #import "TGContactActionData.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGHexColour.h"
 
 @interface TGFlatActionCell ()

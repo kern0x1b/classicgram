@@ -1,7 +1,6 @@
 #import "TGLocalization.h"
 #import "TGNotificationCatalog.h"
 #import "TGPreferences.h"
-#import "TGMirroredRect.h"
 #import "TGPluralRules.h"
 #import <string.h>
 
@@ -496,16 +495,8 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 
 @end
 
-NSTextAlignment TGLocalizedLeadingTextAlignment(void) {
-	return [[TGLocalization shared] installedPackIsRTL] ? NSTextAlignmentRight : NSTextAlignmentLeft;
-}
-
 BOOL TGLocalizedIsRTL(void) {
 	return [[TGLocalization shared] installedPackIsRTL];
-}
-
-CGRect TGLocalizedMirroredRect(CGRect rect, CGFloat containerWidth) {
-	return TGMirroredRectInContainer(rect, containerWidth, TGLocalizedIsRTL());
 }
 
 NSString *TGLocalizedString(NSString *key) {

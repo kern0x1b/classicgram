@@ -2,6 +2,7 @@
 #import "TGChatListHelpers.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 
 @interface TGChatListFolderStrip ()
 

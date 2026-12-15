@@ -1,5 +1,15 @@
+#import "TGLocalizedLayout.h"
 #import "TGLocalization.h"
 #import "TGImageRender.h"
+#import "TGMirroredRect.h"
+
+NSTextAlignment TGLocalizedLeadingTextAlignment(void) {
+	return [[TGLocalization shared] installedPackIsRTL] ? NSTextAlignmentRight : NSTextAlignmentLeft;
+}
+
+CGRect TGLocalizedMirroredRect(CGRect rect, CGFloat containerWidth) {
+	return TGMirroredRectInContainer(rect, containerWidth, TGLocalizedIsRTL());
+}
 
 static UIImage *TGHorizontallyFlipped(UIImage *image) {
 	UIImage *flipped = TGRenderImage(image.size, NO, image.scale, ^{

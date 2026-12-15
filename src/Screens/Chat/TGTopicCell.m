@@ -4,6 +4,7 @@
 #import "TGTopicsHelpers.h"
 #import "TGEmoji.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGHexColour.h"
 #import "TGTheme.h"
 #import "TGDateLabel.h"

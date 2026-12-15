@@ -1,5 +1,6 @@
 #import "TGMusicPlayerViewController.h"
 #import "TGLocalization.h"
+#import "TGLocalizedLayout.h"
 #import "TGStrings.h"
 #import "TGMusicPlayer.h"
 #import "TGTheme.h"
