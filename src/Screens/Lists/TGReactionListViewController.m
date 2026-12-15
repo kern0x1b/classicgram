@@ -50,6 +50,12 @@
 
 static const NSTimeInterval kReactionListReloadDelay = 0.15;
 
+static TGActionSheetAction *TGReactionListSheetAction(NSString *title, TGActionSheetActionType type, void (^handler)(void)) {
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:type];
+	action.handler = handler;
+	return action;
+}
+
 @implementation TGReactionListViewController
 
 - (id)initWithMessage:(int64_t)messageId chatId:(int64_t)chatId chips:(NSArray *)chips {
@@ -371,42 +377,36 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 	_actionName = name;
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
+	int64_t messageId = _messageId;
+	int64_t chatId = _chatId;
+	__weak TGReactionListViewController *weakSelf = self;
 	if (_canDelete) {
-		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGStr_Chat_AdminActionSheet_DeleteAllReactions()
-									  action:@"delete"
-										type:TGActionSheetActionTypeDestructive]];
-		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGStr_Chat_AdminActionSheet_DeleteAllSingle(_actionName)
-									  action:@"deleteAll"
-										type:TGActionSheetActionTypeDestructive]];
+		[actions addObject:TGReactionListSheetAction(TGStr_Chat_AdminActionSheet_DeleteAllReactions(), TGActionSheetActionTypeDestructive, ^{
+			[weakSelf moderateActionSenderWithRequest:^(int64_t senderId, void (^completion)(BOOL ok)) {
+				[TGReactionService deleteReactionsFromSender:senderId onMessage:messageId inChat:chatId completion:completion];
+			}];
+		})];
+		[actions addObject:TGReactionListSheetAction(TGStr_Chat_AdminActionSheet_DeleteAllSingle(_actionName), TGActionSheetActionTypeDestructive, ^{
+			[weakSelf moderateActionSenderWithRequest:^(int64_t senderId, void (^completion)(BOOL ok)) {
+				[TGReactionService deleteAllRecentReactionsFromSender:senderId inChat:chatId completion:completion];
+			}];
+		})];
 	}
 	if (_canReport) {
-		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGStr_ReportPeer_Report()
-									  action:@"report"]];
+		[actions addObject:TGReactionListSheetAction(TGStr_ReportPeer_Report(), TGActionSheetActionTypeGeneric, ^{
+			[weakSelf moderateActionSenderWithRequest:^(int64_t senderId, void (^completion)(BOOL ok)) {
+				[TGReactionService reportReactionsFromSender:senderId onMessage:messageId inChat:chatId completion:completion];
+			}];
+		})];
 	}
-	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGStr_Common_Cancel()
-								  action:@"cancel"
-									type:TGActionSheetActionTypeCancel]];
+	[actions addObject:TGReactionListSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, nil)];
 
-	__weak TGReactionListViewController *weakSelf = self;
-	void (^handler)(id, NSString *) = ^(id target, NSString *action) {
-		TGReactionListViewController *strongSelf = weakSelf;
-		if (strongSelf != nil)
-			[strongSelf performModerationAction:action];
-	};
-	TGActionSheet *sheet = [[TGActionSheet alloc]
-		initWithTitle:_actionName
-			  actions:actions
-		  actionBlock:handler
-			   target:self];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:_actionName actions:actions actionBlock:nil target:nil];
 	[sheet tg_showFromRect:anchor
 					inView:self.tableView];
 }
 
-- (void)performModerationAction:(NSString *)action {
+- (void)moderateActionSenderWithRequest:(void (^)(int64_t senderId, void (^completion)(BOOL ok)))request {
 	int64_t senderId = _actionSenderId;
 	if (senderId == 0)
 		return;
@@ -423,22 +423,7 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 		}
 		[strongSelf removeRowsFromSender:senderId];
 	};
-
-	if ([action isEqualToString:@"delete"]) {
-		[TGReactionService deleteReactionsFromSender:senderId
-										   onMessage:_messageId
-											  inChat:_chatId
-										  completion:onModerationResult];
-	} else if ([action isEqualToString:@"deleteAll"]) {
-		[TGReactionService deleteAllRecentReactionsFromSender:senderId
-														inChat:_chatId
-													completion:onModerationResult];
-	} else if ([action isEqualToString:@"report"]) {
-		[TGReactionService reportReactionsFromSender:senderId
-										   onMessage:_messageId
-											  inChat:_chatId
-										  completion:onModerationResult];
-	}
+	request(senderId, onModerationResult);
 }
 
 - (void)removeRowsFromSender:(int64_t)senderId {
