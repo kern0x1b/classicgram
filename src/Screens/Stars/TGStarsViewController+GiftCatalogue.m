@@ -42,7 +42,6 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 														return;
 													if (error != nil || preview == nil) {
 														strongController.pairs = @[ @[ TGStr_Stars_GiftCatalogue_Preview(), TGFriendlyErrorText(error.message, TGStr_Gift_View_UnavailableTitle()) ] ];
-														[strongController.tableView reloadData];
 														return;
 													}
 													NSMutableArray *pairs = [NSMutableArray array];
@@ -57,7 +56,6 @@ static NSString *TGStarsCanSendGiftBlockMessage(TDCanSendGiftResult *result, TDE
 															[NSString stringWithFormat:@"%d", (int)[variants[index] count]] ]];
 													strongController.pairs = pairs;
 													strongController.comment = TGStr_Stars_GiftCatalogue_UpgradedGiftPicksAtRandom();
-													[strongController.tableView reloadData];
 												}];
 }
 

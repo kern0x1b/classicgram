@@ -73,7 +73,6 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 									   if (!innerSelf || strongController.busy)
 										   return;
 									   strongController.busy = YES;
-									   [strongController.tableView reloadData];
 									   [TGStarsService payStarsPaymentFormWithInputInvoice:invoice formId:form.identifier completion:^(TDError *error) {
 										   typeof(self) doneSelf = weakSelf;
 										   if (doneSelf)
@@ -134,7 +133,6 @@ static NSMutableArray *TGStarsInvoicePricePairs(TGStarsViewController *controlle
 		if (!strongController || strongController.busy)
 			return;
 		strongController.busy = YES;
-		[strongController.tableView reloadData];
 		TGPaymentWebViewController *web =
 			[[TGPaymentWebViewController alloc] initWithURLString:url];
 		[strongController.navigationController pushViewController:web animated:YES];
