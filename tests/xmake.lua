@@ -1,4 +1,4 @@
-local uigen_runtime = import("tools.uigen", {rootdir = os.projectdir()}).runtime_dir
+local uigen_runtime = path.join(os.projectdir(), "library", "uigen", "runtime")
 
 local host_sources = {
     "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
