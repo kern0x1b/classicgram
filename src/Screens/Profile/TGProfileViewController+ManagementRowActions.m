@@ -55,9 +55,9 @@
 	[self.navigationController pushViewController:chat animated:YES];
 }
 
-- (void)openManageAction:(NSString *)action {
+- (void)openManageAction:(TGProfileManageRow)action {
 	NSUInteger row = [self.manageRows indexOfObjectPassingTest:^BOOL(NSArray *item, NSUInteger index, BOOL *stop) {
-		return item.count > 1 && [item[1] isEqualToString:action];
+		return item.count > 1 && [item[1] integerValue] == action;
 	}];
 	if (row != NSNotFound)
 		[self openManageRow:(NSInteger)row];
@@ -66,161 +66,109 @@
 - (void)openManageRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.manageRows.count)
 		return;
-	NSString *key = self.manageRows[row][1];
+	TGProfileManageRow key = [self.manageRows[row][1] integerValue];
 	UINavigationController *navigation = self.navigationController;
 
-	if ([key isEqualToString:@"members"] || [key isEqualToString:@"admins"]) {
-		[self pushGroupMembersInto:navigation
-					   adminsFirst:[key isEqualToString:@"admins"]];
-		return;
-	}
-
-	if ([key isEqualToString:@"similar"]) {
-		[self showSimilarChannels];
-		return;
-	}
-
-	if ([key isEqualToString:@"links"]) {
-		[self pushInviteLinksInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"videochat"]) {
-		[self pushGroupCallInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"events"]) {
-		[self pushChatEventsInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"title"]) {
-		[self promptForChatTitle];
-		return;
-	}
-
-	if ([key isEqualToString:@"photo"]) {
-		[self showChatPhotoActions];
-		return;
-	}
-
-	if ([key isEqualToString:@"description"]) {
-		[self promptForChatDescription];
-		return;
-	}
-
-	if ([key isEqualToString:@"stickers"]) {
-		[self promptForStickerSet];
-		return;
-	}
-
-	if ([key isEqualToString:@"upgrade"]) {
-		[self confirmUpgradeToSupergroup];
-		return;
-	}
-
-	if ([key isEqualToString:@"broadcast"]) {
-		[self confirmConvertToBroadcast];
-		return;
-	}
-
-	if ([key isEqualToString:@"topics"]) {
-		[self confirmForumModeChange];
-		return;
-	}
-
-	if ([key isEqualToString:@"signatures"] || [key isEqualToString:@"authors"]) {
-		[self toggleSignatures:[key isEqualToString:@"authors"]];
-		return;
-	}
-
-	if ([key isEqualToString:@"history"]) {
-		[self showChatHistoryActions];
-		return;
-	}
-
-	if ([key isEqualToString:@"hidemembers"]) {
-		[self toggleHiddenMembers];
-		return;
-	}
-
-	if ([key isEqualToString:@"antispam"]) {
-		[self toggleAntiSpam];
-		return;
-	}
-
-	if ([key isEqualToString:@"protected"]) {
-		[self toggleProtectedContent];
-		return;
-	}
-
-	if ([key isEqualToString:@"requests"]) {
-		[self pushInviteLinksInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"discussion"]) {
-		[self openDiscussionGroup];
-		return;
-	}
-
-	if ([key isEqualToString:@"stats"]) {
-		[self pushStatisticsInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"boosts"]) {
-		[self pushBoostsInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"permissions"]) {
-		[self pushPermissionsInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"slowmode"]) {
-		[self showSlowModeActions];
-		return;
-	}
-
-	if ([key isEqualToString:@"directmessages"]) {
-		[self openOrToggleDirectMessagesGroup];
-		return;
-	}
-
-	if ([key isEqualToString:@"autotranslate"]) {
-		[self toggleAutomaticTranslation];
-		return;
-	}
-
-	if ([key isEqualToString:@"unrestrictboost"]) {
-		[self showUnrestrictBoostActions];
-		return;
-	}
-
-	if ([key isEqualToString:@"channelprofiletab"]) {
-		[self showChannelMainProfileTabActions];
-		return;
-	}
-
-	if ([key isEqualToString:@"usernames"]) {
-		[self pushUsernamesInto:navigation];
-		return;
-	}
-
-	if ([key isEqualToString:@"chatcolour"]) {
-		[navigation pushViewController:
-				[[TGColourViewController alloc] initForChat:self.chatId]
-							  animated:YES];
-		return;
-	}
-
-	if ([key isEqualToString:@"chatemojistatus"]) {
-		[navigation pushViewController:
-				[[TGEmojiStatusPickerViewController alloc] initForChat:self.chatId]
-							  animated:YES];
+	switch (key) {
+		case TGProfileManageRowMembers:
+		case TGProfileManageRowAdmins:
+			[self pushGroupMembersInto:navigation
+						   adminsFirst:key == TGProfileManageRowAdmins];
+			return;
+		case TGProfileManageRowSimilar:
+			[self showSimilarChannels];
+			return;
+		case TGProfileManageRowInviteLinks:
+			[self pushInviteLinksInto:navigation];
+			return;
+		case TGProfileManageRowVideoChat:
+			[self pushGroupCallInto:navigation];
+			return;
+		case TGProfileManageRowAdminLog:
+			[self pushChatEventsInto:navigation];
+			return;
+		case TGProfileManageRowTitle:
+			[self promptForChatTitle];
+			return;
+		case TGProfileManageRowPhoto:
+			[self showChatPhotoActions];
+			return;
+		case TGProfileManageRowDescription:
+			[self promptForChatDescription];
+			return;
+		case TGProfileManageRowStickers:
+			[self promptForStickerSet];
+			return;
+		case TGProfileManageRowUpgrade:
+			[self confirmUpgradeToSupergroup];
+			return;
+		case TGProfileManageRowBroadcast:
+			[self confirmConvertToBroadcast];
+			return;
+		case TGProfileManageRowTopics:
+			[self confirmForumModeChange];
+			return;
+		case TGProfileManageRowSignatures:
+		case TGProfileManageRowAuthors:
+			[self toggleSignatures:key == TGProfileManageRowAuthors];
+			return;
+		case TGProfileManageRowHistory:
+			[self showChatHistoryActions];
+			return;
+		case TGProfileManageRowHideMembers:
+			[self toggleHiddenMembers];
+			return;
+		case TGProfileManageRowAntiSpam:
+			[self toggleAntiSpam];
+			return;
+		case TGProfileManageRowProtected:
+			[self toggleProtectedContent];
+			return;
+		case TGProfileManageRowJoinRequests:
+			[self pushInviteLinksInto:navigation];
+			return;
+		case TGProfileManageRowDiscussion:
+			[self openDiscussionGroup];
+			return;
+		case TGProfileManageRowStatistics:
+			[self pushStatisticsInto:navigation];
+			return;
+		case TGProfileManageRowBoosts:
+			[self pushBoostsInto:navigation];
+			return;
+		case TGProfileManageRowPermissions:
+			[self pushPermissionsInto:navigation];
+			return;
+		case TGProfileManageRowSlowMode:
+			[self showSlowModeActions];
+			return;
+		case TGProfileManageRowDirectMessages:
+			[self openOrToggleDirectMessagesGroup];
+			return;
+		case TGProfileManageRowAutoTranslate:
+			[self toggleAutomaticTranslation];
+			return;
+		case TGProfileManageRowUnrestrictBoosters:
+			[self showUnrestrictBoostActions];
+			return;
+		case TGProfileManageRowProfileTab:
+			[self showChannelMainProfileTabActions];
+			return;
+		case TGProfileManageRowUsernames:
+			[self pushUsernamesInto:navigation];
+			return;
+		case TGProfileManageRowChatColour:
+			[navigation pushViewController:
+					[[TGColourViewController alloc] initForChat:self.chatId]
+								  animated:YES];
+			return;
+		case TGProfileManageRowEmojiStatus:
+			[navigation pushViewController:
+					[[TGEmojiStatusPickerViewController alloc] initForChat:self.chatId]
+								  animated:YES];
+			return;
+		case TGProfileManageRowViewAsTopics:
+			return;
 	}
 }
 

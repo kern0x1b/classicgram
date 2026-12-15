@@ -169,12 +169,13 @@
 - (NSArray *)manageModels {
 	NSMutableArray *models = [NSMutableArray array];
 	for (NSArray *item in self.manageRows) {
-		NSString *action = item.count > 1 ? item[1] : nil;
+		TGProfileManageRow row = item.count > 1 ? [item[1] integerValue] : TGProfileManageRowVideoChat;
 		NSString *title = item.count > 0 ? item[0] : nil;
 		NSString *detail = item.count > 2 ? item[2] : nil;
-		BOOL isSwitch = [action isEqualToString:@"viewastopics"];
+		BOOL isSwitch = row == TGProfileManageRowViewAsTopics;
 		NSMutableDictionary *model = [NSMutableDictionary dictionary];
-		model[@"key"] = [NSString stringWithFormat:@"manage-%@", action ?: @""];
+		model[@"key"] = [NSString stringWithFormat:@"manage-%@", TGProfileManageRowIdentifier(row)];
+		model[@"row"] = @(row);
 		model[@"title"] = title ?: @"";
 		model[@"detail"] = detail ?: @"";
 		model[@"on"] = @(self.viewAsTopics);

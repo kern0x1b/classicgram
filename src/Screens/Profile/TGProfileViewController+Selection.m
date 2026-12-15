@@ -100,17 +100,11 @@
 
 - (void)selectManageModel:(NSDictionary *)model {
 	[self anchorSheetToRowWithIdentifier:[NSString stringWithFormat:@"manage_%@", model[@"key"]]];
-	NSString *action = model[@"key"];
-	if ([action hasPrefix:@"manage-"])
-		action = [action substringFromIndex:[@"manage-" length]];
-	[self openManageAction:action];
+	[self openManageAction:[model[@"row"] integerValue]];
 }
 
 - (void)setManageModel:(NSDictionary *)model on:(BOOL)on {
-	NSString *action = model[@"key"];
-	if ([action hasPrefix:@"manage-"])
-		action = [action substringFromIndex:[@"manage-" length]];
-	if ([action isEqualToString:@"viewastopics"])
+	if ([model[@"row"] integerValue] == TGProfileManageRowViewAsTopics)
 		[self applyViewAsTopics:on];
 }
 
