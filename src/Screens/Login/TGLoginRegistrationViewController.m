@@ -1,4 +1,5 @@
 #import "TGLoginRegistrationViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginRegistrationBridge.h"
 #import "TGLoginRegistrationContent.h"
 #import "TGLocalization.h"
@@ -7,7 +8,7 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-@interface TGLoginRegistrationViewController () <TGLoginRegistrationBridge>
+@interface TGLoginRegistrationViewController () <TGLoginRegistrationBridge, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *firstNameText;

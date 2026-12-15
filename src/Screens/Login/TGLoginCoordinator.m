@@ -52,6 +52,15 @@
 	[self.window setRootViewController:nav];
 }
 
+- (void)clearBusy {
+	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+	if (![nav isKindOfClass:[UINavigationController class]])
+		return;
+	id top = nav.topViewController;
+	if ([top conformsToProtocol:@protocol(TGLoginStepBusy)])
+		[(id<TGLoginStepBusy>)top setBusy:NO];
+}
+
 - (void)showPhoneStep {
 	UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
 	if (![nav isKindOfClass:[UINavigationController class]] || self.loginSession == nil)

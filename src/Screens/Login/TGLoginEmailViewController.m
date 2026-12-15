@@ -1,4 +1,5 @@
 #import "TGLoginEmailViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginEmailBridge.h"
 #import "TGLoginEmailContent.h"
 #import "TGLocalization.h"
@@ -7,7 +8,7 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-@interface TGLoginEmailViewController () <TGLoginEmailBridge>
+@interface TGLoginEmailViewController () <TGLoginEmailBridge, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *emailText;

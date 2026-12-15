@@ -134,6 +134,7 @@
 		if (!strongSelf)
 			return;
 		NSString *msg = payload.message;
+		[strongSelf.loginCoordinator clearBusy];
 		if (payload.resetsLocalData)
 			[strongSelf confirmResetLocalDataWithTitle:payload.title message:msg];
 		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)

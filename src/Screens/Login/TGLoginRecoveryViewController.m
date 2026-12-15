@@ -1,4 +1,5 @@
 #import "TGLoginRecoveryViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginRecoveryBridge.h"
 #import "TGLoginRecoveryContent.h"
 #import "TGLocalization.h"
@@ -7,7 +8,7 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-@interface TGLoginRecoveryViewController () <TGLoginRecoveryBridge>
+@interface TGLoginRecoveryViewController () <TGLoginRecoveryBridge, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *codeText;

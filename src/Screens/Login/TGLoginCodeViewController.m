@@ -1,4 +1,5 @@
 #import "TGLoginCodeViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginCodeBridge.h"
 #import "TGLoginCodeContent.h"
 #import "TGLocalization.h"
@@ -15,7 +16,7 @@ typedef enum {
 	TGLoginCodeCallSent = 2
 } TGLoginCodeCallState;
 
-@interface TGLoginCodeViewController () <TGLoginCodeBridge>
+@interface TGLoginCodeViewController () <TGLoginCodeBridge, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *codeText;

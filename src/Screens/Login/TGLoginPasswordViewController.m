@@ -1,4 +1,5 @@
 #import "TGLoginPasswordViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginPasswordBridge.h"
 #import "TGLoginPasswordContent.h"
 #import "TGLocalization.h"
@@ -8,7 +9,7 @@
 #import "TGAlertView.h"
 #import "TDLib.h"
 
-@interface TGLoginPasswordViewController () <TGLoginPasswordBridge>
+@interface TGLoginPasswordViewController () <TGLoginPasswordBridge, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *passwordText;

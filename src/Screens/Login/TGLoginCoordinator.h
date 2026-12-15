@@ -3,6 +3,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@protocol TGLoginStepBusy <NSObject>
+- (void)setBusy:(BOOL)busy;
+@end
+
 @interface TGLoginCoordinator : TGCoordinator
 
 @property (nonatomic, assign) BOOL cancellable;
@@ -25,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)leaveEmailFamily;
 - (void)showRegistrationStep;
 - (void)leaveRegistrationStep;
+
+- (void)clearBusy;
 
 @end
 

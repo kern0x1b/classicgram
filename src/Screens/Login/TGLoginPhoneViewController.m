@@ -1,4 +1,5 @@
 #import "TGLoginPhoneViewController.h"
+#import "TGLoginCoordinator.h"
 #import "TGLoginPhoneBridge.h"
 #import "TGLoginPhoneContent.h"
 #import "TGLoginCountryPresenter.h"
@@ -13,7 +14,7 @@
 
 static const NSInteger kLoginPhoneExistingAccountAlertTag = 92;
 
-@interface TGLoginPhoneViewController () <TGLoginPhoneBridge, UIAlertViewDelegate>
+@interface TGLoginPhoneViewController () <TGLoginPhoneBridge, UIAlertViewDelegate, TGLoginStepBusy>
 
 @property (nonatomic, strong) TGLoginSession *session;
 @property (nonatomic, copy) NSString *countryCodeText;
