@@ -31,6 +31,13 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
   behaviour of the modern client, and this repository's code last. A rule here that contradicts the guidelines is wrong.
   The guidelines decide which control, where it sits and what it does; every control is drawn in the app's own style.
 
+## Swift packages
+
+- `Packages/` hold the Swift rewrite: SwiftUI first, UIKit only where SwiftUI cannot, standard APIs only, minimum
+  iOS 17 and macOS 14.
+- Every package and every screen builds, tests and previews on both iOS and macOS. An iOS-only modifier sits under
+  `#if os(iOS)` with the standard macOS counterpart beside it; shared views import no UIKit.
+
 ## Account and device
 
 - Never act on the signed-in account (send, call, forward, react, delete, join, block, report). Add no debug URL that does.
