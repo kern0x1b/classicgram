@@ -185,6 +185,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)clearRecentReactions;
 - (void)removeCurrentFavourite;
 - (void)toggleEditing;
+- (void)editingEnded;
 - (void)commitOrder;
 - (void)searchTextChanged:(NSString *)text;
 - (NSString *)trimmedQuery;
