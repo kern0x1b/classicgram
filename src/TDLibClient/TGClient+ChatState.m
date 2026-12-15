@@ -211,7 +211,7 @@
 		TGClient *strongSelf = weakSelf;
 		if (strongSelf && u) {
 			[strongSelf capUserRegistriesIfNeeded];
-			NSString *name = TGUserDisplayName(u.rawJSON);
+			NSString *name = TGUserDisplayName(u);
 			if (name.length)
 				strongSelf.usersById[@(userId)] = name;
 			strongSelf.userRecordsById[@(userId)] = u;

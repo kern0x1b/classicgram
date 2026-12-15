@@ -92,7 +92,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
+			completion(error ? nil : TGMsgBrief(result));
 		}];
 }
 
@@ -140,7 +140,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(error ? nil : TGMsgBrief(result.rawJSON));
+			completion(error ? nil : TGMsgBrief(result));
 		}];
 }
 
@@ -395,7 +395,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDMessage *message in result.messages) {
-				NSDictionary *flat = TGMsgBrief(message.rawJSON);
+				NSDictionary *flat = TGMsgBrief(message);
 				if (!flat)
 					continue;
 

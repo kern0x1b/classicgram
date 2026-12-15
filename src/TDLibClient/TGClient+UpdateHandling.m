@@ -478,7 +478,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 }
 
 - (void)handleUpdateUser:(TDUpdateUser *)update {
-	NSString *name = TGUserDisplayName(update.user.rawJSON);
+	NSString *name = TGUserDisplayName(update.user);
 	BOOL contactStatusChanged = NO;
 	if (update.user) {
 		[self capUserRegistriesIfNeeded];
