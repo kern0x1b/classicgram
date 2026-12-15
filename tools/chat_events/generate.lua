@@ -1,6 +1,6 @@
 local repository = path.join(os.scriptdir(), "..", "..")
-import("tools.lib.tdlib_model", {rootdir = repository})
-import("tools.lib.tdlib_schema", {rootdir = repository})
+local model = import("tools.lib.tdlib_model", {rootdir = repository})
+local schema = import("tools.lib.tdlib_schema", {rootdir = repository})
 import("tools.strings.catalogue", {rootdir = repository})
 import("tools.strings.strings_file", {rootdir = repository})
 import("spec", {rootdir = os.scriptdir()})

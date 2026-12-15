@@ -1,4 +1,4 @@
-import("tdlib_schema", {rootdir = os.scriptdir()})
+local schema = import("tdlib_schema", {rootdir = os.scriptdir()})
 
 local PRIMITIVE = {int32 = "Int32", int53 = "Int53", int64 = "Int64", double = "Double", Bool = "Bool", string = "String", bytes = "Bytes"}
 

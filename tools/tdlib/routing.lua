@@ -1,4 +1,4 @@
-import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
+local model = import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 import("route_spec", {rootdir = os.scriptdir()})
 local lib = path.join(os.scriptdir(), "..")
 local sorted_keys = import("lib.tables", {rootdir = lib}).sorted_keys

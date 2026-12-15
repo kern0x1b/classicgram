@@ -1,5 +1,5 @@
-import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
-import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
+local schema = import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
+local model = import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 import("emit", {rootdir = os.scriptdir()})
 import("strict", {rootdir = os.scriptdir()})
 local pin_module = import("pin", {rootdir = os.scriptdir()})

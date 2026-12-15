@@ -1,5 +1,5 @@
-import("tools.lib.tdlib_model", {rootdir = os.projectdir()})
-import("tools.lib.tdlib_schema", {rootdir = os.projectdir()})
+local model = import("tools.lib.tdlib_model", {rootdir = os.projectdir()})
+local schema = import("tools.lib.tdlib_schema", {rootdir = os.projectdir()})
 import("tools.tdlib.route_spec", {rootdir = os.projectdir()})
 
 local SCHEMA = "tdlib/td_api.tl"

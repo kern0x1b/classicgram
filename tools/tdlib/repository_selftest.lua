@@ -1,5 +1,5 @@
-import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
-import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
+local schema = import("lib.tdlib_schema", {rootdir = path.join(os.scriptdir(), "..")})
+local model = import("lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..")})
 import("repository", {rootdir = os.scriptdir()})
 import("routing", {rootdir = os.scriptdir()})
 local contains = import("lib.text", {rootdir = path.join(os.scriptdir(), "..")}).contains
