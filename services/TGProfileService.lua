@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TDProfileTab.h"},
         "chatAffiliateProgramWithUsername:referrer:completion:",
         "ownerAfterLeavingGroup:completion:",
         {"sendContactFirstName:lastName:phone:vcard:userId:toChat:options:", pin = {["vcard"] = '@""', ["options"] = "nil"}},

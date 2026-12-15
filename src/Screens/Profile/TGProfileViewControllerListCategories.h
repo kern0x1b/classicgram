@@ -5,6 +5,7 @@
 #import "TGProfileButtonsRowData.h"
 #import "TGTableScreen.h"
 
+@class AVAudioPlayer;
 @class TDBotVerification;
 @class TDEmojiStatus;
 @class TDSticker;
