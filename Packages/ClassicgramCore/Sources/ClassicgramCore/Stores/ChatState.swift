@@ -39,6 +39,17 @@ public struct ChatState: Equatable, Sendable, Identifiable {
         positions.first { $0.list == list }
     }
 
+    public var notificationScope: NotificationSettingsScope {
+        switch type {
+        case .chatTypeSupergroup(let supergroup):
+            supergroup.isChannel ? .notificationSettingsScopeChannelChats : .notificationSettingsScopeGroupChats
+        case .chatTypeBasicGroup:
+            .notificationSettingsScopeGroupChats
+        case .chatTypePrivate, .chatTypeSecret:
+            .notificationSettingsScopePrivateChats
+        }
+    }
+
     mutating func setPosition(_ position: ChatPosition) {
         positions.removeAll { $0.list == position.list }
         if position.order != 0 {

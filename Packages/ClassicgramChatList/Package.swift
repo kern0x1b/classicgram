@@ -1,0 +1,39 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+let package = Package(
+    name: "ClassicgramChatList",
+    platforms: [
+        .iOS(.v17),
+        .macOS(.v14),
+    ],
+    products: [
+        .library(name: "ClassicgramChatList", targets: ["ClassicgramChatList"]),
+    ],
+    dependencies: [
+        .package(path: "../TDLibSwift"),
+        .package(path: "../ClassicgramCore"),
+    ],
+    targets: [
+        .target(
+            name: "ClassicgramChatList",
+            dependencies: [
+                .product(name: "TDLibSwift", package: "TDLibSwift"),
+                .product(name: "ClassicgramCore", package: "ClassicgramCore"),
+            ],
+            resources: [
+                .process("Resources"),
+            ]
+        ),
+        .testTarget(
+            name: "ClassicgramChatListTests",
+            dependencies: [
+                "ClassicgramChatList",
+                .product(name: "TDLibSwift", package: "TDLibSwift"),
+                .product(name: "ClassicgramCore", package: "ClassicgramCore"),
+                .product(name: "ClassicgramCoreTesting", package: "ClassicgramCore"),
+            ]
+        ),
+    ]
+)
