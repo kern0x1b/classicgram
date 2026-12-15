@@ -1,15 +1,13 @@
 set_project("uigen")
 set_version("1.0.0")
 
-local revenant = os.getenv("REVENANT_PATH") or ""
-if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
-    printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
-end
-add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
-add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
+add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git main")
+add_addons("toolchain e39d9995ee12a98f25de2c4606c33b38ce7b2d3a")
+includes("@addon/toolchain/toolchain")
+add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
-on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+includes("@addon/toolchain/apple-ios")
+on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7")
@@ -21,7 +19,7 @@ local toy = path.join(root, "examples", "toy")
 local build = path.join(root, "build", "toy")
 
 target("uigen-toy")
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     set_basename("UigenToy")
     add_files(path.join(toy, "host", "*.m"), path.join(toy, "app", "objc", "*.m"))
     add_includedirs(path.join(toy, "app", "objc"))
