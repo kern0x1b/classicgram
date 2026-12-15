@@ -9,8 +9,6 @@
 
 @property (nonatomic, strong) TGStarsListListBridge *list;
 
-- (void)refreshIfLoaded;
-
 @end
 
 @implementation TGStarsListViewController

@@ -55,7 +55,7 @@
 				if (doneList && doneList.rows.count) {
 					doneList.rows[doneList.rows.count - 1] =
 						[doneSelf notifyToggleRowForChat:chatId list:doneList enabled:newValue];
-					[doneList.tableView reloadData];
+					[doneList refreshIfLoaded];
 				}
 			}];
 		});
@@ -102,7 +102,7 @@
 		}
 		[strongList finishLoadingWithMore:NO];
 		[strongList appendRow:[strongSelf notifyToggleRowForChat:chatId list:strongList enabled:result.areNotificationsEnabled]];
-		[strongList.tableView reloadData];
+		[strongList refreshIfLoaded];
 	}];
 }
 

@@ -20,5 +20,6 @@
 - (void)finishLoadingWithMore:(BOOL)more;
 - (void)finishLoadingWithFailure:(NSString *)text;
 - (void)retryLoadMore;
+- (void)refreshIfLoaded;
 
 @end
