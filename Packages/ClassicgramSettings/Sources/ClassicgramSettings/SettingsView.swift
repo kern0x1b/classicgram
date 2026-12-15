@@ -175,7 +175,7 @@ public struct SettingsScreen: View {
                         Text(verbatim: profile.fullName)
                             .font(ClassicFont.rowTitle)
                             .foregroundStyle(ClassicPalette.primaryText)
-                        Text(verbatim: "+" + profile.phoneNumber)
+                        Text(verbatim: content.phone ?? "+" + profile.phoneNumber)
                             .font(ClassicFont.rowValue)
                             .foregroundStyle(ClassicPalette.valueText)
                     }

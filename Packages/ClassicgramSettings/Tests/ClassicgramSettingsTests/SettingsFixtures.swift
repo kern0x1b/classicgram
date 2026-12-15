@@ -16,7 +16,13 @@ enum SettingsFixtures {
             systemVersion: "6.1.3",
             applicationVersion: "fixture"
         )
-        return AccountSession(client: TDClient(transport: ScriptedTransport(responder: answers)), configuration: configuration)
+        let transport = ScriptedTransport { function in
+            if function == "getPhoneNumberInfo", answers(function) == nil {
+                return TdError(code: 400, message: "Bad Request")
+            }
+            return answers(function)
+        }
+        return AccountSession(client: TDClient(transport: transport), configuration: configuration)
     }
 
     static func user(
