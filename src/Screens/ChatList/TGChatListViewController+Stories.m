@@ -19,6 +19,7 @@
 #import "TGFlattenChatList.h"
 #import "TGClient+Stories.h"
 #import "TGStoryService.h"
+#import "TGStoryDerivation.h"
 #import "TGChatService.h"
 #import "TGFriendlyError.h"
 #import "TGClient+Files.h"
@@ -41,7 +42,6 @@
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"
 #import "TGImageDecode.h"
-#import "AppDelegate.h"
 #import <QuartzCore/QuartzCore.h>
 
 #import "TGAlertView.h"
@@ -50,6 +50,7 @@
 #import "TGStoriesViewController.h"
 #import "TGImageRender.h"
 #import "TGContactsService.h"
+#import "TGChatListViewController+Stories.h"
 @implementation TGChatListViewController (Stories)
 
 - (UIView *)storyTrayWithWidth:(CGFloat)width top:(CGFloat)top {
@@ -172,6 +173,93 @@
 		if ([avatarKey isEqualToString:(TGAvatarKeyForPoster(poster))])
 			return YES;
 	return NO;
+}
+
+- (void)handleStoryUpdate:(TGStoryUpdatePayload *)payload {
+	if (self.showsArchive)
+		return;
+
+	TDUpdateKind kind = payload.update.kind;
+	int64_t chatId = 0;
+	if (kind == TDUpdateKindUpdateChatActiveStories)
+		chatId = ((TDUpdateChatActiveStories *)payload.update).activeStories.chatId;
+	else if (kind == TDUpdateKindUpdateStoryPostSucceeded)
+		chatId = ((TDUpdateStoryPostSucceeded *)payload.update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStory)
+		chatId = ((TDUpdateStory *)payload.update).story.posterChatId;
+	else if (kind == TDUpdateKindUpdateStoryDeleted)
+		chatId = ((TDUpdateStoryDeleted *)payload.update).storyPosterChatId;
+	if (chatId == 0)
+		return;
+
+	[self mergeStoryPosterForChat:chatId attempt:0];
+}
+
+- (NSString *)storyTitleForChat:(int64_t)chatId {
+	for (TDChat *chat in self.chats) {
+		if (chat.identifier == chatId)
+			return chat.title;
+	}
+	NSString *name = chatId > 0 ? [TGContactsService nameForUserId:chatId] : nil;
+	return name.length ? name : @"Story";
+}
+
+- (NSNumber *)storyPhotoFileIdForChat:(int64_t)chatId {
+	for (TDChat *chat in self.chats) {
+		if (chat.identifier != chatId)
+			continue;
+		id fileId = TGChatPhotoFileId(chat, [TGSettingsService savedMessagesChatId]);
+		return [fileId isKindOfClass:[NSNumber class]] ? fileId : nil;
+	}
+	return nil;
+}
+
+- (void)mergeStoryPosterForChat:(int64_t)chatId attempt:(NSInteger)attempt {
+	if (self.storyProbesPending > 0) {
+		if (attempt >= 5)
+			return;
+		__weak typeof(self) weakSelf = self;
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatListDeferredActionDelay * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				[weakSelf mergeStoryPosterForChat:chatId attempt:(attempt + 1)];
+			});
+		return;
+	}
+
+	__weak typeof(self) weakSelf = self;
+	[TGStoryService activeStoriesWithChatId:chatId completion:^(TDChatActiveStories *active, TDError *error) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.showsArchive || strongSelf.storyProbesPending > 0)
+			return;
+		if (!strongSelf.storyPostersById)
+			strongSelf.storyPostersById = [NSMutableDictionary dictionary];
+
+		if (error != nil)
+			return;
+		NSNumber *key = @(chatId);
+
+		if (active.stories.count == 0 || TGStoryActiveIsArchived(active)) {
+			if (!strongSelf.storyPostersById[key])
+				return;
+			[strongSelf.storyPostersById removeObjectForKey:key];
+			[strongSelf commitStoryPosters];
+			return;
+		}
+
+		NSMutableDictionary *poster = [NSMutableDictionary dictionary];
+		poster[@"chatId"] = key;
+		poster[@"title"] = [strongSelf storyTitleForChat:chatId];
+		poster[@"order"] = @(active.order);
+		poster[@"unread"] = @(TGStoryActiveHasUnread(active));
+		NSNumber *fileId = [strongSelf storyPhotoFileIdForChat:chatId];
+		if (fileId)
+			poster[@"photoFileId"] = fileId;
+
+		if ([strongSelf.storyPostersById[key] isEqual:poster])
+			return;
+		strongSelf.storyPostersById[key] = poster;
+		[strongSelf commitStoryPosters];
+	}];
 }
 
 @end

@@ -4,6 +4,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGIcons.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListViewController+MultiSelect.h"
 #import "TGClient+Notifications.h"
 #import "TGChatService.h"
 #import "TGTheme.h"
