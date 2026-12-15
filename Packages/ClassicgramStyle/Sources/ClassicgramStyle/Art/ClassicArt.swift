@@ -68,6 +68,10 @@ public struct ClassicArt: Hashable, Sendable {
 
 public extension Image {
     init(_ art: ClassicArt) {
-        self.init(art.name, bundle: .module)
+        if let image = ClassicArtCache.shared.image(for: art) {
+            self.init(decorative: image, scale: 2)
+        } else {
+            self.init(art.name, bundle: .module)
+        }
     }
 }

@@ -29,6 +29,9 @@ public struct ClassicScreen<Bar: View, Content: View>: View {
         .background {
             ClassicSurfaceBackground(surface: surface)
         }
+        .task {
+            await ClassicArtCache.shared.prewarm()
+        }
     }
 }
 

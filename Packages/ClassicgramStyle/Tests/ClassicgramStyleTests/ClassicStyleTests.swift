@@ -1,20 +1,18 @@
+import CoreGraphics
 import Foundation
-import SwiftUI
 import Testing
-#if canImport(UIKit)
-import UIKit
-#endif
 @testable import ClassicgramStyle
 
 struct ClassicArtTests {
-    @Test func everyArtIsInTheCatalogue() {
-        #if canImport(UIKit)
+    @Test func everyArtDecodesInAdvance() {
         for art in ClassicArt.all {
-            #expect(UIImage(named: art.name, in: Bundle.module, compatibleWith: nil) != nil, "\(art.name)")
+            #expect(ClassicArtCache.shared.image(for: art) != nil, "\(art.name)")
         }
-        #else
-        #expect(Bundle.module.url(forResource: "Assets", withExtension: "car") != nil)
-        #endif
+    }
+
+    @Test func thumbnailIsCappedByPixelSize() throws {
+        let image = try #require(ClassicArtCache.shared.image(for: .headerButton, maxPixelSize: 8))
+        #expect(max(image.width, image.height) <= 8)
     }
 }
 
