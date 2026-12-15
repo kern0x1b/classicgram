@@ -253,6 +253,7 @@ function entries()
         {name = "TGStoryUpdateNotification", fields = {
 			{name = "update", type = "object", class = "TDUpdate", header = "TDUpdate.h"},
 		}},
+        {name = "TGTableRowImageSourceDidChangeNotification", owner = "the uigen runtime (library/uigen/runtime/UGTableRow.m)"},
         {name = "TGTermsOfServiceDidChangeNotification"},
         {name = "TGThemeChangedNotification"},
         {name = "TGTrendingStickerSetsDidChangeNotification", fields = {

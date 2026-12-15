@@ -27,7 +27,7 @@ local RESERVED = {
 
 local FOUNDATION_CLASSES = {NSNumber = true, NSString = true, NSDictionary = true, NSArray = true, NSValue = true}
 
-local ENTRY_FIELDS = {name = true, fields = true, class = true, system = true, framework = true, unsupported = true}
+local ENTRY_FIELDS = {name = true, fields = true, class = true, system = true, framework = true, unsupported = true, owner = true}
 local FIELD_FIELDS = {name = true, key = true, type = true, optional = true, class = true, header = true}
 
 local function identifier(text)
@@ -95,6 +95,14 @@ local function entry_model(entry, problems, declared)
             problems[#problems + 1] = name .. ": unsupported takes no fields, system or class"
         end
         return {name = name, unsupported = entry.unsupported}
+    end
+    if entry.owner then
+        if type(entry.owner) ~= "string" or entry.owner == "" then
+            problems[#problems + 1] = name .. ": owner needs the name of the component that declares it"
+        elseif entry.fields or entry.system or entry.class then
+            problems[#problems + 1] = name .. ": owner takes no fields, system or class"
+        end
+        return {name = name, unsupported = "declared by " .. tostring(entry.owner)}
     end
     local class = entry.class or (name:gsub("Notification$", ""))
     if not class:match("^TG%u[%w]*$") then

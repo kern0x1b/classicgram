@@ -1,3 +1,4 @@
+local json = import("core.base.json")
 local tree = import("tree", {rootdir = os.scriptdir()})
 local regex = import("regex", {rootdir = os.scriptdir()})
 local catalog = import("spec", {rootdir = path.join(os.scriptdir(), "..", "notifications")})
@@ -10,18 +11,42 @@ local READ = [==[userInfo\s*\[|userInfo\)?\s*objectForKey:]==]
 
 local function names_of(entries)
     local set = {}
-    for _, entry in ipairs(entries) do set[entry.name] = true end
+    for _, entry in ipairs(entries) do set[entry.name] = entry end
     return set
 end
 
-local function add_names(result, pattern, verb, text, file, names)
+local function sdk_symbols()
+    local commands = json.decode(io.readfile(path.join(tree.root(), "build", "compile-commands.json")))
+    local sysroot
+    for _, command in ipairs(commands) do
+        local args = command.arguments or {}
+        for i, arg in ipairs(args) do
+            if arg == "-isysroot" then sysroot = args[i + 1] end
+        end
+        if sysroot then break end
+    end
+    if not sysroot then
+        raise("%s", "notification-catalog: build/compile-commands.json names no -isysroot; build first")
+    end
+    local symbols = {}
+    for _, file in ipairs(os.files(path.join(sysroot, "System", "Library", "Frameworks", "*.framework", "*.tbd"))) do
+        for symbol in io.readfile(file):gmatch("[%s'\"%-]_([%w_]+)") do
+            symbols[symbol] = true
+        end
+    end
+    return symbols
+end
+
+local function add_names(result, pattern, verb, text, file, names, sdk)
     for _, m in ipairs(regex.finditer(pattern, text, "")) do
         local name = regex.group(m, 1)
         local found = {path = file, line = regex.line_at(text, m.start)}
+        local entry = names[name]
         if not name:match("^%u[%w_]*$") then
             found.reason = verb .. " a notification by a name that is not a constant"
             table.insert(result.raw, found)
-        elseif names[name] then
+        elseif (entry and entry.owner) or (sdk[name] and (verb == "posts" or not entry)) then
+        elseif entry then
             found.reason = verb .. " " .. name .. " directly; use its generated API"
             table.insert(result.raw, found)
         else
@@ -31,10 +56,10 @@ local function add_names(result, pattern, verb, text, file, names)
     end
 end
 
-local function scan(file, text, names)
+local function scan(file, text, names, sdk)
     local result = {raw = {}, userinfo = {}, undeclared = {}}
-    add_names(result, POST, "posts", text, file, names)
-    add_names(result, OBSERVE, "observes", text, file, names)
+    add_names(result, POST, "posts", text, file, names, sdk)
+    add_names(result, OBSERVE, "observes", text, file, names, sdk)
     for _, m in ipairs(regex.finditer(READ, text, "")) do
         table.insert(result.userinfo, {path = file, line = regex.line_at(text, m.start),
             reason = "reads userInfo by key; read it through the generated payload"})
@@ -52,11 +77,11 @@ local function read_baseline(file)
     return counts
 end
 
-local function collect(names)
+local function collect(names, sdk)
     local files, counts, undeclared, hits = {}, {}, {}, {}
     for _, file in ipairs(tree.walk(tree.src(), {".m", ".mm", ".h"})) do
         local rel = tree.relative(file)
-        local result = scan(rel, tree.read(file), names)
+        local result = scan(rel, tree.read(file), names, sdk)
         counts[rel] = {raw = #result.raw, userinfo = #result.userinfo}
         hits[rel] = {raw = result.raw, userinfo = result.userinfo}
         table.join2(undeclared, result.undeclared)
@@ -276,7 +301,8 @@ local function payload_rules(entries, files)
 end
 
 function self_test()
-    local names = names_of({{name = "TGFooDidChangeNotification"}})
+    local names = names_of({{name = "TGFooDidChangeNotification"}, {name = "TGRowDidChangeNotification", owner = "the runtime"}})
+    local sdk = {UIApplicationDidReceiveMemoryWarningNotification = true}
     local text = table.concat({
         "[[NSNotificationCenter defaultCenter] postNotificationName:TGFooDidChangeNotification object:self];",
         "[[NSNotificationCenter defaultCenter] postNotificationName:TGBarNotification object:nil];",
@@ -285,8 +311,10 @@ function self_test()
         "y = [note.userInfo objectForKey:@\"x\"];",
         "p.userInfo = @{@\"a\": b};",
         "[[NSNotificationCenter defaultCenter] postNotificationName:TGFooDidChangeNotification userInfo:@{@\"a\": b}];",
+        "[[NSNotificationCenter defaultCenter] postNotificationName:UIApplicationDidReceiveMemoryWarningNotification object:nil];",
+        "[[NSNotificationCenter defaultCenter] postNotificationName:TGRowDidChangeNotification object:nil];",
     }, "\n")
-    local result = scan("src/X.m", text, names)
+    local result = scan("src/X.m", text, names, sdk)
     tree.ensure(#result.raw == 3, "a declared name, a dynamic name and a declared name in a payload post are raw calls")
     tree.ensure(#result.undeclared == 1 and result.undeclared[1].reason:find("TGBarNotification", 1, true),
         "a post of a name that is not in the spec is undeclared")
@@ -339,7 +367,7 @@ function main(args)
         return 1
     end
     local names = names_of(catalog.entries())
-    local files, counts, undeclared, hits = collect(names)
+    local files, counts, undeclared, hits = collect(names, sdk_symbols())
     if table.contains(args, "--counts") then
         for _, rel in ipairs(files) do
             local count = counts[rel]
