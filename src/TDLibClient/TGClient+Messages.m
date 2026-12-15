@@ -690,7 +690,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (completion)
-				completion(error ? nil : [TGClient presentationOfMessage:message]);
+				completion(error ? nil : [TGMessagePresentation presentationOfMessage:message context:TGCurrentFlattenContext()]);
 		}];
 }
 

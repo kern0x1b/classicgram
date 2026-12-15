@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDAvailableReactions;
+@class TGMessagePresentation;
 @class TDAnimation;
 @class TDError;
 @class TDFoundChatMessages;
@@ -217,6 +218,9 @@ NS_ASSUME_NONNULL_BEGIN
 					   completion:(void (^)(TDMessages *_Nullable messages, TDError *_Nullable error))completion;
 
 + (NSString *)placeholderTextForContentKind:(NSString *)kind;
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages;
 
 @end
 

@@ -38,7 +38,6 @@ local FUNCTIONS = {
 }
 
 local METHODS = {
-    "+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {",
     "- (void)capUserRegistriesIfNeeded {",
     "- (void)capSupergroupFlagRegistriesIfNeeded {",
 }

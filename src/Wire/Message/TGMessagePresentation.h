@@ -82,6 +82,8 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context;
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context;
++ (nullable instancetype)presentationOfMessage:(nullable TDMessage *)message context:(TGFlattenContext *)context;
++ (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages context:(TGFlattenContext *)context;
 
 @end
 

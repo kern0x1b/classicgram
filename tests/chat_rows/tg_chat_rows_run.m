@@ -330,6 +330,12 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 		TGChatRowsCheckPresentation(run, historyPresentation);
 	}
 
+	__block TGMessagePresentation *direct = nil;
+	[run guardStage:@"presentation" key:@"presentationOfMessage:context:" work:^{
+		direct = [TGMessagePresentation presentationOfMessage:typed context:TGFlattenMessageFixtureContext()];
+	}];
+	TGChatRowsCheckPresentation(run, direct);
+
 	run.source = @"update";
 	NSMutableArray *changes = [NSMutableArray array];
 	id token = [[NSNotificationCenter defaultCenter] addObserverForName:TGMessageDidChangeNotification
