@@ -119,8 +119,8 @@ xmake build -P . -y TelegramSystemCall   # the signed dylib and its filter plist
 xmake deb -P . -y                        # among the packages, com.kern0x1b.telegramsystemcall_<version>_iphoneos-arm.deb
 ```
 
-`REVENANT_PATH` names the revenant checkout that the build reads, as the repository README's Building section
-describes. The SDK (`iphoneos-sdk`), the armv7 linker (`ld64`) and `ldid` come from revenant's packages.
+The build reads the toolchain addon and revenant's packages at the pins the repository README's Building section
+describes. The SDK (`iphoneos-sdk`), the armv7 linker (`ld64`) and `ldid` come from the toolchain's packages.
 
 The app half is already in the normal build - `xmake build -P . -y` at the repo root.
 **Both halves are needed.** An app without the tweak posts notifications nobody

@@ -5,8 +5,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 
 ## Build and check
 
-- Run every command as `xmake <task> -P .` with `REVENANT_PATH` set to the revenant checkout, never a system xmake
-  that does not read the checkout's toolchain.
+- Run every command as `xmake <task> -P .` with Homebrew's xmake 3.1.3; `xmake.lua` takes the toolchain as an addon and
+  the revenant packages from their repository, so no checkout path is set.
 - Configure once per worktree: `f -P . -p iphoneos -a armv7 -y`, and `l -P . scripts/worktree-prepare.lua` to copy the
   git-ignored `src/Resources/Config/tg_config.h` in.
 - Done means `build -P . -y` and `check -P .` pass.
@@ -32,6 +32,13 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
   behaviour of the modern client, and this repository's code last. A rule here that contradicts the guidelines is wrong.
   The guidelines decide which control, where it sits and what it does; every control is drawn in the app's own style.
 
+## Swift packages
+
+- `Packages/` hold the Swift rewrite: SwiftUI first, UIKit only where SwiftUI cannot, standard APIs only, minimum
+  iOS 17 and macOS 14.
+- Every package and every screen builds, tests and previews on both iOS and macOS. An iOS-only modifier sits under
+  `#if os(iOS)` with the standard macOS counterpart beside it; shared views import no UIKit.
+
 ## Account and device
 
 - Never act on the signed-in account (send, call, forward, react, delete, join, block, report). Add no debug URL that does.
@@ -41,7 +48,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 
 ## Rules
 
-- Revenant is upstream. What classicgram needs from it is an issue there; a new revenant comes in by moving the pin in
+- Revenant and its toolchain are upstream. What classicgram needs from them is an issue there; a new one comes in by
+  moving its pin: the toolchain addon's commit in `xmake.lua` and `xmake-addons.lock`, revenant's commit in
   `xmake-requires.lock`.
 - Fix the cause where it is: no stubs, hard-coded answers, special cases for one test, silenced errors or loosened checks.
 - Before every change, ask whether it is a crutch: a script doing by pattern what needs reading, a workaround, a
@@ -54,6 +62,8 @@ Building, installing and layout: `README.md`. Task guides: `.claude/skills/`.
 - No rebase, amend, reset, stash or force push. Commit messages are in English.
 - The repository is public. Nothing personal or secret is committed; tracked files hold no path of this machine
   (`scripts/check-tracked-files.lua`).
+- Test data, fixtures and previews use invented people only: no real name, login, phone number or e-mail, the owner's
+  least of all. `scripts/check-tracked-files.lua` rejects the account name of the machine it runs on.
 - Stop only processes you started, by pid. System settings (`diskutil`, `mdutil`, `tmutil`) change only after the
   owner's explicit yes.
 - Never print a Wi-Fi password or a login number. Never touch the owner's data, photos, files or accounts.

@@ -1,16 +1,16 @@
 set_project("itglegacy")
 set_version("1.1.0")
+set_xmakever("3.1.3")
 set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
+add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
-local revenant = os.getenv("REVENANT_PATH") or ""
-if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "xmake.lua")) then
-    raise("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/xmake.lua; it is %s", revenant == "" and "unset" or revenant)
-end
-add_repositories("revenant " .. revenant)
-includes(path.join(revenant, "toolchain"))
+add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git main")
+add_addons("toolchain e39d9995ee12a98f25de2c4606c33b38ce7b2d3a")
+includes("@addon/toolchain/toolchain")
+add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
+includes("@addon/toolchain/apple-ios")
 add_repositories("xmake-luals https://github.com/gabriel-andreescu/xmake-luals.git")
 add_addons("xmake-luals 0.1.1")
 includes("@addon/xmake-luals/luals")

@@ -1,15 +1,15 @@
 ---
 name: build-and-verify
-description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree, reading a build failure, checking for duplicate methods after a refactor, or running the layer lint.
+description: Use when building this project with xmake and the revenant toolchain addon, setting up a new git worktree, reading a build failure, checking for duplicate methods after a refactor, or running the layer lint.
 ---
 
 # Build and verify
 
-`REVENANT_PATH` names a revenant checkout (the directory with `toolchain/xmake.lua`). `xmake.lua` stops
-without it. Run every call through that checkout's `xmake` with `-P .` from the project root.
+Build with Homebrew's xmake 3.1.3. `xmake.lua` takes the toolchain as the addon `toolchain` (pinned in
+`xmake-addons.lock`) and the revenant packages from their repository (pinned in `xmake-requires.lock`), so no
+checkout path is set. Run every call with `-P .` from the project root.
 
 ```
-export REVENANT_PATH=/path/to/revenant
 xmake f -P . -p iphoneos -a armv7 -y     # once per checkout and worktree
 xmake build -P . -y                      # build/iphoneos/armv7/release/Telegram.app
 xmake build -P . -y Telegram-harness     # with the telegramdev:// harness: build/harness/Telegram.app
@@ -18,9 +18,9 @@ xmake check -P .                         # every check declared in xmake.lua
 ```
 
 - Add `-y` and stdin from `/dev/null` to unattended calls, or xmake waits for an answer.
-- The recipes come from the `REVENANT_PATH` checkout, so the checkout's commit is the pin. `xmake-requires.lock` holds no
-  `revenant@` entries until revenant has tags; the lock is committed then.
-- The first configure builds LLVM from source and takes hours.
+- The recipes come from the pinned commits: the addon in `xmake-addons.lock`, the revenant repository in
+  `xmake-requires.lock`. A configure with a new pin is a change of its own; commit the locks it writes.
+- The first configure downloads the packages that are missing from `~/.xmake` and builds some from source.
 - After a script change inside a `package()`, raise its `revision`, or the old build is reused.
 - Exit 0 means the binary checks passed (minimum iOS version, dyld cache imports, Thumb bits, `__PAGEZERO`, entitlements).
   A refusal names the file; the input is wrong.

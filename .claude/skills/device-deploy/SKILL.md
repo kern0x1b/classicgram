@@ -39,8 +39,7 @@ the unlocked screen cannot follow one.
 2. Resign for the device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
 3. Replace app files: `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> xmake device -P . claim`, and
-   `release` when done. Keep the backup folder the script prints. For your own
+   Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
    (`libtdjson.dylib`, `libTGCallsEngine.dylib`) needs the same swap when they change. libc++ is not in the bundle: it is
    the `libcxx` package under `/private/var/revenant/lib/<libcxx package folder>/` (the name is in the app's `.deb` `Depends`), which changes only when that package is installed.
@@ -57,7 +56,7 @@ plist, the LaunchDaemons plist, the MobileSubstrate filter and the small control
   what must stay, and far below the 15 to 35 MB a heavy file on `/` would cost. Change the threshold in
   `root_space.lua` with its reason, never at a call site.
 - `tools/device/root_cleanup.lua` is a dry run. It lists the live paths from our packages, the leftover
-  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes, with the device claimed), the files
+  `Telegram*.app` copies in `/Applications` (the only thing `--delete` removes), the files
   inside `/Applications/Telegram.app` that `dpkg -S` says no package owns (never removed by the script), and our
   staging folders and telegramd logs on `/var` (never removed by the script). Run `--delete` only with the owner's yes.
 - The swap's staging, `/tmp` and the logs are on `/var`, so they do not count against `/`. Backups are on the Mac.

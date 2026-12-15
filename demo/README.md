@@ -281,17 +281,11 @@ What lands on the device: `build/demo/TelegramDemo.app`, unpacked into `/var/sta
 a symlink `/Applications/TelegramDemo.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
 "Telegram DEMO", executable `TelegramDemo`. Nothing is installed directly under `/Applications`.
 
-Tools and claim. The device is reached through revenant's device tool (`xmake device`, see the `device-deploy` skill). Nothing here is written
+Tools. The device is reached through revenant's device tool (`xmake device`, see the `device-deploy` skill). Nothing here is written
 into a tracked file: the address, the port and the password live in `device.env` in the project root, which git
 ignores.
 
-- `export REVENANT_PATH=<path to your revenant checkout>`
-- `export REVENANT_DEVICE_HOLDER=<your name>`
-- Claim before any device step: `xmake device --minutes=30 claim`. Release at the end:
-  `xmake device release`. A claim held by another name fails.
 - Run a command on the device, as root: `xmake device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
-- Copy one file to the device: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
-  Run it from the project root, where `device.env` lives.
   The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
    This copies staging files only; files inside an installed `.app` are replaced only by
    `tools/device/swap_app_files.lua` (section 4.2), never by this command.
@@ -320,7 +314,7 @@ Stopping the demo (before every update):
 First install (no `TelegramDemo` on the device yet):
 
 1. Check that nothing is there: `device run 'ls -d /var/stash/TelegramDemo /Applications/TelegramDemo.app'` finds nothing.
-2. Copy the archive: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/scratch/install/TelegramDemo.tgz /var/tmp/TelegramDemo.tgz`
+2. Copy the archive to `/var/tmp/TelegramDemo.tgz`.
 3. Unpack into the stash and link it:
    `device run 'mkdir -p /var/stash/TelegramDemo && cd /var/stash/TelegramDemo && tar xzf /var/tmp/TelegramDemo.tgz && rm /var/tmp/TelegramDemo.tgz && chmod -R 755 TelegramDemo.app && ln -s /var/stash/TelegramDemo/TelegramDemo.app /Applications/TelegramDemo.app'`
 4. `device run "su mobile -c 'uicache -p /Applications/TelegramDemo.app'"`. Not `uicache -r`: it is a respring.
@@ -330,10 +324,9 @@ First install (no `TelegramDemo` on the device yet):
 Update, binary only (the bundle's resources are unchanged; the scenario is compiled into the binary):
 
 1. Stop the demo.
-2. Claim the device as above, then replace the executable through the registered symlink with the
-   verified swap tool, never with `rm`/`scp` by hand:
+2. Replace the executable through the registered symlink with the verified swap tool, never with `rm`/`scp` by hand:
    `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> /Applications/TelegramDemo.app/TelegramDemo=build/demo/TelegramDemo.app/TelegramDemo`
-   It backs up the installed binary twice, compares the bytes, stages the new binary in the holder's
+   It backs up the installed binary twice, compares the bytes, stages the new binary in the phone's
    scratch folder and only then removes and moves it onto a fresh inode, which the kernel needs for
    the new code signature. Keep the backup folder; pass `--intermediate --drop-backup` only for a
    backup of your own demo build, never for the owner's installed binary.
