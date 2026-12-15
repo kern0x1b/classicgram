@@ -166,44 +166,46 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	return count;
 }
 
-- (NSString *)archiveCheckStickerType {
-	if (self.page == TGStickersPageSet) {
-		if ([self currentSetKind] == TDStickerTypeKindStickerTypeMask)
-			return @"stickerTypeMask";
-		if ([self currentSetKind] == TDStickerTypeKindStickerTypeCustomEmoji)
-			return @"stickerTypeCustomEmoji";
-		return @"stickerTypeRegular";
-	}
+- (TDStickerTypeKind)archiveCheckStickerType {
+	if (self.page == TGStickersPageSet)
+		return [self currentSetKind];
 	if ([self isMaskPage])
-		return @"stickerTypeMask";
+		return TDStickerTypeKindStickerTypeMask;
 	if ([self isEmojiListPage])
-		return @"stickerTypeCustomEmoji";
-	return @"stickerTypeRegular";
+		return TDStickerTypeKindStickerTypeCustomEmoji;
+	return TDStickerTypeKindStickerTypeRegular;
 }
 
-- (TGStickersPage)archivedPageForStickerType:(NSString *)stickerType {
-	if ([stickerType isEqualToString:@"stickerTypeMask"])
-		return (TGStickersPage)kStickersPageMasksArchived;
-	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"])
-		return (TGStickersPage)kStickersPageEmojiArchived;
-	return TGStickersPageArchived;
+- (TGStickersPage)archivedPageForStickerType:(TDStickerTypeKind)stickerType {
+	switch (stickerType) {
+		case TDStickerTypeKindStickerTypeMask:
+			return (TGStickersPage)kStickersPageMasksArchived;
+		case TDStickerTypeKindStickerTypeCustomEmoji:
+			return (TGStickersPage)kStickersPageEmojiArchived;
+		case TDStickerTypeKindStickerTypeRegular:
+		case TDStickerTypeKindUnknown:
+			return TGStickersPageArchived;
+	}
 }
 
-- (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
+- (void)fetchArchivedSnapshotOfType:(TDStickerTypeKind)stickerType
 						  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
-	if ([stickerType isEqualToString:@"stickerTypeMask"]) {
-		[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
-		return;
+	switch (stickerType) {
+		case TDStickerTypeKindStickerTypeMask:
+			[TGStickerCatalogService archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
+		case TDStickerTypeKindStickerTypeCustomEmoji:
+			[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
+		case TDStickerTypeKindStickerTypeRegular:
+		case TDStickerTypeKindUnknown:
+			[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
+			break;
 	}
-	if ([stickerType isEqualToString:@"stickerTypeCustomEmoji"]) {
-		[TGStickerCatalogService archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
-		return;
-	}
-	[TGStickerCatalogService archivedStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
 }
 
 - (void)captureArchivedSnapshot {
-	NSString *stickerType = [self archiveCheckStickerType];
+	TDStickerTypeKind stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
 	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -222,7 +224,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	if (!before)
 		return;
 
-	NSString *stickerType = [self archiveCheckStickerType];
+	TDStickerTypeKind stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
 	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;

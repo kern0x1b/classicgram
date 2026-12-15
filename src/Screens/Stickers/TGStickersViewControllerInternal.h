@@ -4,6 +4,7 @@
 #import "TGStickerCoverSource.h"
 #import "TGActionSheet.h"
 #import "TGStickerCatalogService.h"
+#import "TDLib.h"
 @class TDStickerType;
 @class TGInstalledStickerSetsDidChangePayload;
 @class TGTrendingStickerSetsDidChangePayload;
@@ -101,9 +102,9 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (BOOL)currentSetInstalled;
 - (BOOL)currentSetIsEditable;
 - (NSInteger)setStickerCount;
-- (NSString *)archiveCheckStickerType;
-- (TGStickersPage)archivedPageForStickerType:(NSString *)stickerType;
-- (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
+- (TDStickerTypeKind)archiveCheckStickerType;
+- (TGStickersPage)archivedPageForStickerType:(TDStickerTypeKind)stickerType;
+- (void)fetchArchivedSnapshotOfType:(TDStickerTypeKind)stickerType
 						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
 - (void)checkAutoArchivedSetsWithAnchor:(CGRect)anchor;
