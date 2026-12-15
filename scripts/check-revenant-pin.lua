@@ -1,6 +1,6 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
-local PIN = "594e46c588b559df561a05663b2b99dbe8694e78"
+local PIN = "cfd5c4054f097ba53058aa4ed2f3e534cfb0ae42"
 
 local function read(file)
     local handle = io.open(file, "rb")
