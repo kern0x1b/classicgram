@@ -13,6 +13,7 @@
 @class TGStoryPeer;
 @class TGStoryViewer;
 @class TGStoryPostTarget;
+@class TGNotificationException;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -219,7 +220,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
    storiesMuted:(BOOL)muted
 	 completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray<TGStoryPeer *> *chats, TDError *_Nullable error))completion;
+- (void)storyNotificationExceptionsWithCompletion:(void (^ _Nullable)(NSArray<TGNotificationException *> *chats, TDError *_Nullable error))completion;
 
 - (void)setStoryReactionNotificationSource:(NSString *)source;
 

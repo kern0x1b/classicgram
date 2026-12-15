@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGNotificationException.h"
 #import "TGPreferences.h"
 #import "TGDisappearingMedia.h"
 #import "TGClient+Notifications.h"
@@ -279,7 +280,7 @@ static TDError *TGNotificationScopeFailure(TDNotificationSettingsScopeKind scope
 
 - (void)notificationExceptionsForScope:(TDNotificationSettingsScopeKind)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^_Nullable)(NSArray *chats, TDError *_Nullable error))completion {
+							completion:(void (^_Nullable)(NSArray<TGNotificationException *> *chats, TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
 	void (^done)(NSArray *chatIds, TDError *error) = ^(NSArray *chatIds, TDError *error) {
 		if (error) {
@@ -304,14 +305,11 @@ static TDError *TGNotificationScopeFailure(TDNotificationSettingsScopeKind scope
 					   if (!firstError && !draft)
 						   firstError = TGChatNotificationSettingsMissingError(chatId.longLongValue);
 					   if (!firstError)
-						   [rows addObject:@{
-							   @"id" : chatId,
-							   @"title" : chat.title,
-							   @"muted" : @(draft.muted),
-							   @"muteFor" : @(draft.muteFor),
-							   @"showPreview" : @(draft.showPreview),
-							   @"customSound" : @(!draft.useDefaultSound),
-						   }];
+						   [rows addObject:[TGNotificationException chatExceptionWithChatId:chatId.longLongValue
+																					  title:chat.title
+																					  muted:draft.muted
+																				showPreview:draft.showPreview
+																				customSound:!draft.useDefaultSound]];
 					   if (--pending)
 						   return;
 					   if (!completion)

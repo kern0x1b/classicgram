@@ -353,6 +353,7 @@ local host_sources = {
     "../src/Screens/Settings/TGConnectedWebsiteFields.m",
     "../src/TDLibClient/TGStoryPeer.m",
     "../src/Screens/Settings/TGBlockedUsersFields.m",
+    "../src/Model/TGNotificationException.m",
     "../src/Screens/Settings/TGNotificationExceptionFields.m",
     "../src/Screens/Settings/TGAgeVerificationDataSource.m",
     "../src/Views/TGSeenByFields.m",

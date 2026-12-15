@@ -23,6 +23,7 @@
 #import "TGStoryAlbumItem.h"
 #import "TGStoryPeer.h"
 #import "TGStoryForward.h"
+#import "TGNotificationException.h"
 #import "TGChatService.h"
 
 typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
@@ -40,6 +41,8 @@ static NSInteger TGStoryListIdentifierOf(id row) {
 		return (NSInteger)((TGStoryPeer *)row).identifier;
 	if ([row isKindOfClass:[TGStoryForward class]])
 		return ((TGStoryForward *)row).storyId;
+	if ([row isKindOfClass:[TGNotificationException class]])
+		return (NSInteger)((TGNotificationException *)row).chatId;
 	return 0;
 }
 
@@ -145,8 +148,11 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		title = ((TGStoryAlbumItem *)row).name;
 		detail = @"";
 		disclosure = YES;
-	} else if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
+	} else if (self.mode == TGStoryListHidden) {
 		title = ((TGStoryPeer *)row).name;
+		detail = @"";
+	} else if (self.mode == TGStoryListExceptions) {
+		title = ((TGNotificationException *)row).title;
 		detail = @"";
 	} else if (self.mode == TGStoryListForwards) {
 		TGStoryForward *forward = row;
@@ -517,10 +523,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		return;
 	}
 
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
-
 	if (self.mode == TGStoryListExceptions) {
-		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
+		[self askMutingForChat:[_rows objectAtIndex:(NSUInteger)index] anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
 		return;
 	}
 
@@ -577,8 +581,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 				  }];
 }
 
-- (void)askMutingForChat:(TGStoryPeer *)chat anchor:(CGRect)anchor {
-	int64_t chatId = chat.identifier;
+- (void)askMutingForChat:(TGNotificationException *)chat anchor:(CGRect)anchor {
+	int64_t chatId = chat.chatId;
 	if (chatId == 0)
 		return;
 
@@ -596,7 +600,7 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 	NSArray *actions = [NSArray arrayWithObjects:muteAction, unmuteAction, nil];
 
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:chat.name
+	sheet = [sheet initWithTitle:chat.title
 						 actions:actions
 					 actionBlock:nil
 						  target:nil];
