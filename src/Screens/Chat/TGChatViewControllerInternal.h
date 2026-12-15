@@ -101,6 +101,7 @@ typedef NS_ENUM(NSInteger, TGChatSendOption) {
 };
 
 extern const NSInteger kHistoryPageLimit;
+extern const NSTimeInterval kDeferredActionDelay;
 
 @interface TGChatViewController () <UISearchBarDelegate,
 	CLLocationManagerDelegate,
@@ -519,10 +520,26 @@ extern const NSInteger kHistoryPageLimit;
 @class TGKeyboardWillShowPayload;
 
 
-#import "TGChatViewController+ActionHandlers.h"
+#import "TGChatViewController+Camera.h"
+#import "TGChatViewController+Contact.h"
+#import "TGChatViewController+Delete.h"
+#import "TGChatViewController+Document.h"
+#import "TGChatViewController+FactCheck.h"
+#import "TGChatViewController+Forward.h"
+#import "TGChatViewController+MediaLibrary.h"
+#import "TGChatViewController+MessageMenu.h"
+#import "TGChatViewController+Moderation.h"
+#import "TGChatViewController+PhotoAlbum.h"
+#import "TGChatViewController+Pin.h"
+#import "TGChatViewController+Quote.h"
+#import "TGChatViewController+Report.h"
+#import "TGChatViewController+SendLocation.h"
+#import "TGChatViewController+SuggestedPosts.h"
+#import "TGChatViewController+Summary.h"
+#import "TGChatViewController+Transcription.h"
+#import "TGChatViewController+Translation.h"
 #import "TGChatViewController+Albums.h"
 #import "TGChatViewController+Alerts.h"
-#import "TGChatViewController+AttachmentPickers.h"
 #import "TGChatViewController+Attachments.h"
 #import "TGChatViewController+Bots.h"
 #import "TGChatViewController+ChatActionBar.h"
