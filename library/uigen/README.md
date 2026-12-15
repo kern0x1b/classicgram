@@ -5,7 +5,7 @@ controllers, content and bridge protocols. It knows nothing about the app that u
 it: the app supplies its specs, a prefix, styles, a bridge protocol, strings and any
 custom cells through the config and the manifest.
 
-Design and inputs: `docs/design.md`. Parity with the app's hand-written screens:
+Design and inputs are documented in the app's docs. What the grammar expresses, feature by feature:
 `docs/parity.md`.
 
 ## Entry point

@@ -46,7 +46,7 @@ Every screen is one uigen TSX spec and one hand-written controller. The split ho
   The app's screen list is `uigen.app.json`; `uigen.json` holds the prefix (`TG`) and the output directory.
 - uigen generates the rest at build time into `build/generated/uigen_screens/app` and `.../host`: `TG<Name>Content`, the protocol
   `TG<Name>Bridge` that the controller implements, and the generated `TG<Name>Controller` that owns the table. Nothing
-  generated is committed. `library/uigen/docs/design.md` describes the generator.
+  generated is committed. `docs/uigen-library-design.md` describes the generator.
 - The controller, `src/Screens/<area>/TG<Name>ViewController.{h,m}`, is hand-written and holds all the logic:
   loading, saving, state, validation and what happens on an error. It conforms to `TG<Name>Bridge`. A data source
   that the controller owns is part of the controller.
@@ -90,6 +90,22 @@ table structure:
   is a spec with the chart as a registered component (planned in a later batch).
 - Camera, video capture, web view, call, fullscreen media, music player, story canvas and chat transcript: custom, and
   moved to system components where a component covers the function (owner decision; see #41).
+- `RootViewController`: the root tab container; it owns the tab bar and no list.
+- `TGTabNavigationController`: the navigation container of a tab; it holds controllers and draws no table.
+- `TGAssetPicker`: the photo library grid, a custom collection view.
+- `TGBusinessLocationPickerViewController`: a map with a draggable pin.
+- `TGBusinessStartPageStickerPickerViewController`: a sticker grid picker.
+- `TGCallViewController`: the call screen with its video layout.
+- `TGChatViewController`: the chat transcript, a custom table driven by the message layout.
+- `TGGifPickerViewController`: a GIF search grid.
+- `TGMediaFullscreenController`: fullscreen media with its own zoom and gestures.
+- `TGMediaSendPreviewViewController`: the preview of media before it is sent, with its own editing layout.
+- `TGMusicPlayerViewController`: the music player with its artwork and transport controls.
+- `TGPasscodeLockViewController`: the passcode keypad.
+- `TGPaymentWebViewController`, `TGWebViewController`, `TGWebAppViewController`: web content in a `UIWebView`.
+- `TGStoriesViewController`, `TGStoryAreaEditorViewController`: the story canvas and its area editor.
+- `TGVideoCaptureViewController`: the camera capture screen.
+- `TGQRViewController`: the QR scanner.
 
 ## Chat event text
 

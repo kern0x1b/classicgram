@@ -27,7 +27,6 @@ generation time.
 | `uigen/host/UIKit/` | A UIKit shim for host tests (see below). |
 | `uigen/lint/neutral_names.lua` | The mechanism of an app's library-neutral lint. The app supplies the rules. |
 | `uigen/examples/toy/` | A second app, with two screens, hand-written delegates and the host test. |
-| `uigen/docs/design.md` | The design: what the library generates, what an app supplies, and the decisions. |
 | `uigen/docs/parity.md` | What the grammar expresses, feature by feature. |
 | `tests/run.lua` | Runs every test of the library; needs no app. |
 | `tools/vendor.lua` | Writes and checks the vendor manifest (see "Vendoring"). |
@@ -238,8 +237,8 @@ gates.
 
 ## Status and license
 
-The library is in use by one app and by the toy. The design is
-`uigen/docs/design.md`. License: to be decided by the owner; there is no LICENSE
+The library is in use by one app and by the toy. The design, what the library
+generates and what an app supplies, is documented in the app's docs. License: to be decided by the owner; there is no LICENSE
 file yet.
 
 ## Using it from an app

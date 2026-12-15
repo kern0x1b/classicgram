@@ -4,7 +4,7 @@ Status: this file records what the grammar expresses now; it is not a plan.
 
 The grammar is `library/uigen/schema/catalog.json`, the emitter is `library/uigen/generator/screen.lua`, and the runtime
 (`library/uigen/runtime/UG*`) implements the same features. For a new feature, change the grammar, the emitter and the
-runtime together (`library/uigen/docs/design.md`).
+runtime together, as the design in the app's docs describes.
 
 ## What a spec can say
 
