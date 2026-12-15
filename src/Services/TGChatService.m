@@ -222,7 +222,7 @@ static int64_t TGSendGateSupergroupId(TDChat *chat) {
 			}
 
 			BOOL isMember = TGChatMemberIsMember(status);
-			int64_t myId = [client.me[@"id"] longLongValue];
+			int64_t myId = client.me.identifier;
 			[TGGroupService permissionsOfUser:myId
 								 inGroup:chatId
 							  completion:^(TDChatPermissions *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {

@@ -11,6 +11,7 @@
 @class TDChatFolderInfo;
 @class TDChat;
 @class TDMessage;
+@class TDUser;
 @class TDTextEntity;
 @class TDUser;
 

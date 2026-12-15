@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStoryService.h"
 #import "TGStoryViewer.h"
 #import "TGStoryViewersViewController.h"

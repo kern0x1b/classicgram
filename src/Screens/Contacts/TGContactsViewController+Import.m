@@ -1,5 +1,6 @@
 #import "TGFlavorHooks.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
