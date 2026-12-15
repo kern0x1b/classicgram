@@ -46,7 +46,6 @@
 #import "TGMessagePresentation.h"
 #import "TGVersionedCache.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGDiskCache.h"
 #include <dlfcn.h>
 #include "api_id.h"
 
@@ -820,8 +819,8 @@ static NSString *const TGFolderLegacySnapshotName = @"folders";
 	self.mainChatListPosition = [TGPreferences mainChatListPosition];
 	if (self.folders.count)
 		return;
-	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGFolderSnapshotName]];
-	[[NSFileManager defaultManager] removeItemAtPath:[TGDiskCache snapshotPathForName:TGFolderLegacySnapshotName] error:NULL];
+	NSData *data = [NSData dataWithContentsOfFile:[self.accountStorage snapshotPathForName:TGFolderSnapshotName]];
+	[[NSFileManager defaultManager] removeItemAtPath:[self.accountStorage snapshotPathForName:TGFolderLegacySnapshotName] error:NULL];
 	if (!data.length)
 		return;
 	id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];

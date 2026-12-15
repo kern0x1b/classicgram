@@ -32,7 +32,6 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Reactions.h"
-#import "TGReactionService.h"
 #import "TGAccountStorageLocation.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Bots.h"
@@ -51,7 +50,6 @@
 #import "TGClient+TDSenders.h"
 #import "TGFlattenContext.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGAccountManager.h"
 #import "TGPerfLogging.h"
 #import "TGBase64.h"
 #import "TGUpdateRoutes.h"
@@ -421,7 +419,7 @@ static NSInteger TGOptionIntegerValue(TDOptionValue *value) {
 - (void)handleMeUser:(TDUser *)user {
 	self.me = user;
 	NSLog(@"TGClient: signed in as user %lld", (long long)user.identifier);
-	[[TGAccountManager shared] rememberCurrentAccount];
+	[self.accountStorage rememberCurrentAccount];
 
 	int64_t ownId = [self savedMessagesChatId];
 	if (ownId != 0) {

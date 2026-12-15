@@ -28,8 +28,6 @@
 #import "TGClient+DirectMessages.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+AiWriting.h"
-#import "TGCall.h"
-#import "TGDiskCache.h"
 
 @implementation TGClient (ChatState)
 
