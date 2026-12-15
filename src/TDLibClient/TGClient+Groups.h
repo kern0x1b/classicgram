@@ -1,5 +1,6 @@
 #import "TGClient.h"
 #import "TGClient+TDSenders.h"
+#import "TDProfileTab.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -94,7 +95,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setGroup:(int64_t)chatId hasAutomaticTranslation:(BOOL)enabled
 			 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTab *)tab
+- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTabKind)tab
 		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)createdPublicChatsWithCompletion:(void (^ _Nullable)(NSArray<TGPublicChatEntry *> *chats, TDError *_Nullable error))completion;

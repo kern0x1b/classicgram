@@ -4,6 +4,9 @@
 #import "../support/tg_test.h"
 
 
+TGTestOutcome TGFlattenGroupsTestProfileTabKindMapsMediaTypeToMediaKind(void);
+TGTestOutcome TGFlattenGroupsTestProfileTabKindReturnsUnknownForMissingPrefixOrShortOrNilOrEmpty(void);
+
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void);
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSenderChat(void);
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityDefaultsSafelyForNilOrNonDictionary(void);

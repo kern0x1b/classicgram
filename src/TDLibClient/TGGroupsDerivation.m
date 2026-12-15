@@ -105,6 +105,10 @@ TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *status) {
 	}
 }
 
+TDProfileTabKind TGGroupsProfileTabKind(TDProfileTab *tab) {
+	return tab.kind;
+}
+
 NSString *TGTitleForAdministratorRightKey(NSString *key) {
 	static NSDictionary *titles = nil;
 	if (!titles)

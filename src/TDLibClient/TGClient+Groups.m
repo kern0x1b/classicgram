@@ -501,10 +501,40 @@ static NSString *TGString(id value) {
 	} completion:completion];
 }
 
-- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTab *)tab
+static TDProfileTab *TGGroupsProfileTabForKind(TDProfileTabKind kind) {
+	switch (kind) {
+		case TDProfileTabKindProfileTabPosts:
+			return [[TDProfileTabPosts alloc] init];
+		case TDProfileTabKindProfileTabGifts:
+			return [[TDProfileTabGifts alloc] init];
+		case TDProfileTabKindProfileTabMedia:
+			return [[TDProfileTabMedia alloc] init];
+		case TDProfileTabKindProfileTabFiles:
+			return [[TDProfileTabFiles alloc] init];
+		case TDProfileTabKindProfileTabLinks:
+			return [[TDProfileTabLinks alloc] init];
+		case TDProfileTabKindProfileTabMusic:
+			return [[TDProfileTabMusic alloc] init];
+		case TDProfileTabKindProfileTabVoice:
+			return [[TDProfileTabVoice alloc] init];
+		case TDProfileTabKindProfileTabGifs:
+			return [[TDProfileTabGifs alloc] init];
+		case TDProfileTabKindUnknown:
+			return nil;
+	}
+	return nil;
+}
+
+- (void)setGroup:(int64_t)chatId mainProfileTab:(TDProfileTabKind)tab
 		completion:(void (^)(TDError *))completion {
+	TDProfileTab *profileTab = TGGroupsProfileTabForKind(tab);
+	if (!profileTab) {
+		if (completion)
+			completion(TGGroupsFailure(@"Unknown profile tab"));
+		return;
+	}
 	[self grp_withSupergroup:chatId function:^TDFunction *(int64_t supergroupId) {
-		return [[TDSetSupergroupMainProfileTab alloc] initWithSupergroupId:supergroupId mainProfileTab:tab];
+		return [[TDSetSupergroupMainProfileTab alloc] initWithSupergroupId:supergroupId mainProfileTab:profileTab];
 	} completion:completion];
 }
 

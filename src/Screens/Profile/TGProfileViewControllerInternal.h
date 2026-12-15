@@ -9,6 +9,7 @@
 #import "TGDiscussionCandidate.h"
 #import "TGProfileManageRow.h"
 #import "TGDiscussionIneligibility.h"
+#import "TDProfileTab.h"
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;
@@ -172,7 +173,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) BOOL chatOwner;
 @property (nonatomic, assign) NSInteger unrestrictBoostCount;
 @property (nonatomic, assign) BOOL automaticTranslation;
-@property (nonatomic, strong) TDProfileTab *channelMainProfileTab;
+@property (nonatomic, assign) TDProfileTabKind channelMainProfileTab;
 @property (nonatomic, assign) int32_t videoChatGroupCallId;
 @property (nonatomic, assign) BOOL videoChatHasParticipants;
 @property (nonatomic, strong) NSArray *activeUsernames;

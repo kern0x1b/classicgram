@@ -92,7 +92,7 @@
 		}
 		weakSelf.unrestrictBoostCount = supergroupFullInfo.unrestrictBoostCount;
 		weakSelf.automaticTranslation = supergroup.hasAutomaticTranslation;
-		weakSelf.channelMainProfileTab = supergroupFullInfo.mainProfileTab;
+		weakSelf.channelMainProfileTab = TGGroupsProfileTabKind(supergroupFullInfo.mainProfileTab);
 		weakSelf.videoChatGroupCallId = chat.videoChat.groupCallId;
 		weakSelf.videoChatHasParticipants = chat.videoChat.hasParticipants;
 		weakSelf.activeUsernames = supergroup ? supergroup.usernames.activeUsernames : @[];

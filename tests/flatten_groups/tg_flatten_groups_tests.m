@@ -22,6 +22,32 @@ static NSDictionary *TGGroupsTestChatMembersFilter(NSString *filter) {
 	return [TGGroupsChatMembersFilter(filter) jsonRepresentation];
 }
 
+TGTestOutcome TGFlattenGroupsTestProfileTabKindMapsMediaTypeToMediaKind(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDProfileTab *tab = [TDProfileTab objectWithJSON:TDFixtureJSON(@"profileTabMedia", @{})];
+
+	TGTestExpectTrue(&outcome, TGGroupsProfileTabKind(tab) == TDProfileTabKindProfileTabMedia,
+		"a profileTabMedia tab must map to the media tab kind");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenGroupsTestProfileTabKindReturnsUnknownForMissingPrefixOrShortOrNilOrEmpty(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome,
+		TGGroupsProfileTabKind([TDProfileTab objectWithJSON:@{@"@type" : @"somethingElse"}]) == TDProfileTabKindUnknown,
+		"a type without the profileTab prefix must map to unknown");
+	TGTestExpectTrue(&outcome,
+		TGGroupsProfileTabKind([TDProfileTab objectWithJSON:@{}]) == TDProfileTabKindUnknown,
+		"a type equal to the bare prefix with nothing after it must map to unknown");
+	TGTestExpectTrue(&outcome, TGGroupsProfileTabKind(nil) == TDProfileTabKindUnknown,
+		"a nil tab must map to unknown, not crash");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -161,8 +187,8 @@ TGTestOutcome TGFlattenGroupsTestStatusNameFallsBackToLeftForUnknownOrEmptyType(
 	TGTestExpectTrue(&outcome,
 		([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusSomeFutureCase"}]).kind == TDChatMemberStatusKindUnknown,
 		"an unrecognised status type must map to unknown, not crash");
-	TGTestExpectTrue(&outcome, (nil).kind == TDChatMemberStatusKindUnknown,
-		"a missing status must map to unknown");
+	TGTestExpectTrue(&outcome, TGGroupsMemberStatusOf(nil) == TGGroupMemberStatusLeft,
+		"a missing status must fall back to left");
 
 	return outcome;
 }

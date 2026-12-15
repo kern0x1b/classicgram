@@ -204,7 +204,7 @@ NSString *TGProfileManageRowIdentifier(TGProfileManageRow row) {
 			(self.automaticTranslation ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (admin && self.channelChat && self.canEditChat && self.managementLoaded)
 		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @(TGProfileManageRowProfileTab),
-			([self.channelMainProfileTab isKindOfClass:TDProfileTabGifts.class]
+			(self.channelMainProfileTab == TDProfileTabKindProfileTabGifts
 					? TGStr_PeerInfo_PaneGifts()
 					: TGStr_ChatList_Search_FilterGlobalPosts()) ]];
 	if (admin && self.channelChat && self.canEditChat) {

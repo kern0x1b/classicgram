@@ -73,8 +73,8 @@
 - (void)applyChannelMainProfileTabAtIndex:(NSInteger)index {
 	if (index != 0 && index != 1)
 		return;
-	TDProfileTab *tab = index == 1 ? [[TDProfileTabGifts alloc] init] : [[TDProfileTabPosts alloc] init];
-	TDProfileTab *previous = self.channelMainProfileTab;
+	TDProfileTabKind tab = index == 1 ? TDProfileTabKindProfileTabGifts : TDProfileTabKindProfileTabPosts;
+	TDProfileTabKind previous = self.channelMainProfileTab;
 	self.channelMainProfileTab = tab;
 	[self rebuildManageRows];
 	__weak typeof(self) weakSelf = self;
