@@ -1,7 +1,10 @@
 #import "TGTableCategoryHeaderData.h"
+#import "TGSearchRowModel.h"
 
 @interface TGSearchCategoryHeaderData : TGTableCategoryHeaderData
 
-+ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first clearable:(BOOL)clearable;
+@property (nonatomic, assign) TGSearchClear clear;
+
++ (instancetype)dataWithTitle:(NSString *)title first:(BOOL)first clear:(TGSearchClear)clear;
 
 @end

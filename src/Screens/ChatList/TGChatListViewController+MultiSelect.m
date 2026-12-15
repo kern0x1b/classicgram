@@ -13,6 +13,13 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
+typedef NS_ENUM(NSInteger, TGChatListBatchAction) {
+	TGChatListBatchActionArchive,
+	TGChatListBatchActionMute,
+	TGChatListBatchActionRead,
+	TGChatListBatchActionDelete,
+};
+
 @implementation TGChatListViewController (MultiSelect)
 
 #pragma mark - multi-select
@@ -107,7 +114,7 @@
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
-		BOOL destructive = [titles[i] isEqualToString:TGStr_Common_Delete()];
+		BOOL destructive = (i == TGChatListBatchActionDelete);
 		UIColor *ink = destructive
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
 			: [[TGTheme shared] accentColour];
@@ -142,17 +149,17 @@
 	NSArray *ids = [self.selectedChatIds allObjects];
 	if (!ids.count)
 		return;
-	switch (button.tag) {
-		case 0:
+	switch ((TGChatListBatchAction)button.tag) {
+		case TGChatListBatchActionArchive:
 			[self archiveSelectedChats:ids];
 			break;
-		case 1:
+		case TGChatListBatchActionMute:
 			[self showBatchMuteDurations];
 			break;
-		case 2:
+		case TGChatListBatchActionRead:
 			[self markSelectedChatsRead:ids];
 			break;
-		case 3:
+		case TGChatListBatchActionDelete:
 			[self confirmDeleteSelectedChats:ids];
 			break;
 	}

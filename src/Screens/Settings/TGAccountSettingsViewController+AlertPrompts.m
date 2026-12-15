@@ -98,13 +98,26 @@
 		otherButtonTitles:nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumbersAndPunctuation;
+	NSMutableArray *roles = [NSMutableArray array];
 	[alert addButtonWithTitle:TGStr_SensitiveContent_Enable_Confirm()];
-	if (allowResend)
+	[roles addObject:@(TGAccountCodeButtonConfirm)];
+	if (allowResend) {
 		[alert addButtonWithTitle:tag == 3 ? [self numberCodeResendButtonTitle] : TGStr_Conversation_MessageDialogRetry()];
-	if (tag == 3)
+		[roles addObject:@(tag == 3 ? TGAccountCodeButtonResend : TGAccountCodeButtonRetry)];
+	}
+	if (tag == 3) {
 		[alert addButtonWithTitle:TGStr_Login_HaveNotReceivedCodeInternal()];
+		[roles addObject:@(TGAccountCodeButtonMissingCode)];
+	}
+	self.codeAlertButtonRoles = roles;
 	alert.tag = tag;
 	[alert show];
+}
+
+- (TGAccountCodeButton)codeAlertButtonAtIndex:(NSInteger)buttonIndex {
+	if (buttonIndex < 1 || buttonIndex > (NSInteger)self.codeAlertButtonRoles.count)
+		return TGAccountCodeButtonConfirm;
+	return (TGAccountCodeButton)[self.codeAlertButtonRoles[(NSUInteger)(buttonIndex - 1)] integerValue];
 }
 
 - (void)reportResult:(BOOL)ok title:(NSString *)title

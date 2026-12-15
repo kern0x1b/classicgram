@@ -327,11 +327,17 @@ const NSInteger kSheetRowActions = 0;
 	[self loadMoreIfPossible];
 }
 
-- (void)searchCategoryHeaderDidTapClear:(NSString *)title {
-	if ([title isEqualToString:TGStr_DialogList_SearchSectionRecent()])
-		[self clearRecents];
-	else if ([title isEqualToString:TGStr_Search_RecentHashtags()])
-		[self clearRecentTags];
+- (void)searchCategoryHeaderDidTapClear:(TGSearchClear)clear {
+	switch (clear) {
+		case TGSearchClearNone:
+			break;
+		case TGSearchClearRecents:
+			[self clearRecents];
+			break;
+		case TGSearchClearRecentTags:
+			[self clearRecentTags];
+			break;
+	}
 }
 
 #pragma mark - modes

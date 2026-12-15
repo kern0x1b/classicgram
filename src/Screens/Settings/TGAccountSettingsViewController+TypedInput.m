@@ -102,35 +102,40 @@
 					fromAlert:(UIAlertView *)alertView
 					  atIndex:(NSInteger)buttonIndex {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = [alertView buttonTitleAtIndex:buttonIndex];
-	if ([title isEqualToString:[self numberCodeResendButtonTitle]]) {
-		if (self.numberCodeResendSeconds > 0) {
-			[weakSelf askForCodeWithTag:3 description:weakSelf.numberCodeDescription allowResend:NO];
+
+	switch ([self codeAlertButtonAtIndex:buttonIndex]) {
+		case TGAccountCodeButtonResend: {
+			if (self.numberCodeResendSeconds > 0) {
+				[weakSelf askForCodeWithTag:3 description:weakSelf.numberCodeDescription allowResend:NO];
+				return;
+			}
+			[TGAccountInfoService resendChangePhoneNumberCodeWithCompletion:
+					^(TDAuthenticationCodeInfo *info, TDError *error) {
+						if (error) {
+							[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
+										   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
+							return;
+						}
+						NSString *text = TGAccountCodeDescription(info.type, info.phoneNumber);
+						NSString *nextTitle = TGAccountNextTitle(info.nextType);
+						weakSelf.numberCodeDescription = text;
+						weakSelf.numberCodeNextTitle = nextTitle.length ? nextTitle : nil;
+						[weakSelf beginNumberCodeCountdownWithSeconds:info.timeout];
+						[weakSelf askForCodeWithTag:3 description:text allowResend:weakSelf.numberCodeResendSeconds <= 0];
+					}];
 			return;
 		}
-		[TGAccountInfoService resendChangePhoneNumberCodeWithCompletion:
-				^(TDAuthenticationCodeInfo *info, TDError *error) {
-					if (error) {
-						[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
-									   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
-						return;
-					}
-					NSString *text = TGAccountCodeDescription(info.type, info.phoneNumber);
-					NSString *nextTitle = TGAccountNextTitle(info.nextType);
-					weakSelf.numberCodeDescription = text;
-					weakSelf.numberCodeNextTitle = nextTitle.length ? nextTitle : nil;
-					[weakSelf beginNumberCodeCountdownWithSeconds:info.timeout];
-					[weakSelf askForCodeWithTag:3 description:text allowResend:weakSelf.numberCodeResendSeconds <= 0];
-				}];
-		return;
-	}
-	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
-		[TGAccountInfoService reportPhoneNumberCodeMissingWithMobileNetworkCode:@"" completion:^(__unused TDOk *ok, TDError *error) {
-			[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
-						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
-						   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
-		}];
-		return;
+		case TGAccountCodeButtonMissingCode: {
+			[TGAccountInfoService reportPhoneNumberCodeMissingWithMobileNetworkCode:@"" completion:^(__unused TDOk *ok, TDError *error) {
+				[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
+							   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
+							   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
+			}];
+			return;
+		}
+		case TGAccountCodeButtonConfirm:
+		case TGAccountCodeButtonRetry:
+			break;
 	}
 	if (!typed.length)
 		return;
@@ -174,7 +179,7 @@
 				   fromAlert:(UIAlertView *)alertView
 					 atIndex:(NSInteger)buttonIndex {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = [alertView buttonTitleAtIndex:buttonIndex];
+
 	void (^sent)(TDEmailAddressAuthenticationCodeInfo *, TDError *) = ^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 		NSString *pattern = error ? nil : info.emailAddressPattern;
 		NSInteger length = info.length;
@@ -186,12 +191,18 @@
 		[weakSelf askForCodeWithTag:(login ? 5 : 7)
 						description:TGStr_Settings_CodeCharacterCountSentTo((long)length, pattern)];
 	};
-	if ([title isEqualToString:TGStr_Conversation_MessageDialogRetry()]) {
-		if (login)
-			[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:sent];
-		else
-			[TGAccountInfoService resendEmailAddressVerificationCodeWithCompletion:sent];
-		return;
+	switch ([self codeAlertButtonAtIndex:buttonIndex]) {
+		case TGAccountCodeButtonRetry: {
+			if (login)
+				[TGAccountInfoService resendLoginEmailAddressCodeWithCompletion:sent];
+			else
+				[TGAccountInfoService resendEmailAddressVerificationCodeWithCompletion:sent];
+			return;
+		}
+		case TGAccountCodeButtonConfirm:
+		case TGAccountCodeButtonResend:
+		case TGAccountCodeButtonMissingCode:
+			break;
 	}
 	if (!typed.length)
 		return;

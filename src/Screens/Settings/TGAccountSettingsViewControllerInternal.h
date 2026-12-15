@@ -5,6 +5,13 @@
 
 @class TGDatePickerSheet;
 
+typedef NS_ENUM(NSInteger, TGAccountCodeButton) {
+	TGAccountCodeButtonConfirm,
+	TGAccountCodeButtonResend,
+	TGAccountCodeButtonRetry,
+	TGAccountCodeButtonMissingCode,
+};
+
 @interface TGAccountSettingsViewController () <TGAccountSettingsBridge, UIActionSheetDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) TDUser *account;
 @property (nonatomic, strong) NSString *phoneDetail;
@@ -24,6 +31,7 @@
 @property (nonatomic, assign) NSInteger numberCodeResendSeconds;
 @property (nonatomic, strong) NSString *numberCodeDescription;
 @property (nonatomic, strong) NSString *numberCodeNextTitle;
+@property (nonatomic, copy) NSArray *codeAlertButtonRoles;
 @end
 
 @interface TGAccountSettingsViewController (Loading)
@@ -84,6 +92,7 @@
 - (void)askForCodeWithTag:(NSInteger)tag description:(NSString *)description;
 - (NSString *)numberCodeResendButtonTitle;
 - (void)askForCodeWithTag:(NSInteger)tag description:(NSString *)description allowResend:(BOOL)allowResend;
+- (TGAccountCodeButton)codeAlertButtonAtIndex:(NSInteger)buttonIndex;
 - (void)reportResult:(BOOL)ok title:(NSString *)title
 			 success:(NSString *)success
 			 failure:(NSString *)failure;
