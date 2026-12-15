@@ -102,7 +102,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = TGSettingsFooterView(self.view.bounds.size.width);
 
 	__weak typeof(self) weakSelf = self;
 	self.connectionStateObserverToken = [TGConnectionStateDidChange observeOnMainQueue:^(TGConnectionStateDidChangePayload *payload) {
@@ -272,6 +271,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (int64_t)accountUserId {
 	return [TGSettingsService me].identifier;
+}
+
+- (id)footerView {
+	return TGSettingsFooterView(self.view.bounds.size.width);
 }
 
 - (id)profileAvatar {
