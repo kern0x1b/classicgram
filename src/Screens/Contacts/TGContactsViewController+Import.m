@@ -2,27 +2,17 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGContactsViewController.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGProgressHUD.h"
-#import "TGFlatActionCell.h"
-#import "TGContactRowCell.h"
 #import "TGInviteFriendsViewController.h"
 #import "TGContactsService.h"
 #import "TGIcons.h"
-#import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
-#import "RootViewController.h"
-#import "UIView+SafeTint.h"
-#import "TGEmoji.h"
 #import <QuartzCore/QuartzCore.h>
 #import <AddressBook/AddressBook.h>
 #import <dlfcn.h>
-#import "TGAlertView.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 
 @implementation TGContactsViewController (Import)

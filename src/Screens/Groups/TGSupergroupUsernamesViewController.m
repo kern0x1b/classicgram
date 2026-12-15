@@ -2,7 +2,6 @@
 #import "TGSupergroupUsernamesViewController.h"
 #import "TGSupergroupUsernamesListBridge.h"
 #import "TGSupergroupUsernamesModels.h"
-#import "TGSupergroupUsernameFields.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGGroupService.h"

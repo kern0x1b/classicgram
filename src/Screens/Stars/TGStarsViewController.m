@@ -1,5 +1,3 @@
-#import "TGStarsAction.h"
-#import "TGGroupedCaption.h"
 #import "TGListBackground.h"
 #import "TGClient+ChatState.h"
 #import "TGNotificationCatalog.h"
@@ -31,7 +29,6 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGPlainEmojiText.h"
 #import "TGHexColour.h"
 #import "TGContactsService.h"
 #import "TGChatService.h"

@@ -36,7 +36,6 @@
 #import "TGMessageModel.h"
 #import "TGMessageService.h"
 #import "TGNetworkDerivation.h"
-#import "TGPopupMenu.h"
 #import "TGProfileService.h"
 #import "TGQuotePickerViewController.h"
 #import "TGReactionPickerView.h"

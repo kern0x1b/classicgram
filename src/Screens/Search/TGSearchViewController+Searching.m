@@ -12,9 +12,7 @@
 #import "TGSearchChatHits.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGSearchResultCell.h"
-#import "TGSearchMessageCell.h"
 #import "TGPerfLogging.h"
-#import "TGImageDecode.h"
 #import "TGClient+Search.h"
 #import "TGMessageModel.h"
 #import "TGSearchDerivation.h"
@@ -30,7 +28,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
 #import "TGStringTruncation.h"
 #import "TGAccountManager.h"
 #import "TGContactsService.h"

@@ -1,7 +1,6 @@
 #import "TGFolderEditorInternal.h"
 #import "TGFolderEditorListBridge.h"
 #import "TGFolderEditorModels.h"
-#import "TGFolderEditorFields.h"
 #import "TDLib.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"

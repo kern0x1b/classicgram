@@ -1,4 +1,5 @@
 #import "TGAnimatedStickerBubbleCell.h"
+#import "TGLottieView.h"
 #import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGMessageItem.h"

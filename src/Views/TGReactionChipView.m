@@ -1,4 +1,5 @@
 #import "TGReactionChipView.h"
+#import "TGEmoji.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGTheme.h"
 

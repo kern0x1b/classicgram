@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
-#import "TGMessageLayout.h"
+@class TGMessageLayout;
 
 UIImage *TGMessageLayoutBubbleArtwork(BOOL tall, BOOL outgoing);
 

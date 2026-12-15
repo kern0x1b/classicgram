@@ -1,4 +1,5 @@
 #import "TGQuoteBadgeView.h"
+#import "TGEmoji.h"
 
 @interface TGQuoteBadgeView ()
 

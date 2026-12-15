@@ -18,7 +18,6 @@
 #import "TGFriendlyError.h"
 #import "TGStickerDerivation.h"
 #import "TDError.h"
-#import "TDLib.h"
 #import "TGSettingsService.h"
 #import "UIViewController+TGListPopover.h"
 

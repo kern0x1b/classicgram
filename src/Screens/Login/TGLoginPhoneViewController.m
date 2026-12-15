@@ -5,7 +5,6 @@
 #import "UIViewController+TGListPopover.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGPhoneFormat.h"
 #import "TGLoginPhoneFormat.h"
 #import "TGLoginService.h"
 #import "TGAccountManager.h"

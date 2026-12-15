@@ -1,6 +1,5 @@
 #import "TGCallListCell.h"
 #import "TGCallListRowLayout.h"
-#import "TGCallsRowText.h"
 #import "TGCallsItem.h"
 #import "TGEmoji.h"
 #import "TGTheme.h"

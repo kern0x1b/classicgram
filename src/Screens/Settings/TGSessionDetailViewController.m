@@ -2,7 +2,6 @@
 #import "TGSettingsErrorAlert.h"
 #import "TGSessionDetailListBridge.h"
 #import "TGSessionDetailModels.h"
-#import "TGSessionDetailFields.h"
 #import "TGTheme.h"
 #import "TDSession.h"
 #import "TGActionSheet.h"

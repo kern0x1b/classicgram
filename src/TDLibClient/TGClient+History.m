@@ -3,10 +3,8 @@
 #import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGHistoryDerivation.h"
-#import "TGMessageTopic.h"
 #import "TGLaunchTiming.h"
 
 @interface TGHistoryPrefetchSlot : NSObject

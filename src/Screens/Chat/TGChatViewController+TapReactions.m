@@ -1,7 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGCustomEmojiImageSource.h"
-#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"

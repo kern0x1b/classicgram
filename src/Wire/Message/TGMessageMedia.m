@@ -1,5 +1,4 @@
 #import "TGMessageMedia.h"
-#import "TGMessageModel.h"
 #import "TDLib.h"
 
 @implementation TGMessageMediaSize

@@ -12,7 +12,6 @@
 #import "TGChatService.h"
 #import "TGChatFolderLinkPreviewListBridge.h"
 #import "TGChatFolderLinkPreviewModels.h"
-#import "TGChatFolderLinkPreviewFields.h"
 
 @interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewListHandler>
 @property (nonatomic, strong) TGChatFolderLinkPreviewListBridge *list;

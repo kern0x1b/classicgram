@@ -12,7 +12,6 @@
 #import "TGReplySwipeRecognizer.h"
 #import "TGMessageInfoViewController.h"
 #import "TGChatViewControllerInternal.h"
-#import "TGMessageModel.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"
@@ -23,7 +22,6 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
-#import "TGChatComposerState.h"
 #import "TGLiveLocationService.h"
 #import "TGChatUpgradeMarkerFilter.h"
 #import "TGMessageIndex.h"
@@ -37,11 +35,8 @@
 #import "TGIcons.h"
 #import "TGForwardPicker.h"
 #import "TGVoiceRecorder.h"
-#import "TGPollComposerViewController.h"
 #import "TGMosaicLayout.h"
-#import "TGEmoji.h"
 #import "TGRichText.h"
-#import "TGCustomEmojiCache.h"
 #import "TGDiskCache.h"
 #import "TGByteFormat.h"
 #import <AddressBookUI/AddressBookUI.h>
@@ -53,13 +48,10 @@
 #import <AVFoundation/AVFoundation.h>
 #import <EventKit/EventKit.h>
 #import <EventKitUI/EventKitUI.h>
-#import "TGVoiceDecoder.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
 #import "UIImage+WebP.h"
 #import "TGLottieView.h"
-#import "UIView+SafeTint.h"
-#import "TGPopupMenu.h"
 #import "TGSnackbar.h"
 #import "TGReactionPickerView.h"
 #import "TGMessageActionsSheet.h"
@@ -74,12 +66,10 @@
 #import "TGScheduledMessagesViewController.h"
 #import "TGAssetPicker.h"
 #import <ImageIO/ImageIO.h>
-#import "TGImageDecode.h"
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #import "TGAlertView.h"
 #import "TGActionSheet.h"
 #import "TGDayCalendarView.h"
-#import "TGPlateMetrics.h"
 #import "TGImageRender.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"

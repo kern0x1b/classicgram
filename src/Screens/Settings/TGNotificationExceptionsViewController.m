@@ -4,7 +4,6 @@
 #import "TGNotificationExceptionsListBridge.h"
 #import "TGNotificationExceptionsModels.h"
 #import "TGNotificationException.h"
-#import "TGNotificationExceptionFields.h"
 #import "TGChatNotificationDraft.h"
 #import "TDError.h"
 #import "TGSettingsService.h"

@@ -9,7 +9,6 @@
 #import "UIImage+WebP.h"
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLottieView.h"
-#import "TGMessageService.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
@@ -26,7 +25,6 @@
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGMessageRowCell.h"
 #import "TGChatMessageLayout.h"
 #import "TGImageDecode.h"

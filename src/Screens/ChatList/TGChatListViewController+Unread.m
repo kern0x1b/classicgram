@@ -38,7 +38,6 @@
 #import "TGSwipeGestureRecognizer.h"
 #import "TGEmoji.h"
 #import "TGSavedMessagesViewController.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "UIView+SafeTint.h"
 #import "TGDiskCache.h"

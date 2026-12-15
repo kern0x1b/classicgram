@@ -43,7 +43,6 @@
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
 #import "TGEmoji.h"
-#import "TGDateLabel.h"
 #import "TGDateUtils.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"

@@ -4,9 +4,7 @@
 #import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
-#import "TGActionSheet.h"
 #import "TGTheme.h"
-#import "TGViewRecycler.h"
 
 @implementation TGStickerPanelView (StatusAndInteraction)
 

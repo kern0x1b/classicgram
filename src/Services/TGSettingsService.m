@@ -1,7 +1,6 @@
 #import "TGSettingsService.h"
 #import "TDLib.h"
 #import "TGClient.h"
-#import "TGPreferenceFlags.h"
 #import "TGPreferences.h"
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatList.h"

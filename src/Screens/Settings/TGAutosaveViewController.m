@@ -2,7 +2,6 @@
 #import "TGSettingsErrorAlert.h"
 #import "TGAutosaveListBridge.h"
 #import "TGAutosaveModels.h"
-#import "TGAutosaveFields.h"
 #import "TGSettingsService.h"
 #import "TGChatService.h"
 #import "TGStrings.h"

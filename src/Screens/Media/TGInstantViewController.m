@@ -1,6 +1,5 @@
 #import "TDError.h"
 #import "TGCustomEmojiImageSource.h"
-#import "TGMessageModel.h"
 #import "TGPageBlocks.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"

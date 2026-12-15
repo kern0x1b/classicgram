@@ -7,7 +7,6 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGPaymentsDerivation.h"
 #import "TDLib.h"
 
 static NSString *TGPayString(id value) {

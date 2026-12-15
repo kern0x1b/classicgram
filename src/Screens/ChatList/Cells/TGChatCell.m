@@ -1,4 +1,5 @@
 #import "TGChatCell.h"
+#import "TGEmoji.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -6,7 +7,6 @@
 #import "TGChatListHelpers.h"
 #import "TGChatBadgeSlots.h"
 #import "TGChatTitlePremium.h"
-#import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
 #import "TGChatCellWidths.h"
 #import "TGEmoji.h"

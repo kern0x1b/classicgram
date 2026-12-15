@@ -1,6 +1,5 @@
 #import "TDError.h"
 #import "TGRichTextRenderer.h"
-#import "TGMessageModel.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"

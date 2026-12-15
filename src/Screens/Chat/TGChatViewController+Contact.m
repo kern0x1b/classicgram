@@ -33,7 +33,6 @@
 #import "TGMediaSendPreviewViewController.h"
 #import "TGMessageActionsSheet.h"
 #import "TGMessageMedia.h"
-#import "TGMessageModel.h"
 #import "TGMessageService.h"
 #import "TGNetworkDerivation.h"
 #import "TGPopupMenu.h"

@@ -2,7 +2,6 @@
 #import "TDLib.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+TDSenders.h"
-#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"

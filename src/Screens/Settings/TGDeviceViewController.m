@@ -1,7 +1,6 @@
 #import "TGDeviceViewController.h"
 #import "TGDeviceListBridge.h"
 #import "TGDeviceModels.h"
-#import "TGDeviceFields.h"
 #import "TGDeviceCapabilities.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"

@@ -1,6 +1,5 @@
 #import "TGFlatActionCell.h"
 #import "TGContactActionData.h"
-#import "TGContactRowMetrics.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGHexColour.h"

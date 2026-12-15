@@ -2,7 +2,6 @@
 #import "TGFlavorHooks.h"
 #import "TGRootListBridge.h"
 #import "TGRootModels.h"
-#import "TGRootFields.h"
 #import "TGNotificationCatalog.h"
 #import "TGImageStaging.h"
 #import "TGClient.h"
