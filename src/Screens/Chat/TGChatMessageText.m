@@ -16,43 +16,43 @@
 #import "TGStrings.h"
 #import "TGMessageLayoutBuilder.h"
 
-NSString *TGQuoteKindLabel(NSDictionary *original) {
-	NSString *kind = original[@"kind"];
-	if ([kind isEqualToString:@"messagePhoto"])
+NSString *TGQuoteKindLabel(TDMessageContentKind kind, NSDictionary *original) {
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return TGStr_Message_VideoMessage();
-	if ([kind isEqualToString:@"messageContact"])
+	if (kind == TDMessageContentKindMessageContact)
 		return TGStr_Message_Contact();
-	if ([kind isEqualToString:@"messagePoll"])
+	if (kind == TDMessageContentKindMessagePoll)
 		return TGStr_Watch_Message_Poll();
-	if ([kind isEqualToString:@"messageChecklist"])
+	if (kind == TDMessageContentKindMessageChecklist)
 		return TGStr_Chat_Todo_Message_Title();
-	if ([kind isEqualToString:@"messageLocation"])
+	if (kind == TDMessageContentKindMessageLocation)
 		return TGStr_Message_Location();
-	if ([kind isEqualToString:@"messageLiveLocation"])
+	if (kind == TDMessageContentKindMessageLiveLocation)
 		return TGStr_Message_LiveLocation();
-	if ([kind isEqualToString:@"messageVenue"])
+	if (kind == TDMessageContentKindMessageVenue)
 		return TGStr_Message_Location();
-	if ([kind isEqualToString:@"messageStory"])
+	if (kind == TDMessageContentKindMessageStory)
 		return TGStr_Message_Story();
-	if ([kind isEqualToString:@"messageGame"])
+	if (kind == TDMessageContentKindMessageGame)
 		return TGStr_Message_Game();
-	if ([kind isEqualToString:@"messageInvoice"])
+	if (kind == TDMessageContentKindMessageInvoice)
 		return TGStr_Watch_Message_Invoice();
-	if ([kind isEqualToString:@"messageRichMessage"]) {
+	if (kind == TDMessageContentKindMessageRichMessage) {
 		NSString *title = TGRichMessageTitle(TGMessageModel(original).content);
 		return title.length ? title : TGStr_Attachment_Article();
 	}
-	if ([kind hasPrefix:@"messageExpired"])
+	if (kind == TDMessageContentKindMessageExpiredPhoto || kind == TDMessageContentKindMessageExpiredVideo ||
+		kind == TDMessageContentKindMessageExpiredVideoNote || kind == TDMessageContentKindMessageExpiredVoiceNote)
 		return TGStr_Chat_ExpiredMediaQuoteLabel();
-	if ([kind isEqualToString:@"messageAudio"]) {
+	if (kind == TDMessageContentKindMessageAudio) {
 		TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(original)];
 		NSString *title = media.title;
 		NSString *performer = media.performer;
@@ -62,12 +62,11 @@ NSString *TGQuoteKindLabel(NSDictionary *original) {
 			return title;
 		return TGStr_RichTextPreview_Music();
 	}
-	if ([kind isEqualToString:@"messageDocument"]) {
+	if (kind == TDMessageContentKindMessageDocument) {
 		NSString *name = [TGMessageMedia mediaOf:TGMessageModel(original)].fileName;
 		return name.length ? name : TGStr_Message_File();
 	}
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"]) {
+	if (kind == TDMessageContentKindMessageSticker || kind == TDMessageContentKindMessageAnimatedEmoji) {
 		NSString *text = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()].text;
 		return text.length
 			? TGStr_Message_StickerText(text)
@@ -108,7 +107,7 @@ NSString *TGQuoteDisplayText(TGMessagePresentation *m, NSDictionary *original, B
 		NSString *caption = quote.captionText;
 		if (caption.length)
 			return TGFoldLineBreaks(caption);
-		NSString *label = TGQuoteKindLabel(original);
+		NSString *label = TGQuoteKindLabel(quote.kind, original);
 		if (label.length)
 			return label;
 		NSString *text = quote.text;

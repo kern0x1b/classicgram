@@ -138,7 +138,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 	if (text.length)
 		return text;
 
-	NSString *label = TGQuoteKindLabel(m.flat);
+	NSString *label = TGQuoteKindLabel(kind, m.flat);
 	if (label.length)
 		return label;
 	NSString *kindLabel = TGMessageKindLabel(kind);
