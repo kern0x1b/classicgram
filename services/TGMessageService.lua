@@ -20,7 +20,6 @@ function facade()
         "summarizeMessage:inChat:translateToLanguageCode:tone:completion:",
         "viewersOfMessage:inChat:completion:",
         "availableMessageEffectsWithCompletion:",
-        "availableMessageSendersForChat:completion:",
         "cachedSavedMessagesTopic:",
         "cachedSavedMessagesTopics",
         "clearDraftInChat:thread:directMessagesTopic:savedTopic:",

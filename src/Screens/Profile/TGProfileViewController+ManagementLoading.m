@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
@@ -54,7 +55,7 @@
 	if (self.userId || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService myAdministratorRightsForChat:self.chatId
+	[TGChatManagementService myRightsInChat:self.chatId
 										completion:^(TDChatMemberStatus *status, TDError *error) {
 											TGProfileViewController *strongSelf = weakSelf;
 											if (!strongSelf)
@@ -284,7 +285,7 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
+	[TGChatManagementService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
 		if (error)
 			return;
 		NSInteger kept = count < 0 ? 0 : count;
@@ -295,7 +296,7 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total, TDError *error) {
+	[TGChatManagementService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total, TDError *error) {
 		if (!error)
 			weakSelf.primaryLinkJoinCount = total;
 	}];

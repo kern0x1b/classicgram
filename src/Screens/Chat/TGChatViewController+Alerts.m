@@ -1,4 +1,5 @@
 #import "TGBotAddToChat.h"
+#import "TGChatManagementService.h"
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
@@ -178,7 +179,7 @@
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
+	[TGChatManagementService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -221,7 +222,7 @@
 
 - (void)offerToLeaveAnInactiveChannel {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
+	[TGChatManagementService inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

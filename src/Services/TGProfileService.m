@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGChatService.h"
 #import "TGContactsService.h"
 #import "TGClient.h"
@@ -60,8 +61,7 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
 									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
-	TGClient *client = [TGClient shared];
-	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
+	[TGChatManagementService membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }
 
 + (void)profileAudiosForUser:(int64_t)userId
@@ -172,7 +172,7 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 + (void)membersAndProfileOfChat:(int64_t)chatId
 			  membersCompletion:(void (^)(NSArray *members, TDError *error))membersCompletion
 			  profileCompletion:(void (^)(TGGroupInfo *info, TDError *error))profileCompletion {
-	[self membersOfChat:chatId completion:membersCompletion];
+	[TGChatManagementService membersOfChat:chatId completion:membersCompletion];
 	[self chatProfile:chatId completion:profileCompletion];
 }
 
@@ -213,7 +213,7 @@ static void TGProfileSupergroupInfo(TDChat *chat, void (^completion)(TGGroupInfo
 			changed:(void (^)(void))changed
 			 actual:(void (^)(BOOL actual, TDError *_Nullable error))actual
 		   finished:(void (^)(TDError *_Nullable error))finished {
-	[self setChat:chatId allHistoryAvailable:available completion:^(TDError *error) {
+	[TGChatManagementService setChat:chatId allHistoryAvailable:available completion:^(TDError *error) {
 		if (!error) {
 			changed();
 			[self isAllHistoryAvailableForChat:chatId completion:actual];

@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
@@ -194,7 +195,7 @@
 }
 
 - (void)showSlowModeActions {
-	NSArray *presets = [TGProfileService slowModePresets];
+	NSArray *presets = [TGChatManagementService slowModePresets];
 	NSMutableArray *titles = [NSMutableArray array];
 	for (id preset in presets) {
 		NSInteger seconds = [preset isKindOfClass:[NSNumber class]]

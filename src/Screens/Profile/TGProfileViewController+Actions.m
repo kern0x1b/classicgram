@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"
@@ -737,7 +738,7 @@
 }
 
 - (void)applySlowModePresetAtIndex:(NSInteger)index {
-	NSArray *presets = [TGProfileService slowModePresets];
+	NSArray *presets = [TGChatManagementService slowModePresets];
 	if (index < 0 || index >= (NSInteger)presets.count)
 		return;
 	id preset = presets[index];
@@ -745,7 +746,7 @@
 		? [preset integerValue]
 		: 0;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
+	[TGChatManagementService setSlowModeDelay:seconds forChat:self.chatId
 							completion:^(TDError *error) {
 								if (!error) {
 									weakSelf.slowModeDelayKnown = YES;
@@ -817,7 +818,7 @@
 - (void)clearHistoryConfirmed:(BOOL)revoke {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
+	[TGChatManagementService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -834,7 +835,7 @@
 
 - (void)leaveGroupConfirmed {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:NO completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:NO completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -863,7 +864,7 @@
 	if (!title.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setTitle:title forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.name = title;
 			[weakSelf refreshScreen];

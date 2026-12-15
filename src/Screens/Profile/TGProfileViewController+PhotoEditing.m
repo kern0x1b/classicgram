@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGImagePresenter.h"
 #import "TGGroupInfo.h"
 #import "TGListBackground.h"
@@ -85,7 +86,7 @@
 
 - (void)removeChatPhoto {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService removePhotoForChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService removePhotoForChat:self.chatId completion:^(TDError *error) {
 		if (!error)
 			[weakSelf refreshScreen];
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
@@ -183,7 +184,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
 		[weakSelf showToast:(!error ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
 		if (!error)
 			[weakSelf refreshScreen];

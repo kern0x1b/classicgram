@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
@@ -86,7 +87,7 @@
 - (void)toggleHiddenMembers {
 	BOOL hidden = !self.hiddenMembers;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId hiddenMembers:hidden
+	[TGChatManagementService setChat:self.chatId hiddenMembers:hidden
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.hiddenMembers = hidden;
@@ -100,7 +101,7 @@
 - (void)toggleAntiSpam {
 	BOOL enabled = !self.antiSpam;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId antiSpamEnabled:enabled
+	[TGChatManagementService setChat:self.chatId antiSpamEnabled:enabled
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.antiSpam = enabled;
@@ -114,7 +115,7 @@
 - (void)toggleProtectedContent {
 	BOOL restricted = !self.protectedContent;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId protectedContent:restricted
+	[TGChatManagementService setChat:self.chatId protectedContent:restricted
 				   completion:^(TDError *error) {
 					   if (!error) {
 						   weakSelf.protectedContent = restricted;

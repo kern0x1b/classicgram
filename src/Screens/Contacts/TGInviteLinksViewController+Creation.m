@@ -1,4 +1,5 @@
 #import "TGInviteLinksViewController.h"
+#import "TGChatManagementService.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -93,7 +94,7 @@
 		}
 		[strongSelf reload];
 	};
-	[TGInviteLinkService createSubscriptionInviteLinkForChat:self.chatId name:@"" starCount:starCount completion:created];
+	[TGChatManagementService createSubscriptionInviteLinkForChat:self.chatId name:@"" starCount:starCount completion:created];
 }
 
 - (void)createLinkExpiring:(NSInteger)expirationDate limit:(NSInteger)memberLimit
@@ -104,7 +105,7 @@
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService createInviteLinkForChat:self.chatId
+	[TGChatManagementService createInviteLinkForChat:self.chatId
 											name:@""
 								  expirationDate:expirationDate
 									 memberLimit:limit

@@ -3,6 +3,7 @@
 #import "TGChatActionBarLayout.h"
 #import "TGChatComposeBannerLayout.h"
 #import "TGChatComposerLayout.h"
+#import "TGChatManagementService.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
@@ -606,7 +607,7 @@
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:YES completion:^(TDError *error) {
+	[TGChatManagementService setChat:self.chatId joined:YES completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;

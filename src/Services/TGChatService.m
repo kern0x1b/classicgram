@@ -7,6 +7,7 @@
 #import "TGClient+Forums.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGChatManagementDerivation.h"
+#import "TGChatManagementService.h"
 #import "TGGroupService.h"
 #import "TGClient+ChatState.h"
 #import "TGChatService.h"
@@ -205,7 +206,7 @@ static int64_t TGSendGateSupergroupId(TDChat *chat) {
 			return;
 		}
 
-		[client myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
+		[TGChatManagementService myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			if (rightsError) {
 				completion(NO, isChannel, nil, 0, YES, NO, rightsError);
 				return;
@@ -229,7 +230,7 @@ static int64_t TGSendGateSupergroupId(TDChat *chat) {
 									  completion(NO, isChannel, nil, 0, isMember, NO, permissionsError);
 									  return;
 								  }
-								  BOOL canSend = [[permissions flagDictionary][@"can_send_basic_messages"] boolValue];
+								  BOOL canSend = permissions.canSendBasicMessages;
 								  int64_t supergroupId = TGSendGateSupergroupId(chat);
 								  if (!isChannel && supergroupId) {
 									  [client sendFunction:[[TDGetSupergroupFullInfo alloc]
@@ -270,7 +271,7 @@ static int64_t TGSendGateSupergroupId(TDChat *chat) {
 		}
 		BOOL topicClosed = topic.info.isClosed;
 		BOOL topicIsOutgoing = topic.info.isOutgoing;
-		[client myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
+		[TGChatManagementService myRightsInChat:chatId completion:^(TDChatMemberStatus *status, TDError *rightsError) {
 			if (rightsError) {
 				if (completion)
 					completion(NO, NO, nil, 0, YES, NO, rightsError);

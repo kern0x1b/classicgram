@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGAppCoordinator.h"
 #import "TGAppCoordinator+URLRouting.h"
+#import "TGChatManagementService.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -137,7 +138,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
+	[TGChatManagementService previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
 		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -205,7 +206,7 @@ const NSInteger kAppBotStartAlertTag = 123;
 
 - (void)joinChatByInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[TGChatService joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
+	[TGChatManagementService joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		TGAppCoordinator *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

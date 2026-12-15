@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGChatManagementService.h"
 #import "TGGroupInfo.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
@@ -144,7 +145,7 @@
 
 - (void)saveChatDescription:(NSString *)description {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setDescription:(description ?: @"") forChat:self.chatId completion:^(TDError *error) {
+	[TGChatManagementService setDescription:(description ?: @"") forChat:self.chatId completion:^(TDError *error) {
 		if (!error) {
 			weakSelf.chatDescription = description.length ? description : nil;
 			if (description.length) {
