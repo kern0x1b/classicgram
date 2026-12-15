@@ -7,8 +7,6 @@ static const CGFloat kMenuTitlePadding = 34.0f;
 static const CGFloat kMenuLineInset = 10.0f;
 static const NSTimeInterval kMenuReopenSuppression = 0.4;
 
-NSString *const TGPopupMenuDidDismissNotification = @"TGPopupMenuDidDismissNotification";
-NSString *const TGPopupMenuDismissedByChoiceKey = @"TGPopupMenuDismissedByChoiceKey";
 
 static TGPopupMenu *sOpenMenu = nil;
 static NSTimeInterval sLastHideTime = 0;
@@ -204,9 +202,7 @@ static NSTimeInterval sLastHideTime = 0;
 	_dismissed = YES;
 	_choice = nil;
 	sLastHideTime = [NSDate timeIntervalSinceReferenceDate];
-	[[NSNotificationCenter defaultCenter] postNotificationName:TGPopupMenuDidDismissNotification
-														object:self
-													  userInfo:@{ TGPopupMenuDismissedByChoiceKey : @(_chosen) }];
+	[TGPopupMenuDidDismiss postObject:self dismissedByChoice:_chosen];
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (_backgroundDismissObserverToken) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_backgroundDismissObserverToken];

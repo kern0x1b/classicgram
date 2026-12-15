@@ -123,6 +123,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 }
 
 static id TGReactionCachesResetObserver = nil;
+static id TGServerDefaultReactionTypeObserver = nil;
 
 + (void)initialize {
 	if (self != TGReactionService.class)
@@ -130,6 +131,9 @@ static id TGReactionCachesResetObserver = nil;
 	TGReactionCachesResetObserver = [TGReactionCachesReset observe:^{
 		TGQuickReaction = nil;
 		[TGReactionsInFlight removeAllObjects];
+	}];
+	TGServerDefaultReactionTypeObserver = [TGServerDefaultReactionTypeDidChange observe:^(TGServerDefaultReactionTypeDidChangePayload *payload) {
+		[TGReactionService applyServerDefaultReactionType:payload.reactionType];
 	}];
 }
 
@@ -257,8 +261,8 @@ static id TGReactionCachesResetObserver = nil;
 	[TGReactionService setQuickReactionEmoji:emoji completion:nil];
 }
 
-+ (void)applyServerDefaultReactionType:(NSDictionary *)reactionType {
-	NSString *emoji = [TGClient displayEmojiForType:[TDReactionType objectWithJSON:reactionType]];
++ (void)applyServerDefaultReactionType:(TDReactionType *)reactionType {
+	NSString *emoji = [TGClient displayEmojiForType:reactionType];
 	if (!emoji.length || [emoji isEqualToString:TGReactionPlaceholder])
 		return;
 	if ([emoji isEqualToString:TGQuickReaction])

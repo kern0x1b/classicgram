@@ -214,6 +214,9 @@ function entries()
         {name = "TGPollDidChangeNotification", fields = {
             {name = "poll", type = "object", class = "TDPoll", header = "TDPoll.h"},
         }},
+        {name = "TGPopupMenuDidDismissNotification", fields = {
+            {name = "dismissedByChoice", type = "bool"},
+        }},
         {name = "TGPreferenceChatListLayoutChangedNotification"},
         {name = "TGProxyListDidChangeNotification"},
         {name = "TGQuickReplyShortcutMessagesUpdatedNotification", fields = {
@@ -225,6 +228,9 @@ function entries()
         {name = "TGRecentStickersDidChangeNotification"},
         {name = "TGRemoteImageMemoryPurgeRequestedNotification"},
         {name = "TGSavedAnimationsDidChangeNotification"},
+        {name = "TGServerDefaultReactionTypeDidChangeNotification", fields = {
+            {name = "reactionType", type = "object", class = "TDReactionType", header = "TDReactionType.h"},
+        }},
         {name = "TGSavedMessagesTagsDidChangeNotification", fields = {
             {name = "topicId", key = "TGSavedMessagesTagsTopicIdKey", type = "int64"},
         }},

@@ -2,6 +2,7 @@
 #import "TGReactionChips.h"
 
 @class TDError;
+@class TDReactionType;
 @class TGReactionAvailability;
 
 @interface TGReactionService : NSObject
@@ -22,7 +23,7 @@
 
 + (void)setQuickReactionEmoji:(NSString *)emoji completion:(void (^)(BOOL ok))completion;
 
-+ (void)applyServerDefaultReactionType:(NSDictionary *)reactionType;
++ (void)applyServerDefaultReactionType:(TDReactionType *)reactionType;
 
 + (void)reactionChipsForMessage:(int64_t)messageId
 						 inChat:(int64_t)chatId

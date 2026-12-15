@@ -1,7 +1,5 @@
 #import <UIKit/UIKit.h>
 
-extern NSString *const TGPopupMenuDidDismissNotification;
-extern NSString *const TGPopupMenuDismissedByChoiceKey;
 
 @interface TGPopupMenu : UIView
 

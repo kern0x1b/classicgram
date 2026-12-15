@@ -124,7 +124,7 @@ function spec()
             {"SavedAnimations", [==[[TGSavedAnimationsDidChange postObject:nil];]==]},
             {"SecretChat", body = "dispatchSecretChatUpdate"},
             {"AvailableMessageEffects", body = "dispatchAvailableMessageEffectsUpdate"},
-            {"DefaultReactionType", [==[[TGReactionService applyServerDefaultReactionType:obj[@"reaction_type"]];]==]},
+            {"DefaultReactionType", [==[[TGServerDefaultReactionTypeDidChange postObject:nil reactionType:[TDReactionType objectWithJSON:obj[@"reaction_type"]]];]==]},
             {"DefaultPaidReactionType", [==[[self applyServerDefaultPaidReactionType:obj[@"type"]];]==]},
             {"OwnedStarCount", [==[[self applyOwnedStarCountUpdate:obj[@"star_amount"]];]==]},
             {"TextCompositionStyles", body = "dispatchTextCompositionStylesUpdate"},

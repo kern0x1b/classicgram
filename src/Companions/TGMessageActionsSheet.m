@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGPreferences.h"
 #import "TGPopupMenu.h"
+#import "TGNotificationCatalog.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGClient+Messages.h"
@@ -233,22 +234,16 @@ static BOOL TGMessageSheetHasTextToTranslate(TDMessage *message) {
 	if (self.menuDismissToken)
 		return;
 	__weak typeof(self) weakSelf = self;
-	self.menuDismissToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGPopupMenuDidDismissNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					[strongSelf menuDidDismiss:note];
-				}];
+	self.menuDismissToken = [TGPopupMenuDidDismiss observeObject:self.menuView queue:nil block:^(TGPopupMenuDidDismissPayload *payload) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		[strongSelf menuDidDismissByChoice:payload.dismissedByChoice];
+	}];
 }
 
-- (void)menuDidDismiss:(NSNotification *)note {
+- (void)menuDidDismissByChoice:(BOOL)dismissedByChoice {
 	if (self.finished || self.confirming)
 		return;
-	if (note.object == nil || note.object != self.menuView)
-		return;
-	if ([note.userInfo[TGPopupMenuDismissedByChoiceKey] boolValue])
+	if (dismissedByChoice)
 		return;
 	[self finishWithAction:nil];
 }
