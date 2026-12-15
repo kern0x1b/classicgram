@@ -516,4 +516,25 @@
 	[self handleReportTextAlert:alertView buttonIndex:buttonIndex];
 }
 
+
+- (void)showAlertTitle:(NSString *)title message:(NSString *)message {
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:title
+						 message:message
+		delegate:nil
+			   cancelButtonTitle:TGStr_Common_OK()
+			   otherButtonTitles:nil];
+	[alert show];
+}
+
+- (void)showRecordingFailure {
+	TGAlertView *alert = [TGAlertView alloc];
+	alert = [alert initWithTitle:@""
+						 message:TGStr_Chat_CouldNotStartRecording()
+						delegate:nil
+			   cancelButtonTitle:TGStr_Common_OK()
+			   otherButtonTitles:nil];
+	[alert show];
+}
+
 @end
