@@ -28,7 +28,7 @@ public struct ClassicNavigationBar<Leading: View, Trailing: View>: View {
             title.padding(.horizontal, 90)
         }
         .background {
-            Image(.navBarBackground)
+            Image(ClassicArt.navBarBackground)
                 .resizable(capInsets: EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
         }
     }
@@ -127,7 +127,7 @@ public struct ClassicBackButtonStyle: ButtonStyle {
         .padding(.trailing, 9)
         .frame(height: ClassicMetrics.barButtonHeight)
         .background {
-            Image(configuration.isPressed ? .backButtonPressed : .backButton)
+            Image(configuration.isPressed ? ClassicArt.backButtonPressed : ClassicArt.backButton)
                 .resizable(capInsets: EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 0))
         }
         .contentShape(Rectangle())

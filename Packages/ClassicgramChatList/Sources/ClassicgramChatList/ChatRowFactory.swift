@@ -7,10 +7,10 @@ struct ChatRowFactory {
     struct Inputs: Equatable {
         let isMuted: Bool
         let photo: ChatPhoto?
-        let senderName: String?
         let isOnline: Bool
         let isPremium: Bool
         let credibility: ChatRowCredibility?
+        let serviceNames: [String?]
         let day: Foundation.Date
     }
 
@@ -20,14 +20,15 @@ struct ChatRowFactory {
 
     func inputs(for chat: ChatState) -> Inputs {
         let user = privateUser(chat)
-        let sender = chat.lastMessage.map { ChatServiceText.senderUserId($0) } ?? 0
+        let referenced = chat.lastMessage.map { ServiceMessageText.referencedIds(in: $0) }
         return Inputs(
             isMuted: session.chats.isMuted(chat),
             photo: photo(for: chat),
-            senderName: sender == 0 ? nil : session.users.user(sender)?.firstName,
             isOnline: isOnline(chat),
             isPremium: user?.isPremium ?? false,
-            credibility: credibility(user),
+            credibility: credibility(for: chat, user: user),
+            serviceNames: (referenced?.users ?? []).map { session.users.user($0)?.firstName ?? session.chats.chat($0)?.title }
+                + (referenced?.chats ?? []).map { session.chats.chat($0)?.title },
             day: calendar.startOfDay(for: now)
         )
     }
@@ -37,7 +38,7 @@ struct ChatRowFactory {
         let isGroup = chat.notificationScope != .notificationSettingsScopePrivateChats
         let draft = ChatPreview.draftText(chat.draftMessage).flatMap { $0.isEmpty ? nil : $0 }
         let preview = chat.lastMessage.map { message in
-            ChatPreview.text(for: message, isGroup: isGroup, isSecret: isSecret) { self.session.users.user($0)?.firstName }
+            ChatPreview.text(for: message, isGroup: isGroup, names: names)
         } ?? ""
         return ChatRow(
             id: chat.id,
@@ -58,6 +59,14 @@ struct ChatRowFactory {
             status: status(for: chat, hasDraft: draft != nil),
             hasMention: chat.unreadMentionCount > 0,
             hasReaction: chat.unreadReactionCount > 0
+        )
+    }
+
+    private var names: ServiceMessageText.Names {
+        ServiceMessageText.Names(
+            user: { self.session.users.user($0)?.firstName },
+            chat: { self.session.chats.chat($0)?.title },
+            myUserId: session.meId
         )
     }
 
@@ -91,10 +100,20 @@ struct ChatRowFactory {
         return false
     }
 
-    private func credibility(_ user: User?) -> ChatRowCredibility? {
+    private func credibility(for chat: ChatState, user: User?) -> ChatRowCredibility? {
+        if let supergroupId = supergroupId(chat) {
+            guard let status = session.supergroups.supergroup(supergroupId)?.verificationStatus else {
+                return nil
+            }
+            return credibility(status)
+        }
         guard let status = user?.verificationStatus else {
             return nil
         }
+        return credibility(status)
+    }
+
+    private func credibility(_ status: VerificationStatus) -> ChatRowCredibility? {
         if status.isScam {
             return .scam
         }
@@ -102,6 +121,13 @@ struct ChatRowFactory {
             return .fake
         }
         return status.isVerified ? .verified : nil
+    }
+
+    private func supergroupId(_ chat: ChatState) -> Int64? {
+        if case .chatTypeSupergroup(let supergroup) = chat.type {
+            return supergroup.supergroupId
+        }
+        return nil
     }
 
     private func privateUser(_ chat: ChatState) -> User? {

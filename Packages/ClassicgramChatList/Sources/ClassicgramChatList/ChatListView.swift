@@ -1,3 +1,4 @@
+import ClassicgramCore
 import ClassicgramStyle
 import SwiftUI
 
@@ -32,7 +33,7 @@ public struct ChatListScreen: View {
 
     public var body: some View {
         ClassicScreen(surface: .plain) {
-            ClassicNavigationBar(title: ClassicBarTitle(ChatListText.resource("DialogList.Title"))) {
+            ClassicNavigationBar(title: ClassicBarTitle(ClassicgramText.resource("DialogList.Title"))) {
                 EmptyView()
             } trailing: {
                 EmptyView()
@@ -49,17 +50,17 @@ public struct ChatListScreen: View {
     private var screenBody: some View {
         if case .failed(let message) = content.state {
             ClassicEmptyState(
-                ChatListText.resource("ChatList.CouldNotLoadChats"),
+                ClassicgramText.resource("ChatList.CouldNotLoadChats"),
                 message: message,
-                action: ClassicDialogAction(ChatListText.resource("Common.Retry")) {
+                action: ClassicDialogAction(ClassicgramText.resource("Common.Retry")) {
                     Task { await actions.load() }
                 }
             )
         } else if content.rows.isEmpty {
             if content.state == .loaded {
                 ClassicEmptyState(
-                    ChatListText.resource("DialogList.NoMessagesTitle"),
-                    message: ChatListText.resource("DialogList.NoMessagesText")
+                    ClassicgramText.resource("DialogList.NoMessagesTitle"),
+                    message: ClassicgramText.resource("DialogList.NoMessagesText")
                 )
             } else {
                 ProgressView()
@@ -105,7 +106,7 @@ public struct ChatListScreen: View {
             Button {
                 Task { await actions.loadMore() }
             } label: {
-                Text(ChatListText.resource("Common.Retry"))
+                Text(ClassicgramText.resource("Common.Retry"))
             }
             .buttonStyle(ClassicActionButtonStyle())
             .listRowInsets(EdgeInsets())

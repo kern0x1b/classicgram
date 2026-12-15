@@ -38,7 +38,7 @@ struct ClassicSurfaceBackground: View {
     var body: some View {
         switch surface {
         case .tiled:
-            Image(.settingsBackground)
+            Image(ClassicArt.settingsBackground)
                 .resizable(resizingMode: .tile)
                 .ignoresSafeArea()
         case .plain:

@@ -1,14 +1,20 @@
 import Foundation
 import SwiftUI
 import Testing
+#if canImport(UIKit)
+import UIKit
+#endif
 @testable import ClassicgramStyle
 
-@MainActor
 struct ClassicArtTests {
-    @Test func everyBundledArtDecodesAtTwoX() {
+    @Test func everyArtIsInTheCatalogue() {
+        #if canImport(UIKit)
         for art in ClassicArt.all {
-            #expect(ClassicArtCache.cgImage(for: art) != nil, "\(art.name) is missing or undecodable")
+            #expect(UIImage(named: art.name, in: Bundle.module, compatibleWith: nil) != nil, "\(art.name)")
         }
+        #else
+        #expect(Bundle.module.url(forResource: "Assets", withExtension: "car") != nil)
+        #endif
     }
 
     @Test func progressFramesCoverTheSpinnerCycle() {

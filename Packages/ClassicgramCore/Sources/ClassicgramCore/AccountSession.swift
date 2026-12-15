@@ -13,6 +13,7 @@ public final class AccountSession {
 
     public let users: UserStore
     public let chats: ChatStore
+    public let supergroups: SupergroupStore
     public let files: FileStore
     public let options: OptionStore
     public let account: AccountService
@@ -30,6 +31,7 @@ public final class AccountSession {
         proxies = ProxyService(client: client)
         users = UserStore(service: UserService(client: client))
         chats = ChatStore(service: chatService)
+        supergroups = SupergroupStore(service: chatService)
         files = FileStore(service: FileService(client: client))
         options = OptionStore()
     }

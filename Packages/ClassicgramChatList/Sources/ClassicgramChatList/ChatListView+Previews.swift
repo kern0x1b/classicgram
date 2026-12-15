@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension ChatListActions {
-    static let inert = ChatListActions(load: {}, loadMore: {}, downloadPhoto: { _ in })
+    static let inert = ChatListActions(load: {}, loadMore: {}, search: { _ in }, downloadPhoto: { _ in })
 }
 
 extension ChatListContent {

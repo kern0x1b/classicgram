@@ -1,5 +1,5 @@
-import ImageIO
 import SwiftUI
+
 
 public struct ClassicArt: Hashable, Sendable {
     public let name: String
@@ -72,42 +72,8 @@ public struct ClassicArt: Hashable, Sendable {
     }
 }
 
-@MainActor
-public enum ClassicArtCache {
-    private static var decoded: [String: CGImage] = [:]
-
-    public static func prewarm() {
-        for art in ClassicArt.all {
-            _ = cgImage(for: art)
-        }
-    }
-
-    static func cgImage(for art: ClassicArt) -> CGImage? {
-        if let image = decoded[art.name] {
-            return image
-        }
-        guard let url = Bundle.module.url(forResource: art.name + "@2x", withExtension: "png"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(
-                  source,
-                  0,
-                  [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
-              )
-        else {
-            return nil
-        }
-        decoded[art.name] = image
-        return image
-    }
-}
-
 public extension Image {
-    @MainActor
     init(_ art: ClassicArt) {
-        if let image = ClassicArtCache.cgImage(for: art) {
-            self.init(decorative: image, scale: 2)
-        } else {
-            self.init(art.name, bundle: .module)
-        }
+        self.init(art.name, bundle: .module)
     }
 }

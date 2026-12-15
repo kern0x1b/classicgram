@@ -71,6 +71,31 @@ struct ChatRowTests {
         ))))
         let model = ChatListModel(session: session)
 
-        #expect(model.content.rows.first?.previewText == "Anna: Notification.ChangedGroupName")
+        #expect(model.content.rows.first?.previewText == "Anna: Anna changed group name to \"Moved\"")
+    }
+
+    @Test func renamingAMemberUpdatesTheServiceLineWithoutAChatUpdate() async throws {
+        let session = ChatListFixtures.session()
+        let message = try ChatListFixtures.message(
+            senderId: 7,
+            date: 1_700_000_000,
+            text: "",
+            content: ["@type": "messageChatDeleteMember", "user_id": 9, "is_current_user": false]
+        )
+        await session.process(.updateUser(UpdateUser(user: ChatListFixtures.user(id: 7, firstName: "Anna"))))
+        await session.process(.updateUser(UpdateUser(user: ChatListFixtures.user(id: 9, firstName: "Pavel"))))
+        await session.process(.updateNewChat(UpdateNewChat(chat: try ChatListFixtures.chat(
+            id: 3,
+            title: "Study Group",
+            positions: [ChatListFixtures.position(.chatListMain, order: 5)],
+            lastMessage: message,
+            group: true
+        ))))
+        let model = ChatListModel(session: session)
+        #expect(model.content.rows.first?.previewText == "Anna: Anna removed Pavel")
+
+        await session.process(.updateUser(UpdateUser(user: ChatListFixtures.user(id: 9, firstName: "Pasha"))))
+
+        #expect(model.content.rows.first?.previewText == "Anna: Anna removed Pasha")
     }
 }

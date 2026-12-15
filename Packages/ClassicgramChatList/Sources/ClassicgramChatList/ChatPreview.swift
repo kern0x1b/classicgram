@@ -1,3 +1,4 @@
+import ClassicgramCore
 import Foundation
 import TDLibSwift
 
@@ -8,17 +9,17 @@ enum ChatPreview {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    static func text(for message: Message, isGroup: Bool, isSecret: Bool = false, userName: (Int64) -> String?) -> String {
-        let body = ChatServiceText.line(for: message, isChannel: message.isChannelPost, isSecret: isSecret, userName: userName)
+    static func text(for message: Message, isGroup: Bool, names: ServiceMessageText.Names) -> String {
+        let body = ServiceMessageText.line(for: message, isChannel: message.isChannelPost, names: names)
             ?? label(for: message.content)
         guard isGroup, !message.isChannelPost else {
             return body
         }
         let author: String?
         if message.isOutgoing {
-            author = ChatListText.string("DialogList.You")
+            author = ClassicgramText.string("DialogList.You")
         } else if case .messageSenderUser(let sender) = message.senderId {
-            author = userName(sender.userId)
+            author = names.user(sender.userId)
         } else {
             author = nil
         }
@@ -33,51 +34,51 @@ enum ChatPreview {
         case .messageText(let text):
             singleLine(text.text.text)
         case .messagePhoto:
-            ChatListText.string("Message.Photo")
+            ClassicgramText.string("Message.Photo")
         case .messageVideo:
-            ChatListText.string("Message.Video")
+            ClassicgramText.string("Message.Video")
         case .messageAnimation:
-            ChatListText.string("Message.Animation")
+            ClassicgramText.string("Message.Animation")
         case .messageAudio:
-            ChatListText.string("Message.File")
+            ClassicgramText.string("Message.File")
         case .messageDocument(let document):
-            document.document.fileName.isEmpty ? ChatListText.string("Message.File") : document.document.fileName
+            document.document.fileName.isEmpty ? ClassicgramText.string("Message.File") : document.document.fileName
         case .messageVoiceNote:
-            ChatListText.string("Message.Audio")
+            ClassicgramText.string("Message.Audio")
         case .messageVideoNote:
-            ChatListText.string("Message.VideoMessage")
+            ClassicgramText.string("Message.VideoMessage")
         case .messageSticker(let sticker):
             emojiLabel(sticker.sticker.emoji, key: "Message.StickerText", fallback: "Message.Sticker")
         case .messageAnimatedEmoji(let animated):
             emojiLabel(animated.emoji, key: "Message.StickerText", fallback: "Message.Sticker")
         case .messageDice(let dice):
-            dice.emoji.isEmpty ? ChatListText.string("Message.Dice") : dice.emoji
+            dice.emoji.isEmpty ? ClassicgramText.string("Message.Dice") : dice.emoji
         case .messageContact:
-            ChatListText.string("Message.Contact")
+            ClassicgramText.string("Message.Contact")
         case .messageLocation, .messageVenue:
-            ChatListText.string("Message.Location")
+            ClassicgramText.string("Message.Location")
         case .messageLiveLocation:
-            ChatListText.string("Message.LiveLocation")
+            ClassicgramText.string("Message.LiveLocation")
         case .messagePoll(let poll):
-            poll.poll.question.text.isEmpty ? ChatListText.string("Watch.Message.Poll") : poll.poll.question.text
+            poll.poll.question.text.isEmpty ? ClassicgramText.string("Watch.Message.Poll") : poll.poll.question.text
         case .messageGame:
-            ChatListText.string("Message.Game")
+            ClassicgramText.string("Message.Game")
         case .messageStory:
-            ChatListText.string("Message.Story")
+            ClassicgramText.string("Message.Story")
         case .messagePaidMedia:
-            ChatListText.string("Message.PaidMedia")
+            ClassicgramText.string("Message.PaidMedia")
         case .messageRichMessage:
-            ChatListText.string("Attachment.Article")
+            ClassicgramText.string("Attachment.Article")
         case .messageChecklist:
-            ChatListText.string("Attachment.Todo")
+            ClassicgramText.string("Attachment.Todo")
         case .messageExpiredPhoto:
-            ChatListText.string("Message.ImageExpired")
+            ClassicgramText.string("Message.ImageExpired")
         case .messageExpiredVideo:
-            ChatListText.string("Message.VideoExpired")
+            ClassicgramText.string("Message.VideoExpired")
         case .messageExpiredVoiceNote:
-            ChatListText.string("Message.VoiceMessageExpired")
+            ClassicgramText.string("Message.VoiceMessageExpired")
         case .messageExpiredVideoNote:
-            ChatListText.string("Message.VideoMessageExpired")
+            ClassicgramText.string("Message.VideoMessageExpired")
         case .messageStakeDice,
             .messageWidget,
             .messageInvoice,
@@ -200,8 +201,8 @@ enum ChatPreview {
 
     private static func emojiLabel(_ emoji: String, key: String, fallback: String) -> String {
         guard !emoji.isEmpty else {
-            return ChatListText.string(String.LocalizationValue(fallback))
+            return ClassicgramText.string(String.LocalizationValue(fallback))
         }
-        return String(format: ChatListText.string(String.LocalizationValue(key)), emoji)
+        return String(format: ClassicgramText.string(String.LocalizationValue(key)), emoji)
     }
 }

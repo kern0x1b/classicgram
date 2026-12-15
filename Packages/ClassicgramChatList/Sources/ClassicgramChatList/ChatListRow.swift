@@ -1,3 +1,4 @@
+import ClassicgramCore
 import ClassicgramStyle
 import SwiftUI
 
@@ -32,7 +33,7 @@ struct ChatListRow: View {
     private var titleLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             if row.isGroup {
-                Image(.dialogListGroupChatIcon)
+                Image(ClassicArt.dialogListGroupChatIcon)
             }
             Text(verbatim: row.title)
                 .font(ChatListPalette.title)
@@ -42,12 +43,12 @@ struct ChatListRow: View {
                 CredibilityMark(credibility: credibility)
             }
             if row.isPremium {
-                Image(.premiumStar)
+                Image(ClassicArt.premiumStar)
                     .resizable()
                     .frame(width: 16, height: 16)
             }
             if row.isMuted {
-                Image(.dialogListMuted)
+                Image(ClassicArt.dialogListMuted)
                     .resizable()
                     .frame(width: 10, height: 10)
             }
@@ -65,11 +66,11 @@ struct ChatListRow: View {
     private var statusIcon: some View {
         switch row.status {
         case .read:
-            Image(.dialogListRead)
+            Image(ClassicArt.dialogListRead)
         case .sent:
-            Image(.dialogListSent)
+            Image(ClassicArt.dialogListSent)
         case .pending:
-            Image(.dialogListPending)
+            Image(ClassicArt.dialogListPending)
         case .none, .failed:
             EmptyView()
         }
@@ -78,7 +79,7 @@ struct ChatListRow: View {
     @ViewBuilder
     private var preview: some View {
         if let draft = row.draftText {
-            (Text(ChatListText.resource("DialogList.Draft")).foregroundStyle(ChatListPalette.draftColour) + Text(verbatim: " " + draft))
+            (Text(ClassicgramText.resource("DialogList.Draft")).foregroundStyle(ChatListPalette.draftColour) + Text(verbatim: " " + draft))
                 .font(ChatListPalette.preview)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -95,7 +96,7 @@ struct ChatListRow: View {
     private var badges: some View {
         let showsUnread = row.unreadCount > 0 || row.isMarkedUnread
         if row.status == .failed {
-            Image(.dialogErrorBadge)
+            Image(ClassicArt.dialogErrorBadge)
         } else {
             HStack(spacing: 6) {
                 if row.hasReaction {
@@ -127,7 +128,7 @@ struct ChatListRow: View {
 
 struct ChatRowPlate: View {
     var body: some View {
-        Image(.dialogListCell)
+        Image(ClassicArt.dialogListCell)
             .resizable(capInsets: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1))
     }
 }
@@ -138,7 +139,7 @@ struct ChatRowButtonStyle: ButtonStyle {
             .contentShape(Rectangle())
             .background {
                 if configuration.isPressed {
-                    Image(.dialogListCellHighlighted)
+                    Image(ClassicArt.dialogListCellHighlighted)
                         .resizable(capInsets: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1))
                 }
             }
@@ -165,11 +166,11 @@ struct CredibilityMark: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.verifiedColour)
         case .scam:
-            Text(verbatim: ChatListText.string("Message.ScamAccount").uppercased())
+            Text(verbatim: ClassicgramText.string("Message.ScamAccount").uppercased())
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.draftColour)
         case .fake:
-            Text(verbatim: ChatListText.string("Message.FakeAccount").uppercased())
+            Text(verbatim: ClassicgramText.string("Message.FakeAccount").uppercased())
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.draftColour)
         }

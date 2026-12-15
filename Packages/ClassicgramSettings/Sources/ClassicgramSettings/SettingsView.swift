@@ -1,3 +1,4 @@
+import ClassicgramCore
 import ClassicgramStyle
 import SwiftUI
 
@@ -45,14 +46,14 @@ public struct SettingsScreen: View {
     }
 
     private var bar: some View {
-        ClassicNavigationBar(title: ClassicBarTitle(SettingsText.resource("Settings.Title"))) {
+        ClassicNavigationBar(title: ClassicBarTitle(ClassicgramText.resource("Settings.Title"))) {
             EmptyView()
         } trailing: {
             if !isFailed {
                 Button {
                     isEditing.toggle()
                 } label: {
-                    Text(SettingsText.resource(isEditing ? "Common.Done" : "Common.Edit"))
+                    Text(ClassicgramText.resource(isEditing ? "Common.Done" : "Common.Edit"))
                 }
                 .buttonStyle(ClassicBarButtonStyle())
             }
@@ -70,9 +71,9 @@ public struct SettingsScreen: View {
     private var loadedContent: some View {
         if case .failed(let message) = content.state {
             ClassicEmptyState(
-                SettingsText.resource("Settings.CouldNotLoadAccount"),
+                ClassicgramText.resource("Settings.CouldNotLoadAccount"),
                 message: message,
-                action: ClassicDialogAction(SettingsText.resource("Common.Retry")) {
+                action: ClassicDialogAction(ClassicgramText.resource("Common.Retry")) {
                     Task { await actions.load() }
                 }
             )
@@ -100,22 +101,22 @@ public struct SettingsScreen: View {
         .classicList()
         .classicActionSheet(
             isPresented: $isConfirmingLogOut,
-            title: SettingsText.resource("Settings.LogoutConfirmationTitle"),
-            message: SettingsText.resource("Settings.LogoutConfirmationText"),
+            title: ClassicgramText.resource("Settings.LogoutConfirmationTitle"),
+            message: ClassicgramText.resource("Settings.LogoutConfirmationText"),
             actions: [
-                ClassicDialogAction(SettingsText.resource("Settings.Logout"), role: .destructive) {
+                ClassicDialogAction(ClassicgramText.resource("Settings.Logout"), role: .destructive) {
                     Task {
                         showsSignOutFailure = await actions.logOut()
                     }
                 },
-                ClassicDialogAction(SettingsText.resource("Common.Cancel"), role: .cancel),
+                ClassicDialogAction(ClassicgramText.resource("Common.Cancel"), role: .cancel),
             ]
         )
         .classicAlert(
             isPresented: $showsSignOutFailure,
-            title: SettingsText.resource("Settings.Logout"),
-            message: SettingsText.resource("Settings.SignOutFailedMessage"),
-            actions: [ClassicDialogAction(SettingsText.resource("Common.OK"))]
+            title: ClassicgramText.resource("Settings.Logout"),
+            message: ClassicgramText.resource("Settings.SignOutFailedMessage"),
+            actions: [ClassicDialogAction(ClassicgramText.resource("Common.OK"))]
         )
     }
 
@@ -178,7 +179,7 @@ public struct SettingsScreen: View {
                             .foregroundStyle(ClassicPalette.valueText)
                     }
                     Spacer(minLength: 0)
-                    Image(.listCheck)
+                    Image(ClassicArt.listCheck)
                 }
                 .padding(.horizontal, ClassicMetrics.groupedLeading)
                 .frame(maxWidth: .infinity, minHeight: ClassicMetrics.rowHeight, alignment: .leading)
@@ -205,7 +206,7 @@ public struct SettingsScreen: View {
             Button {
                 isConfirmingLogOut = true
             } label: {
-                Text(SettingsText.resource("Settings.Logout"))
+                Text(ClassicgramText.resource("Settings.Logout"))
                     .font(ClassicFont.rowTitle)
                     .foregroundStyle(ClassicPalette.destructive)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -236,7 +237,7 @@ public struct SettingsScreen: View {
 
     private var displayName: String {
         guard let profile = content.profile else {
-            return String(localized: "Tour.Title1", bundle: .module)
+            return ClassicgramText.string("Tour.Title1")
         }
         if !profile.fullName.isEmpty {
             return profile.fullName
@@ -244,7 +245,7 @@ public struct SettingsScreen: View {
         if let username = profile.username {
             return username
         }
-        return String(localized: "Tour.Title1", bundle: .module)
+        return ClassicgramText.string("Tour.Title1")
     }
 
     private var statusText: String {
@@ -256,15 +257,15 @@ public struct SettingsScreen: View {
         case .updating: key = "State.Updating"
         case .online: key = "Presence.online"
         }
-        return String(localized: key, bundle: .module).lowercased()
+        return ClassicgramText.string(key).lowercased()
     }
 
     private var versionFooter: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? ""
         let build = info?["CFBundleVersion"] as? String ?? ""
-        let version = String(format: String(localized: "Settings.TelegramArmv7", bundle: .module), short, build)
-        return version + "\n" + String(localized: "Settings.UnofficialNotice", bundle: .module)
+        let version = String(format: ClassicgramText.string("Settings.TelegramArmv7"), short, build)
+        return version + "\n" + ClassicgramText.string("Settings.UnofficialNotice")
     }
 }
 
@@ -279,7 +280,7 @@ struct SettingsPlaceholderView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(SettingsText.resource("Settings.Title"))
+                    Text(ClassicgramText.resource("Settings.Title"))
                 }
                 .buttonStyle(ClassicBackButtonStyle())
             } trailing: {

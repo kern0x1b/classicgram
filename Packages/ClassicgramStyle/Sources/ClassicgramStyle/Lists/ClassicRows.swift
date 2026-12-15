@@ -44,6 +44,14 @@ public struct ClassicRowBackground: View {
     public var body: some View {
         plate
             .padding(.horizontal, ClassicMetrics.groupedInset)
+            .overlay(alignment: .bottom) {
+                if position == .top || position == .middle {
+                    Rectangle()
+                        .fill(ClassicPalette.groupedHairline)
+                        .frame(height: 1)
+                        .padding(.horizontal, ClassicMetrics.groupedInset)
+                }
+            }
     }
 
     @ViewBuilder
@@ -51,19 +59,19 @@ public struct ClassicRowBackground: View {
         switch position {
         case .single:
             ZStack {
-                Image(.groupedCellTop)
+                Image(ClassicArt.groupedCellTop)
                     .resizable(capInsets: EdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8))
-                Image(.groupedCellBottom)
+                Image(ClassicArt.groupedCellBottom)
                     .resizable(capInsets: EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
             }
         case .top:
-            Image(.groupedCellTop)
+            Image(ClassicArt.groupedCellTop)
                 .resizable(capInsets: EdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8))
         case .middle:
-            Image(.cell88)
+            Image(ClassicArt.cell88)
                 .resizable()
         case .bottom:
-            Image(.groupedCellBottom)
+            Image(ClassicArt.groupedCellBottom)
                 .resizable(capInsets: EdgeInsets(top: 0, leading: 8, bottom: 8, trailing: 8))
         }
     }
@@ -86,7 +94,7 @@ public struct ClassicRowButtonStyle: ButtonStyle {
                     HStack(spacing: 0) {
                         Color.clear
                             .frame(width: ClassicMetrics.groupedInset)
-                        Image(.cellHighlighted88)
+                        Image(ClassicArt.cellHighlighted88)
                             .resizable()
                             .clipShape(UnevenRoundedRectangle(cornerRadii: position.cornerRadii))
                         Color.clear
@@ -128,7 +136,7 @@ public struct ClassicRowLabel: View {
                     .lineLimit(1)
             }
             if showsDisclosure {
-                Image(.menuDisclosure)
+                Image(ClassicArt.menuDisclosure)
             }
         }
     }

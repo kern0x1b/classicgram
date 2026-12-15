@@ -11,7 +11,7 @@ public struct ClassicSearchField: View {
 
     public var body: some View {
         HStack(spacing: 6) {
-            Image(.searchBarIcon)
+            Image(ClassicArt.searchBarIcon)
             TextField(text: $text, prompt: Text(prompt)) {
                 EmptyView()
             }
@@ -22,7 +22,7 @@ public struct ClassicSearchField: View {
         .padding(.horizontal, 10)
         .frame(height: ClassicMetrics.searchHeight)
         .background {
-            Image(.searchInputField)
+            Image(ClassicArt.searchInputField)
                 .resizable(capInsets: EdgeInsets(top: 15, leading: 15, bottom: 15, trailing: 15))
         }
         .padding(.horizontal, ClassicMetrics.groupedInset)

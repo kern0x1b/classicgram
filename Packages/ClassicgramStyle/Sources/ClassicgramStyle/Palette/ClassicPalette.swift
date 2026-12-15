@@ -22,6 +22,7 @@ public enum ClassicPalette {
     public static let secondaryText = Color(hex: 0x888888)
     public static let valueText = Color(hex: 0x356596)
     public static let destructive = Color(hex: 0xC4362F)
+    public static let groupedHairline = Color(hex: 0xDFE3E8)
     public static let footerText = Color(hex: 0x697487)
     public static let footerShadow = Color(hex: 0xDAE0E8)
     public static let actionText = Color(hex: 0x4A6587)

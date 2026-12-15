@@ -1,3 +1,4 @@
+import ClassicgramCore
 import Foundation
 import Testing
 import TDLibSwift
@@ -7,7 +8,7 @@ struct ChatPreviewTests {
     @Test func groupMessagesNameTheSender() throws {
         let message = try ChatListFixtures.message(senderId: 7, date: 1_700_000_000, text: "Hello")
 
-        let text = ChatPreview.text(for: message, isGroup: true) { $0 == 7 ? "Anna" : nil }
+        let text = ChatPreview.text(for: message, isGroup: true, names: names { $0 == 7 ? "Anna" : nil })
 
         #expect(text == "Anna: Hello")
     }
@@ -15,15 +16,19 @@ struct ChatPreviewTests {
     @Test func outgoingGroupMessagesAreMarkedAsYou() throws {
         let message = try ChatListFixtures.message(senderId: 9, outgoing: true, date: 1_700_000_000, text: "Hello")
 
-        let text = ChatPreview.text(for: message, isGroup: true) { _ in "Ignored" }
+        let text = ChatPreview.text(for: message, isGroup: true, names: names { _ in "Ignored" })
 
-        #expect(text == "\(String(localized: "DialogList.You")): Hello")
+        #expect(text == "\(ClassicgramText.string("DialogList.You")): Hello")
     }
 
     @Test func privateMessagesHaveNoAuthor() throws {
         let message = try ChatListFixtures.message(senderId: 7, date: 1_700_000_000, text: "Hello")
 
-        #expect(ChatPreview.text(for: message, isGroup: false) { _ in "Anna" } == "Hello")
+        #expect(ChatPreview.text(for: message, isGroup: false, names: names { _ in "Anna" }) == "Hello")
+    }
+
+    private func names(_ user: @escaping (Int64) -> String?) -> ServiceMessageText.Names {
+        ServiceMessageText.Names(user: user, chat: { _ in nil }, myUserId: nil)
     }
 
     @Test func linesOfTextCollapseIntoOneLine() {

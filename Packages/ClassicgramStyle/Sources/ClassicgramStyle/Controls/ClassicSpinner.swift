@@ -5,7 +5,7 @@ public struct ClassicSpinnerStyle: ProgressViewStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         TimelineView(.periodic(from: .now, by: 1.0 / 12.0)) { context in
-            Image(.progress(Self.frame(at: context.date)))
+            Image(ClassicArt.progress(Self.frame(at: context.date)))
                 .resizable()
                 .frame(width: 15, height: 15)
         }
@@ -36,7 +36,7 @@ public struct ClassicActionButtonStyle: ButtonStyle {
         .frame(maxWidth: .infinity)
         .frame(height: 45)
         .background {
-            Image(configuration.isPressed ? .groupedActionButtonHighlighted : .groupedActionButton)
+            Image(configuration.isPressed ? ClassicArt.groupedActionButtonHighlighted : ClassicArt.groupedActionButton)
                 .resizable(capInsets: EdgeInsets(top: 21, leading: 12, bottom: 21, trailing: 12))
         }
         .padding(.horizontal, ClassicMetrics.groupedInset)

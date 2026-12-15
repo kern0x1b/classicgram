@@ -63,10 +63,10 @@ struct ClassicSegmentButtonStyle: ButtonStyle {
         let highlighted = isSelected || configuration.isPressed
         ZStack {
             configuration.label
-                .foregroundStyle(highlighted ? ClassicPalette.barButtonBlueShadow : Color.clear)
+                .foregroundStyle(ClassicPalette.barButtonBlueShadow)
                 .offset(y: -1)
             configuration.label
-                .foregroundStyle(highlighted ? Color.white : ClassicPalette.accent)
+                .foregroundStyle(.white)
         }
         .font(ClassicFont.barButton)
         .frame(maxWidth: .infinity)

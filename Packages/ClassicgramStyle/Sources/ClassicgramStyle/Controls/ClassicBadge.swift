@@ -13,7 +13,7 @@ public struct ClassicBadge<Content: View>: View {
             .padding(.horizontal, 5)
             .frame(minWidth: 27, minHeight: 21)
             .background {
-                Image(.unreadBadge)
+                Image(ClassicArt.unreadBadge)
                     .resizable(capInsets: EdgeInsets(top: 10, leading: 13, bottom: 10, trailing: 13))
             }
     }
