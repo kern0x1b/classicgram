@@ -128,6 +128,9 @@ static void TGInstallFatalSignalReporting(void) {
 #import "message_index/tg_message_index_tests.h"
 #import "story_helpers/tg_story_helpers_tests.h"
 #import "calls_row/tg_calls_row_tests.h"
+#import "chat_stack_layout/tg_chat_stack_layout_tests.h"
+#import "chat_composer_layout/tg_chat_composer_layout_tests.h"
+#import "chat_overlay_layout/tg_chat_overlay_layout_tests.h"
 #import "base64/tg_base64_tests.h"
 #import "auth_error_message/tg_auth_error_message_tests.h"
 #import "launch_screen_choice/tg_launch_screen_choice_tests.h"
@@ -1587,6 +1590,30 @@ int main(void) {
 				TGCallsRowTestLayoutCapsTheDatePlate},
 			{"calls_row_layout_without_arrow_or_date_uses_the_full_width",
 				TGCallsRowTestLayoutWithoutArrowOrDateUsesTheFullWidth},
+			{"chat_stack_layout_input_bar_sits_on_the_keyboard_and_the_table_fills_the_rest",
+				TGChatStackLayoutTestInputBarSitsOnTheKeyboardAndTheTableFillsTheRest},
+			{"chat_stack_layout_shown_strips_stack_above_the_bar_and_hidden_ones_take_no_room",
+				TGChatStackLayoutTestShownStripsStackAboveTheBarAndHiddenOnesTakeNoRoom},
+			{"chat_stack_layout_a_full_width_strip_stretches_keeping_its_x",
+				TGChatStackLayoutTestAFullWidthStripStretchesKeepingItsX},
+			{"chat_stack_layout_the_sticker_panel_sits_over_the_keyboard_or_in_the_dock",
+				TGChatStackLayoutTestTheStickerPanelSitsOverTheKeyboardOrInTheDock},
+			{"chat_stack_layout_selection_and_record_panels_sit_on_the_bar_top",
+				TGChatStackLayoutTestSelectionAndRecordPanelsSitOnTheBarTop},
+			{"chat_composer_layout_the_placeholder_stays_inside_the_input",
+				TGChatComposerLayoutTestThePlaceholderStaysInsideTheInput},
+			{"chat_composer_layout_the_bar_sits_at_the_bottom_with_its_shadow_above",
+				TGChatComposerLayoutTestTheBarSitsAtTheBottomWithItsShadowAbove},
+			{"chat_composer_layout_send_and_sticker_buttons_stay_clear_of_each_other",
+				TGChatComposerLayoutTestSendAndStickerButtonsStayClearOfEachOther},
+			{"chat_overlay_layout_the_empty_plate_centres_below_the_pinned_banner",
+				TGChatOverlayLayoutTestTheEmptyPlateCentresBelowThePinnedBanner},
+			{"chat_overlay_layout_the_glyph_and_label_centre_inside_the_plate",
+				TGChatOverlayLayoutTestTheGlyphAndLabelCentreInsideThePlate},
+			{"chat_overlay_layout_the_floating_buttons_stack_with_a_gap",
+				TGChatOverlayLayoutTestTheFloatingButtonsStackWithAGap},
+			{"chat_overlay_layout_the_scroll_badge_centres_on_its_button",
+				TGChatOverlayLayoutTestTheScrollBadgeCentresOnItsButton},
 			{"calls_row_group_continues_only_for_the_same_run",
 				TGCallsRowTestGroupContinuesOnlyForTheSameRun},
 			{"base64_encode_matches_the_known_vectors",
