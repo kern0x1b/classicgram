@@ -13,26 +13,26 @@ NSString *TGStoryMessagePreview(TGMessagePresentation *m) {
 	if (caption.length)
 		return caption;
 
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"])
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto)
 		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"messageVideo"])
+	if (kind == TDMessageContentKindMessageVideo)
 		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideoNote)
 		return TGStr_Message_VideoMessage();
-	if ([kind isEqualToString:@"messageVoiceNote"])
+	if (kind == TDMessageContentKindMessageVoiceNote)
 		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"messageAudio"])
+	if (kind == TDMessageContentKindMessageAudio)
 		return TGStr_SharedMedia_CategoryOther();
-	if ([kind isEqualToString:@"messageDocument"])
+	if (kind == TDMessageContentKindMessageDocument)
 		return TGStr_Message_File();
-	if ([kind isEqualToString:@"messageLocation"])
+	if (kind == TDMessageContentKindMessageLocation)
 		return TGStr_Map_Location();
-	if ([kind isEqualToString:@"messageContact"])
+	if (kind == TDMessageContentKindMessageContact)
 		return TGStr_Attachment_Contact();
-	if ([kind isEqualToString:@"messagePoll"])
+	if (kind == TDMessageContentKindMessagePoll)
 		return TGStr_AttachmentMenu_Poll();
 	return TGMessageKindLabel(kind);
 }

@@ -69,7 +69,7 @@
 }
 
 - (void)invalidateMapCacheForMessage:(TGMessagePresentation *)message {
-	if (![message.message.content isKindOfClass:TDMessageLiveLocation.class])
+	if (message.message.content.kind != TDMessageContentKindMessageLiveLocation)
 		return;
 	NSNumber *key = [message.messageId isKindOfClass:NSNumber.class] ? message.messageId : nil;
 	if (!key)

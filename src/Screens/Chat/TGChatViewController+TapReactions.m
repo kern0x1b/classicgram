@@ -63,7 +63,7 @@
 	NSString *text = m.text;
 	if ([text isKindOfClass:NSString.class] && text.length)
 		return text;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
+	NSString *kind = m.message.content.typeName;
 	NSString *placeholder = kind.length
 		? TGMessagePlaceholderTextForContentKind(kind)
 		: nil;
@@ -138,12 +138,12 @@
 - (NSString *)savableMediaKindFor:(TGMessagePresentation *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
-	NSString *kind = [m.kind isKindOfClass:NSString.class] ? m.kind : nil;
-	if ([kind isEqualToString:@"messagePhoto"])
+	TDMessageContentKind kind = m.kind;
+	if (kind == TDMessageContentKindMessagePhoto)
 		return @"photo";
-	if ([kind isEqualToString:@"messageVideo"] || [kind isEqualToString:@"messageVideoNote"])
+	if (kind == TDMessageContentKindMessageVideo || kind == TDMessageContentKindMessageVideoNote)
 		return @"video";
-	if ([kind isEqualToString:@"messageAnimation"])
+	if (kind == TDMessageContentKindMessageAnimation)
 		return @"gif";
 	return nil;
 }

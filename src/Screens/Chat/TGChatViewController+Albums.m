@@ -26,10 +26,10 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 		return NO;
 	if (![m.messageId isKindOfClass:NSNumber.class])
 		return NO;
-	NSString *kind = m.kind;
-	return [kind isEqualToString:@"messagePhoto"] ||
-		[kind isEqualToString:@"messageVideo"] ||
-		[kind isEqualToString:@"messageAnimation"];
+	TDMessageContentKind kind = m.kind;
+	return kind == TDMessageContentKindMessagePhoto ||
+		kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation;
 }
 
 - (NSInteger)displayRowCount {

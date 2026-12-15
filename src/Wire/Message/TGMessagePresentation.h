@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,7 +22,7 @@ NSString *_Nullable TGSendFailureMessage(TDMessageSendingState *_Nullable sendin
 @property (nonatomic, readonly) TDMessage *message;
 @property (nonatomic, readonly, copy) NSDictionary *flat;
 @property (nonatomic, readonly) NSNumber *messageId;
-@property (nonatomic, readonly) NSString *kind;
+@property (nonatomic, readonly) TDMessageContentKind kind;
 @property (nonatomic, readonly) NSNumber *date;
 @property (nonatomic, readonly) NSString *text;
 @property (nonatomic, readonly) NSString *caption;

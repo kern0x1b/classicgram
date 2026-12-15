@@ -27,25 +27,26 @@
 #pragma mark - text tools
 
 - (void)showTextTools {
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Paint_Text()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
 	NSString *markdownToggle = TGStr_Chat_SendAsMarkdown();
 	if (self.markdownComposing)
 		markdownToggle = TGStr_Chat_SendAsPlainText();
-	[sheet addButtonWithTitle:markdownToggle];
-	[sheet addButtonWithTitle:TGStr_Chat_PreviewFormatting()];
-	[sheet addButtonWithTitle:TGStr_Chat_PreviewLink()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabTranslate()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabFix()];
-	[sheet addButtonWithTitle:TGStr_TextProcessing_TabStylize()];
-	[sheet addButtonWithTitle:TGStr_Chat_SaveAsQuickReply()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kTextToolsSheetTag;
-	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	NSArray *titles = @[ markdownToggle,
+						 TGStr_Chat_PreviewFormatting(),
+						 TGStr_Chat_PreviewLink(),
+						 TGStr_TextProcessing_TabTranslate(),
+						 TGStr_TextProcessing_TabFix(),
+						 TGStr_TextProcessing_TabStylize(),
+						 TGStr_Chat_SaveAsQuickReply() ];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSInteger i = 0; i < (NSInteger)titles.count; i++) {
+		NSInteger index = i;
+		[actions addObject:[TGActionSheetAction actionWithTitle:[titles objectAtIndex:i] handler:^{
+			[weakSelf runTextToolAtIndex:index];
+		}]];
+	}
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Paint_Text() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)showAiRewriteStylePicker {
@@ -60,24 +61,22 @@
 	}
 
 	NSMutableArray *names = [NSMutableArray array];
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_TextProcessing_TabStylize()
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
 	for (NSDictionary *style in styles) {
 		NSString *name = style[@"name"];
 		if (!name.length)
 			continue;
 		[names addObject:name];
 		NSString *title = style[@"title"];
-		[sheet addButtonWithTitle:(title.length ? title : name)];
+		NSInteger index = (NSInteger)actions.count;
+		[actions addObject:[TGActionSheetAction actionWithTitle:(title.length ? title : name) handler:^{
+			[weakSelf runAiRewriteStyleAtIndex:index];
+		}]];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	self.pendingAiRewriteStyleNames = names;
-	sheet.tag = kAiRewriteStyleSheetTag;
-	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_TextProcessing_TabStylize() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runAiRewriteStyleAtIndex:(NSInteger)index {

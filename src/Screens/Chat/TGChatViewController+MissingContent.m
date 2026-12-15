@@ -153,7 +153,7 @@
 - (void)fetchMissingVoiceFiles {
 	__weak typeof(self) weakSelf = self;
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.kind isEqualToString:@"messageVoiceNote"])
+		if (m.kind != TDMessageContentKindMessageVoiceNote)
 			continue;
 		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId)

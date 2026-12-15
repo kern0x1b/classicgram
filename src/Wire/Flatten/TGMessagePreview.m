@@ -4,12 +4,12 @@
 #import "TGDisappearingMedia.h"
 #import "TGStringTruncation.h"
 #import "TGDurationText.h"
+#import "TGMessagePlaceholder.h"
 #import "TGDateUtils.h"
 #import "TGTDLibInt64.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGBase64.h"
-#import "TGMessagePlaceholder.h"
 #import "TGChatDerivation.h"
 #import "TGPageBlocks.h"
 #import "TGPaymentsDerivation.h"
@@ -126,15 +126,20 @@ static NSString *TGMessageContentKindNameLabel(TDMessageContentKind contentKind,
 	return nil;
 }
 
-NSString *TGMessageKindLabel(NSString *kind) {
-	if (![kind isKindOfClass:NSString.class] || !TGFlattenLength(kind))
+BOOL TGMessageKindTakesCaption(TDMessageContentKind kind) {
+	return kind == TDMessageContentKindMessagePhoto || kind == TDMessageContentKindMessageVideo ||
+		kind == TDMessageContentKindMessageAnimation || kind == TDMessageContentKindMessageDocument ||
+		kind == TDMessageContentKindMessageAudio || kind == TDMessageContentKindMessageVoiceNote;
+}
+
+NSString *TGMessageKindLabel(TDMessageContentKind kind) {
+	if (kind == TDMessageContentKindUnknown)
 		return nil;
-	return TGMessageContentKindNameLabel(TDMessageContentKindForTypeName(kind), nil);
+	return TGMessageContentKindNameLabel(kind, nil);
 }
 
 NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
 	TDMessageContent *typed = message.content;
-	NSString *ctype = typed.typeName ?: @"";
 	TDMessageContentKind contentKind = typed.kind;
 	if (TGFlattenLength(message.restrictionInfo.restrictionReason))
 		return message.restrictionInfo.restrictionReason;
@@ -216,7 +221,7 @@ NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
 		case TDMessageContentKindMessageExpiredVideo:
 		case TDMessageContentKindMessageExpiredVoiceNote:
 		case TDMessageContentKindMessageExpiredVideoNote:
-			return TGMessagePlaceholderTextForContentKind(ctype);
+			return TGMessagePlaceholderTextForContentKind(typed.typeName);
 		case TDMessageContentKindUnknown: case TDMessageContentKindMessageBasicGroupChatCreate: case TDMessageContentKindMessageBotWriteAccessAllowed:
 		case TDMessageContentKindMessageChatAddedToCommunity: case TDMessageContentKindMessageChatAddMembers: case TDMessageContentKindMessageChatBoost:
 		case TDMessageContentKindMessageChatChangePhoto: case TDMessageContentKindMessageChatChangeTitle: case TDMessageContentKindMessageChatDeleteMember:
@@ -253,12 +258,12 @@ NSString *TGMessagePreview(TDMessage *message, TGFlattenContext *context) {
 	if (!TGFlattenLength(previewActor))
 		previewActor = TGServiceTitleForChat(context, previewActorId);
 	TDChat *previewChat = context.chatsById[@(message.chatId)];
-	NSString *serviceLine = TGServiceLine(context, message, ctype,
+	NSString *serviceLine = TGServiceLine(context, message,
 		TGFlattenLength(previewActor) ? previewActor : TGStr_Premium_GiftedTitle_Someone(),
 		TGFlattenLength(previewActor) > 0, message.isOutgoing,
 		TGChatIsChannel(previewChat), TGChatIsSecret(previewChat));
 	if (serviceLine)
 		return serviceLine;
 
-	return TGFlattenLength(ctype) ? TGUnsupportedMessageTextValue() : @"";
+	return contentKind != TDMessageContentKindUnknown ? TGUnsupportedMessageTextValue() : @"";
 }

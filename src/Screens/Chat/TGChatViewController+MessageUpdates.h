@@ -1,7 +1,6 @@
 #import "TGChatViewControllerInternal.h"
 
-@interface TGChatViewController ()
+@interface TGChatViewController (MessageUpdates)
 - (void)installMessageHandler;
-- (void)installPollHandler;
 
 @end

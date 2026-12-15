@@ -57,7 +57,7 @@
 		NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 		if (!messageId || m.isService)
 			continue;
-		if (![m.message.content isKindOfClass:TDMessageText.class])
+		if (m.message.content.kind != TDMessageContentKindMessageText)
 			continue;
 		NSString *text = m.text;
 		if (!TGLinkPreviewFetchCandidateText(text))
@@ -137,7 +137,7 @@
 }
 
 - (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m {
-	if ([m.message.content isKindOfClass:TDMessageRichMessage.class])
+	if (m.message.content.kind == TDMessageContentKindMessageRichMessage)
 		return [self richPreviewFor:m];
 	NSNumber *messageId = [m.messageId isKindOfClass:NSNumber.class] ? m.messageId : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
@@ -145,7 +145,7 @@
 
 - (void)fetchMissingRichMessageCovers {
 	for (TGMessagePresentation *m in self.messages) {
-		if (![m.message.content isKindOfClass:TDMessageRichMessage.class])
+		if (m.message.content.kind != TDMessageContentKindMessageRichMessage)
 			continue;
 		NSNumber *photo = m.richCoverFileId;
 		if (!photo || photo.integerValue == 0)

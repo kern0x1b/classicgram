@@ -3,8 +3,7 @@
 @class TGChatLayoutBridge;
 
 @interface TGChatViewController : UIViewController <UITextFieldDelegate,
-									  UINavigationControllerDelegate,
-									  UIActionSheetDelegate>
+									  UINavigationControllerDelegate>
 
 @property (nonatomic, strong, readonly) UITableView *table;
 @property (nonatomic, strong, readonly) TGChatLayoutBridge *layoutBridge;

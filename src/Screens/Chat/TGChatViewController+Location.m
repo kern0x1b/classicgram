@@ -8,7 +8,6 @@
 #import "TGSnackbar.h"
 #import "TGMessageService.h"
 #import "TGLiveLocationService.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 
 @implementation TGChatViewController (Location)
@@ -24,17 +23,15 @@
 		[otherTitles addObject:TGStr_Map_ShareLiveLocation()];
 	if (!liveActive)
 		[otherTitles addObject:TGStr_Map_SendThisPlace()];
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Attachment_Location()
-					  delegate:self
-				   otherTitles:otherTitles
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	sheet.tag = kLocationSheetTag;
-	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	for (NSString *title in otherTitles) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:title handler:^{
+			[weakSelf runLocationOption:title];
+		}]];
+	}
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:TGStr_Attachment_Location() actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runLocationOption:(NSString *)chosen {
@@ -54,14 +51,17 @@
 	}
 	if ([chosen isEqualToString:TGStr_Map_SendThisPlace()]) {
 		[self prefetchVenueLocation];
-		UIAlertView *ask =
-			[[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
-									   message:TGStr_Chat_ItsName()
-									  delegate:self
-							 cancelButtonTitle:TGStr_Common_Cancel()
-							 otherButtonTitles:TGStr_Common_Next(), nil];
+		__block __weak TGAlertView *weakAlert = nil;
+		__weak typeof(self) weakSelf = self;
+		TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
+													  message:TGStr_Chat_ItsName()
+											cancelButtonTitle:TGStr_Common_Cancel()
+												okButtonTitle:TGStr_Common_Next()
+											  completionBlock:^(bool okButtonPressed) {
+												  [weakSelf handleVenueTitleAlert:weakAlert okButtonPressed:okButtonPressed];
+											  }];
+		weakAlert = ask;
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		ask.tag = kVenueTitleAlertTag;
 		[ask show];
 	}
 }

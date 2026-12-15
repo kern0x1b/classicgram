@@ -139,19 +139,26 @@
 	NSString *title = url;
 	if (title.length > 60)
 		title = [TGSafeSubstringToIndex(title, 57) stringByAppendingString:@"..."];
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:title
-						delegate:self
-			   cancelButtonTitle:nil
-		  destructiveButtonTitle:nil
-			   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGStr_Conversation_LinkDialogOpen()];
-	[sheet addButtonWithTitle:TGStr_GroupInfo_InviteLink_CopyLink()];
-	if ([self readingListClass])
-		[sheet addButtonWithTitle:TGStr_Conversation_AddToReadingList()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kHeldLinkSheetTag;
-	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_LinkDialogOpen() handler:^{
+		[weakSelf runHeldLinkOption:TGStr_Conversation_LinkDialogOpen()];
+	}]];
+	[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() handler:^{
+		[weakSelf runHeldLinkOption:TGStr_GroupInfo_InviteLink_CopyLink()];
+	}]];
+	if ([self readingListClass]) {
+		[actions addObject:[TGActionSheetAction actionWithTitle:TGStr_Conversation_AddToReadingList() handler:^{
+			[weakSelf runHeldLinkOption:TGStr_Conversation_AddToReadingList()];
+		}]];
+	}
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.heldLinkURL = nil;
+	};
+	[actions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (Class)readingListClass {
@@ -210,18 +217,26 @@
 						   actions:(NSArray *)actions {
 	self.bankCardNumber = cardNumber;
 	self.bankCardActions = actions;
-	TGActionSheet *sheet = [[TGActionSheet alloc]
-				 initWithTitle:(title.length ? title : nil)
-					  delegate:self
-			 cancelButtonTitle:nil
-		destructiveButtonTitle:nil
-			 otherButtonTitles:nil];
-	for (TDBankCardActionOpenUrl *action in actions)
-		[sheet addButtonWithTitle:action.text];
-	[sheet addButtonWithTitle:TGStr_Chat_Context_Card_Copy()];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
-	sheet.tag = kBankCardSheetTag;
-	[sheet tg_showFromRect:self.sheetAnchorRect inView:self.view];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *sheetActions = [NSMutableArray array];
+	for (NSInteger i = 0; i < (NSInteger)actions.count; i++) {
+		TDBankCardActionOpenUrl *action = [actions objectAtIndex:i];
+		[sheetActions addObject:[TGActionSheetAction actionWithTitle:action.text handler:^{
+			[weakSelf runBankCardOptionIndex:i];
+		}]];
+	}
+	NSInteger copyIndex = (NSInteger)actions.count;
+	[sheetActions addObject:[TGActionSheetAction actionWithTitle:TGStr_Chat_Context_Card_Copy() handler:^{
+		[weakSelf runBankCardOptionIndex:copyIndex];
+	}]];
+	TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:nil type:TGActionSheetActionTypeCancel];
+	cancel.handler = ^{
+		weakSelf.bankCardNumber = nil;
+		weakSelf.bankCardActions = nil;
+	};
+	[sheetActions addObject:cancel];
+	TGActionSheet *sheet = [[TGActionSheet alloc] initWithTitle:(title.length ? title : nil) actions:sheetActions actionBlock:nil target:nil];
+	[TGActionSheet presentRetainedSheet:sheet fromRect:self.sheetAnchorRect inView:self.view];
 }
 
 - (void)runBankCardOptionIndex:(NSInteger)index {

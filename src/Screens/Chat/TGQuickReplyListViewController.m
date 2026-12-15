@@ -241,7 +241,7 @@ static const NSTimeInterval kQuickReplyLoadTimeout = 6.0;
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![[TGQuickReplyMessageOf(message).content isKindOfClass:TDMessageText.class]])
+	if (TGQuickReplyMessageOf(message).content.kind != TDMessageContentKindMessageText)
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }

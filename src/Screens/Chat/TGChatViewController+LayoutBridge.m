@@ -200,10 +200,10 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 	if (media.fileId && media.isAnimatedSticker)
 		resolved.lottiePath = self.lottiePaths[media.fileId];
 
-	NSString *rowKind = m.kind;
-	BOOL isContactRow = [rowKind isEqualToString:@"messageContact"];
-	BOOL isAudioRow = [rowKind isEqualToString:@"messageAudio"];
-	if (isContactRow || isAudioRow || [rowKind isEqualToString:@"messageDocument"]) {
+	TDMessageContentKind rowKind = m.kind;
+	BOOL isContactRow = rowKind == TDMessageContentKindMessageContact;
+	BOOL isAudioRow = rowKind == TDMessageContentKindMessageAudio;
+	if (isContactRow || isAudioRow || rowKind == TDMessageContentKindMessageDocument) {
 		NSDictionary *state = [self fileStateFor:m];
 		resolved.fileShowsThumbnail = [self fileCellShowsThumbnailFor:m];
 		resolved.fileTileSide = [self fileCellTileSideFor:m];
@@ -225,12 +225,12 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 		}
 	}
 
-	if ([rowKind isEqualToString:@"messageVoiceNote"]) {
+	if (rowKind == TDMessageContentKindMessageVoiceNote) {
 		resolved.voiceDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 		resolved.transcriptText = [self transcriptFor:m];
 	}
 
-	if ([rowKind isEqualToString:@"messageVideoNote"])
+	if (rowKind == TDMessageContentKindMessageVideoNote)
 		resolved.roundNoteDurationText = [self clockTextForSeconds:[TGMessageMedia mediaOf:m.message].duration];
 
 	NSArray *album = [self albumAtRow:row];
@@ -251,7 +251,7 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 			: nil;
 	}
 
-	if ([m.message.content isKindOfClass:TDMessageCall.class] || [m.message.content isKindOfClass:TDMessageGroupCall.class]) {
+	if (m.kind == TDMessageContentKindMessageCall || m.kind == TDMessageContentKindMessageGroupCall) {
 		NSString *title = m.callTitle.length ? m.callTitle : [self textOf:m];
 		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
@@ -262,12 +262,12 @@ static TGChatLayoutMetrics *TGChatLayoutSystemMetrics(void) {
 			: stamp;
 	}
 
-	if ([m.message.content isKindOfClass:TDMessagePoll.class]) {
+	if (m.kind == TDMessageContentKindMessagePoll) {
 		resolved.pollQuestionText = TGMessagePoll(m).question.text ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 
-	if ([m.message.content isKindOfClass:TDMessageChecklist.class])
+	if (m.kind == TDMessageContentKindMessageChecklist)
 		resolved.checklistTitleText = m.checklistTitle;
 
 	switch ([self sendStateForMessage:m]) {
@@ -578,7 +578,7 @@ UIColor *TGSenderColour(int64_t userId) {
 - (NSInteger)largeEmojiCountFor:(TGMessagePresentation *)m {
 	TGMessageLargeEmojiInputs inputs = {
 		.enabled = [TGPreferences stickersLargeEmojiEnabled],
-		.plainText = [m.message.content isKindOfClass:TDMessageText.class] || [self animatedEmojiWithoutSticker:m],
+		.plainText = m.kind == TDMessageContentKindMessageText || [self animatedEmojiWithoutSticker:m],
 		.service = m.isService,
 		.quoted = [self quoteTextFor:m] != nil,
 		.forwarded = m.forwardFrom.length > 0,
@@ -591,7 +591,7 @@ UIColor *TGSenderColour(int64_t userId) {
 	NSInteger emoji = [self largeEmojiCountFor:m];
 	if (emoji > 0)
 		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(emoji)];
-	if ([m.kind isEqualToString:@"messageDice"] && ![self messageIsSticker:m])
+	if (m.kind == TDMessageContentKindMessageDice && ![self messageIsSticker:m])
 		return [UIFont systemFontOfSize:TGMessageLayoutLargeEmojiFontSize(1)];
 	return [UIFont systemFontOfSize:TGMessageBaseFontSize()];
 }
@@ -600,8 +600,8 @@ static TGMessageBubbleTextFacts TGBubbleTextFactsFor(TGChatViewController *contr
 	TGMessageBubbleTextFacts facts = {
 		.burnLabel = TGBurnLabelText(m).length > 0,
 		.sticker = [controller messageIsSticker:m],
-		.location = [m.message.content isKindOfClass:TDMessageLocation.class],
-		.liveLocation = [m.message.content isKindOfClass:TDMessageLiveLocation.class],
+		.location = m.kind == TDMessageContentKindMessageLocation,
+		.liveLocation = m.kind == TDMessageContentKindMessageLiveLocation,
 		.liveCountdown = TGLiveLocationLineText(m).length > 0,
 	};
 	return facts;

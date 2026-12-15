@@ -27,18 +27,11 @@
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)handlePastePhotoAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
-		self.pendingPastedImage = nil;
-		return;
-	}
-	[self sendPendingPastedImage];
-}
 
-- (void)handleBotPasswordAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleBotPasswordAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
 	NSDictionary *button = self.pendingCallbackButton;
 	self.pendingCallbackButton = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !button)
+	if (!okButtonPressed || !button)
 		return;
 	NSString *password = [alertView textFieldAtIndex:0].text;
 	__weak typeof(self) weakSelf = self;
@@ -58,8 +51,8 @@
 		}];
 }
 
-- (void)handleAllowBotAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleAllowBotAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGBotService allowBotToSendMessagesWithBotUserId:[self botChatUserId] completion:^(__unused TDOk *ok, TDError *error) {
@@ -74,8 +67,8 @@
 	}];
 }
 
-- (void)handleBotRequestPhoneAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestPhoneAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	TGClient *client = [TGClient shared];
 	[TGMessageService sendContactFirstName:client.me.firstName
@@ -87,8 +80,8 @@
 						  options:[self sendOptionsDictionary]];
 }
 
-- (void)handleBotRequestLocationAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
+- (void)handleBotRequestLocationAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed)
 		return;
 	self.locationMode = @"point";
 	[self sendCurrentLocation];
@@ -145,18 +138,10 @@
 	}];
 }
 
-- (void)handleBotStartAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	NSString *link = self.pendingBotStartLink;
-	self.pendingBotStartLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !link.length)
-		return;
-	[self startPendingBotLink:link anchorRect:CGRectZero anchorView:nil];
-}
-
-- (void)handleJoinLinkAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleJoinLinkAlert:(bool)okButtonPressed {
 	NSString *invite = self.pendingInviteLink;
 	self.pendingInviteLink = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !invite.length)
+	if (!okButtonPressed || !invite.length)
 		return;
 	[self joinChatByInviteLinkRetrying:invite];
 }
@@ -180,36 +165,15 @@
 	NSString *confirmTitle = requiresApproval
 		? TGStr_MemberRequests_RequestToJoin()
 		: TGStr_Channel_JoinChannel();
-	TGAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:chatTitle
-					 message:message
-					delegate:self
-		   cancelButtonTitle:TGStr_Common_Cancel()
-		   otherButtonTitles:confirmTitle, nil];
-	ask.tag = kJoinLinkAlertTag;
-	[ask show];
-}
-
-- (void)handleAddLanguagePackAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	NSString *packId = self.pendingLanguagePackId;
-	self.pendingLanguagePackId = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !packId.length)
-		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService applyLanguagePack:packId completion:^(BOOL success, BOOL packNotFound) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!success) {
-			if (packNotFound) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_LanguageNotSupported() message:nil];
-			} else {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
-			}
-			return;
-		}
-		[TGSnackbar showInView:strongSelf.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
-	}];
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:chatTitle
+												  message:message
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:confirmTitle
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleJoinLinkAlert:okButtonPressed];
+										  }];
+	[ask show];
 }
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
@@ -287,8 +251,8 @@
 	}];
 }
 
-- (void)handleVenueTitleAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueTitleAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		[self cancelLocationFetchTimeout];
 		[self.locationManager stopUpdatingLocation];
 		self.locationMode = nil;
@@ -301,21 +265,24 @@
 		[self showAlertTitle:TGStr_Alert_Title_PlaceNeedsName() message:nil];
 		return;
 	}
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGStr_Chat_Place()
-				  message:TGStr_Chat_ItsAddress()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_MediaPicker_Send(), nil];
+	__block __weak TGAlertView *weakAddress = nil;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
+												  message:TGStr_Chat_ItsAddress()
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_MediaPicker_Send()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleVenueAddressAlert:weakAddress okButtonPressed:okButtonPressed];
+										  }];
+	weakAddress = ask;
 	ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	if (self.venueGeocodedAddress.length)
 		[ask textFieldAtIndex:0].text = self.venueGeocodedAddress;
-	ask.tag = kVenueAddressAlertTag;
 	[ask show];
 }
 
-- (void)handleVenueAddressAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
+- (void)handleVenueAddressAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed {
+	if (!okButtonPressed) {
 		self.venueTitle = nil;
 		return;
 	}
@@ -335,20 +302,21 @@
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
 			TGStr_TextProcessing_OriginalBadge(), original,
 			TGStr_TextProcessing_ResultBadge(), suggestion];
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:title
-				  message:message
-				 delegate:self
-		cancelButtonTitle:TGStr_TextProcessing_ActionClose()
-		otherButtonTitles:TGStr_TextProcessing_ActionApply(), nil];
-	ask.tag = kAiSuggestionAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:title
+												  message:message
+										cancelButtonTitle:TGStr_TextProcessing_ActionClose()
+											okButtonTitle:TGStr_TextProcessing_ActionApply()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleAiSuggestionAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleAiSuggestionAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleAiSuggestionAlert:(bool)okButtonPressed {
 	NSString *suggestion = self.pendingAiSuggestion;
 	self.pendingAiSuggestion = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !suggestion.length)
+	if (!okButtonPressed || !suggestion.length)
 		return;
 	self.input.text = suggestion;
 	[self inputChanged];
@@ -358,20 +326,21 @@
 	if (!messageIds.count)
 		return;
 	self.pendingQuoteRetryMessageIds = messageIds;
-	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
-					message:TGStr_Conversation_QuoteOutdatedText()
-				   delegate:self
-		  cancelButtonTitle:TGStr_Common_Cancel()
-		  otherButtonTitles:TGStr_Conversation_RetryWithoutQuote(), nil];
-	ask.tag = kQuoteOutdatedAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *ask = [[TGAlertView alloc] initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
+												  message:TGStr_Conversation_QuoteOutdatedText()
+										cancelButtonTitle:TGStr_Common_Cancel()
+											okButtonTitle:TGStr_Conversation_RetryWithoutQuote()
+										  completionBlock:^(bool okButtonPressed) {
+											  [weakSelf handleQuoteOutdatedAlert:okButtonPressed];
+										  }];
 	[ask show];
 }
 
-- (void)handleQuoteOutdatedAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
+- (void)handleQuoteOutdatedAlert:(bool)okButtonPressed {
 	NSArray *messageIds = self.pendingQuoteRetryMessageIds;
 	self.pendingQuoteRetryMessageIds = nil;
-	if (buttonIndex == alertView.cancelButtonIndex || !messageIds.count)
+	if (!okButtonPressed || !messageIds.count)
 		return;
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {
@@ -398,122 +367,6 @@
 								}
 								[strongSelf reload];
 							}];
-}
-
-- (void)handleReportTextAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex {
-	if (!self.reportTextOptional && buttonIndex == alertView.cancelButtonIndex)
-		return;
-	BOOL wantsText = self.reportTextOptional ? (buttonIndex == 1) : (buttonIndex != alertView.cancelButtonIndex);
-	NSString *text = @"";
-	if (wantsText)
-		text = [alertView textFieldAtIndex:0].text;
-	[self reportMessages:self.reportMessageIds
-				 optionId:self.reportTextOptionId
-					 text:text];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag == kPastePhotoAlertTag) {
-		[self handlePastePhotoAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotPasswordAlertTag) {
-		[self handleBotPasswordAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAllowBotAlertTag) {
-		[self handleAllowBotAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotStartAlertTag) {
-		[self handleBotStartAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestPhoneAlertTag) {
-		[self handleBotRequestPhoneAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kBotRequestLocationAlertTag) {
-		[self handleBotRequestLocationAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kJoinLinkAlertTag) {
-		[self handleJoinLinkAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAddLanguagePackAlertTag) {
-		[self handleAddLanguagePackAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kVenueTitleAlertTag) {
-		[self handleVenueTitleAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kVenueAddressAlertTag) {
-		[self handleVenueAddressAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kAiSuggestionAlertTag) {
-		[self handleAiSuggestionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistAddAlertTag) {
-		[self handleChecklistAddAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kPollAddOptionAlertTag) {
-		[self handlePollAddOptionAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kChecklistEditAlertTag) {
-		[self handleChecklistEditAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kActionBarReportAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarReportSpam];
-		return;
-	}
-	if (alertView.tag == kActionBarSharePhoneAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performActionBarSharePhoneNumber];
-		return;
-	}
-	if (alertView.tag == kFactCheckAlertTag) {
-		[self handleFactCheckAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kApprovePostAlertTag) {
-		if (buttonIndex != alertView.cancelButtonIndex)
-			[self performApproveSuggestedPost];
-		return;
-	}
-	if (alertView.tag == kDeclinePostAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *comment = [alertView textFieldAtIndex:0].text;
-		[self performDeclineSuggestedPostWithComment:comment];
-		return;
-	}
-	if (alertView.tag == kSuggestPostPriceAlertTag) {
-		if (buttonIndex == alertView.cancelButtonIndex)
-			return;
-		NSString *priceText = [alertView textFieldAtIndex:0].text;
-		self.suggestPostStarCount = MAX(0, [priceText longLongValue]);
-		[self showSuggestPostTimingSheet];
-		return;
-	}
-	if (alertView.tag == kQuoteOutdatedAlertTag) {
-		[self handleQuoteOutdatedAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag == kWallpaperRevertAlertTag) {
-		[self handleWallpaperRevertAlert:alertView buttonIndex:buttonIndex];
-		return;
-	}
-	if (alertView.tag != kReportTextAlertTag)
-		return;
-	[self handleReportTextAlert:alertView buttonIndex:buttonIndex];
 }
 
 

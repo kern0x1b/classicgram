@@ -173,7 +173,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 - (void)loadEverything {
 	int64_t messageId = self.messageId;
 	int64_t chatId = self.chatId;
-	TDMessageContent *content = TGMessageModel(self.message).content;
+	TDMessageContentKind kind = TGMessageModel(self.message).content.kind;
 	BOOL outgoing = TGMessageModel(self.message).isOutgoing;
 	__weak typeof(self) weakSelf = self;
 
@@ -245,8 +245,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		[strongSelf addRow:TGStr_Conversation_TitleNoComments() detail:comments action:open to:@"Details"];
 	}];
 
-	if ([content isKindOfClass:TDMessageVoiceNote.class] ||
-		[content isKindOfClass:TDMessageVideoNote.class])
+	if (kind == TDMessageContentKindMessageVoiceNote ||
+		kind == TDMessageContentKindMessageVideoNote)
 		[self loadTranscript];
 
 	TDPoll *poll = TGMessagePoll(self.message);
@@ -282,7 +282,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 													to:@"Poll"];
 									}];
 
-	if ([content isKindOfClass:TDMessageStory.class]) {
+	if (kind == TDMessageContentKindMessageStory) {
 		[TGStoryService storyForMessageWithChatId:chatId messageId:messageId completion:^(TDStory *story, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
