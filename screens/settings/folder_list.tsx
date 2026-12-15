@@ -23,7 +23,7 @@ export const contract: ScreenContract = {
 };
 
 export default (
-  <Screen title={{key: "ChatListFolderSettings.Title"}} tableStyle="grouped" fidelity="settings_grouped" editable={true}>
+  <Screen title={{key: "ChatListFolderSettings.Title"}} tableStyle="grouped" fidelity="settings_grouped" editable={true} onEditingEnd={delegate.commitOrder}>
     <Section id="folders" onReorder={delegate.moveFrom}>
       <FlatList data={dto.folders} keyExtractor="key">
         <Cell when={item.isAll} title={item.title} detail={item.detail} />

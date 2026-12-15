@@ -96,12 +96,6 @@ static const CGFloat kCaptionInset = 20.0f;
 	[self layoutStatusLabel];
 }
 
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	[super setEditing:editing animated:animated];
-	if (!editing)
-		[self commitOrder];
-}
-
 - (void)observeFolderChanges {
 	if (self.foldersDidChangeObserverToken)
 		return;
