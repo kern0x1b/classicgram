@@ -14,10 +14,10 @@ prints one `RUN`/`OK`/`FAIL` line per case.
 
 ## Expect
 
-1840 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1853 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1840 test case(s), 122928 check(s), 0 failure(s)
+PASSED: 1853 test case(s), 122928 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -273,9 +273,10 @@ real framework on the host. The emoji matcher lives in `src/Utilities/TGEmojiSub
 compiled in for real; the system glyph probe is an explicit `TGEmojiGlyphs` input, so
 `tests/emoji_substitution/` drives it with a fixed probe.
 
-`src/Utilities/TGEmoji.m` itself is deliberately *not* compiled in: it owns `TGEmojiTextSize`, which
-the layout tests need to be the deterministic stub rather than real CoreText measurement. Any file
-that needs real text metrics has the same constraint.
+`src/Utilities/TGEmoji.m` itself is deliberately *not* compiled in: it owns `TGEmojiTextSize`, the real
+CoreText measurement. Host code that needs text metrics takes a measurer as a parameter
+(`TGChatCellMeasure`, `TGCallListRowLayoutMake`), and the tests pass a deterministic one instead of
+stubbing the function.
 
 Roughly 236 of the 725 sources carry no impurity marker at all (no `[TGClient shared]`, no RPC, no
 `NSUserDefaults`, no `dispatch_async`, not a view controller) — the biggest clusters are

@@ -12,7 +12,10 @@ TGTestOutcome TGCallsRowTestDisplayNameFallsBackToUnknown(void);
 TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void);
 TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void);
 TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void);
-TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void);
+TGTestOutcome TGCallsRowTestLayoutPlacesTheNameAndTheSubtitleBesideTheArrow(void);
+TGTestOutcome TGCallsRowTestLayoutTruncatesTheNameBeforeTheRepeatCount(void);
+TGTestOutcome TGCallsRowTestLayoutCapsTheDatePlate(void);
+TGTestOutcome TGCallsRowTestLayoutWithoutArrowOrDateUsesTheFullWidth(void);
 TGTestOutcome TGCallsRowTestGroupContinuesOnlyForTheSameRun(void);
 
 #endif
