@@ -27,7 +27,6 @@
 #import "TGPreferences.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
-#import "TGTabBar.h"
 #import "TGTopicsViewController.h"
 #import "TGVisiblePanels.h"
 #import "RootViewController.h"

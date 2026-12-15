@@ -31,6 +31,8 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Reactions.h"
+#import "TGReactionService.h"
+#import "TGAccountStorageLocation.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Bots.h"
 #import "TGClient+Contacts.h"

@@ -56,7 +56,7 @@ static BOOL TGIsDetailPlaceholder(UIViewController *controller) {
 	return controller.isViewLoaded && [controller.view isKindOfClass:[TGDetailPlaceholderView class]];
 }
 
-@interface RootViewController () <TGTabBarDelegate, UINavigationControllerDelegate,
+@interface RootViewController () <UITabBarControllerDelegate, UINavigationControllerDelegate,
 	UISplitViewControllerDelegate, UIPopoverControllerDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) NSArray *tabControllers;
 @property (nonatomic, strong) NSMutableIndexSet *builtTabs;
@@ -122,8 +122,6 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 - (void)loadView {
 	[super loadView];
 	[RootViewController installMusicPlayerBarHooks];
-	self.layoutDelegate = [[TGTabsContainerViewDelegate alloc] init];
-	[TGHacks setLayoutDelegateForContainerView:self.view layoutDelegate:self.layoutDelegate];
 }
 
 - (void)viewDidLoad {

@@ -510,7 +510,8 @@ static NSString *TGChatOpenPrefetchKey(int64_t chatId, int64_t anchorMessageId,
 	NSString *key = TGChatOpenPrefetchKey(chatId, anchorMessageId, newerWanted, limit);
 	NSMutableDictionary *slots = TGChatOpenPrefetchSlots();
 	NSNumber *chatKey = @(chatId);
-	if ([slots[chatKey].key isEqualToString:key])
+	TGHistoryPrefetchSlot *current = slots[chatKey];
+	if ([current.key isEqualToString:key])
 		return;
 
 	TGHistoryPrefetchSlot *slot = [[TGHistoryPrefetchSlot alloc] init];

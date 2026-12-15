@@ -1,8 +1,7 @@
 #import <Foundation/Foundation.h>
+#import "TDNetworkType.h"
 
 NS_ASSUME_NONNULL_BEGIN
-
-#import "TDNetworkType.h"
 
 @class TDAutoDownloadSettings;
 @class TDAutoDownloadSettingsPresets;

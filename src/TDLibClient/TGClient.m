@@ -46,7 +46,7 @@
 #import "TGMessagePresentation.h"
 #import "TGVersionedCache.h"
 #import "TGDatabaseEncryptionKey.h"
-#import "TGDayCalendarView.h"
+#import "TGDiskCache.h"
 #include <dlfcn.h>
 #include "api_id.h"
 
@@ -342,7 +342,7 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	[self resetStarBalanceCacheForAccountSwitch];
 	[self resetPaidReactionDefaultCacheForAccountSwitch];
 	[self resetGifSearchBotCacheForAccountSwitch];
-	[TGReactionCachesResetNotification postObject:nil];
+	[TGReactionCachesReset postObject:nil];
 
 	self.chats = @[];
 	self.archivedChats = @[];
@@ -350,7 +350,6 @@ static const NSTimeInterval TGClientCloseTimeout = 15.0;
 	self.closeBirthdayUsers = @[];
 
 	[TGAccountCachesWillReset postObject:nil];
-	[TGDayCalendarView resetForAccountSwitch];
 	[TGClientAccountStateDidReset postObject:nil];
 	[self forgetAutoDownloadSettingsMirror];
 	[self forgetChatSnapshotDigest];

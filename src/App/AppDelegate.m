@@ -14,7 +14,6 @@
 #import "TGChatService.h"
 #import "TGDecodeFault.h"
 #import "TGDiskCache.h"
-#import "TGHacks.h"
 #import "TGIcons.h"
 #import "TGIncomingCallRouter.h"
 #import "TGLaunchSafety.h"

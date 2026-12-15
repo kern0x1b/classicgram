@@ -1,4 +1,5 @@
 #import "TGAppCacheCoordinator.h"
+#import "TDLib.h"
 #import "TGNotificationCatalog.h"
 #import "TGRemoteImageView.h"
 #import "TGSettingsDefaults.h"

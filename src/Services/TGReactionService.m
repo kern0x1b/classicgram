@@ -127,7 +127,7 @@ static id TGReactionCachesResetObserver = nil;
 + (void)initialize {
 	if (self != TGReactionService.class)
 		return;
-	TGReactionCachesResetObserver = [TGReactionCachesResetNotification observe:^{
+	TGReactionCachesResetObserver = [TGReactionCachesReset observe:^{
 		TGQuickReaction = nil;
 		[TGReactionsInFlight removeAllObjects];
 	}];
@@ -255,6 +255,16 @@ static id TGReactionCachesResetObserver = nil;
 
 + (void)setQuickReactionEmoji:(NSString *)emoji {
 	[TGReactionService setQuickReactionEmoji:emoji completion:nil];
+}
+
++ (void)applyServerDefaultReactionType:(NSDictionary *)reactionType {
+	NSString *emoji = [TGClient displayEmojiForType:[TDReactionType objectWithJSON:reactionType]];
+	if (!emoji.length || [emoji isEqualToString:TGReactionPlaceholder])
+		return;
+	if ([emoji isEqualToString:TGQuickReaction])
+		return;
+	TGQuickReaction = [emoji copy];
+	[TGPreferences setQuickReactionEmoji:TGQuickReaction];
 }
 
 + (void)setQuickReactionEmoji:(NSString *)emoji completion:(void (^)(BOOL ok))completion {

@@ -30,7 +30,6 @@
 #import "TGClient+Premium.h"
 #import "TGProfileAudioViewController.h"
 #import "TGPrivacyViewController.h"
-#import "TGTabBar.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Account.h"
 #import "TGUserStatusDerivation.h"
