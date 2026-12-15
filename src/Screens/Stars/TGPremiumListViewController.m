@@ -30,6 +30,17 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGContactsService.h"
 
+static NSString *TGPremiumBoostSourceTitle(TDChatBoostSource *source) {
+	switch (source.kind) {
+		case TDChatBoostSourceKindChatBoostSourceGiveaway:
+			return TGStr_Message_Giveaway();
+		case TDChatBoostSourceKindChatBoostSourcePremium:
+		case TDChatBoostSourceKindChatBoostSourceGiftCode:
+		case TDChatBoostSourceKindUnknown:
+			return @"";
+	}
+}
+
 static int64_t TGPremiumBoostSourceUserId(TDChatBoostSource *source) {
 	if ([source isKindOfClass:TDChatBoostSourcePremium.class])
 		return ((TDChatBoostSourcePremium *)source).userId;
@@ -360,7 +371,7 @@ static NSString *TGPremiumGiveawayStatusText(TDGiveawayInfo *info, int64_t chatI
 			BOOL unclaimed = [boost.source isKindOfClass:TDChatBoostSourceGiveaway.class] && ((TDChatBoostSourceGiveaway *)boost.source).isUnclaimed;
 			if (!name.length)
 				name = unclaimed ? TGStr_Notification_PremiumPrize_Unclaimed() : TGStr_Premium_Booster();
-			NSString *source = TGPremiumTag(boost.source.typeName, @"chatBoostSource");
+			NSString *source = TGPremiumBoostSourceTitle(boost.source);
 			NSInteger count = boost.countValue;
 			NSMutableString *detail = [NSMutableString string];
 			if (count > 1)

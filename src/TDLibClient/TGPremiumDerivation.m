@@ -1,32 +1,7 @@
 #import "TGPremiumDerivation.h"
-#import "TGStringTruncation.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import "TDLib.h"
-
-static NSUInteger TGPremiumLength(id value) {
-	return [value respondsToSelector:@selector(length)] ? [value length] : 0;
-}
-
-NSString *TGPremiumTag(NSString *type, NSString *prefix) {
-	if (![type isKindOfClass:[NSString class]])
-		return @"";
-	if (TGPremiumLength(prefix) && TGPremiumLength(type) > TGPremiumLength(prefix) && [type hasPrefix:prefix]) {
-		NSString *rest = [type substringFromIndex:TGPremiumLength(prefix)];
-		if (!TGPremiumLength(rest))
-			return @"";
-		return TGStringWithFirstCharacterLowercased(rest);
-	}
-	return type;
-}
-
-NSString *TGPremiumFullType(NSString *tag, NSString *prefix) {
-	if (![tag isKindOfClass:[NSString class]] || !TGPremiumLength(tag))
-		return nil;
-	if ([tag hasPrefix:prefix])
-		return tag;
-	return [prefix stringByAppendingString:TGStringWithFirstCharacterUppercased(tag)];
-}
 
 BOOL TGPremiumFeatureSupported(TDPremiumFeature *feature) {
 	switch (feature.kind) {

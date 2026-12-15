@@ -55,7 +55,6 @@ static NSString *TGChatGiveawayShortDate(NSTimeInterval seconds) {
 
 static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoOngoing *running) {
 	TDGiveawayParticipantStatus *status = running.status;
-	NSString *tag = TGPremiumTag(status.typeName, @"giveawayParticipantStatus");
 	NSString *channelTitle = [TGChatService titleForChatId:chatId];
 	int32_t joinedChatDate = 0;
 	int64_t adminChatId = 0;
@@ -63,20 +62,28 @@ static NSString *TGChatGiveawayOngoingStatusText(int64_t chatId, TDGiveawayInfoO
 		joinedChatDate = ((TDGiveawayParticipantStatusAlreadyWasMember *)status).joinedChatDate;
 	else if ([status isKindOfClass:[TDGiveawayParticipantStatusAdministrator class]])
 		adminChatId = ((TDGiveawayParticipantStatusAdministrator *)status).chatId;
-	NSString *statusText;
-	if ([tag isEqualToString:@"alreadyWasMember"]) {
-		statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGChatGiveawayShortDate(joinedChatDate));
-	} else if ([tag isEqualToString:@"administrator"]) {
-		NSString *adminChatTitle = adminChatId ? [TGChatService titleForChatId:adminChatId] : channelTitle;
-		if (!adminChatTitle.length)
-			return nil;
-		statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
-	} else if ([tag isEqualToString:@"disallowedCountry"]) {
-		statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
-	} else {
-		if (!channelTitle.length)
-			return nil;
-		statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle);
+	NSString *statusText = nil;
+	switch (status.kind) {
+		case TDGiveawayParticipantStatusKindGiveawayParticipantStatusAlreadyWasMember:
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(TGChatGiveawayShortDate(joinedChatDate));
+			break;
+		case TDGiveawayParticipantStatusKindGiveawayParticipantStatusAdministrator: {
+			NSString *adminChatTitle = adminChatId ? [TGChatService titleForChatId:adminChatId] : channelTitle;
+			if (!adminChatTitle.length)
+				return nil;
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle);
+			break;
+		}
+		case TDGiveawayParticipantStatusKindGiveawayParticipantStatusDisallowedCountry:
+			statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
+			break;
+		case TDGiveawayParticipantStatusKindGiveawayParticipantStatusEligible:
+		case TDGiveawayParticipantStatusKindGiveawayParticipantStatusParticipating:
+		case TDGiveawayParticipantStatusKindUnknown:
+			if (!channelTitle.length)
+				return nil;
+			statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle);
+			break;
 	}
 	if (running.isEnded)
 		statusText = [statusText stringByAppendingFormat:@" %@", TGStr_Chat_Giveaway_Info_AlmostOver()];
