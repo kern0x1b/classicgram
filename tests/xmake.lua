@@ -217,7 +217,7 @@ local host_sources = {
     "../src/App/TGMainThreadWatchdog.m",
     "../src/Utilities/TGDayWindow.m",
     "../src/Screens/Media/TGSharedMediaVisibility.m",
-    "../src/Screens/Media/TGMediaListItem.m",
+    "../src/Screens/Media/TGMediaEntry.m",
     "../src/Screens/Media/TGMediaViewItem.m",
     "../src/Screens/Media/TGMediaViewController+Items.m",
     "../src/TDLibClient/TGClient+Files.m",

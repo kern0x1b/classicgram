@@ -14,13 +14,11 @@ static const NSInteger kLiveLocationTerminalErrorCode = 400;
 static const CLLocationDistance kLiveLocationDistanceFilter = 50.0;
 
 CLLocationAccuracy TGLocationHundredMeters(void) {
-	CLLocationAccuracy *value = TGFrameworkSymbol(@"CoreLocation", "kCLLocationAccuracyHundredMeters");
-	return value ? *value : 100.0;
+	return kCLLocationAccuracyHundredMeters;
 }
 
 CLLocationDistance TGLocationDistanceFilterNone(void) {
-	CLLocationDistance *value = TGFrameworkSymbol(@"CoreLocation", "kCLDistanceFilterNone");
-	return value ? *value : DBL_MAX;
+	return kCLDistanceFilterNone;
 }
 
 void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allowed) {
@@ -80,10 +78,7 @@ void TGLocationSetAllowsBackgroundUpdates(CLLocationManager *manager, BOOL allow
 
 - (CLLocationManager *)manager {
 	if (!_manager) {
-		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
-		if (!managerClass)
-			return nil;
-		_manager = [[managerClass alloc] init];
+		_manager = [[CLLocationManager alloc] init];
 		_manager.delegate = self;
 	}
 	return _manager;

@@ -11,7 +11,7 @@
 
 @implementation TGMediaViewController (Actions)
 
-- (void)openItem:(TGMediaListItem *)item {
+- (void)openItem:(TGMediaEntry *)item {
 	if (self.scope == TGMediaScopeLinks) {
 		NSString *url = item.url;
 		if (url.length == 0)
@@ -93,7 +93,7 @@
 	}];
 }
 
-- (void)showDetailsForItem:(TGMediaListItem *)item {
+- (void)showDetailsForItem:(TGMediaEntry *)item {
 	long long fileId = item.fileId;
 	if (fileId <= 0)
 		return;

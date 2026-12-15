@@ -1,6 +1,6 @@
-#import "TGMediaListItem.h"
+#import "TGMediaEntry.h"
 
-@implementation TGMediaListItem
+@implementation TGMediaEntry
 
 - (instancetype)initWithMessage:(TDMessage *)message
 						  title:(NSString *)title
@@ -35,7 +35,7 @@
 						 fileId:(int64_t)fileId
 					   duration:(NSInteger)duration
 					isVideoNote:(BOOL)isVideoNote {
-	return [[TGMediaListItem alloc] initWithMessage:message
+	return [[TGMediaEntry alloc] initWithMessage:message
 											  title:title
 											 detail:detail
 												url:url

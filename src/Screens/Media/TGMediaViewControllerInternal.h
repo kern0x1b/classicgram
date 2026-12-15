@@ -4,7 +4,7 @@
 #import "TGMediaTileView.h"
 #import "TGMediaGridCell.h"
 #import "TGMediaGridRowData.h"
-#import "TGMediaListItem.h"
+#import "TGMediaEntry.h"
 #import "TGMediaViewItem.h"
 #import "TGTableHostedViewData.h"
 #import "TGTableRow.h"
@@ -42,7 +42,7 @@ NSString *TGMediaMonthForDate(NSInteger date);
 NSString *TGMediaDayForDate(NSInteger date);
 NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page);
 NSString *TGMediaSenderName(TDMessage *message);
-TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
+TGMediaEntry *TGMediaEntryFromMessage(NSDictionary *message, NSInteger scope);
 
 @interface TGMediaViewController () <UIDocumentInteractionControllerDelegate>
 
@@ -110,7 +110,7 @@ TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger sco
 @interface TGMediaViewController (Actions)
 
 - (void)loadExtensionForMime:(NSString *)mime;
-- (void)openItem:(TGMediaListItem *)item;
-- (void)showDetailsForItem:(TGMediaListItem *)item;
+- (void)openItem:(TGMediaEntry *)item;
+- (void)showDetailsForItem:(TGMediaEntry *)item;
 
 @end

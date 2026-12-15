@@ -5,7 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface TGMediaListItem : NSObject <TGMediaItemRecord>
+@interface TGMediaEntry : NSObject <TGMediaItemRecord>
 
 @property (nonatomic, readonly, strong) TDMessage *message;
 @property (nonatomic, readonly, copy) NSString *title;

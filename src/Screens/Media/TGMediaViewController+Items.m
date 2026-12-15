@@ -486,11 +486,11 @@ NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page) {
 	return nil;
 }
 
-static TGMediaListItem *TGMediaDocumentListItem(TDMessage *message, TDDocument *document) {
+static TGMediaEntry *TGMediaDocumentListItem(TDMessage *message, TDDocument *document) {
 	TDFile *file = document.document;
 	long long size = file.size > 0 ? file.size : file.expectedSize;
 	NSString *title = document.fileName.length ? document.fileName : TGStr_Message_File();
-	return [TGMediaListItem itemWithMessage:message
+	return [TGMediaEntry itemWithMessage:message
 									  title:title
 									 detail:TGMediaFormatBytes(size)
 										url:nil
@@ -501,13 +501,13 @@ static TGMediaListItem *TGMediaDocumentListItem(TDMessage *message, TDDocument *
 								isVideoNote:NO];
 }
 
-static TGMediaListItem *TGMediaAudioListItem(TDMessage *message, TDAudio *audio) {
+static TGMediaEntry *TGMediaAudioListItem(TDMessage *message, TDAudio *audio) {
 	NSString *name = audio.title.length ? audio.title : audio.fileName;
 	NSString *title = name.length ? name : TGStr_MediaPlayer_UnknownTrack();
 	NSString *detail = audio.performer.length
 		? [NSString stringWithFormat:@"%@ · %@", audio.performer, TGMediaFormatDuration(audio.duration)]
 		: TGMediaFormatDuration(audio.duration);
-	return [TGMediaListItem itemWithMessage:message
+	return [TGMediaEntry itemWithMessage:message
 									  title:title
 									 detail:detail
 										url:nil
@@ -518,14 +518,14 @@ static TGMediaListItem *TGMediaAudioListItem(TDMessage *message, TDAudio *audio)
 								isVideoNote:NO];
 }
 
-static TGMediaListItem *TGMediaLinkListItem(TDMessage *message, TDMessageContent *content) {
+static TGMediaEntry *TGMediaLinkListItem(TDMessage *message, TDMessageContent *content) {
 	NSString *body = TGMessageContentText(content).text ?: TGMessageContentCaption(content).text;
 	TDLinkPreview *page = [content isKindOfClass:TDMessageText.class] ? ((TDMessageText *)content).linkPreview : nil;
 	NSString *found = TGMediaFirstUrlInText(body, page);
 	if (!found.length)
 		return nil;
 	NSString *title = page.title.length ? page.title : found;
-	return [TGMediaListItem itemWithMessage:message
+	return [TGMediaEntry itemWithMessage:message
 									  title:title
 									 detail:found
 										url:found
@@ -536,7 +536,7 @@ static TGMediaListItem *TGMediaLinkListItem(TDMessage *message, TDMessageContent
 								isVideoNote:NO];
 }
 
-static TGMediaListItem *TGMediaVoiceListItem(TDMessage *message, TDMessageContent *content) {
+static TGMediaEntry *TGMediaVoiceListItem(TDMessage *message, TDMessageContent *content) {
 	BOOL isVideoNote = content.kind == TDMessageContentKindMessageVideoNote;
 	TDFile *file = nil;
 	int32_t duration = 0;
@@ -552,7 +552,7 @@ static TGMediaListItem *TGMediaVoiceListItem(TDMessage *message, TDMessageConten
 	if (!file)
 		return nil;
 	NSString *title = isVideoNote ? TGStr_Message_VideoMessage() : TGStr_Message_Audio();
-	return [TGMediaListItem itemWithMessage:message
+	return [TGMediaEntry itemWithMessage:message
 									  title:title
 									 detail:TGMediaFormatDuration(duration)
 										url:nil
@@ -563,13 +563,13 @@ static TGMediaListItem *TGMediaVoiceListItem(TDMessage *message, TDMessageConten
 								isVideoNote:isVideoNote];
 }
 
-TGMediaListItem *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope) {
+TGMediaEntry *TGMediaEntryFromMessage(NSDictionary *message, NSInteger scope) {
 	TDMessage *typed = TGMediaTypedMessage(message);
 	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
 	TDMessageContent *content = typed.content;
-	TGMediaListItem *item = nil;
+	TGMediaEntry *item = nil;
 	if (scope == TGMediaScopeFiles) {
 		if (content.kind != TDMessageContentKindMessageDocument)
 			return nil;

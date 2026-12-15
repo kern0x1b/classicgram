@@ -187,7 +187,7 @@
 	if (TGMediaScopeIsGrid(scope))
 		item = TGMediaItemFromMessage(raw);
 	else
-		item = TGMediaListItemFromMessage(raw, scope);
+		item = TGMediaEntryFromMessage(raw, scope);
 	if (!item)
 		return;
 
@@ -216,7 +216,7 @@
 	if (TGMediaScopeIsGrid(self.scope))
 		item = TGMediaItemFromMessage(message);
 	else
-		item = TGMediaListItemFromMessage(message, self.scope);
+		item = TGMediaEntryFromMessage(message, self.scope);
 	if (item)
 		[self.items replaceObjectAtIndex:(NSUInteger)index withObject:item];
 	else
@@ -250,7 +250,7 @@
 		if (TGMediaScopeIsGrid(scope))
 			item = TGMediaItemFromMessage(raw);
 		else
-			item = TGMediaListItemFromMessage(raw, scope);
+			item = TGMediaEntryFromMessage(raw, scope);
 		if (item) {
 			[self.items addObject:item];
 			added++;

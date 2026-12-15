@@ -45,13 +45,13 @@ UIImage *TGMediaMinithumbImage(TGMediaViewItem *item) {
 }
 
 - (void)openItemWithMessageId:(int64_t)messageId {
-	TGMediaListItem *item = [self itemWithMessageId:messageId];
+	TGMediaEntry *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self openItem:item];
 }
 
 - (void)showDetailsForItemWithMessageId:(int64_t)messageId {
-	TGMediaListItem *item = [self itemWithMessageId:messageId];
+	TGMediaEntry *item = [self itemWithMessageId:messageId];
 	if (item)
 		[self showDetailsForItem:item];
 }

@@ -141,7 +141,7 @@ static NSString *TGMediaItemMonth(TGMediaViewItem *item) {
 		return models;
 	}
 
-	for (TGMediaListItem *item in self.items) {
+	for (TGMediaEntry *item in self.items) {
 		NSString *detail = item.detail;
 		NSString *mime = item.mime;
 		if (self.scope == TGMediaScopeFiles && mime.length) {

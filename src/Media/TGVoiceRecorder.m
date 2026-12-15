@@ -155,7 +155,7 @@ static NSData *TGPackWaveform(NSArray *amplitudes) {
 		AVLinearPCMIsBigEndianKey : @NO,
 	};
 
-	err = nil;
+	NSError *err = nil;
 	NSURL *pcmURL = [NSURL fileURLWithPath:self.pcmPath];
 	self.recorder = [[AVAudioRecorder alloc] initWithURL:pcmURL settings:settings error:&err];
 	if (!self.recorder || err) {
