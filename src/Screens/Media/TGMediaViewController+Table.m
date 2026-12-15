@@ -7,7 +7,7 @@
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item) {
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item) {
 	NSData *bytes = TGMediaMinithumbForItem(item).data;
 	if (bytes.length == 0)
 		return nil;

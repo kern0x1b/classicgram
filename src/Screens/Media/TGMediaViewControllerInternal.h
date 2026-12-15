@@ -5,11 +5,12 @@
 #import "TGMediaGridCell.h"
 #import "TGMediaGridRowData.h"
 #import "TGMediaListItem.h"
+#import "TGMediaViewItem.h"
 #import "TGTableHostedViewData.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
 
-UIImage *TGMediaMinithumbImage(NSDictionary *item);
+UIImage *TGMediaMinithumbImage(TGMediaViewItem *item);
 
 @class TDMessage;
 @class TGClient;
@@ -28,13 +29,11 @@ CGFloat TGMediaStatusBarInset(void);
 
 UIImage *TGMediaPauseGlyph(CGSize size);
 CGFloat TGMediaFullScreenWidth(void);
-NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale);
-TDPhoto *TGMediaPhotoForItem(NSDictionary *item);
-NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale);
-NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
-	int32_t duration, NSString *fileType);
-TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item);
-NSDictionary *TGMediaItemFromMessage(NSDictionary *message);
+TDPhoto *TGMediaPhotoForItem(TGMediaViewItem *item);
+int32_t TGMediaPhotoFileIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
+NSString *TGMediaImageUniqueIdForItem(TGMediaViewItem *item, CGFloat width, CGFloat scale);
+TDMinithumbnail *TGMediaMinithumbForItem(TGMediaViewItem *item);
+TGMediaViewItem *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
 TDSearchMessagesFilter *TGMediaFilterForScope(NSInteger scope);
 BOOL TGMediaScopeIsGrid(NSInteger scope);

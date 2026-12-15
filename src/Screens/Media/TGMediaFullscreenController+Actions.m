@@ -42,14 +42,13 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)actionsTapped {
-	NSDictionary *item = [self currentItem];
+	TGMediaViewItem *item = [self currentItem];
 	if (!item)
 		return;
 
-	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
-	NSNumber *fileId = item[@"fullId"];
-	BOOL hasFile = [fileId isKindOfClass:[NSNumber class]] && [fileId longLongValue] > 0;
+	BOOL burns = item.burns;
+	BOOL hasMessage = self.chatId != 0 && item.message.identifier != 0;
+	BOOL hasFile = item.fullFileId > 0;
 
 	if (!hasMessage || burns) {
 		[self presentActionsSheetWithItem:item canForward:NO canSave:YES hasFile:hasFile];
@@ -57,7 +56,7 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 	}
 
 	int64_t chatId = self.chatId;
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	int64_t messageId = item.message.identifier;
 	__weak typeof(self) weakSelf = self;
 	[TGMessageService messagePropertiesWithChatId:chatId
 									 messageId:messageId
@@ -66,9 +65,9 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
-										 NSDictionary *stillItem = [strongSelf currentItem];
+										 TGMediaViewItem *stillItem = [strongSelf currentItem];
 										 if (
-											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
+											 stillItem.message.identifier != messageId)
 											 return;
 										 BOOL canForward = !error &&
 											 properties.canBeForwarded;
@@ -79,9 +78,9 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 								 }];
 }
 
-- (void)presentActionsSheetWithItem:(NSDictionary *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile {
-	BOOL burns = [item[@"burns"] boolValue];
-	BOOL hasMessage = self.chatId != 0 && ((TDMessage *)item[@"message"]).identifier != 0;
+- (void)presentActionsSheetWithItem:(TGMediaViewItem *)item canForward:(BOOL)canForward canSave:(BOOL)canSave hasFile:(BOOL)hasFile {
+	BOOL burns = item.burns;
+	BOOL hasMessage = self.chatId != 0 && item.message.identifier != 0;
 
 	NSMutableArray *actions = [NSMutableArray array];
 	if (hasMessage && !burns && canForward)
@@ -131,11 +130,11 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)deleteTapped {
-	NSDictionary *item = [self currentItem];
+	TGMediaViewItem *item = [self currentItem];
 	if (!item)
 		return;
 	int64_t chatId = self.chatId;
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	int64_t messageId = item.message.identifier;
 	if (chatId == 0 || messageId == 0)
 		return;
 
@@ -147,9 +146,9 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatId != chatId)
 											 return;
-										 NSDictionary *stillItem = [strongSelf currentItem];
+										 TGMediaViewItem *stillItem = [strongSelf currentItem];
 										 if (
-											 ((TDMessage *)stillItem[@"message"]).identifier != messageId)
+											 stillItem.message.identifier != messageId)
 											 return;
 										 BOOL canDeleteForEveryone = !error &&
 											 properties.canBeDeletedForAllUsers;
@@ -158,11 +157,11 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 								 }];
 }
 
-- (void)presentDeleteSheetForItem:(NSDictionary *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone {
+- (void)presentDeleteSheetForItem:(TGMediaViewItem *)item canDeleteForEveryone:(BOOL)canDeleteForEveryone {
 	BOOL secret = [TGContactsService isSecretChat:self.chatId];
 	BOOL offerForEveryone = !secret && canDeleteForEveryone;
 
-	NSString *singleTitle = [item[@"isVideo"] boolValue]
+	NSString *singleTitle = item.isVideo
 		? TGStr_Preview_DeleteVideo()
 		: TGStr_Preview_DeletePhoto();
 
@@ -235,14 +234,13 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)lookupStickerForCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:[NSNumber class]] || [fileId longLongValue] <= 0)
+	TGMediaViewItem *item = [self currentItem];
+	if (item.fullFileId <= 0)
 		return;
 
 	[_spinner startAnimating];
 	__weak typeof(self) weakSelf = self;
-	[TGStickerCatalogService attachedStickerSetsForFileId:[fileId longLongValue] completion:^(TDStickerSets *result, TDError *error) {
+	[TGStickerCatalogService attachedStickerSetsForFileId:item.fullFileId completion:^(TDStickerSets *result, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -285,8 +283,8 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)showCurrentItemInChat {
-	NSDictionary *item = [self currentItem];
-	int64_t messageId = ((TDMessage *)item[@"message"]).identifier;
+	TGMediaViewItem *item = [self currentItem];
+	int64_t messageId = item.message.identifier;
 	if (messageId == 0 || !self.onShowInChat)
 		return;
 
@@ -297,19 +295,18 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)saveCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *fileId = item[@"fullId"];
-	if (![fileId isKindOfClass:NSNumber.class] || [fileId longLongValue] <= 0)
+	TGMediaViewItem *item = [self currentItem];
+	if (item.fullFileId <= 0)
 		return;
 
-	BOOL isVideo = [item[@"isVideo"] boolValue];
+	BOOL isVideo = item.isVideo;
 	[_spinner startAnimating];
 	_playButton.enabled = NO;
 	_busyPageIndex = _currentIndex;
 
 	NSInteger requestedIndex = _currentIndex;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+	[TGFileDownloadService downloadFile:item.fullFileId completion:^(NSString *path) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -358,8 +355,8 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)forwardCurrentItem {
-	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	TGMediaViewItem *item = [self currentItem];
+	NSNumber *messageId = @(item.message.identifier);
 	if ([messageId longLongValue] == 0)
 		return;
 
@@ -409,8 +406,8 @@ typedef NS_ENUM(NSInteger, TGMediaFullscreenAction) {
 }
 
 - (void)deleteCurrentItemForEveryone:(BOOL)forEveryone {
-	NSDictionary *item = [self currentItem];
-	NSNumber *messageId = @(((TDMessage *)item[@"message"]).identifier);
+	TGMediaViewItem *item = [self currentItem];
+	NSNumber *messageId = @(item.message.identifier);
 	if ([messageId longLongValue] == 0)
 		return;
 

@@ -9,8 +9,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-static NSString *TGMediaItemMonth(NSDictionary *item) {
-	return TGMediaMonthForDate(((TDMessage *)item[@"message"]).date);
+static NSString *TGMediaItemMonth(TGMediaViewItem *item) {
+	return TGMediaMonthForDate(item.message.date);
 }
 
 @interface TGMediaViewController () <TGMediaListHandler>
@@ -125,10 +125,10 @@ static NSString *TGMediaItemMonth(NSDictionary *item) {
 				data.baseIndex = base;
 				data.recycler = self.recycler;
 				data.gridDelegate = self;
-				data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+				data.instantThumbnailProvider = ^UIImage *(TGMediaViewItem *item) {
 					return TGMediaMinithumbImage(item);
 				};
-				int64_t messageId = ((TDMessage *)self.items[base][@"message"]).identifier;
+				int64_t messageId = ((TGMediaViewItem *)self.items[base]).message.identifier;
 				TGMediaRowModel *model = [[TGMediaRowModel alloc] init];
 				model.messageId = messageId;
 				model.sectionTitle = month;

@@ -339,14 +339,14 @@ static const NSTimeInterval kBurnCountdownTick = 1.0;
 	[_pagingView.panGestureRecognizer requireGestureRecognizerToFail:pan];
 }
 
-- (void)updateBurnCountdownForItem:(NSDictionary *)item {
+- (void)updateBurnCountdownForItem:(TGMediaViewItem *)item {
 	[self stopBurnCountdown];
 
-	NSInteger timer = [item[@"destructTimer"] integerValue];
+	NSInteger timer = item.destructTimer;
 	if (timer <= 0)
 		return;
 
-	NSTimeInterval alreadyTicking = [item[@"destructIn"] doubleValue];
+	NSTimeInterval alreadyTicking = item.destructIn;
 	_burnSecondsRemaining = alreadyTicking > 0 ? (NSInteger)ceil(alreadyTicking) : timer;
 	if (_burnSecondsRemaining <= 0)
 		return;
@@ -420,24 +420,22 @@ static const NSTimeInterval kBurnCountdownTick = 1.0;
 
 	_counterLabel.text = TGStr_Items_NOfM((long)(_currentIndex + 1), (unsigned long)_items.count);
 
-	NSDictionary *item = _items[_currentIndex];
+	TGMediaViewItem *item = _items[_currentIndex];
 	[self updateBurnCountdownForItem:item];
-	NSString *caption = item[@"caption"];
-	NSString *author = item[@"author"];
-	_captionLabel.text = [caption isKindOfClass:NSString.class] ? caption : nil;
-	_authorLabel.text = [author isKindOfClass:NSString.class] ? author : nil;
-	_dateLabel.text = TGMediaDayForDate(((TDMessage *)item[@"message"]).date);
+	_captionLabel.text = item.caption.length ? item.caption : nil;
+	_authorLabel.text = item.author.length ? item.author : nil;
+	_dateLabel.text = TGMediaDayForDate(item.message.date);
 	_dateLabel.frame = CGRectMake(_dateLabel.frame.origin.x,
 		_authorLabel.text.length > 0 ? 23.0f : 14.0f,
 		_dateLabel.frame.size.width, _dateLabel.frame.size.height);
 	[self layoutCaptionPanel];
 
-	BOOL isVideo = [item[@"isVideo"] boolValue];
+	BOOL isVideo = item.isVideo;
 	_playButton.hidden = !isVideo;
 	_authorLabel.alpha = isVideo ? 0.0f : 1.0f;
 	_dateLabel.alpha = isVideo ? 0.0f : 1.0f;
 	_captionPanel.alpha = (isVideo || _chromeHidden) ? 0.0f : 1.0f;
-	_deleteButton.hidden = (self.chatId == 0 || ((TDMessage *)item[@"message"]).identifier == 0);
+	_deleteButton.hidden = (self.chatId == 0 || item.message.identifier == 0);
 
 	[self updateLoadingChrome];
 }
@@ -449,7 +447,7 @@ static const NSTimeInterval kBurnCountdownTick = 1.0;
 											withAnimation:UIStatusBarAnimationFade];
 	if (!hidden)
 		[self layoutTopBar];
-	CGFloat captionAlpha = [[self currentItem][@"isVideo"] boolValue] ? 0.0f : alpha;
+	CGFloat captionAlpha = [self currentItem].isVideo ? 0.0f : alpha;
 	if (animated) {
 		[UIView animateWithDuration:(hidden ? 0.3 : 0.15) animations:^{
 			self.topBar.alpha = alpha;

@@ -1,10 +1,11 @@
 #import <Foundation/Foundation.h>
+#import "TGMediaItemRecord.h"
 
 @class TDMessage;
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface TGMediaListItem : NSObject
+@interface TGMediaListItem : NSObject <TGMediaItemRecord>
 
 @property (nonatomic, readonly, strong) TDMessage *message;
 @property (nonatomic, readonly, copy) NSString *title;

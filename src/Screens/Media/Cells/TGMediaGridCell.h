@@ -3,6 +3,7 @@
 
 @class TGViewRecycler;
 @class TGMediaGridCell;
+@class TGMediaViewItem;
 
 @protocol TGMediaGridCellDelegate <NSObject>
 - (void)gridCell:(TGMediaGridCell *)cell tappedItemAtIndex:(NSInteger)index;
@@ -16,7 +17,7 @@
 @property (nonatomic, assign) NSInteger baseIndex;
 @property (nonatomic, strong) NSMutableArray *tiles;
 
-@property (nonatomic, copy) UIImage * (^instantThumbnailProvider)(NSDictionary *item);
+@property (nonatomic, copy) UIImage * (^instantThumbnailProvider)(TGMediaViewItem *item);
 
 - (void)configureWithItems:(NSArray *)items baseIndex:(NSInteger)baseIndex;
 - (void)releaseTiles;
