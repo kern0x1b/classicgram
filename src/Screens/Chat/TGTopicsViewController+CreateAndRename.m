@@ -2,6 +2,8 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGForumTopicService.h"
+#import "TGActionSheet.h"
+#import "TGAlertView.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"

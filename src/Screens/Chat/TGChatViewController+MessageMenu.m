@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGAssetPicker.h"

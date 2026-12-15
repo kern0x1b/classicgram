@@ -1,6 +1,7 @@
 #import "TGChatViewControllerInternal.h"
 
 @interface TGChatViewController (Playback) <TGExternalPlayback>
+- (void)externalPlaybackNext;
 - (void)musicPlayerStateChanged;
 - (void)musicPlayerProgressed;
 - (void)audioTagsArrived:(TGAudioMetadataChangedPayload *)payload;

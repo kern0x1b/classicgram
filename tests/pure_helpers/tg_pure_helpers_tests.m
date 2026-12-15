@@ -1,6 +1,6 @@
 #import "tg_pure_helpers_tests.h"
 #import "../../src/Screens/Media/TGPlayerClock.h"
-#import "../../src/Screens/Chat/TGLiveLocationFix.h"
+#import "../../src/Services/TGLiveLocationFix.h"
 #import "../../src/Screens/Chat/TGDiceEmoji.h"
 #import "../../src/Theme/TGThemeGeometry.h"
 #import "../../src/Screens/Settings/TGWebBrowserExceptionURL.h"

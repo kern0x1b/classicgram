@@ -119,10 +119,6 @@ static void TGVoipMarkPrimarySocket(int fd) {
 
 @end
 
-@interface TGBackgroundSession ()
-@property (nonatomic, readonly) BOOL launchedIntoBackground;
-@end
-
 @implementation TGBackgroundSession {
 	time_t _lastReceive;
 }

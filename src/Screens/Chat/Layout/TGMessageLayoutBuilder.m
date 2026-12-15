@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageLayout.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGMessageLayout+Construction.h"
@@ -241,7 +242,7 @@ CGFloat TGMessageLayoutMaxBubbleWidthFor(TGMessageBubbleWidthInputs inputs, TGCh
 
 	CGFloat table = context.tableWidth;
 	if (table > 1)
-		w = MIN(w, table - TGMessageLayoutStampGutterWidth(inputs.viewCountText, inputs.stampText, inputs.outgoing));
+		w = MIN(w, table - TGMessageLayoutStampGutterWidth(inputs.viewCountText, inputs.stampText, inputs.outgoing, context));
 
 	return MAX(w, kMessageLayoutBubbleMinW);
 }
@@ -302,8 +303,8 @@ TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item
 	return block;
 }
 
-CGFloat TGMessageLayoutReactionsBlockHeight(TGMessageItem *item, BOOL sitsOnWallpaper) {
-	return TGMessageLayoutReactionBlock(item, 0, 0, 0, NO, sitsOnWallpaper).height;
+CGFloat TGMessageLayoutReactionsBlockHeight(TGMessageItem *item, TGChatLayoutContext *context, BOOL sitsOnWallpaper) {
+	return TGMessageLayoutReactionBlock(item, context, 0, 0, 0, NO, sitsOnWallpaper).height;
 }
 
 TGMessageLayoutReactionGeometry TGMessageLayoutCommentsBlock(TGMessageItem *item,
@@ -329,22 +330,24 @@ CGFloat TGMessageLayoutCommentsBlockHeight(TGMessageItem *item) {
 }
 
 CGFloat TGMessageLayoutBubbleBottomPad(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	BOOL sitsOnWallpaper,
 	CGFloat otherwise) {
-	CGFloat footer = TGMessageLayoutReactionsBlockHeight(item, sitsOnWallpaper) +
+	CGFloat footer = TGMessageLayoutReactionsBlockHeight(item, context, sitsOnWallpaper) +
 		TGMessageLayoutCommentsBlockHeight(item);
 	return footer > 0 ? 0 : otherwise;
 }
 
-CGFloat TGMessageLayoutBareBoxTailHeight(TGMessageItem *item, BOOL sitsOnWallpaper) {
-	CGFloat block = TGMessageLayoutReactionsBlockHeight(item, sitsOnWallpaper);
+CGFloat TGMessageLayoutBareBoxTailHeight(TGMessageItem *item, TGChatLayoutContext *context, BOOL sitsOnWallpaper) {
+	CGFloat block = TGMessageLayoutReactionsBlockHeight(item, context, sitsOnWallpaper);
 	return block > 0 ? block : kBareStampBand;
 }
 
 CGFloat TGMessageLayoutBareStampBoxHeight(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	CGFloat artSide,
 	BOOL sitsOnWallpaper) {
-	return artSide + (TGMessageLayoutReactionsBlockHeight(item, sitsOnWallpaper) > 0 ? 0 : kBareStampBand);
+	return artSide + (TGMessageLayoutReactionsBlockHeight(item, context, sitsOnWallpaper) > 0 ? 0 : kBareStampBand);
 }
 
 CGSize TGMessageLayoutLinkPreviewSize(TGMessageItem *item, TGChatLayoutContext *context) {
@@ -408,7 +411,7 @@ CGFloat TGMessageLayoutFootDecorationHeight(TGMessageItem *item,
 	if (previewH > 0)
 		h += previewH + 6;
 	h += TGMessageLayoutSignatureBlockHeight(item);
-	h += TGMessageLayoutReactionsBlockHeight(item, sitsOnWallpaper);
+	h += TGMessageLayoutReactionsBlockHeight(item, context, sitsOnWallpaper);
 	h += TGMessageLayoutCommentsBlockHeight(item);
 	return h;
 }

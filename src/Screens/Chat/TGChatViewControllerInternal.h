@@ -68,7 +68,7 @@ UIColor *TGSenderColour(int64_t userId);
 @class TGInlineQueryResultsViewController;
 @class TGInlineResultItem;
 @class TDCallbackQueryAnswer;
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
 
 extern const CGFloat kRoundNoteRimInset;
@@ -113,6 +113,8 @@ extern const NSInteger kHistoryPageLimit;
 	UIDocumentInteractionControllerDelegate,
 	TGVoiceRecorderDelegate> {
 	NSInteger _pressedRow;
+	NSArray<TGMessagePresentation *> *_messages;
+	NSMutableDictionary *_stableMessageEntries;
 }
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, assign) CGFloat laidOutWidth;

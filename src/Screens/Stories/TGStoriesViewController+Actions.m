@@ -1,6 +1,7 @@
 #import "TGStoriesViewController.h"
 #import "TGStoryMenuViewController.h"
 #import "TGFriendlyError.h"
+#import "TGStoryArea.h"
 #import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

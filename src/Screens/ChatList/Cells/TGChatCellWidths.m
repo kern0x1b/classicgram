@@ -2,7 +2,6 @@
 #import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGDiskCache.h"
-#import "TGLaunchTiming.h"
 #import <CommonCrypto/CommonDigest.h>
 
 static NSString *const TGChatCellWidthsKeyPrefix = @"v2|";

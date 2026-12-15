@@ -31,7 +31,7 @@ NSString *TGReactionEmojiOf(TDReactionType *type, TGReactionEmojiLookup lookup) 
 			NSString *known = key && lookup ? lookup(key) : nil;
 			return known.length ? known : TGReactionPlaceholder;
 		}
-		case TDReactionTypeKindReactionTypeUnknown:
+		case TDReactionTypeKindUnknown:
 			return TGReactionPlaceholder;
 	}
 }

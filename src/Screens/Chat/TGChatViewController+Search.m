@@ -1,5 +1,6 @@
 #import "TDLib.h"
 #import "TGMessageLayoutBuilder.h"
+#import "TGEmojiLabel.h"
 #import "TGSearchDebounce.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"

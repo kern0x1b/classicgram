@@ -1,5 +1,6 @@
 #import "TGSavedMessagesDataSourceInternal.h"
 #import "TGSavedMessagesModels.h"
+#import "TGSavedMessagesViewController.h"
 
 #import "TGClient.h"
 #import "TGClient+Notifications.h"

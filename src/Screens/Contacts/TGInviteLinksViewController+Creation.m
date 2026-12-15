@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 
 @implementation TGInviteLinksViewController (Creation)

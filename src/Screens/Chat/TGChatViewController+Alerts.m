@@ -179,10 +179,28 @@
 
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
-	[TGChatManagementService joinChatByInviteLink:invite completion:^(TDChatJoinResult *result, TDError *error) {
+	[TGChatManagementService joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (joinedChatId) {
+			[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
+			return;
+		}
+		if (requestSent) {
+			[strongSelf showAlertTitle:TGStr_Alert_Title_RequestSent() message:nil];
+			return;
+		}
+		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
+			[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
+					   message:TGStr_Chat_VerificationRequiredMessage()];
+			return;
+		}
+		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
+			[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
+					   message:TGStr_Chat_VerificationDeclinedMessage()];
+			return;
+		}
 		if (error) {
 			if ([error.message isEqualToString:@"CHANNELS_TOO_MUCH"]) {
 				strongSelf.pendingInviteLink = invite;
@@ -192,31 +210,7 @@
 			[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		switch (result.kind) {
-			case TDChatJoinResultKindChatJoinResultRequestSent:
-				[strongSelf showAlertTitle:TGStr_Alert_Title_RequestSent() message:nil];
-				return;
-			case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
-				[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
-						   message:TGStr_Chat_VerificationRequiredMessage()];
-				return;
-			case TDChatJoinResultKindChatJoinResultDeclined:
-				[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
-						   message:TGStr_Chat_VerificationDeclinedMessage()];
-				return;
-			case TDChatJoinResultKindChatJoinResultSuccess: {
-				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
-				if (!joinedChatId) {
-					[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
-					return;
-				}
-				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
-				return;
-			}
-			case TDChatJoinResultKindUnknown:
-				[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
-				return;
-		}
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
 	}];
 }
 

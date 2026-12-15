@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TGClient+Stories.h", "TGStoryAudience.h"},
         "chats",
         "loadActiveStoriesArchived:completion:",
         "hiddenStoryPostersWithCompletion:",

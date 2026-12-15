@@ -19,6 +19,8 @@
 - (CGSize)imageSizeFor:(TGMessagePresentation *)m;
 - (CGFloat)decodeLimitFor:(TGMessagePresentation *)m;
 - (BOOL)messageIsSticker:(TGMessagePresentation *)m;
+- (BOOL)animatedEmojiWithoutSticker:(TGMessagePresentation *)m;
+- (UIImage *)minithumbnailImageFor:(TGMessagePresentation *)m;
 - (void)warmMinithumbnailsFor:(NSArray *)messages;
 
 @end

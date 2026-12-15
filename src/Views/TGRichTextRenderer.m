@@ -1,6 +1,7 @@
 #import "TGRichTextRenderer.h"
 #import "TGRichText.h"
 #import "TGEmoji.h"
+#import "TGEmojiSubstitution.h"
 
 static const CGFloat kBlockBarWidth = 3.0f;
 static const CGFloat kBlockRadius = 4.0f;

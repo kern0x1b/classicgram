@@ -1,12 +1,12 @@
 #import "TGQRCodeViewController.h"
-#import "TGQRCodeContent.h"
+#import "TGQrCodeContent.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGResendCountdown.h"
 
 static const NSTimeInterval kCopiedTitleSeconds = 1.2;
 
-@interface TGQRCodeViewController () <TGQRCodeBridge>
+@interface TGQRCodeViewController () <TGQrCodeBridge>
 @property (nonatomic, copy) NSString *link;
 @property (nonatomic, copy) NSString *caption;
 @property (nonatomic, assign) NSInteger expiresIn;
@@ -38,8 +38,8 @@ static const NSTimeInterval kCopiedTitleSeconds = 1.2;
 	return self;
 }
 
-- (TGQRCodeContent *)content {
-	TGQRCodeContent *content = [[TGQRCodeContent alloc] init];
+- (TGQrCodeContent *)content {
+	TGQrCodeContent *content = [[TGQrCodeContent alloc] init];
 	content.caption = self.caption;
 	content.link = self.link;
 	content.hasLink = self.link.length > 0;

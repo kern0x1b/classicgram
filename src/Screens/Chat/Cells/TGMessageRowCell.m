@@ -1,4 +1,5 @@
 #import "TGMessageRowCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGMessageLayoutBuilder.h"
@@ -24,12 +25,6 @@
 @end
 
 @interface TGMessageRowCell ()
-@property (nonatomic, strong, readonly) UIView *dayPlate;
-@property (nonatomic, strong, readonly) UIView *unreadStrip;
-@property (nonatomic, strong, readonly) UIView *unreadTopLine;
-@property (nonatomic, strong, readonly) UIView *unreadBottomLine;
-@property (nonatomic, strong, readonly) UILabel *unreadLabel;
-@property (nonatomic, strong, readonly) UIImageView *unreadArrow;
 @property (nonatomic, assign, readonly) int64_t appliedMessageId;
 @end
 

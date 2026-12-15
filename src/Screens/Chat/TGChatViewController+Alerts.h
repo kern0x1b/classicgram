@@ -1,6 +1,13 @@
 #import "TGChatViewControllerInternal.h"
 
+@class TGAlertView;
+
 @interface TGChatViewController (Alerts)
+- (void)handleAllowBotAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
+- (void)handleBotPasswordAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
+- (void)handleBotRequestLocationAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
+- (void)handleBotRequestPhoneAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
+- (void)handleVenueTitleAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
 - (void)presentQuoteOutdatedAlertForMessageIds:(NSArray *)messageIds;
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite;
 - (void)startPendingBotLink:(NSString *)link anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;

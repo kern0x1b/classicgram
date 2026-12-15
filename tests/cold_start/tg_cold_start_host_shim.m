@@ -1,5 +1,5 @@
 #import "tg_cold_start_host_shim.h"
-#import "TGLaunchTiming.h"
+#import "TGOpenTiming.h"
 #import "UIKit.h"
 #import <math.h>
 

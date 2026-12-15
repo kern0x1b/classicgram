@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TGAutoDownloadSettings.h", "TGArchiveChatListSettings.h", "TGAuthState.h", "TGClient.h"},
         "addSavedNotificationSoundAtPath:completion:",
         "authState",
         "available",

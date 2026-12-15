@@ -1,4 +1,5 @@
 #import "TGReactionPickerView.h"
+#import "TGEmojiLabel.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionChipView.h"
 #import "TGReactionListViewController.h"

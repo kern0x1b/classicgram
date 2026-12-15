@@ -4,7 +4,6 @@ typedef void (^TGOpenTimingFrameCapture)(NSString *name);
 void TGOpenTimingSetFrameCapture(TGOpenTimingFrameCapture capture);
 
 unsigned long long TGResidentBytes(void);
-unsigned long long TGResidentPeakBytes(void);
 double TGProcessCPUSeconds(void);
 
 void TGNoteImageReady(NSTimeInterval when);

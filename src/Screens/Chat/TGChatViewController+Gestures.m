@@ -23,6 +23,8 @@
 #import "TGTextSelectionOverlay.h"
 #import "TGQuotePickerViewController.h"
 #import "TGAlertView.h"
+#import "TGMessagePreview.h"
+#import "TGEmojiLabel.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGAssetPicker.h"

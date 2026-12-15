@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TGEmojiLabel.h"
 #import "TGNotificationCatalog.h"
 #import "TDError.h"
 #import "TDLib.h"

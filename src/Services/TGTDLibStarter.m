@@ -1,6 +1,6 @@
 #import "TGTDLibStarter.h"
 #import "TGLaunchSafety.h"
-#import "TGLaunchTiming.h"
+#import "TGOpenTiming.h"
 #import "TGNotificationCatalog.h"
 #import "TGSettingsService.h"
 

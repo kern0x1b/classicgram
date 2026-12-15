@@ -80,7 +80,7 @@ static const CGFloat kInlineResultImageHeight = 44.0f;
 					return;
 				[[TGInlineResultImageSource thumbnails] setObject:image forKey:thumbId];
 				strongSelf.image = image;
-				[[NSNotificationCenter defaultCenter] postNotificationName:UGTableRowImageSourceDidChangeNotification object:strongSelf];
+				[[NSNotificationCenter defaultCenter] postNotificationName:TGTableRowImageSourceDidChangeNotification object:strongSelf];
 			});
 		});
 	}];

@@ -4,6 +4,7 @@
 #import "TGFlavorHooks.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 #import "TGNewContactViewController.h"
 #import "TGNewGroupMembersViewController.h"
 #import "TGProfileViewController.h"

@@ -1,5 +1,5 @@
 #import <UIKit/UIKit.h>
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 #import "TGTableSlot.h"
 
 @interface TGReactionListCell : UITableViewCell <TGTableSlotCell>

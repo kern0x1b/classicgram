@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
@@ -25,7 +26,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, context, afterRow, width, kMessageLayoutPadH, NO, NO);
-	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV);
+	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV);
 	CGFloat bubbleH = kMessageLayoutPadV + bottomPad + senderH + fwd + ceil(contentSize.height) +
 		reactions.height;
 

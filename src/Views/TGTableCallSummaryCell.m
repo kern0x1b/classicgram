@@ -1,4 +1,5 @@
 #import "TGTableCallSummaryCell.h"
+#import "TGEmojiLabel.h"
 
 #import "TGEmoji.h"
 #import "TGLocalization.h"

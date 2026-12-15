@@ -1,5 +1,7 @@
 #import "TGChatViewControllerInternal.h"
 
+@class TGAlertView;
+
 @interface TGChatViewController (Wallpaper)
 - (void)loadChatWallpaper;
 - (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;

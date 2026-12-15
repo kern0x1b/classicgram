@@ -1,4 +1,6 @@
 #import "TGClient+ChatManagement.h"
+#import "TGEmojiLabel.h"
+#import "TGMessagePreview.h"
 #import "TGTDLibErrorCodes.h"
 #import "TGClient+Private.h"
 #import "TGMessageService.h"

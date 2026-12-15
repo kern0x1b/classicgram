@@ -110,17 +110,19 @@ TGMessageLayoutReactionGeometry TGMessageLayoutReactionBlock(TGMessageItem *item
 	CGFloat inset,
 	BOOL rightAligned,
 	BOOL sitsOnWallpaper);
-CGFloat TGMessageLayoutReactionsBlockHeight(TGMessageItem *item, BOOL sitsOnWallpaper);
+CGFloat TGMessageLayoutReactionsBlockHeight(TGMessageItem *item, TGChatLayoutContext *context, BOOL sitsOnWallpaper);
 TGMessageLayoutReactionGeometry TGMessageLayoutCommentsBlock(TGMessageItem *item,
 	CGFloat contentBottom,
 	CGFloat boxWidth,
 	CGFloat inset);
 CGFloat TGMessageLayoutCommentsBlockHeight(TGMessageItem *item);
 CGFloat TGMessageLayoutBubbleBottomPad(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	BOOL sitsOnWallpaper,
 	CGFloat otherwise);
-CGFloat TGMessageLayoutBareBoxTailHeight(TGMessageItem *item, BOOL sitsOnWallpaper);
+CGFloat TGMessageLayoutBareBoxTailHeight(TGMessageItem *item, TGChatLayoutContext *context, BOOL sitsOnWallpaper);
 CGFloat TGMessageLayoutBareStampBoxHeight(TGMessageItem *item,
+	TGChatLayoutContext *context,
 	CGFloat artSide,
 	BOOL sitsOnWallpaper);
 

@@ -1,5 +1,5 @@
 #import "tg_live_location_message_id_remap_tests.h"
-#import "../../src/Screens/Chat/TGLiveLocationMessageIdRemap.h"
+#import "../../src/Services/TGLiveLocationMessageIdRemap.h"
 
 TGTestOutcome TGLiveLocationMessageIdRemapTestTrackedMessagePromotedToServerId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;

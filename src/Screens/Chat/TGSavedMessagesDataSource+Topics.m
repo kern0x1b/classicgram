@@ -10,6 +10,7 @@
 #import "TGLocalization.h"
 #import "TGPopupMenu.h"
 #import "TGSavedMessagesText.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGSingleLinePreview.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"

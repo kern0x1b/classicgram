@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+TDSenders.h"

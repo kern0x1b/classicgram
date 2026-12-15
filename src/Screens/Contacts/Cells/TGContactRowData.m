@@ -1,5 +1,6 @@
 #import "TGContactRowData.h"
 #import "TGContactRowCell.h"
+#import "TGEmojiLabel.h"
 
 @implementation TGContactRowData
 

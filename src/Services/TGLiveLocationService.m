@@ -2,7 +2,6 @@
 #import "TGLiveLocationFix.h"
 #import "TGLiveLocationMessageIdRemap.h"
 #import "TGLiveLocationRehydration.h"
-#import "TGLazyFramework.h"
 #import "TGMessagePresentation.h"
 #import "TGMessageService.h"
 #import "TGNotificationCatalog.h"

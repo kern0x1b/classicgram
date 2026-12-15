@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TDLib.h"
+#import "TGEmojiLabel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatRowText.h"
 #import "TGMessageRowCell.h"

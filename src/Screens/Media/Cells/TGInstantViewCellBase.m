@@ -1,4 +1,5 @@
 #import "TGInstantViewCellBase.h"
+#import "TGEmojiLabel.h"
 #import "TGInstantViewItem.h"
 #import "TGEmoji.h"
 #import "TGTheme.h"

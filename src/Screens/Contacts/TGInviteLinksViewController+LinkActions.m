@@ -2,6 +2,7 @@
 #import "TGChatManagementService.h"
 #import "TGQRCodeViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
+#import "TGInviteLinksFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"

@@ -1,4 +1,5 @@
 #import "TGSearchMessageCell.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGSearchRowMetrics.h"
 #import "TGSearchResultItem.h"

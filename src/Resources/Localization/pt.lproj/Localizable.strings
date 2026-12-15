@@ -4199,3 +4199,5 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "ChatEvents.RemovedTheCustomEmojiStickerSet" = "%@ removed the custom emoji sticker set";
 "ChatEvents.RemovedTheEmojiStatus" = "%@ removed the emoji status";
 "ChatEvents.UnmutedInTheVoiceChat" = "%@ unmuted %@ in the voice chat";
+"Settings.Error.NotificationsLoadTitle" = "Notifications Could Not Load";
+"Toast.CouldNotLoadBusinessSettings" = "Could not read your business settings";

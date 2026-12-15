@@ -1,6 +1,8 @@
 #import "TGBubbleCellBase.h"
 #import "TGPollOptionRowView.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGPollBubbleCell : TGBubbleCellBase
 
 @property (nonatomic, strong, readonly) TGEmojiLabel *body;

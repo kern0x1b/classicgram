@@ -3,6 +3,7 @@
 #import "TGInlineQueryResultsModels.h"
 #import "TGInlineResultItem.h"
 #import "TGInlineResultImageSource.h"
+#import "TGTableScreen.h"
 
 static const NSUInteger kInlineQueryMaxVisibleRows = 4;
 
@@ -30,7 +31,7 @@ static const NSUInteger kInlineQueryMaxVisibleRows = 4;
 
 - (CGFloat)heightForResultCount:(NSUInteger)count {
 	CGFloat rowHeight = self.screen.fidelity.rowHeight;
-	if (rowHeight == UGTableFidelityUIKit)
+	if (rowHeight == TGTableFidelityUIKit)
 		rowHeight = self.tableView.rowHeight;
 	NSInteger visible = MIN((NSInteger)count, (NSInteger)kInlineQueryMaxVisibleRows);
 	if (visible == 0)

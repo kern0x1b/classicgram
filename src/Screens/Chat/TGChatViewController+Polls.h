@@ -1,5 +1,7 @@
 #import "TGChatViewControllerInternal.h"
 
+@class TGAlertView;
+
 @interface TGChatViewController (Polls)
 - (void)handlePollAddOptionAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;
 - (void)showPollComposer;

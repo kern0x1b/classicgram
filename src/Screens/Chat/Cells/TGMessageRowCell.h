@@ -3,7 +3,7 @@
 
 @class TGMessageItem;
 @class TGMessageLayout;
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
 @interface TGMessageRowCell : UITableViewCell
 

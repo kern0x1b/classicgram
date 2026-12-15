@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
@@ -28,7 +29,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	CGFloat boxX = outgoing ? (context.tableWidth - boxW - 8 - avatarShift) : (8 + avatarShift);
 	CGFloat glyphX = outgoing ? (boxW - glyph.width) : 0;
 
-	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, YES);
+	CGFloat tailH = TGMessageLayoutBareBoxTailHeight(item, context, YES);
 	CGFloat boxH = senderH + glyph.height + tailH;
 
 	computed.messageHeight = boxH + 3;
@@ -58,6 +59,6 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + glyphX, senderH, glyph.width,
-		TGMessageLayoutBareStampBoxHeight(item, glyph.height, YES));
+		TGMessageLayoutBareStampBoxHeight(item, context, glyph.height, YES));
 	return TGMessageLayoutWithBesideStamp(computed, item, context, stampBox, outgoing);
 }

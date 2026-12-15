@@ -41,6 +41,7 @@ extern NSString *const TGThemeChangedNotification;
 - (UIColor *)barColour;
 - (UIColor *)barTitleColour;
 - (UIColor *)barTitleShadowColour;
+- (UIColor *)barButtonTitleShadowColour;
 - (UIColor *)accentColour;
 - (UIColor *)chatBackgroundColour;
 - (UIColor *)bubbleMineColour;

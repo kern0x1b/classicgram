@@ -2441,6 +2441,7 @@ Settings.Error.DataSaverTitle
 Settings.Error.FolderTagsTitle
 Settings.Error.LinksTitle
 Settings.Error.NotificationExceptionTitle
+Settings.Error.NotificationsLoadTitle
 Settings.Error.NotificationsTitle
 Settings.Error.PersonalChatsTitle
 Settings.Error.PinTitle
@@ -2884,6 +2885,7 @@ Toast.CouldNotForwardMessages
 Toast.CouldNotForwardToChatFormat
 Toast.CouldNotHideStories
 Toast.CouldNotJumpToMessage
+Toast.CouldNotLoadBusinessSettings
 Toast.CouldNotModerateReactions
 Toast.CouldNotMuteAllChats
 Toast.CouldNotMuteChat

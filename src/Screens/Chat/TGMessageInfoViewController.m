@@ -655,10 +655,6 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 @property (nonatomic, assign) NSInteger votersGeneration;
 @end
 
-@interface TGPollOptionVotersViewController ()
-@property (nonatomic, copy) NSString *optionTitle;
-@end
-
 @implementation TGPollOptionVotersViewController
 
 - (instancetype)init {

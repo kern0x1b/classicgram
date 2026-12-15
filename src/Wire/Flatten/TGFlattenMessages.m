@@ -1,6 +1,7 @@
 #import "TGFlattenMessages.h"
 #import "TGDecodeFault.h"
 #import "TDObject+Decode.h"
+#import "TGMessagesDerivation.h"
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

@@ -11,12 +11,6 @@
 
 @end
 
-@interface TGPollOptionRowView ()
-@property (nonatomic, strong, readonly) UIView *fillBar;
-@property (nonatomic, strong, readonly) UILabel *percentLabel;
-@property (nonatomic, strong, readonly) UILabel *markLabel;
-@end
-
 @implementation TGPollOptionRowView
 
 - (instancetype)initWithFrame:(CGRect)frame {

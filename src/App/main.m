@@ -1,7 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "AppDelegate.h"
 #import "TGAppLog.h"
-#import "TGLaunchTiming.h"
 #import "TGOpenTiming.h"
 
 static NSTimeInterval TGImageReadyAt = 0;

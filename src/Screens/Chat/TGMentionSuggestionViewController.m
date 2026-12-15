@@ -2,6 +2,7 @@
 #import "TGMentionSuggestionFields.h"
 #import "TGMentionSuggestionListBridge.h"
 #import "TGMentionSuggestionModels.h"
+#import "TGTableScreen.h"
 
 static const NSUInteger kMentionSuggestionMaxVisibleRows = 4;
 
@@ -28,7 +29,7 @@ static const NSUInteger kMentionSuggestionMaxVisibleRows = 4;
 
 - (CGFloat)heightForCandidateCount:(NSUInteger)count {
 	CGFloat rowHeight = self.screen.fidelity.rowHeight;
-	if (rowHeight == UGTableFidelityUIKit)
+	if (rowHeight == TGTableFidelityUIKit)
 		rowHeight = self.tableView.rowHeight;
 	NSInteger visible = MIN((NSInteger)count, (NSInteger)kMentionSuggestionMaxVisibleRows);
 	if (visible == 0)

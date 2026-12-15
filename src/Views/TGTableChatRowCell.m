@@ -1,4 +1,5 @@
 #import "TGTableChatRowCell.h"
+#import "TGEmojiLabel.h"
 
 #import "TGEmoji.h"
 #import "TGHexColour.h"

@@ -916,7 +916,7 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 		case TGStoryHeldActionAlbum:
 			[self addStoryToAlbum:storyId anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];
 			break;
-		case TGStoryHeldActionUnprofile:
+		case TGStoryHeldActionUnprofile: {
 			[TGStoryService setStoryIsPostedToChatPageWithStoryPosterChatId:self.chatId storyId:(int32_t)storyId isPostedToChatPage:NO completion:^(__unused TDOk *ok, TDError *error) {
 				TGStoryListViewController *innerSelf = weakSelf;
 				if (!innerSelf)
@@ -928,7 +928,8 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 				[innerSelf reload];
 			}];
 			break;
-		case TGStoryHeldActionProfile:
+		}
+		case TGStoryHeldActionProfile: {
 			[TGStoryService setStoryIsPostedToChatPageWithStoryPosterChatId:self.chatId storyId:(int32_t)storyId isPostedToChatPage:YES completion:^(__unused TDOk *ok, TDError *error) {
 				TGStoryListViewController *innerSelf = weakSelf;
 				if (!innerSelf)
@@ -940,6 +941,7 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 				[innerSelf showMessage:TGStr_Story_ToastSavedToProfileTitle()];
 			}];
 			break;
+		}
 		case TGStoryHeldActionUp:
 			[self moveStoryUp:index];
 			break;

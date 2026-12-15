@@ -1,6 +1,7 @@
 #import "TDUser.h"
 #import "TGSearchDebounce.h"
 #import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersListBridge.h"
 #import "TGGroupAddMembersModels.h"

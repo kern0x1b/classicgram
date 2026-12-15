@@ -1,4 +1,5 @@
 #import "TGTableKitEnvironment.h"
+#import "TGEmojiLabel.h"
 #import "TGEmptyStateView.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"

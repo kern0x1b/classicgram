@@ -1,5 +1,6 @@
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGStrings.h"
 #import "TGMessageModel.h"
 

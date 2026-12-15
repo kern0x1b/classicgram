@@ -1,4 +1,5 @@
 #import "TGFileBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGMessage.h"

@@ -1,4 +1,5 @@
 #import "TGServiceRowCell.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"

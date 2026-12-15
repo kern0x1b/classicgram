@@ -1,6 +1,7 @@
 #import "TGBusinessStartPageStickerPickerViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 #import "TGStickerDerivation.h"
 #import "TGStickerPanelView.h"
 #import "TGSnackbar.h"

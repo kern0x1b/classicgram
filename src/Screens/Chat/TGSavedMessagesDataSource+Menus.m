@@ -5,6 +5,7 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGChatViewController.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"

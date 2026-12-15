@@ -1,4 +1,5 @@
 #import "TGQuotePickerViewController.h"
+#import "TGQuoteEntitySelection.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

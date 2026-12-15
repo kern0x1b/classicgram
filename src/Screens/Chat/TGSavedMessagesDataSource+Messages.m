@@ -1,6 +1,7 @@
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGChatViewController.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"

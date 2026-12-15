@@ -1,7 +1,7 @@
 #import "TGOpenTiming.h"
+#import "TGMemorySampler.h"
 
 #import <QuartzCore/QuartzCore.h>
-#include <mach/mach.h>
 #include <string.h>
 #include <sys/sysctl.h>
 #include <unistd.h>
@@ -10,7 +10,6 @@ static NSTimeInterval TGLaunchStarted = 0;
 static NSTimeInterval TGOpenStarted = 0;
 static BOOL TGOpenFrameSeen = NO;
 static BOOL TGOpenSettledSeen = NO;
-static unsigned long long TGResidentPeak = 0;
 static TGOpenTimingFrameCapture TGFrameCapture = nil;
 
 void TGOpenTimingSetFrameCapture(TGOpenTimingFrameCapture capture) {
@@ -20,38 +19,6 @@ void TGOpenTimingSetFrameCapture(TGOpenTimingFrameCapture capture) {
 static void TGCaptureOpenFrame(NSString *name) {
 	if (TGFrameCapture)
 		TGFrameCapture(name);
-}
-
-unsigned long long TGResidentBytes(void) {
-	struct task_basic_info info;
-	mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&info, &count) != KERN_SUCCESS)
-		return 0;
-	unsigned long long rss = (unsigned long long)info.resident_size;
-	if (rss > TGResidentPeak)
-		TGResidentPeak = rss;
-	return rss;
-}
-
-unsigned long long TGResidentPeakBytes(void) {
-	return TGResidentPeak;
-}
-
-double TGProcessCPUSeconds(void) {
-	double total = 0;
-	struct task_basic_info basic;
-	mach_msg_type_number_t count = TASK_BASIC_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_BASIC_INFO, (task_info_t)&basic, &count) == KERN_SUCCESS) {
-		total += basic.user_time.seconds + basic.user_time.microseconds / 1e6;
-		total += basic.system_time.seconds + basic.system_time.microseconds / 1e6;
-	}
-	struct task_thread_times_info times;
-	count = TASK_THREAD_TIMES_INFO_COUNT;
-	if (task_info(mach_task_self(), TASK_THREAD_TIMES_INFO, (task_info_t)&times, &count) == KERN_SUCCESS) {
-		total += times.user_time.seconds + times.user_time.microseconds / 1e6;
-		total += times.system_time.seconds + times.system_time.microseconds / 1e6;
-	}
-	return total;
 }
 
 static NSTimeInterval TGProcessStarted(void) {

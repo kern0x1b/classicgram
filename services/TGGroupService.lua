@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TGGroupMembersFilter.h"},
         "banMember:inGroup:untilDate:revokeMessages:completion:",
         "dismissAdministrator:inGroup:completion:",
         "setMemberRestricted:inGroup:permissions:completion:",

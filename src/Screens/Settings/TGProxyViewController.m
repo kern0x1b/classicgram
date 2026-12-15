@@ -1,5 +1,6 @@
 #import "TGProxyViewControllerInternal.h"
 #import "TGNotificationCatalog.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGProxyService.h"
 #import "TGActionSheet.h"

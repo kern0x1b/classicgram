@@ -39,7 +39,6 @@
 #import "TGChatViewController.h"
 #import "TGContactsViewController.h"
 #import "TGStoriesViewController.h"
-#import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AddressBook/AddressBook.h>
 #import <ImageIO/ImageIO.h>

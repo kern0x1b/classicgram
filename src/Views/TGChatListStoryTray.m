@@ -1,4 +1,5 @@
 #import "TGChatListStoryTray.h"
+#import "TGEmojiLabel.h"
 #import "TGChatListHelpers.h"
 #import "TGTheme.h"
 #import "TGIcons.h"

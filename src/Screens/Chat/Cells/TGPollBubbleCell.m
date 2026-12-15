@@ -1,4 +1,5 @@
 #import "TGPollBubbleCell.h"
+#import "TGEmojiLabel.h"
 #import "TGCustomEmojiImageSource.h"
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
@@ -22,8 +23,6 @@
 @end
 
 @interface TGPollBubbleCell ()
-@property (nonatomic, strong, readonly) UIButton *retractButton;
-@property (nonatomic, strong, readonly) TGEmojiLabel *explanationLabel;
 @property (nonatomic, assign) int64_t pollMessageId;
 - (TGPollOptionRowView *)optionAtIndex:(NSUInteger)index;
 @end

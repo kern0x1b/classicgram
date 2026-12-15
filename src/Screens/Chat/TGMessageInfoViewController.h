@@ -14,6 +14,7 @@
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, assign) NSInteger optionIndex;
+@property (nonatomic, copy) NSString *optionTitle;
 @end
 
 @interface TGMessageInfoViewController : TGMessageInfoController <UIAlertViewDelegate,

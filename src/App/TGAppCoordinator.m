@@ -1,5 +1,6 @@
 #import "TGAppCoordinator.h"
 #import "TGAccountManager.h"
+#import "TGAlertView.h"
 #import "TGAppCacheCoordinator.h"
 #import "TGAuthState.h"
 #import "TGChatCellWidths.h"
@@ -16,7 +17,7 @@
 #import "TGInAppBannerView.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
-#import "TGLaunchTiming.h"
+#import "TGOpenTiming.h"
 #import "TGLocalization.h"
 #import "TGLoginCoordinator.h"
 #import "TGLoginService.h"
@@ -133,7 +134,6 @@
 		if (!strongSelf)
 			return;
 		NSString *msg = payload.message;
-		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
 		if (payload.resetsLocalData)
 			[strongSelf confirmResetLocalDataWithTitle:payload.title message:msg];
 		else if ([TGClient shared].databaseKeyFailure != TGDatabaseEncryptionKeyErrorNone)
@@ -239,31 +239,29 @@
 	switch (state) {
 		case TGAuthStateWaitPhoneNumber:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController setBusy:NO];
 			break;
 		case TGAuthStateWaitCode:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showCodeStepWithPhoneNumber:self.currentPhoneNumber];
+			[self.loginCoordinator showCodeStep];
 			break;
 		case TGAuthStateWaitEmailAddress:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showEmailStep];
+			[self.loginCoordinator showEmailStep];
 			break;
 		case TGAuthStateWaitEmailCode:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showEmailCodeStepWithPattern:tg.pendingEmailAddressPattern];
+			[self.loginCoordinator showEmailCodeStep:tg.pendingEmailAddressPattern];
 			break;
 		case TGAuthStateWaitPassword:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
+			[self.loginCoordinator showPasswordStepWithHint:tg.pendingPasswordHint recoveryEmailPattern:tg.pendingRecoveryEmailPattern];
 			break;
 		case TGAuthStateWaitRegistration:
 			[self showLoginUI];
-			[self.loginCoordinator.loginViewController showRegistrationStep];
+			[self.loginCoordinator showRegistrationStep];
 			break;
 		case TGAuthStateReady:
 			NSLog(@"TDLIB AUTH: READY");
-			[self.loginCoordinator.loginViewController setBusy:NO];
 			[self showMainUI];
 			[[TGNotificationManager shared] start];
 			[self adoptSystemLanguagePackIfNeeded];
@@ -346,16 +344,6 @@
 	__weak typeof(self) weakSelf = self;
 	coordinator.onCancelled = ^{
 		[[TGAccountManager shared] cancelAddingAccount];
-	};
-	coordinator.onPhoneSubmitted = ^(NSString *phoneNumber) {
-		weakSelf.currentPhoneNumber = phoneNumber;
-		[TGLoginService sendPhoneNumber:phoneNumber];
-	};
-	coordinator.onCodeSubmitted = ^(NSString *code) {
-		[TGLoginService checkAuthenticationCode:code completion:nil];
-	};
-	coordinator.onPasswordSubmitted = ^(NSString *password) {
-		[TGLoginService checkAuthenticationPassword:password completion:nil];
 	};
 
 	[self.childCoordinators addObject:coordinator];

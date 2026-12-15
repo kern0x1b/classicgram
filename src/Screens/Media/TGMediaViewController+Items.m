@@ -1,5 +1,6 @@
 #import "TGClient+ChatState.h"
 #import "TGDecodeFault.h"
+#import "TGMessagesDerivation.h"
 #import "TDObject+Decode.h"
 #import "TGSharedMediaVisibility.h"
 #import "TGDateUtils.h"

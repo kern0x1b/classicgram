@@ -1,4 +1,6 @@
 #import "TGChatDerivation.h"
+#import "TGMessagePresentation.h"
+#import "TGUserStatusDerivation.h"
 #import "TGTDLibErrorCodes.h"
 #import "TGPreferences.h"
 #import "TGMessageModel.h"

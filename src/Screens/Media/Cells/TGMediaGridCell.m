@@ -1,4 +1,5 @@
 #import "TGMediaGridCell.h"
+#import "TGMediaViewItem.h"
 #import "TGMediaTileView.h"
 #import "TGViewRecycler.h"
 #import "TGLocalization.h"

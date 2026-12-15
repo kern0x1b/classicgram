@@ -1,5 +1,7 @@
 #import "TGChatViewControllerInternal.h"
 
+@class TGAlertView;
+
 @interface TGChatViewController (Checklist)
 - (void)performDeleteChecklistTask;
 - (void)handleChecklistAddAlert:(TGAlertView *)alertView okButtonPressed:(bool)okButtonPressed;

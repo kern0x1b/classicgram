@@ -25,6 +25,7 @@
 #import "TGContactsService.h"
 #import "TGSettingsService.h"
 #import "TGDatePickerSheet.h"
+#import "TGMessagePreview.h"
 
 @implementation TGChatViewController (SendOptions)
 

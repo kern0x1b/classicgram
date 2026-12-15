@@ -274,7 +274,7 @@
 		case TGGroupMemberActionEditRestrictions:
 			[self openRightsEditorForUser:userId name:name restricting:YES];
 			return;
-		case TGGroupMemberActionDismiss:
+		case TGGroupMemberActionDismiss: {
 			[self confirmAlert:TGStr_GroupMembers_ConfirmDismissAdmin(name)
 							ok:TGStr_Channel_Management_DismissAdmin()
 					   run:^{
@@ -284,6 +284,7 @@
 					[strongSelf runDismiss:userId];
 				}];
 			return;
+		}
 		case TGGroupMemberActionRestrict:
 			[self openRightsEditorForUser:userId name:name restricting:YES];
 			return;
@@ -299,7 +300,7 @@
 		case TGGroupMemberActionBan:
 			[self openBanScreenForUser:userId name:name];
 			return;
-		case TGGroupMemberActionDeleteMessages:
+		case TGGroupMemberActionDeleteMessages: {
 			[self confirmDestructive:TGStr_GroupMembers_ConfirmDeleteMessages(name)
 								  ok:TGStr_Common_Delete()
 							fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
@@ -310,7 +311,8 @@
 					[strongSelf runDeleteMessages:userId];
 				}];
 			return;
-		case TGGroupMemberActionRemove:
+		}
+		case TGGroupMemberActionRemove: {
 			[self confirmDestructive:TGStr_GroupMembers_ConfirmRemove(name)
 								  ok:TGStr_Appearance_RemoveTheme()
 							fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
@@ -321,6 +323,7 @@
 					[strongSelf runRemove:userId];
 				}];
 			return;
+		}
 	}
 }
 

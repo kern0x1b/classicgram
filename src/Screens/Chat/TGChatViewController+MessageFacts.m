@@ -26,7 +26,6 @@
 #import "TGLinkPreviewPresentation.h"
 #import "TGReactionPickerView.h"
 #import "TGImageDecode.h"
-#import "TGLaunchTiming.h"
 #import "TGPerfLogging.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Files.h"

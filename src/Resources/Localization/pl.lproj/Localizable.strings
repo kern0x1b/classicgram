@@ -4199,3 +4199,5 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "ChatEvents.RemovedTheCustomEmojiStickerSet" = "%@ removed the custom emoji sticker set";
 "ChatEvents.RemovedTheEmojiStatus" = "%@ removed the emoji status";
 "ChatEvents.UnmutedInTheVoiceChat" = "%@ unmuted %@ in the voice chat";
+"Settings.Error.NotificationsLoadTitle" = "Notifications Could Not Load";
+"Toast.CouldNotLoadBusinessSettings" = "Could not read your business settings";

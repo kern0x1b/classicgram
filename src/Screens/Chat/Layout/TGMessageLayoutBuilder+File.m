@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
@@ -56,8 +57,8 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 
 	CGFloat forwardH = item.forwardDisplayName.length ? 18 : 0;
 	CGFloat height = rows + kMessageLayoutPadV +
-		TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV) +
-		senderH + forwardH + captionBlockHeight + TGMessageLayoutReactionsBlockHeight(item, NO) +
+		TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV) +
+		senderH + forwardH + captionBlockHeight + TGMessageLayoutReactionsBlockHeight(item, context, NO) +
 		TGMessageLayoutCommentsBlockHeight(item);
 
 	computed.messageHeight = height + 3;

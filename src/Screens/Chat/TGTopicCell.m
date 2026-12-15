@@ -1,4 +1,5 @@
 #import "TGTopicCell.h"
+#import "TGEmojiLabel.h"
 #import "TGTopicRowData.h"
 #import "TGTopicsHelpers.h"
 #import "TGEmoji.h"

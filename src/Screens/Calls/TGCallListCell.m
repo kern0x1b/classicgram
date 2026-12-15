@@ -2,6 +2,7 @@
 #import "TGCallListRowLayout.h"
 #import "TGCallsItem.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import "TGTheme.h"
 
 static const CGFloat kCallAvatarLeft = 5.0f;

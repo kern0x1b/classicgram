@@ -1,4 +1,5 @@
 #import "TGTableRankedBarCell.h"
+#import "TGEmojiLabel.h"
 
 #import "TGEmoji.h"
 #import "TGHexColour.h"

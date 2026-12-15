@@ -1,5 +1,5 @@
 #import "TGMessageRowCell.h"
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
 @interface TGServiceRowCell : TGMessageRowCell
 

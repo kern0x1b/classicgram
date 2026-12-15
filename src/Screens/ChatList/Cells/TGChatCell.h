@@ -1,5 +1,5 @@
 #import <UIKit/UIKit.h>
-@class TGEmojiLabel;
+#import "TGEmojiLabel.h"
 
 void TGWarmChatCellImages(void);
 

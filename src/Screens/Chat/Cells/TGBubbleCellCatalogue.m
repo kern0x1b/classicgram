@@ -1,5 +1,6 @@
 #import "TGBubbleCellCatalogue.h"
 #import "TGServiceRowCell.h"
+#import "TGEmojiLabel.h"
 #import "TGTextBubbleCell.h"
 #import "TGPhotoBubbleCell.h"
 #import "TGFileBubbleCell.h"

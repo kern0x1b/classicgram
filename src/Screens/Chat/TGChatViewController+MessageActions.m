@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGEmojiLabel.h"
 #import "TGDurationText.h"
 #import "TGRichTextRenderer.h"
 #import "TGChatViewControllerInternal.h"

@@ -1,6 +1,7 @@
 #import "TGServiceNotificationAlert.h"
 #import "TDLib.h"
 #import "TGMessagesDerivation.h"
+#import "TGMessagePreview.h"
 
 NSDictionary *TGServiceNotificationAlert(TDUpdateServiceNotification *update) {
 	TDFormattedText *formatted = TGMessageContentText(update.content) ?: TGMessageContentCaption(update.content);

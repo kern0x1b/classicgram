@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
+#import "TGPollUpdateMerge.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

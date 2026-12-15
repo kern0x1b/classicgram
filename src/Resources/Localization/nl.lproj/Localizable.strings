@@ -4199,3 +4199,5 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "ChatEvents.RemovedTheCustomEmojiStickerSet" = "%@ removed the custom emoji sticker set";
 "ChatEvents.RemovedTheEmojiStatus" = "%@ removed the emoji status";
 "ChatEvents.UnmutedInTheVoiceChat" = "%@ unmuted %@ in the voice chat";
+"Settings.Error.NotificationsLoadTitle" = "Notifications Could Not Load";
+"Toast.CouldNotLoadBusinessSettings" = "Could not read your business settings";

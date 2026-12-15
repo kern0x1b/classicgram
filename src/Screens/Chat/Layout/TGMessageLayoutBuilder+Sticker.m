@@ -26,7 +26,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildSticker(TGMessageItem *item,
 		: kMessageLayoutPadV;
 	BOOL mediaOnly = body.height < 0.5f && footDecoration < 0.5f;
 	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(
-		item, YES, mediaOnly ? kMessageLayoutPadH : kMessageLayoutPadV);
+		item, context, YES, mediaOnly ? kMessageLayoutPadH : kMessageLayoutPadV);
 
 	CGFloat bubbleW = TGMessageLayoutGenericBubbleWidth(item, context, body, picture, NO);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;
@@ -134,7 +134,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildSticker(TGMessageItem *item,
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = computed.row.bubble;
-	stampBox.size.height -= TGMessageLayoutReactionsBlockHeight(item, YES) + comments.height;
+	stampBox.size.height -= TGMessageLayoutReactionsBlockHeight(item, context, YES) + comments.height;
 	if (artWidth > 0) {
 		stampBox.origin.x += artX;
 		stampBox.size.width = artWidth;

@@ -1,5 +1,3 @@
-extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
-
 #import "TGClient+ChatManagement.h"
 #import "TDLib.h"
 #import "TGReactionModels.h"
@@ -52,6 +50,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 #import "TGIcons.h"
 #import "TGReactionPickerView.h"
 #import "TGChatLayoutMetrics.h"
+
+extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 
 @implementation TGChatViewController (LayoutBridge)
 

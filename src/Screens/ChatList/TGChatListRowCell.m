@@ -1,5 +1,6 @@
 #import "TGChatListRowCell.h"
 #import "TGChatListRowData.h"
+#import "TGEmojiLabel.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGChatListHelpers.h"
 #import "TGLocalization.h"

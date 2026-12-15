@@ -86,7 +86,6 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 @end
 
 @interface TGVideoCaptureViewController ()
-@property (nonatomic, readonly) BOOL roundVideoNote;
 @property (nonatomic, assign) NSTimeInterval minimumDuration;
 @end
 
@@ -1060,7 +1059,7 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 		snapshot.alpha = 1.0f;
 	} completion:^(BOOL finished) {
 		TGVideoCaptureViewController *strongSelf = weakSelf;
-		[strongSelf.recorder switchCamera];
+		[strongSelf.session.recorder switchCamera];
 		[UIView animateWithDuration:0.18 animations:^{
 			snapshot.alpha = 0.0f;
 		} completion:^(BOOL done) {

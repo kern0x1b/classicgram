@@ -1,4 +1,7 @@
 #import "TGNotificationScope.h"
+#import "TDNotificationSettingsScopePrivateChats.h"
+#import "TDNotificationSettingsScopeGroupChats.h"
+#import "TDNotificationSettingsScopeChannelChats.h"
 
 NSArray *TGNotificationScopeKinds(void) {
 	return @[

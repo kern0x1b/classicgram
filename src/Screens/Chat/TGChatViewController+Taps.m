@@ -135,6 +135,8 @@
 	}
 
 	switch (kind) {
+		case TDMessageContentKindUnknown:
+			break;
 		case TDMessageContentKindMessagePinMessage:
 			[self jumpToPinnedMessageBehind:m];
 			return;
@@ -273,6 +275,8 @@
 		return;
 
 	switch (kind) {
+		case TDMessageContentKindUnknown:
+			break;
 		case TDMessageContentKindMessageCall:
 			if (!self.group) {
 				[self confirmCallBackWithVideo:((TDMessageCall *)m.message.content).isVideo];

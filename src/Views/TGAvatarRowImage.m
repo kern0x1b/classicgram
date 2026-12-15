@@ -1,5 +1,6 @@
 #import "TGAvatarRowImage.h"
 #import "TGContactRowMetrics.h"
+#import "TGContactName.h"
 #import "TGTableAvatarLoader.h"
 
 @implementation TGAvatarRowImage {

@@ -1,6 +1,8 @@
 #import "TGBubbleCellBase.h"
 #import "TGChecklistTaskRowView.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGChecklistBubbleCell : TGBubbleCellBase
 
 @property (nonatomic, strong, readonly) TGEmojiLabel *body;

@@ -7,7 +7,6 @@
 #import "TGClient.h"
 #import "TGMessageService.h"
 #import "UIImage+WebP.h"
-#import "TGLazyFramework.h"
 #import "TGLottieView.h"
 #import "TGMessageService.h"
 #import "TGClient+Messages.h"

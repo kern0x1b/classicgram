@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

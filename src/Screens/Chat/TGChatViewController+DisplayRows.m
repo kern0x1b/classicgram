@@ -39,7 +39,6 @@
 #import "TGEmoji.h"
 #import "TGRichText.h"
 #import "TGCustomEmojiCache.h"
-#import "TGLazyFramework.h"
 #import "TGDiskCache.h"
 #import "TGByteFormat.h"
 #import <AddressBookUI/AddressBookUI.h>

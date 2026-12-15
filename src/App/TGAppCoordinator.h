@@ -13,7 +13,6 @@
 
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) UIViewController *rootViewController;
-@property (nonatomic, copy) NSString *currentPhoneNumber;
 @property (nonatomic, assign, readonly) BOOL chatListWillLayOut;
 @property (nonatomic, copy) NSString *pendingBotStartLink;
 @property (nonatomic, copy) NSString *pendingInviteLink;

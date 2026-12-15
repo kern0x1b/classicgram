@@ -1,4 +1,5 @@
 #import "TGChecklistTaskRowView.h"
+#import "TGEmojiLabel.h"
 #import "TGEmoji.h"
 #import "TGTheme.h"
 
@@ -7,10 +8,6 @@
 @property (nonatomic, strong, readwrite) UIView *checkbox;
 @property (nonatomic, strong, readwrite) UILabel *titleLabel;
 
-@end
-
-@interface TGChecklistTaskRowView ()
-@property (nonatomic, strong, readonly) UIView *checkbox;
 @end
 
 @implementation TGChecklistTaskRowView

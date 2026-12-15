@@ -386,7 +386,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
 		NSCharacterSet *inArg = [NSCharacterSet characterSetWithCharactersInString:arg];
 		NSString *number = [digits isSupersetOfSet:inArg] ? [@"+" stringByAppendingString:arg] : arg;
-		self.coordinator.currentPhoneNumber = number;
 		[TGLoginService sendPhoneNumber:number];
 		return YES;
 	}

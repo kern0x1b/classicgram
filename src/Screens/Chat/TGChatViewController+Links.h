@@ -1,5 +1,7 @@
 #import "TGChatViewControllerInternal.h"
 
+#import "TGEmojiLabel.h"
+
 @interface TGChatViewController (Links)
 - (void)followTextTarget:(NSDictionary *)target anchorRect:(CGRect)anchorRect anchorView:(UIView *)anchorView;
 - (void)openExternalLink:(NSString *)url;

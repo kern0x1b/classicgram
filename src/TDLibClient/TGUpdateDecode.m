@@ -1,4 +1,5 @@
 #import "TGUpdateDecode.h"
+#import "TGUpdateInbox.h"
 #import "TDLib.h"
 #import "TDObject+Decode.h"
 #import "TDRuntime.h"

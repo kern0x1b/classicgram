@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGUserStatusDerivation.h"
 #import "TGBase64.h"
 #import "TGClient+ChatState.h"
 #import "TGStringTruncation.h"

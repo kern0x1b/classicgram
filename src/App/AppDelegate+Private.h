@@ -1,7 +1,7 @@
 #import "AppDelegate.h"
 #import "TGAppCoordinator.h"
 #import "TGAuthState.h"
-#import "TGLaunchTiming.h"
+#import "TGOpenTiming.h"
 #import "TGMemorySampler.h"
 #import "TGTDLibStarter.h"
 #if TG_INTERNAL_BUILD

@@ -1,5 +1,6 @@
 #import "TGChatCell.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"

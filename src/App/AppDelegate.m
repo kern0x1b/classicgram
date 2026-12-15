@@ -1,4 +1,5 @@
 #import "TGDetailPlaceholderView.h"
+#import "TGAppCoordinator.h"
 #import "AppDelegate+Private.h"
 #import "TGAppCoordinator+URLRouting.h"
 #import "RootViewController.h"
@@ -19,7 +20,7 @@
 #import "TGLaunchSafety.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGLaunchSnapshot.h"
-#import "TGLaunchTiming.h"
+#import "TGOpenTiming.h"
 #import "TGLocalization.h"
 #import "TGMainThreadWatchdog.h"
 #import "TGMemorySampler.h"
@@ -35,6 +36,38 @@
 #import "TGTableKit.h"
 #import "TGTableKitEnvironment.h"
 #import "TGTopController.h"
+#import "TGLoginCoordinator.h"
+#import "TGStrings.h"
+#import "TGImageRender.h"
+#import "TGClient.h"
+#import "TGAccountStorage.h"
+#import "TGBackgroundSession.h"
+#import "TGStarsViewController.h"
+#import "TGSettingsDefaults.h"
+#import "TGStickerPanelView.h"
+#import "TGStickerThumbnailCache.h"
+#import "TGGifPickerViewController.h"
+#import "TGAudioMetadata.h"
+#import "TGStoryService.h"
+#import "TGStoryComposer.h"
+
+static void TGCaptureFrame(NSString *name) {
+	if (![TGPreferences captureFrames])
+		return;
+	UIWindow *window = [[UIApplication sharedApplication] keyWindow];
+	if (!window)
+		return;
+	CGFloat scale = [UIScreen mainScreen].scale;
+	UIImage *shot = TGRenderImage(window.bounds.size, YES, scale, ^{
+		[window.layer renderInContext:UIGraphicsGetCurrentContext()];
+	});
+	NSString *cache = [NSSearchPathForDirectoriesInDomains(
+		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
+	[UIImagePNGRepresentation(shot)
+		writeToFile:[cache stringByAppendingPathComponent:name]
+		 atomically:YES];
+	NSLog(@"PERF captured %@", name);
+}
 
 static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 
@@ -48,8 +81,8 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
 @property (nonatomic, strong) NSString *thumbDocCache;
 @property (nonatomic, assign) BOOL showNotifications;
 @property (nonatomic, assign) BOOL deferredUIBuild;
-- (void)showMainUI;
-- (void)showLoginUI;
+@property (nonatomic, strong) id accountStateResetObserverToken;
+@property (nonatomic, strong) NSMutableArray *clientStorageObserverTokens;
 @end
 
 @implementation AppDelegate
@@ -200,6 +233,39 @@ static const NSTimeInterval kCleanLaunchStabilityWindow = 30.0;
   sourceApplication:(NSString *)sourceApplication
 		 annotation:(id)annotation {
 	return [self handleURL:url];
+}
+
+- (void)installClientStorageHooks {
+	[TGClient shared].accountStorage = [TGAccountStorage shared];
+	self.clientStorageObserverTokens = [NSMutableArray array];
+	[self.clientStorageObserverTokens addObject:[TGClientTDLibHandleOpened observe:^(TGClientTDLibHandleOpenedPayload *payload) {
+		[[TGBackgroundSession shared] attachToTDLibHandle:(void *)(intptr_t)payload.handle];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDataReceived observe:^{
+		[[TGBackgroundSession shared] noteDataReceived];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientConnectionReady observe:^{
+		[[TGBackgroundSession shared] noteConnectionReady];
+	}]];
+	[self.clientStorageObserverTokens addObject:[TGClientDidLogOut observe:^{
+		[TGRemoteImageView tgPurgeMemoryCache];
+	}]];
+}
+
+- (void)installAccountStateResetHooks {
+	self.accountStateResetObserverToken = [TGClientAccountStateDidReset observe:^{
+		[TGStoryService cancelStoryPostsForAccountSwitch];
+		[TGStoryComposer cancelAllForAccountSwitch];
+		[TGRemoteImageView tgPurgeMemoryCache];
+		[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
+		TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
+		TGSettingsResetDataSaverCacheForAccountSwitch();
+		[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
+		[TGStickerThumbnailCache purgeMemory];
+		[TGGifPickerViewController purgeVideoStillCacheForAccountSwitch];
+		[TGMusicPlayer resetForAccountSwitch];
+		[TGAudioMetadata flush];
+	}];
 }
 
 - (BOOL)handleURL:(NSURL *)url {

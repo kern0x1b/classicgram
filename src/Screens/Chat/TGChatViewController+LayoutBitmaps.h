@@ -1,5 +1,16 @@
 #import "TGChatViewControllerInternal.h"
 
+@class TGBubbleCellBase;
+@class TGPhotoBubbleCell;
+@class TGMapBubbleCell;
+@class TGStickerBubbleCell;
+@class TGServiceRowCell;
+@class TGFileBubbleCell;
+@class TGVideoNoteBubbleCell;
+@class TGVoiceBubbleCell;
+@class TGAlbumBubbleCell;
+@class TGMessageRowCell;
+
 @interface TGChatViewController (LayoutBitmaps)
 - (void)tg_configureBaseBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m;
 - (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(TGMessagePresentation *)m;

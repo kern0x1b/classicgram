@@ -29,7 +29,6 @@
 #import "TGClient.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+SavedMessages.h"
-#import "TGLaunchTiming.h"
 #import "TGTheme.h"
 #import "TGPreferenceFlags.h"
 #import "TGIcons.h"

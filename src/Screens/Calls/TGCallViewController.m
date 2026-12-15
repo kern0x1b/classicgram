@@ -6,6 +6,7 @@
 #import "TGStringTruncation.h"
 #import "TGCallEndText.h"
 #import "TGEmoji.h"
+#import "TGEmojiLabel.h"
 #import <AVFoundation/AVFoundation.h>
 #import <AudioToolbox/AudioToolbox.h>
 #import "TGCall.h"

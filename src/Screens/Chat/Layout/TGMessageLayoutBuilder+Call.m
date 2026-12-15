@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
@@ -21,7 +22,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 	BOOL hasAvatar = TGMessageLayoutRowIsAvatarIndented(item, context);
 	CGFloat senderH = hasSender ? 17 : 0;
 	CGFloat forwardH = item.forwardDisplayName.length ? 18 : 0;
-	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, NO);
+	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, context, NO);
 
 	CGFloat titleW = ceil([title sizeWithFont:[UIFont boldSystemFontOfSize:15]].width);
 	CGFloat detailW = item.callDetailText.length
@@ -42,7 +43,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildCall(TGMessageItem *item,
 
 	CGFloat rowsH = kCallTitleHeight + (item.callDetailText.length ? kCallDetailHeight : 0);
 	CGFloat contentH = MAX(rowsH, kCallGlyphSide);
-	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, NO, kMessageLayoutPadV);
+	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(item, context, NO, kMessageLayoutPadV);
 	CGFloat bubbleH = senderH + forwardH + contentH + kMessageLayoutPadV + bottomPad + reactionsH;
 
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;

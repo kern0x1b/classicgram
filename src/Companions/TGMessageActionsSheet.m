@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGMessagePreview.h"
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

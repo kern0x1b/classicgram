@@ -7,5 +7,8 @@
 - (TGLinkPreviewPresentation *)previewFor:(TGMessagePresentation *)m;
 - (TGLinkPreviewPresentation *)richPreviewFor:(TGMessagePresentation *)m;
 - (UIImage *)previewImageFor:(TGLinkPreviewPresentation *)preview;
+- (void)fetchMissingReactionChips;
+- (void)fetchMissingLinkPreviews;
+- (void)fetchMissingRichMessageCovers;
 
 @end

@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGLinkPreviewPresentation.h"
 #import "TGChatLayoutContext.h"
@@ -28,7 +29,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildPhoto(TGMessageItem *item,
 		: kMessageLayoutPadV;
 	BOOL mediaOnly = body.height < 0.5f && footDecoration < 0.5f;
 	CGFloat bottomPad = TGMessageLayoutBubbleBottomPad(
-		item, NO, mediaOnly ? kMessageLayoutPadH : kMessageLayoutPadV);
+		item, context, NO, mediaOnly ? kMessageLayoutPadH : kMessageLayoutPadV);
 
 	CGFloat bubbleW = TGMessageLayoutGenericBubbleWidth(item, context, body, picture, NO);
 	CGFloat avatarShift = hasAvatar ? (kMessageLayoutAvatarSide + 4) : 0;

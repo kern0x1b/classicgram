@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGEmojiLabel.h"
 #import "TGRichTextRenderer.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
@@ -100,7 +101,7 @@
 												  weakMe.pendingBotStartLink = nil;
 												  if (!okButtonPressed || !pendingLink.length)
 													  return;
-												  [weakMe startPendingBotLink:pendingLink];
+												  [weakMe startPendingBotLink:pendingLink anchorRect:anchorRect anchorView:anchorView];
 											  }];
 		[ask show];
 	}];
@@ -179,7 +180,7 @@
 		for (NSInteger i = 0; i < shown; i++) {
 			NSDictionary *linkTarget = [targets objectAtIndex:i];
 			[actions addObject:[TGActionSheetAction actionWithTitle:linkTarget[@"label"] handler:^{
-				[weakMe followTextTarget:linkTarget];
+				[weakMe followTextTarget:linkTarget anchorRect:weakMe.sheetAnchorRect anchorView:weakMe.view];
 				weakMe.tappedLinkTargets = nil;
 			}]];
 		}

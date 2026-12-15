@@ -1,5 +1,6 @@
 function facade()
     return {
+        imports = {"TGPrivacyRule.h"},
         "canIgnoreSensitiveContentRestrictions",
         {"ignoresSensitiveContentRestrictions", writable = true},
         {"tdGetReadDatePrivacySettingsWithCompletion:", as = "readDatePrivacySettingsWithCompletion:"},

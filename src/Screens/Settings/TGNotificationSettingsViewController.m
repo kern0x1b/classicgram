@@ -272,10 +272,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		if (failureShown)
 			return;
 		failureShown = YES;
-		[TGSnackbar showInView:weakSelf.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-					   seconds:3
-					  onCommit:nil];
+		TGSettingsShowErrorAlert(TGStr_Settings_Error_NotificationsLoadTitle(), TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()));
 	};
 	for (NSNumber *scopeKind in TGNotificationScopeKinds()) {
 		TDNotificationSettingsScopeKind scope = scopeKind.integerValue;

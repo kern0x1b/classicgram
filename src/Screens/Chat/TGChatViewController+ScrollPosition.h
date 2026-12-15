@@ -8,5 +8,10 @@
 - (void)updateShortContentInset;
 - (void)scrollToBottomAnimated:(BOOL)animated;
 - (void)resolveOpenAnchor;
+- (void)hideHistorySpinner;
+- (void)showHistorySpinnerAfterGrace;
+- (BOOL)historyStraddlesOpenAnchor:(NSArray *)messages;
+- (void)readWhatIsOnScreenSoon;
+- (void)settleScrollFinal:(BOOL)final keepingTop:(int64_t)keepId delta:(CGFloat)keepDelta atBottom:(BOOL)wasAtBottom;
 
 @end

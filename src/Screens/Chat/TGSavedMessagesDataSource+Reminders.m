@@ -10,6 +10,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGSavedMessagesText.h"
+#import "TGSavedMessagesViewController.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"

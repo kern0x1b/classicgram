@@ -1,4 +1,5 @@
 #import "TGMessageLayoutBuilder+Private.h"
+#import "TGChatLayoutMetrics.h"
 #import "TGMessageItem.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessage.h"
@@ -19,7 +20,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildVoice(TGMessageItem *item,
 	CGFloat x = outgoing ? (context.tableWidth - bubbleW - 8 - avatarShift) : (8 + avatarShift);
 
 	CGFloat forwardH = item.forwardDisplayName.length ? 18 : 0;
-	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, NO);
+	CGFloat reactionsH = TGMessageLayoutReactionsBlockHeight(item, context, NO);
 	CGSize transcript = TGMessageLayoutTranscriptSize(item, context);
 	CGFloat bubbleH = TGChatMessageLayoutVoiceHeight(senderH, forwardH, reactionsH, transcript.height);
 

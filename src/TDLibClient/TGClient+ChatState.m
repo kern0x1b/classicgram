@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGUserStatusDerivation.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"

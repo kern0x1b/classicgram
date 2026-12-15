@@ -2,6 +2,7 @@
 #import "TGEmoji.h"
 #import "TGReplySwipeRecognizer.h"
 
+#import "TGEmojiLabel.h"
 @class TGQuoteBadgeView;
 @class TGLinkPreviewView;
 @class TGReactionChipsView;

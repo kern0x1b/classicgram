@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGEmojiLabel.h"
 #import "TGMessageLayoutBuilder.h"
 #import "TGChatComposeBannerLayout.h"
 #import "TGChatViewControllerInternal.h"

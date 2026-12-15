@@ -1,9 +1,9 @@
 #import <Foundation/Foundation.h>
-#import "UGTableRowImageSource.h"
+#import "TGTableRowImageSource.h"
 
 @class TGInlineResultItem;
 
-@interface TGInlineResultImageSource : NSObject <UGTableRowImageSource>
+@interface TGInlineResultImageSource : NSObject <TGTableRowImageSource>
 
 + (instancetype)sourceWithResult:(TGInlineResultItem *)result;
 + (void)clearThumbnails;

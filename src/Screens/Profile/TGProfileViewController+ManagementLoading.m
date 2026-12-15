@@ -2,6 +2,7 @@
 #import "TDLib.h"
 #import "TGChatManagementService.h"
 #import "TGProfileViewController.h"
+#import "TGProfileViewController+ManagementForum.h"
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"

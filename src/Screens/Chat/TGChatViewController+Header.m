@@ -1,4 +1,5 @@
 #import "TGClient+ChatList.h"
+#import "TGEmojiLabel.h"
 #import "TGNotificationCatalog.h"
 #import "TDLib.h"
 #import "TGClient+ChatManagement.h"
