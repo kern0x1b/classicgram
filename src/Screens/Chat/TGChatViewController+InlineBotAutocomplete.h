@@ -11,6 +11,7 @@
 - (void)scheduleInlineQueryForBot;
 - (void)runScheduledInlineQuery;
 - (void)buildInlineQueryStrip;
+- (void)updateInlineQueryStripRule;
 - (void)sendInlineQueryResult:(TGInlineResultItem *)result;
 
 @end
