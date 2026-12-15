@@ -243,32 +243,21 @@ usually the SDK, the hardware, or a deliberate decision, never "not yet gotten t
 
 ## Building
 
-Toolchain: a Mac with the Xcode Command Line Tools and a checkout of
-[revenant](https://github.com/revenant-ios/revenant), the toolchain this project builds with. `xmake.lua`
-reads it from the directory that the `REVENANT_PATH` environment variable names. The variable must be set
-to a revenant checkout, the directory holding `toolchain/xmake.lua`; otherwise xmake stops
-with a message saying so. revenant supplies everything else as packages: the iOS SDK (`iphoneos-sdk`), the
-armv7 linker (`ld64`), `ldid`, LLVM, the C++ runtime (`libcxx`) and the checks every binary is held to.
-
-Run xmake with the `REVENANT_PATH` set, as in the commands below. The CMake packages need `cmake` and `ninja`.
-
-revenant is taken from the `REVENANT_PATH` checkout: `xmake.lua` adds it as the package repository and includes its
-`toolchain/`, so the recipes are the ones in that checkout. Until revenant has release tags, the checkout is the pin.
+Toolchain: a Mac with the Xcode Command Line Tools, Homebrew's xmake 3.1.3 and the build tools of the
+packages. `xmake.lua` takes the toolchain of [revenant-ios/toolchain](https://github.com/revenant-ios/toolchain)
+as an xmake addon, pinned by its commit in `xmake-addons.lock`, and the packages of
+[revenant-ios/revenant](https://github.com/revenant-ios/revenant) (the C++ runtime `libcxx`, `openssl`,
+`apple-compat`) from that repository at the commit in `xmake-requires.lock`. The toolchain supplies the iOS SDK,
+the armv7 linker, `ldid`, LLVM and the checks every binary is held to. The CMake packages need `cmake` and `ninja`.
 
 ```bash
-brew install cmake ninja
+brew install xmake cmake ninja
 git clone <this repository>
 cd classicgram
-pin=$(awk -F'"' '/\["revenant@/{r=1} r && /commit = /{print $2; exit}' xmake-requires.lock)
-git clone https://github.com/revenant-ios/revenant.git ../revenant
-git -C ../revenant checkout --detach "$pin"
-export REVENANT_PATH="$(cd ../revenant && pwd)"
 ```
 
-A build never moves the pin. To move it, replace the commit in every `revenant@` entry of
-`xmake-requires.lock`, check the same commit out in `REVENANT_PATH`, configure with `-c`, and commit the
-lock as a change of its own. A new `add_requires` of a revenant package has no entry yet and xmake locks it
-at the tip of `main`: set its commit to the pin before committing.
+A build never moves a pin. The addon and the repository are fixed in `xmake.lua` and the two lock files, and a
+new pin is a change of its own, made by moving the commit there and configuring with `-c`.
 
 Before building for real use, register your own Telegram API credentials at
 [my.telegram.org](https://my.telegram.org) (under *API development tools*), then:
@@ -281,7 +270,7 @@ and fill in `TG_API_ID` / `TG_API_HASH` in that file. It is git-ignored — keep
 out of commits, they identify your application to Telegram.
 
 The whole build is `xmake.lua`: every dependency is a package there, fetched from its own upstream at
-the commit it names and built into the package store of the pinned xmake, which every worktree shares, and the application, the tweak,
+the commit it names and built into xmake's global package store (`~/.xmake`), which every worktree shares, and the application, the tweak,
 the daemon, the device helpers and the checks are its targets. TDLib is loaded by the app at runtime
 with `dlopen` rather than linked statically - a statically linked copy pushes the combined `__TEXT`
 segment past the armv7 Thumb branch's 16 MB reach.
@@ -294,10 +283,9 @@ xmake deb -P . -y                        # the app's .deb (armv7 + arm64, merged
 xmake check -P .                         # every check; add --install-hook to write the pre-commit hook
 ```
 
-Every call takes `-P .` from the project root: the arguments reach revenant's task unchanged, and a call without
-`-P` builds revenant's own project. xmake builds every package missing from the store;
-LLVM is built from source, so the first configure on a machine takes hours
-([revenant's getting-started guide](https://github.com/revenant-ios/revenant/blob/main/docs/guides/getting-started.md)).
+Every call takes `-P .` from the project root. xmake installs every package missing from the store on the first
+configure; the packages built from source (boost, the CMake and autotools ones) take a while, and LLVM is one
+downloaded archive ([revenant's getting-started guide](https://github.com/revenant-ios/revenant/blob/main/docs/guides/getting-started.md)).
 
 The app is a fat binary for armv7 (iOS 6.0) and arm64 (iOS 7.0); armv7 is the slice the project is
 written for and the only one exercised on hardware. `Telegram-harness` additionally compiles in a

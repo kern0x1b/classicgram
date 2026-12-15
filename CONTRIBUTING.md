@@ -6,18 +6,17 @@ review.
 
 ## Before you write code
 
-- Build once and run the tests, with revenant's `xmake` and the `REVENANT_PATH` setup from the README's
-  Building section: `xmake f -P . -p iphoneos -a armv7 -y`, then
+- Build once and run the tests, with Homebrew's `xmake` 3.1.3 as the README's Building section says:
+  `xmake f -P . -p iphoneos -a armv7 -y`, then
   `xmake build -P . -y`, then `xmake build -P . -y host-tests` and
   `xmake run -P . host-tests`. The build refuses a
   binary the device could not launch - a wrong minimum iOS version, a mismatched Thumb pointer, a
   missing entitlement - so a build that finishes is one the checks passed.
-- Install cmake and ninja (`brew install cmake ninja`), clone [revenant](https://github.com/revenant-ios/revenant),
-  and export `REVENANT_PATH` as that checkout. `xmake.lua` reads its toolchain from there and stops with a
-  message if the variable is unset.
+- Install xmake, cmake and ninja (`brew install xmake cmake ninja`). `xmake.lua` takes its toolchain and the
+  revenant packages from the pins it names; no checkout is needed.
 - Install the hook: `xmake check -P . --install-hook`. Before each commit it runs the checks
   whose files are staged - the scripts under `scripts/`, declared in `xmake.lua` - and it refuses the same
-  things a reviewer would. The hook runs `xmake` from `PATH`, so it needs revenant's xmake on `PATH`.
+  things a reviewer would. The hook runs `xmake` from `PATH`, so it needs Homebrew's xmake on `PATH`.
 - Work on a branch in a worktree under `.claude/worktrees/`, not in the main checkout. See
   [`.claude/skills/build-and-verify/SKILL.md`](.claude/skills/build-and-verify/SKILL.md) for the
   one file a fresh worktree needs before its first build.

@@ -1,16 +1,15 @@
 set_project("itglegacy")
 set_version("1.1.0")
+set_xmakever("3.1.3")
 set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
 
-local revenant = os.getenv("REVENANT_PATH") or ""
-if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "xmake.lua")) then
-    raise("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/xmake.lua; it is %s", revenant == "" and "unset" or revenant)
-end
-add_repositories("revenant " .. revenant)
-includes(path.join(revenant, "toolchain"))
+add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git addon-index-0.8.21")
+add_addons("toolchain d5807edd44be56b1f9a91d5d881b80d27db15b48")
+includes("@addon/toolchain/toolchain")
+add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
 set_config("apple_minimum", "6.0")
-includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
+includes("@addon/toolchain/apple-ios")
 on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")

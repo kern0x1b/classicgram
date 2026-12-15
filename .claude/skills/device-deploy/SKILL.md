@@ -39,8 +39,8 @@ the unlocked screen cannot follow one.
 2. Resign for the device: `ldid -S<entitlements> build/harness/Telegram.app/Telegram`, with the
    `application-identifier` and `keychain-access-groups` of the bundle installed on it.
 3. Replace app files: `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder> <remote>=<local>...`.
-   Claim the device first: `REVENANT_DEVICE_HOLDER=<your name> xmake device -P . claim`, and
-   `release` when done. Keep the backup folder the script prints. For your own
+   The device claim is not available at the pinned toolchain (`xmake device` has no `claim`), and the script refuses to
+   run until the owner decides how a claim is taken again. Keep the backup folder the script prints. For your own
    intermediate builds add `--intermediate --drop-backup`; `--drop-backup` alone raises. The bundle's `Frameworks/`
    (`libtdjson.dylib`, `libTGCallsEngine.dylib`) needs the same swap when they change. libc++ is not in the bundle: it is
    the `libcxx` package under `/private/var/revenant/lib/<libcxx package folder>/` (the name is in the app's `.deb` `Depends`), which changes only when that package is installed.

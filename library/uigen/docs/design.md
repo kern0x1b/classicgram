@@ -846,7 +846,7 @@ Moved lines are not cost. The one-time cost is the new library code: the templat
 
 ### 17.7 Standalone library: the split and the vendor manifest
 
-`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `"$REVENANT_PATH/xmakew" l -P . tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
+`library/` is the root of the library. It holds `uigen/` (the code, the templates, the runtime, the UIKit shim, the toy), `README.md` (what it is, how to generate, the config table, the template override guide, how an app vendors it), `tests/run.lua` (every library test, needing no app: `xmake l -P . tests/run.lua`) and `tools/vendor.lua`. No file under `library/` names a path outside it: the toy's tests find the library from their own location, and the self-tests already did. A copy of `library/` outside the tree passes its own run (`/tmp/libcheck`: 14 tests, 0 failed, the same run as the Classicgram gate's step `library-standalone`).
 
 The split is the owner's decision and is not done. `git subtree split --prefix=library -b uigen-standalone` writes a branch whose root is `library/`, with the history of the commits that touched `library/`. The owner creates the external repository and pushes that branch as its `main`. Classicgram then vendors the result as `vendor/uigen/` (P6). The license is also the owner's decision; no LICENSE file is written.
 
@@ -963,9 +963,9 @@ The root is the project directory, or `--root`. The entry point is `library/uige
 Command-line examples:
 
 ```
-xmakew lua -P . library/uigen/generator/generate.lua --config-help
-xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --out build/generated/uigen_screens
-xmakew lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
+xmake lua -P . library/uigen/generator/generate.lua --config-help
+xmake lua -P . library/uigen/generator/generate.lua --config uigen.json --out build/generated/uigen_screens
+xmake lua -P . library/uigen/generator/generate.lua --config uigen.json --template-dir templates-overrides
 ```
 
 Not built, kept as the design for later steps: `artifacts` (writing only some files), `protocols`, `baseClass`, `stringsPrefix`, `fileLayout`, `vendorExtensions`, a `--set key=value` flag, and `--dump-config`.

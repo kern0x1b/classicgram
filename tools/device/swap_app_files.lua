@@ -344,12 +344,8 @@ function main(...)
         self_test()
         return
     end
-    local revenant = os.getenv("REVENANT_PATH")
-    if not revenant or revenant == "" then
-        raise("REVENANT_PATH must name the revenant checkout")
-    end
-    local device = import("device", {rootdir = path.join(revenant, "toolchain", "modules")})
-    local settings = device.bind(path.absolute(revenant))
+    local device = import("revenant.device", {anonymous = true})
+    local settings = device.bind(os.projectdir())
     if not device.held(settings) then
         raise("claim the phone as holder %s before swapping app files", device.holder_name() or "")
     end

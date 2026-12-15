@@ -289,13 +289,11 @@ Tools and claim. The device is reached through revenant's device tool (`xmake de
 into a tracked file: the address, the port and the password live in `device.env` in the project root, which git
 ignores.
 
-- `export REVENANT_PATH=<path to your revenant checkout>`
-- `export REVENANT_DEVICE_HOLDER=<your name>`
-- Claim before any device step: `xmake device --minutes=30 claim`. Release at the end:
-  `xmake device release`. A claim held by another name fails.
+- Claim before any device step: not yet available. The toolchain addon at the pin has no claim command, and the owner
+  decides how a claim is taken again. Until then no device step runs.
 - Run a command on the device, as root: `xmake device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
-- Copy one file to the device: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
-  Run it from the project root, where `device.env` lives.
+- Copy one file to the device: not yet available. The copy tool was revenant's SwiftUI device tool, which needs a
+  revenant checkout that the project no longer has; the owner decides its replacement.
   The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
    This copies staging files only; files inside an installed `.app` are replaced only by
    `tools/device/swap_app_files.lua` (section 4.2), never by this command.
@@ -324,7 +322,7 @@ Stopping the demo (before every update):
 First install (no `TelegramDemo` on the device yet):
 
 1. Check that nothing is there: `device run 'ls -d /var/stash/TelegramDemo /Applications/TelegramDemo.app'` finds nothing.
-2. Copy the archive: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/scratch/install/TelegramDemo.tgz /var/tmp/TelegramDemo.tgz`
+2. Copy the archive to `/var/tmp/TelegramDemo.tgz`: not yet available (see the copy note in the tools list above).
 3. Unpack into the stash and link it:
    `device run 'mkdir -p /var/stash/TelegramDemo && cd /var/stash/TelegramDemo && tar xzf /var/tmp/TelegramDemo.tgz && rm /var/tmp/TelegramDemo.tgz && chmod -R 755 TelegramDemo.app && ln -s /var/stash/TelegramDemo/TelegramDemo.app /Applications/TelegramDemo.app'`
 4. `device run "su mobile -c 'uicache -p /Applications/TelegramDemo.app'"`. Not `uicache -r`: it is a respring.

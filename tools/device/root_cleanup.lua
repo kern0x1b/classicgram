@@ -94,17 +94,12 @@ function main(...)
     for _, item in ipairs(LIVE) do
         print(string.format("  %s  (%s)", item.path, item.what))
     end
-    local revenant = os.getenv("REVENANT_PATH")
-    local device, settings, unbound
-    if revenant and revenant ~= "" then
-        device = import("device", {rootdir = path.join(revenant, "toolchain", "modules")})
-        try {
-            function () settings = device.bind(path.absolute(revenant)) end,
-            catch { function (errors) unbound = errors end }
-        }
-    else
-        unbound = "REVENANT_PATH is unset"
-    end
+    local device = import("revenant.device", {anonymous = true})
+    local settings, unbound
+    try {
+        function () settings = device.bind(os.projectdir()) end,
+        catch { function (errors) unbound = errors end }
+    }
     if not settings or not device.held(settings) then
         print("2 to 4: not listed (" .. tostring(unbound or "the phone is not claimed as holder") .. "). Claim the phone and run again to see them.")
         if delete then
