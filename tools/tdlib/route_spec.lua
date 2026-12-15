@@ -143,7 +143,7 @@ function spec()
             {"FileDownloads", [==[[self handleUpdateDownloads];]==]},
             {"File", [==[[self handleUpdateFile:(TDUpdateFile *)typed];]==]},
             {"Story", [==[[TGStoryUpdate postObject:nil update:typed];]==]},
-            {"ChatAction", [==[[self handleUpdateChatAction:(TDUpdateChatAction *)typed];]==]},
+            {"ChatAction", [==[[TGChatActionUpdate postObject:nil update:(TDUpdateChatAction *)typed];]==]},
             {"AnimatedEmojiMessageClicked", body = "dispatchAnimatedEmojiMessageClickedUpdate"},
             {"SupergroupFullInfo", [==[[self handleUpdateSupergroupFullInfo:(TDUpdateSupergroupFullInfo *)typed];]==]},
             {"UserStatus", [==[[self handleUpdateUserStatus:(TDUpdateUserStatus *)typed];]==]},

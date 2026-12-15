@@ -10,7 +10,6 @@ function facade()
         "unreadSummaryForList:",
         "activeVideoChatGroupCallIdForChat:",
         "cachedDirectMessagesTopicsForChat:",
-        "chatActionPhraseForChatId:",
         "chatListsAreLoaded",
         "chatSummaryForChatId:completion:",
         "chatThemeSettingsForChat:completion:",

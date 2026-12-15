@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGOpenTiming.h"
+#import "TGChatActionService.h"
 #import "TGNotificationCatalog.h"
 #import "TGClient+ChatStore.h"
 #import "TGSearchBarPin.h"
@@ -957,7 +958,7 @@ static void TGMarkFirstLayoutCommit(void) {
 		[signature appendFormat:@"|top:%lld:%@:%@:%@:%ld",
 			topArchivedChat.identifier,
 			[TGMessageService previewTextForChat:topArchivedChat],
-			[TGChatService chatActionPhraseForChatId:topArchivedChat.identifier],
+			[TGChatActionService chatActionPhraseForChatId:topArchivedChat.identifier],
 			TGChatDraftText(topArchivedChat),
 			(long)topArchivedChat.lastMessage.date];
 
