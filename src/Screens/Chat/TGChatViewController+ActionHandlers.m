@@ -197,7 +197,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 											  if (!innerSelf)
 												  return;
 											  if (soundError) {
-												  [innerSelf showAlertTitle:TGStr_Toast_CouldNotChangeNotificationSettings() message:nil];
+												  [innerSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotChangeNotificationSettings() message:nil];
 												  return;
 											  }
 											  [TGSnackbar showInView:innerSelf.view text:TGStr_Notifications_UploadSuccess_Title() seconds:2 onCommit:nil];
@@ -225,7 +225,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 								 if (!strongSelf)
 									 return;
 								 if (error) {
-									 [strongSelf showAlertTitle:TGStr_Toast_CouldNotUnpinMessage() message:nil];
+									 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUnpinMessage() message:nil];
 									 return;
 								 }
 								 [strongSelf loadPinnedMessage];
@@ -289,7 +289,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Toast_CouldNotApproveSuggestedPost() message:nil];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotApproveSuggestedPost() message:nil];
 			return;
 		}
 		[strongSelf reload];
@@ -376,7 +376,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 						if (!strongSelf)
 							return;
 						if (error) {
-							[strongSelf showAlertTitle:TGStr_Toast_CouldNotSuggestPost() message:nil];
+							[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSuggestPost() message:nil];
 							return;
 						}
 						[strongSelf reload];
@@ -394,7 +394,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 									 if (!strongSelf)
 										 return;
 									 if (error) {
-										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotDeclineSuggestedPost() message:nil];
+										 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotDeclineSuggestedPost() message:nil];
 										 return;
 									 }
 									 [strongSelf reload];
@@ -461,7 +461,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 							 if (!strongSelf)
 								 return;
 							 if (!ok) {
-								 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSaveFactCheck() message:nil];
+								 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSaveFactCheck() message:nil];
 								 return;
 							 }
 							 [strongSelf reload];
@@ -538,7 +538,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 												 if (!strongSelf)
 													 return;
 												 if (error) {
-													 [strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteMessages() message:nil];
+													 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotDeleteMessages() message:nil];
 													 [strongSelf reload];
 												 }
 											 }];
@@ -650,7 +650,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 								if (!strongSelf)
 									return;
 								if (error) {
-									[strongSelf showAlertTitle:TGStr_Toast_CouldNotDeleteMessages() message:nil];
+									[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotDeleteMessages() message:nil];
 									return;
 								}
 								[strongSelf reload];
@@ -720,7 +720,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 							if (!strongSelf)
 								return;
 							if (error) {
-								[strongSelf showAlertTitle:TGStr_Toast_CouldNotPinMessage() message:nil];
+								[strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotPinMessage() message:nil];
 								return;
 							}
 							[strongSelf loadPinnedMessage];
@@ -883,11 +883,11 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	}
 
 	if (!totalForwarded) {
-		[self showAlertTitle:TGStr_Toast_CouldNotForwardMessages() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotForwardMessages() message:nil];
 		return;
 	}
 
-	[self showAlertTitle:TGStr_Toast_SomeMessagesNotForwarded() message:nil];
+	[self showAlertTitle:TGStr_Alert_Title_Toast_SomeMessagesNotForwarded() message:nil];
 }
 
 - (void)pickQuoteFromMessage:(TGMessagePresentation *)m {
@@ -1056,7 +1056,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 	NSString *preferred = [[NSLocale preferredLanguages] firstObject];
 	NSString *language = TGTranslationLanguageCodeForLocaleIdentifier(preferred);
 	if (!language.length) {
-		[self showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotTranslateMessage() message:TGStr_Login_UnknownError()];
 		return;
 	}
 	NSNumber *generation = @(++self.translationRequestGeneration);
@@ -1076,7 +1076,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 										 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 													message:TGStr_TextProcessing_LimitToast_Text()];
 									 else
-										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotTranslateMessage() message:nil];
+										 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotTranslateMessage() message:nil];
 									 return;
 								 }
 								 strongSelf.translations[key] = text;
@@ -1149,7 +1149,7 @@ static const NSTimeInterval kTranscriptFallbackDelay = 30.0;
 								 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
 											message:TGStr_TextProcessing_LimitToast_Text()];
 							 else
-								 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSummarizeMessage() message:nil];
+								 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSummarizeMessage() message:nil];
 							 return;
 						 }
 						 strongSelf.aiSummaries[@(messageId)] = text;

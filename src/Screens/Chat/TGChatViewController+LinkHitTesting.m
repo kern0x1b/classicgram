@@ -200,7 +200,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenCardNumber() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		NSMutableArray *actions = [NSMutableArray array];

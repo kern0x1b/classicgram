@@ -146,7 +146,6 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	};
 }
 
-
 - (void)pickMusic {
 	if (self.postingBlocked)
 		return;
@@ -268,7 +267,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 	if ([reason isEqualToString:@"denied"])
 		[self showAlertTitle:TGStr_AccessDenied_Title() message:TGStr_AccessDenied_Location()];
 	else
-		[self showAlertTitle:TGStr_Toast_CouldNotUpdateLiveLocation() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CouldNotUpdateLiveLocation() message:TGStr_Toast_CouldNotUpdateLiveLocation()];
 }
 
 - (void)sendCurrentLocation {
@@ -749,7 +748,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 		return;
 	}
 	if (self.composeMode == TGComposeModeEdit) {
-		[self showAlertTitle:TGStr_Toast_CantAttachWhileEditing() message:nil];
+		[self showAlertTitle:TGStr_Alert_Title_Toast_CantAttachWhileEditing() message:TGStr_Toast_CantAttachWhileEditing()];
 		return;
 	}
 
@@ -814,7 +813,7 @@ static const NSTimeInterval kDeferredActionDelay = 1.0;
 										 return;
 									 if (error) {
 										 [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
-										 [strongSelf showAlertTitle:TGStr_Toast_CouldNotSendPhotos() message:nil];
+										 [strongSelf showAlertTitle:TGStr_Alert_Title_Toast_CouldNotSendPhotos() message:nil];
 										 [strongSelf reload];
 										 return;
 									 }

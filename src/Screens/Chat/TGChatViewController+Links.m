@@ -129,7 +129,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotProcessText() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		NSMutableArray *targets = [NSMutableArray array];
@@ -732,7 +732,7 @@
 			if (!strongSelf)
 				return;
 			if (error || !url.length) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotShowQrCode() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
@@ -1049,8 +1049,10 @@
 										  TGChatViewController *strongSelf = weakSelf;
 										  if (!strongSelf)
 											  return;
-										  if (error)
-											  [strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+										  if (error) {
+											  [strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotOpenArticle() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+											  return;
+										  }
 										  [strongSelf pushRichMessageReaderWithBlocks:(full.blocks.count ? full.blocks : blocks) title:title];
 									  }];
 }

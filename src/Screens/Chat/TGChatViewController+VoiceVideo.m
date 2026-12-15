@@ -1,7 +1,7 @@
+#import "TGAlertView.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageService.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
@@ -81,7 +81,7 @@
 									 completion:^(__unused TDMessage *message, TDError *error) {
 			TGChatViewController *inner = weakSelf;
 			if (error && inner)
-				[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 		}];
 		strongSelf.input.text = @"";
 		[strongSelf clearComposeState];
@@ -291,7 +291,7 @@
 								   completion:^(__unused TDMessage *message, TDError *error) {
 				TGChatViewController *inner = weakSelf;
 				if (error && inner)
-					[TGSnackbar showInView:inner.view text:TGStr_Toast_CouldNotSendMessage() seconds:3 onCommit:nil];
+					[[[TGAlertView alloc] initWithTitle:TGStr_Alert_Title_Toast_CouldNotSendMessage() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			}];
 	}];
 }

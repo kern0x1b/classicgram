@@ -45,7 +45,7 @@
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotVerifyPassword() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
@@ -61,7 +61,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotAllow() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		[strongSelf showAlertTitle:TGStr_Alert_Title_BotCanMessageYou() message:nil];
@@ -135,7 +135,7 @@
 			[strongSelf showAlertTitle:TGStr_Alert_Title_UserNotFound() message:nil];
 			return;
 		}
-		[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+		[strongSelf showAlertTitle:TGStr_Alert_Title_Bot_CouldNotStart() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 	}];
 }
 
@@ -189,7 +189,7 @@
 				[strongSelf offerToLeaveAnInactiveChannel];
 				return;
 			}
-			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		switch (result.kind) {
@@ -207,14 +207,14 @@
 			case TDChatJoinResultKindChatJoinResultSuccess: {
 				int64_t joinedChatId = ((TDChatJoinResultSuccess *)result).chatId;
 				if (!joinedChatId) {
-					[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
+					[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
 					return;
 				}
 				[strongSelf openChatId:joinedChatId title:@"Chat" isGroup:YES];
 				return;
 			}
 			case TDChatJoinResultKindUnknown:
-				[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
+				[strongSelf showAlertTitle:TGStr_Alert_Title_Join_CouldNotJoin() message:TGStr_Login_UnknownError()];
 				return;
 		}
 	}];
@@ -228,7 +228,7 @@
 			return;
 		if (error) {
 			strongSelf.pendingInviteLink = nil;
-			[strongSelf showAlertTitle:TGStr_Alert_Title_SomethingWentWrong() message:TGStr_Login_UnknownError()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_CouldNotLeaveChannel() message:TGStr_Login_UnknownError()];
 			return;
 		}
 		if (!chats.count) {

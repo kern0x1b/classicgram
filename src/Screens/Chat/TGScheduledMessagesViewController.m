@@ -15,6 +15,7 @@
 #import "TGMessageService.h"
 #import "TGMessageModel.h"
 #import "TGMessagePresentation.h"
+#import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
@@ -283,10 +284,7 @@ static const NSInteger kItemSheetTag = 71;
 		if (!strongSelf)
 			return;
 		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotSendScheduledMessage()
-						   seconds:3
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Error_Schedule_CouldNotSend() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf reload];
@@ -310,10 +308,7 @@ static const NSInteger kItemSheetTag = 71;
 												 if (!strongSelf)
 													 return;
 												 if (error) {
-													 [TGSnackbar showInView:strongSelf.view
-																	  text:TGStr_Toast_CouldNotDeleteScheduledMessage()
-																	   seconds:3
-																	  onCommit:nil];
+													 [[[TGAlertView alloc] initWithTitle:TGStr_Error_Schedule_CouldNotDelete() message:nil delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
 													 [strongSelf reload];
 												 }
 											 }];

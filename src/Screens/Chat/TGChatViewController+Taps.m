@@ -21,7 +21,6 @@
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Notifications.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGFlattenContext.h"
 #import "TGFileDownloadService.h"
@@ -39,7 +38,6 @@
 #import "TGStarsViewController.h"
 #import "TGPremiumViewController.h"
 #import "TGAlertView.h"
-#import "TGSnackbar.h"
 #import "TGTheme.h"
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGChatService.h"
@@ -528,9 +526,7 @@
 			if (!innerSelf)
 				return;
 			if (error != nil || !properties.canBeSaved) {
-				[TGSnackbar showInView:innerSelf.view
-								   text:TGStr_Toast_SavingContentRestricted()
-								seconds:3 onCommit:nil];
+				[innerSelf showAlertTitle:TGStr_Alert_Title_Toast_SavingContentRestricted() message:nil];
 				return;
 			}
 			NSString *documents = [NSSearchPathForDirectoriesInDomains(

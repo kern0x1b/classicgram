@@ -59,8 +59,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@""
-							   message:TGStr_Resolve_ErrorNotFound()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Resolve_ErrorNotFound() message:nil];
 			return;
 		}
 		[TGProfileViewController showProfileForChatId:chat.identifier
@@ -77,7 +76,7 @@
 		if (!strongSelf)
 			return;
 		if (error) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Resolve_ErrorNotFound() message:TGFriendlyErrorText(error.message, TGStr_Resolve_ErrorNotFound())];
 			return;
 		}
 		[strongSelf openChatId:chat.identifier
@@ -96,8 +95,7 @@
 		if (!strongSelf)
 			return;
 		if (!name.length && !title.length) {
-			[strongSelf showAlertTitle:@""
-					   message:TGStr_Chat_ToastQuoteChatUnavailbalePrivateChat()];
+			[strongSelf showAlertTitle:TGStr_Alert_Title_Chat_ToastQuoteChatUnavailbalePrivateChat() message:TGStr_Chat_ToastQuoteChatUnavailbalePrivateChat()];
 			return;
 		}
 		[strongSelf openChatId:chatId
@@ -122,8 +120,7 @@
 									   if (!strongSelf)
 										   return;
 									   if (error != nil || thread == nil || thread.chatId == 0) {
-										   [strongSelf showAlertTitle:@""
-											   message:TGStr_Conversation_CommentsNoLongerAvailable()];
+										   [strongSelf showAlertTitle:TGStr_Alert_Title_Conversation_CommentsNoLongerAvailable() message:nil];
 										   return;
 									   }
 									   TGChatViewController *controller = [[TGChatViewController alloc] init];
