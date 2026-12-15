@@ -579,7 +579,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			[weakSelf refreshScreen];
 			return;
 		}
-		[TGPreferences setLastEnabledProxyId:proxy.identifier];
 		NSString *server = proxy.proxy.server;
 		NSString *type = TGProxyKindTitle(TGNetworkProxyKind(proxy.proxy.type));
 		if (!server.length) {
