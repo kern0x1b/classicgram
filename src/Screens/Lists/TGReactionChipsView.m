@@ -8,7 +8,7 @@
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "TGHexColour.h"
 #import "TGReactionModels.h"
 
@@ -313,21 +313,13 @@
 
 	int64_t chatId = _chatId;
 	int64_t messageId = _messageId;
-	__weak typeof(self) weakSelf = self;
 	[TGReactionService toggleReaction:emoji
 							onMessage:messageId
 							   inChat:chatId
 								  big:NO
 						   completion:^(BOOL nowChosen, BOOL succeeded) {
 							   if (!succeeded) {
-								   TGReactionChipsView *strongSelf = weakSelf;
-								   UIViewController *owner = strongSelf ? TGReactionOwningController(strongSelf) : nil;
-								   UIView *host = owner.navigationController.view ?: owner.view;
-								   if (host)
-									   [TGSnackbar showInView:host
-														  text:TGStr_Toast_CouldNotUpdateReaction()
-													   seconds:2
-													  onCommit:nil];
+								   [TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotUpdateReaction() message:nil];
 								   return;
 							   }
 							   if (tapped != nil)

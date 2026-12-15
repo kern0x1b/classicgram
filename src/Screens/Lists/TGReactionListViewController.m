@@ -17,7 +17,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
+#import "TGAlertView.h"
 #import "UIViewController+TGListPopover.h"
 
 @interface TGReactionListViewController () <TGReactionListListHandler> {
@@ -33,6 +33,7 @@
 	NSInteger _generation;
 	BOOL _loading;
 	BOOL _exhausted;
+	BOOL _loadFailed;
 	BOOL _canDelete;
 	BOOL _canReport;
 	int64_t _actionSenderId;
@@ -154,6 +155,7 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 	[_rows removeAllObjects];
 	_nextOffset = nil;
 	_exhausted = NO;
+	_loadFailed = NO;
 	_totalCount = 0;
 	[self refreshIfLoaded];
 	[self loadMore];
@@ -183,12 +185,19 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 										  limit:kListPageSize
 									 completion:^(NSArray *reactors,
 										 NSString *nextOffset,
-										 NSInteger totalCount) {
+										 NSInteger totalCount,
+										 TDError *error) {
 										 TGReactionListViewController *strongSelf = weakSelf;
 										 if (strongSelf == nil || strongSelf->_generation != generation)
 											 return;
 
 										 strongSelf->_loading = NO;
+										 if (error) {
+											 strongSelf->_loadFailed = YES;
+											 [strongSelf refreshIfLoaded];
+											 return;
+										 }
+										 strongSelf->_loadFailed = NO;
 										 [strongSelf->_rows addObjectsFromArray:TGReactionTypedElements(reactors, TGReactionReactor.class)];
 										 if (totalCount > 0)
 											 strongSelf->_totalCount = totalCount;
@@ -265,10 +274,23 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 }
 
 - (BOOL)hasMoreRows {
-	return !_exhausted;
+	return !_exhausted && !_loadFailed;
 }
 
 - (void)loadMoreRows {
+	[self loadMore];
+}
+
+- (BOOL)loadFailed {
+	return _loadFailed;
+}
+
+- (BOOL)loadFailedEmpty {
+	return _loadFailed && _rows.count == 0;
+}
+
+- (void)retryLoadMore {
+	_loadFailed = NO;
 	[self loadMore];
 }
 
@@ -396,10 +418,7 @@ static const NSTimeInterval kReactionListReloadDelay = 0.15;
 			return;
 		if (!ok) {
 			[strongSelf reload];
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotModerateReactions()
-							seconds:2
-						   onCommit:nil];
+			[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotCompleteAction() message:nil];
 			return;
 		}
 		[strongSelf removeRowsFromSender:senderId];

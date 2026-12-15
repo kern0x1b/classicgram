@@ -124,6 +124,7 @@ function entries()
             {name = "handle", type = "int64"},
         }},
         {name = "TGClientErrorNotification", fields = {
+            {name = "title", type = "string"},
             {name = "message", type = "string"},
             {name = "resetsLocalData", type = "bool"},
         }},

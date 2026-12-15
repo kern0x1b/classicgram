@@ -9,7 +9,6 @@
 #import "TGIcons.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
-#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGDateLabel.h"
@@ -198,7 +197,8 @@ static TGActionButtonKind TGActionButtonKindForTable(TGTableButtonKind kind) {
 }
 
 - (void)presentToastText:(NSString *)text inView:(UIView *)view {
-	[TGSnackbar showInView:view text:text seconds:2 onCommit:nil];
+	(void)view;
+	[TGAlertView presentErrorWithTitle:TGStr_Error_CouldNotCompleteAction() message:text];
 }
 
 - (void)presentConfirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button fromRect:(CGRect)rect inView:(UIView *)view perform:(void (^)(void))perform {

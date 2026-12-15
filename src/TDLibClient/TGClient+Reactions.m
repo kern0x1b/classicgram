@@ -403,7 +403,8 @@ static NSString *TGReactionEmojiForDisplay(TDReactionType *type) {
 						   limit:(NSInteger)limit
 					  completion:(void (^)(NSArray *reactors,
 									 NSString *nextOffset,
-									 NSInteger totalCount))completion {
+									 NSInteger totalCount,
+									 TDError *error))completion {
 	TDReactionType *reactionType = emoji.length ? TGReactionTypeForEmoji(emoji) : nil;
 	__weak typeof(self) weakSelf = self;
 	[self tdGetMessageAddedReactionsWithChatId:chatId
@@ -416,7 +417,7 @@ static NSString *TGReactionEmojiForDisplay(TDReactionType *type) {
 											return;
 										TGClient *strongSelf = weakSelf;
 										if (!strongSelf || error) {
-											completion(@[], @"", 0);
+											completion(@[], nil, 0, error);
 											return;
 										}
 										NSMutableArray *out = [NSMutableArray array];
@@ -432,7 +433,7 @@ static NSString *TGReactionEmojiForDisplay(TDReactionType *type) {
 																			top:NO
 																	  anonymous:NO]];
 										}
-										completion(out, result.nextOffset, result.totalCount);
+										completion(out, result.nextOffset, result.totalCount, nil);
 									}];
 }
 
