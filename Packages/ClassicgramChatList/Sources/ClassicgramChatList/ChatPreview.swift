@@ -1,3 +1,4 @@
+import ClassicgramCore
 import Foundation
 import TDLibSwift
 
@@ -8,8 +9,8 @@ enum ChatPreview {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    static func text(for message: Message, isGroup: Bool, userName: (Int64) -> String?) -> String {
-        let body = ServiceMessageText.line(for: message, isChannel: message.isChannelPost, userName: userName)
+    static func text(for message: Message, isGroup: Bool, names: ServiceMessageText.Names) -> String {
+        let body = ServiceMessageText.line(for: message, isChannel: message.isChannelPost, names: names)
             ?? label(for: message.content)
         guard isGroup, !message.isChannelPost else {
             return body
@@ -18,7 +19,7 @@ enum ChatPreview {
         if message.isOutgoing {
             author = String(localized: "DialogList.You")
         } else if case .messageSenderUser(let sender) = message.senderId {
-            author = userName(sender.userId)
+            author = names.user(sender.userId)
         } else {
             author = nil
         }

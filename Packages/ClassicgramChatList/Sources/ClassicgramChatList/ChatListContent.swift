@@ -46,14 +46,23 @@ public struct ChatListContent: Equatable, Sendable {
 public struct ChatListSearch: Equatable, Sendable {
     public let query: String
     public let local: [ChatRow]
-    public let global: [ChatRow]
+    public let onServer: [ChatRow]
+    public let publicChats: [ChatRow]
     public let isLoadingGlobal: Bool
     public let failure: String?
 
-    public init(query: String, local: [ChatRow], global: [ChatRow], isLoadingGlobal: Bool, failure: String?) {
+    public init(
+        query: String,
+        local: [ChatRow],
+        onServer: [ChatRow],
+        publicChats: [ChatRow],
+        isLoadingGlobal: Bool,
+        failure: String?
+    ) {
         self.query = query
         self.local = local
-        self.global = global
+        self.onServer = onServer
+        self.publicChats = publicChats
         self.isLoadingGlobal = isLoadingGlobal
         self.failure = failure
     }
