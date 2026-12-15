@@ -91,7 +91,14 @@ enum ChatListFixtures {
         )
     }
 
-    static func message(id: Int64 = 1, senderId: Int64, outgoing: Bool = false, date: Int32, text: String) throws -> Message {
+    static func message(
+        id: Int64 = 1,
+        senderId: Int64,
+        outgoing: Bool = false,
+        date: Int32,
+        text: String,
+        content: [String: Any]? = nil
+    ) throws -> Message {
         let object: [String: Any] = [
             "@type": "message",
             "id": id,
@@ -121,7 +128,7 @@ enum ChatListFixtures {
             "media_album_id": "0",
             "effect_id": "0",
             "summary_language_code": "",
-            "content": [
+            "content": content ?? [
                 "@type": "messageText",
                 "text": ["@type": "formattedText", "text": text, "entities": []],
             ],
@@ -139,7 +146,8 @@ enum ChatListFixtures {
         draft: String? = nil,
         lastMessage: Message? = nil,
         notificationMuteFor: Int32? = nil,
-        group: Bool = false
+        group: Bool = false,
+        readOutbox: Int64 = 0
     ) throws -> Chat {
         let type: [String: Any] = group
             ? ["@type": "chatTypeBasicGroup", "basic_group_id": id]
@@ -218,7 +226,7 @@ enum ChatListFixtures {
             "default_disable_notification": false,
             "unread_count": unread,
             "last_read_inbox_message_id": 0,
-            "last_read_outbox_message_id": 0,
+            "last_read_outbox_message_id": readOutbox,
             "unread_mention_count": 0,
             "unread_reaction_count": 0,
             "unread_poll_vote_count": 0,

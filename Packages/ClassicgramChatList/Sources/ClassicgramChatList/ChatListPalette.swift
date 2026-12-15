@@ -7,9 +7,12 @@ enum ChatListPalette {
     static let badge = Font.system(size: 14, weight: .bold)
 
     static let titleColour = Color(hex: 0x111111)
+    static let secretColour = Color(hex: 0x229A0A)
     static let previewColour = Color(hex: 0x888888)
     static let dateColour = Color(hex: 0x0779D0)
     static let draftColour = Color(hex: 0xC42B1E)
+    static let verifiedColour = Color(hex: 0x337ACC)
+    static let onlineColour = Color(hex: 0x4CD964)
     static let badgeShadow = Color(hex: 0x8091A6)
 
     static let rowHeight: CGFloat = 73

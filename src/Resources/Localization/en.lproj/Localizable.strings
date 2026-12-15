@@ -2014,6 +2014,7 @@ Tap on a sticker to view and add the whole set.";
 "ChatList.Archive.ToggleKeepFoldersArchived" = "Keep chats from folders archived";
 "ChatList.Archive.ToggleKeepUnmutedArchived" = "Keep unmuted chats archived";
 "ChatList.ArchivedChatsTitle" = "Archived Chats";
+"ChatList.CouldNotLoadChats" = "Could not load your chats";
 "ChatList.Context.AddToFolder" = "Add to Folder";
 "ChatList.Context.AddToFolderFailed" = "Telegram could not add the chat to the folder.";
 "ChatList.Context.Archive" = "Archive";

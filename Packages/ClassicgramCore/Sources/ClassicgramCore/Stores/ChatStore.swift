@@ -8,6 +8,7 @@ public final class ChatStore {
     private var positionsRevision = 0
     private var exhaustedLists: Set<ChatList> = []
     private var scopeMuteFor: [NotificationSettingsScope: Int32] = [:]
+    private var revisions: [Int64: Int] = [:]
     @ObservationIgnored private var orderedIdsByList: [ChatList: [Int64]] = [:]
     @ObservationIgnored private var pendingLoads: [ChatList: Task<Bool, any Error>] = [:]
     @ObservationIgnored private let service: ChatService
@@ -18,6 +19,10 @@ public final class ChatStore {
 
     public func chat(_ id: Int64) -> ChatState? {
         chatsById[id]
+    }
+
+    public func revision(of id: Int64) -> Int {
+        revisions[id] ?? 0
     }
 
     public func orderedChats(in list: ChatList) -> [ChatState] {
@@ -97,12 +102,14 @@ public final class ChatStore {
         }
         let state = ChatState(try await service.chat(id))
         chatsById[state.id] = state
+        revisions[state.id, default: 0] &+= 1
         positionsChanged()
         return state
     }
 
     func apply(_ update: UpdateNewChat) {
         chatsById[update.chat.id] = ChatState(update.chat)
+        revisions[update.chat.id, default: 0] &+= 1
         positionsChanged()
     }
 
@@ -184,5 +191,6 @@ public final class ChatStore {
         guard var chat = chatsById[id] else { return }
         change(&chat)
         chatsById[id] = chat
+        revisions[id, default: 0] &+= 1
     }
 }

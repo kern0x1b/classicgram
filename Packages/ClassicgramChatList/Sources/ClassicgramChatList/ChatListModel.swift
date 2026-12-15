@@ -15,8 +15,16 @@ public final class ChatListModel {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let logger = Logger(subsystem: "ClassicgramChatList", category: "ChatListModel")
     @ObservationIgnored private var isLoading = false
+    @ObservationIgnored private var rowCache: [Int64: CachedRow] = [:]
+    @ObservationIgnored private(set) var rowBuildCount = 0
 
     private static let pageSize: Int32 = 30
+
+    private struct CachedRow {
+        let revision: Int
+        let inputs: ChatRowFactory.Inputs
+        let row: ChatRow
+    }
 
     public init(session: AccountSession, calendar: Calendar = .current) {
         self.session = session
@@ -91,7 +99,21 @@ public final class ChatListModel {
 
     private var rows: [ChatRow] {
         let factory = ChatRowFactory(session: session, now: Foundation.Date(), calendar: calendar)
-        return session.chats.orderedChats(in: .chatListMain).map(factory.row(for:))
+        var next: [Int64: CachedRow] = [:]
+        let rows = session.chats.orderedChats(in: .chatListMain).map { chat -> ChatRow in
+            let revision = session.chats.revision(of: chat.id)
+            let inputs = factory.inputs(for: chat)
+            if let cached = rowCache[chat.id], cached.revision == revision, cached.inputs == inputs {
+                next[chat.id] = cached
+                return cached.row
+            }
+            rowBuildCount += 1
+            let row = factory.row(for: chat, inputs: inputs)
+            next[chat.id] = CachedRow(revision: revision, inputs: inputs, row: row)
+            return row
+        }
+        rowCache = next
+        return rows
     }
 
     private static func message(for error: any Error) -> String {

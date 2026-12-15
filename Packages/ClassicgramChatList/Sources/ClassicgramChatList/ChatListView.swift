@@ -31,7 +31,7 @@ struct ChatListScreen: View {
     private var screenBody: some View {
         if case .failed(let message) = content.state {
             ContentUnavailableView {
-                Text("Login.UnknownError")
+                Text("ChatList.CouldNotLoadChats")
             } description: {
                 Text(verbatim: message)
             } actions: {

@@ -41,6 +41,20 @@ public struct ChatListActions: Sendable {
     }
 }
 
+public enum ChatRowCredibility: Equatable, Sendable {
+    case verified
+    case scam
+    case fake
+}
+
+public enum ChatRowStatus: Equatable, Sendable {
+    case none
+    case read
+    case sent
+    case pending
+    case failed
+}
+
 public struct ChatRow: Identifiable, Equatable, Sendable {
     public let id: Int64
     public let title: String
@@ -52,18 +66,34 @@ public struct ChatRow: Identifiable, Equatable, Sendable {
     public let isMuted: Bool
     public let isPinned: Bool
     public let photo: ChatPhoto?
+    public let isSecret: Bool
+    public let isGroup: Bool
+    public let isOnline: Bool
+    public let isPremium: Bool
+    public let credibility: ChatRowCredibility?
+    public let status: ChatRowStatus
+    public let hasMention: Bool
+    public let hasReaction: Bool
 
     public init(
         id: Int64,
         title: String,
-        draftText: String?,
-        previewText: String,
-        date: String,
-        unreadCount: Int,
-        isMarkedUnread: Bool,
-        isMuted: Bool,
-        isPinned: Bool,
-        photo: ChatPhoto?
+        draftText: String? = nil,
+        previewText: String = "",
+        date: String = "",
+        unreadCount: Int = 0,
+        isMarkedUnread: Bool = false,
+        isMuted: Bool = false,
+        isPinned: Bool = false,
+        photo: ChatPhoto? = nil,
+        isSecret: Bool = false,
+        isGroup: Bool = false,
+        isOnline: Bool = false,
+        isPremium: Bool = false,
+        credibility: ChatRowCredibility? = nil,
+        status: ChatRowStatus = .none,
+        hasMention: Bool = false,
+        hasReaction: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -75,6 +105,14 @@ public struct ChatRow: Identifiable, Equatable, Sendable {
         self.isMuted = isMuted
         self.isPinned = isPinned
         self.photo = photo
+        self.isSecret = isSecret
+        self.isGroup = isGroup
+        self.isOnline = isOnline
+        self.isPremium = isPremium
+        self.credibility = credibility
+        self.status = status
+        self.hasMention = hasMention
+        self.hasReaction = hasReaction
     }
 }
 
