@@ -139,6 +139,8 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_history_merge/tg_chat_history_merge_tests.h"
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
 #import "story_area/tg_story_area_tests.h"
+#import "story_album/tg_story_album_tests.h"
+#import "story_row/tg_story_row_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
@@ -2335,6 +2337,20 @@ int main(void) {
 				TGStoryAreaTestKeepsTypeAndPosition},
 			{"story_area_no_areas_make_no_models",
 				TGStoryAreaTestNoAreasMakeNoModels},
+			{"story_album_keeps_id_and_name",
+				TGStoryAlbumTestKeepsIdAndName},
+			{"story_album_drops_albums_without_id",
+				TGStoryAlbumTestDropsAlbumsWithoutId},
+			{"story_row_keeps_identity_and_date",
+				TGStoryRowTestKeepsIdentityAndDate},
+			{"story_row_kind_follows_content",
+				TGStoryRowTestKindFollowsContent},
+			{"story_row_drops_stories_without_id",
+				TGStoryRowTestDropsStoriesWithoutId},
+			{"story_row_keeps_album_permission",
+				TGStoryRowTestKeepsAlbumPermission},
+			{"story_row_privacy_user_id_lists",
+				TGStoryRowTestPrivacyUserIdLists},
 			{"chat_history_merge_prepends_older_in_order",
 				TGChatHistoryMergeTestPrependsOlderInOrder},
 			{"chat_history_merge_refuses_pages_that_add_nothing",

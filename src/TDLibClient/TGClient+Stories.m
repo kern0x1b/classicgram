@@ -537,7 +537,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 
 #pragma mark - albums
 
-- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+- (void)storyAlbumsInChat:(int64_t)chatId completion:(void (^)(NSArray<TGStoryAlbumItem *> *, TDError *))completion {
 	[self sendFunction:[[TDGetChatStoryAlbums alloc] initWithChatId:chatId]
 		typedCompletion:^(TDStoryAlbums *result, TDError *error) {
 			if (!completion)

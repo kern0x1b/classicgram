@@ -12,7 +12,6 @@
 @class TDStoryList;
 @class TDStoryPrivacySettings;
 @class TDStory;
-@class TDStoryAlbum;
 @class TDStoryVideo;
 @class TDReactionType;
 
