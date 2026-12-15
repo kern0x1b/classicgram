@@ -2,7 +2,7 @@ local tdlib_schema = import("tools.lib.tdlib_schema", {rootdir = path.join(os.sc
 local tdlib_model = import("tools.lib.tdlib_model", {rootdir = path.join(os.scriptdir(), "..", "..")})
 
 local row_kinds = import("tools.screens.row_kinds", {rootdir = path.join(os.scriptdir(), "..", "..")})
-local KINDS = row_kinds.order
+local KINDS = row_kinds.order()
 
 local KIND_FIELDS = {
     value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true, action = true, enabled = true, busy = true},

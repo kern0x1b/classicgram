@@ -1,4 +1,4 @@
-local ctors = {
+local CTORS = {
     action = "actionRow",
     destructive = "destructiveRow",
     value = "valueRow",
@@ -13,9 +13,9 @@ local ctors = {
     component = "componentRow",
 }
 
-local order = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
+local ORDER = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
-local legacy = {
+local LEGACY = {
     action_row = "action",
     destructive_row = "destructive",
     value_row = "value",
@@ -23,11 +23,20 @@ local legacy = {
     link_row = "link",
 }
 
-local hand_written = {"action", "destructive", "value", "switch", "link", "disclosure", "text"}
+local HAND_WRITTEN = {"action", "destructive", "value", "switch", "link", "disclosure", "text"}
 
-return {
-    ctors = ctors,
-    order = order,
-    legacy = legacy,
-    hand_written = hand_written,
-}
+function ctors()
+    return CTORS
+end
+
+function order()
+    return ORDER
+end
+
+function legacy()
+    return LEGACY
+end
+
+function hand_written()
+    return HAND_WRITTEN
+end
