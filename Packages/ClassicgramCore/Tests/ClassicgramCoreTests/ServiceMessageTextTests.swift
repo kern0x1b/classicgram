@@ -11,20 +11,46 @@ struct ServiceMessageTextTests {
             senderId: 7,
             content: ["@type": "messageChatDeleteMember", "user_id": 9, "is_current_user": false]
         )
-        let names: [Int64: String] = [7: "Anna", 9: "Pavel"]
-        let line = ServiceMessageText.line(for: message, isChannel: false) { names[$0] }
-        #expect(line == "Notification.Kicked")
-        #expect(ServiceMessageText.referencedUserIds(in: message) == [7, 9])
+        let line = ServiceMessageText.line(for: message, isChannel: false, names: names(["7": "Anna", "9": "Pavel"]))
+        #expect(line == "Anna removed Pavel")
+        #expect(ServiceMessageText.referencedIds(in: message).users == [7, 9])
     }
 
     @Test
-    func unnamedSenderFallsBackToUnknown() throws {
+    func renamedUserChangesTheLineWithoutAChatUpdate() throws {
         let message = try serviceMessage(
             senderId: 7,
-            content: ["@type": "messageChatDeletePhoto"]
+            content: ["@type": "messageChatDeleteMember", "user_id": 9, "is_current_user": false]
         )
-        #expect(ServiceMessageText.line(for: message, isChannel: false) { _ in nil } == "Group.MessagePhotoRemoved")
-        #expect(ServiceMessageText.line(for: message, isChannel: true) { _ in "Anna" } == "Channel.MessagePhotoRemoved")
+        let before = ServiceMessageText.line(for: message, isChannel: false, names: names(["9": "Pavel"]))
+        let after = ServiceMessageText.line(for: message, isChannel: false, names: names(["9": "Pasha"]))
+        #expect(before != after)
+        #expect(after?.hasSuffix("Pasha") == true)
+    }
+
+    @Test
+    func unnamedSenderFallsBackToTheChatKindWording() throws {
+        let message = try serviceMessage(senderId: 7, content: ["@type": "messageChatDeletePhoto"])
+        #expect(ServiceMessageText.line(for: message, isChannel: false, names: names([:])) == "Group photo removed")
+        #expect(ServiceMessageText.line(for: message, isChannel: true, names: names(["7": "Anna"])) == "Channel photo removed")
+    }
+
+    @Test
+    func boostCountUsesThePluralForm() throws {
+        let message = try serviceMessage(senderId: 7, content: ["@type": "messageChatBoost", "boost_count": 3])
+        #expect(ServiceMessageText.line(for: message, isChannel: false, names: names(["7": "Anna"])) == "Anna boosted the group 3 times")
+    }
+
+    @Test
+    func videoChatDurationIsClockFormatted() throws {
+        let message = try serviceMessage(senderId: 7, content: ["@type": "messageVideoChatEnded", "duration": 3725])
+        #expect(ServiceMessageText.line(for: message, isChannel: false, names: names(["7": "Anna"])) == "Anna ended the voice chat (1:02:05)")
+    }
+
+    @Test
+    func channelCreationIsNamedAsAChannel() throws {
+        let message = try serviceMessage(senderId: 7, content: ["@type": "messageSupergroupChatCreate", "title": "News"])
+        #expect(ServiceMessageText.line(for: message, isChannel: true, names: names([:])) == "Channel created")
     }
 
     @Test
@@ -33,7 +59,15 @@ struct ServiceMessageTextTests {
             senderId: 7,
             content: ["@type": "messageText", "text": ["@type": "formattedText", "text": "Hi", "entities": []]]
         )
-        #expect(ServiceMessageText.line(for: message, isChannel: false) { _ in "Anna" } == nil)
+        #expect(ServiceMessageText.line(for: message, isChannel: false, names: names(["7": "Anna"])) == nil)
+    }
+
+    private func names(_ users: [String: String]) -> ServiceMessageText.Names {
+        ServiceMessageText.Names(
+            user: { users[String($0)] },
+            chat: { _ in nil },
+            myUserId: nil
+        )
     }
 
     private func serviceMessage(senderId: Int64, content: [String: Any]) throws -> Message {

@@ -34,4 +34,8 @@ public struct ChatService: Sendable {
     public func searchChatsOnServer(_ query: String, limit: Int32) async throws -> [Int64] {
         try await client.send(SearchChatsOnServer(query: query, typeFilter: nil, limit: limit)).chatIds
     }
+
+    public func searchPublicChats(_ query: String) async throws -> [Int64] {
+        try await client.send(SearchPublicChats(query: query, typeFilter: nil)).chatIds
+    }
 }
