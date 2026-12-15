@@ -10,6 +10,7 @@
 #import "TDBirthdate.h"
 
 @class TDSticker;
+@class TGActionSheet;
 @class TGProgressHUD;
 @class TGContactRowData;
 @class TGTableRow;
@@ -68,11 +69,10 @@ NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName);
 @property (nonatomic, strong) TDUser *actionUserDetails;
 @property (nonatomic, assign) BOOL actionBirthdateReady;
 @property (nonatomic, assign) BOOL actionUserDetailsReady;
-@property (nonatomic, strong) NSArray *actionKeys;
+@property (nonatomic, strong) TGActionSheet *contactActionSheet;
 @property (nonatomic, strong) NSArray *serverUsers;
 @property (nonatomic, copy) NSString *serverQuery;
 @property (nonatomic, strong) TDUser *phoneShareUser;
-@property (nonatomic, strong) TDUser *pendingDeleteUser;
 @property (nonatomic, assign) BOOL creatingChannel;
 @property (nonatomic, copy) NSString *myUsernameLink;
 @property (nonatomic, assign) BOOL sortByFirstName;

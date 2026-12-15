@@ -2,7 +2,7 @@
 #import "TDUser.h"
 #import "TDUsernames.h"
 #import "TGContactsViewController.h"
-#import "TGActionSheetIndexBuilder.h"
+#import "TGActionSheet.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGFlatActionCell.h"
 #import "TGContactRowCell.h"
@@ -32,6 +32,12 @@
 #import "TGSnackbar.h"
 
 static const NSTimeInterval kContactActionsDelay = 0.4;
+
+static TGActionSheetAction *TGContactsSheetAction(NSString *title, TGActionSheetActionType type, void (^handler)(void)) {
+	TGActionSheetAction *action = [[TGActionSheetAction alloc] initWithTitle:title action:nil type:type];
+	action.handler = handler;
+	return action;
+}
 
 @implementation TGContactsViewController (Actions)
 
@@ -150,35 +156,36 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 	else if (mutual)
 		[title appendFormat:@"\n%@", TGStr_Profile_ContactMutualContact()];
 
-	NSMutableArray *keys = [NSMutableArray array];
-	NSMutableArray *otherTitles = [NSMutableArray array];
-	[otherTitles addObject:TGStr_UserInfo_SendMessage()];
-	[keys addObject:@"message"];
-	[otherTitles addObject:TGStr_UserInfo_StartSecretChat()];
-	[keys addObject:@"secret"];
+	TDUser *target = u;
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *actions = [NSMutableArray array];
+	[actions addObject:TGContactsSheetAction(TGStr_UserInfo_SendMessage(), TGActionSheetActionTypeGeneric, ^{
+		weakSelf.actionUser = nil;
+		[weakSelf openContactUser:target];
+	})];
+	[actions addObject:TGContactsSheetAction(TGStr_UserInfo_StartSecretChat(), TGActionSheetActionTypeGeneric, ^{
+		weakSelf.actionUser = nil;
+		[weakSelf startSecretChatWithUser:target];
+	})];
 	if (!mutual) {
-		[otherTitles addObject:TGStr_Conversation_ShareMyPhoneNumber()];
-		[keys addObject:@"sharePhone"];
+		[actions addObject:TGContactsSheetAction(TGStr_Conversation_ShareMyPhoneNumber(), TGActionSheetActionTypeGeneric, ^{
+			weakSelf.actionUser = nil;
+			[weakSelf confirmSharePhoneWithUser:target];
+		})];
 	}
 	if (!self.actionBirthdate.length) {
-		[otherTitles addObject:TGStr_UserInfo_SuggestBirthdate()];
-		[keys addObject:@"suggestBirthday"];
+		[actions addObject:TGContactsSheetAction(TGStr_UserInfo_SuggestBirthdate(), TGActionSheetActionTypeGeneric, ^{
+			weakSelf.actionUser = nil;
+			[weakSelf showBirthdayPickerForUser:target];
+		})];
 	}
-	NSInteger deleteIndex = (NSInteger)otherTitles.count;
-	[otherTitles addObject:TGStr_UserInfo_DeleteContact()];
-	[keys addObject:@"delete"];
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title
-					  delegate:self
-				   otherTitles:otherTitles
-			  destructiveIndex:deleteIndex
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	self.actionKeys = keys;
-	sheet.tag = 2;
-	[self presentSheet:sheet forUserRow:u];
+	[actions addObject:TGContactsSheetAction(TGStr_UserInfo_DeleteContact(), TGActionSheetActionTypeDestructive, ^{
+		weakSelf.actionUser = nil;
+		[weakSelf confirmDeleteContact:target];
+	})];
+	[actions addObject:TGContactsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, nil)];
+	self.contactActionSheet = [[TGActionSheet alloc] initWithTitle:title actions:actions actionBlock:nil target:nil];
+	[self presentSheet:self.contactActionSheet forUserRow:u];
 }
 
 - (void)startSecretChatWithUser:(TDUser *)u {
@@ -264,37 +271,17 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 	}];
 }
 
-- (void)handleContactSheetAtIndex:(NSInteger)index {
-	TDUser *u = self.actionUser;
-	self.actionUser = nil;
-	if (!u || index < 0 || index >= (NSInteger)self.actionKeys.count)
-		return;
-	NSString *key = self.actionKeys[(NSUInteger)index];
-	if ([key isEqualToString:@"message"])
-		[self openContactUser:u];
-	else if ([key isEqualToString:@"secret"])
-		[self startSecretChatWithUser:u];
-	else if ([key isEqualToString:@"sharePhone"])
-		[self confirmSharePhoneWithUser:u];
-	else if ([key isEqualToString:@"suggestBirthday"])
-		[self showBirthdayPickerForUser:u];
-	else if ([key isEqualToString:@"delete"])
-		[self confirmDeleteContact:u];
-}
-
 - (void)confirmDeleteContact:(TDUser *)u {
-	self.pendingDeleteUser = u;
-	NSInteger destructiveButtonIndex, cancelButtonIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:nil
-					  delegate:self
-				   otherTitles:@[ TGStr_UserInfo_DeleteContact() ]
-			  destructiveIndex:0
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:&destructiveButtonIndex
-			 cancelButtonIndex:&cancelButtonIndex];
-	sheet.tag = 7;
-	[self presentSheet:sheet forUserRow:u];
+	TDUser *target = u;
+	__weak typeof(self) weakSelf = self;
+	NSArray *actions = @[
+		TGContactsSheetAction(TGStr_UserInfo_DeleteContact(), TGActionSheetActionTypeDestructive, ^{
+			[weakSelf deleteContact:target];
+		}),
+		TGContactsSheetAction(TGStr_Common_Cancel(), TGActionSheetActionTypeCancel, nil),
+	];
+	self.contactActionSheet = [[TGActionSheet alloc] initWithTitle:nil actions:actions actionBlock:nil target:nil];
+	[self presentSheet:self.contactActionSheet forUserRow:u];
 }
 
 - (void)presentSheet:(UIActionSheet *)sheet forUserRow:(TDUser *)u {
@@ -311,19 +298,9 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
 	if (index == sheet.cancelButtonIndex)
 		return;
-	if (sheet.tag == 2) {
-		[self handleContactSheetAtIndex:index];
-		return;
-	}
 	if (sheet.tag == 5) {
 		[self handleSortSheetAtIndex:index];
 		return;
-	}
-	if (sheet.tag == 7) {
-		TDUser *u = self.pendingDeleteUser;
-		self.pendingDeleteUser = nil;
-		if (u)
-			[self deleteContact:u];
 	}
 }
 
