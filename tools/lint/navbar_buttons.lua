@@ -17,6 +17,7 @@ local PICKER_TOOLBARS = {
     ["src/Screens/Business/TGBusinessMessageViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
     ["src/Screens/Stars/TGPrepaidGiveawayViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
     ["src/Screens/Stars/TGPrepaidGiveawayEditorViewController.m"] = PICKER_TOOLBAR .. " (date picker)",
+    ["src/Views/TGDatePickerSheet.m"] = PICKER_TOOLBAR .. " (date picker sheet)",
 }
 
 local function key_of(file)
@@ -28,7 +29,7 @@ local function on_picker_toolbar_list(file)
 end
 
 local TOOLBAR_OPEN = "UIToolbar alloc]"
-local TOOLBAR_ITEMS = ".items = @["
+local TOOLBAR_ITEMS = ".items = "
 
 local function picker_toolbar_lines(text)
     local lines, open, number = {}, nil, 0

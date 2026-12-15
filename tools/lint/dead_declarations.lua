@@ -22,6 +22,7 @@ function main(args)
     for _, spec in ipairs(tree.walk(path.join(tree.root(), "screens"), {".tsx"})) do
         count_words(tree.read(spec), generated)
     end
+    count_words(tree.read(path.join(tree.root(), "screens", "plugins.json")), generated)
     for _, file in ipairs(tree.walk(tree.src(), tree.implementation_and_headers())) do
         local text = tree.read(file)
         count_words(text, words)
