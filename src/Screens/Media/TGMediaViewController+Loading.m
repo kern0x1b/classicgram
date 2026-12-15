@@ -143,8 +143,8 @@
 - (void)checkForMatchingNewMessageId:(int64_t)messageId {
 	if (messageId == 0)
 		return;
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return;
 	}
 
@@ -178,14 +178,16 @@
 	NSDictionary *raw = message.rawJSON;
 	if (!raw)
 		return;
-	for (NSDictionary *item in self.items) {
-		if (((TDMessage *)item[@"message"]).identifier == messageId)
+	for (id item in self.items) {
+		if ([self messageOfItem:item].identifier == messageId)
 			return;
 	}
 
-	NSDictionary *item = TGMediaScopeIsGrid(scope)
-		? TGMediaItemFromMessage(raw)
-		: TGMediaListItemFromMessage(raw, scope);
+	id item = nil;
+	if (TGMediaScopeIsGrid(scope))
+		item = TGMediaItemFromMessage(raw);
+	else
+		item = TGMediaListItemFromMessage(raw, scope);
 	if (!item)
 		return;
 
@@ -195,10 +197,16 @@
 
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId {
 	for (NSInteger i = 0; i < (NSInteger)self.items.count; i++) {
-		if (((TDMessage *)self.items[i][@"message"]).identifier == messageId)
+		if ([self messageOfItem:self.items[i]].identifier == messageId)
 			return i;
 	}
 	return NSNotFound;
+}
+
+- (TDMessage *)messageOfItem:(id)item {
+	if ([item isKindOfClass:TGMediaListItem.class])
+		return ((TGMediaListItem *)item).message;
+	return ((NSDictionary *)item)[@"message"];
 }
 
 - (BOOL)replaceItemAtMessageId:(int64_t)messageId withMessage:(NSDictionary *)message {
@@ -206,9 +214,11 @@
 	if (index == NSNotFound)
 		return NO;
 
-	NSDictionary *item = TGMediaScopeIsGrid(self.scope)
-		? TGMediaItemFromMessage(message)
-		: TGMediaListItemFromMessage(message, self.scope);
+	id item = nil;
+	if (TGMediaScopeIsGrid(self.scope))
+		item = TGMediaItemFromMessage(message);
+	else
+		item = TGMediaListItemFromMessage(message, self.scope);
 	if (item)
 		[self.items replaceObjectAtIndex:(NSUInteger)index withObject:item];
 	else
@@ -238,9 +248,11 @@
 		NSDictionary *raw = message.rawJSON;
 		if (!raw)
 			continue;
-		NSDictionary *item = TGMediaScopeIsGrid(scope)
-			? TGMediaItemFromMessage(raw)
-			: TGMediaListItemFromMessage(raw, scope);
+		id item = nil;
+		if (TGMediaScopeIsGrid(scope))
+			item = TGMediaItemFromMessage(raw);
+		else
+			item = TGMediaListItemFromMessage(raw, scope);
 		if (item) {
 			[self.items addObject:item];
 			added++;
