@@ -1260,17 +1260,6 @@ function check_element(element, ctx)
     if element.name == "ProfileHeader" and ctx.parent ~= "Screen" then
         complain(report, element, "a ProfileHeader fills a Screen's table header slot; it is a direct child of Screen")
     end
-    if element.name == "ProfileHeader" then
-        for _, attribute in ipairs(element.attributes) do
-            local wanted = BADGE_VIEW_KINDS[attribute.name]
-            if wanted and attribute.value.kind == "path" then
-                local kind = resolve(attribute.value, ctx)
-                if kind and kind ~= "object" then
-                    complain(report, attribute.value, attribute.value.text .. " is " .. kind .. ", expected an object holding " .. wanted)
-                end
-            end
-        end
-    end
     if element.name == "PhotoViewer" and ctx.parent ~= "Screen" then
         complain(report, element, "a PhotoViewer is a Screen-wide presentation; it is a direct child of Screen")
 

@@ -816,7 +816,7 @@ target("host-tests")
     add_syslinks("c++", "z")
     add_tests("default")
     on_load(function (target)
-        import("tools.build.host_tests").configure(target, find_package("pkgconfig::libwebp", {plat = "macosx", arch = os.arch()}))
+        import("tools.build.host_tests", {rootdir = os.projectdir()}).configure(target, find_package("pkgconfig::libwebp", {plat = "macosx", arch = os.arch()}))
     end)
 target_end()
 
