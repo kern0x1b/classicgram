@@ -217,6 +217,7 @@ function entries()
             {name = "shortcutId", type = "int64"},
         }},
         {name = "TGQuickReplyShortcutsUpdatedNotification"},
+        {name = "TGReactionCachesResetNotification"},
         {name = "TGReactionCustomEmojiResolvedNotification"},
         {name = "TGRecentStickersDidChangeNotification"},
         {name = "TGRemoteImageMemoryPurgeRequestedNotification"},

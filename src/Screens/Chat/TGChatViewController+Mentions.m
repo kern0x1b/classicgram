@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGReactionService.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGMessageService.h"
@@ -126,7 +127,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 
 - (void)loadUnreadReactions {
 	__weak typeof(self) weakSelf = self;
-	[TGMessageService unreadReactionsInChat:self.chatId
+	[TGReactionService unreadReactionsInChat:self.chatId
 									 threadId:self.threadId
 						  directMessagesTopic:self.directMessagesTopicId
 								   savedTopic:self.savedTopicId
