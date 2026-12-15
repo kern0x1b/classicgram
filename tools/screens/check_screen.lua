@@ -5,8 +5,8 @@ function main(...)
     end
     local root = os.curdir()
     local uigen = import("tools.uigen", {rootdir = root})
-    local generate = uigen.generate
-    local manifest = uigen.manifest
+    local generate = uigen.generate()
+    local manifest = uigen.manifest()
     local listed = manifest.load(path.join(root, "uigen.app.json"))
     local settings = generate.settings_for(listed.root, listed.config, listed.overrides)
     local output = path.absolute(arguments[1])

@@ -10,15 +10,19 @@ Design and inputs: `docs/design.md`. Parity with the app's hand-written screens:
 
 ## Entry point
 
-The repository uses uigen through one module, `tools/uigen.lua`. It returns:
+The repository uses uigen through one module, `tools/uigen.lua`. It exports one
+function per library module, and each call returns that module:
 
-- `generate`, `copy`, `manifest`: the generator, runtime copy and manifest check
+- `generate()`, `copy()`, `manifest()`: the generator, runtime copy and manifest check
   (`generator/generate.lua`, `generator/copy.lua`, `generator/manifest.lua`).
-- `screen`, `reader`, `checker`: the emitter and the spec reader and checker, for
+- `screen()`, `reader()`, `checker()`: the emitter and the spec reader and checker, for
   tools that look at one screen.
-- `neutral`: the names lint (`lint/neutral_names.lua`), used by the library-neutral
+- `neutral()`: the names lint (`lint/neutral_names.lua`), used by the library-neutral
   check.
-- `runtime_dir`: the runtime sources (`runtime/`).
+- `runtime_dir()`: the runtime sources (`runtime/`).
+
+xmake's sandbox exports only the functions a module defines, so a `return` table in
+`tools/uigen.lua` would be discarded; that is why the entry point is functions.
 
 Callers import `tools/uigen.lua`, never a `library.uigen.*` path directly. Moving the
 library changes that module.

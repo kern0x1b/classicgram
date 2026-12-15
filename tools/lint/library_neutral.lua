@@ -1,5 +1,5 @@
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
-local mechanism = import("tools.uigen", {rootdir = ROOT}).neutral
+local mechanism = import("tools.uigen", {rootdir = ROOT}).neutral()
 
 local RULES = {
     prefixes = {"TG", "TD"},
