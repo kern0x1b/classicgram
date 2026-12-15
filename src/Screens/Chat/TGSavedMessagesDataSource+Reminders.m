@@ -96,9 +96,9 @@
 													 [weakSelf reloadReminders];
 											 }];
 				  }
-				  onUndo:^{
-					  [weakSelf reloadReminders];
-				  }];
+					onUndo:^{
+						  [weakSelf reloadReminders];
+					  }];
 }
 
 @end

@@ -113,8 +113,6 @@ extern const NSInteger kHistoryPageLimit;
 	UIDocumentInteractionControllerDelegate,
 	TGVoiceRecorderDelegate> {
 	NSInteger _pressedRow;
-	NSNumber *_jumpHighlightRow;
-	BOOL _userScrolledSinceOpen;
 }
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, assign) CGFloat laidOutWidth;
@@ -177,7 +175,6 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, strong) NSMutableSet *filesBeingFetched;
 @property (nonatomic, strong) NSMutableDictionary *minithumbnails;
 @property (nonatomic, assign) NSRange photoWindow;
-@property (nonatomic, assign) BOOL anchorToBottom;
 @property (nonatomic, strong) NSMutableDictionary *lottiePaths;
 @property (nonatomic, strong) NSMutableDictionary *stickerOutlineImages;
 @property (nonatomic, strong) NSMutableSet *stickerOutlinesRequested;
@@ -446,6 +443,7 @@ extern const NSInteger kHistoryPageLimit;
 @property (nonatomic, assign) CGFloat swipeOffset;
 @property (nonatomic, assign) BOOL swipeArmed;
 @property (nonatomic, assign) NSInteger pressedRow;
+@property (nonatomic, strong) NSNumber *albumHighlightPending;
 @property (nonatomic, assign) int64_t peerMenuUserId;
 @property (nonatomic, copy) NSString *peerMenuName;
 @property (nonatomic, copy) NSString *heldLinkURL;

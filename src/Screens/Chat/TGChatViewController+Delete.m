@@ -128,11 +128,13 @@
 													 [strongSelf reload];
 												 }
 											 }];
-				  }
-				  onUndo:^{
-					  [weakSelf reload];
-				  }];
-
+				  } onUndo:^{ [weakSelf restoreDeletedMessages:@[ m ]]; }];
 	[self offerModerationForMessage:m];
+}
+
+- (void)restoreDeletedMessages:(NSArray *)removed {
+	self.messages = [self messagesMerging:removed];
+	[self.table reloadData];
+	[self updateEmptyState];
 }
 @end

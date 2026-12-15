@@ -146,17 +146,18 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 	[self.table scrollToRowAtIndexPath:path
 					  atScrollPosition:UITableViewScrollPositionMiddle
 							  animated:YES];
-	_jumpHighlightRow = @(row);
+	self.albumHighlightPending = @(row);
 	return YES;
 }
 
 - (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView {
-	if (scrollView != self.table || !_jumpHighlightRow)
+	NSNumber *pending = self.albumHighlightPending;
+	if (scrollView != self.table || !pending)
 		return;
-	NSInteger row = [_jumpHighlightRow integerValue];
-	_jumpHighlightRow = nil;
+	self.albumHighlightPending = nil;
 	if (self.actionsSheet)
 		return;
+	NSInteger row = pending.integerValue;
 	[self setPressedRow:row];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kChatJumpHighlightDuration * NSEC_PER_SEC)),
@@ -252,7 +253,6 @@ static const NSTimeInterval kChatJumpHighlightDuration = 0.65;
 			return;
 		if (messages.count) {
 			strongSelf.messages = [strongSelf messagesMerging:messages];
-			strongSelf.anchorToBottom = NO;
 			[strongSelf.table reloadData];
 			[strongSelf fetchMissingImages];
 			[strongSelf resolveUnknownSenders];

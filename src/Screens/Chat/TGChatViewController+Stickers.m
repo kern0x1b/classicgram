@@ -206,12 +206,6 @@
 
 	TGQuickReplyListViewController *list =
 		[[TGQuickReplyListViewController alloc] initWithChatId:self.chatId];
-	__weak typeof(self) weakSelf = self;
-	list.onSent = ^{
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-	};
 	[self.navigationController pushViewController:list animated:YES];
 }
 @end

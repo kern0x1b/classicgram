@@ -314,9 +314,9 @@ static const NSInteger kItemSheetTag = 71;
 												 }
 											 }];
 				  }
-				  onUndo:^{
-					  [weakSelf reload];
-				  }];
+					onUndo:^{
+						  [weakSelf reload];
+					  }];
 }
 
 @end

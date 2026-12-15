@@ -61,11 +61,16 @@
 		BOOL button = strongSelf.pendingScrollButtonUpdate;
 		strongSelf.pendingReloadFollows = NO;
 		strongSelf.pendingScrollButtonUpdate = NO;
-		[strongSelf.table reloadData];
+		UITableView *table = strongSelf.table;
+		CGFloat fromBottom = table.contentSize.height - (table.contentOffset.y + table.bounds.size.height);
+		[table reloadData];
 		if (follow)
 			[strongSelf scrollToBottomAnimated:YES];
-		else if (anchor && strongSelf.anchorToBottom)
-			[strongSelf scrollToBottomAnimated:NO];
+		else if (anchor && fromBottom <= 1.0f) {
+			[table layoutIfNeeded];
+			CGFloat y = table.contentSize.height - table.bounds.size.height - fromBottom;
+			table.contentOffset = CGPointMake(table.contentOffset.x, MAX(0.0f, y));
+		}
 		if (button && !follow)
 			[strongSelf updateScrollDownButton];
 	});
