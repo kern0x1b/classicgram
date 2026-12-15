@@ -96,10 +96,10 @@
 			[self openConversation];
 			return;
 		case TGProfileActionAdd:
-			[self runMoreAction:@"Add to contacts" anchor:anchor];
+			[self runMoreAction:TGProfileMoreActionAddContact anchor:anchor];
 			return;
 		case TGProfileActionShare:
-			[self runMoreAction:@"Share contact" anchor:anchor];
+			[self runMoreAction:TGProfileMoreActionShareContact anchor:anchor];
 			return;
 		case TGProfileActionAddMember:
 			if (self.navigationController)
