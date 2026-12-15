@@ -48,12 +48,6 @@ public struct ClassicArt: Hashable, Sendable {
     public static let searchInputField = ClassicArt("SearchInputField")
     public static let searchBarIcon = ClassicArt("SearchBarIcon")
 
-    public static func progress(_ frame: Int) -> ClassicArt {
-        ClassicArt("RProgress\(frame)")
-    }
-
-    public static let progressFrameCount = 24
-
     public static var all: [ClassicArt] {
         let fixed: [ClassicArt] = [
             navBarBackground, settingsBackground, backButton, backButtonPressed,
@@ -68,7 +62,7 @@ public struct ClassicArt: Hashable, Sendable {
             menuDisclosure, menuDisclosureHighlighted, listCheck,
             searchBarBackground, searchInputField, searchBarIcon,
         ]
-        return fixed + (1...progressFrameCount).map { progress($0) }
+        return fixed
     }
 }
 

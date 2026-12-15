@@ -25,7 +25,7 @@ struct ChatListRow: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
         .frame(maxWidth: .infinity, minHeight: ChatListPalette.rowHeight, alignment: .leading)
         .contentShape(Rectangle())
     }

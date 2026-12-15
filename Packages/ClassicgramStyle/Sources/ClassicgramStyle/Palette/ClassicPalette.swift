@@ -28,7 +28,12 @@ public enum ClassicPalette {
     public static let actionText = Color(hex: 0x4A6587)
     public static let actionShadow = Color.white.opacity(0.45)
     public static let emptyState = Color(hex: 0x8694A4)
-    public static let switchOff = Color(hex: 0xE5E5EA)
+    public static let switchOn = Color(hex: 0x4CD964)
+    public static let switchOff = Color(hex: 0xE3E3E3)
+    public static let switchStroke = Color(hex: 0xA5A5A5)
+    public static let switchKnobBottom = Color(hex: 0xD8D8D8)
+    public static let switchLabel = Color(hex: 0x6F6F6F)
+    public static let spinnerRay = Color(hex: 0x8E8E8E)
     public static let dialogScrim = Color.black.opacity(0.35)
     public static let badgeShadow = Color(hex: 0x8091A6)
     public static let onlineDot = Color(hex: 0x4CD964)
@@ -41,7 +46,7 @@ public enum ClassicMetrics {
     public static let groupedInset: CGFloat = 9
     public static let groupedLeading: CGFloat = 15
     public static let cornerRadius: CGFloat = 8
-    public static let switchSize = CGSize(width: 51, height: 31)
+    public static let switchSize = CGSize(width: 79, height: 27)
     public static let searchHeight: CGFloat = 32
 }
 
@@ -56,4 +61,5 @@ public enum ClassicFont {
     public static let search = Font.system(size: 15)
     public static let badge = Font.system(size: 14, weight: .bold)
     public static let caption = Font.system(size: 13)
+    public static let switchLabel = Font.system(size: 13, weight: .bold)
 }

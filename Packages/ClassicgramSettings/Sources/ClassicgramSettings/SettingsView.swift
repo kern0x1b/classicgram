@@ -231,6 +231,9 @@ public struct SettingsScreen: View {
         } footer: {
             if let footer {
                 ClassicSectionFooter(verbatim: footer)
+            } else {
+                Color.clear
+                    .frame(height: 20)
             }
         }
     }

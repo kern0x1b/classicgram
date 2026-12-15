@@ -95,7 +95,9 @@ public struct ClassicBarButtonStyle: ButtonStyle {
         .frame(height: ClassicMetrics.barButtonHeight)
         .background {
             Image(plate(pressed: configuration.isPressed))
-                .resizable(capInsets: EdgeInsets(top: 0, leading: role == .accent ? 20 : 6, bottom: 0, trailing: 0))
+                .resizable(capInsets: role == .accent
+                    ? EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
+                    : EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 14))
         }
         .contentShape(Rectangle())
     }
@@ -128,7 +130,7 @@ public struct ClassicBackButtonStyle: ButtonStyle {
         .frame(height: ClassicMetrics.barButtonHeight)
         .background {
             Image(configuration.isPressed ? ClassicArt.backButtonPressed : ClassicArt.backButton)
-                .resizable(capInsets: EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 0))
+                .resizable(capInsets: EdgeInsets(top: 0, leading: 15, bottom: 0, trailing: 11))
         }
         .contentShape(Rectangle())
     }

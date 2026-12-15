@@ -16,11 +16,6 @@ struct ClassicArtTests {
         #expect(Bundle.module.url(forResource: "Assets", withExtension: "car") != nil)
         #endif
     }
-
-    @Test func progressFramesCoverTheSpinnerCycle() {
-        #expect(ClassicArt.progress(1).name == "RProgress1")
-        #expect(ClassicArt.progress(ClassicArt.progressFrameCount).name == "RProgress24")
-    }
 }
 
 struct ClassicRowPositionTests {
@@ -46,10 +41,10 @@ struct ClassicAvatarTests {
 }
 
 struct ClassicSpinnerTests {
-    @Test func spinnerFramesStayInsideTheCycle() {
+    @Test func spinnerStepStaysInsideTheRayCycle() {
         for offset in stride(from: 0.0, to: 10.0, by: 0.037) {
-            let frame = ClassicSpinnerStyle.frame(at: Date(timeIntervalSinceReferenceDate: offset))
-            #expect((1...ClassicArt.progressFrameCount).contains(frame))
+            let step = ClassicSpinnerStyle.step(at: Date(timeIntervalSinceReferenceDate: offset))
+            #expect((0..<ClassicSpinnerStyle.rayCount).contains(step))
         }
     }
 }
