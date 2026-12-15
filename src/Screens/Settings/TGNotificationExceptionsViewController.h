@@ -1,10 +1,10 @@
 #import <UIKit/UIKit.h>
 #import "TGNotificationExceptionsController.h"
-
-extern NSString *const TGSettingsStoriesExceptionsScope;
+#import "TDNotificationSettingsScope.h"
 
 @interface TGNotificationExceptionsViewController : TGNotificationExceptionsController
 
-- (instancetype)initWithScope:(NSString *)scope;
+- (instancetype)initWithScope:(TDNotificationSettingsScopeKind)scope;
+- (instancetype)initWithStories;
 
 @end

@@ -107,7 +107,7 @@ void TGChatsSplitByList(NSArray<TDChat *> *chats, NSMutableArray<TDChat *> *main
 	free(inArchive);
 }
 
-NSString *TGChatNotificationScope(TDChat *chat) {
+TDNotificationSettingsScopeKind TGChatNotificationScope(TDChat *chat) {
 	return TGScopeForChatFlags(TGChatIsChannel(chat), TGChatIsGroup(chat));
 }
 
