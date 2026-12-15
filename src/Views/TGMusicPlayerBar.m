@@ -559,16 +559,6 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	_art.image = _voice ? nil
 						: [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
 												 forMetadata:artTags];
-	if (!_voice && !_art.image) {
-		UIImage *fallbackArtwork = [player currentArtwork];
-		if (fallbackArtwork) {
-			TGAudioMetadata *fallbackTags = [[TGAudioMetadata alloc] init];
-			fallbackTags.artwork = fallbackArtwork;
-			fallbackTags.uniqueId = track[TGMusicTrackAlbumCoverUniqueId];
-			_art.image = [TGAudioMetadata artworkTileOfSide:kArtSide cornerRadius:4 scrim:NO
-												 forMetadata:fallbackTags];
-		}
-	}
 	if (!_voice && !_art.image)
 		_art.image = [TGIcons musicNoteOfSide:kArtSide
 									   colour:[[TGTheme shared] secondaryTextColour]];

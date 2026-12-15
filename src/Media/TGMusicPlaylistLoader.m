@@ -85,7 +85,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 						   inChat:(int64_t)chatId
 							voice:(BOOL)voice
 						chatTitle:(NSString *)chatTitle
-					fallbackTrack:(NSDictionary *)fallbackTrack
+					requestedTrack:(NSDictionary *)requestedTrack
 					   completion:(void (^)(NSArray *tracks, NSInteger index, TDError *error))completion
 {
 	TDSearchMessagesFilter *filter = voice ? [[TDSearchMessagesFilterVoiceNote alloc] init] : [[TDSearchMessagesFilterAudio alloc] init];
@@ -119,7 +119,7 @@ static NSDictionary *TGMusicTrackFromTDMessage(TDMessage *message, int64_t chatI
 										if ([tracks[i][TGMusicTrackMessageId] longLongValue] == messageId)
 											found = (NSInteger)i;
 									if (found == NSNotFound) {
-										[tracks addObject:fallbackTrack];
+										[tracks addObject:[self track:requestedTrack namedInChat:chatTitle]];
 										found = (NSInteger)tracks.count - 1;
 									}
 

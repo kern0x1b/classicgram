@@ -15,7 +15,6 @@
 
 - (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
 
-- (void)applyFallbackNameFromUser;
 
 - (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
 

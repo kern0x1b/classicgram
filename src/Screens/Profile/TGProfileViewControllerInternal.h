@@ -358,7 +358,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)loadGroupDetailRows;
 - (void)loadUserDetailRows;
 - (void)appendPhoneRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
-- (void)applyFallbackNameFromUser;
 - (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user;
 - (NSString *)businessHoursText;
 - (void)loadFullUserProfile;

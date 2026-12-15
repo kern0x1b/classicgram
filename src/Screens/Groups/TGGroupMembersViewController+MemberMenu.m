@@ -236,8 +236,6 @@
 - (void)performAction:(TGGroupMemberAction)action onMember:(TGGroupMemberRow *)member {
 	int64_t userId = member.identifier;
 	NSString *name = member.name;
-	if (!name.length)
-		name = TGStr_GroupMembers_FallbackName();
 	__weak typeof(self) weakSelf = self;
 
 	if ([self actionNeedsSupergroup:action]) {

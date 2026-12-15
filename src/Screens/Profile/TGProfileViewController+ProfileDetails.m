@@ -3,6 +3,7 @@
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
 #import "TGBusinessOpeningDay.h"
+#import "TGUserDisplayName.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
@@ -134,7 +135,7 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		weakSelf.firstName = TGProfileText(user.firstName);
 		weakSelf.lastName = TGProfileText(user.lastName);
 		weakSelf.contact = user.isContact || user.isMutualContact;
-		[weakSelf applyFallbackNameFromUser];
+		weakSelf.name = TGUserDisplayName(user);
 		[weakSelf appendUsernameRowTo:rows fromUser:user];
 		if (user.isPremium)
 			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
@@ -166,20 +167,6 @@ static NSInteger TGProfileAdministratorCount(NSArray<TDChatMember *> *members) {
 		[rows addObject:@[ @"mobile", TGStr_ContactInfo_PhoneNumberHidden(), @YES ]];
 		self.phoneNumber = nil;
 	}
-}
-
-- (void)applyFallbackNameFromUser {
-	if (TGProfileText(self.name))
-		return;
-	NSMutableArray *parts = [NSMutableArray array];
-	if (self.firstName)
-		[parts addObject:self.firstName];
-	if (self.lastName)
-		[parts addObject:self.lastName];
-	if (!parts.count)
-		return;
-	self.name = [parts componentsJoinedByString:@" "];
-	[self refreshScreen];
 }
 
 - (void)appendUsernameRowTo:(NSMutableArray *)rows fromUser:(TDUser *)user {

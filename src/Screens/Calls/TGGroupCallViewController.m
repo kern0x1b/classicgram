@@ -21,15 +21,10 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 @end
 
-@interface TGGroupCallViewController ()
-@property (nonatomic, copy) NSString *fallbackTitle;
-@end
-
 @implementation TGGroupCallViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId
-				   groupCallId:(int32_t)groupCallId
-						 title:(NSString *)title {
+				   groupCallId:(int32_t)groupCallId {
 	TGGroupCallListBridge *list = [[TGGroupCallListBridge alloc] init];
 	self = [super initWithBridge:list];
 	if (self) {
@@ -37,7 +32,6 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		list.handler = self;
 		_chatId = chatId;
 		_groupCallId = groupCallId;
-		_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();
 	}
 	return self;
 }
@@ -100,7 +94,7 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 - (NSString *)callTitle {
 	NSString *title = self.callInfo.title;
-	return title.length ? title : self.fallbackTitle;
+	return title.length ? title : TGStr_VoiceChat_Title();
 }
 
 - (NSString *)callStatus {

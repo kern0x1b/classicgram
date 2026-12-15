@@ -4,6 +4,7 @@
 #import "TGClient+ChatState.h"
 #import "TGStringTruncation.h"
 #import "TGStrings.h"
+#import "TGUserDisplayName.h"
 #import "TGClient+Private.h"
 #import "TGClient+Groups.h"
 #import "TGClient+ChatList.h"
@@ -60,7 +61,7 @@ static NSString *TGString(id value) {
 	TDUser *userRecord = identity.isChat ? nil : self.userRecordsById[@(identity.userId)];
 	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:userRecord.status] : nil;
 	NSString *displayName = identity.isChat ? ([self cachedTitleForChatId:identity.chatId] ?: TGStr_Contacts_UnknownName())
-											: ([self nameForUserId:identity.userId] ?: TGStr_Contacts_UnknownName());
+											: (userRecord ? TGUserDisplayName(userRecord) : TGStr_Contacts_UnknownName());
 
 	TGGroupMemberRow *row = [[TGGroupMemberRow alloc] init];
 	row.kind = TGGroupMemberRowKindMember;

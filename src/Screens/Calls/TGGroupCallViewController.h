@@ -6,7 +6,6 @@
 @property (nonatomic, assign) int32_t groupCallId;
 
 - (instancetype)initWithChatId:(int64_t)chatId
-				   groupCallId:(int32_t)groupCallId
-						 title:(NSString *)title;
+				   groupCallId:(int32_t)groupCallId;
 
 @end

@@ -11,7 +11,7 @@
 						   inChat:(int64_t)chatId
 							voice:(BOOL)voice
 						chatTitle:(NSString *)chatTitle
-					fallbackTrack:(NSDictionary *)fallbackTrack
+					requestedTrack:(NSDictionary *)requestedTrack
 					   completion:(void (^)(NSArray *tracks, NSInteger index, TDError *error))completion;
 
 @end

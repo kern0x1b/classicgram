@@ -1,6 +1,7 @@
 #import "TGChatDerivation.h"
 #import "TGTDLibErrorCodes.h"
 #import "TGPreferences.h"
+#import "TGUserDisplayName.h"
 #import "TGMessageModel.h"
 #import "TGChatManagementDerivation.h"
 #import "TGGroupService.h"
@@ -715,7 +716,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				BOOL needsPremium = entry.needsPremium;
 				void (^row)(int64_t, NSString *, BOOL) = ^(int64_t senderId, NSString *name, BOOL isChat) {
 					done(index, @{@"senderId" : @(senderId),
-						@"name" : name.length ? name : (isChat ? TGStr_Chat_SendAsChannelFallback() : TGStr_Chat_SendAsMyAccountFallback()),
+						@"name" : name ?: @"",
 						@"isChat" : @(isChat),
 						@"needsPremium" : @(needsPremium),
 					},
@@ -732,7 +733,14 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 					}];
 				} else {
 					int64_t senderUserId = TGCMSenderUserId(entry.sender);
-					row(senderUserId, [[TGClient shared] nameForUserId:senderUserId], NO);
+					[[TGClient shared] sendFunction:[[TDGetUser alloc] initWithUserId:senderUserId]
+						typedCompletion:^(TDUser *user, TDError *userError) {
+							if (userError) {
+								done(index, nil, userError);
+								return;
+							}
+							row(senderUserId, TGUserDisplayName(user), NO);
+						}];
 				}
 			}
 		}];

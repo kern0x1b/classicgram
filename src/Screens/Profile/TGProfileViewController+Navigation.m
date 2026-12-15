@@ -95,8 +95,7 @@
 - (void)pushGroupCallInto:(UINavigationController *)navigation {
 	TGGroupCallViewController *screen = [[TGGroupCallViewController alloc]
 		initWithChatId:self.chatId
-		   groupCallId:self.videoChatGroupCallId
-				 title:self.groupTitle];
+		   groupCallId:self.videoChatGroupCallId];
 	[navigation pushViewController:screen animated:YES];
 }
 

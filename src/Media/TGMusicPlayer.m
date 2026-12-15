@@ -283,7 +283,7 @@ NSString *const TGMusicTrackAlbumCoverUniqueId = @"albumCoverUniqueId";
 											  inChat:chatId
 											   voice:voice
 										   chatTitle:_chatTitle
-									   fallbackTrack:self.currentTrack
+									  requestedTrack:track
 										  completion:^(NSArray *tracks, NSInteger index, TDError *error) {
 											  TGMusicPlayer *strongSelf = weakSelf;
 											  if (!strongSelf)
