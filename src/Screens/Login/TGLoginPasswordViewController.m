@@ -131,7 +131,7 @@
 					 }
 						  target:self];
 	self.resetSheet = sheet;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:@"section1_row0"] inView:self.tableView];
 }
 
 - (void)confirmAccountDeletion {

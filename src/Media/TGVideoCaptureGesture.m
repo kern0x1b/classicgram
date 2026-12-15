@@ -6,10 +6,6 @@ static const CGFloat kSlideDeadZone = 5.0f;
 
 @implementation TGVideoCaptureGesture
 
-+ (CGFloat)cancelSlide {
-	return kNoteCancelSlide;
-}
-
 + (CGFloat)lockRise {
 	return kNoteLockRise;
 }

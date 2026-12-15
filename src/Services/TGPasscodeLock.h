@@ -33,9 +33,6 @@ extern NSString *const TGPasscodeLockDidUnlockNotification;
 - (void)applicationWillEnterForeground;
 - (void)applicationDidBecomeActive;
 
-- (void)finishUnlock;
-- (void)unlockAnimationDidFinish;
-
 @end
 
 NS_ASSUME_NONNULL_END

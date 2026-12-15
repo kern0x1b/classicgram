@@ -97,6 +97,7 @@ static const NSTimeInterval kIconBadgePushDelay = 1.5;
 + (void)installMusicPlayerBarHooks {
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
+		[TGMusicPlayerBar startObservingPlayback];
 		[TGMusicPlayerBar setHostProvider:^UIView * {
 			UINavigationController *detail = [RootViewController detailNavigationController];
 			if (detail && detail.isViewLoaded && detail.view.window)

@@ -46,8 +46,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, assign) CGFloat archiveRowTop;
 @property (nonatomic, weak) TGChatCell *archiveRowView;
 @property (nonatomic, assign) BOOL initialScrollApplied;
-@property (nonatomic, strong) NSMutableDictionary *avatarMinis;
-@property (nonatomic, assign) BOOL warmedFirstFrameAvatars;
 @property (nonatomic, strong) TGEmptyStateView *emptyContainer;
 @property (nonatomic, copy) NSString *loadErrorText;
 

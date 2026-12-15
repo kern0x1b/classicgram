@@ -110,10 +110,6 @@ const NSInteger TGLoginDefaultCodeLength = 5;
 	self.callRequestState = 0;
 }
 
-- (BOOL)isCountingDown {
-	return self.resendSeconds > 0;
-}
-
 + (TGLoginForgotOutcome)forgotOutcomeForError:(BOOL)failed {
 	return failed ? TGLoginForgotOutcomeResetOptions : TGLoginForgotOutcomeRecovery;
 }

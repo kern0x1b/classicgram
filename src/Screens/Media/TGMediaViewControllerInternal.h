@@ -50,7 +50,6 @@ TGMediaEntry *TGMediaEntryFromMessage(NSDictionary *message, NSInteger scope);
 @property (nonatomic, assign) NSInteger loadToken;
 @property (nonatomic, copy) NSString *query;
 @property (nonatomic, copy) NSString *typedQuery;
-@property (nonatomic, strong) NSMutableArray *scopeButtons;
 @property (nonatomic, strong) UIDocumentInteractionController *documentController;
 @property (nonatomic, strong) TGViewRecycler *recycler;
 @property (nonatomic, strong) NSMutableArray *items;

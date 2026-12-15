@@ -8,7 +8,6 @@ typedef NS_ENUM(NSInteger, TGVideoCaptureHoldAction) {
 
 @interface TGVideoCaptureGesture : NSObject
 
-+ (CGFloat)cancelSlide;
 + (CGFloat)lockRise;
 
 + (TGVideoCaptureHoldAction)actionForOffset:(CGPoint)offset;

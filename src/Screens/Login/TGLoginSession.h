@@ -79,7 +79,6 @@ typedef NS_ENUM(NSInteger, TGLoginEmailResetState) {
 
 - (void)beginCountdownForTimeout:(NSInteger)timeout;
 
-- (BOOL)isCountingDown;
 
 + (TGLoginForgotOutcome)forgotOutcomeForError:(BOOL)failed;
 
