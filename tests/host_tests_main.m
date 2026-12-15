@@ -141,6 +141,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_area/tg_story_area_tests.h"
 #import "story_album/tg_story_album_tests.h"
 #import "story_row/tg_story_row_tests.h"
+#import "story_forward/tg_story_forward_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
@@ -2351,6 +2352,12 @@ int main(void) {
 				TGStoryRowTestKeepsAlbumPermission},
 			{"story_row_privacy_user_id_lists",
 				TGStoryRowTestPrivacyUserIdLists},
+			{"story_forward_keeps_message_forward",
+				TGStoryForwardTestKeepsMessageForward},
+			{"story_forward_keeps_story_forward",
+				TGStoryForwardTestKeepsStoryForward},
+			{"story_forward_drops_empty_forwards",
+				TGStoryForwardTestDropsEmptyForwards},
 			{"chat_history_merge_prepends_older_in_order",
 				TGChatHistoryMergeTestPrependsOlderInOrder},
 			{"chat_history_merge_refuses_pages_that_add_nothing",

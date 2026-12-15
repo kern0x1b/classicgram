@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDMessage;
+@class TDPublicForward;
 @class TGStoryItem;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -14,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)forwardOfStory:(TGStoryItem *)story;
 + (nullable instancetype)forwardOfMessage:(nullable TDMessage *)message;
++ (NSArray<TGStoryForward *> *)forwardsOfPublicForwards:(nullable NSArray<TDPublicForward *> *)forwards;
 
 @end
 

@@ -235,7 +235,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 					   inChat:(int64_t)chatId
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *, NSString *, TDError *))completion {
+				   completion:(void (^)(NSArray<TGStoryForward *> *, NSString *, TDError *))completion {
 	[self sendFunction:[[TDGetStoryPublicForwards alloc] initWithStoryPosterChatId:chatId
 																		   storyId:(int32_t)storyId
 																			offset:TGStoryText(offset)
@@ -247,19 +247,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDPublicForward *forward in result.forwards) {
-				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					TGStoryItem *story = [TGStoryItem itemWithStory:((TDPublicForwardStory *)forward).story];
-					if (story)
-						[out addObject:[TGStoryForward forwardOfStory:story]];
-					continue;
-				}
-				TGStoryForward *message = [TGStoryForward forwardOfMessage:((TDPublicForwardMessage *)forward).message];
-				if (message)
-					[out addObject:message];
-			}
-			completion(out, result.nextOffset, nil);
+			completion([TGStoryForward forwardsOfPublicForwards:result.forwards], result.nextOffset, nil);
 		}];
 }
 

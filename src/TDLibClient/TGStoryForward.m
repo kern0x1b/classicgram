@@ -22,4 +22,20 @@
 	return forward;
 }
 
++ (NSArray<TGStoryForward *> *)forwardsOfPublicForwards:(NSArray<TDPublicForward *> *)forwards {
+	NSMutableArray<TGStoryForward *> *out = [NSMutableArray array];
+	for (TDPublicForward *forward in forwards) {
+		if (forward.kind == TDPublicForwardKindPublicForwardStory) {
+			TGStoryItem *story = [TGStoryItem itemWithStory:((TDPublicForwardStory *)forward).story];
+			if (story)
+				[out addObject:[self forwardOfStory:story]];
+			continue;
+		}
+		TGStoryForward *message = [self forwardOfMessage:((TDPublicForwardMessage *)forward).message];
+		if (message)
+			[out addObject:message];
+	}
+	return out;
+}
+
 @end
