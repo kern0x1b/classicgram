@@ -144,11 +144,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	[self refreshScreen];
 }
 
-- (void)setEditing:(BOOL)editing animated:(BOOL)animated {
-	[super setEditing:editing animated:animated];
-	[self refreshScreen];
-}
-
 #pragma mark - list handler
 
 - (void)refresh {
@@ -548,10 +543,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (BOOL)showsStories {
 	return [TGPreferenceFlags storiesEnabled];
-}
-
-- (BOOL)showsLogout {
-	return self.isEditing;
 }
 
 #pragma mark - loading
