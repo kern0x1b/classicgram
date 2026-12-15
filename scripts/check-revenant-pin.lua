@@ -1,6 +1,6 @@
 local REVENANT = "revenant@"
 local NO_CONFIG_HASH = "f56260b5"
-local PIN = "110b0707353e0fb05cd61cc5093ed8bf1ad73ecd"
+local PIN = "594e46c588b559df561a05663b2b99dbe8694e78"
 
 local function read(file)
     local handle = io.open(file, "rb")
@@ -149,7 +149,7 @@ local SELF_TESTS = {
             },
         },
 ]]},
-    {name = "the e6a62f48 pair: versions and packaged configs", expect = {"has no lock key 'revenant@openssl 4.0.2#f56260b5'", "has no lock key 'revenant@libcxx 23.1.1#5a7b3a05'"},
+    {name = "a libcxx version revenant no longer ships, with a packaged config", expect = {"has no lock key 'revenant@openssl 4.0.2#f56260b5'", "has no lock key 'revenant@libcxx 23.1.1#5a7b3a05'"},
      xmake = [[
     {"openssl", "4.0.2", "revenant@"},
     {"libcxx", "23.1.1", "revenant@", {packaged = true}},
@@ -166,7 +166,7 @@ local SELF_TESTS = {
             },
         },
 ]]},
-    {name = "the 76082259 pair: packaged configs on libcxx", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
+    {name = "a packaged config on libcxx, which revenant no longer has", expect = {"has no lock key 'revenant@libcxx#5a7b3a05'"},
      xmake = [[
     {"openssl", "", "revenant@"},
     {"libcxx", "", "revenant@", {packaged = true}},

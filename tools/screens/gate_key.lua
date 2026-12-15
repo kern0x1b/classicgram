@@ -1,4 +1,3 @@
-local REV_EXCLUDES = {":!docs", ":!**/docs"}
 local APP_EXCLUDES = {":!coordination", ":!tools/screens/gate.zsh"}
 local APP_SCOPE = {":!tests", ":!tools/screens/*selftest*", ":!tools/lint"}
 
@@ -22,10 +21,9 @@ local function digest(text)
     return value:sub(1, 40)
 end
 
-function main(revenant, project)
-    local rev = indexed(revenant, REV_EXCLUDES)
+function main(project)
     local app = indexed(project or os.projectdir(), APP_EXCLUDES)
     local app_scope = indexed(project or os.projectdir(), table.join(table.copy(APP_EXCLUDES), APP_SCOPE))
-    print(digest(rev .. "\napp\n" .. app))
-    print(digest(rev .. "\napp\n" .. app_scope))
+    print(digest("app\n" .. app))
+    print(digest("app\n" .. app_scope))
 end

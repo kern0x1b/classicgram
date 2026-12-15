@@ -1,9 +1,8 @@
 #!/bin/zsh
 setopt null_glob
 cd "${0:A:h}/../.." || exit 1
-: ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache}
-X=$REVENANT_PATH/xmakew
+X=xmake
 H=$(git rev-parse HEAD)
 GATE=$PWD/build/.gate
 MEMO=$GATE/memo
@@ -13,7 +12,7 @@ rm -f $GATE/progress $GATE/status $GATE/times $LOGS/*.log $LOGS/*.rc
 
 [ -n "$(git status --porcelain --untracked-files=no)" ] && { echo "FAIL working tree is not clean" > $GATE/status; exit 1; }
 
-KEYS=(${(f)"$(nice -n 15 $X l -P . tools/screens/gate_key.lua $REVENANT_PATH $PWD | grep -E '^[0-9a-f]{40}$')"})
+KEYS=(${(f)"$(nice -n 15 $X l -P . tools/screens/gate_key.lua $PWD | grep -E '^[0-9a-f]{40}$')"})
 if [ ${#KEYS} -lt 2 ]; then
   echo "FAIL gate key" > $GATE/status
   exit 1
