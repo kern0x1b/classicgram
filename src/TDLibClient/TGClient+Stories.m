@@ -419,7 +419,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 		}];
 }
 
-- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray<TGStoryPeer *> *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListStories alloc] init]
 																	  offset:0
@@ -431,7 +431,7 @@ NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
 				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
+			NSMutableArray<TGStoryPeer *> *out = [NSMutableArray array];
 			for (TDMessageSender *sender in result.senders) {
 				int64_t senderId = TGStorySenderIdOf(sender);
 				if (!senderId)

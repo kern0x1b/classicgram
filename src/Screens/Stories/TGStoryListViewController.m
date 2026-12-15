@@ -513,9 +513,11 @@ typedef NS_ENUM(NSInteger, TGStoryHeldAction) {
 	}
 
 	if (self.mode == TGStoryListHidden) {
-		[self unhidePoster:row];
+		[self unhidePoster:[_rows objectAtIndex:(NSUInteger)index]];
 		return;
 	}
+
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListExceptions) {
 		[self askMutingForChat:row anchor:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]]];

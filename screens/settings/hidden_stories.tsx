@@ -5,8 +5,8 @@ export const contract: ScreenContract = {
   content: {posters: {list: "item"}},
   item: {posterId: "int64", title: "text"},
   load: {bridge: "loadWithCompletion"},
-  list: {items: "posters", model: "NSDictionary", access: "dictionary", imports: ["TGHiddenPosterFields.h"],
-    fields: {posterId: {from: "id", via: "TGHiddenPosterId"}, title: {from: "name", via: "TGHiddenPosterName"}}},
+  list: {items: "posters", model: "TGStoryPeer", access: "object", imports: ["TGStoryPeer.h"],
+    fields: {posterId: {from: "identifier"}, title: {from: "name"}}},
 };
 
 export default (

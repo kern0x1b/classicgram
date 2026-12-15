@@ -1,4 +1,5 @@
 #import "TGStoryPeer.h"
+#import "TGStrings.h"
 
 @implementation TGStoryPeer
 
@@ -6,7 +7,7 @@
 	TGStoryPeer *peer = [[TGStoryPeer alloc] init];
 	peer->_identifier = identifier;
 	peer->_isChat = isChat;
-	peer->_name = name ?: @"";
+	peer->_name = name ?: TGStr_User_DeletedAccount();
 	return peer;
 }
 
