@@ -7,5 +7,7 @@
 @class UIFont;
 
 CGSize TGColdStartExpectedSize(NSString *text, UIFont *font);
+CGSize TGColdStartFreshMeasure(NSString *text, UIFont *font, CGSize limit,
+	NSLineBreakMode mode, NSInteger maxLines);
 
 #endif

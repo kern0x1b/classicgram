@@ -10,6 +10,7 @@
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGDiskCache.h"
+#import "TGEmoji.h"
 #import "TGFloodWaitText.h"
 #import "TGIcons.h"
 #import "TGInAppBannerView.h"
@@ -173,7 +174,7 @@
 			[TGChatService loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGSettingsService chats]);
-			TGChatCellWidthsLoad();
+			TGChatCellWidthsLoad(TGEmojiTextSizeUncached);
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
