@@ -55,8 +55,6 @@
 #import <MobileCoreServices/MobileCoreServices.h>
 #import <AVFoundation/AVFoundation.h>
 
-const NSTimeInterval kDeferredActionDelay = 1.0;
-
 @implementation TGChatViewController (Camera)
 - (void)takePhoto {
 	if (![self cameraAvailable] || self.postingBlocked)
@@ -119,19 +117,16 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 	[self presentSendPreviewForImage:image videoPath:nil videoDuration:0 videoSize:CGSizeZero];
 }
 
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text {
-	return [self mediaSendFailureCompletionWithText:text afterSend:nil];
-}
-
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
-																							 afterSend:(void (^)(void))afterSend {
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendCompletionWithTitle:(NSString *)title afterSend:(void (^)(TGChatViewController *chat))afterSend {
 	__weak typeof(self) weakSelf = self;
-	return ^(__unused TDMessage *message, TDError *error) {
+	return ^(TDMessage *message, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (error && strongSelf)
-			[strongSelf showAlertTitle:text message:nil];
+		if (!strongSelf)
+			return;
+		if (error && !message)
+			[strongSelf showAlertTitle:title message:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish())];
 		if (afterSend)
-			dispatch_async(dispatch_get_main_queue(), afterSend);
+			dispatch_async(dispatch_get_main_queue(), ^{ afterSend(strongSelf); });
 	};
 }
 
@@ -217,8 +212,8 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 								  spoiler:spoiler
 					  selfDestructSeconds:destruct
 								  options:sendOptions
-							   completion:[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
-								   [TGMessageService sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
+							   completion:[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								   [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
 							   }]];
 			[strongSelf clearComposeState];
 			return;
@@ -228,9 +223,8 @@ const NSTimeInterval kDeferredActionDelay = 1.0;
 		__typeof__(strongSelf.directMessagesTopicId) topicId = strongSelf.directMessagesTopicId;
 		__typeof__(strongSelf.replyToId) replyToId = strongSelf.replyToId;
 		void (^sent)(TDMessage *, TDError *) =
-			[strongSelf mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendPhotos() afterSend:^{
-				[TGMessageService sendChatAction:@"cancel" toChat:chatId thread:threadId];
-				[strongSelf reload];
+			[strongSelf mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendPhotos() afterSend:^(TGChatViewController *chat) {
+				[TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
 			}];
 		[strongSelf clearComposeState];
 		[strongSelf stageImageForSending:image completion:^(NSString *path) {

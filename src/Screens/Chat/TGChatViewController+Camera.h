@@ -4,9 +4,7 @@
 - (void)takePhoto;
 - (void)stageImageForSending:(UIImage *)image completion:(void (^)(NSString *path))completion;
 - (void)pastePhoto;
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text;
-- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendFailureCompletionWithText:(NSString *)text
-																							 afterSend:(void (^)(void))afterSend;
+- (void (^)(TDMessage *_Nullable message, TDError *_Nullable error))mediaSendCompletionWithTitle:(NSString *)title afterSend:(void (^)(TGChatViewController *chat))afterSend;
 - (void)handlePickedMediaInfo:(NSDictionary *)info;
 - (void)presentSendPreviewForImage:(UIImage *)image
 						  videoPath:(NSString *)videoPath

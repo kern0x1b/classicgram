@@ -73,7 +73,7 @@ function facade()
         "sendText:toChat:thread:savedTopic:replyTo:",
         "sendText:toChat:thread:savedTopic:replyTo:options:completion:",
         "sendText:toChat:thread:savedTopic:replyTo:quoteText:quotePosition:options:completion:",
-        "sendVenueWithTitle:address:latitude:longitude:toChat:replyTo:options:",
+        "sendVenueWithTitle:address:latitude:longitude:toChat:replyTo:options:completion:",
         "setDraftText:entities:replyTo:quoteText:quoteEntities:quotePosition:inChat:thread:directMessagesTopic:savedTopic:",
         "setFactCheck:forMessage:inChat:completion:",
         "setPinnedSavedMessagesTopics:completion:",

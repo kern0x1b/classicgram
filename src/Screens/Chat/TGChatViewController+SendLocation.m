@@ -160,14 +160,14 @@ static const NSTimeInterval kLocationFetchTimeout = 20.0;
 								longitude:fix.coordinate.longitude
 								   toChat:self.chatId
 								  replyTo:self.replyToId
-								  options:[self sendOptionsDictionary]];
+								  options:[self sendOptionsDictionary]
+							   completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:nil]];
 	self.venueTitle = nil;
 	self.venueAddress = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
 	self.locationMode = nil;
 	[self clearComposeState];
-	[self reload];
 }
 
 - (void)locationManager:(CLLocationManager *)manager

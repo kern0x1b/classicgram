@@ -94,9 +94,8 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 								 replyTo:self.replyToId
 								 caption:@""
 								 options:[self sendOptionsDictionary]
-							  completion:[self mediaSendFailureCompletionWithText:TGStr_Toast_CouldNotSendMessage() afterSend:^{
-								  [TGMessageService sendChatAction:@"cancel" toChat:self.chatId thread:self.threadId];
-								  [self reload];
+							  completion:[self mediaSendCompletionWithTitle:TGStr_Toast_CouldNotSendMessage() afterSend:^(TGChatViewController *chat) {
+								  [TGMessageService sendChatAction:@"cancel" toChat:chat.chatId thread:chat.threadId];
 							  }]];
 	[self clearComposeState];
 }
