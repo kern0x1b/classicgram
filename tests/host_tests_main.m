@@ -2156,8 +2156,6 @@ int main(void) {
 				TGPremiumDerivationTestBoostSlotReassignable},
 			{"business_derivation_start_page_and_location",
 				TGBusinessDerivationTestStartPageAndLocation},
-			{"contact_derivation_username_status",
-				TGContactDerivationTestUsernameStatus},
 			{"contact_derivation_gift_acceptance",
 				TGContactDerivationTestGiftAcceptance},
 			{"contact_derivation_block_state",

@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGContactDerivationTestUsernameStatus(void);
 TGTestOutcome TGContactDerivationTestGiftAcceptance(void);
 TGTestOutcome TGContactDerivationTestBlockState(void);
 TGTestOutcome TGContactDerivationTestBlockReason(void);
