@@ -3,7 +3,7 @@ setopt null_glob
 cd "${0:A:h}/../.." || exit 1
 : ${REVENANT_PATH:?set REVENANT_PATH}
 export REVENANT_CACHE=${REVENANT_CACHE:-$PWD/build/.revenant-cache}
-X=$REVENANT_PATH/xmakew
+X=xmake
 H=$(git rev-parse HEAD)
 GATE=$PWD/build/.gate
 MEMO=$GATE/memo

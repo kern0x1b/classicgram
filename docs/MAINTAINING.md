@@ -13,7 +13,7 @@
 | `build/generated/chat_events` (`TGCMEventText`, coverage rows) | no | `tools/chat_events`, at build time |
 | `tools/notifications/spec.lua` | yes | you |
 | `build/generated/notifications` (`TGNotificationCatalog`) | no | `tools/notifications`, at build time |
-| `scripts/baselines/notification-catalog.txt` | yes | `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua notification-catalog --counts`, then review |
+| `scripts/baselines/notification-catalog.txt` | yes | `xmake l -P . tools/lint/lint.lua notification-catalog --counts`, then review |
 | `tools/preferences/spec.lua` | yes | you |
 | `build/generated/preferences` (`TGPreferences`) | no | `tools/preferences/generate.lua`, at build time |
 | `screens/<area>/<name>.tsx`, `uigen.json`, `uigen.app.json` | yes | you; `tools/screens/register.lua` adds the manifest entry |
@@ -33,7 +33,7 @@ decode faults of every source; see `tdlib/README.md`, "Decode faults".
 
 - A name the app does not model yet is declared `unsupported = "<reason>"`; a system name the app observes is declared
   `system = true` with its own `class`.
-- `"$REVENANT_PATH/xmakew" l -P . tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
+- `xmake l -P . tools/lint/lint.lua notification-catalog` fails for a name that is not in the spec. Raw calls and `userInfo`
   subscripts outside the generated code are counted per file against `scripts/baselines/notification-catalog.txt`, which
   can only shrink: migrate the call, then lower the count with `--counts`.
 
@@ -61,14 +61,14 @@ Rules for the logic:
 How to add a screen:
 
 1. Write the spec `screens/<area>/<name>.tsx`, starting from a spec of the same shape in `screens/<area>/`.
-2. Register it: `"$REVENANT_PATH/xmakew" l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
-   To check the one spec alone: `"$REVENANT_PATH/xmakew" l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
-3. Build the harness once, `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, and read
+2. Register it: `xmake l -P . tools/screens/register.lua <area> <name>` adds it to `uigen.app.json`.
+   To check the one spec alone: `xmake l -P . tools/screens/check_screen.lua <scratch dir> screens/<area>/<name>.tsx`.
+3. Build the harness once, `xmake build -P . -y Telegram-harness`, and read
    `build/generated/uigen_screens/app/TG<Name>Bridge.h` for the protocol.
 4. Write `TG<Name>ViewController.h/.m` with a method for each protocol entry. Keep pure rules in a
    Foundation-only helper and host-test it under `tests/`.
-5. Run the gates: `"$REVENANT_PATH/xmakew" build -P . -y host-tests`, `"$REVENANT_PATH/xmakew" run -P . -y host-tests`,
-   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness`, `"$REVENANT_PATH/xmakew" check -P .`. The check gate runs
+5. Run the gates: `xmake build -P . -y host-tests`, `xmake run -P . -y host-tests`,
+   `xmake build -P . -y Telegram-harness`, `xmake check -P .`. The check gate runs
    the `uigen-*` checks, `screens-self-test` and `table-controller-properties`.
 
 ## Hand-made screens
@@ -96,7 +96,7 @@ table structure:
 `TGCMEventText` is generated from `tools/chat_events/spec.lua`. Every `chatEventAction` class of the schema
 is either covered there (a string key with the actor, target or field arguments it needs, a `choose` pair
 on a field, or a named hand-written helper in `src/Wire/Flatten/TGFlattenChatManagement.m`) or listed under
-`unsupported` with a reason. `"$REVENANT_PATH/xmakew" l -P . tools/chat_events/generate.lua --check` fails for a new action that is
+`unsupported` with a reason. `xmake l -P . tools/chat_events/generate.lua --check` fails for a new action that is
 in neither list, for a key whose arguments do not match `en.lproj`, and for a field the schema lacks.
 Unsupported and unknown actions render the declared `ChatEvents.UnknownAction` text. A target that TDLib does
 not resolve to a name renders the declared `ChatEvents.UnknownMemberName` text in its place; nothing is
@@ -143,8 +143,8 @@ generated class `TGPreferences`, which the build makes in `build/generated/prefe
   in `exceptions` with the files that read it and a reason. The reason is required.
 
 ```
-xmakew lua -P . tools/preferences/generate.lua --check   # validates the spec
-xmakew lua -P . tools/lint/lint.lua preferences          # the check; also run by `xmakew check -P .`
+xmake lua -P . tools/preferences/generate.lua --check   # validates the spec
+xmake lua -P . tools/lint/lint.lua preferences          # the check; also run by `xmake check -P .`
 ```
 
 The lint fails on: an `NSUserDefaults` call in a file that no exception lists; a literal defaults
@@ -157,14 +157,14 @@ exceptions.
 
 ## Checks
 
-`xmakew check -P .` runs `feature-coverage`. It fails for every item that is neither used nor listed
+`xmake check -P .` runs `feature-coverage`. It fails for every item that is neither used nor listed
 in `tools/coverage/allowlist.txt` with a reason. Each run rewrites `build/coverage/COVERAGE.md`
 with per-area totals and percentages, and the list of entries no longer needed.
 
 ```
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua          # print totals and write the report
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua --check  # the gate: fails on missing items
-"$REVENANT_PATH/xmakew" l -P . tools/coverage/coverage.lua --adopt  # append reasons for current gaps, then review them
+xmake l -P . tools/coverage/coverage.lua          # print totals and write the report
+xmake l -P . tools/coverage/coverage.lua --check  # the gate: fails on missing items
+xmake l -P . tools/coverage/coverage.lua --adopt  # append reasons for current gaps, then review them
 ```
 
 `--adopt` writes `name | not implemented: <area>` for each gap (sponsored items get the
@@ -178,7 +178,7 @@ reviewed.
    answers (`tdlib/README.md`). Name the class or sender in `src`, which marks it used.
 3. For an update, add its kind to a group in `tools/tdlib/route_spec.lua`, not to `Ignored`.
 4. Delete its line from `allowlist.txt` if it was listed. Stale lines are reported, not failed.
-5. Run `xmakew check -P .`.
+5. Run `xmake check -P .`.
 
 ## Declaring a gap on purpose
 
@@ -188,11 +188,11 @@ a gap, not a decision; leave it missing until someone decides.
 
 ## Updating TDLib
 
-1. `"$REVENANT_PATH/xmakew" l -P . tools/tdlib/update.lua <40-digit commit>` rewrites `tdlib/td_api.tl` and `tdlib/PIN`.
+1. `xmake l -P . tools/tdlib/update.lua <40-digit commit>` rewrites `tdlib/td_api.tl` and `tdlib/PIN`.
 2. Point the `tdlib` package in `xmake.lua` at the same commit and rebuild; generation refuses
    to run while the three disagree.
 3. `git diff tdlib/td_api.tl` is the list of what Telegram changed.
-4. `xmakew check -P .` fails on each new function, update or type. Implement it, or allowlist it
+4. `xmake check -P .` fails on each new function, update or type. Implement it, or allowlist it
    with a reason. `tools/tdlib/variants.lua` lists new variants no flatten file names.
 5. Commit the schema, the package pin and the allowlist change together.
 
@@ -200,9 +200,9 @@ a gap, not a decision; leave it missing until someone decides.
 
 Two scanners are run by hand. No check gates on them.
 
-- `"$REVENANT_PATH/xmakew" l -P . tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
+- `xmake l -P . tools/dupes/dupes.lua [src] [param|exact]` prints the duplicated-code report over `src`: the instances of
   windows of 40, 60 and 100 lines, then the largest classes of 60 lines. `selftest` checks the scanner.
-- `"$REVENANT_PATH/xmakew" l -P . tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
+- `xmake l -P . tools/unused/unused.lua resources` lists the localization keys and the images that nothing names;
   `symbols` prints the symbol sites it scans. `selftest` checks its rules.
 
 ## Source layout

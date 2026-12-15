@@ -4,8 +4,8 @@
 
 ## How it was verified
 
-- [ ] `"$REVENANT_PATH/xmakew" build -P . -y` finishes with its binary checks passing
-- [ ] `"$REVENANT_PATH/xmakew" build -P . -y host-tests && "$REVENANT_PATH/xmakew" run -P . host-tests` passes
+- [ ] `xmake build -P . -y` finishes with its binary checks passing
+- [ ] `xmake build -P . -y host-tests && xmake run -P . host-tests` passes
 - [ ] Tested on hardware — device and iOS version:
 
 ## Interface changes

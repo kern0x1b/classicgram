@@ -4,17 +4,17 @@ set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
 
 local revenant = os.getenv("REVENANT_PATH") or ""
-if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "addon.lua")) then
-    printf("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/addon.lua and xmakew; it is %s\n", revenant == "" and "unset" or revenant)
+if revenant == "" or not os.isfile(path.join(revenant, "toolchain", "xmake.lua")) then
+    raise("REVENANT_PATH must name a revenant checkout, the directory that holds toolchain/xmake.lua; it is %s", revenant == "" and "unset" or revenant)
 end
-add_repositories("revenant https://github.com/kern0x1b/revenant.git main")
-add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
+add_repositories("revenant " .. revenant)
+includes(path.join(revenant, "toolchain"))
 set_config("apple_minimum", "6.0")
-includes("@addon/revenant/apple-ios")
+includes(path.join(revenant, "toolchain", "includes", "apple-ios"))
 add_repositories("xmake-luals https://github.com/gabriel-andreescu/xmake-luals.git")
 add_addons("xmake-luals 0.1.1")
 includes("@addon/xmake-luals/luals")
-on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
+on_config(function () import("revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7", "iphoneos|arm64")
@@ -39,7 +39,6 @@ local dependencies = {
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
-add_requires("revenant@backports", {alias = "backports", configs = {libraries = "AVFoundationBackports,GraphicsBackports,FoundationBackports"}})
 
 local packages = {}
 for _, dependency in ipairs(dependencies) do
@@ -48,8 +47,6 @@ for _, dependency in ipairs(dependencies) do
     add_requires(requirement, {alias = dependency[1], configs = dependency[4]})
     table.insert(packages, dependency[1])
 end
-add_requireconfs("**.libcxx", {configs = {packaged = true}})
-add_requireconfs("libcxx", {configs = {packaged = true}})
 
 local function source_include_dirs()
     local skipped = {"src/Resources/images", "src/Resources/AppIcon", "src/Resources/Localization", "src/CallsEngine"}
@@ -71,7 +68,7 @@ local function source_include_dirs()
 end
 
 target("TGCallsEngine")
-    add_rules("@addon/revenant/library")
+    add_rules("revenant::library")
     set_license("GPL-3.0")
     set_policy("check.target_package_licenses", false)
     add_files("src/CallsEngine/*.mm")
@@ -85,7 +82,7 @@ target("TGCallsEngine")
 target_end()
 
 target("tdjson-mock")
-    add_rules("@addon/revenant/library")
+    add_rules("revenant::library")
     set_default(false)
     set_basename("tdjson")
     add_files("demo/mock/tdjson.m", "demo/mock/tg_demo_session.m", "demo/mock/tg_demo_index.m", "tools/tdlib/fake/runtime/tg_demo_query.m")
@@ -98,7 +95,7 @@ target("tdjson-mock")
 target_end()
 
 local function telegram_application(harness, demo)
-    add_rules("@addon/revenant/app")
+    add_rules("revenant::app")
     set_basename(demo and "TelegramDemo" or "Telegram")
     if harness or demo then
         set_default(false)
@@ -128,7 +125,6 @@ local function telegram_application(harness, demo)
     add_mxxflags("-fno-cxx-modules", "-std=c++14")
     add_ldflags("-Wl,-dead_strip", "-nostdlib++", "-ObjC")
     add_frameworks("UIKit", "Foundation", "CoreGraphics", "QuartzCore", "AudioToolbox", "CoreMedia", "CoreVideo", "AVFoundation", "AddressBook", "AddressBookUI", "MobileCoreServices", "ImageIO", "CoreText", "CFNetwork", "SystemConfiguration", "Security", "MapKit", "CoreLocation", "MediaPlayer", "AssetsLibrary", "EventKit", "EventKitUI", "MessageUI")
-    add_packages("backports")
     add_syslinks("z", "pthread")
     local shipped = {}
     for _, name in ipairs(packages) do
@@ -140,7 +136,7 @@ local function telegram_application(harness, demo)
     set_values("app.plist-file", demo and "build/generated/demo/Info.plist" or "src/Resources/Info.plist")
     add_values("app.resources", "src/Resources/images", "build/generated/localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
-    add_values("app.frameworks", "libcxx", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
+    add_values("app.frameworks", demo and "tdjson-mock" or "tdlib", "TGCallsEngine")
     set_values("revenant.entitlements", demo and "build/generated/demo/entitlements.plist" or "src/Resources/entitlements.plist")
     set_values("revenant.strip", "-S -x")
     set_values("revenant.rebind", "Frameworks/libTGCallsEngine.dylib")
@@ -167,7 +163,7 @@ target("Telegram-demo")
 target_end()
 
 target("TelegramSystemCall")
-    add_rules("@addon/revenant/tweak")
+    add_rules("revenant::tweak")
     add_files("tweaks/system-call/src/TSCTweak.m")
     add_frameworks("Foundation")
     add_mflags("-O2", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-deprecated-declarations", "-fobjc-exceptions")
@@ -186,7 +182,7 @@ target_end()
 local DAEMON_DIR = "/private/var/revenant/libexec"
 
 target("telegramd")
-    add_rules("@addon/revenant/daemon")
+    add_rules("revenant::daemon")
     add_files("daemon/relaunch/src/telegramd.c")
     add_frameworks("CoreFoundation")
     add_cflags("-Os", "-Wall", "-Wextra")
@@ -203,7 +199,7 @@ target("telegramd")
 target_end()
 
 target("sbdriver")
-    add_rules("@addon/revenant/tweak")
+    add_rules("revenant::tweak")
     set_default(false)
     set_values("revenant.install", "/tmp")
     add_files("tools/device/sbdriver.m")
@@ -212,7 +208,7 @@ target("sbdriver")
 target_end()
 
 target("screenshot")
-    add_rules("@addon/revenant/daemon")
+    add_rules("revenant::daemon")
     set_default(false)
     set_values("revenant.install", "/tmp")
     add_files("tools/device/screenshot.m")
@@ -230,7 +226,7 @@ local strings = "src/Resources/Localization/**.strings"
 local function check(name, script, files, opt)
     opt = opt or {}
     target("check-" .. name)
-        add_rules("@addon/revenant/check")
+        add_rules("revenant::check")
         set_values("check.command", os.programfile(), table.unpack(script, 2))
         if #files > 0 then
             add_values("check.files", table.unpack(files))

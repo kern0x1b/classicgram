@@ -11,7 +11,7 @@ package("ogg")
     add_versions("1.3.6+7.g06a5e02", "06a5e0262cdc28aa4ae6797627a783b5010440f0")
     add_deps("cmake", "ninja", {kind = "binary"})
     on_install("iphoneos", function (package)
-        import("@addon.revenant.apple.cmake").install(package, {
+        import("revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DINSTALL_DOCS=OFF",
             "-DINSTALL_PKG_CONFIG_MODULE=ON",
@@ -33,7 +33,7 @@ package("opus")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
-        import("@addon.revenant.apple.cmake").install(package, {
+        import("revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DOPUS_BUILD_SHARED_LIBRARY=OFF",
             "-DOPUS_BUILD_TESTING=OFF",
@@ -58,7 +58,7 @@ package("opusfile")
     add_deps("ogg", "opus")
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
-        import("@addon.revenant.apple.cmake").install(package, {
+        import("revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DOP_DISABLE_HTTP=ON",
             "-DOP_DISABLE_EXAMPLES=ON",
@@ -84,7 +84,7 @@ package("webp")
         for _, tool in ipairs({"ANIM_UTILS", "CWEBP", "DWEBP", "GIF2WEBP", "IMG2WEBP", "VWEBP", "WEBPINFO", "LIBWEBPMUX", "WEBPMUX", "EXTRAS", "FUZZTEST"}) do
             table.insert(configs, "-DWEBP_BUILD_" .. tool .. "=OFF")
         end
-        import("@addon.revenant.apple.cmake").install(package, configs, {prune = {"share", "lib/cmake", "lib/pkgconfig"}, licenses = {"COPYING"}})
+        import("revenant.apple.cmake").install(package, configs, {prune = {"share", "lib/cmake", "lib/pkgconfig"}, licenses = {"COPYING"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("WebPDecodeRGBA", {includes = "webp/decode.h"}))
@@ -106,11 +106,11 @@ package("libvpx")
         if not target then
             raise("libvpx has no configure target for %s", package:arch())
         end
-        local envs = import("@addon.revenant.apple.envs").build(package, import("package.tools.autoconf").buildenvs(package))
+        local envs = import("revenant.apple.envs").build(package, import("package.tools.autoconf").buildenvs(package))
         local toolchain = package:toolchains()[1]
         toolchain:load()
         local extra = table.join({"-miphoneos-version-min=" .. toolchain:config("deployment")},
-            import("@addon.revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"}))
+            import("revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"}))
         os.tryrm("build_revenant")
         os.mkdir("build_revenant")
         os.cd("build_revenant")
@@ -123,7 +123,7 @@ package("libvpx")
         os.cp("vpx_version.h", package:installdir("include/vpx") .. "/")
         os.cd("..")
         os.cp("vpx/*.h", package:installdir("include/vpx") .. "/")
-        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE", "PATENTS"}})
+        import("revenant.apple.install").finish(package, {licenses = {"LICENSE", "PATENTS"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("vpx_codec_version", {includes = "vpx/vpx_codec.h"}))
@@ -142,10 +142,10 @@ package("libopusenc")
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
         local autoconf = import("package.tools.autoconf")
-        local envs = import("@addon.revenant.apple.envs").build(package, autoconf.buildenvs(package))
+        local envs = import("revenant.apple.envs").build(package, autoconf.buildenvs(package))
         envs.PKG_CONFIG = path.join(package:dep("pkgconf"):installdir("bin"), "pkgconf")
         autoconf.install(package, {"--enable-static", "--disable-shared", "--disable-examples", "--disable-doc"}, {envs = envs})
-        import("@addon.revenant.apple.install").finish(package, {prune = {"lib/*.la", "lib/pkgconfig", "share"}, licenses = {"COPYING"}})
+        import("revenant.apple.install").finish(package, {prune = {"lib/*.la", "lib/pkgconfig", "share"}, licenses = {"COPYING"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("ope_comments_create", {includes = "opusenc.h"}))
@@ -162,7 +162,7 @@ package("libwebm")
     add_deps("revenant@libcxx", {alias = "libcxx"})
     add_links("webm")
     on_install("iphoneos", function (package)
-        import("@addon.revenant.apple.sources").static(package, {
+        import("revenant.apple.sources").static(package, {
             name = "webm",
             files = {"webm_parser/src/*.cc"},
             includedirs = {".", "webm_parser", "webm_parser/include"},
@@ -195,7 +195,7 @@ package("libyuv")
             raise("libyuv has no NEON rows for %s", arch)
         end
         local defines = {"LIBYUV_DISABLE_SVE", "LIBYUV_DISABLE_SME"}
-        local sources = import("@addon.revenant.apple.sources")
+        local sources = import("revenant.apple.sources")
         local common = {
             name = "yuv",
             files = {"source/*.cc|*_gcc.cc|*_win.cc|*_msa.cc|*_lsx.cc|*_lasx.cc|*_rvv.cc|*_sve.cc|*_sme.cc|*_neon.cc|*_neon64.cc|mjpeg_*.cc|convert_jpeg.cc"},
@@ -248,14 +248,14 @@ package("tdlib")
     add_deps("revenant@apple-compat", {alias = "apple-compat"})
     add_links("tdjson")
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.revenant.apple.cmake")
+        local cmake = import("revenant.apple.cmake")
         local root = os.curdir()
         if not os.isdir("native-build") then
             os.mkdir("native-build")
             os.vrunv("cmake", {"-DTD_GENERATE_SOURCE_FILES=ON", root}, {curdir = path.join(root, "native-build")})
             os.vrunv("cmake", {"--build", ".", "--target", "prepare_cross_compiling"}, {curdir = path.join(root, "native-build")})
         end
-        local shims = import("@addon.revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime", "fdopendir"})
+        local shims = import("revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime", "fdopendir"})
         local opt = {cflags = table.copy(shims), cxxflags = table.copy(shims), deps = {"libcxx", "apple-compat"}, targets = {"tdjson"}, install = false}
         local openssl = package:dep("openssl")
         local builddir = cmake.install(package, {
@@ -280,7 +280,7 @@ package("tdlib")
         os.vrunv("xcrun", {"install_name_tool", "-id", "@rpath/libtdjson.dylib", dylib})
         os.cp("td/telegram/*.h", package:installdir("include/td/telegram") .. "/")
         os.cp("td/generate/scheme/td_api.tl", package:installdir("res") .. "/")
-        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE_1_0.txt"}})
+        import("revenant.apple.install").finish(package, {licenses = {"LICENSE_1_0.txt"}})
     end)
 package_end()
 
@@ -424,7 +424,7 @@ package("tgcalls")
         end
         local webrtc = "tg_owt/src"
         local cxx = {"-std=c++20", "-Wno-deprecated-declarations", "-Wno-deprecated-volatile", "-Wno-deprecated-anon-enum-enum-conversion"}
-        import("@addon.revenant.apple.sources").static(package, {
+        import("revenant.apple.sources").static(package, {
             name = "tgcalls",
             files = files,
             includedirs = {".", "tgcalls", "tgcalls/platform/darwin/iOS", "gen", webrtc, webrtc .. "/third_party/abseil-cpp",

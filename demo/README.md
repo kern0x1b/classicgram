@@ -50,7 +50,7 @@ public-domain or CC0 photograph or artwork, listed with its source and license i
 
 `tools/demo/compose.lua` builds the chats, messages, saved topics, groups, folders, reactions and typing from a fixed seed
 (20261101) and a fixed clock. Its word lists are in `tools/demo/words/`, and `tools/demo/faker.lua` is its seeded
-generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/`, one pair per locale (en, fr, de, es, ja, hu) (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `"$REVENANT_PATH/xmakew" l -P . tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
+generator. The seven core people are named in `tools/demo/world/people.json`; 24 more are generated from the first-name and surname pools in `tools/demo/names/`, one pair per locale (en, fr, de, es, ja, hu) (sources and licences in `tools/demo/names/SOURCES.md`, the research in `demo/faker-research.md`). `xmake l -P . tools/demo/write_world.lua` writes those files into `demo/scenario/`. Two runs give identical bytes
 (checked with `diff -r`). The committed composer files are its output and nobody edits them by hand. The composer emits
 every object's keys in sorted order, because Lua's table order changes from one process to the next.
 
@@ -281,16 +281,16 @@ What lands on the device: `build/demo/TelegramDemo.app`, unpacked into `/var/sta
 a symlink `/Applications/TelegramDemo.app` pointing at it. Bundle id `com.kern0x1b.telegram.demo`, display name
 "Telegram DEMO", executable `TelegramDemo`. Nothing is installed directly under `/Applications`.
 
-Tools and claim. The device is reached through revenant's device tool (`xmakew device`, see the `device-deploy` skill). Nothing here is written
+Tools and claim. The device is reached through revenant's device tool (`xmake device`, see the `device-deploy` skill). Nothing here is written
 into a tracked file: the address, the port and the password live in `device.env` in the project root, which git
 ignores.
 
 - `export REVENANT_PATH=<path to your revenant checkout>`
 - `export REVENANT_DEVICE_HOLDER=<your name>`
-- Claim before any device step: `"$REVENANT_PATH/xmakew" device --minutes=30 claim`. Release at the end:
-  `"$REVENANT_PATH/xmakew" device release`. A claim held by another name fails.
-- Run a command on the device, as root: `"$REVENANT_PATH/xmakew" device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
-- Copy one file to the device: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
+- Claim before any device step: `xmake device --minutes=30 claim`. Release at the end:
+  `xmake device release`. A claim held by another name fails.
+- Run a command on the device, as root: `xmake device run '<command>'`. Trim long output on the Mac, for example with `| tail`.
+- Copy one file to the device: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy LOCAL REMOTE`.
   Run it from the project root, where `device.env` lives.
   The copy takes one file, so the bundle travels as a tar archive, as revenant's own install does.
    This copies staging files only; files inside an installed `.app` are replaced only by
@@ -298,8 +298,8 @@ ignores.
 
 Mac side, once per build:
 
-1. `"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y` (only the first time in this worktree), then
-   `"$REVENANT_PATH/xmakew" build -P . -y Telegram-demo`. The result is `build/demo/TelegramDemo.app`.
+1. `xmake f -P . -p iphoneos -a armv7 -y` (only the first time in this worktree), then
+   `xmake build -P . -y Telegram-demo`. The result is `build/demo/TelegramDemo.app`.
 2. `plutil -p build/demo/TelegramDemo.app/Info.plist` must show `CFBundleIdentifier` `com.kern0x1b.telegram.demo`,
    `CFBundleDisplayName` `Telegram DEMO`, `CFBundleExecutable` `TelegramDemo`, and one URL scheme, `telegramdemo`.
 3. `ldid -e build/demo/TelegramDemo.app/TelegramDemo` must show `application-identifier` and `keychain-access-groups`
@@ -320,7 +320,7 @@ Stopping the demo (before every update):
 First install (no `TelegramDemo` on the device yet):
 
 1. Check that nothing is there: `device run 'ls -d /var/stash/TelegramDemo /Applications/TelegramDemo.app'` finds nothing.
-2. Copy the archive: `"$REVENANT_PATH/xmakew" l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/scratch/install/TelegramDemo.tgz /var/tmp/TelegramDemo.tgz`
+2. Copy the archive: `xmake l "$REVENANT_PATH/frameworks/SwiftUI/tools/device.lua" copy build/scratch/install/TelegramDemo.tgz /var/tmp/TelegramDemo.tgz`
 3. Unpack into the stash and link it:
    `device run 'mkdir -p /var/stash/TelegramDemo && cd /var/stash/TelegramDemo && tar xzf /var/tmp/TelegramDemo.tgz && rm /var/tmp/TelegramDemo.tgz && chmod -R 755 TelegramDemo.app && ln -s /var/stash/TelegramDemo/TelegramDemo.app /Applications/TelegramDemo.app'`
 4. `device run "su mobile -c 'uicache -p /Applications/TelegramDemo.app'"`. Not `uicache -r`: it is a respring.
@@ -332,7 +332,7 @@ Update, binary only (the bundle's resources are unchanged; the scenario is compi
 1. Stop the demo.
 2. Claim the device as above, then replace the executable through the registered symlink with the
    verified swap tool, never with `rm`/`scp` by hand:
-   `"$REVENANT_PATH/xmakew" l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> /Applications/TelegramDemo.app/TelegramDemo=build/demo/TelegramDemo.app/TelegramDemo`
+   `xmake l -P . tools/device/swap_app_files.lua --backup-dir=<folder on Mac> /Applications/TelegramDemo.app/TelegramDemo=build/demo/TelegramDemo.app/TelegramDemo`
    It backs up the installed binary twice, compares the bytes, stages the new binary in the holder's
    scratch folder and only then removes and moves it onto a fresh inode, which the kernel needs for
    the new code signature. Keep the backup folder; pass `--intermediate --drop-backup` only for a
@@ -353,7 +353,7 @@ Update with resources changed (a media file or the bundle layout changed). Do no
 
 This route is untested on a device. If the new icon does not launch, stop and tell the owner. Do not improvise a delete.
 
-Ending a session: stop the demo, run `"$REVENANT_PATH/xmakew" device release`, and lock the device. Say in the report
+Ending a session: stop the demo, run `xmake device release`, and lock the device. Say in the report
 which commit is on the device. Removing the demo from a device is not in this runbook; it needs the owner's agreement.
 
 After launch, the device should show:

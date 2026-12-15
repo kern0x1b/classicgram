@@ -8,7 +8,7 @@ description: Use before claiming a screenshot proves a UI change works, or when 
 A visual impression is not a check. Run the mechanical checker on every screenshot-based claim:
 
 ```
-"$REVENANT_PATH/xmakew" l -P . scripts/check-bubble-geometry.lua /path/to/screenshot.png
+xmake l -P . scripts/check-bubble-geometry.lua /path/to/screenshot.png
 ```
 
 It finds the chat bubbles and checks each one's tail, bottom curve, avatar alignment and timestamp plate (which must be

@@ -171,8 +171,8 @@ and writes `/var/log/telegramd.log` (rotated at 256 KB to `.log.1`), plus
 The daemon is the `telegramd` target in the repository's `xmake.lua`:
 
 ```
-"$REVENANT_PATH/xmakew" build -P . -y telegramd   # telegramd for /private/var/revenant/libexec, with its LaunchDaemons plist and config
-"$REVENANT_PATH/xmakew" deb -P . -y               # among the packages, com.kern0x1b.telegramd_<version>_iphoneos-arm.deb
+xmake build -P . -y telegramd   # telegramd for /private/var/revenant/libexec, with its LaunchDaemons plist and config
+xmake deb -P . -y               # among the packages, com.kern0x1b.telegramd_<version>_iphoneos-arm.deb
 ```
 
 armv7 at iOS 6.0, linked with the platform's ld64 and signed with
