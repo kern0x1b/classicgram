@@ -747,6 +747,6 @@ static void TGMessageServiceParseCaption(NSString *caption,
 
 + (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {
 	return [TGMessagePresentation presentationsOfMessages:messages context:[TGClient flattenContext]];
->}
+}
 
 @end
