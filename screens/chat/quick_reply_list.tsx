@@ -5,7 +5,7 @@ export const contract: ScreenContract = {
   content: {shortcuts: {list: "item"}},
   item: {position: "int64", title: "text", subtitle: "text"},
   load: {bridge: "loadWithCompletion"},
-  list: {items: "shortcuts", model: "TDQuickReplyShortcut", access: "object", imports: ["TGQuickReplyShortcutFields.h"],
+  list: {items: "shortcuts", model: "TDQuickReplyShortcut", access: "object", imports: ["TDQuickReplyShortcut.h", "TGQuickReplyShortcutFields.h"],
     fields: {position: {position: true}, title: {from: "self", via: "TGQuickReplyShortcutTitle"}, subtitle: {from: "self", via: "TGQuickReplyShortcutDetail"}}},
 };
 

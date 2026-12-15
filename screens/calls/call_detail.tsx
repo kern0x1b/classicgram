@@ -11,7 +11,7 @@ export const contract: ScreenContract = {
     callsHeader: {bridge: "callsHeader", args: []},
     userId: {bridge: "userId", args: []},
   },
-  list: {items: "calls", model: "TGCallHistoryItem", access: "object", imports: ["TGCallsDetailFields.h"],
+  list: {items: "calls", model: "TGCallHistoryItem", access: "object", imports: ["TGCallHistoryItem.h", "TGCallsDetailFields.h"],
     fields: {
       position: {position: true},
       title: {from: "self", via: "TGCallsDetailCallTitle"},

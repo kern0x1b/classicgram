@@ -12,7 +12,7 @@ export const contract: ScreenContract = {
     messageText: {bridge: "messageText", args: []},
     tierHeader: {bridge: "tierHeader", args: []},
   },
-  list: {items: "tiers", model: "TDPremiumGiftPaymentOption", access: "object", imports: ["TGGiftPremiumFields.h"],
+  list: {items: "tiers", model: "TDPremiumGiftPaymentOption", access: "object", imports: ["TDPremiumGiftPaymentOption.h", "TGGiftPremiumFields.h"],
     fields: {detail: {from: "self", via: "TGGiftPremiumDetail"}, rowId: {position: true}, title: {from: "self", via: "TGGiftPremiumTitle"}}},
 };
 

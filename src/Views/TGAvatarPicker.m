@@ -81,32 +81,6 @@ static UIView *TGAvatarPickerBackground(BOOL top) {
 
 @end
 
-@implementation TGAvatarPickerField
-
-+ (instancetype)fieldWithIdentifier:(NSString *)identifier {
-	TGAvatarPickerField *field = [[self alloc] init];
-	field->_identifier = [identifier copy];
-	field.maxLength = -1;
-	return field;
-}
-
-- (BOOL)isEqual:(id)object {
-	if (object == self)
-		return YES;
-	if (![object isKindOfClass:[TGAvatarPickerField class]])
-		return NO;
-	TGAvatarPickerField *other = object;
-	return self.returnKey == other.returnKey && self.maxLength == other.maxLength
-		&& TGAvatarPickerSameText(self.identifier, other.identifier) && TGAvatarPickerSameText(self.value, other.value)
-		&& TGAvatarPickerSameText(self.placeholder, other.placeholder);
-}
-
-- (NSUInteger)hash {
-	return self.identifier.hash;
-}
-
-@end
-
 @implementation TGAvatarPickerCell {
 	UIButton *_button;
 	UIImageView *_avatar;

@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGAvatarPickerField.h"
 #import "TGTableSlot.h"
 
 typedef NS_ENUM(NSInteger, TGAvatarPickerPlaceholder) {
@@ -6,28 +7,10 @@ typedef NS_ENUM(NSInteger, TGAvatarPickerPlaceholder) {
 	TGAvatarPickerPlaceholderGeneric
 };
 
-typedef NS_ENUM(NSInteger, TGAvatarPickerReturnKey) {
-	TGAvatarPickerReturnKeyDone = 0,
-	TGAvatarPickerReturnKeyNext
-};
-
 typedef NS_ENUM(NSInteger, TGAvatarPickerSource) {
 	TGAvatarPickerSourceCamera = 0,
 	TGAvatarPickerSourceLibrary
 };
-
-@interface TGAvatarPickerField : NSObject
-
-+ (instancetype)fieldWithIdentifier:(NSString *)identifier;
-
-@property (nonatomic, copy, readonly) NSString *identifier;
-@property (nonatomic, copy) NSString *value;
-@property (nonatomic, copy) NSString *placeholder;
-@property (nonatomic, assign) TGAvatarPickerReturnKey returnKey;
-@property (nonatomic, assign) NSInteger maxLength;
-@property (nonatomic, copy) void (^valueChanged)(NSString *text);
-
-@end
 
 @interface TGAvatarPicker : NSObject <TGTableSlotData>
 
