@@ -47,6 +47,10 @@
 	return _formErrorText != nil;
 }
 
+- (void)loadWithCompletion:(void (^)(NSError *error))completion {
+	completion(nil);
+}
+
 - (void)setLinkName:(NSString *)value {
 	_linkName = value;
 	[self clearFormError];

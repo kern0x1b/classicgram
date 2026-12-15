@@ -3,6 +3,7 @@ import { Screen, Section, TextInput } from "uigen";
 
 export const contract: ScreenContract = {
   content: {linkName: "text", linkText: "text", saveEnabled: "bool", textFooter: "text", formFailed: "bool"},
+  load: {bridge: "loadWithCompletion"},
   derived: {
     saveEnabled: {bridge: "saveEnabled", args: []},
     textFooter: {bridge: "textFooter", args: []},

@@ -41,3 +41,7 @@ NSString *TGInlineResultTitle(TGInlineResultItem *result) {
 NSString *TGInlineResultSubtitle(TGInlineResultItem *result) {
 	return result.detail ?: @"";
 }
+
+TGInlineResultItem *TGInlineResultObject(TGInlineResultItem *result) {
+	return result;
+}

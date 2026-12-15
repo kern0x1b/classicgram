@@ -12,7 +12,7 @@ export const contract: ScreenContract = {
     hasMore: {bridge: "hasMore", args: []},
   },
   list: {items: "results", model: "TGInlineResultItem", access: "object", imports: ["TGInlineResultFields.h"],
-    fields: {position: {position: true}, title: {from: "self", via: "TGInlineResultTitle"}, subtitle: {from: "self", via: "TGInlineResultSubtitle"}, result: {from: "self"}}},
+    fields: {position: {position: true}, title: {from: "self", via: "TGInlineResultTitle"}, subtitle: {from: "self", via: "TGInlineResultSubtitle"}, result: {from: "self", via: "TGInlineResultObject"}}},
 };
 
 export default (

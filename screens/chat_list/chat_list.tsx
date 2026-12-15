@@ -43,7 +43,7 @@ export default (
       </FlatList>
     </Section>
     <Section id="loadMore" when={dto.hasLoadError} untitledHeader={0} untitledFooter={0}>
-      <Cell title={dto.loadErrorText} />
+      <Cell title={dto.loadErrorText} titleStyle="default" />
       <Cell title={{key: "Common.Retry"}} onPress={delegate.retryLoadMore} />
     </Section>
   </Screen>

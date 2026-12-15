@@ -499,11 +499,17 @@
 	}];
 }
 
+- (NSString *)pageTitle {
+	NSString *host = [[NSURL URLWithString:(self.url ?: @"")] host] ?: TGStr_InstantPage_Title();
+	return self.readerTitle.length ? self.readerTitle : host;
+}
+
+- (BOOL)isLoading {
+	return !_loaded;
+}
+
 - (TGInstantViewPageContent *)content {
 	TGInstantViewPageContent *content = [[TGInstantViewPageContent alloc] init];
-	NSString *host = [[NSURL URLWithString:(self.url ?: @"")] host] ?: TGStr_InstantPage_Title();
-	content.title = self.readerTitle.length ? self.readerTitle : host;
-	content.isLoading = !_loaded;
 
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:_blocks.count];
 	for (NSUInteger i = 0; i < _blocks.count; i++) {

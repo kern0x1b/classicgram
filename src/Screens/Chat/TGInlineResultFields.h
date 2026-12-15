@@ -4,3 +4,4 @@
 
 NSString *TGInlineResultTitle(TGInlineResultItem *result);
 NSString *TGInlineResultSubtitle(TGInlineResultItem *result);
+TGInlineResultItem *TGInlineResultObject(TGInlineResultItem *result);

@@ -2,7 +2,7 @@ import type { ScreenContract } from "uigen";
 import { Screen, Section, FlatList, Cell, Component } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {days: {list: "item"}, timeZoneId: "text", footerText: "text", editable: "bool", readOnly: "bool", saveEnabled: "bool"},
+  content: {days: {list: "item"}, timeZoneId: "text", footerText: "text", editable: "bool", readOnly: "bool", saveEnabled: "bool", formFailed: "bool"},
   item: {
     identifier: "text", isDay: "bool", isField: "bool", isPicker: "bool", interactive: "bool", plainDay: "bool",
     title: "text", detail: "text", open: "bool", dayIndex: "int", field: "int", minute: "int",

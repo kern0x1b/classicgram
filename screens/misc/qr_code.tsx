@@ -12,7 +12,7 @@ export default (
       <Component data={{type: "TGTableQRCodeData", factory: "dataWithText:", args: [dto.link]}} height={260} />
     </Section>
     <Section when={dto.hasLink}>
-      <Cell title={dto.link} titleLines={0} copy />
+      <Cell title={dto.link} titleLines={0} titleStyle="default" />
       <Cell title={dto.copyTitle} onPress={delegate.copyLink} />
     </Section>
   </Screen>

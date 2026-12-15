@@ -28,9 +28,7 @@ export default (
   <Screen title={dto.screenTitle} tableStyle="plain" fidelity="plain_rows" onEditingEnd={delegate.endReordering}
     onRefresh={delegate.reloadTopics}
     editable={true} editableLeft={true} editableEnabled={dto.canReorder}
-    rightItems={[
-      {title: {key: "ChatList.ContextMenuBadgeNew"}, onPress: delegate.newTopicPressed, visible: dto.showsNewTopicButton, bold: false},
-    ]}>
+    rightItem={{title: {key: "ChatList.ContextMenuBadgeNew"}, onPress: delegate.newTopicPressed, visible: dto.showsNewTopicButton, bold: false}}>
     <SearchBar placeholder={{key: "Common.Search"}} onChangeText={delegate.searchChanged} onSubmit={delegate.searchSubmitted} />
     <Section when={dto.showsPinnedSection} onReorder={delegate.moveFrom}>
       <FlatList data={dto.pinned} keyExtractor="identifier">
