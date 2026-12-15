@@ -5,12 +5,20 @@
 #import "TGStrings.h"
 #import "TGLocalization.h"
 
-NSString *TGCMStatusName(TDChatMemberStatus *status) {
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
-		return @"creator";
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
-		return @"administrator";
-	return @"member";
+TDChatMemberStatusKind TGCMStatusKind(TDChatMemberStatus *status) {
+	switch (status.kind) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return TDChatMemberStatusKindChatMemberStatusCreator;
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return TDChatMemberStatusKindChatMemberStatusAdministrator;
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+		case TDChatMemberStatusKindUnknown:
+			return TDChatMemberStatusKindChatMemberStatusMember;
+	}
+	return TDChatMemberStatusKindChatMemberStatusMember;
 }
 
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {

@@ -1061,7 +1061,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				[out addObject:@{
 					@"id" : @(userId),
 					@"name" : [strongSelf nameForUserId:userId] ?: TGStr_Contacts_UnknownName(),
-					@"status" : TGCMStatusName(member.status),
+					@"status" : @(TGCMStatusKind(member.status)),
 				}];
 			}
 			completion(out, nil);

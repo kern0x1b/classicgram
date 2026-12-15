@@ -105,23 +105,6 @@ TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *status) {
 	}
 }
 
-NSString *TGGroupsStatusName(TDChatMemberStatus *status) {
-	switch (TGGroupsMemberStatusOf(status)) {
-		case TGGroupMemberStatusCreator:
-			return @"creator";
-		case TGGroupMemberStatusAdministrator:
-			return @"administrator";
-		case TGGroupMemberStatusMember:
-			return @"member";
-		case TGGroupMemberStatusRestricted:
-			return @"restricted";
-		case TGGroupMemberStatusBanned:
-			return @"banned";
-		case TGGroupMemberStatusLeft:
-			return @"left";
-	}
-}
-
 NSString *TGTitleForAdministratorRightKey(NSString *key) {
 	static NSDictionary *titles = nil;
 	if (!titles)

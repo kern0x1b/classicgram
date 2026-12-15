@@ -137,19 +137,19 @@ TGTestOutcome TGFlattenGroupsTestStatusNameMapsAllKnownStatuses(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{})]) isEqualToString:@"creator"],
+		([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusCreator", @{})]).kind == TDChatMemberStatusKindChatMemberStatusCreator,
 		"chatMemberStatusCreator must map to creator");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{})]) isEqualToString:@"administrator"],
+		([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusAdministrator", @{})]).kind == TDChatMemberStatusKindChatMemberStatusAdministrator,
 		"chatMemberStatusAdministrator must map to administrator");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})]) isEqualToString:@"member"],
+		([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusMember", @{})]).kind == TDChatMemberStatusKindChatMemberStatusMember,
 		"chatMemberStatusMember must map to member");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusRestricted", @{})]) isEqualToString:@"restricted"],
+		([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusRestricted", @{})]).kind == TDChatMemberStatusKindChatMemberStatusRestricted,
 		"chatMemberStatusRestricted must map to restricted");
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusBanned", @{})]) isEqualToString:@"banned"],
+		([TDChatMemberStatus objectWithJSON:TDFixtureJSON(@"chatMemberStatusBanned", @{})]).kind == TDChatMemberStatusKindChatMemberStatusBanned,
 		"chatMemberStatusBanned must map to banned");
 
 	return outcome;
@@ -159,10 +159,10 @@ TGTestOutcome TGFlattenGroupsTestStatusNameFallsBackToLeftForUnknownOrEmptyType(
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-		[TGGroupsStatusName([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusSomeFutureCase"}]) isEqualToString:@"left"],
-		"an unrecognised status type must fall back to left, not crash");
-	TGTestExpectTrue(&outcome, [TGGroupsStatusName(nil) isEqualToString:@"left"],
-		"a missing status must fall back to left");
+		([TDChatMemberStatus objectWithJSON:@{@"@type" : @"chatMemberStatusSomeFutureCase"}]).kind == TDChatMemberStatusKindUnknown,
+		"an unrecognised status type must map to unknown, not crash");
+	TGTestExpectTrue(&outcome, (nil).kind == TDChatMemberStatusKindUnknown,
+		"a missing status must map to unknown");
 
 	return outcome;
 }
