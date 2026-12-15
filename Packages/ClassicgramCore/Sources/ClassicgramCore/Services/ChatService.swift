@@ -15,6 +15,10 @@ public struct ChatService: Sendable {
         try await client.send(GetChat(chatId: id))
     }
 
+    public func scopeNotificationSettings(_ scope: NotificationSettingsScope) async throws -> ScopeNotificationSettings {
+        try await client.send(GetScopeNotificationSettings(scope: scope))
+    }
+
     public func archiveChatListSettings() async throws -> ArchiveChatListSettings {
         try await client.send(GetArchiveChatListSettings())
     }

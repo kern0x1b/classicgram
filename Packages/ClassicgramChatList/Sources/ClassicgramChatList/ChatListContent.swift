@@ -1,0 +1,91 @@
+import TDLibSwift
+
+public struct ChatListContent: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
+        case loading
+        case loaded
+        case failed(String)
+    }
+
+    public enum Paging: Equatable, Sendable {
+        case exhausted
+        case more
+        case loading
+        case failed
+    }
+
+    public var state: State
+    public var rows: [ChatRow]
+    public var paging: Paging
+
+    public init(state: State, rows: [ChatRow], paging: Paging) {
+        self.state = state
+        self.rows = rows
+        self.paging = paging
+    }
+}
+
+public struct ChatListActions: Sendable {
+    public var load: @MainActor @Sendable () async -> Void
+    public var loadMore: @MainActor @Sendable () async -> Void
+    public var downloadPhoto: @MainActor @Sendable (ChatPhoto) async -> Void
+
+    public init(
+        load: @escaping @MainActor @Sendable () async -> Void,
+        loadMore: @escaping @MainActor @Sendable () async -> Void,
+        downloadPhoto: @escaping @MainActor @Sendable (ChatPhoto) async -> Void
+    ) {
+        self.load = load
+        self.loadMore = loadMore
+        self.downloadPhoto = downloadPhoto
+    }
+}
+
+public struct ChatRow: Identifiable, Equatable, Sendable {
+    public let id: Int64
+    public let title: String
+    public let draftText: String?
+    public let previewText: String
+    public let date: String
+    public let unreadCount: Int
+    public let isMarkedUnread: Bool
+    public let isMuted: Bool
+    public let isPinned: Bool
+    public let photo: ChatPhoto?
+
+    public init(
+        id: Int64,
+        title: String,
+        draftText: String?,
+        previewText: String,
+        date: String,
+        unreadCount: Int,
+        isMarkedUnread: Bool,
+        isMuted: Bool,
+        isPinned: Bool,
+        photo: ChatPhoto?
+    ) {
+        self.id = id
+        self.title = title
+        self.draftText = draftText
+        self.previewText = previewText
+        self.date = date
+        self.unreadCount = unreadCount
+        self.isMarkedUnread = isMarkedUnread
+        self.isMuted = isMuted
+        self.isPinned = isPinned
+        self.photo = photo
+    }
+}
+
+public struct ChatPhoto: Equatable, Sendable {
+    public let uniqueId: String
+    public let file: File
+    public let path: String?
+
+    public init(uniqueId: String, file: File, path: String?) {
+        self.uniqueId = uniqueId
+        self.file = file
+        self.path = path
+    }
+}

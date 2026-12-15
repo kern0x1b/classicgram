@@ -6,7 +6,10 @@ import TDLibSwift
 public final class ChatStore {
     private var chatsById: [Int64: ChatState] = [:]
     private var positionsRevision = 0
+    private var exhaustedLists: Set<ChatList> = []
+    private var scopeMuteFor: [NotificationSettingsScope: Int32] = [:]
     @ObservationIgnored private var orderedIdsByList: [ChatList: [Int64]] = [:]
+    @ObservationIgnored private var pendingLoads: [ChatList: Task<Bool, any Error>] = [:]
     @ObservationIgnored private let service: ChatService
 
     init(service: ChatService) {
@@ -41,12 +44,50 @@ public final class ChatStore {
         orderedIdsByList.removeAll()
     }
 
+    public func hasMoreChats(in list: ChatList) -> Bool {
+        !exhaustedLists.contains(list)
+    }
+
+    public func isMuted(_ chat: ChatState) -> Bool {
+        let settings = chat.notificationSettings
+        if settings.useDefaultMuteFor {
+            return (scopeMuteFor[chat.notificationScope] ?? 0) > 0
+        }
+        return settings.muteFor > 0
+    }
+
     public func loadChats(_ list: ChatList, limit: Int32 = 100) async throws -> Bool {
-        do {
-            try await service.loadChats(list, limit: limit)
-            return true
-        } catch let error as TDLibError where error.code == 404 {
+        if exhaustedLists.contains(list) {
             return false
+        }
+        if let pending = pendingLoads[list] {
+            return try await pending.value
+        }
+        let service = service
+        let task = Task<Bool, any Error> {
+            do {
+                try await service.loadChats(list, limit: limit)
+                return true
+            } catch let error as TDLibError where error.code == 404 {
+                return false
+            }
+        }
+        pendingLoads[list] = task
+        defer { pendingLoads[list] = nil }
+        let hasMore = try await task.value
+        if !hasMore {
+            exhaustedLists.insert(list)
+        }
+        return hasMore
+    }
+
+    public func loadNotificationDefaults() async throws {
+        for scope in [
+            NotificationSettingsScope.notificationSettingsScopePrivateChats,
+            .notificationSettingsScopeGroupChats,
+            .notificationSettingsScopeChannelChats,
+        ] {
+            scopeMuteFor[scope] = try await service.scopeNotificationSettings(scope).muteFor
         }
     }
 
@@ -119,6 +160,10 @@ public final class ChatStore {
 
     func apply(_ update: UpdateChatNotificationSettings) {
         mutate(update.chatId) { $0.notificationSettings = update.notificationSettings }
+    }
+
+    func apply(_ update: UpdateScopeNotificationSettings) {
+        scopeMuteFor[update.scope] = update.notificationSettings.muteFor
     }
 
     func apply(_ update: UpdateChatAddedToList) {

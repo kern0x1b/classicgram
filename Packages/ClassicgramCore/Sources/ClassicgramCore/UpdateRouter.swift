@@ -44,6 +44,8 @@ enum UpdateRouter {
             session.chats.apply(change)
         case .updateChatRemovedFromList(let change):
             session.chats.apply(change)
+        case .updateScopeNotificationSettings(let change):
+            session.chats.apply(change)
         case .updateFile(let change):
             session.files.apply(change)
         case .updateAccentColors,
@@ -188,7 +190,6 @@ enum UpdateRouter {
             .updateSavedMessagesTopic,
             .updateSavedMessagesTopicCount,
             .updateSavedNotificationSounds,
-            .updateScopeNotificationSettings,
             .updateSecretChat,
             .updateServiceNotification,
             .updateSpeechRecognitionInFile,
