@@ -1,4 +1,5 @@
-import SwiftUI
+import ClassicgramCore
+import Foundation
 
 public enum SettingsDestination: Hashable, Sendable {
     case setProfilePhoto
@@ -25,31 +26,31 @@ public enum SettingsDestination: Hashable, Sendable {
     case faq
     case privacyPolicy
 
-    public var titleKey: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .setProfilePhoto: "Settings.SetProfilePhoto"
-        case .addAccount: "Settings.AddAccount"
-        case .myProfile: "Settings.MyProfile"
-        case .myAccount: "Settings.MyAccount"
-        case .proxy: "SocksProxySetup.Title"
-        case .savedMessages: "Settings.SavedMessages"
-        case .messageTags: "Premium.MessageTags"
-        case .recentCalls: "CallSettings.RecentCalls"
-        case .devices: "Settings.Devices"
-        case .chatFolders: "Settings.ChatFolders"
-        case .myStories: "Settings.MyStories"
-        case .notifications: "Settings.NotificationsAndSounds"
-        case .privacy: "Settings.PrivacySettings"
-        case .chatSettings: "Settings.ChatSettings"
-        case .appearance: "Settings.Appearance"
-        case .appLanguage: "Settings.AppLanguage"
-        case .premium: "Settings.Premium"
-        case .stars: "Stars.Intro.Title"
-        case .verifiedAccounts: "PeerInfo.VerifyAccounts"
-        case .publicPostSearch: "DialogList.SearchSectionPublicPosts"
-        case .support: "Settings.Support"
-        case .faq: "Settings.FAQ"
-        case .privacyPolicy: "Permissions.PrivacyPolicy"
+        case .setProfilePhoto: ClassicgramText.resource("Settings.SetProfilePhoto")
+        case .addAccount: ClassicgramText.resource("Settings.AddAccount")
+        case .myProfile: ClassicgramText.resource("Settings.MyProfile")
+        case .myAccount: ClassicgramText.resource("Settings.MyAccount")
+        case .proxy: ClassicgramText.resource("SocksProxySetup.Title")
+        case .savedMessages: ClassicgramText.resource("Settings.SavedMessages")
+        case .messageTags: ClassicgramText.resource("Premium.MessageTags")
+        case .recentCalls: ClassicgramText.resource("CallSettings.RecentCalls")
+        case .devices: ClassicgramText.resource("Settings.Devices")
+        case .chatFolders: ClassicgramText.resource("Settings.ChatFolders")
+        case .myStories: ClassicgramText.resource("Settings.MyStories")
+        case .notifications: ClassicgramText.resource("Settings.NotificationsAndSounds")
+        case .privacy: ClassicgramText.resource("Settings.PrivacySettings")
+        case .chatSettings: ClassicgramText.resource("Settings.ChatSettings")
+        case .appearance: ClassicgramText.resource("Settings.Appearance")
+        case .appLanguage: ClassicgramText.resource("Settings.AppLanguage")
+        case .premium: ClassicgramText.resource("Settings.Premium")
+        case .stars: ClassicgramText.resource("Stars.Intro.Title")
+        case .verifiedAccounts: ClassicgramText.resource("PeerInfo.VerifyAccounts")
+        case .publicPostSearch: ClassicgramText.resource("DialogList.SearchSectionPublicPosts")
+        case .support: ClassicgramText.resource("Settings.Support")
+        case .faq: ClassicgramText.resource("Settings.FAQ")
+        case .privacyPolicy: ClassicgramText.resource("Permissions.PrivacyPolicy")
         }
     }
 }

@@ -14,6 +14,7 @@ let package = Package(
     dependencies: [
         .package(path: "../TDLibSwift"),
         .package(path: "../ClassicgramCore"),
+        .package(path: "../ClassicgramStyle"),
     ],
     targets: [
         .target(
@@ -21,9 +22,7 @@ let package = Package(
             dependencies: [
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
                 .product(name: "ClassicgramCore", package: "ClassicgramCore"),
-            ],
-            resources: [
-                .process("Resources"),
+                .product(name: "ClassicgramStyle", package: "ClassicgramStyle"),
             ]
         ),
         .testTarget(

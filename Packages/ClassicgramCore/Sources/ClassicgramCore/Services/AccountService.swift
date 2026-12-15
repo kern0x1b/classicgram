@@ -11,6 +11,10 @@ public struct AccountService: Sendable {
         try await client.send(GetMe())
     }
 
+    public func phoneNumberInfo(for phoneNumber: String) async throws -> PhoneNumberInfo {
+        try await client.send(GetPhoneNumberInfo(phoneNumberPrefix: phoneNumber))
+    }
+
     public func logOut() async throws {
         _ = try await client.send(LogOut())
     }

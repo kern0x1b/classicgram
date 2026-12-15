@@ -1,4 +1,5 @@
 import ClassicgramCore
+import ClassicgramStyle
 import SwiftUI
 
 struct ChatAvatar: View {
@@ -10,31 +11,15 @@ struct ChatAvatar: View {
     @Environment(\.displayScale) private var displayScale
     @State private var thumbnail: CGImage?
 
-    private let side = ChatListPalette.avatarSide
-
     var body: some View {
-        Group {
-            if let thumbnail {
-                Image(decorative: thumbnail, scale: displayScale)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                placeholder
-            }
-        }
-        .frame(width: side, height: side)
-        .clipShape(RoundedRectangle(cornerRadius: ChatListPalette.avatarRadius))
+        ClassicAvatar(
+            side: ChatListPalette.avatarSide,
+            fill: Color(hex: AvatarPalette.plates[AvatarPalette.slot(for: id)]),
+            initials: AvatarPalette.initials(for: title),
+            image: thumbnail
+        )
         .task(id: photo) {
             await loadThumbnail()
-        }
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            Color(hex: AvatarPalette.plates[AvatarPalette.slot(for: id)])
-            Text(verbatim: AvatarPalette.initials(for: title))
-                .font(.system(size: side * 0.4, weight: .bold))
-                .foregroundStyle(.white)
         }
     }
 
@@ -47,7 +32,7 @@ struct ChatAvatar: View {
             await downloadPhoto(photo)
             return
         }
-        let pixelSide = Int((side * displayScale).rounded(.up))
+        let pixelSide = Int((ChatListPalette.avatarSide * displayScale).rounded(.up))
         thumbnail = await AvatarThumbnails.shared.thumbnail(
             uniqueId: photo.uniqueId,
             path: path,

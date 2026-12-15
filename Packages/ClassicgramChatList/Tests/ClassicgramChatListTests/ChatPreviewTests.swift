@@ -18,7 +18,7 @@ struct ChatPreviewTests {
 
         let text = ChatPreview.text(for: message, isGroup: true, names: names { _ in "Ignored" })
 
-        #expect(text == "\(String(localized: "DialogList.You")): Hello")
+        #expect(text == "\(ClassicgramText.string("DialogList.You")): Hello")
     }
 
     @Test func privateMessagesHaveNoAuthor() throws {

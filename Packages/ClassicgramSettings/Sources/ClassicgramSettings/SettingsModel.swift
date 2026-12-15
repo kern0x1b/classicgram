@@ -28,6 +28,7 @@ public final class SettingsModel {
 
     public private(set) var state: LoadState = .loading
     public private(set) var signOutFailed = false
+    public private(set) var phone: String?
     public let showsStories: Bool
 
     private let session: AccountSession
@@ -65,7 +66,8 @@ public final class SettingsModel {
             profile: profile,
             photo: photo,
             connection: connectionStatus,
-            showsStories: showsStories
+            showsStories: showsStories,
+            phone: phone
         )
     }
 
@@ -83,10 +85,25 @@ public final class SettingsModel {
     public func load() async {
         state = .loading
         do {
-            _ = try await session.refreshMe()
+            let user = try await session.refreshMe()
             state = .loaded
+            await loadPhone(user.phoneNumber)
         } catch {
             state = .failed(Self.message(for: error))
+        }
+    }
+
+    private func loadPhone(_ number: String) async {
+        guard !number.isEmpty else {
+            phone = nil
+            return
+        }
+        do {
+            let info = try await session.account.phoneNumberInfo(for: number)
+            phone = SettingsPhone.display(info, rawNumber: number)
+        } catch {
+            logger.error("phone number info failed: \(error.localizedDescription, privacy: .public)")
+            phone = nil
         }
     }
 

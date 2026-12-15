@@ -4,19 +4,22 @@ public struct SettingsContent: Equatable, Sendable {
     public var photo: SettingsPhoto?
     public var connection: SettingsModel.ConnectionStatus
     public var showsStories: Bool
+    public var phone: String?
 
     public init(
         state: SettingsModel.LoadState,
         profile: SettingsProfile?,
         photo: SettingsPhoto?,
         connection: SettingsModel.ConnectionStatus,
-        showsStories: Bool
+        showsStories: Bool,
+        phone: String? = nil
     ) {
         self.state = state
         self.profile = profile
         self.photo = photo
         self.connection = connection
         self.showsStories = showsStories
+        self.phone = phone
     }
 }
 

@@ -1,3 +1,5 @@
+import ClassicgramCore
+import ClassicgramStyle
 import SwiftUI
 
 struct ChatListRow: View {
@@ -23,7 +25,7 @@ struct ChatListRow: View {
         }
         .padding(.leading, 8)
         .padding(.trailing, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
         .frame(maxWidth: .infinity, minHeight: ChatListPalette.rowHeight, alignment: .leading)
         .contentShape(Rectangle())
     }
@@ -31,7 +33,7 @@ struct ChatListRow: View {
     private var titleLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             if row.isGroup {
-                Image("DialogListGroupChatIcon", bundle: .module)
+                Image(ClassicArt.dialogListGroupChatIcon)
             }
             Text(verbatim: row.title)
                 .font(ChatListPalette.title)
@@ -41,12 +43,12 @@ struct ChatListRow: View {
                 CredibilityMark(credibility: credibility)
             }
             if row.isPremium {
-                Image("PremiumStar", bundle: .module)
+                Image(ClassicArt.premiumStar)
                     .resizable()
                     .frame(width: 16, height: 16)
             }
             if row.isMuted {
-                Image("DialogList_Muted", bundle: .module)
+                Image(ClassicArt.dialogListMuted)
                     .resizable()
                     .frame(width: 10, height: 10)
             }
@@ -64,11 +66,11 @@ struct ChatListRow: View {
     private var statusIcon: some View {
         switch row.status {
         case .read:
-            Image("DialogListRead", bundle: .module)
+            Image(ClassicArt.dialogListRead)
         case .sent:
-            Image("DialogListSent", bundle: .module)
+            Image(ClassicArt.dialogListSent)
         case .pending:
-            Image("DialogListPending", bundle: .module)
+            Image(ClassicArt.dialogListPending)
         case .none, .failed:
             EmptyView()
         }
@@ -77,7 +79,7 @@ struct ChatListRow: View {
     @ViewBuilder
     private var preview: some View {
         if let draft = row.draftText {
-            (Text("DialogList.Draft").foregroundStyle(ChatListPalette.draftColour) + Text(verbatim: " " + draft))
+            (Text(ClassicgramText.resource("DialogList.Draft")).foregroundStyle(ChatListPalette.draftColour) + Text(verbatim: " " + draft))
                 .font(ChatListPalette.preview)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -94,29 +96,60 @@ struct ChatListRow: View {
     private var badges: some View {
         let showsUnread = row.unreadCount > 0 || row.isMarkedUnread
         if row.status == .failed {
-            Image("DialogErrorBadge", bundle: .module)
+            Image(ClassicArt.dialogErrorBadge)
         } else {
             HStack(spacing: 6) {
                 if row.hasReaction {
-                    ReactionBadge()
+                    ClassicBadge {
+                        ReactionGlyph()
+                            .fill(.white)
+                            .frame(width: 16, height: 14)
+                    }
                 }
                 if row.hasMention {
-                    MentionBadge()
+                    ClassicBadge {
+                        Text(verbatim: "@")
+                            .foregroundStyle(.white)
+                    }
                 }
                 if showsUnread {
-                    UnreadBadge(text: row.unreadCount > 0 ? ChatPreview.unreadText(row.unreadCount) : "")
+                    ClassicCountBadge(verbatim: row.unreadCount > 0 ? ChatPreview.unreadText(row.unreadCount) : "")
                 } else if row.isPinned && !row.hasMention && !row.hasReaction {
-                    PinBadge()
+                    ClassicBadge {
+                        PinGlyph()
+                            .fill(.white)
+                            .frame(width: 12, height: 18)
+                    }
                 }
             }
         }
     }
 }
 
+struct ChatRowPlate: View {
+    var body: some View {
+        Image(ClassicArt.dialogListCell)
+            .resizable(capInsets: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1))
+    }
+}
+
+struct ChatRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(Rectangle())
+            .background {
+                if configuration.isPressed {
+                    Image(ClassicArt.dialogListCellHighlighted)
+                        .resizable(capInsets: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1))
+                }
+            }
+    }
+}
+
 struct OnlineDot: View {
     var body: some View {
         Circle()
-            .fill(ChatListPalette.onlineColour)
+            .fill(ClassicPalette.onlineDot)
             .overlay(Circle().stroke(.white, lineWidth: 2))
             .frame(width: 14, height: 14)
             .offset(x: 4, y: 4)
@@ -133,73 +166,14 @@ struct CredibilityMark: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.verifiedColour)
         case .scam:
-            Text(verbatim: String(localized: "Message.ScamAccount").uppercased())
+            Text(verbatim: ClassicgramText.string("Message.ScamAccount").uppercased())
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.draftColour)
         case .fake:
-            Text(verbatim: String(localized: "Message.FakeAccount").uppercased())
+            Text(verbatim: ClassicgramText.string("Message.FakeAccount").uppercased())
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(ChatListPalette.draftColour)
         }
-    }
-}
-
-struct BadgePlate: View {
-    var body: some View {
-        Image("DialogListUnreadBadge", bundle: .module)
-            .resizable(capInsets: EdgeInsets(top: 10, leading: 13, bottom: 10, trailing: 13))
-    }
-}
-
-struct UnreadBadge: View {
-    let text: String
-
-    var body: some View {
-        ZStack {
-            Text(verbatim: text)
-                .offset(y: -1)
-                .foregroundStyle(ChatListPalette.badgeShadow)
-            Text(verbatim: text)
-                .foregroundStyle(.white)
-        }
-        .font(ChatListPalette.badge)
-        .padding(.horizontal, 5)
-        .frame(minWidth: ChatListPalette.badgeSize.width, minHeight: ChatListPalette.badgeSize.height)
-        .background { BadgePlate() }
-    }
-}
-
-struct MentionBadge: View {
-    var body: some View {
-        ZStack {
-            BadgePlate()
-            Text(verbatim: "@")
-                .font(ChatListPalette.badge)
-                .foregroundStyle(.white)
-        }
-        .frame(width: ChatListPalette.badgeSize.width, height: ChatListPalette.badgeSize.height)
-    }
-}
-
-struct ReactionBadge: View {
-    var body: some View {
-        ZStack {
-            BadgePlate()
-            ReactionGlyph()
-                .fill(.white)
-        }
-        .frame(width: ChatListPalette.badgeSize.width, height: ChatListPalette.badgeSize.height)
-    }
-}
-
-struct PinBadge: View {
-    var body: some View {
-        ZStack {
-            BadgePlate()
-            PinGlyph()
-                .fill(.white)
-        }
-        .frame(width: ChatListPalette.badgeSize.width, height: ChatListPalette.badgeSize.height)
     }
 }
 
