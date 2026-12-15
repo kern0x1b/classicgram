@@ -6,7 +6,7 @@ set_policy("package.librarydeps.strict_compatibility", true)
 add_rules("plugin.compile_commands.autoupdate", {outputdir = "build"})
 
 add_repositories("toolchain-index https://github.com/revenant-ios/toolchain.git main")
-add_addons("toolchain 2b60eb769aa61e286d88893e7472c7849e7bca35")
+add_addons("toolchain e39d9995ee12a98f25de2c4606c33b38ce7b2d3a")
 includes("@addon/toolchain/toolchain")
 add_repositories("revenant https://github.com/revenant-ios/revenant.git main")
 set_config("apple_minimum", "6.0")
