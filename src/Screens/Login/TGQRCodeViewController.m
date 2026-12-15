@@ -43,7 +43,7 @@ static const NSTimeInterval kCopiedTitleSeconds = 1.2;
 	content.caption = self.caption;
 	content.link = self.link;
 	content.hasLink = self.link.length > 0;
-	content.copyTitle = self.showsCopied ? TGStr_PeerInfo_QRCode_CopiedTitle() : TGStr_GroupInfo_InviteLink_CopyLink();
+	content.linkCopyTitle = self.showsCopied ? TGStr_PeerInfo_QRCode_CopiedTitle() : TGStr_GroupInfo_InviteLink_CopyLink();
 	return content;
 }
 

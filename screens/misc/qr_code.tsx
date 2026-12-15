@@ -2,7 +2,7 @@ import type { ScreenContract } from "uigen";
 import { Screen, Section, Cell, Component } from "uigen";
 
 export const contract: ScreenContract = {
-  content: {caption: "text", link: "text", hasLink: "bool", copyTitle: "text"},
+  content: {caption: "text", link: "text", hasLink: "bool", linkCopyTitle: "text"},
   load: {bridge: "loadWithCompletion"},
 };
 
@@ -13,7 +13,7 @@ export default (
     </Section>
     <Section when={dto.hasLink}>
       <Cell title={dto.link} titleLines={0} titleStyle="default" />
-      <Cell title={dto.copyTitle} onPress={delegate.copyLink} />
+      <Cell title={dto.linkCopyTitle} onPress={delegate.copyLink} />
     </Section>
   </Screen>
 );

@@ -6,7 +6,7 @@ export const contract: ScreenContract = {
   item: {position: "int64", title: "text", subtitle: "text", userId: "int64", chatId: "int64", isUser: "bool", isChat: "bool", isOther: "bool"},
   load: {bridge: "loadWithCompletion"},
   derived: {reactorsTitle: {bridge: "reactorsTitle", args: []}},
-  list: {items: "reactors", model: "TGReactionReactor", access: "object", imports: ["TGReactionModels.h", "TGPaidReactorFields.h"],
+  list: {items: "reactors", model: "TGReactionReactor", access: "object", imports: ["TGReactionModels.h", "TGPaidReactors.h", "TGPaidReactorFields.h"],
     fields: {position: {position: true}, title: {from: "name", via: "TGPaidReactorName"}, subtitle: {from: "stars", via: "TGPaidReactorsStarText"},
       userId: {from: "senderId", via: "TGPaidReactorUserId"}, chatId: {from: "senderId", via: "TGPaidReactorChatId"},
       isUser: {from: "senderId", via: "TGPaidReactorIsUser"}, isChat: {from: "senderId", via: "TGPaidReactorIsChat"}, isOther: {from: "senderId", via: "TGPaidReactorIsOther"}}},
