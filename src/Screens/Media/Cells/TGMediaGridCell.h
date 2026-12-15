@@ -19,7 +19,4 @@
 
 @property (nonatomic, copy) UIImage * (^instantThumbnailProvider)(TGMediaViewItem *item);
 
-- (void)configureWithItems:(NSArray *)items baseIndex:(NSInteger)baseIndex;
-- (void)releaseTiles;
-
 @end

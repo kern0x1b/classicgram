@@ -47,8 +47,6 @@ typedef void (^TGReactionOpenProfileBlock)(int64_t chatId, int64_t userId, NSStr
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 
-@property (nonatomic, assign) BOOL allowsReactionToggle;
-
 - (void)setChips:(NSArray *)chips animated:(BOOL)animated;
 
 + (CGSize)sizeForChips:(NSArray *)chips width:(CGFloat)width;

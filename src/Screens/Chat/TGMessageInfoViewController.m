@@ -64,6 +64,10 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 @property (nonatomic, strong) TGMessageInfoListBridge *list;
 @end
 
+@interface TGMessageInfoViewController ()
+@property (nonatomic, assign) int64_t threadChatId;
+@end
+
 @implementation TGMessageInfoViewController {
 	NSMutableArray *_order;
 	NSMutableDictionary *_rows;
@@ -651,6 +655,10 @@ static const NSInteger kPollOptionVotersPageSize = 50;
 @property (nonatomic, assign) BOOL exhausted;
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) NSInteger votersGeneration;
+@end
+
+@interface TGPollOptionVotersViewController ()
+@property (nonatomic, copy) NSString *optionTitle;
 @end
 
 @implementation TGPollOptionVotersViewController

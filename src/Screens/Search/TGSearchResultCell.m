@@ -10,6 +10,11 @@ static const CGFloat kSearchAvatarTop = 5.0f;
 static const CGFloat kSearchTextLeft = 54.0f;
 static const CGFloat kSearchTextRight = 5.0f;
 
+@interface TGSearchResultCell ()
+@property (nonatomic, strong) UILabel *titleLabelSecond;
+- (void)setTitleFirst:(NSString *)first second:(NSString *)second;
+@end
+
 @implementation TGSearchResultCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

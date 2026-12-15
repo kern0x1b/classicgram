@@ -16,8 +16,6 @@ extern const int kTabIndexSettings;
 - (UINavigationController *)navigationControllerForTab:(int)tab;
 - (void)selectTab:(int)tab;
 
-+ (RootViewController *)splitRootController;
-
 + (BOOL)isSplitLayoutActive;
 - (BOOL)isSplitLayoutActive;
 

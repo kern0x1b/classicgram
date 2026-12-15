@@ -129,6 +129,11 @@ void TGWebMReleaseBytes(void *info, const void *data, size_t size) {
 }
 }
 
+@interface TGWebMStickerDecoder ()
+@property (nonatomic, readonly) NSUInteger frameCount;
+@property (nonatomic, readonly) CGSize pixelSize;
+@end
+
 @implementation TGWebMStickerDecoder {
 	NSData *_bytes;
 	std::vector<TGWebMFrame> _frames;

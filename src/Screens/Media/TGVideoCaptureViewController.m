@@ -85,6 +85,11 @@ typedef NS_ENUM(NSInteger, TGNoteStage) {
 
 @end
 
+@interface TGVideoCaptureViewController ()
+@property (nonatomic, readonly) BOOL roundVideoNote;
+@property (nonatomic, assign) NSTimeInterval minimumDuration;
+@end
+
 @implementation TGVideoCaptureViewController
 
 - (id)initWithRoundVideoNote:(BOOL)round {

@@ -31,6 +31,10 @@ static NSData *TGAudioMetadataImageData(id value) {
 	return nil;
 }
 
+@interface TGAudioMetadata ()
++ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path;
+@end
+
 @implementation TGAudioMetadata
 
 + (void)initialize {

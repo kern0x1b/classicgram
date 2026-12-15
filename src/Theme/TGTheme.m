@@ -111,6 +111,10 @@ static const char kTGStyleGenerationKey = 0;
 
 @end
 
+@interface TGTheme ()
++ (CGFloat)defaultMessageFontSize;
+@end
+
 @implementation TGTheme {
 	UIImage *_wallpaper;
 	NSUInteger _styleGeneration;

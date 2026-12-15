@@ -21,6 +21,10 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 @end
 
+@interface TGGroupCallViewController ()
+@property (nonatomic, copy) NSString *fallbackTitle;
+@end
+
 @implementation TGGroupCallViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId

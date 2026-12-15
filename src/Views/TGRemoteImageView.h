@@ -6,7 +6,6 @@
 @property (nonatomic, strong) NSString *reuseIdentifier;
 @property (nonatomic, strong) NSNumber *fileId;
 @property (nonatomic) bool fadeTransition;
-@property (nonatomic) NSTimeInterval fadeTransitionDuration;
 
 + (void)tgPurgeMemoryCache;
 

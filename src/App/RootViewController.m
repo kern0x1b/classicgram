@@ -90,6 +90,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 static const NSTimeInterval kIconBadgePushDelay = 1.5;
 
+@interface RootViewController ()
++ (RootViewController *)splitRootController;
+@end
+
 @implementation RootViewController
 
 + (void)installMusicPlayerBarHooks {

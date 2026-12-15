@@ -21,6 +21,13 @@
 
 @end
 
+@interface TGPollBubbleCell ()
+@property (nonatomic, strong, readonly) UIButton *retractButton;
+@property (nonatomic, strong, readonly) TGEmojiLabel *explanationLabel;
+@property (nonatomic, assign) int64_t pollMessageId;
+- (TGPollOptionRowView *)optionAtIndex:(NSUInteger)index;
+@end
+
 @implementation TGPollBubbleCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

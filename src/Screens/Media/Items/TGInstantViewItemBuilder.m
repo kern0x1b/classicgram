@@ -13,6 +13,10 @@
 
 static const CGFloat kPreviewBar = 2.0f;
 
+@interface TGInstantViewItemBuilder ()
++ (TGInstantViewRowKind)rowKindForBlock:(TDPageBlock *)block;
+@end
+
 @implementation TGInstantViewItemBuilder
 
 + (TGInstantViewRowKind)rowKindForBlock:(TDPageBlock *)block {

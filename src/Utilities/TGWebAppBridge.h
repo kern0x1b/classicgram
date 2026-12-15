@@ -23,8 +23,6 @@ typedef NS_ENUM(NSInteger, TGWebAppEventKind) {
 @property (nonatomic, readonly, strong) NSNumber *colour;
 @property (nonatomic, readonly, strong) NSNumber *textColour;
 
-+ (TGWebAppMainButton *)buttonFromPayload:(NSDictionary *)payload;
-
 @end
 
 @interface TGWebAppEvent : NSObject

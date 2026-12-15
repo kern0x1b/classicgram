@@ -49,6 +49,10 @@ CTFontRef TGRichCreateFont(UIFont *font, CTFontSymbolicTraits traits) {
 
 #pragma mark - layout
 
+@interface TGRichTextLayout ()
+@property (nonatomic, readonly) BOOL carriesCollapsedBlocks;
+@end
+
 @implementation TGRichTextLayout {
 	NSAttributedString *_text;
 	NSMutableArray *_lines;

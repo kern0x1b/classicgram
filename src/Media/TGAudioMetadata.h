@@ -13,8 +13,6 @@ extern NSString *const TGAudioMetadataFileIdKey;
 
 + (TGAudioMetadata *)cachedForUniqueId:(NSString *)uniqueId;
 
-+ (void)readForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId path:(NSString *)path;
-
 + (void)requestForFileId:(int64_t)fileId uniqueId:(NSString *)uniqueId;
 
 + (UIImage *)artworkTileOfSide:(CGFloat)side forMetadata:(TGAudioMetadata *)metadata;

@@ -1,6 +1,10 @@
 #import "TGCapabilities.h"
 #import <UIKit/UIKit.h>
 
+@interface TGCapabilities ()
++ (BOOL)is64Bit;
+@end
+
 @implementation TGCapabilities
 
 + (double)systemVersion {

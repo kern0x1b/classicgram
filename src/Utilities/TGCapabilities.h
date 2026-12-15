@@ -5,8 +5,6 @@
 
 + (double)systemVersion;
 
-+ (BOOL)is64Bit;
-
 + (NSUInteger)memoryMB;
 
 + (BOOL)canRunWebApps;

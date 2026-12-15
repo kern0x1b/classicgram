@@ -18,6 +18,12 @@ typedef enum {
 
 @end
 
+@interface TGDateLabel ()
+@property (nonatomic, strong) NSString *rawDateText;
+@property (nonatomic, strong) UIColor *disabledColor;
+@property (nonatomic) bool isDisabled;
+@end
+
 @implementation TGDateLabel
 
 - (void)setText:(NSString *)text {

@@ -277,6 +277,10 @@ static NSMutableDictionary *extra3CallingCodes = nil;
 static NSMutableDictionary *flagRules = nil;
 #endif
 
+@interface TGPhoneFormat ()
+- (id)initWithDefaultCountry:(NSString *)countryCode;
+@end
+
 @implementation TGPhoneFormat {
 	NSData *_data;
 	NSString *_defaultCountry;

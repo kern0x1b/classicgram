@@ -6,6 +6,11 @@
 
 #import "TGMediaGridRowData.h"
 
+@interface TGMediaGridCell ()
+- (void)configureWithItems:(NSArray *)items baseIndex:(NSInteger)baseIndex;
+- (void)releaseTiles;
+@end
+
 @implementation TGMediaGridCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {

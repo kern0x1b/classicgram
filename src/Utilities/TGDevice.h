@@ -19,8 +19,6 @@ typedef NS_ENUM(NSInteger, TGDeviceTier) {
 
 + (NSUInteger)memoryMB;
 
-+ (double)maximumIOS;
-
 + (TGDeviceTier)tier;
 + (NSString *)tierName;
 

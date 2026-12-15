@@ -53,7 +53,6 @@ CTFontRef TGRichCreateFont(UIFont *font, CTFontSymbolicTraits traits);
 
 @property (nonatomic, readonly) CGSize size;
 @property (nonatomic, readonly) BOOL carriesSpoilers;
-@property (nonatomic, readonly) BOOL carriesCollapsedBlocks;
 @property (nonatomic, readonly) id<TGRichTextCustomEmojiSource> customEmojiSource;
 @property (nonatomic, readonly) NSAttributedString *text;
 @property (nonatomic, readonly) NSArray *lines;

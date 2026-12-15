@@ -6,6 +6,11 @@
 }
 @end
 
+@interface TGAvatarPrefetcher ()
+- (NSSet *)photoKeysWithinRows:(NSInteger)margin;
+- (void)evictPhotosOutsideRows:(NSInteger)margin;
+@end
+
 @implementation TGAvatarPrefetcher
 
 - (instancetype)initWithAvatarSide:(CGFloat)avatarSide

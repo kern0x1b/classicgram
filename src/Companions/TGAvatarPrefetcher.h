@@ -20,8 +20,6 @@
 					 prefetchMargin:(NSInteger)prefetchMargin
 					   retainMargin:(NSInteger)retainMargin;
 
-- (NSSet *)photoKeysWithinRows:(NSInteger)margin;
-- (void)evictPhotosOutsideRows:(NSInteger)margin;
 - (void)fetchPhotosForRows;
 - (void)fetchPhotosForRowsThrottled;
 

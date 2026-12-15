@@ -35,6 +35,10 @@ static NSUInteger TGRemoteImageCost(UIImage *image) {
 	return cost > 0 ? cost : 1;
 }
 
+@interface TGRemoteImageView ()
+@property (nonatomic) NSTimeInterval fadeTransitionDuration;
+@end
+
 @implementation TGRemoteImageView
 
 + (void)tgPurgeMemoryCache {
