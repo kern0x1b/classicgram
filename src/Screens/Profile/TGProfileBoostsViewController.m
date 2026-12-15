@@ -10,6 +10,8 @@
 #import "TGProfileService.h"
 #import "TGPremiumService.h"
 #import "TGBoosterPageMerge.h"
+#import "TGBoostSourceTitle.h"
+#import "TGBoost.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileStyle.h"
 #import "TGLocalization.h"
@@ -19,21 +21,9 @@
 #import "TGPremiumDerivation.h"
 #import "TDLib.h"
 #import "TGChatService.h"
-#import "TGBoost.h"
 #import "TGLoadFailureView.h"
 
 static const NSInteger kBoostersPageLimit = 50;
-
-static NSString *TGBoostSourceToken(TGBoostSourceKind kind) {
-	switch (kind) {
-		case TGBoostSourceGiftCode:
-			return @"gift_code";
-		case TGBoostSourceGiveaway:
-			return @"giveaway";
-		case TGBoostSourcePremium:
-			return @"premium";
-	}
-}
 
 @interface TGProfileBoostsViewController () <TGProfileBoostsListHandler>
 
@@ -241,7 +231,7 @@ static NSString *TGBoostSourceToken(TGBoostSourceKind kind) {
 	[self.boosters enumerateObjectsUsingBlock:^(TGBoost *boost, NSUInteger index, BOOL *stop) {
 		NSString *name = TGProfileText(boost.name);
 		NSString *title = name ?: (boost.source == TGBoostSourceGiveaway ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-		NSString *detail = boost.count > 1 ? TGStr_Stats_Boosts_Boosts(boost.count) : TGBoostSourceToken(boost.source);
+		NSString *detail = boost.count > 1 ? TGStr_Stats_Boosts_Boosts(boost.count) : TGBoostSourceTitle(boost.source);
 		NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"identifier": [NSString stringWithFormat:@"booster.%lu", (unsigned long)index],
 			@"title": title,

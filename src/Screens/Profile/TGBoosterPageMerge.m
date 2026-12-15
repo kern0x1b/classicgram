@@ -6,7 +6,7 @@ NSArray<TGBoost *> *TGBoostersWithPageAppended(NSArray<TGBoost *> *existing, NSA
 		return nil;
 	NSArray<TGBoost *> *kept = existing ?: @[];
 
-	NSMutableSet *known = [NSMutableSet set];
+	NSMutableSet<NSString *> *known = [NSMutableSet set];
 	for (TGBoost *booster in kept)
 		if (booster.identifier.length)
 			[known addObject:booster.identifier];
