@@ -3,6 +3,7 @@
 #import "TDError.h"
 #import "TDLib.h"
 #import "TGChannelsDerivation.h"
+#import "TGStatisticsGraph.h"
 #import "TGDateUtils.h"
 #import "TGProfileStyle.h"
 #import "TGStrings.h"
@@ -11,22 +12,16 @@
 
 + (NSArray *)rowsForGraphs:(NSArray *)graphs {
 	NSMutableArray *rows = [NSMutableArray array];
-	NSUInteger index = 0;
-	for (NSDictionary *descriptor in graphs) {
-		if (![descriptor isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *key = [descriptor[@"key"] isKindOfClass:[NSString class]] ? descriptor[@"key"] : [NSString stringWithFormat:@"graph%lu", (unsigned long)index];
-		index++;
-
+	for (TGStatisticsGraph *descriptor in graphs) {
 		TGStatisticsGraphRowModel *title = [[TGStatisticsGraphRowModel alloc] init];
-		title.identifier = [key stringByAppendingString:@".title"];
-		title.title = TGProfileText(descriptor[@"title"]) ?: @"";
+		title.identifier = [descriptor.key stringByAppendingString:@".title"];
+		title.title = TGProfileText(descriptor.title) ?: @"";
 		title.isTitle = YES;
 		[rows addObject:title];
 
 		TGStatisticsGraphRowModel *body = [[TGStatisticsGraphRowModel alloc] init];
-		body.identifier = [key stringByAppendingString:@".body"];
-		body.graph = descriptor[@"graph"];
+		body.identifier = [descriptor.key stringByAppendingString:@".body"];
+		body.graph = descriptor.graph;
 		[self resolveBody:body];
 		[rows addObject:body];
 	}
