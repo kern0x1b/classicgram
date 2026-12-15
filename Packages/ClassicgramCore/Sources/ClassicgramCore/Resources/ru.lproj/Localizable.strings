@@ -32,8 +32,7 @@
 "DialogList.NoMessagesText" = "Start messaging by pressing the pencil button in the top right corner or go to the Contacts section.";
 "DialogList.NoMessagesTitle" = "You have no conversations yet";
 "DialogList.SearchSectionPublicPosts" = "Public Posts";
-"DialogList.Title" = "Чаты";
-"ChatList.CouldNotLoadChats" = "Не удалось загрузить чаты";
+"DialogList.Title" = "Chats";
 "DialogList.You" = "You";
 "Group.MessagePhotoRemoved" = "Group photo removed";
 "Group.MessagePhotoUpdated" = "Group photo updated";
@@ -232,8 +231,7 @@
 "Settings.SignOutFailedMessage" = "Could not sign out of that account. Please check your connection and try again.";
 "Settings.Support" = "Ask a Question";
 "Settings.TelegramArmv7" = "Telegram %@ (%@) armv7";
-"Settings.Title" = "Настройки";
-"Settings.CouldNotLoadAccount" = "Не удалось загрузить аккаунт";
+"Settings.Title" = "Settings";
 "Settings.UnofficialNotice" = "Unofficial Telegram client · uses the Telegram API";
 "SocksProxySetup.Title" = "Proxy";
 "Stars.Intro.Title" = "Telegram Stars";
@@ -243,3 +241,5 @@
 "State.WaitingForNetwork" = "Waiting for network";
 "Tour.Title1" = "Telegram";
 "Watch.Message.Poll" = "Poll";
+"ChatList.CouldNotLoadChats" = "Не удалось загрузить чаты";
+"Settings.CouldNotLoadAccount" = "Не удалось загрузить аккаунт";
