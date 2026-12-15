@@ -8,8 +8,8 @@ enum ChatPreview {
             .trimmingCharacters(in: .whitespaces)
     }
 
-    static func text(for message: Message, isGroup: Bool, isSecret: Bool = false, userName: (Int64) -> String?) -> String {
-        let body = ChatServiceText.line(for: message, isChannel: message.isChannelPost, isSecret: isSecret, userName: userName)
+    static func text(for message: Message, isGroup: Bool, userName: (Int64) -> String?) -> String {
+        let body = ServiceMessageText.line(for: message, isChannel: message.isChannelPost, userName: userName)
             ?? label(for: message.content)
         guard isGroup, !message.isChannelPost else {
             return body

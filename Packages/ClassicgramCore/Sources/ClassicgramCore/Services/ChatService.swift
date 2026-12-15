@@ -22,4 +22,16 @@ public struct ChatService: Sendable {
     public func archiveChatListSettings() async throws -> ArchiveChatListSettings {
         try await client.send(GetArchiveChatListSettings())
     }
+
+    public func supergroup(_ id: Int64) async throws -> Supergroup {
+        try await client.send(GetSupergroup(supergroupId: id))
+    }
+
+    public func searchChats(_ query: String, limit: Int32) async throws -> [Int64] {
+        try await client.send(SearchChats(query: query, typeFilter: nil, limit: limit)).chatIds
+    }
+
+    public func searchChatsOnServer(_ query: String, limit: Int32) async throws -> [Int64] {
+        try await client.send(SearchChatsOnServer(query: query, typeFilter: nil, limit: limit)).chatIds
+    }
 }
