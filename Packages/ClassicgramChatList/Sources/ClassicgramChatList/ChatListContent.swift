@@ -14,29 +14,75 @@ public struct ChatListContent: Equatable, Sendable {
         case failed
     }
 
+    public struct ArchiveEntry: Equatable, Sendable {
+        public let top: ChatRow?
+
+        public init(top: ChatRow?) {
+            self.top = top
+        }
+    }
+
     public var state: State
     public var rows: [ChatRow]
     public var paging: Paging
+    public var archive: ArchiveEntry?
+    public var search: ChatListSearch?
 
-    public init(state: State, rows: [ChatRow], paging: Paging) {
+    public init(
+        state: State,
+        rows: [ChatRow],
+        paging: Paging,
+        archive: ArchiveEntry? = nil,
+        search: ChatListSearch? = nil
+    ) {
         self.state = state
         self.rows = rows
         self.paging = paging
+        self.archive = archive
+        self.search = search
+    }
+}
+
+public struct ChatListSearch: Equatable, Sendable {
+    public let query: String
+    public let local: [ChatRow]
+    public let onServer: [ChatRow]
+    public let publicChats: [ChatRow]
+    public let isLoadingGlobal: Bool
+    public let failure: String?
+
+    public init(
+        query: String,
+        local: [ChatRow],
+        onServer: [ChatRow],
+        publicChats: [ChatRow],
+        isLoadingGlobal: Bool,
+        failure: String?
+    ) {
+        self.query = query
+        self.local = local
+        self.onServer = onServer
+        self.publicChats = publicChats
+        self.isLoadingGlobal = isLoadingGlobal
+        self.failure = failure
     }
 }
 
 public struct ChatListActions: Sendable {
     public var load: @MainActor @Sendable () async -> Void
     public var loadMore: @MainActor @Sendable () async -> Void
+    public var search: @MainActor @Sendable (String) async -> Void
     public var downloadPhoto: @MainActor @Sendable (ChatPhoto) async -> Void
 
     public init(
         load: @escaping @MainActor @Sendable () async -> Void,
         loadMore: @escaping @MainActor @Sendable () async -> Void,
+        search: @escaping @MainActor @Sendable (String) async -> Void,
         downloadPhoto: @escaping @MainActor @Sendable (ChatPhoto) async -> Void
     ) {
         self.load = load
         self.loadMore = loadMore
+        self.search = search
         self.downloadPhoto = downloadPhoto
     }
 }

@@ -46,6 +46,8 @@ enum UpdateRouter {
             session.chats.apply(change)
         case .updateScopeNotificationSettings(let change):
             session.chats.apply(change)
+        case .updateSupergroup(let change):
+            session.supergroups.apply(change)
         case .updateFile(let change):
             session.files.apply(change)
         case .updateAccentColors,
@@ -206,7 +208,6 @@ enum UpdateRouter {
             .updateStoryPostSucceeded,
             .updateStoryStealthMode,
             .updateSuggestedActions,
-            .updateSupergroup,
             .updateSupergroupFullInfo,
             .updateTermsOfService,
             .updateTextCompositionStyles,
