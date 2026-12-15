@@ -136,10 +136,11 @@
 			return;
 		[strongSelf reloadContacts];
 		if (!saved) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotSaveContact()
-							seconds:2
-						   onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSaveContact()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		if (userId) {

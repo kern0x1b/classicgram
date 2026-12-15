@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
+#import "TGAlertView.h"
 #import "TGSnackbar.h"
 
 @interface TGChatLinkEditViewController () <TGChatLinkEditBridge>
@@ -106,10 +107,8 @@
 	self.saving = NO;
 	if (error != nil) {
 		[self refreshScreen];
-		[TGSnackbar showInView:self.navigationController.view
-						  text:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotSaveChatLink())
-					   seconds:2
-					  onCommit:nil];
+		[TGAlertView presentErrorWithTitle:TGStr_Business_Error_CouldNotSaveLink()
+								   message:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotSaveChatLink())];
 		return;
 	}
 	void (^onSaved)(void) = self.onSaved;

@@ -8,7 +8,6 @@
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
-#import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGTimeZonePickerViewController.h"
 #import "TGBusinessOpeningDay.h"
@@ -45,6 +44,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 @property (nonatomic, copy) NSString *timeZoneId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saveFailed;
 @property (nonatomic, assign) BOOL readOnly;
 @property (nonatomic, assign) BOOL saving;
 @property (nonatomic, assign) BOOL endInvalid;
@@ -102,6 +102,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (void)reloadModels {
+	self.saveFailed = NO;
 	self.list.models = [self buildRowModels];
 	[self refreshScreen];
 }
@@ -114,10 +115,6 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			return;
 		if (error != nil) {
 			strongSelf.loadFailed = YES;
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
-						   seconds:2
-						  onCommit:nil];
 			TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
 			container.models = @[];
 			completion(container, [NSError errorWithDomain:@"TGBusinessOpeningHours" code:error.code userInfo:nil]);
@@ -131,13 +128,21 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		TGBusinessOpeningHoursModels *container = [[TGBusinessOpeningHoursModels alloc] init];
 		container.models = [strongSelf buildRowModels];
 		completion(container, nil);
-		if (strongSelf.readOnly)
-			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
 	}];
 }
 
 - (NSString *)footerText {
+	if (self.loadFailed)
+		return TGStr_Toast_CouldNotLoadBusinessSettings();
+	if (self.saveFailed)
+		return TGStr_Toast_CouldNotSaveOpeningHours();
+	if (self.endInvalid)
+		return TGStr_BusinessHoursSetup_OvernightNotSupported();
 	return self.readOnly ? TGStr_BusinessHoursSetup_TooComplexToEdit() : TGStr_Business_OpeningHoursInfo();
+}
+
+- (BOOL)formFailed {
+	return self.loadFailed || self.saveFailed || self.endInvalid;
 }
 
 - (BOOL)editable {
@@ -145,7 +150,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 }
 
 - (BOOL)saveEnabled {
-	return !self.saving && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
+	return !self.saving && !self.endInvalid && TGFormCanSave(self.loaded, self.loadFailed, self.readOnly);
 }
 
 - (void)selectModel:(TGBusinessHoursRowModel *)model {
@@ -199,10 +204,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		return;
 	}
 	if (minute <= entry.startMinute) {
-		if (!self.endInvalid) {
-			self.endInvalid = YES;
-			[self showAlert:TGStr_BusinessHoursSetup_OvernightNotSupported()];
-		}
+		self.endInvalid = YES;
+		[self refreshScreen];
 		return;
 	}
 	self.endInvalid = NO;
@@ -236,8 +239,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			return;
 		strongSelf.saving = NO;
 		if (error != nil) {
+			strongSelf.saveFailed = YES;
 			[strongSelf refreshScreen];
-			[strongSelf showAlert:TGStr_Toast_CouldNotSaveOpeningHours()];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
@@ -248,14 +251,5 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	}];
 }
 
-- (void)showAlert:(NSString *)message {
-	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:nil
-						 message:message
-						delegate:nil
-			   cancelButtonTitle:TGStr_Common_OK()
-			   otherButtonTitles:nil];
-	[alert show];
-}
 
 @end

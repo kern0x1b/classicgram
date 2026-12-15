@@ -104,7 +104,11 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 			if (!strongSelf)
 				return;
 			if (error != nil) {
-				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) seconds:2 onCommit:nil];
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotLoadContact()
+									 message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+								   delegate:nil
+						  cancelButtonTitle:TGStr_Common_OK()
+						  otherButtonTitles:nil] show];
 				return;
 			}
 			if (userId)
@@ -188,7 +192,7 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 							  return;
 						  if (error != nil) {
 							  TGAlertView *alert = [[TGAlertView alloc]
-									  initWithTitle:nil
+									  initWithTitle:TGStr_Contacts_Error_CouldNotStartSecretChat()
 											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
 								  cancelButtonTitle:TGStr_Common_OK()
@@ -208,7 +212,7 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 - (void)confirmSharePhoneWithUser:(TDUser *)u {
 	self.phoneShareUser = u;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:nil
+			initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 				  message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(TGContactName(u))
 				 delegate:self
 		cancelButtonTitle:TGStr_Common_Cancel()
@@ -246,7 +250,7 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 			return;
 		strongSelf.creatingChannel = NO;
 		if (error != nil || chat == nil) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotCreateChannel()
 										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -344,7 +348,7 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 		if (!strongSelf)
 			return;
 		if (!user.identifier) {
-			[[[TGAlertView alloc] initWithTitle:nil
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_FolderLinkExpired()
 										message:TGStr_Chat_ErrorFolderLinkExpired()
 									   delegate:nil
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -364,12 +368,15 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 				return;
 			(void)resolvedUserId;
 			[innerSelf reloadContacts];
-			[TGSnackbar showInView:innerSelf.view
-							   text:(saved
-								   ? TGStr_Toast_ContactAdded()
-								   : TGStr_Toast_CouldNotSaveContact())
-							seconds:2
-						   onCommit:nil];
+			if (saved) {
+				[TGSnackbar showInView:innerSelf.view text:TGStr_Toast_ContactAdded() seconds:2 onCommit:nil];
+			} else {
+				[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotSaveContact()
+											 message:nil
+										   delegate:nil
+								  cancelButtonTitle:TGStr_Common_OK()
+								  otherButtonTitles:nil] show];
+			}
 		};
 		[strongSelf openTarget:form];
 	}];
@@ -403,7 +410,7 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 			if (!strongSelf)
 				return;
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:nil
+					initWithTitle:(error == nil ? TGStr_Contacts_PhoneNumberShared() : TGStr_Contacts_Error_CouldNotSharePhone())
 						  message:(error == nil
 									  ? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGContactName(u))
 									  : TGStr_Login_UnknownError())
@@ -438,10 +445,11 @@ static const NSTimeInterval kContactActionsDelay = 0.4;
 		if (error != nil) {
 			strongSelf.users = previous;
 			[strongSelf refreshTable];
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Contacts_CouldNotDeleteContact()
-						   seconds:2
-						  onCommit:nil];
+			[[[TGAlertView alloc] initWithTitle:TGStr_Contacts_Error_CouldNotDeleteContact()
+										 message:nil
+									   delegate:nil
+							  cancelButtonTitle:TGStr_Common_OK()
+							  otherButtonTitles:nil] show];
 			return;
 		}
 		[strongSelf.closeFriendIds removeObject:@(userId.longLongValue)];
