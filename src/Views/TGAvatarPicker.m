@@ -2,6 +2,7 @@
 #import "TGHexColour.h"
 #import "TGImagePresenter.h"
 #import "TGTableKit.h"
+#import "TGTextFieldStyle.h"
 #import "TGTopController.h"
 
 static const CGFloat kTGAvatarSide = 70;
@@ -156,6 +157,7 @@ static UIView *TGAvatarPickerBackground(BOOL top) {
 		textField.autocorrectionType = UITextAutocorrectionTypeNo;
 		textField.returnKeyType = field.returnKey == TGAvatarPickerReturnKeyNext ? UIReturnKeyNext : UIReturnKeyDone;
 		textField.placeholder = field.placeholder;
+		TGStyleTextField(textField);
 		textField.text = field.value;
 		textField.delegate = self;
 		[textField addTarget:self action:@selector(fieldChanged:) forControlEvents:UIControlEventEditingChanged];

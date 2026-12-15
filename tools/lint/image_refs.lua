@@ -16,8 +16,10 @@ end
 
 local function available()
     local files = {}
-    for _, file in ipairs(os.files(path.join(IMAGES, "*.png"))) do
-        table.insert(files, path.filename(file))
+    for _, pattern in ipairs({"*.png", "*.jpg"}) do
+        for _, file in ipairs(os.files(path.join(IMAGES, pattern))) do
+            table.insert(files, path.filename(file))
+        end
     end
     return files
 end
