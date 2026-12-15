@@ -260,7 +260,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility;
 - (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility;
 - (void)applyAutoDeletePresetAtIndex:(NSInteger)index;
-- (void)runInviteLinkAction:(NSString *)pressed;
 - (void)applySlowModePresetAtIndex:(NSInteger)index;
 - (NSString *)textFromAlert:(UIAlertView *)alert;
 - (void)alertView:(UIAlertView *)alert clickedButtonAtIndex:(NSInteger)index;
