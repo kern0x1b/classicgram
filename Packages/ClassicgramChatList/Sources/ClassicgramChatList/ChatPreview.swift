@@ -16,7 +16,7 @@ enum ChatPreview {
         }
         let author: String?
         if message.isOutgoing {
-            author = String(localized: "DialogList.You")
+            author = ChatListText.string("DialogList.You")
         } else if case .messageSenderUser(let sender) = message.senderId {
             author = userName(sender.userId)
         } else {
@@ -33,51 +33,51 @@ enum ChatPreview {
         case .messageText(let text):
             singleLine(text.text.text)
         case .messagePhoto:
-            String(localized: "Message.Photo")
+            ChatListText.string("Message.Photo")
         case .messageVideo:
-            String(localized: "Message.Video")
+            ChatListText.string("Message.Video")
         case .messageAnimation:
-            String(localized: "Message.Animation")
+            ChatListText.string("Message.Animation")
         case .messageAudio:
-            String(localized: "Message.File")
+            ChatListText.string("Message.File")
         case .messageDocument(let document):
-            document.document.fileName.isEmpty ? String(localized: "Message.File") : document.document.fileName
+            document.document.fileName.isEmpty ? ChatListText.string("Message.File") : document.document.fileName
         case .messageVoiceNote:
-            String(localized: "Message.Audio")
+            ChatListText.string("Message.Audio")
         case .messageVideoNote:
-            String(localized: "Message.VideoMessage")
+            ChatListText.string("Message.VideoMessage")
         case .messageSticker(let sticker):
             emojiLabel(sticker.sticker.emoji, key: "Message.StickerText", fallback: "Message.Sticker")
         case .messageAnimatedEmoji(let animated):
             emojiLabel(animated.emoji, key: "Message.StickerText", fallback: "Message.Sticker")
         case .messageDice(let dice):
-            dice.emoji.isEmpty ? String(localized: "Message.Dice") : dice.emoji
+            dice.emoji.isEmpty ? ChatListText.string("Message.Dice") : dice.emoji
         case .messageContact:
-            String(localized: "Message.Contact")
+            ChatListText.string("Message.Contact")
         case .messageLocation, .messageVenue:
-            String(localized: "Message.Location")
+            ChatListText.string("Message.Location")
         case .messageLiveLocation:
-            String(localized: "Message.LiveLocation")
+            ChatListText.string("Message.LiveLocation")
         case .messagePoll(let poll):
-            poll.poll.question.text.isEmpty ? String(localized: "Watch.Message.Poll") : poll.poll.question.text
+            poll.poll.question.text.isEmpty ? ChatListText.string("Watch.Message.Poll") : poll.poll.question.text
         case .messageGame:
-            String(localized: "Message.Game")
+            ChatListText.string("Message.Game")
         case .messageStory:
-            String(localized: "Message.Story")
+            ChatListText.string("Message.Story")
         case .messagePaidMedia:
-            String(localized: "Message.PaidMedia")
+            ChatListText.string("Message.PaidMedia")
         case .messageRichMessage:
-            String(localized: "Attachment.Article")
+            ChatListText.string("Attachment.Article")
         case .messageChecklist:
-            String(localized: "Attachment.Todo")
+            ChatListText.string("Attachment.Todo")
         case .messageExpiredPhoto:
-            String(localized: "Message.ImageExpired")
+            ChatListText.string("Message.ImageExpired")
         case .messageExpiredVideo:
-            String(localized: "Message.VideoExpired")
+            ChatListText.string("Message.VideoExpired")
         case .messageExpiredVoiceNote:
-            String(localized: "Message.VoiceMessageExpired")
+            ChatListText.string("Message.VoiceMessageExpired")
         case .messageExpiredVideoNote:
-            String(localized: "Message.VideoMessageExpired")
+            ChatListText.string("Message.VideoMessageExpired")
         case .messageStakeDice,
             .messageWidget,
             .messageInvoice,
@@ -200,8 +200,8 @@ enum ChatPreview {
 
     private static func emojiLabel(_ emoji: String, key: String, fallback: String) -> String {
         guard !emoji.isEmpty else {
-            return String(localized: String.LocalizationValue(fallback))
+            return ChatListText.string(String.LocalizationValue(fallback))
         }
-        return String(format: String(localized: String.LocalizationValue(key)), emoji)
+        return String(format: ChatListText.string(String.LocalizationValue(key)), emoji)
     }
 }

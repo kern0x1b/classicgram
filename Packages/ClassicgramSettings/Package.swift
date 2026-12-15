@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "ClassicgramSettings",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14),
@@ -14,6 +15,7 @@ let package = Package(
     dependencies: [
         .package(path: "../TDLibSwift"),
         .package(path: "../ClassicgramCore"),
+        .package(path: "../ClassicgramStyle"),
     ],
     targets: [
         .target(
@@ -21,6 +23,7 @@ let package = Package(
             dependencies: [
                 .product(name: "TDLibSwift", package: "TDLibSwift"),
                 .product(name: "ClassicgramCore", package: "ClassicgramCore"),
+                .product(name: "ClassicgramStyle", package: "ClassicgramStyle"),
             ],
             resources: [
                 .process("Resources"),

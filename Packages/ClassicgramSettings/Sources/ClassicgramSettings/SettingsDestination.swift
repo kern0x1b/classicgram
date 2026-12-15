@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 public enum SettingsDestination: Hashable, Sendable {
     case setProfilePhoto
@@ -25,31 +25,31 @@ public enum SettingsDestination: Hashable, Sendable {
     case faq
     case privacyPolicy
 
-    public var titleKey: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
-        case .setProfilePhoto: "Settings.SetProfilePhoto"
-        case .addAccount: "Settings.AddAccount"
-        case .myProfile: "Settings.MyProfile"
-        case .myAccount: "Settings.MyAccount"
-        case .proxy: "SocksProxySetup.Title"
-        case .savedMessages: "Settings.SavedMessages"
-        case .messageTags: "Premium.MessageTags"
-        case .recentCalls: "CallSettings.RecentCalls"
-        case .devices: "Settings.Devices"
-        case .chatFolders: "Settings.ChatFolders"
-        case .myStories: "Settings.MyStories"
-        case .notifications: "Settings.NotificationsAndSounds"
-        case .privacy: "Settings.PrivacySettings"
-        case .chatSettings: "Settings.ChatSettings"
-        case .appearance: "Settings.Appearance"
-        case .appLanguage: "Settings.AppLanguage"
-        case .premium: "Settings.Premium"
-        case .stars: "Stars.Intro.Title"
-        case .verifiedAccounts: "PeerInfo.VerifyAccounts"
-        case .publicPostSearch: "DialogList.SearchSectionPublicPosts"
-        case .support: "Settings.Support"
-        case .faq: "Settings.FAQ"
-        case .privacyPolicy: "Permissions.PrivacyPolicy"
+        case .setProfilePhoto: SettingsText.resource("Settings.SetProfilePhoto")
+        case .addAccount: SettingsText.resource("Settings.AddAccount")
+        case .myProfile: SettingsText.resource("Settings.MyProfile")
+        case .myAccount: SettingsText.resource("Settings.MyAccount")
+        case .proxy: SettingsText.resource("SocksProxySetup.Title")
+        case .savedMessages: SettingsText.resource("Settings.SavedMessages")
+        case .messageTags: SettingsText.resource("Premium.MessageTags")
+        case .recentCalls: SettingsText.resource("CallSettings.RecentCalls")
+        case .devices: SettingsText.resource("Settings.Devices")
+        case .chatFolders: SettingsText.resource("Settings.ChatFolders")
+        case .myStories: SettingsText.resource("Settings.MyStories")
+        case .notifications: SettingsText.resource("Settings.NotificationsAndSounds")
+        case .privacy: SettingsText.resource("Settings.PrivacySettings")
+        case .chatSettings: SettingsText.resource("Settings.ChatSettings")
+        case .appearance: SettingsText.resource("Settings.Appearance")
+        case .appLanguage: SettingsText.resource("Settings.AppLanguage")
+        case .premium: SettingsText.resource("Settings.Premium")
+        case .stars: SettingsText.resource("Stars.Intro.Title")
+        case .verifiedAccounts: SettingsText.resource("PeerInfo.VerifyAccounts")
+        case .publicPostSearch: SettingsText.resource("DialogList.SearchSectionPublicPosts")
+        case .support: SettingsText.resource("Settings.Support")
+        case .faq: SettingsText.resource("Settings.FAQ")
+        case .privacyPolicy: SettingsText.resource("Permissions.PrivacyPolicy")
         }
     }
 }

@@ -85,7 +85,7 @@ enum ChatServiceText {
     }
 
     private static func localized(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key))
+        ChatListText.string(String.LocalizationValue(key))
     }
 
     private static func format(_ key: String, _ arguments: [String]) -> String {
