@@ -80,7 +80,6 @@
 	if (self.onSearchTapped && self.chatId)
 		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @(TGProfileActionSearch)}];
 	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @(TGProfileActionMore)}];
-	self.actionNames = items;
 	return items;
 }
 

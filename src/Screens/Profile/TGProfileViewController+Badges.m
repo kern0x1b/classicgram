@@ -150,7 +150,6 @@
 		: TGStr_Profile_VerifiedByABot();
 	if (description.length)
 		value = [NSString stringWithFormat:@"%@ - %@", value, description];
-	self.botVerificationDetail = value;
 	[self setDetail:value forLabel:@"verified by"];
 
 	if (badgeId <= 0) {

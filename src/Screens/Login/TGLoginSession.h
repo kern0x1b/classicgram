@@ -48,7 +48,6 @@ typedef NS_ENUM(NSInteger, TGLoginEmailResetState) {
 @property (nonatomic, assign) NSInteger resendSeconds;
 @property (nonatomic, assign) NSInteger callRequestState;
 @property (nonatomic, assign) BOOL suppressResendButton;
-@property (nonatomic, copy) NSString *termsText;
 @property (nonatomic, assign) NSInteger termsMinUserAge;
 @property (nonatomic, copy) NSString *lastQueriedPhonePrefix;
 @property (nonatomic, assign) BOOL countryCodeEdited;

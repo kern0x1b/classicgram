@@ -75,7 +75,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationRequired = parameters != nil;
 	self.ageVerificationMinAge = parameters.minAge;
 	self.ageVerificationBotUsername = parameters.verificationBotUsername;
-	self.ageVerificationCountry = parameters.country;
 	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 
@@ -83,7 +82,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationRequired = NO;
 	self.ageVerificationMinAge = 0;
 	self.ageVerificationBotUsername = nil;
-	self.ageVerificationCountry = nil;
 	[TGAgeVerificationParametersDidChange postObject:nil];
 }
 

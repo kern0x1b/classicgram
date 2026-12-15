@@ -29,7 +29,6 @@
 
 		if (manage) {
 			strongSelf.canCreateTopics = YES;
-			strongSelf.rightsLoaded = YES;
 			[strongSelf refreshScreen];
 			return;
 		}
@@ -42,7 +41,6 @@
 									  if (!innerSelf)
 										  return;
 									  innerSelf.canCreateTopics = !error && permissions.canCreateTopics;
-									  innerSelf.rightsLoaded = YES;
 									  [innerSelf refreshScreen];
 								  }];
 	}];

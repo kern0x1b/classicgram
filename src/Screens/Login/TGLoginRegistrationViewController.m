@@ -114,7 +114,6 @@
 
 - (void)applyTerms:(TDTermsOfService *)terms {
 	NSString *text = terms.text.text;
-	self.session.termsText = text;
 	self.session.termsMinUserAge = terms.minUserAge;
 
 	NSString *minAgeLine = terms.minUserAge > 0 ? TGStr_Login_TermsOfServiceMinAgeFormat((int)terms.minUserAge) : nil;

@@ -41,7 +41,6 @@ enum {
 
 @interface TGStarsViewController ()
 @property (nonatomic, strong) NSMutableArray<TDStarSubscription *> *subscriptions;
-@property (nonatomic, assign) BOOL subscriptionsLoaded;
 @property (nonatomic, assign) BOOL subscriptionsLoading;
 @property (nonatomic, strong) NSMutableArray<TDStarTransaction *> *transactions;
 @property (nonatomic, strong) NSMutableArray *gifts;

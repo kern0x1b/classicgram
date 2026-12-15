@@ -32,8 +32,6 @@
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.importedCount = count;
-		strongSelf.importedCountKnown = YES;
 		[strongSelf reloadTableSoon];
 	}];
 }

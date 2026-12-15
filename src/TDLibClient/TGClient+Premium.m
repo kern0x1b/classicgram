@@ -78,7 +78,6 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 
 - (void)handleUpdateSpeechRecognitionTrial:(TDUpdateSpeechRecognitionTrial *)update {
 	self.speechRecognitionTrialKnown = YES;
-	self.speechRecognitionTrialMaxMediaDuration = update.maxMediaDuration;
 	self.speechRecognitionTrialWeeklyCount = update.weeklyCount;
 	self.speechRecognitionTrialLeftCount = update.leftCount;
 	self.speechRecognitionTrialNextResetDate = update.nextResetDate;
@@ -87,7 +86,6 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 
 - (void)clearSpeechRecognitionTrialForAccountSwitch {
 	self.speechRecognitionTrialKnown = NO;
-	self.speechRecognitionTrialMaxMediaDuration = 0;
 	self.speechRecognitionTrialWeeklyCount = 0;
 	self.speechRecognitionTrialLeftCount = 0;
 	self.speechRecognitionTrialNextResetDate = 0;

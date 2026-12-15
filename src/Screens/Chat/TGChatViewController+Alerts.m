@@ -236,7 +236,6 @@
 			[strongSelf showAlertTitle:TGStr_Alert_Title_TooManyChannels() message:TGStr_Join_ChannelsTooMuch()];
 			return;
 		}
-		strongSelf.inactiveChannelsList = chats;
 		NSString *invite = strongSelf.pendingInviteLink;
 		TGOldChannelsViewController *screen = [[TGOldChannelsViewController alloc] init];
 		screen.chats = chats;
