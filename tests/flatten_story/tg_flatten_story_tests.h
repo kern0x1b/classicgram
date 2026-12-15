@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensLiveStory(void);

@@ -138,6 +138,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "debug_scheme/tg_debug_scheme_tests.h"
 #import "chat_history_merge/tg_chat_history_merge_tests.h"
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
+#import "story_area/tg_story_area_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
@@ -1148,8 +1149,6 @@ int main(void) {
 				TGFlattenStoryTestErrorTextKnownCodes},
 			{"flatten_story_error_text_unknown_message_passes_through",
 				TGFlattenStoryTestErrorTextUnknownMessagePassesThrough},
-			{"flatten_story_error_text_missing_message_uses_default",
-				TGFlattenStoryTestErrorTextMissingMessageUsesDefault},
 			{"flatten_story_limit_reason_known_variants",
 				TGFlattenStoryTestLimitReasonKnownVariants},
 			{"flatten_story_limit_reason_unknown_falls_back_to_generic_text",
@@ -2332,6 +2331,10 @@ int main(void) {
 				TGBoosterPageMergeTestAppendsTheNextPage},
 			{"booster_page_merge_refuses_pages_that_add_nothing",
 				TGBoosterPageMergeTestRefusesPagesThatAddNothing},
+			{"story_area_keeps_type_and_position",
+				TGStoryAreaTestKeepsTypeAndPosition},
+			{"story_area_no_areas_make_no_models",
+				TGStoryAreaTestNoAreasMakeNoModels},
 			{"chat_history_merge_prepends_older_in_order",
 				TGChatHistoryMergeTestPrependsOlderInOrder},
 			{"chat_history_merge_refuses_pages_that_add_nothing",

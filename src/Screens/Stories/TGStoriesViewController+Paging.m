@@ -10,6 +10,7 @@
 #import "TGClient+TDSenders.h"
 #import "TGFileDownloadService.h"
 #import "TGStoryService.h"
+#import "TGStoryArea.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TDLib.h"
@@ -270,7 +271,7 @@ static void TGStoryShowViewError(TDError *error) {
 	TDStory *known = [_stories objectForKey:key];
 	if (known != nil) {
 		[page setCaption:known.caption.text];
-		[page setAreas:known.areas];
+		[page setAreas:[TGStoryArea areasOfStoryAreas:known.areas]];
 		[self loadPhotoForPage:page story:known];
 		[self loadVideoForPage:page story:known];
 		return;
@@ -297,7 +298,7 @@ static void TGStoryShowViewError(TDError *error) {
 							if (strongPage == nil || ![strongPage.itemId isEqual:key])
 								return;
 							[strongPage setCaption:story.caption.text];
-							[strongPage setAreas:story.areas];
+							[strongPage setAreas:[TGStoryArea areasOfStoryAreas:story.areas]];
 							[strongSelf loadPhotoForPage:strongPage story:story];
 							[strongSelf loadVideoForPage:strongPage story:story];
 						}];

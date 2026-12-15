@@ -9,6 +9,7 @@
 #import "TGClient+Stories.h"
 #import "TDLib.h"
 #import "TGStoryDerivation.h"
+#import "TGStoryArea.h"
 #import "TGStoryService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -252,7 +253,7 @@
 
 - (BOOL)handleAreaTapOnPage:(TGStoryPage *)page atPoint:(CGPoint)point {
 	CGPoint local = [self.view convertPoint:point toView:page];
-	TDStoryArea *area = [page areaAtPoint:local];
+	TGStoryArea *area = [page areaAtPoint:local];
 	if (area == nil)
 		return NO;
 
