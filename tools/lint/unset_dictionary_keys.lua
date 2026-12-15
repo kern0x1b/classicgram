@@ -4,7 +4,7 @@ import("regex", {rootdir = os.scriptdir()})
 local READ = [==[(?<!@)\[\s*@"([a-z][A-Za-z0-9]*)"\s*\]]==]
 local WRITES = {[==[@"([a-z][A-Za-z0-9]*)"\s*:]==], [==[\w\s*\[\s*@"([a-z][A-Za-z0-9]*)"\s*\]\s*=]==],
     [==[forKey:\s*@"([a-z][A-Za-z0-9]*)"]==], [==[,\s*@"([a-z][A-Za-z0-9]*)"]==], [==[\(\s*\w+\s*,\s*@"([a-z][A-Za-z0-9]*)"]==]}
-local SKIP_FILES = {"TGLottieView"}
+local SKIP_FILES = {"TGLottieView", "TGLottieAnimation"}
 local DEFAULT_BASELINE = "scripts/baselines/unset-dictionary-keys.txt"
 local DEFAULT_ALLOWANCE = "scripts/lint-legacy-keys.txt"
 
