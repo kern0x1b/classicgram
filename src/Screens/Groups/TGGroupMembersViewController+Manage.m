@@ -43,26 +43,30 @@
 
 	NSMutableArray *actions = [NSMutableArray array];
 	if ([self iMayInviteUsers])
-		[actions addObject:@"addMembers"];
+		[actions addObject:@(TGGroupManageActionAddMembers)];
 	if ([self isSupergroup] && [self iMayRestrictMembers])
-		[actions addObject:@"defaultPermissions"];
+		[actions addObject:@(TGGroupManageActionDefaultPermissions)];
 	if ([self isSupergroup] && [self iMayChangeInfo])
-		[actions addObject:@"publicLink"];
+		[actions addObject:@(TGGroupManageActionPublicLink)];
 	if (![self isSupergroup] && self.myStatus == TGGroupMemberStatusCreator)
-		[actions addObject:@"upgrade"];
+		[actions addObject:@(TGGroupManageActionUpgrade)];
 	return actions;
 }
 
-- (NSString *)titleForManageAction:(NSString *)action {
-	if ([action isEqualToString:@"addMembers"])
-		return TGStr_Group_Members_AddMembers();
-	if ([action isEqualToString:@"defaultPermissions"])
-		return TGStr_GroupInfo_Permissions();
-	if ([action isEqualToString:@"publicLink"]) {
-		NSString *current = self.groupSupergroup.usernames.editableUsername;
-		return current.length
-			? TGStr_Group_PublicLinkWithUsername(current)
-			: TGStr_GroupInfo_PublicLink();
+- (NSString *)titleForManageAction:(TGGroupManageAction)action {
+	switch (action) {
+		case TGGroupManageActionAddMembers:
+			return TGStr_Group_Members_AddMembers();
+		case TGGroupManageActionDefaultPermissions:
+			return TGStr_GroupInfo_Permissions();
+		case TGGroupManageActionPublicLink: {
+			NSString *current = self.groupSupergroup.usernames.editableUsername;
+			return current.length
+				? TGStr_Group_PublicLinkWithUsername(current)
+				: TGStr_GroupInfo_PublicLink();
+		}
+		case TGGroupManageActionUpgrade:
+			return TGStr_GroupInfo_ConvertToSupergroup();
 	}
 	return TGStr_GroupInfo_ConvertToSupergroup();
 }
@@ -75,8 +79,8 @@
 
 	[self.view endEditing:YES];
 	NSMutableArray *otherTitles = [NSMutableArray array];
-	for (NSString *action in actions)
-		[otherTitles addObject:[self titleForManageAction:action]];
+	for (NSNumber *action in actions)
+		[otherTitles addObject:[self titleForManageAction:(TGGroupManageAction)action.integerValue]];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
@@ -95,56 +99,57 @@
 		return;
 	if (buttonIndex < 0 || buttonIndex >= (NSInteger)self.manageActions.count)
 		return;
-	[self performManageAction:[self.manageActions objectAtIndex:(NSUInteger)buttonIndex]];
+	[self performManageAction:(TGGroupManageAction)[[self.manageActions objectAtIndex:(NSUInteger)buttonIndex] integerValue]];
 }
 
-- (void)performManageAction:(NSString *)action {
+- (void)performManageAction:(TGGroupManageAction)action {
 	__weak typeof(self) weakSelf = self;
 	UINavigationController *navigation = self.navigationController;
-	if ([action isEqualToString:@"addMembers"]) {
-		TGGroupAddMembersViewController *picker =
-			[[TGGroupAddMembersViewController alloc] initWithChatId:self.chatId];
-		picker.onAdded = ^{
-			TGGroupMembersViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf loadGroupInfo];
-			[strongSelf reload];
-		};
-		[navigation pushViewController:picker animated:YES];
-		return;
-	}
-	if ([action isEqualToString:@"defaultPermissions"]) {
-		TGMemberRightsViewController *editor = [[TGMemberRightsViewController alloc]
-			initWithDefaultPermissionsOfChat:self.chatId];
-		[navigation pushViewController:editor animated:YES];
-		return;
-	}
-	if ([action isEqualToString:@"publicLink"]) {
-		TGGroupPublicLinkViewController *editor = [[TGGroupPublicLinkViewController alloc]
-			initWithChatId:self.chatId
-				  username:self.groupSupergroup.usernames.editableUsername
-				 isChannel:self.groupSupergroup.isChannel];
-		editor.onChanged = ^{
-			TGGroupMembersViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf loadGroupInfo];
-		};
-		[navigation pushViewController:editor animated:YES];
-		return;
-	}
-	if ([action isEqualToString:@"upgrade"]) {
-		[self confirmDestructive:TGStr_Group_UpgradeConfirmation()
-							  ok:TGStr_Gift_Upgrade_Upgrade()
-			   fromBarButtonItem:self.navigationItem.rightBarButtonItem
-							 run:^{
+	switch (action) {
+		case TGGroupManageActionAddMembers: {
+			TGGroupAddMembersViewController *picker =
+				[[TGGroupAddMembersViewController alloc] initWithChatId:self.chatId];
+			picker.onAdded = ^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				[strongSelf upgradeToSupergroupThen:nil];
-			}];
-		return;
+				[strongSelf loadGroupInfo];
+				[strongSelf reload];
+			};
+			[navigation pushViewController:picker animated:YES];
+			return;
+		}
+		case TGGroupManageActionDefaultPermissions: {
+			TGMemberRightsViewController *editor = [[TGMemberRightsViewController alloc]
+				initWithDefaultPermissionsOfChat:self.chatId];
+			[navigation pushViewController:editor animated:YES];
+			return;
+		}
+		case TGGroupManageActionPublicLink: {
+			TGGroupPublicLinkViewController *editor = [[TGGroupPublicLinkViewController alloc]
+				initWithChatId:self.chatId
+					  username:self.groupSupergroup.usernames.editableUsername
+					 isChannel:self.groupSupergroup.isChannel];
+			editor.onChanged = ^{
+				TGGroupMembersViewController *strongSelf = weakSelf;
+				if (!strongSelf)
+					return;
+				[strongSelf loadGroupInfo];
+			};
+			[navigation pushViewController:editor animated:YES];
+			return;
+		}
+		case TGGroupManageActionUpgrade:
+			[self confirmDestructive:TGStr_Group_UpgradeConfirmation()
+								  ok:TGStr_Gift_Upgrade_Upgrade()
+				   fromBarButtonItem:self.navigationItem.rightBarButtonItem
+								 run:^{
+					TGGroupMembersViewController *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					[strongSelf upgradeToSupergroupThen:nil];
+				}];
+			return;
 	}
 }
 

@@ -4,6 +4,7 @@
 #import "TGGroupMembersListBridge.h"
 #import "TGGroupMemberRow.h"
 #import "TGGroupMembersFilter.h"
+#import "TGGroupMemberAction.h"
 
 @interface TGGroupMembersViewController () <TGGroupMembersListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
@@ -86,10 +87,10 @@
 
 - (BOOL)isSupergroup ;
 - (NSArray *)availableManageActions ;
-- (NSString *)titleForManageAction:(NSString *)action ;
+- (NSString *)titleForManageAction:(TGGroupManageAction)action ;
 - (void)manageTapped ;
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex ;
-- (void)performManageAction:(NSString *)action ;
+- (void)performManageAction:(TGGroupManageAction)action ;
 - (void)upgradeToSupergroupThen:(void (^)(void))then ;
 - (BOOL)iAmCreator ;
 - (BOOL)iMayInviteUsers ;
@@ -106,13 +107,13 @@
 
 - (void)openProfileForUserId:(int64_t)userId name:(NSString *)name ;
 - (void)presentMemberMenuForUserId:(int64_t)userId ;
-- (NSDictionary *)menuItemForAction:(NSString *)action ;
+- (NSDictionary *)menuItemForAction:(TGGroupMemberAction)action ;
 - (NSArray *)actionsForMember:(TGGroupMemberRow *)member ;
-- (BOOL)actionNeedsSupergroup:(NSString *)action ;
+- (BOOL)actionNeedsSupergroup:(TGGroupMemberAction)action ;
 - (void)openRightsEditorForUser:(int64_t)userId name:(NSString *)name
 					restricting:(BOOL)restricting ;
 - (void)openBanScreenForUser:(int64_t)userId name:(NSString *)name ;
-- (void)performAction:(NSString *)action onMember:(TGGroupMemberRow *)member ;
+- (void)performAction:(TGGroupMemberAction)action onMember:(TGGroupMemberRow *)member ;
 
 @end
 

@@ -59,8 +59,8 @@
 	[self.view endEditing:YES];
 
 	NSMutableArray *items = [NSMutableArray array];
-	for (NSString *action in actions)
-		[items addObject:[self menuItemForAction:action]];
+	for (NSNumber *action in actions)
+		[items addObject:[self menuItemForAction:(TGGroupMemberAction)action.integerValue]];
 
 	UIView *host = self.navigationController.view;
 	CGRect row = [self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]];
@@ -72,55 +72,59 @@
 					  TGGroupMembersViewController *strongSelf = weakSelf;
 					  if (!strongSelf || index < 0 || index >= (NSInteger)actions.count)
 						  return;
-					  [strongSelf performAction:[actions objectAtIndex:(NSUInteger)index] onMember:member];
+					  [strongSelf performAction:(TGGroupMemberAction)[[actions objectAtIndex:(NSUInteger)index] integerValue] onMember:member];
 				  }];
 }
 
-- (NSDictionary *)menuItemForAction:(NSString *)action {
-	if ([action isEqualToString:@"promote"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupMembers_ActionPromoteToAdmin(), @"title",
-			@"edit", @"icon", nil];
-	if ([action isEqualToString:@"editRights"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupInfo_ActionEditAdmin(), @"title",
-			@"edit", @"icon", nil];
-	if ([action isEqualToString:@"editRestrictions"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupMembers_ActionEditRestrictions(), @"title",
-			@"edit", @"icon", nil];
-	if ([action isEqualToString:@"dismiss"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_Channel_Moderator_AccessLevelRevoke(), @"title",
-			@"edit", @"icon", nil];
-	if ([action isEqualToString:@"transferOwnership"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupMembers_ActionTransferOwnership(), @"title",
-			@"edit", @"icon",
-			[NSNumber numberWithBool:YES], @"destructive", nil];
-	if ([action isEqualToString:@"restrict"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupInfo_ActionRestrict(), @"title", @"mute", @"icon", nil];
-	if ([action isEqualToString:@"unrestrict"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_GroupMembers_ActionLiftRestrictions(), @"title",
-			@"unmute", @"icon", nil];
-	if ([action isEqualToString:@"unban"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_Channel_BanUser_Unban(), @"title", @"unmute", @"icon", nil];
-	if ([action isEqualToString:@"ban"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_Conversation_ContextMenuBanFull(), @"title", @"delete", @"icon",
-			[NSNumber numberWithBool:YES], @"destructive", nil];
-	if ([action isEqualToString:@"deleteMessages"])
-		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGStr_Chat_AdminActionSheet_DeleteAllMessages(), @"title",
-			@"delete", @"icon",
-			[NSNumber numberWithBool:YES], @"destructive", nil];
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			TGStr_GroupMembers_ActionRemoveFromGroup(), @"title",
-		@"delete", @"icon",
-		[NSNumber numberWithBool:YES], @"destructive", nil];
+- (NSDictionary *)menuItemForAction:(TGGroupMemberAction)action {
+	switch (action) {
+		case TGGroupMemberActionPromote:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupMembers_ActionPromoteToAdmin(), @"title",
+				@"edit", @"icon", nil];
+		case TGGroupMemberActionEditRights:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupInfo_ActionEditAdmin(), @"title",
+				@"edit", @"icon", nil];
+		case TGGroupMemberActionEditRestrictions:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupMembers_ActionEditRestrictions(), @"title",
+				@"edit", @"icon", nil];
+		case TGGroupMemberActionDismiss:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_Channel_Moderator_AccessLevelRevoke(), @"title",
+				@"edit", @"icon", nil];
+		case TGGroupMemberActionTransferOwnership:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupMembers_ActionTransferOwnership(), @"title",
+				@"edit", @"icon",
+				[NSNumber numberWithBool:YES], @"destructive", nil];
+		case TGGroupMemberActionRestrict:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupInfo_ActionRestrict(), @"title", @"mute", @"icon", nil];
+		case TGGroupMemberActionUnrestrict:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupMembers_ActionLiftRestrictions(), @"title",
+				@"unmute", @"icon", nil];
+		case TGGroupMemberActionUnban:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_Channel_BanUser_Unban(), @"title", @"unmute", @"icon", nil];
+		case TGGroupMemberActionBan:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_Conversation_ContextMenuBanFull(), @"title", @"delete", @"icon",
+				[NSNumber numberWithBool:YES], @"destructive", nil];
+		case TGGroupMemberActionDeleteMessages:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_Chat_AdminActionSheet_DeleteAllMessages(), @"title",
+				@"delete", @"icon",
+				[NSNumber numberWithBool:YES], @"destructive", nil];
+		case TGGroupMemberActionRemove:
+			return [NSDictionary dictionaryWithObjectsAndKeys:
+					TGStr_GroupMembers_ActionRemoveFromGroup(), @"title",
+				@"delete", @"icon",
+				[NSNumber numberWithBool:YES], @"destructive", nil];
+	}
+	return nil;
 }
 
 - (NSArray *)actionsForMember:(TGGroupMemberRow *)member {
@@ -141,47 +145,47 @@
 
 	if (member.status == TGGroupMemberStatusBanned) {
 		if (mayRestrict)
-			[actions addObject:@"unban"];
+			[actions addObject:@(TGGroupMemberActionUnban)];
 		if (mayDelete)
-			[actions addObject:@"deleteMessages"];
+			[actions addObject:@(TGGroupMemberActionDeleteMessages)];
 		return actions;
 	}
 
 	if (member.status == TGGroupMemberStatusRestricted) {
 		if (mayRestrict) {
-			[actions addObject:@"editRestrictions"];
-			[actions addObject:@"unrestrict"];
-			[actions addObject:@"ban"];
+			[actions addObject:@(TGGroupMemberActionEditRestrictions)];
+			[actions addObject:@(TGGroupMemberActionUnrestrict)];
+			[actions addObject:@(TGGroupMemberActionBan)];
 		}
 		return actions;
 	}
 
 	if (member.status == TGGroupMemberStatusAdministrator) {
 		if (canEdit && mayPromote) {
-			[actions addObject:@"editRights"];
-			[actions addObject:@"dismiss"];
+			[actions addObject:@(TGGroupMemberActionEditRights)];
+			[actions addObject:@(TGGroupMemberActionDismiss)];
 		}
 		if (self.myStatus == TGGroupMemberStatusCreator)
-			[actions addObject:@"transferOwnership"];
+			[actions addObject:@(TGGroupMemberActionTransferOwnership)];
 		if (mayRestrict && canEdit)
-			[actions addObject:@"remove"];
+			[actions addObject:@(TGGroupMemberActionRemove)];
 		return actions;
 	}
 
 	if (mayPromote)
-		[actions addObject:@"promote"];
+		[actions addObject:@(TGGroupMemberActionPromote)];
 	if (mayRestrict) {
-		[actions addObject:@"restrict"];
-		[actions addObject:@"ban"];
-		[actions addObject:@"remove"];
+		[actions addObject:@(TGGroupMemberActionRestrict)];
+		[actions addObject:@(TGGroupMemberActionBan)];
+		[actions addObject:@(TGGroupMemberActionRemove)];
 	}
 	return actions;
 }
 
-- (BOOL)actionNeedsSupergroup:(NSString *)action {
+- (BOOL)actionNeedsSupergroup:(TGGroupMemberAction)action {
 	if (!self.groupChat || [self isSupergroup])
 		return NO;
-	return [action isEqualToString:@"restrict"] || [action isEqualToString:@"editRestrictions"] || [action isEqualToString:@"unrestrict"];
+	return action == TGGroupMemberActionRestrict || action == TGGroupMemberActionEditRestrictions || action == TGGroupMemberActionUnrestrict;
 }
 
 - (void)openRightsEditorForUser:(int64_t)userId name:(NSString *)name
@@ -229,7 +233,7 @@
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
-- (void)performAction:(NSString *)action onMember:(TGGroupMemberRow *)member {
+- (void)performAction:(TGGroupMemberAction)action onMember:(TGGroupMemberRow *)member {
 	int64_t userId = member.identifier;
 	NSString *name = member.name;
 	if (!name.length)
@@ -262,67 +266,62 @@
 		return;
 	}
 
-	if ([action isEqualToString:@"promote"] || [action isEqualToString:@"editRights"]) {
-		[self openRightsEditorForUser:userId name:name restricting:NO];
-		return;
-	}
-	if ([action isEqualToString:@"editRestrictions"]) {
-		[self openRightsEditorForUser:userId name:name restricting:YES];
-		return;
-	}
-	if ([action isEqualToString:@"dismiss"]) {
-		[self confirmAlert:TGStr_GroupMembers_ConfirmDismissAdmin(name)
-						ok:TGStr_Channel_Management_DismissAdmin()
+	switch (action) {
+		case TGGroupMemberActionPromote:
+		case TGGroupMemberActionEditRights:
+			[self openRightsEditorForUser:userId name:name restricting:NO];
+			return;
+		case TGGroupMemberActionEditRestrictions:
+			[self openRightsEditorForUser:userId name:name restricting:YES];
+			return;
+		case TGGroupMemberActionDismiss:
+			[self confirmAlert:TGStr_GroupMembers_ConfirmDismissAdmin(name)
+							ok:TGStr_Channel_Management_DismissAdmin()
 					   run:^{
-				TGGroupMembersViewController *strongSelf = weakSelf;
-				if (!strongSelf)
-					return;
-				[strongSelf runDismiss:userId];
-			}];
-		return;
+					TGGroupMembersViewController *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					[strongSelf runDismiss:userId];
+				}];
+			return;
+		case TGGroupMemberActionRestrict:
+			[self openRightsEditorForUser:userId name:name restricting:YES];
+			return;
+		case TGGroupMemberActionUnrestrict:
+			[self runUnrestrict:userId];
+			return;
+		case TGGroupMemberActionUnban:
+			[self runUnban:userId];
+			return;
+		case TGGroupMemberActionTransferOwnership:
+			[self beginTransferOwnershipToUser:userId name:name];
+			return;
+		case TGGroupMemberActionBan:
+			[self openBanScreenForUser:userId name:name];
+			return;
+		case TGGroupMemberActionDeleteMessages:
+			[self confirmDestructive:TGStr_GroupMembers_ConfirmDeleteMessages(name)
+								  ok:TGStr_Common_Delete()
+							fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
+								 run:^{
+					TGGroupMembersViewController *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					[strongSelf runDeleteMessages:userId];
+				}];
+			return;
+		case TGGroupMemberActionRemove:
+			[self confirmDestructive:TGStr_GroupMembers_ConfirmRemove(name)
+								  ok:TGStr_Appearance_RemoveTheme()
+							fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
+								 run:^{
+					TGGroupMembersViewController *strongSelf = weakSelf;
+					if (!strongSelf)
+						return;
+					[strongSelf runRemove:userId];
+				}];
+			return;
 	}
-	if ([action isEqualToString:@"restrict"]) {
-		[self openRightsEditorForUser:userId name:name restricting:YES];
-		return;
-	}
-	if ([action isEqualToString:@"unrestrict"]) {
-		[self runUnrestrict:userId];
-		return;
-	}
-	if ([action isEqualToString:@"unban"]) {
-		[self runUnban:userId];
-		return;
-	}
-	if ([action isEqualToString:@"transferOwnership"]) {
-		[self beginTransferOwnershipToUser:userId name:name];
-		return;
-	}
-	if ([action isEqualToString:@"ban"]) {
-		[self openBanScreenForUser:userId name:name];
-		return;
-	}
-	if ([action isEqualToString:@"deleteMessages"]) {
-		[self confirmDestructive:TGStr_GroupMembers_ConfirmDeleteMessages(name)
-							  ok:TGStr_Common_Delete()
-						fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
-							 run:^{
-				TGGroupMembersViewController *strongSelf = weakSelf;
-				if (!strongSelf)
-					return;
-				[strongSelf runDeleteMessages:userId];
-			}];
-		return;
-	}
-
-	[self confirmDestructive:TGStr_GroupMembers_ConfirmRemove(name)
-						  ok:TGStr_Appearance_RemoveTheme()
-					fromRect:[self rectForRowWithIdentifier:[self rowIdentifierForUserId:userId]]
-						 run:^{
-			TGGroupMembersViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			[strongSelf runRemove:userId];
-		}];
 }
 
 
