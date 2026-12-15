@@ -122,7 +122,7 @@ local function compile(pattern, flags)
     local p = {i = 1, groups = 0}
     local alternation, group, run
 
-    local function fail(message) error("regex: " .. message .. " in " .. pattern, 0) end
+    local function fail(message) raise("%s", "regex: " .. message .. " in " .. pattern) end
 
     local function look(offset) local at = p.i + (offset or 0) return pattern:sub(at, at) end
 
