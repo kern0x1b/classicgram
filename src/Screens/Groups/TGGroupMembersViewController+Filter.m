@@ -48,32 +48,32 @@
 	[self reload];
 }
 
-- (NSString *)listFilterForMode:(NSInteger)mode {
+- (TGGroupMembersFilter)listFilterForMode:(NSInteger)mode {
 	switch (mode) {
 		case 0:
-			return @"recent";
+			return TGGroupMembersFilterRecent;
 		case 1:
-			return @"administrators";
+			return TGGroupMembersFilterAdministrators;
 		case 2:
-			return @"banned";
+			return TGGroupMembersFilterBanned;
 		case 3:
-			return @"restricted";
+			return TGGroupMembersFilterRestricted;
 	}
-	return @"recent";
+	return TGGroupMembersFilterRecent;
 }
 
-- (NSString *)searchFilterForMode:(NSInteger)mode {
+- (TGGroupMembersFilter)searchFilterForMode:(NSInteger)mode {
 	switch (mode) {
 		case 0:
-			return @"members";
+			return TGGroupMembersFilterMembers;
 		case 1:
-			return @"administrators";
+			return TGGroupMembersFilterAdministrators;
 		case 2:
-			return @"banned";
+			return TGGroupMembersFilterBanned;
 		case 3:
-			return @"restricted";
+			return TGGroupMembersFilterRestricted;
 	}
-	return @"members";
+	return TGGroupMembersFilterMembers;
 }
 
 - (NSString *)emptyTextForMode:(NSInteger)mode {

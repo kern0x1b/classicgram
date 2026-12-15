@@ -74,7 +74,7 @@
 	}
 	__weak typeof(self) weakSelf = self;
 	[TGGroupService membersInGroup:_scopedChatId
-						   filter:@"recent"
+						   filter:TGGroupMembersFilterRecent
 						   offset:0
 							limit:20
 					   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {

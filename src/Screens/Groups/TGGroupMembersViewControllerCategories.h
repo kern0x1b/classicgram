@@ -3,6 +3,7 @@
 #import "TGGroupMembersViewController.h"
 #import "TGGroupMembersListBridge.h"
 #import "TGGroupMemberRow.h"
+#import "TGGroupMembersFilter.h"
 
 @interface TGGroupMembersViewController () <TGGroupMembersListHandler, UIActionSheetDelegate, UIAlertViewDelegate>
 
@@ -35,8 +36,8 @@
 
 - (NSArray *)modeTitles ;
 - (void)selectMode:(NSInteger)value ;
-- (NSString *)listFilterForMode:(NSInteger)mode ;
-- (NSString *)searchFilterForMode:(NSInteger)mode ;
+- (TGGroupMembersFilter)listFilterForMode:(NSInteger)mode ;
+- (TGGroupMembersFilter)searchFilterForMode:(NSInteger)mode ;
 - (NSString *)emptyTextForMode:(NSInteger)mode ;
 - (NSString *)emptyHelpForMode:(NSInteger)mode ;
 - (BOOL)hasSearchQuery ;

@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "TGGroupMemberRow.h"
 #import "TDProfileTab.h"
+#import "TGGroupMembersFilter.h"
 
 @class TDUser;
 @class TDChatPermissions;
@@ -30,5 +31,5 @@ typedef struct {
 
 TGGroupMemberIdentity TGGroupsMemberIdentity(TDMessageSender *sender);
 TGGroupMemberStatus TGGroupsMemberStatusOf(TDChatMemberStatus *_Nullable status);
-TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query);
-TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter);
+TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(TGGroupMembersFilter filter, NSString *query);
+TDChatMembersFilter *TGGroupsChatMembersFilter(TGGroupMembersFilter filter);
