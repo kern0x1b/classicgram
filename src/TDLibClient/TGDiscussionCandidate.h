@@ -1,12 +1,7 @@
 #import <Foundation/Foundation.h>
+#import "TGDiscussionIneligibility.h"
 
 NS_ASSUME_NONNULL_BEGIN
-
-typedef NS_ENUM(NSInteger, TGDiscussionIneligibility) {
-	TGDiscussionIneligibilityNone = 0,
-	TGDiscussionIneligibilityNeedsUpgrade,
-	TGDiscussionIneligibilityNeedsHistoryToggle,
-};
 
 @interface TGDiscussionCandidate : NSObject
 

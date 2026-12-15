@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "TGDiscussionCandidate.h"
+#import "TGDiscussionIneligibility.h"
 
 @interface TGProfileViewController (ManagementDiscussion)
 

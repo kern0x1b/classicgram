@@ -120,24 +120,26 @@
 
 - (NSString *)discussionCandidateIneligibilitySuffix:(TGDiscussionIneligibility)ineligibility {
 	switch (ineligibility) {
+		case TGDiscussionIneligibilityNone:
+			return nil;
 		case TGDiscussionIneligibilityNeedsUpgrade:
 			return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
 		case TGDiscussionIneligibilityNeedsHistoryToggle:
 			return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
-		case TGDiscussionIneligibilityNone:
-			return nil;
 	}
+	return nil;
 }
 
 - (NSString *)discussionCandidateIneligibilityToast:(TGDiscussionIneligibility)ineligibility {
 	switch (ineligibility) {
+		case TGDiscussionIneligibilityNone:
+			return TGStr_Toast_CouldNotChangeDiscussionGroup();
 		case TGDiscussionIneligibilityNeedsUpgrade:
 			return TGStr_Toast_DiscussionGroupNeedsUpgrade();
 		case TGDiscussionIneligibilityNeedsHistoryToggle:
 			return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
-		case TGDiscussionIneligibilityNone:
-			return TGStr_Toast_CouldNotChangeDiscussionGroup();
 	}
+	return TGStr_Toast_CouldNotChangeDiscussionGroup();
 }
 
 @end

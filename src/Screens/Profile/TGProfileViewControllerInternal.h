@@ -8,6 +8,7 @@
 #import "TGProfileStyle.h"
 #import "TGDiscussionCandidate.h"
 #import "TGProfileManageRow.h"
+#import "TGDiscussionIneligibility.h"
 
 @class TDBusinessOpeningHours;
 @class TDChatMemberStatus;

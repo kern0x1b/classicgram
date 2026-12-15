@@ -1,4 +1,5 @@
 #import "TDLib.h"
+#import "TGDiscussionIneligibility.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
